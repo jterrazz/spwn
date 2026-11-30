@@ -1,0 +1,8 @@
+-- a call that deletes and states nothing lost --
+core/machine/machine/contract/delete.go:5: the call `machines.delete` destroys and declares no `Confirm`: it states what is lost, so the surface asks first
+-- a call that resets and states nothing lost --
+core/machine/machine/contract/reset.go:5: the call `memory.reset` destroys and declares no `Confirm`: it states what is lost, so the surface asks first
+-- a call that forgets and confirms nothing --
+core/machine/machine/contract/forget.go:5: the call `machines.forget` declares a `Confirm` that does not answer `confirmation.Action`: the confirmation is the kernel's, a function that says what is lost
+-- a call whose confirmation answers no kernel action --
+core/machine/machine/contract/wipe.go:5: the call `machines.wipe` declares a `Confirm` that does not answer `confirmation.Action`: the confirmation is the kernel's, a function that says what is lost

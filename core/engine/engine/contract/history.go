@@ -18,7 +18,3 @@ func History(says string) schema.Document[Kept] {
 		schema.Required(f, "documents", &k.Documents, schema.List(schema.String()), "the documents it was told to remember, the oldest first", schema.Label)
 	})}
 }
-
-// value: the description of every history, as the proofs of the described documents hold it; each history says its
-// own line in its place.
-var Histories = History("The documents a part asked to remember of one machine, the oldest first.")

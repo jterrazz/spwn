@@ -1,0 +1,7 @@
+version: v2.15.0
+name: spwn-lint
+destination: .artifacts/go
+plugins:
+    - module: 'spwn.sh'
+      import: 'spwn.sh/specs/architecture/skeleton/analyzers/plugin'
+      path: .

@@ -3,13 +3,16 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"slices"
 
 	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
 	"spwn.sh/app/cli/infrastructure/outbound/data"
+	"spwn.sh/app/cli/infrastructure/outbound/desktop"
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
@@ -25,7 +28,9 @@ var messages []byte
 var commands []byte
 
 func main() {
-	composed, err := app.Compose()
+	life, log := &held.Life{}, &held.Log{}
+	composed, err := app.Compose(life, log)
+	life.State, log.State = composed.State, composed.State
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -42,19 +47,32 @@ func main() {
 	}
 	asData := data.JSON{Out: os.Stdout}
 	run := command.Run{
-		Engine:  engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}, Path: composed.Socket},
-		Drawn:   &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
-		Data:    asData,
-		NotOpen: said["not-open"],
+		Name:      app.Program,
+		Engine:    engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}, Path: composed.Socket},
+		Desktop:   desktop.Opener{Program: composed.CLI.Desktop, App: composed.CLI.App},
+		Drawn:     &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
+		Data:      asData,
+		NotOpen:   said["not-open"],
+		Opening:   said["opening"],
+		NotOpened: said["not-opened"],
 		Alone: engine.Alone{Name: app.Program, Excepted: excepted, Calls: composed.Calls, Recalled: composed.Recalled, Recall: func(ctx context.Context) ([]call.Handler, func(), error) {
 			return held.Recall(ctx, composed.State, composed.Recall)
-		}},
+		}, Unheld: composed.Unheld},
 		Closed: closed,
+		Named:  kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
+		Path:   composed.Path,
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, State: composed.State, Held: os.Stdin, Remember: composed.Remember, Keep: composed.Keep}
-		os.Exit(run.Tell(process.Run(context.Background())))
+		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep}
+		ended := process.Run(context.Background())
+		if errors.Is(ended, held.Again) {
+			ended = held.Restart()
+		}
+		os.Exit(run.Tell(ended))
 	}
-	os.Exit(run.Do(context.Background(), args))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	exit := run.Do(ctx, args)
+	stop()
+	os.Exit(exit)
 }

@@ -1,28 +1,12 @@
 command overview
 option overview --all
 refusal overview not-open
-command open
-option open --background
-command quit
-option quit --plan
-option quit --yes
-option quit --stop-machines
-refusal quit not-open
 refusal quit needs-confirmation
-command restart
-option restart --plan
-refusal restart not-open
 command upgrade
 option upgrade --plan
 option upgrade --check
 option upgrade --channel
 refusal upgrade not-open
-command doctor
-command logs
-option logs --follow
-option logs --lines
-option logs --since
-option logs --extension
 command reset
 option reset --plan
 option reset --confirm
@@ -448,7 +432,6 @@ message working-on
 exit 130
 option --quiet
 option --on
-option --help
 option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
@@ -461,10 +444,9 @@ failure board.store-failed
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
-failure command.bad-usage
+failure command.call-broke
 failure command.unknown
 failure configuration.refused
-failure confirmation.needed
 failure engine.job-failed
 failure extension.machine-unreachable
 failure extension.no-machine
@@ -522,5 +504,6 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
+finding a socket is left at the place of the engine, and no engine answers on it: …
 finding the permission … is not given: the program asks for it …
 finding this check could not be read: …

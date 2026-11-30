@@ -1,0 +1,4 @@
+-- a call that declares a failure no spec ends in --
+core/machine/machine/contract/gone.go:10: declares `machine.gone` and no spec ends in it: a proof raises the code, and says its sentence
+-- a code a spec only says in a comment and a constant --
+core/machine/machine/contract/gone.go:10: declares `machine.gone` and no spec ends in it: a proof raises the code, and says its sentence

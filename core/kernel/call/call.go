@@ -29,12 +29,36 @@ type Declaration[In, Out any] struct {
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
-// command, `call:"flag"` a `--name value`.
+// command, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given.
+// A flag or a switch may also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
 type Input struct {
 	Name     string
 	Argument bool
+	Switch   bool
 	Help     string
+	Short    string
 }
+
+// value: what a call that changes something would do, said before anything changes: its steps in their order, and
+// the files it would write.
+type Plan struct {
+	Steps  []string `json:"steps"`
+	Writes []string `json:"writes"`
+}
+
+type planning struct{}
+
+// value: a context in which a call answers its plan and changes nothing.
+func Planning(ctx context.Context) context.Context { return context.WithValue(ctx, planning{}, true) }
+
+func IsPlanning(ctx context.Context) bool {
+	asked, _ := ctx.Value(planning{}).(bool)
+	return asked
+}
+
+// value: the letters every command already takes for itself, the help, the answer yes and the quiet form, which
+// no input may be written by.
+var reserved = []string{"h", "y", "q"}
 
 type Meta struct {
 	Name    string
@@ -46,6 +70,11 @@ type Meta struct {
 	Confirms bool
 	// value: the call answers many times, each answer the whole document so far.
 	Watch bool
+	// value: the call answers through each, once when its input does not ask it to follow, then each new part as it
+	// comes until it is interrupted.
+	Follows bool
+	// value: the call answers its plan instead, and changes nothing, when it is asked in a context that plans.
+	Plans bool
 	// value: the documents the call reads and answers, for what is generated from them.
 	Reads   reflect.Type
 	Answers reflect.Type
@@ -97,10 +126,24 @@ func Bind[In, Out any](d Declaration[In, Out], run func(context.Context, In) (Ou
 	}}
 }
 
+// invariant: a call that plans answers, in a context that plans, what plan says it would do, before any word is asked
+// of it, and runs nothing.
+func BindPlan[In, Out any](d Declaration[In, Out], run func(context.Context, In) (Out, error), plan func(context.Context, In) (Plan, error)) Handler {
+	b := Bind(d, run).(bound[In, Out])
+	b.meta.Plans, b.plan = true, plan
+	return b
+}
+
 func BindWatch[In, Out any](d Declaration[In, Out], run func(ctx context.Context, in In, each func(Out)) error) Handler {
 	return bound[In, Out]{meta: metaOf(d, true), confirm: d.Confirm, run: func(ctx context.Context, in In, each func(any)) (any, error) {
 		return nil, run(ctx, in, func(document Out) { each(document) })
 	}}
+}
+
+func BindFollow[In, Out any](d Declaration[In, Out], run func(ctx context.Context, in In, each func(Out)) error) Handler {
+	b := BindWatch(d, run).(bound[In, Out])
+	b.meta.Watch, b.meta.Follows = false, true
+	return b
 }
 
 func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
@@ -122,16 +165,24 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 	for i := range in.NumField() {
 		field := in.Field(i)
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-		how := field.Tag.Get("call")
+		how, short := field.Tag.Get("call"), field.Tag.Get("short")
 		switch {
 		case field.Type.Kind() != reflect.String:
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
-		case how != "argument" && how != "flag":
-			return nil, fmt.Errorf("input %s is neither `call:\"argument\"` nor `call:\"flag\"`", field.Name)
+		case how != "argument" && how != "flag" && how != "switch":
+			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
+		case short != "" && how == "argument":
+			return nil, fmt.Errorf("input %s is written by a letter and is no flag", field.Name)
+		case short != "" && (len(short) != 1 || short[0] < 'a' || short[0] > 'z'):
+			return nil, fmt.Errorf("input %s is written by %q, which is not one small letter", field.Name, short)
+		case slices.Contains(reserved, short):
+			return nil, fmt.Errorf("input %s is written by -%s, which every command takes for itself", field.Name, short)
+		case short != "" && slices.ContainsFunc(inputs, func(in Input) bool { return in.Short == short }):
+			return nil, fmt.Errorf("input %s is written by -%s, as another input of the call is", field.Name, short)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Help: field.Tag.Get("help")})
+		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }
@@ -140,6 +191,7 @@ type bound[In, Out any] struct {
 	meta    Meta
 	confirm func(In) confirmation.Action
 	run     func(context.Context, In, func(any)) (any, error)
+	plan    func(context.Context, In) (Plan, error)
 }
 
 func (b bound[In, Out]) Meta() Meta { return b.meta }
@@ -152,6 +204,16 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 		if err := decoder.Decode(&in); err != nil {
 			return nil, BadInput.Because(b.meta.Name, err)
 		}
+	}
+	if IsPlanning(ctx) {
+		if b.plan == nil {
+			return nil, BadInput.Of(b.meta.Name + ": it has no plan")
+		}
+		planned, err := b.plan(ctx, in)
+		if err != nil {
+			return nil, b.declared(err)
+		}
+		return planned, nil
 	}
 	if b.confirm != nil && !confirmation.IsGiven(ctx) {
 		return nil, confirmation.Needed.Of(b.confirm(in).Consequence)

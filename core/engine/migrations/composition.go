@@ -9,10 +9,21 @@ import (
 	"spwn.sh/core/kernel/schema"
 )
 
-// value: the chain, in order. The memory starts empty: the first kept store, the journal's, starts empty too, since
-// nothing of the released program is read.
+// value: the chain, in order, from a memory that starts empty. The journal starts empty too, since nothing of the
+// released program is read.
 var steps = []memory.Step{
-	{Number: 1, Says: "the journal is kept, and starts empty", Shapes: map[string]string{"journal.lines": "2c7cc6bb1f1dffb7"}, Change: func(context.Context, memory.Rows) error { return nil }},
+	{
+		Number: 1,
+		Says:   "the switches of the extensions are kept, one row per machine and extension turned by its owner",
+		Shapes: map[string]string{"extensions.switches": "576b7bc137905e75"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 2,
+		Says:   "the journal is kept, and starts empty",
+		Shapes: map[string]string{"journal.lines": "2c7cc6bb1f1dffb7"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

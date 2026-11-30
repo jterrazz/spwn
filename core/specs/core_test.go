@@ -130,7 +130,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":16,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":17,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
 		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
@@ -156,7 +156,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":16,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":17,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
@@ -165,6 +165,10 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 			`{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
 		{"that history, a book of the memory named for its part, one row a machine", []string{"memory", "dump", "--store", "example.greetings"}, 0,
 			`{"rows":[{"store":"example.greetings","key":"dev","document":"{\"kind\":\"history\",\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"]}"}]}` + "\n", ""},
+		{"the extension turned off on that machine", []string{"extensions", "off", "example", "--machine", "dev"}, 0, `{"extension":"example","machine":"dev","on":false}` + "\n", ""},
+		{"which deletes nothing it holds: its history is the same row", []string{"memory", "dump", "--store", "example.greetings"}, 0,
+			`{"rows":[{"store":"example.greetings","key":"dev","document":"{\"kind\":\"history\",\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"]}"}]}` + "\n", ""},
+		{"and turned on again", []string{"extensions", "on", "example", "--machine", "dev"}, 0, `{"extension":"example","machine":"dev","on":true}` + "\n", ""},
 		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "", "extension.no-machine: ghost"},
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, `{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}` + "\n", ""},
 		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n", ""},

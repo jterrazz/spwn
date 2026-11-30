@@ -45,11 +45,16 @@ type World struct {
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
+	// value: the process the program runs in, as the calls of its own life ask it; none for a program that is never
+	// held open, whose quit and restart end nothing. The log the engine wrote, as `logs` reads it; none for a program
+	// that reads none.
+	Process Process
+	Log     Log
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
-// the ones of the spaces first, every section of the configuration, the engine's own first, the socket it answers
-// on and the folder of the program's state, each empty when the system gives the program no place for its state.
+// the ones of the spaces first, every section of the configuration, the socket it answers on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
+// empty when the home gives the program no place.
 type Core struct {
 	Calls    []call.Handler
 	Peers    *call.Router
@@ -57,12 +62,23 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+	Data     string
+	// value: the folders the process searches for a program, as the configuration's adapter read its PATH: what a
+	// face that asks the doctor sends as its own.
+	Path string
+	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
+	// its own.
+	Faces map[string]configuration.Values
 	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers.
 	Recalled []string
+	// value: the names of the calls of `Calls` that answer with no engine as they are, holding no lock: the doctor and
+	// the log, which read the folder of the program's state through the process and the log they are handed, and
+	// write nothing.
+	Unheld []string
 	// value: the shelf of the memory, which refuses every read and write until the engine opened it, and the clock the
 	// engine reads, for the primitives a program opens on them.
 	Shelf record.Shelf
@@ -85,11 +101,35 @@ func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Descript
 	return channel.Of(metas, Guards, slices.Concat(page.Closed, closed))
 }
 
-// value: where the configuration and the time are read from, as whoever composes the engine hands them.
+// value: where the configuration and the time are read from, and the process the program runs in, as whoever
+// composes the engine hands them.
 type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
+	Process       = gateway.Process
+	Log           = gateway.Log
 )
+
+// value: a process that is no engine and has nothing to read: what a program composed for its declarations alone
+// runs in.
+type unheld struct{}
+
+func (unheld) End(bool)                              {}
+func (unheld) Held() bool                            { return false }
+func (unheld) Answers() bool                         { return false }
+func (unheld) Foreign() string                       { return "" }
+func (unheld) Stale() string                         { return "" }
+func (unheld) First(string, []string) (string, bool) { return "", false }
+
+// value: a log with no line, read by a program composed for its declarations alone.
+type unwritten struct{}
+
+func (unwritten) Read(_ context.Context, _ bool, each func([]contract.Line)) error {
+	each(nil)
+	return nil
+}
+
+func (unwritten) File() string { return "" }
 
 // value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
 // whose body is blocks, and the icon and the order are the ones the tree lists it under.
@@ -99,13 +139,14 @@ type Page struct {
 }
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
-// that are there, whether one is there, and a command run on one. An error it answers is already one a person can
-// read.
+// that are there, whether one is there, a command run on one, and one stopped when it runs. An error it answers is
+// already one a person can read.
 type Fleet struct {
 	Calls []call.Handler
 	Names func(ctx context.Context) ([]string, error)
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
+	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -116,16 +157,22 @@ type Given struct {
 	Checks  []extension.Check
 	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
 	Briefs []extension.Page
+	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
+	Open func(part extension.Extension) host.Open
 }
 
+// value: what the file a machine follows declares under one key, read by the space that owns the file.
+type Declared = application.Declared
+
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
-// give through the API, built from what every part gave, and the machines, handed the owner's environment as the
-// engine was given it, read by name, and what every part shows on a machine.
-// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, and
-// no machine.
+// give through the API, built from what every part gave, the machines, handed the owner's environment as the engine
+// was given it, read by name, and what every part shows on a machine, and what the file a machine follows declares.
+// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
+// machine, and no machine that follows a file.
 type Spaces struct {
-	Parts func(Given) []extension.Extension
-	Fleet func(variable func(name string) (string, bool), pages []Page) Fleet
+	Parts    func(Given) []extension.Extension
+	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
+	Declared func(Given) Declared
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -156,12 +203,16 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
 	kept := books.Histories{}
+	switches := &application.Switches{Fleet: fleet}
+	for _, given := range extensions {
+		switches.Names = append(switches.Names, given.Name)
+	}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept, Switches: *switches}
 			return host.Scoped(part, handle), nil
 		}
 	}
@@ -183,6 +234,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		held[given.Name] = true
 	}
 	consents := permissions.Compose()
+	keys = append(keys, switches.Key())
 	for _, given := range append([]extension.Extension{consents}, extensions...) {
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
@@ -239,14 +291,36 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			}})
 		}
 	}
+	handed := Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
-		above = spaces.Parts(Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs})
+		above = spaces.Parts(handed)
+	}
+	if spaces.Declared != nil {
+		switches.Declared = spaces.Declared(handed)
 	}
 	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
+	stores := slices.Concat(stores, world.Stores)
+	var shelved []record.Store
+	for _, part := range parts {
+		for _, history := range part.Histories {
+			name := part.Name + "." + history.Name
+			if slices.ContainsFunc(stores, func(store record.Store) bool { return store.Name == name }) {
+				return Core{}, host.Refused.Of("the history " + history.Name + " of " + part.Name + ": the memory already keeps a store " + name)
+			}
+			shelved = append(shelved, books.Store(name, history.Description))
+			stores = append(stores, shelved[len(shelved)-1])
+		}
+	}
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	switches.Book = application.OpenSwitches(remembered.Shelf)
+	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -272,13 +346,22 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Fleet != nil {
 		fleet.given = spaces.Fleet(source.Variable, pages)
 	}
-	state, socket := configuration.State(source.Variable), ""
+	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
 	}
+	process := world.Process
+	if process == nil {
+		process = unheld{}
+	}
+	log := world.Log
+	if log == nil {
+		log = unwritten{}
+	}
+	path, _ := source.Variable("PATH")
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
@@ -286,38 +369,49 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
+		call.BindPlan(contract.QuitOf, engine.Quit, engine.QuitPlan),
+		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
+		call.Bind(contract.DoctorOf, engine.Doctor),
+		call.BindFollow(contract.LogsOf, engine.Logs),
+		call.Bind(contract.On, switches.Turn(true)),
+		call.Bind(contract.Off, switches.Turn(false)),
 	})
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
+		on := switched(*switches, part)
 		for _, given := range part.Pages {
-			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part))})
+			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), On: on})
 		}
 	}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
-	stores := slices.Clone(world.Stores)
-	var shelved []record.Store
-	for _, part := range parts {
-		for _, history := range part.Histories {
-			name := part.Name + "." + history.Name
-			if slices.ContainsFunc(stores, func(store record.Store) bool { return store.Name == name }) {
-				return Core{}, host.Refused.Of("the history " + history.Name + " of " + part.Name + ": the memory already keeps a store " + name)
-			}
-			shelved = append(shelved, books.Store(name, history.Description))
-			stores = append(stores, shelved[len(shelved)-1])
-		}
-	}
-	if err := migrations.Check(stores); err != nil {
-		return Core{}, err
-	}
-	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
-	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Shelf: remembered.Shelf, Now: clock.Now}, nil
+	faced := map[string]configuration.Values{}
+	for _, face := range world.Faces {
+		faced[face.Name] = resolved[face.Name]
+	}
+	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now}, nil
+}
+
+// value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
+// histories of the parts add theirs.
+var stores = []record.Store{application.Store}
+
+// invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
+// switch that cannot be read lists the page, since the tree never fails on what could not be read.
+func switched(switches application.Switches, part extension.Extension) func(ctx context.Context, machine string) bool {
+	if !slices.Contains(switches.Names, part.Name) {
+		return nil
+	}
+	return func(ctx context.Context, machine string) bool {
+		on, err := switches.TurnedOn(ctx, machine, part.Name)
+		return on || err != nil
+	}
 }
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.
@@ -344,4 +438,11 @@ func (r *reached) Run(ctx context.Context, name string, command []string) (strin
 		return "", 0, host.NoMachine.Of(name)
 	}
 	return r.given.Run(ctx, name, command)
+}
+
+func (r *reached) Stop(ctx context.Context, name string) (bool, error) {
+	if r.given.Stop == nil {
+		return false, host.NoMachine.Of(name)
+	}
+	return r.given.Stop(ctx, name)
 }

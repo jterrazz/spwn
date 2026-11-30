@@ -10,11 +10,9 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
-	engine "spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
 	"spwn.sh/core/plugin/specs/effecttest"
-	journal "spwn.sh/primitives/journal/contract"
 	"spwn.sh/store"
 )
 
@@ -40,13 +38,9 @@ func (t Tree) run(d Described) func(document []byte) error {
 	return d.Effects
 }
 
-// value: every document of the tree that is described on the schema of the kernel: the manifest of a plugin, and
-// what the engine keeps in its memory, a line of the journal and a history; the next one is the Machinefile.
-var Documents = []Described{
-	{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)},
-	{Document: journal.Document, Folder: "primitives/journal/contract", Name: "line"},
-	{Document: engine.Histories, Folder: "core/engine/engine/contract", Name: "history"},
-}
+// value: every document a person writes that is described on the schema of the kernel; the next one is the
+// Machinefile. A record of the engine's memory is not one: S-13 leaves it to the memory's own proofs.
+var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)}}
 
 // value: the committed JSON Schema of the document, generated.
 func (d Described) Schema() string { return d.Folder + "/" + d.Name + ".schema.json" }

@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -65,6 +66,25 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does, Output: strings.TrimSpace(ran.Output)})
 	}
 	return applied, nil
+}
+
+// invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a
+// machine that follows none declares nothing, and a file it follows that is not there or is no document of keys is
+// refused, as a plan of it is.
+func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, key string) (string, json.RawMessage, bool, error) {
+	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
+	if err != nil || len(followed) == 0 {
+		return "", nil, false, err
+	}
+	file := followed[len(followed)-1].File
+	declared, found, err := f.Files.Read(file)
+	switch {
+	case !found && err == nil:
+		return file, nil, true, contract.NoFile.Of(file)
+	case err != nil:
+		return file, nil, true, contract.BadFile.Because(file, err)
+	}
+	return file, declared[key], true, nil
 }
 
 func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]planned, error) {

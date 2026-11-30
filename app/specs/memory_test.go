@@ -14,9 +14,10 @@ import (
 // tree, `memory dump` with Spwn closed answers an empty memory and adds no path, and `reset` says that Spwn is not
 // open; the engine opened makes its memory at 0600 in its own folder alone; `memory dump` answers, `reset` and
 // `memory reset` both reach `memory.reset`, which empties what the program fills again; every seeded path is the same
-// bytes with the same time of change, and every path the engine made lies in the folder of its state. Each reset is
-// an act the journal keeps, and no reset reaches the journal. Once the engine is closed, `memory dump` reads the two
-// lines and moves nothing in the home: no path changed, and no new one, not even a companion of the database.
+// bytes with the same time of change, and every path the engine made lies in the folder of its state, but the folder
+// of its machines, made empty in the folder of its data. Each reset is an act the journal keeps, and no reset reaches
+// the journal. Once the engine is closed, `memory dump` reads the two lines and moves nothing in the home: no path
+// changed, and no new one, not even a companion of the database.
 func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	binary := build(t, root)
 	home := homed(t)
@@ -73,8 +74,9 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 		}
 	}
 	for name := range engined {
-		if _, seeded := before[name]; !seeded && name != ".local/state/spwn-next" && !strings.HasPrefix(name, ".local/state/spwn-next/") {
-			t.Errorf("%s: written outside the folder of the engine's state", name)
+		if _, seeded := before[name]; !seeded && name != ".local/state/spwn-next" && !strings.HasPrefix(name, ".local/state/spwn-next/") &&
+			name != ".local/share/spwn-next" && name != ".local/share/spwn-next/vms" {
+			t.Errorf("%s: written outside the folder of the engine's state and the empty folder of its machines", name)
 		}
 	}
 
