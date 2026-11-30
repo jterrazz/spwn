@@ -75,6 +75,12 @@ var (
 		When:   "the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone",
 		Repair: "delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways",
 	}
+	BadLines = failure.Mode{
+		Code:   "machine.bad-lines",
+		Type:   failure.Refused,
+		When:   "the lines asked are not a whole number from 0 to 10000",
+		Repair: "ask like `--lines 50`, or `--lines 0` for every line",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,

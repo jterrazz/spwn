@@ -9,6 +9,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/secret"
 
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
@@ -226,6 +227,28 @@ func (m Machines) Create(ctx context.Context, in contract.CreateInput) (contract
 		return contract.Machine{}, contract.HostFailed.Because(name, err)
 	}
 	return shown(made), nil
+}
+
+// invariant: a console is read and never acted on, and each line crosses screened: a secret of a shape the program
+// knows reads as its marker, whatever the guest or what ran it wrote.
+func (m Machines) Logs(ctx context.Context, in contract.LogsInput) (contract.Console, error) {
+	lines, err := domain.Lines(in.Lines)
+	if err != nil {
+		return contract.Console{}, err
+	}
+	machine, err := m.find(ctx, in.Machine)
+	if err != nil {
+		return contract.Console{}, err
+	}
+	written, err := m.Host.Console(ctx, machine.Name, lines)
+	if err != nil {
+		return contract.Console{}, hosted(machine.Name, err)
+	}
+	console := contract.Console{Name: machine.Name, Lines: make([]string, len(written))}
+	for i, line := range written {
+		console.Lines[i] = secret.Kept(line)
+	}
+	return console, nil
 }
 
 func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.Deleted, error) {

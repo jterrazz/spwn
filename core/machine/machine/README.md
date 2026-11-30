@@ -11,24 +11,25 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 .artifacts/go/spwn machines delete dev               # lists what is lost, and stops
 .artifacts/go/spwn machines delete dev --confirm dev # refused: the released Spwn runs it
 .artifacts/go/spwn machines watch --json       # the fleet, then again at each change
+.artifacts/go/spwn machines logs dev --lines 50  # refused: the released Spwn runs it
 ```
 
 ## Read it in five minutes
 
-1. `contract/machines.go`, `errors.go`: ten calls. `Delete`, `Stop`, `Restart` and `Cleanup` state what they lose under `Confirm`, and `Delete` is confirmed by the machine's name alone (`--confirm <name>`), never by `--yes`; `Tab` is four strings.
+1. `contract/machines.go`, `errors.go`: eleven calls. `Logs` reads a machine's console and changes nothing, each line screened so a secret of a shape the program knows reads as its marker. `Delete`, `Stop`, `Restart` and `Cleanup` state what they lose under `Confirm`, and `Delete` is confirmed by the machine's name alone (`--confirm <name>`), never by `--yes`; `Tab` is four strings.
 2. `internal/domain/machine.go`: the rules, each in one function: a running machine cannot be started, nor deleted, nor resized; only a running machine runs a command; a third macOS machine is not started while two run; a disk only grows, and a macOS machine's is 256G at least; a cleanup touches throwaways alone; and a stop is the guest's own shutdown, its poweroff line sent through its dial, the hard stop coming only when it never answered, refused while not going down, or outlived its grace.
 3. `internal/application/machines.go`: one use case per call. `Read` answers the pages it was handed, as they came.
 4. `internal/application/gateway/host.go`: the one thing the brick needs from outside.
 5. `internal/infrastructure/replaced/`: the machines the released Spwn runs on this Mac, read only: listed by its own command line, read inside by `ssh` over the block it keeps, never started, stopped or deleted (`machine.released`). It runs both programs through the door of `core/engine/system`, each within its deadline and handed PATH, HOME and SSH_AUTH_SOCK alone.
 6. `internal/infrastructure/own/`: the machines the engine made, run by `core/machine/hypervisor`, the only brick that runs `tart`. Each is known by its record in the kept store `machine.machines`, written before its guest is made and never on its disk: a guest with no record was made by hand and is never listed, started or deleted.
 7. `composition.go`: the section `machines` says which host: `released` (the default) picks `replaced`; `tart` picks `own`, through `Own`. `Over` takes any host; `Fleet` is the calls, and what the engine alone asks: find a machine, run a command on it, and `Made`, whether Spwn made it.
-8. `specs/machines_test.go`: every declared outcome, the refusals without the word and the watch included, as text and as a document; `specs/own_test.go` and `specs/ending_test.go`, the engine's own machines over a fake hypervisor: made by Spwn or by hand, their disk, and how a stop ends.
+8. `specs/machines_test.go`: every declared outcome, the refusals without the word and the watch included, as text and as a document; `specs/own_test.go` and `specs/ending_test.go`, the engine's own machines over a fake hypervisor: made by Spwn or by hand, their disk, and how a stop ends; `specs/console_test.go`, a console read through the hypervisor, and S4-13's property of the boundary held by it: no secret of a shape the screen knows crosses `machines.logs`.
 9. `specs/gatewaytest/`, `specs/fake/`, `specs/replaced/`: the suite every adapter passes (its half that only reads, `Reads`, for `replaced`), the adapter of proofs, and the Mac the released Spwn leaves, seen through its two programs: as fakes of the door for the proofs of the brick, and as real programs, `Programs`, for a proof that runs the built binary.
 
 ## Owns
 
 - The machine and its state, and the rule of what may be done in which state.
-- The calls `machines.list`, `machines.show`, `machines.create`, `machines.start`, `machines.stop`, `machines.restart`, `machines.edit`, `machines.cleanup`, `machines.delete`, `machines.watch`, and every error code that starts with `machine.`.
+- The calls `machines.list`, `machines.show`, `machines.create`, `machines.start`, `machines.stop`, `machines.restart`, `machines.edit`, `machines.cleanup`, `machines.delete`, `machines.watch`, `machines.logs`, and every error code that starts with `machine.`.
 - The record that says Spwn made a machine, the store `machine.machines`, read by `Fleet.Made`.
 - The contract `Host` and its adapters: nothing else speaks to what runs the machines.
 - The shape of a page on the wire: four open strings.
@@ -44,8 +45,9 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 
 - Two states. A machine is made from a guest the hypervisor holds, named by `--image`; the calls `images.*` are not written, and a create takes its sizes and `--ephemeral`, but not yet its template, its network, its purpose or `--no-start` (each is `owed`), and an edit does not rename.
 - A machine is addressed by its name on this Mac alone: the address `<mac>/<name>` waits for the link.
-- The engine's own machines start behind the Mac alone, with no lockdown and no mount, and no call reads a machine's console.
-- Lot S4-03b, after this one, owns the rest: `images.*`, the mounts, the console, the lockdown and the rows that refuse Awake inside a machine.
+- The engine's own machines start behind the Mac alone, with no lockdown and no mount.
+- `machines.logs` reads the console as it is: `--follow` is owed, and the console of a machine the released Spwn runs is refused, `machine.released`.
+- Lot S4-03b, after this one, owns the rest: `images.*`, the mounts, the lockdown and the rows that refuse Awake inside a machine.
 - The adapters are proved against stand-ins for their programs, never against a real machine.
 - A watch looks at the fleet every second, every thirty on `replaced`; nothing is pushed by the host.
 - Unless its configuration says `tart`, which only the test account of the new engine will, the program composes `Replaced`: a create, a start, a stop and a delete are refused, since every machine is still the released Spwn's, and no `tart` runs.

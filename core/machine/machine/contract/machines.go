@@ -163,6 +163,26 @@ var Delete = call.Declaration[NameInput, Deleted]{
 	Names: "name",
 }
 
+type LogsInput struct {
+	Machine string `json:"machine" call:"argument" help:"the machine"`
+	Lines   string `json:"lines" call:"flag" help:"how many lines from the end, of its console and of what ran it each; 200 when left out, 0 is all"`
+}
+
+// value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
+// secret of a shape the program knows reads as its marker.
+type Console struct {
+	Name  string   `json:"name"`
+	Lines []string `json:"lines"`
+}
+
+var Logs = call.Declaration[LogsInput, Console]{
+	Name:    "machines.logs",
+	Summary: "Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.",
+	Example: "machines logs dev --lines 50",
+	Errors:  []failure.Mode{BadName, NoMachine, BadLines, Released, HostFailed},
+	Far:     true,
+}
+
 var Watch = call.Declaration[FleetInput, Fleet]{
 	Name:    "machines.watch",
 	Summary: "Answer the fleet, then again each time a machine changes.",

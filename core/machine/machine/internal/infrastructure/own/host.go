@@ -305,6 +305,22 @@ func (h *Host) Run(ctx context.Context, name string, command []string) (string, 
 	return ran.Output, ran.Exit, err
 }
 
+// invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
+func (h *Host) Console(ctx context.Context, name string, lines int) ([]string, error) {
+	made, err := h.Made(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if !made {
+		return nil, contract.NoMachine.Of(name)
+	}
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return opened.Console(ctx, name, lines)
+}
+
 // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.
 func (h *Host) Made(ctx context.Context, name string) (bool, error) {
 	_, found, err := h.Book.Get(ctx, name)

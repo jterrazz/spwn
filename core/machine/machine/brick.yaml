@@ -11,6 +11,7 @@ needs:
     - core/kernel/configuration
     - core/kernel/record
     - core/kernel/schema
+    - core/kernel/secret
     - core/machine/hypervisor
 publishes:
     calls:
@@ -24,11 +25,11 @@ publishes:
         - machines.restart
         - machines.cleanup
         - machines.watch
+        - machines.logs
     owed:
         - machines.ssh
         - machines.exec
         - machines.cp
-        - machines.logs
         - machines.unlock
         - machines.wake
     far:
@@ -119,7 +120,7 @@ publishes:
             - { name: destination, as: argument, takes: path, required: true }
         machines.logs:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
-            - { name: follow, as: switch }
+            - { name: follow, as: switch, owed: true }
             - { name: lines, as: option, takes: number }
         machines.unlock:
             - { name: mac, as: argument, of: devices, required: true, subject: true }
@@ -163,7 +164,14 @@ publishes:
         machines.ssh: []
         machines.exec: []
         machines.cp: []
-        machines.logs: []
+        machines.logs:
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.bad-lines,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.unlock: []
         machines.wake: []
         machines.delete:

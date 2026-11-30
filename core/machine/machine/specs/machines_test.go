@@ -29,6 +29,7 @@ func (unplugged) Watch(context.Context, func()) error                { return er
 func (unplugged) Run(context.Context, string, []string) (string, int, error) {
 	return "", 0, errUnplugged
 }
+func (unplugged) Console(context.Context, string, int) ([]string, error) { return nil, errUnplugged }
 
 type outcome struct {
 	call     string
@@ -65,7 +66,17 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		domain.Machine{Name: "three", State: domain.Stopped, System: domain.MacOS},
 	)
 	onMacs := machine.Over(macs, pages).Calls
+	host.Consoles = map[string][]string{"dev": {"boot 1", "boot 2", "login: ready"}}
 	outcomes := []outcome{
+		{"machines.logs", "done", onHost, []string{"machines", "logs", "dev"}, 0, `{"name":"dev","lines":["boot 1","boot 2","login: ready"]}` + "\n", ""},
+		{"machines.logs", "done, its last lines", onHost, []string{"machines", "logs", "dev", "--lines", "1"}, 0, `{"name":"dev","lines":["login: ready"]}` + "\n", ""},
+		{"machines.logs", "done, a machine that never ran", onHost, []string{"machines", "logs", "lab"}, 0, `{"name":"lab","lines":[]}` + "\n", ""},
+		{"machines.logs", "machine.bad-lines", onHost, []string{"machines", "logs", "dev", "--lines", "10001"}, 2, "", "machine.bad-lines: 10001"},
+		{"machines.logs", "machine.no-machine", onHost, []string{"machines", "logs", "ghost"}, 2, "", noMachine},
+		{"machines.logs", "machine.bad-name", onHost, []string{"machines", "logs", "Dev"}, 2, "", badName},
+		{"machines.logs", "machine.host-failed", offHost, []string{"machines", "logs", "dev"}, 1, "", hostFailedDev},
+		{"machines.logs", "machine.released", onReleased, []string{"machines", "logs", "dev"}, 2, "", "machine.released: dev"},
+
 		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]}` + "\n", ""},
 		{"machines.show", "machine.no-machine", onHost, []string{"machines", "show", "ghost"}, 2, "", noMachine},

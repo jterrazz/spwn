@@ -89,6 +89,25 @@ func Disk(name, system string, has, asked int) (int, error) {
 	return asked, nil
 }
 
+// value: the lines of a console read when none are asked, and the most that may be asked.
+const (
+	ConsoleLines = 200
+	MostLines    = 10000
+)
+
+// invariant: the lines asked of a console are a whole number from 0, every line, to MostLines; empty is
+// ConsoleLines.
+func Lines(raw string) (int, error) {
+	if raw == "" {
+		return ConsoleLines, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 || n > MostLines || strconv.Itoa(n) != raw {
+		return 0, contract.BadLines.Of(raw)
+	}
+	return n, nil
+}
+
 // value: what is left of a cleanup: the throwaways it deletes, and the ones it leaves because they run.
 type Cleanup struct {
 	Deleted []string

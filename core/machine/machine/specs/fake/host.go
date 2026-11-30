@@ -24,6 +24,8 @@ type Host struct {
 	Images []string
 	// value: the disk of every image, in gigabytes.
 	Disk int
+	// value: the console of each machine, by name, line by line.
+	Consoles map[string][]string
 }
 
 func New(fleet ...domain.Machine) *Host {
@@ -95,6 +97,15 @@ func (h *Host) Resize(_ context.Context, name string, size domain.Size) error {
 		}
 	}
 	return contract.NoMachine.Of(name)
+}
+
+// invariant: the console is the last lines of what Consoles holds for the machine, zero being all.
+func (h *Host) Console(_ context.Context, name string, lines int) ([]string, error) {
+	written := h.Consoles[name]
+	if lines > 0 && len(written) > lines {
+		written = written[len(written)-lines:]
+	}
+	return slices.Clone(written), nil
 }
 
 func (h *Host) Watch(ctx context.Context, changed func()) error {

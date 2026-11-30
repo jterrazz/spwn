@@ -77,6 +77,7 @@ func Over(host gateway.Host, pages []contract.Page) Fleet {
 		call.Bind(contract.Restart, machines.Restart),
 		call.Bind(contract.Cleanup, machines.Cleanup),
 		call.BindWatch(contract.Watch, machines.Watch),
+		call.Bind(contract.Logs, machines.Logs),
 	}}
 }
 

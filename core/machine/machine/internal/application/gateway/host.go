@@ -29,4 +29,7 @@ type Host interface {
 	// invariant: a command that ran and failed is an answer, with its exit status; an error is a command that could
 	// not run.
 	Run(ctx context.Context, name string, command []string) (output string, exit int, err error)
+	// invariant: the console of a machine is what its last run wrote on it, then what ran it said of that run, each
+	// at most lines long, zero being all; it changes nothing. A machine that never ran has none.
+	Console(ctx context.Context, name string, lines int) ([]string, error)
 }
