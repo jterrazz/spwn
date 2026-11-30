@@ -3,6 +3,7 @@ package main
 import (
 	"archive/tar"
 	"bytes"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -32,10 +33,13 @@ const (
 
 // value: the image today's engine makes a throwaway guest of, for each system, and the platform the runner is built
 // for to run inside it. The new engine's own guests are the REAL lot's.
-var images = map[string]struct{ Image, GOOS string }{
-	"ubuntu-24.04": {"base-ubuntu", "linux"},
-	"macos":        {"base-macos", "darwin"},
+var images = map[string]struct{ Image, GOOS, Release string }{
+	"ubuntu-24.04": {"base-ubuntu", "linux", "Ubuntu 24.04"},
+	"macos":        {"base-macos", "darwin", "macOS "},
 }
+
+// value: where the runner marks a guest it made, outside any home, with the guest's name and a word drawn for the run.
+const marker = "/var/tmp/spwn-proof-guest"
 
 type run struct {
 	System, Only, Machines, Name, Guest string
@@ -180,6 +184,15 @@ func (r run) inside(root string, machines []string, binary string) (Report, erro
 	if len(words) < 2 || words[0] != "ssh" {
 		return report, fmt.Errorf("the ssh of %s is %q, not an ssh command", r.Name, line)
 	}
+	nonce := make([]byte, 16)
+	if _, err := rand.Read(nonce); err != nil {
+		return report, err
+	}
+	said := r.Name + " " + hex.EncodeToString(nonce)
+	mark := exec.Command(words[0], append(append([]string{"-o", "BatchMode=yes"}, words[1:]...), `umask 077 && printf '%s' '`+said+`' > `+marker)...)
+	if out, err := mark.CombinedOutput(); err != nil {
+		return report, fmt.Errorf("the guest %s was not marked as the runner's: %v\n%s", r.Name, err, out)
+	}
 	archive, err := pack(filepath.Join(root, folder), binary)
 	if err != nil {
 		return report, err
@@ -188,7 +201,7 @@ func (r run) inside(root string, machines []string, binary string) (Report, erro
 	if r.Only != "" {
 		only = " -only " + r.Only
 	}
-	script := `d="$(mktemp -d)" && tar -x -C "$d" && "$d/real" guest -system ` + r.System + only + ` "$d"; s=$?; rm -rf "$d"; exit $s`
+	script := `d="$(mktemp -d)" && tar -x -C "$d" && HOME="$d" "$d/real" guest -system ` + r.System + only + ` -marker '` + said + `' "$d"; s=$?; rm -rf "$d"; exit $s`
 	args := append(append([]string{"-o", "BatchMode=yes"}, words[1:]...), script)
 	cmd := exec.Command(words[0], args...)
 	var stdout, stderr bytes.Buffer

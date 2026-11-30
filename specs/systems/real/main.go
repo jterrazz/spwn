@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 )
 
 // value: how the real run is started, by hand, on a Mac whose engine of today makes a throwaway guest, never by the
@@ -11,7 +12,9 @@ import (
 const usage = `usage:
   make systems-real SYSTEM=<system> [ONLY=<program>] MACHINES=<command>
   go run ./specs/systems/real run -system <system> [-only <program>] -machines <command> [-name <guest>] [-guest <binary>]
-  real guest -system <system> [-only <program>] <folder>   inside the guest: run its cases, print what each run said
+  real guest -system <system> [-only <program>] -marker <said> <folder>
+                                                            inside a guest the runner made: run its cases, print what
+                                                            each run said; refused anywhere else
   real hold <config>                                        inside the guest: hold a machine's lock, as tart run does`
 
 func main() {
@@ -35,8 +38,13 @@ func dispatch(args []string) error {
 		flags := flag.NewFlagSet("guest", flag.ContinueOnError)
 		system := flags.String("system", "", "the system this guest is")
 		only := flags.String("only", "", "the one program whose cases run")
+		said := flags.String("marker", "", "what the runner wrote in the guest's marker when it made it")
 		if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 1 {
 			return fmt.Errorf("%s", usage)
+		}
+		written, _ := os.ReadFile(marker)
+		if err := refuse(here{System: *system, Said: *said, Written: string(written), GOOS: runtime.GOOS, Release: release(), Home: os.Getenv("HOME"), Temp: os.TempDir()}); err != nil {
+			return err
 		}
 		return guest(*system, *only, flags.Arg(0), os.Stdout)
 	case "run":

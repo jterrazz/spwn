@@ -78,6 +78,32 @@ func guest(name, only, folder string, out io.Writer) error {
 	return encoder.Encode(report)
 }
 
+// value: where `real guest` was started: the system it was told it is, what the runner said it marked and what the
+// marker holds, the platform and release it runs on, its home and the temporary folder of its account.
+type here struct {
+	System, Said, Written, GOOS, Release, Home, Temp string
+}
+
+// invariant: the cases run real programs, `rm` among them, so `real guest` runs only inside a guest the runner made
+// for this run, whose marker holds what the runner said it wrote, on the platform and release of the system named,
+// with a home under the temporary folder, never a person's. Anywhere else it refuses before any case runs.
+func refuse(h here) error {
+	image, known := images[h.System]
+	home, _ := filepath.EvalSymlinks(h.Home)
+	temp, _ := filepath.EvalSymlinks(h.Temp)
+	switch {
+	case !known:
+		return fmt.Errorf("no system is called %q", h.System)
+	case h.Said == "" || h.Written != h.Said:
+		return fmt.Errorf("refused: %s does not hold what the runner wrote when it made this guest, so this is not a guest of a real run", marker)
+	case h.GOOS != image.GOOS || !strings.HasPrefix(h.Release, image.Release):
+		return fmt.Errorf("refused: this is %s, %s, and not %s", h.GOOS, h.Release, h.System)
+	case h.Home == "" || home == "" || temp == "" || !strings.HasPrefix(home, temp+string(filepath.Separator)):
+		return fmt.Errorf("refused: HOME=%s is not a folder the runner made under %s, and a case never runs from a person's home", h.Home, h.Temp)
+	}
+	return nil
+}
+
 func runCase(folder, file, name string, c systems.Case) ([]Said, error) {
 	workdir, err := os.MkdirTemp("", "case-")
 	if err != nil {

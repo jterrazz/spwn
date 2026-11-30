@@ -201,6 +201,40 @@ func TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly(t *testing.T
 	}
 }
 
+func TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns(t *testing.T) {
+	err := dispatch([]string{"guest", "-system", "ubuntu-24.04", tree(t)})
+	if want := "refused: " + marker + " does not hold what the runner wrote when it made this guest, so this is not a guest of a real run"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder(t *testing.T) {
+	temp := t.TempDir()
+	home := filepath.Join(temp, "run")
+	if err := os.Mkdir(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	marked := here{System: "ubuntu-24.04", Said: "g 1", Written: "g 1", GOOS: "linux", Release: "Ubuntu 24.04.5 LTS", Home: home, Temp: temp}
+	if err := refuse(marked); err != nil {
+		t.Fatalf("a marked guest was refused: %v", err)
+	}
+	for name, h := range map[string]here{
+		"no marker":         {System: "ubuntu-24.04", Said: "g 1", GOOS: "linux", Release: "Ubuntu 24.04.5 LTS", Home: home, Temp: temp},
+		"another run's":     {System: "ubuntu-24.04", Said: "g 1", Written: "g 2", GOOS: "linux", Release: "Ubuntu 24.04.5 LTS", Home: home, Temp: temp},
+		"nothing said":      {System: "ubuntu-24.04", GOOS: "linux", Release: "Ubuntu 24.04.5 LTS", Home: home, Temp: temp},
+		"the owner's Mac":   {System: "ubuntu-24.04", Said: "g 1", Written: "g 1", GOOS: "darwin", Release: "macOS 27.2", Home: home, Temp: temp},
+		"another release":   {System: "ubuntu-24.04", Said: "g 1", Written: "g 1", GOOS: "linux", Release: "Ubuntu 22.04.4 LTS", Home: home, Temp: temp},
+		"a person's home":   {System: "macos", Said: "g 1", Written: "g 1", GOOS: "darwin", Release: "macOS 26.6.2", Home: t.TempDir(), Temp: temp},
+		"the temp folder":   {System: "macos", Said: "g 1", Written: "g 1", GOOS: "darwin", Release: "macOS 26.6.2", Home: temp, Temp: temp},
+		"no home":           {System: "macos", Said: "g 1", Written: "g 1", GOOS: "darwin", Release: "macOS 26.6.2", Temp: temp},
+		"an unknown system": {System: "debian-13", Said: "g 1", Written: "g 1", GOOS: "linux", Release: "Debian 13", Home: home, Temp: temp},
+	} {
+		if err := refuse(h); err == nil {
+			t.Errorf("%s: not refused", name)
+		}
+	}
+}
+
 func TestARunNamesWhatItNeeds(t *testing.T) {
 	for r, want := range map[run]string{
 		{System: "debian-13", Machines: "x"}: `SYSTEM="debian-13": a real run attests one of macos, ubuntu-24.04`,
