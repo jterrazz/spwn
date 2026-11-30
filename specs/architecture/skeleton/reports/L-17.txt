@@ -1,0 +1,4 @@
+-- the generic UI that opens a file --
+app/cli/presentation/ui/table.go: imports os: what draws answers a value, and does no input and no output
+-- a presenter that prints --
+app/cli/presentation/presenter/machines.go: says fmt.Print: what draws answers a value, and does no input and no output

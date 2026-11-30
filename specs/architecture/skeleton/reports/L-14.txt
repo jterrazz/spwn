@@ -1,0 +1,6 @@
+-- a call of the core drawn by no presenter --
+app/cli/presentation/presenter: board.post is drawn by no presenter and waits on no line of pending.txt
+-- a call drawn and pending at once --
+app/cli/presentation/presenter: machines.list is pending, and presenters.go draws it: the pending list only shrinks
+-- a pending call the core does not declare --
+app/cli/presentation/presenter: nope.nothing is no call of the core

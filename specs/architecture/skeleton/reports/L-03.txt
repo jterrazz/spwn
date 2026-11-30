@@ -1,0 +1,18 @@
+-- an extension that gives a call and not how it is commanded --
+extensions/accounts/extension.yaml: gives accounts.sign-in and does not say how it is commanded
+-- an extension that commands a call it neither gives nor owes --
+extensions/accounts/extension.yaml: says how accounts.erase is commanded, and does not give it: a call it will give is marked `owed`
+-- an extension that does not say what a call acts on --
+extensions/accounts/extension.yaml: does not say what accounts.list acts on: one of [machine device agent project]
+-- an extension with two bare nouns --
+extensions/accounts/extension.yaml: says accounts.list and accounts.show are both its bare noun
+-- an extension whose read asks before it runs --
+extensions/accounts/extension.yaml: accounts.list asks before it runs and does not change anything: what asks is marked `plans`
+-- an extension that owes a call it gives --
+extensions/accounts/extension.yaml: owes accounts.list, which it gives
+-- an extension whose call acts on a thing the program does not list --
+extensions/accounts/extension.yaml: says accounts.list acts on `agent`, and nothing declares the call agents.list: what a call acts on is a thing the program lists
+-- an extension whose call for every machine no paired Mac reaches --
+extensions/accounts/extension.yaml: accounts.list answers for every machine, and is not a call for a machine marked `far`: every machine is the ones of the paired Macs too
+-- an extension whose watch changes something --
+extensions/accounts/extension.yaml: accounts.list answers again at each change and is marked `plans`: a watch changes nothing

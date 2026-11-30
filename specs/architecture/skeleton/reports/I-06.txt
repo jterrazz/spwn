@@ -1,0 +1,6 @@
+-- a domain that reads a file --
+primitives/board/internal/domain/board.go: imports os: a contract and a domain do no I/O; what needs the world is a gateway of the application, filled by an adapter
+-- the domain of an extension that reads the clock --
+extensions/accounts/internal/domain/signin.go: imports time: a contract and a domain do no I/O; what needs the world is a gateway of the application, filled by an adapter
+-- a contract that opens a socket --
+primitives/board/contract/post.go: imports net: a contract and a domain do no I/O; what needs the world is a gateway of the application, filled by an adapter

@@ -10,6 +10,7 @@ import (
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/machine/setting/internal/domain"
 	"spwn.sh/core/machine/setting/specs/fake"
+	"spwn.sh/specs/systems"
 )
 
 type full struct{}
@@ -56,8 +57,10 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 	store := fake.New(domain.Declared{Name: "timezone", Values: []string{"utc", "europe/paris"}})
 	given := []effect.Effect{wallpaper}
 	kept, unkept := setting.Over(store, store, given), setting.Over(store, full{}, given)
-	dev := extensiontest.NewMachine("dev", kept).Answer("", 0, "paint", "blue").Answer("", 0, "strip")
-	lab := extensiontest.NewMachine("lab", kept).Answer("", 0, "paint", "blue")
+	dev := extensiontest.NewMachine("dev", kept).On(systems.Ubuntu().With(paint(), strip()))
+	papered := systems.Ubuntu().With(paint(), strip())
+	papered.Ground.Files[papered.Ground.Home+glued] = ""
+	lab := extensiontest.NewMachine("lab", kept).On(papered)
 	onFull := extensiontest.NewMachine("dev", unkept)
 	outcomes := []outcome{
 		{"settings.set", "done", dev, []string{"settings", "set", "dev", "timezone", "utc"}, 0, `{"machine":"dev","name":"timezone","value":"utc","effect":"kept"}` + "\n", ""},
@@ -76,13 +79,13 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 		{"settings.set", "settings.bad-value", dev, []string{"settings", "set", "dev", "timezone", "mars"}, 2, "", "settings.bad-value: timezone=mars"},
 		{"settings.set", "settings.bad-value, refused by the code that gives the setting", dev, []string{"settings", "set", "dev", "wallpaper", "none"}, 2, "",
 			"settings.bad-value: wallpaper=none: a wallpaper is a colour"},
-		{"settings.set", "settings.not-applied", dev, []string{"settings", "set", "dev", "wallpaper", "red"}, 1, "", "settings.not-applied: wallpaper: paint the wall red (exit 127)"},
+		{"settings.set", "settings.not-applied", dev, []string{"settings", "set", "dev", "wallpaper", "red"}, 1, "", "settings.not-applied: wallpaper: paint the wall red (exit 1)"},
 		{"settings.show", "nothing was kept of the value that was not applied", dev, []string{"settings", "show", "dev", "wallpaper"}, 2, "", "settings.not-set: wallpaper"},
 		{"settings.show", "settings.not-set", dev, []string{"settings", "show", "dev", "timezone"}, 2, "", notSet},
 		{"settings.unset", "settings.not-set", dev, []string{"settings", "unset", "dev", "timezone"}, 2, "", notSet},
 		{"settings.set", "set on a machine that cannot take it back", lab, []string{"settings", "set", "lab", "wallpaper", "blue"}, 0,
 			`{"machine":"lab","name":"wallpaper","value":"blue","effect":"paint the wall blue"}` + "\n", ""},
-		{"settings.unset", "settings.not-applied", lab, []string{"settings", "unset", "lab", "wallpaper"}, 1, "", "settings.not-applied: wallpaper: strip the wall (exit 127)"},
+		{"settings.unset", "settings.not-applied", lab, []string{"settings", "unset", "lab", "wallpaper"}, 1, "", "settings.not-applied: wallpaper: strip the wall (exit 1)"},
 
 		{"settings.set", "settings.store-failed", onFull, []string{"settings", "set", "dev", "timezone", "utc"}, 1, "", storeFailed},
 		{"settings.show", "settings.store-failed", onFull, []string{"settings", "show", "dev", "timezone"}, 1, "", storeFailed},

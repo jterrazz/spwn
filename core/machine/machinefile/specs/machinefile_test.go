@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/machinefile/contract"
+	"spwn.sh/specs/systems"
 )
 
 // value: a key of the proofs, under a name the brick has never heard of: it wants one word said on the machine.
@@ -47,7 +48,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		}
 	}
 	part := machinefile.Compose(project, []extension.Key{greeting})
-	dev := extensiontest.NewMachine("dev", part).Answer("hello\n", 0, "say", "hello")
+	system := systems.Ubuntu().With(say())
+	dev := extensiontest.NewMachine("dev", part).On(system)
 	outcomes := []struct {
 		call     string
 		outcome  string
@@ -74,13 +76,13 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.apply", "machinefile.unknown-key", []string{"machinefile", "apply", "dev", "--file", "stranger.yaml", "--yes"}, 2, "", unknownKey},
 		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "--file", "wrong.yaml", "--yes"}, 2, "", refused},
 		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "--file", "loud.yaml", "--yes"}, 1, "",
-			"machinefile.step-failed: greeting: say shout to dev (exit 127)"},
+			"machinefile.step-failed: greeting: say shout to dev (exit 1)"},
 		{"machinefile.apply", "machinefile.follows-another", []string{"machinefile", "apply", "lab", "--file", "quiet.yaml", "--yes"}, 2, "",
 			"machinefile.follows-another: Machinefile"},
 		{"machinefile.apply", "done, on a machine that follows the file it is given", []string{"machinefile", "apply", "lab", "--yes"}, 0,
 			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","output":"hello"}]}` + "\n", ""},
 	}
-	lab := extensiontest.NewMachine("lab", part).Answer("hello\n", 0, "say", "hello")
+	lab := extensiontest.NewMachine("lab", part).On(system)
 	if err := extension.Remember(context.Background(), lab, contract.Follows, contract.Followed{File: "Machinefile"}); err != nil {
 		t.Fatal(err)
 	}

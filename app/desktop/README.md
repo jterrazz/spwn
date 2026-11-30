@@ -109,7 +109,7 @@ The desktop passes the words and the numbers of the engine as they are, a key pr
 
 Which lines are tiles is a list in the adapter of the replaced engine, `FIGURES` in `overview.ts`, until the engine's lines carry a figure: the page draws whatever tiles and briefs its document holds, and `application/` knows none of them. The list cuts a measure out of the engine's prose, so it is work of that adapter and goes with it.
 
-What it answers for the recording of two Macs is `specs/pages/machine-overview.two-macs.json`, held by a test of the adapter.
+What it answers for the recording of two Macs is `src/infrastructure/outbound/replaced-engine/__tests__/machine-overview.two-macs.json`, held by a test of the adapter and kept beside it: it is the released engine's answer, which names that engine's own folders, so it is deleted with that adapter at the swap.
 
 Under `--source engine` a page is read and never written: a call a button of it would make is refused by the replaced engine's adapter, which says the call was not made. Reading it sends the engine nothing the frame did not already send: its two views come with the one stream `engine.state`, and the process lets through no other name than the two of `native.json`.
 

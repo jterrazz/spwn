@@ -1,0 +1,4 @@
+-- the terminal adapter that reads a variable of its own --
+app/cli/infrastructure/outbound/terminal/reader.go: reads "COLUMNS": the terminal adapter reads [TERM NO_COLOR CI CLAUDECODE SPWN_CLI_TERMINAL SPWN_CLI_SESSION], which say who reads, and no other variable
+-- the terminal adapter that reads the whole environment --
+app/cli/infrastructure/outbound/terminal/reader.go: says os.Environ: the terminal adapter reads each variable it needs by name, never the whole environment

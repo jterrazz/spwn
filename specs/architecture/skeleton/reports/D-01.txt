@@ -1,0 +1,39 @@
+-- a purpose of two sentences --
+primitives/flow: its purpose is not one sentence
+primitives/flow/README.md: an outline says its contract in three lines, under `## Contract`: `- Owns:`, `- Imports:`, `- Imported by:`
+-- a README that says something else than the declaration --
+primitives/flow/README.md: does not open with its title and its purpose, word for word
+-- an outline that does not say its contract --
+core/machine/image/README.md: an outline says its contract in three lines, under `## Contract`: `- Owns:`, `- Imports:`, `- Imported by:`
+-- a face with no declaration --
+app/desktop/face.yaml: declares the face ""
+app/desktop/face.yaml: status "" is not one of [outline living]
+app/desktop/face.yaml: language "" is not one of [go typescript swift rust shell markdown]
+app/desktop: its purpose is not one sentence
+app/desktop/README.md: does not open with its title and its purpose, word for word
+-- a home decided by no one the rule knows --
+core/machine/image/brick.yaml: decided-by "someone": a home the owner has not confirmed is said `chair, to confirm`
+-- a kind of the source with no README --
+store/plugins/README.md: does not open with its title and its purpose, word for word
+-- a unit beside the zones whose README says something else --
+docs/guides/README.md: does not open with its title and its purpose, word for word
+-- a live brick that does not say what it never does --
+primitives/board/README.md: does not say what it owns and what it never does, under `## Owns` and `## Never`
+-- an extension that does not say what it never does --
+extensions/storage/README.md: does not say what it owns and what it never does, under `## Owns` and `## Never`
+-- an extension with no manifest --
+extensions/storage/extension.yaml: declares the extension "": run `make skeleton-generate`
+extensions/storage/extension.yaml: status "" is not one of [outline living]
+extensions/storage: its purpose is not one sentence
+extensions/storage/README.md: does not open with its title and its purpose, word for word
+-- a zone with no README --
+core/kernel/README.md: does not open with its title and its purpose, word for word
+-- a folder of zones with no README --
+core/README.md: a folder of zones opens with its title and says what its zones are
+-- a state outside the closed list --
+primitives/flow/brick.yaml: status "soon" is not one of [outline living]
+primitives/flow/README.md: does not say what it owns and what it never does, under `## Owns` and `## Never`
+-- a brick of the kernel with no ring --
+core/kernel/call/brick.yaml: a brick of the kernel, and only one, declares its ring, one of [vocabulary machinery]
+-- a part that lives nowhere --
+product.yaml: the part Machines lives in core/moon, which is no zone and no brick

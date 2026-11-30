@@ -1,0 +1,14 @@
+-- a path that does not exist --
+__legacy__/MIGRATION.md: __legacy__/tunnels does not exist
+-- a path with two owners --
+__legacy__/MIGRATION.md: __legacy__/ports is listed twice, for extensions/storage and for deleted
+-- a path that is the skeleton --
+__legacy__/MIGRATION.md: primitives/board/contract is not a path outside the skeleton, from the root
+-- a path that leaves the repository --
+__legacy__/MIGRATION.md: ../elsewhere is not a path outside the skeleton, from the root
+-- a destination that is no brick --
+__legacy__/MIGRATION.md: __legacy__/ports/x.go goes to core/machine/tunnels, which is no brick, no zone, no face, no unit of the skeleton, and not `deleted`
+-- a path deleted with no reason --
+__legacy__/MIGRATION.md: __legacy__/ports/x.go is deleted, and the row does not say why
+-- a path that goes to a face of the program --
+__legacy__/MIGRATION.md: __legacy__/ports/x.go goes to app/menubar, which is no brick, no zone, no face, no unit of the skeleton, and not `deleted`

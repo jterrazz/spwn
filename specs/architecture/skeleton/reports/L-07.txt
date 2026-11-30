@@ -1,0 +1,9 @@
+-- a brick whose question is asked of a call it does not declare --
+core/machine/machine/brick.yaml: says machines.delete asks a name typed, and does not declare it
+core/machine/machine/brick.yaml: machines.delete asks before it runs and is not under `plans`: what asks changes something
+-- a read that asks before it runs --
+core/machine/machine/brick.yaml: machines.list asks before it runs and is not under `plans`: what asks changes something
+-- a watch that changes something --
+core/machine/machine/brick.yaml: machines.list answers again at each change and is under `plans`: a watch changes nothing
+-- a call for every machine that no paired Mac reaches --
+core/machine/machine/brick.yaml: machines.list answers for every machine and is not under `far`: every machine is the ones of the paired Macs too

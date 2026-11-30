@@ -1,0 +1,16 @@
+-- an engine that binds the released engine's socket --
+app/engine/place.go: names "station/", which the released engine owns: the engine of this tree shares nothing with it
+-- an engine that opens the released engine's folder of state --
+app/engine/place.go: names "\"station\"", which the released engine owns: the engine of this tree shares nothing with it
+-- a page that writes the released engine's folder of state as a path --
+core/agent/README.md: names "station/", which the released engine owns: the engine of this tree shares nothing with it
+-- a variable of the released engine --
+app/engine/place.go: names "STATION_", which the released engine owns: the engine of this tree shares nothing with it
+-- the released engine's bundle --
+app/desktop/native/tauri.conf.json: names "com.jterrazz.station", which the released engine owns: the engine of this tree shares nothing with it
+-- a launch label under the released Spwn's bundle, beside this tree's own id --
+app/desktop/native/tauri.conf.json: names "com.jterrazz.spwn.engine", which the released engine owns: the engine of this tree shares nothing with it
+-- the hypervisor's home of the released engine --
+core/machine/machine/internal/infrastructure/tart/home.go: names "TART_HOME", which the released engine owns: the engine of this tree shares nothing with it
+-- the hypervisor's folder in a home --
+core/machine/machine/internal/infrastructure/tart/home.go: names ".tart", which the released engine owns: the engine of this tree shares nothing with it

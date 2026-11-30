@@ -50,10 +50,7 @@ function tabled(document: PageDocument, title: string): Extract<Block, { kind: '
     return found;
 }
 
-const EXPECTED = readFileSync(
-    new URL('../../../../../specs/pages/machine-overview.two-macs.json', import.meta.url),
-    'utf8',
-);
+const EXPECTED = readFileSync(new URL('machine-overview.two-macs.json', import.meta.url), 'utf8');
 
 describe('pages', () => {
     test('answers the expected document of the opening page for the world of two Macs', async () => {
