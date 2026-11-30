@@ -2,6 +2,7 @@ package machine
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -24,6 +25,7 @@ type Fleet struct {
 	Calls    []call.Handler
 	machines application.Machines
 	made     func(ctx context.Context, name string) (bool, error)
+	guests   Guests
 }
 
 // value: on a Mac, this Mac, then the fleet of the machines the released Spwn runs on it, read only, through the door
@@ -65,11 +67,34 @@ type Home = own.Home
 // The port of root in a guest, root, is the one a stop sends the guest's own poweroff through, and the one a lockdown
 // runs through; home is the owner's home, the only place a machine shares a folder of; locks says whether a machine
 // made from an image of that name is locked down before it reaches the network.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool) Fleet {
+// value: with key, this Mac's key for its machines, which a lockdown puts in for `admin`, and reach, the dial of a
+// guest's sshd at an address under a print, signing with that key; with either none, a lockdown refuses and nothing
+// is dialed.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool, key *Key, reach func(ctx context.Context, address, fingerprint string) (Shell, error)) Fleet {
 	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
+	if key != nil && reach != nil {
+		host.Keys, host.Reach = own.Keyed{Key: key, Reach: reach}, reach
+	}
 	fleet := Over(host, pages)
 	fleet.made = host.Made
+	fleet.guests = Guests{Pinned: host.Pinned, Dial: host.Dial}
 	return fleet
+}
+
+// value: this Mac's key for the machines its engine made: a P-256 key made once in the folder of data open opens,
+// closed to everyone but the owner, signing as a device key does.
+type Key = own.Key
+
+// value: the way into the machines of this Mac under the pins their records hold; none pinned on a fleet the engine
+// did not make.
+func (f Fleet) Guests() Guests {
+	return f.guests
+}
+
+func unpinned(context.Context, string) (string, error) { return "", nil }
+
+func undialed(context.Context, string, string) (Shell, error) {
+	return nil, errors.New("this engine dials no machine it did not make")
 }
 
 // value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the
@@ -78,7 +103,7 @@ var Unshared = slices.Clone(domain.Unshared)
 
 func Over(host gateway.Host, pages []contract.Page) Fleet {
 	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared}
-	return Fleet{machines: machines, made: unmade, Calls: []call.Handler{
+	return Fleet{machines: machines, made: unmade, guests: Guests{Pinned: unpinned, Dial: undialed}, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),
 		call.Bind(contract.Create, machines.Create),

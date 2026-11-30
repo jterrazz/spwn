@@ -70,6 +70,9 @@ type Hypervisor interface {
 	// invariant: a command that ran in the guest and failed is an answer, with its exit status; an error is a command
 	// that could not run there.
 	Exec(ctx context.Context, name string, command []string) (Ran, error)
+	// invariant: the address a guest that runs is reached at: on the network when it runs there, else behind the Mac;
+	// empty when it leased none there. It proves nothing of who answers at it: the dial does, by the pinned host key.
+	Located(ctx context.Context, name string) (string, error)
 	// invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 	// again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 	Opened(ctx context.Context, onNetwork []string, lockdown Lockdown) ([]Stopped, error)

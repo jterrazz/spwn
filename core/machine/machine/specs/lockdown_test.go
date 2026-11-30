@@ -28,7 +28,7 @@ const (
 var lockedDown = []string{
 	"as-root /bin/cat /etc/ssh/ssh_host_ed25519_key.pub",
 	"as-root /bin/cp /var/db/spwn/mac.pub /var/db/spwn/admin.keys",
-	"login mac-1 as admin, pinned " + pinned,
+	"login 192.168.64.5 as admin, pinned " + pinned,
 	"as-root /usr/bin/dscl . -delete /Users/admin ShadowHashData",
 	"as-root /bin/mkdir -p /var/db/spwn",
 	"as-root /usr/bin/touch /var/db/spwn/locked",
@@ -72,12 +72,12 @@ func lockable(answer func(line string) (guests.Ran, error)) *locking {
 // are, so their order is seen.
 type keyed struct{ l *locking }
 
-func (k keyed) Install() []system.Admin {
-	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/var/db/spwn/admin.keys"}}}}
+func (k keyed) Install(context.Context) ([]system.Admin, error) {
+	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/var/db/spwn/admin.keys"}}}}, nil
 }
 
-func (k keyed) Prove(_ context.Context, guest, hostKey string) error {
-	k.l.note("login " + guest + " as admin, pinned " + hostKey)
+func (k keyed) Prove(_ context.Context, address, hostKey string) error {
+	k.l.note("login " + address + " as admin, pinned " + hostKey)
 	return nil
 }
 
@@ -185,8 +185,8 @@ func TestALockdownWithNoKeyRefusesAndLeavesThePasswordInPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := l.host.Start(ctx, "mac-1")
-	if code(err) != string(contract.Unlocked.Code) || !strings.Contains(err.Error(), "password is kept") || !strings.Contains(err.Error(), "machines ssh") {
-		t.Fatalf("Start with no key = %v; want %s, saying the password is kept until `machines ssh`", err, contract.Unlocked.Code)
+	if code(err) != string(contract.Unlocked.Code) || !strings.Contains(err.Error(), "password is kept") {
+		t.Fatalf("Start with no key = %v; want %s, saying the password is kept", err, contract.Unlocked.Code)
 	}
 	if ran := l.said(); !slices.Equal(ran, lockedDown[:1]) {
 		t.Errorf("the guest ran %q; want the print alone, the password kept", ran)

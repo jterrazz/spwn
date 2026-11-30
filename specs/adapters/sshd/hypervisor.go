@@ -82,6 +82,10 @@ func (*holder) Exec(context.Context, string, []string) (guests.Ran, error) {
 	return guests.Ran{}, errors.New("no command runs through the hypervisor in this run: the guest is reached by its sshd")
 }
 
+func (*holder) Located(context.Context, string) (string, error) {
+	return "", errors.New("the guest of this run is the throwaway container, dialed at the address the run was given")
+}
+
 func (*holder) Opened(context.Context, []string, guests.Lockdown) ([]guests.Stopped, error) {
 	return nil, nil
 }

@@ -42,8 +42,41 @@ type Host struct {
 	// `core/machine/image` says it; none says no image is.
 	Locks func(image string) bool
 	// value: this Mac's key, which a lockdown puts in for the guest's user `admin` and proves before it takes the
-	// password away; none until `machines ssh` gives this Mac one, and a lockdown refuses without it, as `Keyless`.
+	// password away; with none, a lockdown refuses, as `Keyless`.
 	Keys Keys
+	// value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print
+	// handed; none dials nothing.
+	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
+}
+
+// value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or
+// when no record says Spwn made it.
+func (h *Host) Pinned(ctx context.Context, name string) (string, error) {
+	kept, found, err := h.Book.Get(ctx, name)
+	if err != nil || !found || kept.HostKey == "" {
+		return "", err
+	}
+	return Fingerprint(kept.HostKey)
+}
+
+// invariant: a machine is dialed at the address its hypervisor says it runs at, and only under the print handed: the
+// address proves nothing, the host key that answers does.
+func (h *Host) Dial(ctx context.Context, name, fingerprint string) (Shell, error) {
+	if h.Reach == nil {
+		return nil, errors.New("this engine dials no machine")
+	}
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return nil, err
+	}
+	address, err := opened.Located(ctx, name)
+	switch {
+	case err != nil:
+		return nil, err
+	case address == "":
+		return nil, errors.New("no address of it was found")
+	}
+	return h.Reach(ctx, address, fingerprint)
 }
 
 // value: the owner's home as a share is read through: where it is, the door of its files, and the home the system's
