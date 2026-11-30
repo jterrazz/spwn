@@ -1,0 +1,19 @@
+item: square.stack.3d.up · 3 · "Spwn Next: 3 things need you"
+header: Spwn is open · since 09:12
+needs:
+  [exclamationmark.octagon] The disk of dev is full
+    at: dev · This Mac
+    repair: free space on dev
+    acts: fix, clear
+  [exclamationmark.triangle] The hypervisor of the Mac mini does not answer
+    at: build · Mac mini
+    repair: install it on the Mac mini
+    acts: clear
+  [exclamationmark.triangle] Local Network is not read
+    at: This Mac · its check could not be read
+    acts: clear
+machines:
+  > This Mac · 1 need
+  > dev · 1 need
+  > build · 1 need
+footer: Open Spwn, Quit Spwn

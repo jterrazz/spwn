@@ -1,0 +1,22 @@
+{
+    "says": "Spwn is open and nothing needs the owner: the item draws no count, each machine says so, and Go's empty list reads as empty.",
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31.402Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": null,
+                "counts": [
+                    { "machine": "This Mac", "needs": 0 },
+                    { "machine": "dev", "needs": 0 }
+                ]
+            }
+        }
+    }
+}
