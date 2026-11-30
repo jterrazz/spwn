@@ -559,7 +559,7 @@ func manifest(name string, more ...string) string {
 }
 
 const (
-	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true, refuses: []}\n"
+	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, icon: key, order: 1, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true, refuses: []}\n"
 	accountsValue    = "package accounts\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts/internal/application\"\n\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n)\n\nfunc Extension() {}\n"
 	osZone           = "imports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives]\nspace: os\n"
 	engineBrick      = "composes: true\nneeds: [core/kernel/call]\n"
@@ -594,6 +594,9 @@ func sound() map[string]string {
 		"core/kernel/command/README.md":  readme("command", "It is command."),
 		"core/kernel/command/brick.yaml": brick("command", "living", "ring: machinery\n", "needs: [core/kernel/call]\n"),
 		"core/kernel/command/command.go": soundEnvelope,
+		"core/kernel/page/README.md":     readme("page", "It is page."),
+		"core/kernel/page/brick.yaml":    brick("page", "living", "ring: vocabulary\n"),
+		"core/kernel/page/icon.go":       soundIcons,
 
 		"core/extension/README.md":                           bordered("core/extension", "It is core/extension."),
 		"core/extension/zone.yaml":                           zone("core/extension", "imports: [core/kernel]\n", "api: true\n", "holds:\n    - package\n"),
@@ -601,7 +604,7 @@ func sound() map[string]string {
 		"core/extension/api.txt":                             "api: 0\n",
 		"core/engine/host/host.go":                           "package host\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/extension\"\n)\n",
 		"core/engine/specs/extensiontest/suite.go":           "package extensiontest\n\nimport _ \"spwn.sh/core/extension\"\n",
-		"core/extension/package/src/index.ts":                "export const api = 0;\n",
+		"core/extension/package/src/index.ts":                "export const api = 0;\n\nexport type Icon = 'key' | 'layers';\n",
 		"core/extension/package/src/__tests__/index.test.ts": "import { api } from '../index';\n",
 
 		"core/plugin/README.md": bordered("core/plugin", "It is core/plugin."),
@@ -693,7 +696,7 @@ func sound() map[string]string {
 		"extensions/accounts/display/signins.ts":                     "import { definePage } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
 		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
 		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
-		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\n"), "living", "outline", 1),
+		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, icon: layers, order: 2}\n"), "living", "outline", 1),
 		"extensions/awake/extension.go":                              "package awake\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
 		"extensions/storage/README.md":                               bordered("storage", "It is storage."),
 		"extensions/storage/extension.yaml":                          manifest("storage"),
@@ -815,6 +818,8 @@ const (
 	enveloped    = "`--json` answers one envelope"
 	blocked      = "the blocks of a page are one list"
 	treed        = "the tree is one shape in both languages"
+	iconed       = "a page says an icon of the list and a place of its own"
+	twinShapes   = "a block and a page of a machine are one shape in both languages"
 	faces        = "a face holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	twins        = "a generated type has no twin written by hand"
@@ -863,6 +868,8 @@ const (
 	soundCommands = "commands:\n    - {name: machines list, group: machine}\n    - {name: board post, group: os}\n    - {name: open, group: spwn, closed: true, because: 'It starts the app.'}\n"
 	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n" + soundSlots
 	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n"
+	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
+	soundIcons    = "package page\n\ntype Icon string\n\nconst (\n\tKeyIcon    Icon = \"key\"\n\tLayersIcon Icon = \"layers\"\n)\n"
 	soundEnvelope = "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
 	soundStory    = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
 	soundPending  = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
@@ -2219,6 +2226,41 @@ var fixtures = []fixture{
 		f["core/kernel/page/navigation.go"] = "package page\n\ntype Navigation struct {\n\tAgent   []Group `json:\"agent\"`\n\tMachine []Group `json:\"machine\"`\n\tOS      []Group `json:\"os\"`\n}\n"
 		f["core/extension/package/src/index.ts"] += "\nexport type Navigation = Readonly<Record<Space, readonly string[]>> & {\n    readonly inbox?: number;\n};\n"
 	}, "core/extension/package/src/index.ts: `Navigation` reads the keys [agent inbox machine os], and `Navigation` of core/kernel/page writes [agent machine os]", ""},
+
+	{twinShapes, "a key of a block the kernel writes and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = soundNotice
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | { readonly detail: string; readonly kind: 'notice' };\n\nexport type Other = 1;\n"
+	}, "core/extension/package/src/index.ts: the block `notice` reads the keys [detail], and `Notice` of core/kernel/page writes [action detail]", "The desktop leaves out a key of a block"},
+	{twinShapes, "a key of a block the kernel always writes and the package reads as optional", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = soundNotice
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | {\n          readonly action?: Action;\n          readonly detail?: string;\n          readonly kind: 'notice';\n      };\n\nexport type Other = 1;\n"
+	}, "core/extension/package/src/index.ts: the block `notice` reads `detail` as optional, and `Notice` of core/kernel/page writes it as required", ""},
+	{twinShapes, "a key of a page of a machine the contract writes and the package does not read", func(f map[string]string) {
+		f["core/machine/machine/contract/list.go"] += "\ntype Page struct {\n\tIcon string `json:\"icon\"`\n\tID   string `json:\"id\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type Page = {\n    readonly id: string;\n};\n"
+	}, "core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/machine/machine/contract writes [icon id]", "The desktop lists a page without its icon"},
+
+	{iconed, "an icon the kernel draws and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/icon.go"] = strings.Replace(soundIcons, "\tLayersIcon Icon = \"layers\"\n", "\tLayersIcon Icon = \"layers\"\n\tPlugIcon   Icon = \"plug\"\n", 1)
+	}, "core/extension/package/src/index.ts: reads no icon `plug`, which core/kernel/page draws", "The desktop is offered an icon it cannot name"},
+	{iconed, "an icon the package reads and the kernel does not draw", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] = strings.Replace(f["core/extension/package/src/index.ts"], "'layers';", "'layers' | 'sun';", 1)
+	}, "core/extension/package/src/index.ts: reads the icon `sun`, which core/kernel/page does not draw", ""},
+	{iconed, "a page that says an icon no face draws", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "icon: key", "icon: rocket", 1)
+	}, `extensions/accounts/extension.yaml: the page sign-ins says the icon "rocket", which is none of [key layers]`, "A page says an icon no face draws"},
+	{iconed, "a page that says no icon", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], " icon: key,", "", 1)
+	}, `extensions/accounts/extension.yaml: the page sign-ins says the icon "", which is none of [key layers]`, ""},
+	{iconed, "an outline whose page says an icon no face draws", func(f map[string]string) {
+		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "icon: layers", "icon: moon", 1)
+	}, `extensions/awake/extension.yaml: the page awake says the icon "moon", which is none of [key layers]`, ""},
+	{iconed, "a page that says no place in the tree", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], " order: 1,", "", 1)
+	}, "extensions/accounts/extension.yaml: the page sign-ins says no order", ""},
+	{iconed, "two pages of one space at one place", func(f map[string]string) {
+		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "order: 2", "order: 1", 1)
+	}, "extensions/awake/extension.yaml: the page awake is placed at 1, as the page sign-ins of extensions/accounts/extension.yaml: two pages of the space machine never tie", "Two extensions tie in the tree"},
 
 	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
 		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},

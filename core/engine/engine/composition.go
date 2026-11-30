@@ -48,9 +48,10 @@ type (
 )
 
 // value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
-// whose body is blocks.
+// whose body is blocks, and the icon and the order are the ones the tree lists it under.
 type Page struct {
-	ID, Title, Pattern, Call, Code string
+	ID, Title, Icon, Pattern, Call, Code string
+	Order                                int
 }
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
@@ -200,7 +201,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
-			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
+			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Icon: string(shown.Icon), Order: shown.Order, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 	}
 	sections := []configuration.Section{section}

@@ -17,6 +17,6 @@ func Compose(checks []extension.Check, briefs []extension.Page) extension.Extens
 			extension.Bind(contract.Read, overviews.Read),
 			extension.Bind(contract.Brief, overviews.Brief),
 		},
-		Pages: []extension.Page{{ID: "overview", Title: "Overview", Pattern: extension.Dashboard, Answers: contract.Read.Name, Code: "overview"}},
+		Pages: []extension.Page{{ID: "overview", Title: "Overview", Icon: extension.GridIcon, Order: 1, Pattern: extension.Dashboard, Answers: contract.Read.Name, Code: "overview"}},
 	}
 }

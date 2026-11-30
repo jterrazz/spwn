@@ -1,6 +1,6 @@
 extension: example
 summary: 'The smallest extension that gives one of everything.'
-api: 11
+api: 12
 status: living
 space: machine
 grants:
@@ -19,6 +19,8 @@ keys:
 pages:
     - id: example
       title: 'Example'
+      icon: plug
+      order: 7
       pattern: table
       call: example.read
       blocks: true

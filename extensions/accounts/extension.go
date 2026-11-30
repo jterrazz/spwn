@@ -35,7 +35,7 @@ func Extension() extension.Extension {
 			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("signins", signins.Plan)},
-		Pages:  []extension.Page{{ID: "sign-ins", Title: "Sign-ins", Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.SignIns}},
+		Pages:  []extension.Page{{ID: "sign-ins", Title: "Sign-ins", Icon: extension.KeyIcon, Order: 4, Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.SignIns}},
 		Checks: []extension.Check{{Name: "expired", Read: signins.Expired}},
 	}
 }

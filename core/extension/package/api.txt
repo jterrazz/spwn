@@ -1,4 +1,4 @@
-api: 11
+api: 12
 
 Action type
 Aside type
@@ -12,6 +12,7 @@ Card type
 Cell type
 Client type
 CodedPage type
+Icon type
 Navigation type
 NavigationBack type
 NavigationEntry type

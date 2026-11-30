@@ -3,6 +3,7 @@ package skeleton
 import (
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -93,6 +94,183 @@ func (t Tree) paged() []string {
 				}
 			}
 		}
+	}
+	return v
+}
+
+var (
+	kernelIcon  = regexp.MustCompile(`(?m)^\t\w+Icon\s+Icon = "(\w+)"$`)
+	scriptIcons = regexp.MustCompile(`(?m)^export type Icon =\s([^;]+);$`)
+	scriptWord  = regexp.MustCompile(`'(\w+)'`)
+)
+
+// value: the icons each language says, sorted: the ones `core/kernel/page` draws, and the ones the package of the API
+// reads.
+func (t Tree) icons() (drawn, read []string) {
+	for _, source := range t.files(pageBrick, isGo) {
+		if strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, source)
+		for _, icon := range kernelIcon.FindAllStringSubmatch(string(raw), -1) {
+			drawn = append(drawn, icon[1])
+		}
+	}
+	if union := scriptIcons.FindStringSubmatch(scriptSource(t.FS)); union != nil {
+		for _, icon := range scriptWord.FindAllStringSubmatch(union[1], -1) {
+			read = append(read, icon[1])
+		}
+	}
+	slices.Sort(drawn)
+	slices.Sort(read)
+	return slices.Compact(drawn), slices.Compact(read)
+}
+
+// invariant: a face draws every extension apart and names none: the icons are one list in both languages, and every
+// page an extension gives or will give says one of them and its place in the tree, a number from 1 that no other page
+// of its space says.
+func (t Tree) iconed() []string {
+	var v []string
+	drawn, read := t.icons()
+	for _, icon := range drawn {
+		if !slices.Contains(read, icon) {
+			v = append(v, fmt.Sprintf("%s: reads no icon `%s`, which %s draws: the icons are one list in both languages", scriptEntry, icon, pageBrick))
+		}
+	}
+	for _, icon := range read {
+		if !slices.Contains(drawn, icon) {
+			v = append(v, fmt.Sprintf("%s: reads the icon `%s`, which %s does not draw: the icons are one list in both languages", scriptEntry, icon, pageBrick))
+		}
+	}
+	placed := map[string]string{}
+	for _, brickPath := range t.brickPaths() {
+		m := t.Bricks[brickPath].Extension
+		if m == nil {
+			continue
+		}
+		declaration := brickPath + "/extension.yaml"
+		for _, shown := range m.Pages {
+			switch {
+			case !slices.Contains(drawn, shown.Icon):
+				v = append(v, fmt.Sprintf("%s: the page %s says the icon %q, which is none of %v", declaration, shown.ID, shown.Icon, drawn))
+			case shown.Order < 1:
+				v = append(v, fmt.Sprintf("%s: the page %s says no order: a page says its place in the tree, from 1", declaration, shown.ID))
+			}
+			if shown.Order < 1 {
+				continue
+			}
+			at := fmt.Sprintf("%s/%d", m.Space, shown.Order)
+			if other, taken := placed[at]; taken {
+				v = append(v, fmt.Sprintf("%s: the page %s is placed at %d, as the page %s: two pages of the space %s never tie", declaration, shown.ID, shown.Order, other, m.Space))
+				continue
+			}
+			placed[at] = shown.ID + " of " + declaration
+		}
+	}
+	return v
+}
+
+const machinesContract = "core/machine/machine/contract"
+
+var (
+	blockType    = regexp.MustCompile(`\((\w+)\) block\(\) string\s*\{ return "(\w+)" \}`)
+	goKey        = regexp.MustCompile("`json:\"(\\w+)(,omitempty)?\"`")
+	scriptMember = regexp.MustCompile(`readonly (\w+)(\??):`)
+	scriptNested = regexp.MustCompile(`\{[^{}]*\}`)
+	scriptPage   = regexp.MustCompile(`(?s)\nexport type Page = (\{\n.*?\n\});`)
+)
+
+// value: the Go written by the non-test files of a folder, one after the other.
+func (t Tree) goSource(folder string) string {
+	written := ""
+	for _, source := range t.files(folder, isGo) {
+		if !strings.HasSuffix(source, "_test.go") {
+			raw, _ := fs.ReadFile(t.FS, source)
+			written += "\n" + string(raw)
+		}
+	}
+	return written
+}
+
+// value: the keys a struct of Go writes, each with whether it may be left out; false when the struct is not there.
+func goKeys(source, name string) (map[string]bool, bool) {
+	body := regexp.MustCompile(`(?s)(?:\n\t|\ntype )` + name + ` struct \{(.*?)\n\t?\}`).FindStringSubmatch(source)
+	if body == nil {
+		return nil, false
+	}
+	keys := map[string]bool{}
+	for _, tag := range goKey.FindAllStringSubmatch(body[1], -1) {
+		keys[tag[1]] = tag[2] != ""
+	}
+	return keys, true
+}
+
+// value: the keys an object of TypeScript reads at its own level, each with whether it may be left out.
+func scriptKeys(object string) map[string]bool {
+	inner := strings.TrimSpace(object)
+	inner = strings.TrimSuffix(strings.TrimPrefix(inner, "{"), "}")
+	for scriptNested.MatchString(inner) {
+		inner = scriptNested.ReplaceAllString(inner, "_")
+	}
+	keys := map[string]bool{}
+	for _, key := range scriptMember.FindAllStringSubmatch(inner, -1) {
+		keys[key[1]] = key[2] == "?"
+	}
+	return keys
+}
+
+func leftOut(optional bool) string {
+	if optional {
+		return "optional"
+	}
+	return "required"
+}
+
+// value: what differs between a shape the package reads and the one Go writes: the keys, then which may be left out.
+func sameShape(read, readBy string, reading map[string]bool, written, writer string, writing map[string]bool) []string {
+	reads, writes := slices.Sorted(maps.Keys(reading)), slices.Sorted(maps.Keys(writing))
+	if !slices.Equal(reads, writes) {
+		return []string{fmt.Sprintf("%s: %s reads the keys %v, and `%s` of %s writes %v: it is one shape in both languages", readBy, read, reads, written, writer, writes)}
+	}
+	var v []string
+	for _, key := range reads {
+		if reading[key] != writing[key] {
+			v = append(v, fmt.Sprintf("%s: %s reads `%s` as %s, and `%s` of %s writes it as %s: it is one shape in both languages", readBy, read, key, leftOut(reading[key]), written, writer, leftOut(writing[key])))
+		}
+	}
+	return v
+}
+
+// invariant: a face draws the blocks and lists the pages the engine wrote, key for key: each block the kernel writes
+// is read by `@spwn/extension` under the same keys, each optional on both sides or on neither, and so is the page of a
+// machine `machines.show` lists, so a key one side changes is changed on the other in the same change.
+func (t Tree) twinShapes() []string {
+	var v []string
+	kernel := t.goSource(pageBrick)
+	script := scriptSource(t.FS)
+	members := map[string]string{}
+	if union := scriptBlocks.FindStringSubmatch(script); union != nil {
+		for _, member := range strings.Split(union[1], "\n    | ") {
+			member = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(member), "|"))
+			if kind := scriptKind.FindStringSubmatch(member); kind != nil {
+				members[kind[1]] = member
+			}
+		}
+	}
+	for _, block := range blockType.FindAllStringSubmatch(kernel, -1) {
+		member, read := members[block[2]]
+		writing, written := goKeys(kernel, block[1])
+		if !read || !written {
+			continue
+		}
+		reading := scriptKeys(member)
+		delete(reading, "kind")
+		v = append(v, sameShape("the block `"+block[2]+"`", scriptEntry, reading, block[1], pageBrick, writing)...)
+	}
+	writing, written := goKeys(t.goSource(machinesContract), "Page")
+	page := scriptPage.FindStringSubmatch(script)
+	if written && page != nil {
+		v = append(v, sameShape("`Page`", scriptEntry, scriptKeys(page[1]), "Page", machinesContract, writing)...)
 	}
 	return v
 }
