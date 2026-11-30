@@ -88,6 +88,7 @@ var spaces = engine.Spaces{
 	},
 	Mac:  system.Programs(),
 	Root: rooted,
+	Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
 }
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder

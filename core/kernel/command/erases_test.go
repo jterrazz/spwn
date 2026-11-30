@@ -65,6 +65,7 @@ func TestAnErasingSwitchAsksTheMachinesNameTypedAgain(t *testing.T) {
 		"the switch and the machine typed":  {[]string{"specimen", "tidy", "letter", "--on", "dev", "--remove", "--confirm", "dev"}, 0, `{"name":"letter","remove":"true"}` + "\n", ""},
 		"the switch and another name typed": {[]string{"specimen", "tidy", "letter", "--on", "dev", "--remove", "--confirm", "lab"}, 2, "", "confirmation.mismatch: lab"},
 		"the switch and the thing typed":    {[]string{"specimen", "tidy", "letter", "--on", "dev", "--remove", "--confirm", "letter"}, 2, "", "confirmation.mismatch: letter"},
+		"on This Mac, a name typed":         {[]string{"specimen", "tidy", "letter", "--remove", "--confirm", "macbook"}, 2, "", "confirmation.name-needed: letter is tidied"},
 	}
 	program := command.Program{Name: "demo", Calls: []call.Handler{machined{tidy}}}
 	for name, c := range cases {

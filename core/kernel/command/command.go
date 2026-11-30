@@ -83,10 +83,13 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	if plan && !meta.Plans || yes && naming || named && !naming {
 		return BadUsage.Of(Usage(p.Name, meta))
 	}
-	if named && typed != document[confirmedBy(meta, erases)] {
+	here := erases && document[confirmedBy(meta, erases)] == ""
+	if named && !here && typed != document[confirmedBy(meta, erases)] {
 		return confirmation.Mismatch.Of(typed)
 	}
 	switch {
+	case named && here:
+		ctx = confirmation.Typed(ctx, typed)
 	case named:
 		ctx = confirmation.Named(ctx)
 	case yes:

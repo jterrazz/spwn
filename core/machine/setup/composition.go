@@ -1,6 +1,8 @@
 package setup
 
 import (
+	"context"
+
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/record"
@@ -20,6 +22,11 @@ type Given struct {
 
 // value: the store the first run keeps the name of this Mac in, which the engine declares to the memory.
 var Store = named.Store
+
+// value: the name of this Mac the first run kept, read from the shelf of the memory; found false before it ran.
+func Here(shelf record.Shelf) func(ctx context.Context) (string, bool, error) {
+	return named.Open(shelf).Get
+}
 
 // invariant: the first run writes one record of the memory and the folders of the program's data, and nothing else:
 // no file of the released program, no file of the owner.

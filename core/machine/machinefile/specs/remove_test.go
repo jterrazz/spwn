@@ -113,6 +113,35 @@ func TestARemovalIsBoundedByTheRecordAndAsksTheMachinesName(t *testing.T) {
 	}
 }
 
+// invariant: on This Mac, named by no `--on`, a removal is confirmed by the name This Mac's first run gave it, and by
+// no other: the command line does not know that name, so the core that opens This Mac matches it before any step.
+func TestARemovalOnThisMacIsConfirmedByItsName(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("words: [hello]\n"), 0o644)
+	part := machinefile.Compose(project, []extension.Key{words}, nil)
+	mac := extensiontest.NewMachine(extension.ThisMac, part).Called("macbook").On(systems.Ubuntu().With(say()))
+	apply := func(args ...string) (int, string) {
+		exit, _, refused := mac.Command(append([]string{"machinefile", "apply", "Machinefile", "--remove"}, args...)...)
+		return exit, refused
+	}
+	if exit, refused := apply("--confirm", "lab"); exit != 2 || refused != "confirmation.mismatch: lab" {
+		t.Errorf("This Mac's removal confirmed by another name: exit %d, refused %q", exit, refused)
+	}
+	if exit, refused := apply("--confirm", extension.ThisMac); exit != 2 || refused != "confirmation.mismatch: "+extension.ThisMac {
+		t.Errorf("This Mac's removal confirmed by This Mac, though its first run named it: exit %d, refused %q", exit, refused)
+	}
+	if _, refused := apply("--confirm", "macbook"); !strings.HasPrefix(refused, "machinefile.unseen: ") {
+		t.Fatalf("This Mac's removal confirmed by its name: %s", refused)
+	}
+	_, refused := apply("--confirm", "macbook")
+	if exit, refused := apply("--confirm", "macbook", "--seen", shownDigest(t, refused)); exit != 0 {
+		t.Fatalf("This Mac's removal, its plan seen: exit %d: %s", exit, refused)
+	}
+	if !slices.Equal(mac.Ran, []string{"say hello"}) {
+		t.Errorf("ran %q", mac.Ran)
+	}
+}
+
 // value: the apply as a surface other than the command line asks it, with a yes and no name.
 func confirmedYes(part extension.Extension, machine extension.Machine) func(raw string) (any, error) {
 	return func(raw string) (any, error) {

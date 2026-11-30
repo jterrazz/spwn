@@ -11,6 +11,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
 
@@ -43,6 +44,9 @@ var (
 
 // value: how the core opens the machine a call names, before the extension hears of it.
 type Open func(ctx context.Context, machine string) (extension.Machine, error)
+
+// value: the name This Mac has, as its first run gave it; found false when none was given.
+type Here func(ctx context.Context) (name string, found bool, err error)
 
 var (
 	noun    = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -390,10 +394,10 @@ func Keeps(e extension.Extension, history string) (int, error) {
 
 // value: the calls of an extension as the program hears them: each reads the machine `--on` names first, This Mac
 // when none is named, opens it, and hands the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
-func Calls(e extension.Extension, open Open) []call.Handler {
+func Calls(e extension.Extension, open Open, here Here) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
-		handlers[i] = onMachine{of: e, bound: bound, open: open}
+		handlers[i] = onMachine{of: e, bound: bound, open: open, here: here}
 	}
 	return handlers
 }
@@ -402,6 +406,7 @@ type onMachine struct {
 	of    extension.Extension
 	bound extension.Call
 	open  Open
+	here  Here
 }
 
 func (h onMachine) Meta() call.Meta {
@@ -431,9 +436,35 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 	if err != nil {
 		return nil, call.BadInput.Because(name, err)
 	}
+	if typed := confirmation.TypedOf(ctx); typed != "" && machine == extension.ThisMac {
+		matched, err := h.named(ctx, typed)
+		if err != nil {
+			return nil, err
+		}
+		ctx = matched
+	}
 	opened, err := h.open(ctx, machine)
 	if err != nil {
 		return nil, err
 	}
 	return h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)
+}
+
+// invariant: a name typed again for a call on This Mac gives the word only when it is the name This Mac's first run
+// gave it, or This Mac when it was given none; any other name is refused before the machine is opened.
+func (h onMachine) named(ctx context.Context, typed string) (context.Context, error) {
+	name, found := extension.ThisMac, false
+	if h.here != nil {
+		given, held, err := h.here(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if held {
+			name, found = given, true
+		}
+	}
+	if typed != name && (found || typed != extension.ThisMac) {
+		return nil, confirmation.Mismatch.Of(typed)
+	}
+	return confirmation.Named(ctx), nil
 }

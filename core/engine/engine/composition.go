@@ -295,6 +295,9 @@ type Spaces struct {
 	// value: the one port of root of a machine, which the admin steps a part declares run through, given what tells
 	// whether Spwn made a machine; with none, every plan of admin steps is refused before anything runs.
 	Root func(made func(ctx context.Context, machine string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	// value: the name This Mac has, read from the shelf of the memory, which a call that erases on This Mac is
+	// confirmed by; with none, This Mac is named This Mac.
+	Here func(shelf record.Shelf) host.Here
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -611,9 +614,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		calls = append(calls, spaces.Calls(handed)...)
 	}
 	calls = append(calls, permissions.Compose(spaces.Mac)...)
+	var here host.Here
+	if spaces.Here != nil {
+		here = spaces.Here(shelf)
+	}
 	var shown []navigation.Page
 	for _, part := range parts {
-		calls = append(calls, host.Calls(part, open(part))...)
+		calls = append(calls, host.Calls(part, open(part), here)...)
 		on := switched(*switches, part)
 		for _, given := range part.Pages {
 			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), On: on})
