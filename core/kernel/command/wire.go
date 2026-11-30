@@ -12,15 +12,120 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: a call asked of a program that runs in another process, as one line: its name, its input, whether the
-// word was given, and whether its plan is asked instead.
+// value: a call asked of a program that runs in another process, as one line: its name, its input, the thing it is
+// made on when a face names it apart, whether the word was given, the name typed to give it, and whether its plan is
+// asked instead.
 type asked struct {
 	Call      string          `json:"call"`
 	Input     json.RawMessage `json:"input,omitempty"`
+	Target    string          `json:"target,omitempty"`
 	Confirmed bool            `json:"confirmed,omitempty"`
 	Named     bool            `json:"named,omitempty"`
 	Typed     string          `json:"typed,omitempty"`
 	Planned   bool            `json:"planned,omitempty"`
+}
+
+var (
+	TwoTargets = failure.Mode{
+		Code:   "command.two-targets",
+		Type:   failure.Refused,
+		When:   "the call names what it is made on twice, as its target and in its input, so nothing ran",
+		Repair: "name what the call is made on once, as its target",
+	}
+	NoTarget = failure.Mode{
+		Code:   "command.no-target",
+		Type:   failure.Refused,
+		When:   "the call takes no input that names what it is made on, so it is given no target and nothing ran",
+		Repair: "ask the call with its input alone",
+	}
+)
+
+// value: the input a target is placed in: the one whose name is typed again to confirm the call, else the machine the
+// call acts on, else its first argument that is never left out; none for a call made on nothing named.
+func subject(meta call.Meta) string {
+	if meta.Names != "" {
+		return meta.Names
+	}
+	for _, in := range meta.Inputs {
+		if in.On {
+			return in.Name
+		}
+	}
+	for _, in := range meta.Inputs {
+		if in.Argument && !in.Optional && !in.Rest {
+			return in.Name
+		}
+	}
+	return ""
+}
+
+// invariant: a target is the one place what a call is made on is named: it is placed in the input the declaration
+// says the call is made on, and a call that takes none, or whose input already names one, is refused before it runs,
+// so the thing a face showed is the thing acted on.
+func targeted(meta call.Meta, input json.RawMessage, target string) (json.RawMessage, error) {
+	if target == "" {
+		return input, nil
+	}
+	named := subject(meta)
+	if named == "" {
+		return nil, NoTarget.Of(meta.Name)
+	}
+	fields := map[string]json.RawMessage{}
+	if len(input) > 0 {
+		if err := json.Unmarshal(input, &fields); err != nil {
+			return nil, call.BadInput.Because(meta.Name, err)
+		}
+	}
+	if _, given := fields[named]; given {
+		return nil, TwoTargets.Of(meta.Name)
+	}
+	raw, err := json.Marshal(target)
+	if err != nil {
+		return nil, call.BadInput.Because(meta.Name, err)
+	}
+	fields[named] = raw
+	return json.Marshal(fields)
+}
+
+// invariant: the word a line gives is held here as the command line holds it, whichever face sent it. A name the
+// face matched itself is taken. A call whose word is a name takes no yes: a name typed is held against the name the
+// call destroys, and the same name gives the word, another is refused before anything runs; a name typed for This
+// Mac, which no face knows, is carried as typed, for the core that opens This Mac to hold it. Any other call takes
+// the yes, and a name typed with it is carried as typed.
+func worded(ctx context.Context, meta call.Meta, in asked) (context.Context, error) {
+	if in.Named {
+		ctx = confirmation.Named(ctx)
+		if in.Typed != "" {
+			ctx = confirmation.Typed(ctx, in.Typed)
+		}
+		return ctx, nil
+	}
+	document := map[string]any{}
+	if len(in.Input) > 0 {
+		if err := json.Unmarshal(in.Input, &document); err != nil {
+			return nil, call.BadInput.Because(meta.Name, err)
+		}
+	}
+	erases := meta.Erases != "" && document[meta.Erases] == "true"
+	if meta.Names == "" && !erases {
+		if in.Confirmed {
+			ctx = confirmation.Given(ctx)
+		}
+		if in.Typed != "" {
+			ctx = confirmation.Typed(ctx, in.Typed)
+		}
+		return ctx, nil
+	}
+	on, _ := document[confirmedBy(meta, erases)].(string)
+	switch {
+	case in.Typed == "":
+		return ctx, nil
+	case erases && on == "":
+		return confirmation.Typed(ctx, in.Typed), nil
+	case in.Typed != on:
+		return nil, confirmation.Mismatch.Of(in.Typed)
+	}
+	return confirmation.Named(ctx), nil
 }
 
 // value: one line of what that program answers: a document of a watch, or the last line, the answer or the failure.
@@ -119,14 +224,13 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 			gone()
 		}()
 	}
-	switch {
-	case in.Named:
-		ctx = confirmation.Named(ctx)
-	case in.Confirmed:
-		ctx = confirmation.Given(ctx)
+	input, err := targeted(handler.Meta(), in.Input, in.Target)
+	if err != nil {
+		return send(conn, answered{Failure: carry(failure.From(err))})
 	}
-	if in.Typed != "" {
-		ctx = confirmation.Typed(ctx, in.Typed)
+	in.Input = input
+	if ctx, err = worded(ctx, handler.Meta(), in); err != nil {
+		return send(conn, answered{Failure: carry(failure.From(err))})
 	}
 	if in.Planned {
 		ctx = call.Planning(ctx)

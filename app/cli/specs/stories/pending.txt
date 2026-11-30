@@ -345,6 +345,8 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.call-broke
+failure command.no-target
+failure command.two-targets
 failure configuration.refused
 failure device.channel-off
 failure device.duplicate
