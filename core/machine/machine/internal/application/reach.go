@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"spwn.sh/core/machine/machine/contract"
@@ -58,6 +59,10 @@ func (m Machines) SSH(ctx context.Context, in contract.MachineInput) (contract.R
 	return m.Reach(ctx, in.Machine)
 }
 
+// invariant: a command reaches no machine when it is empty or a word of it holds a NUL, which no shell carries.
 func (m Machines) Exec(ctx context.Context, in contract.ExecInput) (contract.Reached, error) {
+	if len(in.Command) == 0 || slices.ContainsFunc(in.Command, func(word string) bool { return strings.ContainsRune(word, 0) }) {
+		return contract.Reached{}, contract.BadCommand.Of(in.Machine)
+	}
 	return m.Reach(ctx, in.Machine)
 }
