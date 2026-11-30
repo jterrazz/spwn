@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sync"
 
+	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/findings/internal/application/gateway"
 	"spwn.sh/core/engine/findings/internal/domain"
@@ -103,19 +104,37 @@ func (f Findings) given(ctx context.Context) []contract.Need {
 	return needs
 }
 
+// invariant: a Mac that asks over the link is answered this Mac's own needs alone, never what another Mac reported
+// here: no Mac relays a third Mac's needs, and two Macs that list each other's needs ask each other once.
 func (f Findings) reported(ctx context.Context) []contract.Need {
 	var needs []contract.Need
-	if f.Reporters == nil {
+	if _, far := devices.AdmittedFor(ctx); far || f.Reporters == nil {
 		return nil
 	}
-	for _, reporter := range f.Reporters() {
+	reporters := f.Reporters()
+	for _, reporter := range reporters {
 		said, err := reporter.Read(ctx)
 		if err != nil {
 			needs = append(needs, domain.Unasked(reporter.Mac, err))
 			continue
 		}
+		var others []string
+		for _, other := range reporters {
+			if other.Mac != reporter.Mac {
+				others = append(others, other.Mac)
+			}
+		}
+		dropped := 0
 		for _, one := range said {
-			needs = append(needs, domain.Reported(reporter.Mac, one))
+			need, kept := domain.Reported(reporter.Mac, others, one)
+			if !kept {
+				dropped++
+				continue
+			}
+			needs = append(needs, need)
+		}
+		if dropped > 0 {
+			needs = append(needs, domain.Dropped(reporter.Mac, dropped))
 		}
 	}
 	return needs

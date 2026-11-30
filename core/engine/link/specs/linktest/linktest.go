@@ -55,11 +55,13 @@ type (
 var Guards = []string{"vault"}
 
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
-// mark it announces as A's while it answers otherwise: the mark that lies.
+// mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
+// composed beside it, as an engine answers its own.
 type Option struct {
 	Alters string
 	Lacks  string
 	Lies   string
+	Adds   []call.Handler
 }
 
 // value: what ran: the name of each call whose handler a far Mac reached.
@@ -127,6 +129,9 @@ func Calls(ran *Ran, options ...Option) (calls []call.Handler, described []call.
 			return Asker{Device: admitted.Name}, nil
 		}))
 		out = append(out, bind(ran, "notes.reset", false, Note{}))
+		for _, o := range options {
+			out = append(out, o.Adds...)
+		}
 		return out
 	}
 	return build(true), build(false)

@@ -325,7 +325,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	linked := &link.Link{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return reporting(*linked) }})
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
 	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
@@ -447,7 +447,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
 // is on, at each reading, and attributed to the name this Mac's book gave it: a Mac whose link closed, or whose
 // channel of needs went off, reports nothing from that reading on.
-func reporting(linked link.Link) []findings.Reporter {
+func Reporting(linked link.Link) []findings.Reporter {
 	if linked.Peers == nil {
 		return nil
 	}
