@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -11,7 +12,9 @@ import (
 	"spwn.sh/extensions/activity"
 	"spwn.sh/extensions/activity/contract"
 	"spwn.sh/extensions/activity/internal/application"
+	"spwn.sh/extensions/activity/internal/domain"
 	"spwn.sh/extensions/activity/specs/fake"
+	"spwn.sh/specs/systems"
 )
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
@@ -20,25 +23,47 @@ func TestTheExtensionConformsToTheAPI(t *testing.T) {
 
 var noon = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 
-// value: a machine held in memory with two processors, whose load is the one given.
-func loaded(machine *extensiontest.Machine, load string) *extensiontest.Machine {
-	return machine.Answer(load+" 0.00 0.00 1/100 999\n", 0, "cat", "/proc/loadavg").Answer("2\n", 0, "nproc")
+// value: Ubuntu, its kernel reporting that load on its two processors.
+func ubuntu(load float64) systems.System {
+	system := systems.Ubuntu()
+	system.Ground.Hardware.Load = [3]float64{load, 0, 0}
+	return system
 }
 
+// value: a sample of Ubuntu as its ground holds it, taken at that second after noon, that busy.
+func linux(second, busy int) string {
+	return fmt.Sprintf(`{"at":"%s","system":"linux","busy":%d,"memory":{"used":897101824,"total":4118327296},"disk":{"used":4978831360,"total":31025332224}}`,
+		noon.Add(time.Duration(second)*time.Second).Format(time.RFC3339), busy)
+}
+
+const ubuntuNow = `"memory":{"used":897101824,"total":4118327296},"disk":{"used":4978831360,"total":31025332224}`
+
 // invariant: every declared outcome of the call, once, through the command the core derives, after the job of the
-// extension ran on a clock held in memory: three beats a half minute apart keep two samples, since one a minute is
-// due. The streams are exact.
+// extension ran on a clock held in memory and machines on the fake systems: four beats keep three samples, since one
+// a minute is due, a Mac is read by its own programs, and a machine that answers nothing leaves a gap. The streams are
+// exact.
 func TestEveryDeclaredOutcomeOfActivity(t *testing.T) {
 	ctx := context.Background()
 	e := activity.Extension()
-	dev := loaded(extensiontest.NewMachine("dev", e), "1.00")
-	for i, load := range []string{"1.00", "4.00", "1.60"} {
-		if err := e.Jobs[0].Run(ctx, loaded(dev, load), noon.Add(time.Duration(i)*30*time.Second)); err != nil {
+	dev := extensiontest.NewMachine("dev", e)
+	for _, beat := range []struct {
+		second int
+		load   float64
+	}{{0, 1.00}, {30, 4.00}, {60, 1.60}, {600, 0.40}} {
+		if err := e.Jobs[0].Run(ctx, dev.On(ubuntu(beat.load)), noon.Add(time.Duration(beat.second)*time.Second)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(dev.Ran) != 4 {
-		t.Errorf("three beats, one of them before a sample was due: the machine ran %q", dev.Ran)
+	if len(dev.Ran) != 12 {
+		t.Errorf("four beats, one of them before a sample was due, four programs a reading: the machine ran %q", dev.Ran)
+	}
+	mac := extensiontest.NewMachine("mac", e).On(systems.MacOS())
+	if err := e.Jobs[0].Run(ctx, mac, noon); err != nil {
+		t.Fatal(err)
+	}
+	gone := extensiontest.NewMachine("gone", e).Unplug()
+	if err := e.Jobs[0].Run(ctx, gone, noon); err == nil {
+		t.Error("a machine that answers nothing was read")
 	}
 	idle := extensiontest.NewMachine("idle", e)
 	torn := extensiontest.NewMachine("torn", e)
@@ -55,10 +80,18 @@ func TestEveryDeclaredOutcomeOfActivity(t *testing.T) {
 		refused  string
 	}{
 		{"activity.show", "done", dev, []string{"activity", "show", "dev"}, 0,
-			`{"machine":"dev","now":80,"peak":80,"mean":65,"samples":[{"at":"2026-11-29T12:00:00Z","busy":50},{"at":"2026-11-29T12:01:00Z","busy":80}]}` + "\n", ""},
+			`{"machine":"dev","span":"6m","system":"linux","now":20,"peak":20,"mean":20,` + ubuntuNow + `,"samples":[` + linux(600, 20) + `]}` + "\n", ""},
+		{"activity.show", "done, over an hour", dev, []string{"activity", "show", "dev", "--span", "1h"}, 0,
+			`{"machine":"dev","span":"1h","system":"linux","now":20,"peak":80,"mean":50,` + ubuntuNow + `,"samples":[` + linux(0, 50) + "," + linux(60, 80) + "," + linux(600, 20) + `]}` + "\n", ""},
+		{"activity.show", "done, on a Mac", mac, []string{"activity", "show", "mac"}, 0,
+			`{"machine":"mac","span":"6m","system":"macos","now":20,"peak":20,"mean":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":4978831360,"total":31025332224},"samples":[` +
+				`{"at":"2026-11-29T12:00:00Z","system":"macos","busy":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":4978831360,"total":31025332224}}]}` + "\n", ""},
+		{"activity.show", "done, with a gap and no figure", gone, []string{"activity", "show", "gone"}, 0,
+			`{"machine":"gone","span":"6m","samples":[{"at":"2026-11-29T12:00:00Z","unread":"` + "`nproc`" + ` did not answer: the machine does not answer"}]}` + "\n", ""},
 		{"activity.show", "done, before any sample", idle, []string{"activity", "show", "idle"}, 0,
-			`{"machine":"idle","now":0,"peak":0,"mean":0,"samples":[]}` + "\n", ""},
+			`{"machine":"idle","span":"6m","samples":[]}` + "\n", ""},
 		{"activity.show", "activity.unreadable", torn, []string{"activity", "show", "torn"}, 1, "", `activity.unreadable: torn: samples: json: unknown field "load"`},
+		{"activity.show", "activity.unknown-span", dev, []string{"activity", "show", "dev", "--span", "2d"}, 2, "", `activity.unknown-span: 2d: the spans are [6m 1h 24h]`},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
@@ -81,6 +114,58 @@ func TestEveryDeclaredOutcomeOfActivity(t *testing.T) {
 	}
 }
 
+// invariant: the page is the document the desktop's Activity page draws, from what `activity.show` answered and
+// nothing else: four tiles, CPU, memory and disk read with their series and the network said not read; the machine's
+// row; no process; the span picked. A reading never runs a program: the page is drawn from what was kept.
+func TestThePageIsTheDocumentTheDesktopDraws(t *testing.T) {
+	ctx := context.Background()
+	e := activity.Extension()
+	dev := extensiontest.NewMachine("dev", e)
+	for i, load := range []float64{1.00, 1.60} {
+		if err := e.Jobs[0].Run(ctx, dev.On(ubuntu(load)), noon.Add(time.Duration(i)*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ran := len(dev.Ran)
+	answered, err := e.Calls[0](dev).Invoke(ctx, json.RawMessage(`{"span":"1h"}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dev.Ran) != ran {
+		t.Errorf("the reading ran %q", dev.Ran[ran:])
+	}
+	written, _ := json.Marshal(answered)
+	document, err := e.Pages[0].Blocks(written)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := document.Sound(); err != nil {
+		t.Error(err)
+	}
+	if err := document.Fits(e.Pages[0].Pattern); err != nil {
+		t.Error(err)
+	}
+	drawn, _ := json.Marshal(document)
+	want := `{"blocks":[` +
+		`{"kind":"tiles","tiles":[` +
+		`{"line":"","reads":{"kind":"amount","amount":{"unit":"percent","value":80}},"series":{"ceiling":100,"measure":1,"points":[50,80]},"title":"CPU"},` +
+		`{"line":"","reads":{"kind":"amount","amount":{"of":3.8,"unit":"GB","value":0.8}},"series":{"ceiling":3.8,"measure":2,"points":[0.8,0.8]},"title":"Memory"},` +
+		`{"line":"","reads":{"kind":"amount","amount":{"note":"used","of":28.9,"unit":"GB","value":4.6}},"series":{"ceiling":28.9,"measure":3,"points":[4.6,4.6]},"title":"Disk"},` +
+		`{"line":"","reads":{"kind":"said","words":"Not read"},"title":"Network"}]},` +
+		`{"kind":"table","columns":["Machine","Kind","CPU","Memory","State"],"none":"No Mac is listed.","rows":[[` +
+		`{"kind":"named","label":"dev","mark":"blue","nested":true},` +
+		`{"kind":"text","quiet":true,"text":"Linux workspace"},` +
+		`{"kind":"spark","amount":{"unit":"percent","value":80},"series":{"ceiling":100,"measure":1,"points":[50,80]}},` +
+		`{"kind":"meter","amount":{"of":3.8,"unit":"GB","value":0.8},"measure":2},` +
+		`{"kind":"badge","text":"Running","tone":"ok"}]],"title":"By machine"},` +
+		`{"kind":"table","columns":["Process","Machine","CPU","Memory"],"none":"No process is listed.","rows":[],"title":"Busiest"}],` +
+		`"none":"What a machine reports appears here as soon as it does.","says":"dev · last 1 h",` +
+		`"span":{"options":[{"id":"6m","label":"6 min"},{"id":"1h","label":"1 h"},{"id":"24h","label":"24 h"}],"picked":"1h"}}`
+	if string(drawn) != want {
+		t.Errorf("got  %s\nwant %s", drawn, want)
+	}
+}
+
 var configured = extension.Extension{
 	Name:          "activity",
 	Histories:     []extension.History{{Name: contract.Samples, Description: "The samples of a machine's activity, the newest last.", Keeps: 4}},
@@ -89,7 +174,8 @@ var configured = extension.Extension{
 
 // invariant: the use cases are proved with the fake in the place of the meter and the time told by the proof: the
 // sampler follows the seconds its configuration names, the history keeps no more than it declares, the check finds
-// three samples in a row over the configured limit, and the line of its page says the last sample and the peak.
+// three samples read in a row over the configured limit, the line of its page says the last sample and the peak, and a
+// machine that says nothing leaves a gap the line and the check read as such.
 func TestTheSamplerTheCheckAndTheBriefReadTheSameHistory(t *testing.T) {
 	ctx := context.Background()
 	meter := fake.Meter{}
@@ -103,19 +189,19 @@ func TestTheSamplerTheCheckAndTheBriefReadTheSameHistory(t *testing.T) {
 		busy   int
 	}{{0, 20}, {5, 99}, {10, 95}, {20, 96}, {29, 99}, {30, 97}, {40, 120}}
 	for _, beat := range beats {
-		meter["dev"] = beat.busy
+		meter["dev"] = domain.Reading{System: domain.Linux, Busy: beat.busy, Memory: domain.Size{Used: 1, Total: 2}, Disk: domain.Size{Used: 3, Total: 4}}
 		if err := work.Sample(ctx, dev, noon.Add(time.Duration(beat.second)*time.Second)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	read, err := work.Read(ctx, dev, contract.NoInput{})
-	want := []contract.Sample{{At: "2026-11-29T12:00:10Z", Busy: 95}, {At: "2026-11-29T12:00:20Z", Busy: 96}, {At: "2026-11-29T12:00:30Z", Busy: 97}, {At: "2026-11-29T12:00:40Z", Busy: 120}}
-	if err != nil || len(read.Samples) != len(want) || read.Now != 120 || read.Peak != 120 || read.Mean != 102 {
+	read, err := work.Read(ctx, dev, contract.Shown{})
+	want := []int{95, 96, 97, 120}
+	if err != nil || len(read.Samples) != len(want) || *read.Now != 120 || *read.Peak != 120 || *read.Mean != 102 {
 		t.Fatalf("seven beats, five of them due, four kept: got %+v, %v", read, err)
 	}
 	for i, sample := range read.Samples {
-		if sample != want[i] {
-			t.Errorf("sample %d: got %+v, want %+v", i, sample, want[i])
+		if *sample.Busy != want[i] || sample.At != noon.Add(time.Duration(10*(i+1))*time.Second).Format(time.RFC3339) {
+			t.Errorf("sample %d: got %+v, want %d%%", i, sample, want[i])
 		}
 	}
 	found, err := work.Overloaded(ctx, dev)
@@ -130,7 +216,13 @@ func TestTheSamplerTheCheckAndTheBriefReadTheSameHistory(t *testing.T) {
 		t.Errorf("the line: got %q, %v", line, err)
 	}
 	delete(meter, "dev")
-	if err := work.Sample(ctx, dev, noon.Add(time.Minute)); err == nil {
-		t.Error("a machine that does not say how busy it is was sampled")
+	if err := work.Sample(ctx, dev.Configure("overloaded", "90"), noon.Add(time.Minute)); err == nil {
+		t.Error("a machine that says nothing of its work was sampled")
+	}
+	if line, err := work.Brief(ctx, dev); err != nil || line != "not read: the machine says nothing of its work" {
+		t.Errorf("after a gap, the line: got %q, %v", line, err)
+	}
+	if found, err := work.Overloaded(ctx, dev); err != nil || len(found) != 0 {
+		t.Errorf("a gap breaks the streak: got %+v, %v", found, err)
 	}
 }

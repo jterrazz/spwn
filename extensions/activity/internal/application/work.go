@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"spwn.sh/core/extension"
@@ -15,8 +16,9 @@ type Work struct {
 	Meter gateway.Meter
 }
 
-// value: the job the core runs at every beat of its clock. It is told the time and never reads it: it measures the
-// machine when a sample is due, and has the core remember it.
+// value: the job the core runs at every beat of its clock. It is told the time and never reads it: it reads the machine
+// when a sample is due, and has the core remember it; a machine that is not read leaves a gap that says why, and the
+// job fails with that reason.
 func (w Work) Sample(ctx context.Context, machine extension.Machine, at time.Time) error {
 	kept, err := extension.HistoryOf[contract.Sample](ctx, machine, contract.Samples)
 	if err != nil {
@@ -28,25 +30,71 @@ func (w Work) Sample(ctx context.Context, machine extension.Machine, at time.Tim
 			return nil
 		}
 	}
-	busy, err := w.Meter.Busy(ctx, machine)
-	if err != nil {
+	sample := contract.Sample{At: at.UTC().Format(time.RFC3339)}
+	reading, read := w.Meter.Read(ctx, machine)
+	if read != nil {
+		sample.Unread = read.Error()
+	} else {
+		memory, disk := contract.Size(reading.Memory), contract.Size(reading.Disk)
+		sample.System, sample.Busy, sample.Memory, sample.Disk = string(reading.System), &reading.Busy, &memory, &disk
+	}
+	if err := extension.Remember(ctx, machine, contract.Samples, sample); err != nil {
 		return err
 	}
-	return extension.Remember(ctx, machine, contract.Samples, contract.Sample{At: at.UTC().Format(time.RFC3339), Busy: busy})
+	return read
 }
 
-func (w Work) Read(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Activity, error) {
-	kept, busy, err := w.kept(ctx, machine)
+// value: what was kept of the machine over the span, never a reading of it now: a page is drawn without waiting on a
+// far machine.
+func (w Work) Read(ctx context.Context, machine extension.Machine, shown contract.Shown) (contract.Activity, error) {
+	span := shown.Span
+	if span == "" {
+		span = contract.Spans[0]
+	}
+	if !slices.Contains(contract.Spans, span) {
+		return contract.Activity{}, contract.UnknownSpan.Because(span, fmt.Errorf("the spans are %v", contract.Spans))
+	}
+	long, _ := time.ParseDuration(span)
+	kept, err := extension.HistoryOf[contract.Sample](ctx, machine, contract.Samples)
 	if err != nil {
 		return contract.Activity{}, contract.Unreadable.Because(machine.Name(), err)
 	}
-	now, peak, mean := domain.Summary(busy)
-	return contract.Activity{Machine: machine.Name(), Now: now, Peak: peak, Mean: mean, Samples: kept}, nil
+	activity := contract.Activity{Machine: machine.Name(), Span: span, Samples: []contract.Sample{}}
+	if len(kept) == 0 {
+		return activity, nil
+	}
+	newest, err := time.Parse(time.RFC3339, kept[len(kept)-1].At)
+	if err != nil {
+		return contract.Activity{}, contract.Unreadable.Because(machine.Name(), err)
+	}
+	var busy []int
+	for _, sample := range kept {
+		at, err := time.Parse(time.RFC3339, sample.At)
+		if err != nil {
+			return contract.Activity{}, contract.Unreadable.Because(machine.Name(), err)
+		}
+		if !domain.Within(at.Unix(), newest.Unix(), int64(long.Seconds())) {
+			continue
+		}
+		activity.Samples = append(activity.Samples, sample)
+		if sample.Busy != nil {
+			busy = append(busy, *sample.Busy)
+			activity.System, activity.Now, activity.Memory, activity.Disk = sample.System, sample.Busy, sample.Memory, sample.Disk
+		}
+	}
+	if peak, mean, read := domain.Summary(busy); read {
+		activity.Peak, activity.Mean = &peak, &mean
+	}
+	return activity, nil
 }
 
 func (w Work) Overloaded(ctx context.Context, machine extension.Machine) ([]extension.Finding, error) {
 	limit := extension.ConfigurationOf[contract.Configuration](machine).Overloaded
-	_, busy, err := w.kept(ctx, machine)
+	kept, err := extension.HistoryOf[contract.Sample](ctx, machine, contract.Samples)
+	busy := make([]*int, len(kept))
+	for i, sample := range kept {
+		busy[i] = sample.Busy
+	}
 	switch {
 	case err != nil:
 		return []extension.Finding{{Says: "the samples of " + machine.Name() + " could not be read", Repair: "run `activity show " + machine.Name() + "`"}}, nil
@@ -59,27 +107,16 @@ func (w Work) Overloaded(ctx context.Context, machine extension.Machine) ([]exte
 	return nil, nil
 }
 
-// value: the one line the menu bar says of a machine at work.
+// value: the one line the menu bar says of a machine at work, over the span a page opens on.
 func (w Work) Brief(ctx context.Context, machine extension.Machine) (string, error) {
-	_, busy, err := w.kept(ctx, machine)
+	activity, err := w.Read(ctx, machine, contract.Shown{})
 	switch {
 	case err != nil:
 		return "", err
-	case len(busy) == 0:
+	case len(activity.Samples) == 0:
 		return "not sampled yet", nil
+	case activity.Samples[len(activity.Samples)-1].Busy == nil:
+		return "not read: " + activity.Samples[len(activity.Samples)-1].Unread, nil
 	}
-	now, peak, _ := domain.Summary(busy)
-	return fmt.Sprintf("%d%% busy, %d%% at its peak", now, peak), nil
-}
-
-func (w Work) kept(ctx context.Context, machine extension.Machine) ([]contract.Sample, []int, error) {
-	kept, err := extension.HistoryOf[contract.Sample](ctx, machine, contract.Samples)
-	if err != nil {
-		return nil, nil, err
-	}
-	samples, busy := make([]contract.Sample, len(kept)), make([]int, len(kept))
-	for i, sample := range kept {
-		samples[i], busy[i] = sample, sample.Busy
-	}
-	return samples, busy, nil
+	return fmt.Sprintf("%d%% busy, %d%% at its peak", *activity.Now, *activity.Peak), nil
 }

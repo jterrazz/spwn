@@ -20,7 +20,7 @@ type step struct {
 
 // value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
 // code; `gh` holds a sign-in that no longer works; the disk is nearly full; its four processors have eight things to
-// run.
+// run, and half of its memory is free.
 var inside = map[string]string{
 	"npm": `signed="$(dirname "$0")/signed"
 case "$1" in
@@ -28,10 +28,14 @@ whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
 login) touch "$signed"; echo 1A2B-3C4D ;;
 esac
 `,
-	"gh":    "exit 4\n",
-	"git":   "exit 0\n",
-	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
-	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",
+	"gh":  "exit 4\n",
+	"git": "exit 0\n",
+	"df":  "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
+	"cat": `case "$1" in
+/proc/loadavg) echo '8.00 4.00 2.00 3/200 4242' ;;
+/proc/meminfo) printf 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n' ;;
+esac
+`,
 	"nproc": "echo 4\n",
 }
 
@@ -75,7 +79,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
-				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
 			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null}` + "\n", ""},
