@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"path/filepath"
 	"slices"
 	"sync"
 
@@ -76,13 +75,7 @@ var spaces = engine.Spaces{
 		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
-			key := &machine.Key{Open: func(context.Context) (systemcontract.Files, error) {
-				if !filepath.IsAbs(reach.Data) {
-					return nil, errors.New("the engine has no folder of data to keep this Mac's key for its machines in")
-				}
-				return system.Folder(reach.Data)
-			}}
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, key, dialed(key))
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign))
 			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
@@ -137,11 +130,14 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 // value: the user every machine Spwn made is reached as.
 const guestUser = "admin"
 
-// invariant: a machine's own sshd is dialed by the link alone, as `admin`, signing with this Mac's key for its
-// machines and nothing else: no agent, no other key, and only under the print of the host key pinned for it. A
-// folder of data the engine has none of dials nothing.
-func dialed(key *machine.Key) func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
-	guest := link.Compose(link.Given{Own: key.Own, Sign: key.Sign})
+// invariant: a machine's own sshd is dialed by the link alone, as `admin`, signing with this Mac's device key, the
+// one key that identifies this Mac, and nothing else: no agent, no other key, and only under the print of the host
+// key pinned for it. A Mac with no device key signs nothing, so it dials nothing.
+func dialed(own func(ctx context.Context) (string, error), sign func(ctx context.Context, message []byte) (string, []byte, error)) func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
+	if own == nil || sign == nil {
+		return nil
+	}
+	guest := link.Compose(link.Given{Own: own, Sign: sign})
 	return func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
 		reached, err := guest.ReachGuest(ctx, net.JoinHostPort(address, "22"), guestUser, fingerprint)
 		if err != nil {

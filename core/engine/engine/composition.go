@@ -300,7 +300,8 @@ type Given struct {
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
 // the memory, which refuses every read and write until the engine opened it, the clock, the folder of the
-// program's data, empty when the home gives none, and the home, opened once by the engine and handed by it alone.
+// program's data, empty when the home gives none, the home, opened once by the engine and handed by it alone, and
+// this Mac's device key, the one key that identifies this Mac.
 type Reach struct {
 	Variable func(name string) (string, bool)
 	Pages    []Page
@@ -309,6 +310,10 @@ type Reach struct {
 	Now      func() time.Time
 	Data     string
 	Home     func(ctx context.Context) (Home, error)
+	// value: this Mac's device key, through the device brick's port: its public line, and its signature of a
+	// message, the SHA-256 of it in ASN.1, beside the line it signed with; `device.no-key` on a Mac that holds none.
+	Own  func(ctx context.Context) (string, error)
+	Sign func(ctx context.Context, message []byte) (string, []byte, error)
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -661,7 +666,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome})
+		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

@@ -36,34 +36,39 @@ type Keys interface {
 // value: why a lockdown with no key of this Mac refuses, in the words its start fails with.
 var Keyless = errors.New("no key of this Mac can be put in it for its user admin, so its password is kept and it stays off the network")
 
-// value: the public line of a key `authorized_keys` trusts, of the one type this Mac's key for its machines is.
+// value: the public line of a key `authorized_keys` trusts, of the one type a device key is, a Secure Enclave's
+// P-256 key.
 var keyLine = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+=*$`)
 
-// value: this Mac's key put in for the user `admin` of a guest running macOS, the one line its `authorized_keys`
-// holds, and proved by a login at the guest's address over the dial pinned to its host key.
+// value: this Mac's device key put in for the user `admin` of a guest running macOS, the one line its
+// `authorized_keys` holds, and proved by a login at the guest's address over the dial pinned to its host key. Own
+// answers the device key's public line.
 type Keyed struct {
-	Key   Public
+	Own   func(ctx context.Context) (string, error)
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
-}
-
-// value: a key as a guest trusts it: its public line.
-type Public interface {
-	Own(ctx context.Context) (string, error)
 }
 
 // value: a guest's own sshd as a dial reached it, as the machine brick's gateway names it.
 type Shell = gateway.Shell
 
 // invariant: the key's line reaches the guest as one word, never read by a shell as more: the step that writes it
-// hands it as the shell's first parameter. A line that is not one key of the type this Mac makes is refused before
-// any step is named.
+// hands it as the shell's first parameter. The line is the device key's type and key alone, its comment dropped; a
+// line that is not one P-256 key is refused before any step is named.
 func (k Keyed) Install(ctx context.Context) ([]systemcontract.Admin, error) {
-	own, err := k.Key.Own(ctx)
+	if k.Own == nil {
+		return nil, errors.New("this Mac holds no device key")
+	}
+	line, err := k.Own(ctx)
 	if err != nil {
 		return nil, err
 	}
+	fields := strings.Fields(line)
+	if len(fields) < 2 {
+		return nil, errors.New("this Mac's device key is not one line of a P-256 key")
+	}
+	own := fields[0] + " " + fields[1]
 	if !keyLine.MatchString(own) {
-		return nil, errors.New("the key of this Mac for its machines is not one line of a P-256 key")
+		return nil, errors.New("this Mac's device key is not one line of a P-256 key")
 	}
 	return []systemcontract.Admin{
 		{Does: "make the folder of the keys its user admin trusts", Command: systemcontract.Command{Program: "/bin/mkdir", Args: []string{"-p", "/Users/admin/.ssh"}}},

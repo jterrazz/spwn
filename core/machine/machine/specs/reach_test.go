@@ -4,18 +4,14 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
-	"crypto/sha256"
-	"crypto/x509"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
-	"encoding/pem"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
 
-	system "spwn.sh/core/engine/system/contract"
-	systemfake "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/kernel/record"
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
@@ -25,112 +21,25 @@ import (
 	"spwn.sh/core/machine/machine/internal/infrastructure/own"
 )
 
-// value: the folder of data of the proofs, held in memory, which notes each folder it was asked to close.
-type data struct {
-	*systemfake.Files
-	closed []string
-}
-
-func (d *data) Private(ctx context.Context, folder string) error {
-	d.closed = append(d.closed, folder)
-	return d.Files.Private(ctx, folder)
-}
-
-// value: this Mac's key for its machines over a folder of data of the proofs.
-func keyIn() (*own.Key, *data) {
-	folder := &data{Files: systemfake.NewFiles()}
-	return &own.Key{Open: func(context.Context) (system.Files, error) { return folder, nil }}, folder
-}
-
-// value: the P-256 key a line of `authorized_keys` names, read field by field as ssh writes it.
-func keyOf(t *testing.T, line string) *ecdsa.PublicKey {
+// value: the public line a device key of the proofs answers, as a Secure Enclave's P-256 key is written, its comment
+// after it.
+func deviceLine(t *testing.T) (line, key string) {
 	t.Helper()
-	kind, encoded, found := strings.Cut(line, " ")
-	blob, err := base64.StdEncoding.DecodeString(encoded)
-	if !found || kind != "ecdsa-sha2-nistp256" || err != nil {
-		t.Fatalf("the line is no P-256 key of authorized_keys: %v", err)
-	}
-	fields := split(blob)
-	if len(fields) != 3 || string(fields[0]) != kind || string(fields[1]) != "nistp256" {
-		t.Fatalf("the line's key has %d fields; want its type, its curve and its point", len(fields))
-	}
-	public, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), fields[2])
+	private, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return public
-}
-
-// value: the fields of a key as ssh writes it, each behind its length; none when one is cut short or bytes are left.
-func split(blob []byte) [][]byte {
-	var fields [][]byte
-	for len(blob) >= 4 {
-		size := binary.BigEndian.Uint32(blob)
-		if int(size) > len(blob)-4 {
-			return nil
-		}
-		fields, blob = append(fields, blob[4:4+size]), blob[4+size:]
-	}
-	if len(blob) != 0 {
-		return nil
-	}
-	return fields
-}
-
-// invariant: this Mac's key for its machines is made once, a P-256 key in a file of the engine's folder of data that
-// only the owner reads, in a folder closed to all but the owner; it is read again, never made again, and it signs as
-// its public line says.
-func TestThisMacsKeyForItsMachinesIsMadeOnceAndKeptPrivate(t *testing.T) {
-	ctx := context.Background()
-	key, folder := keyIn()
-	first, err := key.Own(ctx)
+	point, err := private.PublicKey.Bytes()
 	if err != nil {
 		t.Fatal(err)
 	}
-	public := keyOf(t, first)
-	held, mode, isFile, _ := folder.Holds("machines/guest-key.pem")
-	block, _ := pem.Decode(held)
-	if !isFile || mode != 0o600 || block == nil {
-		t.Fatalf("the key's file is there %v, mode %o; want a PEM key of mode 0600", isFile, mode)
+	var blob []byte
+	for _, field := range [][]byte{[]byte("ecdsa-sha2-nistp256"), []byte("nistp256"), point} {
+		blob = binary.BigEndian.AppendUint32(blob, uint32(len(field)))
+		blob = append(blob, field...)
 	}
-	if private, err := x509.ParseECPrivateKey(block.Bytes); err != nil || !private.PublicKey.Equal(public) {
-		t.Fatalf("the key's file holds another key than its line: %v", err)
-	}
-	if !slices.Equal(folder.closed, []string{"machines"}) {
-		t.Fatalf("the folders closed are %q; want machines alone", folder.closed)
-	}
-	again := &own.Key{Open: key.Open}
-	if second, err := again.Own(ctx); err != nil || second != first {
-		t.Fatalf("a second engine reads %q, %v; want the same key, %q", second, err, first)
-	}
-	line, signature, err := key.Sign(ctx, []byte("hello"))
-	if err != nil || line != first {
-		t.Fatalf("Sign = %q, %v; want the line %q", line, err, first)
-	}
-	sum := sha256.Sum256([]byte("hello"))
-	if !ecdsa.VerifyASN1(public, sum[:], signature) {
-		t.Fatal("the signature does not verify under the key's own line")
-	}
-}
-
-// invariant: a file at the key's place that holds no P-256 key is refused, and nothing is written over it.
-func TestAKeyFileThatHoldsNoKeyIsRefusedAndKept(t *testing.T) {
-	ctx := context.Background()
-	key, folder := keyIn()
-	folder.Lay("machines/guest-key.pem", []byte("not a key\n"), 0o600)
-	if line, err := key.Own(ctx); err == nil {
-		t.Fatalf("Own over a file of no key = %q; want refused", line)
-	}
-	if kept, _, _, _ := folder.Holds("machines/guest-key.pem"); string(kept) != "not a key\n" {
-		t.Fatalf("the file holds %q; want it as it was", kept)
-	}
-}
-
-// invariant: a key with no folder of data to keep it in signs nothing.
-func TestAKeyWithNoFolderOfDataSignsNothing(t *testing.T) {
-	if _, _, err := (&own.Key{}).Sign(context.Background(), []byte("hello")); err == nil {
-		t.Fatal("a key with no folder signed; want refused")
-	}
+	key = "ecdsa-sha2-nistp256 " + base64.StdEncoding.EncodeToString(blob)
+	return key + " mac-1", key
 }
 
 // value: the print OpenSSH's `ssh-keygen -lf` writes of the host key pinned, read on a Linux bench.
@@ -181,16 +90,13 @@ type lined struct {
 
 func (l lined) Own(context.Context) (string, error) { return l.line, l.err }
 
-// invariant: this Mac's key is put in for `admin` as the one line its `authorized_keys` holds, the line handed to the
-// shell as one parameter and never read as words; a line that is not one P-256 key is refused before any step.
-func TestTheKeyIsPutInForAdminAsOneWordTheShellNeverReads(t *testing.T) {
+// invariant: this Mac's device key is put in for `admin` as the one line its `authorized_keys` holds, its type and
+// key alone with the comment dropped, handed to the shell as one parameter and never read as words; a line that is
+// not one P-256 key, and a Mac with no device key, are refused before any step.
+func TestTheDeviceKeyIsPutInForAdminAsOneWordTheShellNeverReads(t *testing.T) {
 	ctx := context.Background()
-	key, _ := keyIn()
-	line, err := key.Own(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	steps, err := own.Keyed{Key: key}.Install(ctx)
+	answered, line := deviceLine(t)
+	steps, err := own.Keyed{Own: lined{line: answered}.Own}.Install(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,12 +110,15 @@ func TestTheKeyIsPutInForAdminAsOneWordTheShellNeverReads(t *testing.T) {
 		t.Errorf("the write of authorized_keys has %d words; want the line as the shell's first parameter alone", len(written))
 	}
 	for _, bad := range []string{"ecdsa-sha2-nistp256 AAAA'; touch /pwned; '", "ssh-ed25519 AAAA", ""} {
-		if _, err := (own.Keyed{Key: lined{line: bad}}).Install(ctx); err == nil {
+		if _, err := (own.Keyed{Own: lined{line: bad}.Own}).Install(ctx); err == nil {
 			t.Errorf("Install of %q answered steps; want refused", bad)
 		}
 	}
-	if _, err := (own.Keyed{Key: lined{err: errors.New("no folder")}}).Install(ctx); err == nil {
-		t.Error("Install with no key = nil; want refused")
+	if _, err := (own.Keyed{Own: lined{err: errors.New("device.no-key")}.Own}).Install(ctx); err == nil {
+		t.Error("Install with no device key = nil; want refused")
+	}
+	if _, err := (own.Keyed{}).Install(ctx); err == nil {
+		t.Error("Install with no port to the device key = nil; want refused")
 	}
 }
 
@@ -219,21 +128,21 @@ func TestTheKeyLoginDialsUnderThePinAndMustAnswer(t *testing.T) {
 	ctx := context.Background()
 	want, _ := own.Fingerprint(pinned)
 	d := &dialing{}
-	if err := (own.Keyed{Key: lined{}, Reach: d.reach}).Prove(ctx, "192.168.64.5", pinned); err != nil {
+	if err := (own.Keyed{Own: lined{}.Own, Reach: d.reach}).Prove(ctx, "192.168.64.5", pinned); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(d.dialed, []string{"192.168.64.5 " + want}) || len(d.ran) != 1 {
 		t.Errorf("dialed %q, ran %q; want one dial under %s and one command", d.dialed, d.ran, want)
 	}
 	d = &dialing{exit: 1}
-	if err := (own.Keyed{Key: lined{}, Reach: d.reach}).Prove(ctx, "192.168.64.5", pinned); err == nil {
+	if err := (own.Keyed{Own: lined{}.Own, Reach: d.reach}).Prove(ctx, "192.168.64.5", pinned); err == nil {
 		t.Error("a login that answered exit 1 proved the key; want refused")
 	}
 	d = &dialing{err: errors.New("the guest answered with another host key")}
-	if err := (own.Keyed{Key: lined{}, Reach: d.reach}).Prove(ctx, "192.168.64.5", pinned); err == nil {
+	if err := (own.Keyed{Own: lined{}.Own, Reach: d.reach}).Prove(ctx, "192.168.64.5", pinned); err == nil {
 		t.Error("a dial refused proved the key; want refused")
 	}
-	if err := (own.Keyed{Key: lined{}}).Prove(ctx, "192.168.64.5", pinned); err == nil {
+	if err := (own.Keyed{Own: lined{}.Own}).Prove(ctx, "192.168.64.5", pinned); err == nil {
 		t.Error("no dial proved the key; want refused")
 	}
 }
