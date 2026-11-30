@@ -17,7 +17,7 @@ It is the third extension, and the one that asks the most of the API: it does it
 3. `internal/domain/work.go`: the rules, pure: what a kernel prints of its load, its processors, its memory and its disk, read or refused; how busy a machine is; when a sample is due; what a span holds; the summary; three samples read in a row over the limit.
 4. `internal/application/work.go`: the job, the reading, the check, the line of the page. The time is the one the job is told, the history is the one the handle keeps, and a reading reads the history alone, so a page never waits on a far machine.
 5. `internal/application/gateway/meter.go`: what reads a machine, whatever its system; `specs/gatewaytest/` is the suite every adapter passes.
-6. `internal/infrastructure/kernel/` and `specs/fake/`: the programs of each system asked through the handle (`nproc`, `cat` of `/proc`, on Linux; `sysctl -n` on a Mac; `df -Pk /` on both), and the adapter of proofs.
+6. `internal/infrastructure/kernel/` and `specs/fake/`: the programs of each system asked through the handle, the system told by `uname -s` (`nproc`, `cat` of `/proc`, `df -Pk /` on Linux; `sysctl -n`, `ioreg`, `netstat -ib`, `df -Pk /System/Volumes/Data` on a Mac), and the adapter of proofs.
 7. `page/activity.go`, `specs/activity_test.go`: the presenter of the page, in the shape the desktop's Activity page draws, and every declared outcome, on a clock held in memory and machines on the fake systems of `specs/systems`.
 
 `extension.yaml`, `skill/SKILL.md` and `display/contract.ts` are generated from the value by `make skeleton-generate`.
@@ -40,8 +40,8 @@ It is the third extension, and the one that asks the most of the API: it does it
 
 ## What is a seed here
 
-- One machine a page: the page of every machine at once, with the scope the desktop picks, waits for the fan-out of a call over the fleet in the core; and this Mac is no machine of the fleet, so it is not read.
-- The disk is what is used of it, never what is written each second, and the network is not read: their tiles say so.
+- One machine a page: the page of every machine at once, with the scope the desktop picks, waits for the fan-out of a call over the fleet in the core (S3-14a).
+- What the disk wrote and the network received each second is the move between two samples, so the first sample of a span has none.
 - The busiest processes are not read: their table holds no row.
 - The span is the call's to answer; the page is read on its first span until a page read carries what was picked.
 - The history of a machine that is deleted stays in the project; the core will forget it with the machine.

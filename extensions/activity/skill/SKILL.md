@@ -11,7 +11,7 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## activity show
 
-Read how hard a machine works over a span of its samples: how busy it is, its memory and its disk, with the samples.
+Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
 
 ```sh
 spwn-next activity show dev --span 1h

@@ -147,3 +147,116 @@ func TestOverloadedIsThreeSamplesReadInARowOverTheLimit(t *testing.T) {
 		}
 	}
 }
+
+// invariant: a kernel is told by its name alone, and a name no meter reads is not read.
+func TestAKernelIsToldByTheNameUnameSays(t *testing.T) {
+	for said, want := range map[string]domain.System{"Linux\n": domain.Linux, "Darwin\n": domain.MacOS} {
+		if got, err := domain.Kernel(said); err != nil || got != want {
+			t.Errorf("%q: got %q, %v", said, got, err)
+		}
+	}
+	if _, err := domain.Kernel("FreeBSD\n"); err == nil {
+		t.Error("a kernel no meter reads was read")
+	}
+}
+
+// invariant: what the disks wrote is the sum over the disks alone: a loop device, a device the mapper makes and a
+// partition counted again in its disk are left out.
+func TestWhatTheDisksOfLinuxWroteIsCountedOncePerDisk(t *testing.T) {
+	said := "   7       0 loop0 1 0 1 1 1 0 999 1 0 1 1 0 0 0 0 0 0\n" +
+		"   8       0 sda 1 0 1 1 1 0 4 1 0 1 1 0 0 0 0 0 0\n" +
+		"   8       1 sda1 1 0 1 1 1 0 4 1 0 1 1 0 0 0 0 0 0\n" +
+		" 259       0 nvme0n1 1 0 1 1 1 0 2 1 0 1 1 0 0 0 0 0 0\n" +
+		" 259       1 nvme0n1p1 1 0 1 1 1 0 2 1 0 1 1 0 0 0 0 0 0\n" +
+		" 252       0 dm-0 1 0 1 1 1 0 6 1 0 1 1 0 0 0 0 0 0\n"
+	if got, err := domain.Diskstats(said); err != nil || got != 6*512 {
+		t.Errorf("got %d, %v", got, err)
+	}
+	for _, torn := range []string{"", "   8       0 sda 1 0 1", "   8       0 sda 1 0 1 1 1 0 many 1 0 1 1"} {
+		if _, err := domain.Diskstats(torn); err == nil {
+			t.Errorf("%q was read", torn)
+		}
+	}
+}
+
+// invariant: what the network of Linux received is the sum over its interfaces but the loopback.
+func TestWhatTheNetworkOfLinuxReceivedLeavesTheLoopbackOut(t *testing.T) {
+	said := "Inter-|   Receive\n face |bytes    packets\n    lo:  9999 1 0\n  eth0:100 1 0\n  wlan0: 23 1 0\n"
+	if got, err := domain.NetDev(said); err != nil || got != 123 {
+		t.Errorf("got %d, %v", got, err)
+	}
+	for _, torn := range []string{"Inter-|\n face |\n", "  eth0: many 1 0\n"} {
+		if _, err := domain.NetDev(torn); err == nil {
+			t.Errorf("%q was read", torn)
+		}
+	}
+}
+
+// invariant: what the network of a Mac received is the sum of the rows of its links but the loopback's: the rows of
+// an address repeat it and are not counted, and a link with no address is read by the same column from the end.
+func TestWhatTheNetworkOfAMacReceivedIsReadFromItsLinks(t *testing.T) {
+	said := "Name  Mtu   Network       Address            Ipkts Ierrs     Ibytes    Opkts Oerrs     Obytes  Coll\n" +
+		"lo0   16384 <Link#1>                          4000     0     512000     4000     0     512000     0\n" +
+		"en0   1500  <Link#11>   3c:22:fb:00:00:01   900000     0        100   300000     0   41943040     0\n" +
+		"en0   1500  192.168.1     192.168.1.20      900000     -        100   300000     -   41943040     -\n" +
+		"utun0 1380  <Link#20>                            5     0         23        5     0         10     0\n"
+	if got, err := domain.Netstat(said); err != nil || got != 123 {
+		t.Errorf("got %d, %v", got, err)
+	}
+	if _, err := domain.Netstat("Name  Mtu   Network\n"); err == nil {
+		t.Error("a table with no link was read")
+	}
+}
+
+// invariant: what the disks of a Mac wrote is the sum of the bytes each driver wrote.
+func TestWhatTheDisksOfAMacWroteIsTheSumOfItsDrivers(t *testing.T) {
+	said := `"Statistics" = {"Bytes (Write)"=100,"Bytes (Read)"=7}` + "\n" + `"Statistics" = {"Bytes (Read)"=7,"Bytes (Write)"=23}`
+	if got, err := domain.Ioreg(said); err != nil || got != 123 {
+		t.Errorf("got %d, %v", got, err)
+	}
+	for _, torn := range []string{"", `"Bytes (Write)"=`, `"Bytes (Write)"=x`} {
+		if _, err := domain.Ioreg(torn); err == nil {
+			t.Errorf("%q was read", torn)
+		}
+	}
+}
+
+// invariant: a rate is the count's move per second in megabytes to a tenth; no time between the two readings, or a
+// count that went back after a restart, gives no rate, never a zero nor a negative one.
+func TestARateIsTheMovePerSecondAndNoneWhenTheCountWentBack(t *testing.T) {
+	if rate, moved := domain.Rate(0, 126_000_000, 60); !moved || rate != 2.1 {
+		t.Errorf("got %v, %v", rate, moved)
+	}
+	if rate, moved := domain.Rate(5, 5, 60); !moved || rate != 0 {
+		t.Errorf("a count that did not move: got %v, %v", rate, moved)
+	}
+	for _, c := range [][3]int64{{0, 100, 0}, {900, 100, 60}} {
+		if rate, moved := domain.Rate(c[0], c[1], c[2]); moved {
+			t.Errorf("%v: got the rate %v", c, rate)
+		}
+	}
+}
+
+// invariant: what each system's programs print of its kernel, its disks and its network reads back as its ground
+// reports it.
+func TestEachSystemSaysItsKernelAndWhatItMoved(t *testing.T) {
+	for _, c := range []struct {
+		system                    systems.System
+		written, received         string
+		readWritten, readReceived func(string) (int64, error)
+	}{
+		{systems.Ubuntu(), "cat /proc/diskstats", "cat /proc/net/dev", domain.Diskstats, domain.NetDev},
+		{systems.MacOS(), "ioreg -r -c IOBlockStorageDriver -k Statistics", "netstat -ib", domain.Ioreg, domain.Netstat},
+	} {
+		h := c.system.Ground.Hardware
+		if got, err := domain.Kernel(said(t, c.system, "uname -s")); err != nil || got != domain.Kernels[h.Kernel] {
+			t.Errorf("%s: the kernel %q, %v", c.system.Name, got, err)
+		}
+		if got, err := c.readWritten(said(t, c.system, c.written)); err != nil || got != h.Written {
+			t.Errorf("%s: wrote %d, %v, want %d", c.system.Name, got, err, h.Written)
+		}
+		if got, err := c.readReceived(said(t, c.system, c.received)); err != nil || got != h.Received {
+			t.Errorf("%s: received %d, %v, want %d", c.system.Name, got, err, h.Received)
+		}
+	}
+}

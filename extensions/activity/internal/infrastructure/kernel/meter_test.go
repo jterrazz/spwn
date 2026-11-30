@@ -16,16 +16,20 @@ import (
 )
 
 // value: the system whose kernel reports the reading: four processors under the load that keeps them that busy, the
-// memory and the disk it says.
+// memory, the disk its data is on, and what it wrote and received.
 func reporting(reading domain.Reading) systems.System {
 	system := systems.Ubuntu()
+	disk := program.Disk{Size: reading.Disk.Total, Used: reading.Disk.Used}
 	if reading.System == domain.MacOS {
 		system = systems.MacOS()
+		system.Ground.Hardware.Data = disk
+	} else {
+		system.Ground.Hardware.Root = disk
 	}
 	system.Ground.Hardware.Processors = 4
 	system.Ground.Hardware.Load = [3]float64{float64(reading.Busy) * 4 / 100, 0, 0}
 	system.Ground.Hardware.Memory = program.Memory{Total: reading.Memory.Total, Available: reading.Memory.Total - reading.Memory.Used}
-	system.Ground.Hardware.Root = program.Disk{Size: reading.Disk.Total, Used: reading.Disk.Used}
+	system.Ground.Hardware.Written, system.Ground.Hardware.Received = reading.Written, reading.Received
 	return system
 }
 
@@ -39,31 +43,52 @@ func TestTheMeterReadsWhatTheKernelOfEachSystemReports(t *testing.T) {
 	})
 }
 
-// invariant: each system is asked by its own programs alone: a Mac is told by the count of processors `nproc` does not
-// give, and a Linux machine is never asked what only a Mac answers.
+// invariant: each system is asked by its own programs alone, told by the name of its kernel: a Linux machine is never
+// asked what only a Mac answers, and a Mac that has `nproc` on its path is still asked as a Mac.
 func TestEachSystemIsAskedByItsOwnPrograms(t *testing.T) {
+	mac := "uname -s, sysctl -n hw.ncpu, sysctl -n vm.loadavg, sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count, df -Pk /System/Volumes/Data, ioreg -r -c IOBlockStorageDriver -k Statistics, netstat -ib"
+	withNproc := systems.MacOS()
+	withNproc.Capabilities = append(withNproc.Capabilities, "nproc")
 	for _, c := range []struct {
+		named  string
 		system systems.System
 		ran    string
 	}{
-		{systems.Ubuntu(), "nproc, cat /proc/loadavg, cat /proc/meminfo, df -Pk /"},
-		{systems.MacOS(), "nproc, sysctl -n hw.ncpu, sysctl -n vm.loadavg, sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count, df -Pk /"},
+		{"ubuntu", systems.Ubuntu(), "uname -s, nproc, cat /proc/loadavg, cat /proc/meminfo, df -Pk /, cat /proc/diskstats, cat /proc/net/dev"},
+		{"a mac", systems.MacOS(), mac},
+		{"a mac with nproc on its path", withNproc, mac},
 	} {
 		machine := extensiontest.NewMachine("dev", extension.Extension{Name: "probe"}).On(c.system)
-		if _, err := (kernel.Meter{}).Read(context.Background(), machine); err != nil {
-			t.Errorf("%s: %v", c.system.Name, err)
+		reading, err := (kernel.Meter{}).Read(context.Background(), machine)
+		if err != nil {
+			t.Errorf("%s: %v", c.named, err)
 		}
 		if ran := strings.Join(machine.Ran, ", "); ran != c.ran {
-			t.Errorf("%s ran %q, want %q", c.system.Name, ran, c.ran)
+			t.Errorf("%s ran %q, want %q", c.named, ran, c.ran)
+		}
+		if want := domain.Kernels[c.system.Ground.Hardware.Kernel]; reading.System != want {
+			t.Errorf("%s is read as %q, want %q", c.named, reading.System, want)
 		}
 	}
 }
 
-// invariant: a machine that has neither count of processors is not read, for the reason of the first it was asked.
-func TestAMachineWithNoCountOfProcessorsIsNotRead(t *testing.T) {
+// invariant: a Mac's disk is the volume its data is on: what its root says is not read.
+func TestTheDiskOfAMacIsTheVolumeItsDataIsOn(t *testing.T) {
+	system := systems.MacOS()
+	system.Ground.Hardware.Root = program.Disk{Size: 500 << 30, Used: 12 << 30}
+	system.Ground.Hardware.Data = program.Disk{Size: 500 << 30, Used: 300 << 30}
+	machine := extensiontest.NewMachine("dev", extension.Extension{Name: "probe"}).On(system)
+	reading, err := (kernel.Meter{}).Read(context.Background(), machine)
+	if err != nil || reading.Disk != (domain.Size{Used: 300 << 30, Total: 500 << 30}) {
+		t.Errorf("got %+v, %v", reading.Disk, err)
+	}
+}
+
+// invariant: a machine that does not say its kernel is not read, for that reason, and is asked nothing more.
+func TestAMachineThatDoesNotSayItsKernelIsNotRead(t *testing.T) {
 	machine := extensiontest.NewMachine("dev", extension.Extension{Name: "probe"})
 	_, err := (kernel.Meter{}).Read(context.Background(), machine)
-	if err == nil || err.Error() != "`nproc` answered exit 127" {
-		t.Errorf("got %v", err)
+	if err == nil || err.Error() != "`uname -s` answered exit 127" || len(machine.Ran) > 1 {
+		t.Errorf("got %v, after %v", err, machine.Ran)
 	}
 }

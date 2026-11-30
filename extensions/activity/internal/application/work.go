@@ -37,6 +37,7 @@ func (w Work) Sample(ctx context.Context, machine extension.Machine, at time.Tim
 	} else {
 		memory, disk := contract.Size(reading.Memory), contract.Size(reading.Disk)
 		sample.System, sample.Busy, sample.Memory, sample.Disk = string(reading.System), &reading.Busy, &memory, &disk
+		sample.Written, sample.Received = &reading.Written, &reading.Received
 	}
 	if err := extension.Remember(ctx, machine, contract.Samples, sample); err != nil {
 		return err
@@ -59,7 +60,7 @@ func (w Work) Read(ctx context.Context, machine extension.Machine, shown contrac
 	if err != nil {
 		return contract.Activity{}, contract.Unreadable.Because(machine.Name(), err)
 	}
-	activity := contract.Activity{Machine: machine.Name(), Span: span, Samples: []contract.Sample{}}
+	activity := contract.Activity{Machine: machine.Name(), Span: span, Samples: []contract.Sample{}, Rates: []contract.Rate{}}
 	if len(kept) == 0 {
 		return activity, nil
 	}
@@ -68,6 +69,8 @@ func (w Work) Read(ctx context.Context, machine extension.Machine, shown contrac
 		return contract.Activity{}, contract.Unreadable.Because(machine.Name(), err)
 	}
 	var busy []int
+	var before *contract.Sample
+	var then time.Time
 	for _, sample := range kept {
 		at, err := time.Parse(time.RFC3339, sample.At)
 		if err != nil {
@@ -80,12 +83,32 @@ func (w Work) Read(ctx context.Context, machine extension.Machine, shown contrac
 		if sample.Busy != nil {
 			busy = append(busy, *sample.Busy)
 			activity.System, activity.Now, activity.Memory, activity.Disk = sample.System, sample.Busy, sample.Memory, sample.Disk
+			activity.Written, activity.Received = nil, nil
 		}
+		if rate, moved := rated(before, sample, at.Unix()-then.Unix()); moved {
+			activity.Rates = append(activity.Rates, rate)
+			activity.Written, activity.Received = &rate.Written, &rate.Received
+		}
+		before, then = &sample, at
 	}
 	if peak, mean, read := domain.Summary(busy); read {
 		activity.Peak, activity.Mean = &peak, &mean
 	}
 	return activity, nil
+}
+
+// invariant: a rate is taken between two samples kept in a row, each having read both counts; a gap between them, or
+// a count that went back, gives none.
+func rated(before *contract.Sample, after contract.Sample, seconds int64) (contract.Rate, bool) {
+	if before == nil || before.Written == nil || before.Received == nil || after.Written == nil || after.Received == nil {
+		return contract.Rate{}, false
+	}
+	written, wrote := domain.Rate(*before.Written, *after.Written, seconds)
+	received, came := domain.Rate(*before.Received, *after.Received, seconds)
+	if !wrote || !came {
+		return contract.Rate{}, false
+	}
+	return contract.Rate{At: after.At, Written: written, Received: received}, true
 }
 
 func (w Work) Overloaded(ctx context.Context, machine extension.Machine) ([]extension.Finding, error) {

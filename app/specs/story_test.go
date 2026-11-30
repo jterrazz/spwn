@@ -20,8 +20,9 @@ type step struct {
 
 // value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
 // code; `gh` holds a sign-in that no longer works; the disk is nearly full; its four processors have eight things to
-// run, and half of its memory is free.
+// run, and half of its memory is free; its kernel is Linux, which wrote and received a constant amount.
 var inside = map[string]string{
+	"uname": "echo Linux\n",
 	"npm": `signed="$(dirname "$0")/signed"
 case "$1" in
 whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
@@ -34,6 +35,8 @@ esac
 	"cat": `case "$1" in
 /proc/loadavg) echo '8.00 4.00 2.00 3/200 4242' ;;
 /proc/meminfo) printf 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n' ;;
+/proc/diskstats) echo '   8       0 vda 1 0 1 1 1 0 2048 1 0 1 1 0 0 0 0 0 0' ;;
+/proc/net/dev) printf 'Inter-|\n face |\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n' ;;
 esac
 `,
 	"nproc": "echo 4\n",

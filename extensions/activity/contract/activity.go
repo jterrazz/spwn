@@ -20,14 +20,25 @@ type Size struct {
 
 // value: one measure of a machine at work: when it was taken; the system that answered; the share of its processors
 // its load keeps busy, in percent, over a hundred for a machine with more to run than processors; its memory used; the
-// disk its root is on. A machine that could not be read leaves a gap, which says why and holds no number.
+// disk its data is on; the bytes its disks wrote and its network received since it started. A machine that could not
+// be read leaves a gap, which says why and holds no number.
 type Sample struct {
-	At     string `json:"at"`
-	System string `json:"system,omitempty"`
-	Busy   *int   `json:"busy,omitempty"`
-	Memory *Size  `json:"memory,omitempty"`
-	Disk   *Size  `json:"disk,omitempty"`
-	Unread string `json:"unread,omitempty"`
+	At       string `json:"at"`
+	System   string `json:"system,omitempty"`
+	Busy     *int   `json:"busy,omitempty"`
+	Memory   *Size  `json:"memory,omitempty"`
+	Disk     *Size  `json:"disk,omitempty"`
+	Written  *int64 `json:"written,omitempty"`
+	Received *int64 `json:"received,omitempty"`
+	Unread   string `json:"unread,omitempty"`
+}
+
+// value: how fast a machine wrote to its disks and received from its network between two samples read in a row, in
+// megabytes of a million bytes a second, to a tenth, at the later of the two.
+type Rate struct {
+	At       string  `json:"at"`
+	Written  float64 `json:"written"`
+	Received float64 `json:"received"`
 }
 
 // value: what a reading covers: one of the spans, six minutes when none is given.
@@ -36,18 +47,22 @@ type Shown struct {
 }
 
 // value: how hard a machine works over the span: its system, how busy it was at its last sample read, at its peak and
-// on average, its memory and its disk at that sample; then the samples of the span, the oldest first, gaps included.
-// With no sample read, there is no figure, never a zero.
+// on average, its memory and its disk at that sample, and how fast it wrote and received then, when the sample before
+// it was read too; then the samples of the span, the oldest first, gaps included, and the rates between them. With no
+// sample read, there is no figure, never a zero.
 type Activity struct {
-	Machine string   `json:"machine"`
-	Span    string   `json:"span"`
-	System  string   `json:"system,omitempty"`
-	Now     *int     `json:"now,omitempty"`
-	Peak    *int     `json:"peak,omitempty"`
-	Mean    *int     `json:"mean,omitempty"`
-	Memory  *Size    `json:"memory,omitempty"`
-	Disk    *Size    `json:"disk,omitempty"`
-	Samples []Sample `json:"samples"`
+	Machine  string   `json:"machine"`
+	Span     string   `json:"span"`
+	System   string   `json:"system,omitempty"`
+	Now      *int     `json:"now,omitempty"`
+	Peak     *int     `json:"peak,omitempty"`
+	Mean     *int     `json:"mean,omitempty"`
+	Memory   *Size    `json:"memory,omitempty"`
+	Disk     *Size    `json:"disk,omitempty"`
+	Written  *float64 `json:"written,omitempty"`
+	Received *float64 `json:"received,omitempty"`
+	Samples  []Sample `json:"samples"`
+	Rates    []Rate   `json:"rates"`
 }
 
 // value: how the program runs this extension: its section of the configuration, set by the file of the project or by
@@ -59,7 +74,7 @@ type Configuration struct {
 
 var Read = extension.Declaration[Shown, Activity]{
 	Name:    "activity.show",
-	Summary: "Read how hard a machine works over a span of its samples: how busy it is, its memory and its disk, with the samples.",
+	Summary: "Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.",
 	Example: "activity show dev --span 1h",
 	Errors:  []extension.Mode{Unreadable, UnknownSpan},
 }

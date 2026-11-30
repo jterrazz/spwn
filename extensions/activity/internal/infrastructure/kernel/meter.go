@@ -10,63 +10,67 @@ import (
 )
 
 // value: the meter of a machine, read from what its kernel reports, each asked through the handle by a program its
-// system has. The count of its processors tells the system: `nproc` on Linux, `sysctl -n hw.ncpu` on a Mac, whose
-// memory is one more run of `sysctl -n`.
+// system has. The system is told by what it is, the name `uname -s` says, never by which programs it has: a Mac that
+// has `nproc` is still read as a Mac.
 type Meter struct{}
 
-func (Meter) Read(ctx context.Context, machine extension.Machine) (domain.Reading, error) {
-	said, linux := run(ctx, machine, "nproc")
-	if linux == nil {
-		return read(ctx, machine, domain.Linux, said, "cat /proc/loadavg", func(ask func(string) (string, error)) (domain.Size, error) {
-			meminfo, err := ask("cat /proc/meminfo")
-			if err != nil {
-				return domain.Size{}, err
-			}
-			return domain.Meminfo(meminfo)
-		})
-	}
-	said, mac := run(ctx, machine, "sysctl -n hw.ncpu")
-	if mac != nil {
-		return domain.Reading{}, linux
-	}
-	return read(ctx, machine, domain.MacOS, said, "sysctl -n vm.loadavg", func(ask func(string) (string, error)) (domain.Size, error) {
-		paged, err := ask("sysctl -n " + strings.Join(domain.MacMemory, " "))
-		if err != nil {
-			return domain.Size{}, err
-		}
-		return domain.Paged(paged)
-	})
+// value: what each system is asked, program by program, and how each answer is read.
+type programs struct {
+	processors, load, memory, disk, written, received string
+	memoryOf                                          func(string) (domain.Size, error)
+	writtenOf, receivedOf                             func(string) (int64, error)
 }
 
-// invariant: a reading is whole or it is none: the processors, the load, the memory and the disk, each read, and the
-// first that is not is the reason.
-func read(ctx context.Context, machine extension.Machine, system domain.System, processors, load string, memory func(func(string) (string, error)) (domain.Size, error)) (domain.Reading, error) {
-	ask := func(command string) (string, error) { return run(ctx, machine, command) }
-	count, err := domain.Processors(processors)
-	if err != nil {
+// invariant: a Mac's disk is the volume its data is on, never its root, which is the sealed volume of the system and
+// holds no file the owner writes.
+var asked = map[domain.System]programs{
+	domain.Linux: {
+		processors: "nproc", load: "cat /proc/loadavg", memory: "cat /proc/meminfo", disk: "df -Pk /",
+		written: "cat /proc/diskstats", received: "cat /proc/net/dev",
+		memoryOf: domain.Meminfo, writtenOf: domain.Diskstats, receivedOf: domain.NetDev,
+	},
+	domain.MacOS: {
+		processors: "sysctl -n hw.ncpu", load: "sysctl -n vm.loadavg", memory: "sysctl -n " + strings.Join(domain.MacMemory, " "), disk: "df -Pk /System/Volumes/Data",
+		written: "ioreg -r -c IOBlockStorageDriver -k Statistics", received: "netstat -ib",
+		memoryOf: domain.Paged, writtenOf: domain.Ioreg, receivedOf: domain.Netstat,
+	},
+}
+
+// invariant: a reading is whole or it is none: the kernel, the processors, the load, the memory, the disk, what the
+// disks wrote and what the network received, each read, and the first that is not is the reason.
+func (Meter) Read(ctx context.Context, machine extension.Machine) (domain.Reading, error) {
+	ask := func(command string, read func(string) error) error {
+		said, err := run(ctx, machine, command)
+		if err != nil {
+			return err
+		}
+		return read(said)
+	}
+	var system domain.System
+	if err := ask("uname -s", func(said string) (err error) { system, err = domain.Kernel(said); return err }); err != nil {
 		return domain.Reading{}, err
 	}
-	said, err := ask(load)
-	if err != nil {
-		return domain.Reading{}, err
+	p := asked[system]
+	reading := domain.Reading{System: system}
+	var processors int
+	var load float64
+	for _, step := range []struct {
+		command string
+		read    func(string) error
+	}{
+		{p.processors, func(said string) (err error) { processors, err = domain.Processors(said); return err }},
+		{p.load, func(said string) (err error) { load, err = domain.Load(said); return err }},
+		{p.memory, func(said string) (err error) { reading.Memory, err = p.memoryOf(said); return err }},
+		{p.disk, func(said string) (err error) { reading.Disk, err = domain.Disk(said); return err }},
+		{p.written, func(said string) (err error) { reading.Written, err = p.writtenOf(said); return err }},
+		{p.received, func(said string) (err error) { reading.Received, err = p.receivedOf(said); return err }},
+	} {
+		if err := ask(step.command, step.read); err != nil {
+			return domain.Reading{}, err
+		}
 	}
-	average, err := domain.Load(said)
-	if err != nil {
-		return domain.Reading{}, err
-	}
-	used, err := memory(ask)
-	if err != nil {
-		return domain.Reading{}, err
-	}
-	said, err = ask("df -Pk /")
-	if err != nil {
-		return domain.Reading{}, err
-	}
-	disk, err := domain.Disk(said)
-	if err != nil {
-		return domain.Reading{}, err
-	}
-	return domain.Reading{System: system, Busy: domain.Busy(average, count), Memory: used, Disk: disk}, nil
+	reading.Busy = domain.Busy(load, processors)
+	return reading, nil
 }
 
 // invariant: a program that does not answer, or answers a status other than zero, is an error that names it.

@@ -24,12 +24,162 @@ type Size struct {
 }
 
 // value: what one reading of a machine found: its system, the share of its processors its load keeps busy in whole
-// percent, its memory used and the disk its root is on.
+// percent, its memory used and the disk its data is on; then the bytes its disks wrote and its network received since
+// it started, which only a second reading turns into a rate.
 type Reading struct {
-	System System
-	Busy   int
-	Memory Size
-	Disk   Size
+	System   System
+	Busy     int
+	Memory   Size
+	Disk     Size
+	Written  int64
+	Received int64
+}
+
+// value: the name `uname -s` says of each kernel a meter reads.
+var Kernels = map[string]System{"Linux": Linux, "Darwin": MacOS}
+
+// invariant: a kernel is told by the name `uname -s` says, and by nothing else; a name no meter reads is not read.
+func Kernel(said string) (System, error) {
+	system, known := Kernels[strings.TrimSpace(said)]
+	if !known {
+		return "", errors.New("the machine runs a kernel no meter reads: " + strings.TrimSpace(said))
+	}
+	return system, nil
+}
+
+// invariant: what the disks of a Linux kernel wrote is read from `/proc/diskstats`: the seventh count of each device,
+// in sectors of 512 bytes, summed over the disks alone. A loop device, a device of RAM, one the mapper makes, and a
+// partition, a device whose name extends the name of another, are not counted, so no byte is counted twice. A line
+// that is not a device, or a count that is no number, is not read.
+func Diskstats(said string) (int64, error) {
+	refused := errors.New("the machine did not say what its disks wrote")
+	written := map[string]int64{}
+	for _, line := range strings.Split(strings.TrimSpace(said), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 10 {
+			return 0, refused
+		}
+		sectors, err := strconv.ParseInt(fields[9], 10, 64)
+		if err != nil || sectors < 0 {
+			return 0, refused
+		}
+		written[fields[2]] = sectors
+	}
+	var total int64
+	for name, sectors := range written {
+		if strings.HasPrefix(name, "loop") || strings.HasPrefix(name, "ram") || strings.HasPrefix(name, "dm-") || partition(name, written) {
+			continue
+		}
+		total += sectors * 512
+	}
+	return total, nil
+}
+
+func partition(name string, devices map[string]int64) bool {
+	for other := range devices {
+		if other != name && strings.HasPrefix(name, other) {
+			return true
+		}
+	}
+	return false
+}
+
+// invariant: what the network of a Linux kernel received is read from `/proc/net/dev`: the first count after the name
+// of each interface, in bytes, summed over every interface but the loopback. A table with no interface, or a count
+// that is no number, is not read.
+func NetDev(said string) (int64, error) {
+	refused := errors.New("the machine did not say what its network received")
+	var total int64
+	read := false
+	for _, line := range strings.Split(said, "\n") {
+		name, rest, found := strings.Cut(line, ":")
+		name = strings.TrimSpace(name)
+		if !found || strings.Contains(name, "|") {
+			continue
+		}
+		fields := strings.Fields(rest)
+		if len(fields) == 0 {
+			return 0, refused
+		}
+		bytes, err := strconv.ParseInt(fields[0], 10, 64)
+		if err != nil || bytes < 0 {
+			return 0, refused
+		}
+		read = true
+		if name != "lo" {
+			total += bytes
+		}
+	}
+	if !read {
+		return 0, refused
+	}
+	return total, nil
+}
+
+// invariant: what the network of a Mac received is read from `netstat -ib`: the bytes in of the row of each link, the
+// fifth count from the end of its line, summed over every link but the loopback; the rows of an address repeat the
+// link's and are not counted. A table with no link, or a count that is no number, is not read.
+func Netstat(said string) (int64, error) {
+	refused := errors.New("the machine did not say what its network received")
+	var total int64
+	read := false
+	for _, line := range strings.Split(said, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 7 || !strings.HasPrefix(fields[2], "<Link#") {
+			continue
+		}
+		bytes, err := strconv.ParseInt(fields[len(fields)-5], 10, 64)
+		if err != nil || bytes < 0 {
+			return 0, refused
+		}
+		read = true
+		if !strings.HasPrefix(fields[0], "lo") {
+			total += bytes
+		}
+	}
+	if !read {
+		return 0, refused
+	}
+	return total, nil
+}
+
+// value: how `ioreg` names the bytes a disk driver of a Mac wrote.
+const written = `"Bytes (Write)"=`
+
+// invariant: what the disks of a Mac wrote is read from the statistics `ioreg` prints of each disk driver: its bytes
+// written, summed over the drivers. A listing with no such count, or a count that is no number, is not read.
+func Ioreg(said string) (int64, error) {
+	refused := errors.New("the machine did not say what its disks wrote")
+	var total int64
+	parts := strings.Split(said, written)
+	if len(parts) < 2 {
+		return 0, refused
+	}
+	for _, part := range parts[1:] {
+		end := strings.IndexFunc(part, func(r rune) bool { return r < '0' || r > '9' })
+		if end < 0 {
+			end = len(part)
+		}
+		if end < 1 {
+			return 0, refused
+		}
+		bytes, err := strconv.ParseInt(part[:end], 10, 64)
+		if err != nil {
+			return 0, refused
+		}
+		total += bytes
+	}
+	return total, nil
+}
+
+// invariant: a rate is what a count moved between two readings in a row, per second, in megabytes of a million bytes
+// to a tenth. With no time between the two, or a count that went back, as after a restart, there is no rate, never a
+// zero nor a negative one.
+func Rate(before, after, seconds int64) (float64, bool) {
+	if seconds < 1 || after < before {
+		return 0, false
+	}
+	return math.Round(float64(after-before)/float64(seconds)/1e5) / 10, true
 }
 
 // invariant: a load is the first of the three averages a kernel says, whether it writes them bare, as Linux does, or
