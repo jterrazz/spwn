@@ -7,9 +7,16 @@ import (
 	"strings"
 	"testing"
 
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 )
+
+// value: the real door below root, as the program composes it, for the proofs of a brick that keeps its files
+// through it.
+func Door(root string) (contract.Files, error) {
+	return system.Folder(root)
+}
 
 // value: what a suite lays below the root of the files it proves, and reads back from it, by the same names.
 type Ground interface {
@@ -232,6 +239,7 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 			t.Errorf("the root holds %v", names)
 		}
 	})
+	Discard(t, open)
 	Unpack(t, open)
 	Exchange(t, open)
 }
@@ -326,6 +334,54 @@ func Exchange(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		}
 		if names := ground.Names("bin"); !slices.Equal(names, []string{"spwn", "tools"}) {
 			t.Errorf("the folder holds %v", names)
+		}
+	})
+}
+
+// invariant: a folder is discarded whole, reached as List reaches it, by a name judged as a file's is.
+func Discard(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
+	ctx := context.Background()
+	t.Run("a folder is discarded whole, and what is beside it is kept", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("agents/neo/agent.yaml", []byte("name: neo\n"), 0o644)
+		ground.Lay("agents/neo/journal/day.md", []byte("x"), 0o644)
+		ground.Lay("agents/neon/agent.yaml", []byte("name: neon\n"), 0o644)
+		if err := files.Discard(ctx, "agents/neo"); err != nil {
+			t.Fatal(err)
+		}
+		if names := ground.Names("agents"); !slices.Equal(names, []string{"neon"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+		if data, _, _, _ := ground.Holds("agents/neon/agent.yaml"); string(data) != "name: neon\n" {
+			t.Errorf("its neighbour is now %q", data)
+		}
+	})
+	t.Run("a file is never discarded, and both it and nothing are no folder", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("agents/neo", []byte("a file"), 0o644)
+		if err := files.Discard(ctx, "agents/neo"); !is(err, contract.NoFolder) {
+			t.Errorf("a file: got %v", err)
+		}
+		if err := files.Discard(ctx, "agents/ghost"); !is(err, contract.NoFolder) {
+			t.Errorf("nothing: got %v", err)
+		}
+		if data, _, _, _ := ground.Holds("agents/neo"); string(data) != "a file" {
+			t.Errorf("the file is now %q", data)
+		}
+	})
+	t.Run("a folder named to leave its folder by its letters is neither listed nor discarded", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("kept/file", []byte("kept"), 0o644)
+		for _, name := range []string{"", "/", "..", "../kept", "a/../kept", "./kept", "kept/", "kept/.", "nul\x00"} {
+			if _, err := files.List(ctx, name); !is(err, contract.Outside) {
+				t.Errorf("list %q: got %v", name, err)
+			}
+			if err := files.Discard(ctx, name); !is(err, contract.Outside) {
+				t.Errorf("discard %q: got %v", name, err)
+			}
+		}
+		if data, _, _, _ := ground.Holds("kept/file"); string(data) != "kept" {
+			t.Errorf("kept is now %q", data)
 		}
 	})
 }

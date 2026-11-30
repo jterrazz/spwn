@@ -93,7 +93,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Disable this server?',
     },
     'skills.delete': {
-        detail: 'The skill is removed from the library.',
+        detail: 'The skill is removed from the project.',
         loses: 'The skill, for every agent that used it.',
         title: 'Delete this skill?',
     },

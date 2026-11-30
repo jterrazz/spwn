@@ -73,8 +73,16 @@ func (f Files) folder(name string) (int, string, error) {
 			_ = unix.Close(fd)
 			return -1, "", refused
 		}
+		named, err := exact(fd, part)
 		_ = unix.Close(fd)
 		fd = next
+		if err != nil || !named {
+			_ = unix.Close(fd)
+			if err != nil {
+				return -1, "", contract.Failed.Because(name, err)
+			}
+			return -1, "", contract.NoFolder.Of(name)
+		}
 	}
 	return fd, parts[len(parts)-1], nil
 }
@@ -112,6 +120,13 @@ func (f Files) open(dir int, base, name string) (*os.File, unix.Stat_t, bool, er
 	if stat.Mode&unix.S_IFMT != unix.S_IFREG {
 		_ = unix.Close(fd)
 		return nil, stat, false, contract.NotAFile.Of(name)
+	}
+	if named, err := exact(dir, base); err != nil || !named {
+		_ = unix.Close(fd)
+		if err != nil {
+			return nil, stat, false, contract.Failed.Because(name, err)
+		}
+		return nil, unix.Stat_t{}, false, nil
 	}
 	return os.NewFile(uintptr(fd), name), stat, true, nil
 }
@@ -319,6 +334,13 @@ func (f Files) under(name string, absent failure.Mode) (int, error) {
 	if err != nil {
 		return -1, refusal(dir, base, name, err, absent)
 	}
+	if named, err := exact(dir, base); err != nil || !named {
+		_ = unix.Close(fd)
+		if err != nil {
+			return -1, contract.Failed.Because(name, err)
+		}
+		return -1, absent.Of(name)
+	}
 	return fd, nil
 }
 
@@ -459,32 +481,6 @@ func (f Files) Exchange(_ context.Context, one, other string) error {
 	return nil
 }
 
-func (f Files) Discard(_ context.Context, folder string) error {
-	dir, base, err := f.folder(folder)
-	if err != nil {
-		return err
-	}
-	defer unix.Close(dir)
-	var stat unix.Stat_t
-	err = unix.Fstatat(dir, base, &stat, unix.AT_SYMLINK_NOFOLLOW)
-	switch {
-	case errors.Is(err, unix.ENOENT):
-		return contract.NoFolder.Of(folder)
-	case err != nil:
-		return contract.Failed.Because(folder, err)
-	case stat.Mode&unix.S_IFMT == unix.S_IFLNK:
-		return contract.Link.Of(folder)
-	case stat.Mode&unix.S_IFMT != unix.S_IFDIR:
-		return contract.NoFolder.Of(folder)
-	case int(stat.Uid) != os.Geteuid():
-		return contract.NotOwner.Of(folder)
-	}
-	if err := removeAt(dir, base); err != nil {
-		return contract.Failed.Because(folder, err)
-	}
-	return nil
-}
-
 func (f Files) Unlink(_ context.Context, name, target string) error {
 	dir, base, err := f.folder(name)
 	if err != nil {
@@ -515,6 +511,208 @@ func (f Files) Unlink(_ context.Context, name, target string) error {
 		return contract.Failed.Because(name, err)
 	}
 	_ = unix.Fsync(dir)
+	return nil
+}
+
+// invariant: a name is reached only by the name it has: a folder that holds it under another case, as a file system
+// that folds case answers, does not hold it, so no spelling reaches a file that is not named so.
+func exact(dir int, base string) (bool, error) {
+	fd, err := unix.Openat(dir, ".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return false, err
+	}
+	folder := os.NewFile(uintptr(fd), base)
+	defer folder.Close()
+	names, err := folder.Readdirnames(-1)
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(names, base), nil
+}
+
+// value: one name right under a folder, and whether it is a folder itself, as it is there, no link followed.
+type entry struct {
+	name   string
+	folder bool
+}
+
+func isFolder(stat unix.Stat_t) bool {
+	return stat.Mode&unix.S_IFMT == unix.S_IFDIR
+}
+
+// invariant: a folder is opened under its own folder by the name it has, with no link followed and without waiting
+// on what is no folder; what is opened is what was seen at the name, by its device and its number.
+func (f Files) entered(name string) (int, int, string, unix.Stat_t, error) {
+	var stat unix.Stat_t
+	dir, base, err := f.folder(name)
+	if err != nil {
+		return -1, -1, "", stat, err
+	}
+	fail := func(err error) (int, int, string, unix.Stat_t, error) {
+		_ = unix.Close(dir)
+		return -1, -1, "", stat, err
+	}
+	err = unix.Fstatat(dir, base, &stat, unix.AT_SYMLINK_NOFOLLOW)
+	switch {
+	case errors.Is(err, unix.ENOENT):
+		return fail(contract.NoFolder.Of(name))
+	case err != nil:
+		return fail(contract.Failed.Because(name, err))
+	case stat.Mode&unix.S_IFMT == unix.S_IFLNK:
+		return fail(contract.Link.Of(name))
+	case !isFolder(stat):
+		return fail(contract.NoFolder.Of(name))
+	}
+	if named, err := exact(dir, base); err != nil || !named {
+		if err != nil {
+			return fail(contract.Failed.Because(name, err))
+		}
+		return fail(contract.NoFolder.Of(name))
+	}
+	fd, err := unix.Openat(dir, base, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return fail(refusal(dir, base, name, err, contract.NoFolder))
+	}
+	var now unix.Stat_t
+	if err := unix.Fstat(fd, &now); err != nil || now.Dev != stat.Dev || now.Ino != stat.Ino {
+		_ = unix.Close(fd)
+		return fail(contract.Changed.Of(name))
+	}
+	return dir, fd, base, stat, nil
+}
+
+// value: the names under a folder held open, each with whether it is a folder, sorted.
+func entries(fd int, name string) ([]entry, error) {
+	again, err := unix.Openat(fd, ".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, contract.Failed.Because(name, err)
+	}
+	folder := os.NewFile(uintptr(again), name)
+	defer folder.Close()
+	names, err := folder.Readdirnames(-1)
+	if err != nil {
+		return nil, contract.Failed.Because(name, err)
+	}
+	slices.Sort(names)
+	listed := make([]entry, 0, len(names))
+	for _, each := range names {
+		var stat unix.Stat_t
+		if err := unix.Fstatat(fd, each, &stat, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+			if errors.Is(err, unix.ENOENT) {
+				continue
+			}
+			return nil, contract.Failed.Because(name, err)
+		}
+		listed = append(listed, entry{name: each, folder: isFolder(stat)})
+	}
+	return listed, nil
+}
+
+// invariant: a folder goes in two steps once judged whole: it is renamed away under its own folder, which frees its
+// name at once, then emptied through the descriptor that was judged, so nothing swapped in at its name is reached.
+func (f Files) Discard(ctx context.Context, folder string) error {
+	dir, fd, base, stat, err := f.entered(folder)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(dir)
+	defer unix.Close(fd)
+	var parent unix.Stat_t
+	if err := unix.Fstat(dir, &parent); err != nil {
+		return contract.Failed.Because(folder, err)
+	}
+	switch {
+	case int(parent.Uid) != os.Geteuid(), int(stat.Uid) != os.Geteuid():
+		return contract.NotOwner.Of(folder)
+	case parent.Mode&0o002 != 0:
+		return contract.OpenFolder.Of(folder)
+	}
+	if err := judged(fd, uint64(stat.Dev), folder); err != nil {
+		return err
+	}
+	if err := hold(ctx, dir, folder); err != nil {
+		return err
+	}
+	defer unix.Flock(dir, unix.LOCK_UN)
+	away := "." + base + ".spwn-" + token()
+	if err := exclusive(dir, base, away); err != nil {
+		return contract.Changed.Because(folder, err)
+	}
+	var moved unix.Stat_t
+	if err := unix.Fstatat(dir, away, &moved, unix.AT_SYMLINK_NOFOLLOW); err != nil || moved.Dev != stat.Dev || moved.Ino != stat.Ino {
+		_ = exclusive(dir, away, base)
+		return contract.Changed.Of(folder)
+	}
+	if err := emptied(fd, folder); err != nil {
+		return contract.Failed.Because(folder, err)
+	}
+	if err := unix.Unlinkat(dir, away, unix.AT_REMOVEDIR); err != nil {
+		return contract.Failed.Because(folder, err)
+	}
+	_ = unix.Fsync(dir)
+	return nil
+}
+
+// invariant: everything under a folder held open is the owner's and on the folder's own file system, walked with no
+// link followed, before anything of it goes.
+func judged(fd int, device uint64, name string) error {
+	listed, err := entries(fd, name)
+	if err != nil {
+		return err
+	}
+	for _, each := range listed {
+		var stat unix.Stat_t
+		if err := unix.Fstatat(fd, each.name, &stat, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+			return contract.Failed.Because(name, err)
+		}
+		switch {
+		case int(stat.Uid) != os.Geteuid():
+			return contract.NotOwner.Of(name + "/" + each.name)
+		case uint64(stat.Dev) != device:
+			return contract.Failed.Because(name+"/"+each.name, errors.New("another file system is there"))
+		case !each.folder:
+			continue
+		}
+		child, err := unix.Openat(fd, each.name, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+		if err != nil {
+			return contract.Failed.Because(name+"/"+each.name, err)
+		}
+		err = judged(child, device, name+"/"+each.name)
+		_ = unix.Close(child)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// invariant: a folder held open is emptied through its descriptor: a folder under it is opened with no link followed
+// and emptied in turn, anything else, a link included, is unlinked and never followed.
+func emptied(fd int, name string) error {
+	listed, err := entries(fd, name)
+	if err != nil {
+		return err
+	}
+	for _, each := range listed {
+		if !each.folder {
+			if err := unix.Unlinkat(fd, each.name, 0); err != nil {
+				return err
+			}
+			continue
+		}
+		child, err := unix.Openat(fd, each.name, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+		if err != nil {
+			return err
+		}
+		err = emptied(child, name+"/"+each.name)
+		_ = unix.Close(child)
+		if err != nil {
+			return err
+		}
+		if err := unix.Unlinkat(fd, each.name, unix.AT_REMOVEDIR); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
