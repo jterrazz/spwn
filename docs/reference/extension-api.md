@@ -504,6 +504,7 @@ type Meter = page.Meter
 | --------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `amount`  | `Quantity` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
 | `measure` | `int`      |                                                                                                                                                                |
+| `whole`   | `bool`     |                                                                                                                                                                |
 
 ### Spark
 
@@ -785,7 +786,47 @@ type Card = page.Card
 | `nested`   | `bool`     |                                                                                                                                                                |
 | `opens`    | `string`   |                                                                                                                                                                |
 | `preview`  | `Preview`  | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `toggle`   | `*Toggle`  | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
 | `trailing` | `string`   |                                                                                                                                                                |
+
+### Toggle
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Toggle = page.Toggle
+```
+
+| Name     | Type     | What it is                                                                                                                                                     |
+| -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action` | `Button` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `on`     | `bool`   |                                                                                                                                                                |
+
+### Shares
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Shares = page.Shares
+```
+
+| Name    | Type      | What it is                                                                                                                                                     |
+| ------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parts` | `[]Share` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `rest`  | `Share`   | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+
+### Share
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Share = page.Share
+```
+
+| Name     | Type       | What it is                                                                                                                                                     |
+| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `amount` | `Quantity` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `label`  | `string`   |                                                                                                                                                                |
 
 ### Figure
 
