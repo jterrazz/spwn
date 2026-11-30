@@ -2,9 +2,10 @@ package channel
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"slices"
+	"strconv"
 )
 
 // value: one call asked over a link: the challenge of the hello it follows, its count on that hello, the call by its
@@ -34,10 +35,17 @@ type Greeting struct {
 // value: the size of a challenge, in bytes drawn from the system's randomness.
 const ChallengeSize = 32
 
-// invariant: what a dialer's key signs is the challenge and the hello behind a prefix of their own, so a signature
-// made for a hello is never one of anything else the key signs.
-func Proved(challenge, hello []byte) []byte {
-	return slices.Concat([]byte("spwn link hello\n"), challenge, hello)
+// invariant: what a dialer's key signs is the format of the link, both keys of the connection (the dialer's, then
+// the door's, each as its type and its base64), the challenge and the hello, each behind its length and all behind a
+// prefix of their own: a signature made for one hello is never one of anything else the key signs, nor one for
+// another door, another dialer or another format, and no two of its parts can be read as one another.
+func Proved(format int, dialer, door string, challenge, hello []byte) []byte {
+	proved := []byte("spwn link hello\n")
+	for _, part := range [][]byte{[]byte(strconv.Itoa(format)), []byte(dialer), []byte(door), challenge, hello} {
+		proved = binary.BigEndian.AppendUint32(proved, uint32(len(part)))
+		proved = append(proved, part...)
+	}
+	return proved
 }
 
 // value: what a call asked over a link answers: its document, or the code and the words of the failure that refused

@@ -438,10 +438,11 @@ func (m *Mac) Reach(t *testing.T, door *Mac, name string) (*link.Peer, error) {
 	return m.Link.Through(ctx, name, near)
 }
 
-// value: a greeting written by hand: a hello of this Mac's build, said under the key line given and signed by the
-// key given, for the challenge given.
-func Greeting(hello []byte, line string, key *fake.Key, challenge []byte) []byte {
-	proof, err := key.Sign(context.Background(), channel.Proved(challenge, hello))
+// value: a greeting written by hand: a hello, said under the key line given and signed by the key given, for the
+// format, the door's key line and the challenge given.
+func Greeting(format int, hello []byte, line string, key *fake.Key, door string, challenge []byte) []byte {
+	keyOf := func(line string) string { return strings.Join(strings.Fields(line)[:2], " ") }
+	proof, err := key.Sign(context.Background(), channel.Proved(format, keyOf(line), keyOf(door), challenge, hello))
 	if err != nil {
 		panic(err)
 	}

@@ -16,7 +16,7 @@ A channel of security is the exception: when a guard differs (the hello itself, 
 
 1. `describe.go`: `Of`, one channel per family of the calls a program composed, each described by what its JSON carries, its closed lists whole, and what it needs.
 2. `mark.go`: `Canonical`, the bytes two builds exchange, `Mark`, their hash, and `Verify`, which refuses a description that does not hash to the mark it was announced with.
-3. `hello.go`: `Hello`, the first document two builds exchange, `Greet`, and `ReadHello`, which reads its format first; `frame.go`: `Challenge`, which a door draws for one hello, `Greeting`, the hello with the key it is said with and that key's signature of both, `Frame`, counted on the challenge it follows, and `Answer`, each read strictly.
+3. `hello.go`: `Hello`, the first document two builds exchange, `Greet`, and `ReadHello`, which reads its format first; `frame.go`: `Challenge`, which a door draws for one hello, `Greeting`, the hello with the key it is said with and that key's signature of `Proved`: the format, the dialer's key, the door's key, the challenge and the hello, each behind its length, `Frame`, counted on the challenge it follows, and `Answer`, each read strictly.
 4. `compare.go`: `Compare`, the verdict of two hellos, the same from either side, and `Trip`, for a mark that lied.
 5. `sentence.go`: `Sentence`, what the owner reads of a link.
 6. `page.go`: `Page`, every channel of a program with its mark, and `Raised`, which refuses a hello whose shape changed under the same format.

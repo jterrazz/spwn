@@ -26,7 +26,9 @@ type Link struct {
 	// invariant: every call of the program, each already behind the book's door; the link answers the ones marked far.
 	Calls     []call.Handler
 	Recognize func(ctx context.Context, line string) (devices.Row, error)
-	// value: this Mac's device key signing a message, with the public line it signed with; and whether a key signed one.
+	// value: this Mac's device key: its public line, its signature of a message with the line it signed with; and
+	// whether a key signed one.
+	Own    func(ctx context.Context) (string, error)
 	Sign   func(ctx context.Context, message []byte) (string, []byte, error)
 	Proves func(line string, message, signature []byte) bool
 	// value: who is told a device the book recognized sent a frame naming a call this Mac answers to itself alone;
@@ -93,9 +95,9 @@ func (l *Link) Greet(ctx context.Context, line string, raw []byte) ([]byte, erro
 	case keyOf(greeting.Key) != keyOf(line):
 		l.forget(line)
 		return nil, contract.Unproved.Of(device.Name + ": the hello names another key than the one the link proved")
-	case l.Proves == nil || !l.Proves(line, channel.Proved(challenge, greeting.Hello), greeting.Proof):
+	case !l.proves(ctx, line, challenge, greeting):
 		l.forget(line)
-		return nil, contract.Unproved.Of(device.Name + ": the hello is not signed by its key for this challenge")
+		return nil, contract.Unproved.Of(device.Name + ": the hello is not signed by its key for this challenge, this door and this format")
 	}
 	there, err := channel.ReadHello(greeting.Hello)
 	if err != nil {
@@ -108,6 +110,19 @@ func (l *Link) Greet(ctx context.Context, line string, raw []byte) ([]byte, erro
 		return l.Hello.Written(), contract.Refused.Of(l.sentence(device.Name, there, verdict, l.theirs(line)))
 	}
 	return l.Hello.Written(), nil
+}
+
+// invariant: a hello is proved only by the key the transport proved, signing this format, that key, this Mac's own
+// key and the challenge drawn with the hello: a door that cannot read its own key proves none.
+func (l *Link) proves(ctx context.Context, line string, challenge []byte, greeting channel.Greeting) bool {
+	if l.Proves == nil || l.Own == nil {
+		return false
+	}
+	own, err := l.Own(ctx)
+	if err != nil {
+		return false
+	}
+	return l.Proves(line, channel.Proved(channel.Format, keyOf(line), keyOf(own), challenge, greeting.Hello), greeting.Proof)
 }
 
 // invariant: a frame is answered only after the book recognizes the key that sent it, at every frame, and on a link
@@ -355,16 +370,20 @@ func (p *Peer) send(ctx context.Context, name string, input json.RawMessage) ([]
 }
 
 // invariant: a Mac is dialed only by a key this Mac's book trusts, which is never this Mac's own: so no peer, and
-// nothing it says, can stand for this Mac. Its door draws a challenge, and this Mac's hello is signed with it by this
-// Mac's device key, so a Mac with no device key dials none. Its hello is compared to this Mac's the way it compares,
+// nothing it says, can stand for this Mac. Its door draws a challenge, and this Mac's hello is signed with it, with
+// the format and both keys, by this Mac's device key, so a Mac with no device key dials none. Its hello is compared to this Mac's the way it compares,
 // so both sides hold one verdict; a link refused is kept, and every call on it refused.
 func (l *Link) Dial(ctx context.Context, line string, transport gateway.Transport) (*Peer, error) {
 	device, err := l.Recognize(ctx, line)
 	if err != nil {
 		return nil, err
 	}
-	if l.Sign == nil {
+	if l.Sign == nil || l.Own == nil {
 		return nil, contract.Refused.Because(device.Name, devices.NoKey.Of("this Mac"))
+	}
+	own, err := l.Own(ctx)
+	if err != nil {
+		return nil, contract.Refused.Because(device.Name, err)
 	}
 	raw, err := transport.Challenge(ctx)
 	if err != nil {
@@ -375,9 +394,12 @@ func (l *Link) Dial(ctx context.Context, line string, transport gateway.Transpor
 		return nil, contract.Refused.Because(device.Name, err)
 	}
 	hello := l.Hello.Written()
-	own, proof, err := l.Sign(ctx, channel.Proved(challenge.Challenge, hello))
-	if err != nil {
+	signed, proof, err := l.Sign(ctx, channel.Proved(channel.Format, keyOf(own), keyOf(line), challenge.Challenge, hello))
+	switch {
+	case err != nil:
 		return nil, contract.Refused.Because(device.Name, err)
+	case keyOf(signed) != keyOf(own):
+		return nil, contract.Refused.Of(device.Name + ": this Mac's device key changed while it signed its hello")
 	}
 	raw, err = transport.Greet(ctx, channel.Greeting{Hello: hello, Key: own, Proof: proof}.Written())
 	if err != nil {

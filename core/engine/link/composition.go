@@ -60,7 +60,7 @@ func Compose(given Given) Link {
 	for _, d := range given.Channels {
 		descriptions[d.Channel] = d
 	}
-	link := &application.Link{Hello: channel.Greet(given.Build, given.Channels), Descriptions: descriptions, Calls: given.Calls, Recognize: given.Recognize, Tried: given.Tried, Sign: given.Sign, Proves: given.Proves}
+	link := &application.Link{Hello: channel.Greet(given.Build, given.Channels), Descriptions: descriptions, Calls: given.Calls, Recognize: given.Recognize, Tried: given.Tried, Own: given.Own, Sign: given.Sign, Proves: given.Proves}
 	key := door.Key{Own: given.Own, Sign: given.Sign}
 	opened := door.Door{Key: key, Recognize: given.Recognize, Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve, Broke: given.Broke}
 	through := func(ctx context.Context, device string, conn io.ReadWriteCloser) (*Peer, error) {

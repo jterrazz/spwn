@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	devices "spwn.sh/core/engine/device/contract"
+	"spwn.sh/core/engine/device/specs/fake"
 	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/link/contract"
 	"spwn.sh/core/engine/link/specs/linktest"
@@ -435,8 +436,8 @@ func TestAFrameOfAnEarlierHelloIsRefused(t *testing.T) {
 
 // invariant: the first word of a key is a hello signed for a challenge its door drew: a key the book never paired is
 // drawn none; a hello with no challenge, one answering a challenge already answered, one that names another key than
-// the one the transport proved, and one signed by another key are refused as `link.unproved`, unread, and leave no
-// session.
+// the one the transport proved, one signed by another key, and one signed for another door or for the format before
+// are refused as `link.unproved`, unread, and leave no session.
 func TestAHelloIsProvedByTheKeyTheTransportProved(t *testing.T) {
 	a, b := pairedBuilds(t)
 	c := linktest.New(t, "laptop", "0.42.0")
@@ -447,7 +448,10 @@ func TestAHelloIsProvedByTheKeyTheTransportProved(t *testing.T) {
 	if _, err := b.Link.Challenge(ctx, stranger.Line); code(err) != devices.Unpaired.Code {
 		t.Errorf("a key b never paired was drawn a challenge: %v", err)
 	}
-	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(hello, a.Line, a.Key, nil)); code(err) != contract.Unproved.Code {
+	signed := func(line string, key *fake.Key, challenge []byte) []byte {
+		return linktest.Greeting(channel.Format, hello, line, key, b.Line, challenge)
+	}
+	if _, err := b.Link.Greet(ctx, a.Line, signed(a.Line, a.Key, nil)); code(err) != contract.Unproved.Code {
 		t.Errorf("a hello with no challenge drawn: %v", err)
 	}
 	drawn := func() []byte {
@@ -459,10 +463,14 @@ func TestAHelloIsProvedByTheKeyTheTransportProved(t *testing.T) {
 		return read.Challenge
 	}
 	for name, greeting := range map[string]func(challenge []byte) []byte{
-		"a hello that names laptop's key": func(challenge []byte) []byte { return linktest.Greeting(hello, c.Line, a.Key, challenge) },
-		"a hello signed by laptop's key":  func(challenge []byte) []byte { return linktest.Greeting(hello, a.Line, c.Key, challenge) },
-		"a hello signed for another challenge": func(challenge []byte) []byte {
-			return linktest.Greeting(hello, a.Line, a.Key, make([]byte, channel.ChallengeSize))
+		"a hello that names laptop's key":      func(challenge []byte) []byte { return signed(c.Line, a.Key, challenge) },
+		"a hello signed by laptop's key":       func(challenge []byte) []byte { return signed(a.Line, c.Key, challenge) },
+		"a hello signed for another challenge": func([]byte) []byte { return signed(a.Line, a.Key, make([]byte, channel.ChallengeSize)) },
+		"a hello signed for laptop's door": func(challenge []byte) []byte {
+			return linktest.Greeting(channel.Format, hello, a.Line, a.Key, c.Line, challenge)
+		},
+		"a hello signed for the format before": func(challenge []byte) []byte {
+			return linktest.Greeting(channel.Format-1, hello, a.Line, a.Key, b.Line, challenge)
 		},
 	} {
 		if answered, err := b.Link.Greet(ctx, a.Line, greeting(drawn())); code(err) != contract.Unproved.Code || answered != nil {
@@ -470,10 +478,10 @@ func TestAHelloIsProvedByTheKeyTheTransportProved(t *testing.T) {
 		}
 	}
 	challenge := drawn()
-	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(hello, a.Line, a.Key, challenge)); err != nil {
+	if _, err := b.Link.Greet(ctx, a.Line, signed(a.Line, a.Key, challenge)); err != nil {
 		t.Fatalf("a hello proved: %v", err)
 	}
-	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(hello, a.Line, a.Key, challenge)); code(err) != contract.Unproved.Code {
+	if _, err := b.Link.Greet(ctx, a.Line, signed(a.Line, a.Key, challenge)); code(err) != contract.Unproved.Code {
 		t.Errorf("a challenge answered twice: %v", err)
 	}
 	if answer := a.Forge(b, a.Line, "whoami.read", `{}`); answer.Failure == nil || answer.Failure.Code != string(contract.Unopened.Code) {
@@ -504,7 +512,7 @@ func TestADowngradedHelloIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	drawn, _ := channel.ReadChallenge(raw)
-	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(older, a.Line, a.Key, drawn.Challenge)); code(err) != contract.Refused.Code || !strings.Contains(err.Error(), "its hello is format 2, and this build reads format 3") {
+	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(channel.Format, older, a.Line, a.Key, b.Line, drawn.Challenge)); code(err) != contract.Refused.Code || !strings.Contains(err.Error(), "its hello is format 2, and this build reads format 3") {
 		t.Errorf("a hello of the format before, signed: %v", err)
 	}
 	if answer := a.Forge(b, a.Line, "whoami.read", `{}`); answer.Failure == nil || answer.Failure.Code != string(contract.Refused.Code) {

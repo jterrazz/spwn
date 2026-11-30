@@ -554,8 +554,19 @@ func TestAChallengeAndAGreetingAreReadStrictly(t *testing.T) {
 	}
 	other := slices.Clone(drawn)
 	other[1] = 1
-	if bytes.Equal(channel.Proved(drawn, []byte("hello")), channel.Proved(other, []byte("hello"))) || bytes.Equal(channel.Proved(drawn, []byte("hello")), channel.Proved(drawn, []byte("hellO"))) {
-		t.Error("two hellos or two challenges prove one message")
+	proved := channel.Proved(channel.Format, "ecdsa-sha2-nistp256 AAAA", "ecdsa-sha2-nistp256 BBBB", drawn, []byte("hello"))
+	for name, another := range map[string][]byte{
+		"another challenge": channel.Proved(channel.Format, "ecdsa-sha2-nistp256 AAAA", "ecdsa-sha2-nistp256 BBBB", other, []byte("hello")),
+		"another hello":     channel.Proved(channel.Format, "ecdsa-sha2-nistp256 AAAA", "ecdsa-sha2-nistp256 BBBB", drawn, []byte("hellO")),
+		"another dialer":    channel.Proved(channel.Format, "ecdsa-sha2-nistp256 CCCC", "ecdsa-sha2-nistp256 BBBB", drawn, []byte("hello")),
+		"another door":      channel.Proved(channel.Format, "ecdsa-sha2-nistp256 AAAA", "ecdsa-sha2-nistp256 CCCC", drawn, []byte("hello")),
+		"the keys swapped":  channel.Proved(channel.Format, "ecdsa-sha2-nistp256 BBBB", "ecdsa-sha2-nistp256 AAAA", drawn, []byte("hello")),
+		"the format before": channel.Proved(channel.Format-1, "ecdsa-sha2-nistp256 AAAA", "ecdsa-sha2-nistp256 BBBB", drawn, []byte("hello")),
+		"a key cut short":   channel.Proved(channel.Format, "ecdsa-sha2-nistp256 AAA", "Aecdsa-sha2-nistp256 BBBB", drawn, []byte("hello")),
+	} {
+		if bytes.Equal(proved, another) {
+			t.Errorf("%s proves the same message", name)
+		}
 	}
 }
 
