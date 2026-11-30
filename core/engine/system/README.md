@@ -31,4 +31,4 @@ A program is run, and a file read or written, through the two interfaces of this
 - The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
 - Four adapters still reach a real system outside the door, named one by one in the rule that holds it: the one that drives the hypervisor, the one that keeps the applied settings, the one that keeps the histories, and the one by which the command line starts the desktop app. Each comes behind it as its brick is rewritten.
 - Two more still read a file outside it, each named in the same rule with its reason: the configuration, read before any door is composed, and the Machinefile of a project, named by whoever runs the command.
-- No record of what a write changed is kept yet: the proof that the files a setting changes are the ones it declared is owed.
+- This door keeps no record of what a write changed. The proof that the files a setting changes are a part of those its effect declares runs on the fake systems of `specs/systems` instead, whose state holds every file, in `core/plugin/specs/effecttest`; no write through this door is held to it yet.
