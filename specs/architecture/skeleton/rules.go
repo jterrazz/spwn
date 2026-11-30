@@ -83,6 +83,7 @@ var Rules = []Rule{
 	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
 	{"the skeleton imports nothing it replaces", "the new tree builds and is read with the old one deleted", Tree.apart},
 	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Tree.silent},
+	{"the engine of this tree names nothing the released engine owns", "the new engine lives beside the released one and shares nothing it owns, so a bug of the new one cannot reach the old: outside an adapter `replaced` and the bridges of one table, no file names a `station` folder, a `STATION_` variable, the bundle `com.jterrazz.station`, a label under `com.jterrazz.spwn.` but `next`, `TART_HOME`, a `.tart` folder, or the keychain service `\"station\"`", Tree.unshared},
 	{"what is replaced is reached through the bridges of one table", "the code that is replaced is not moved into the new tree: a face reaches it through a folder listed once, `Bridges`, so the swap is deleting each folder with its line, and it is done when the table is empty", Tree.bridged},
 	{"a bridge is an adapter the composition alone names", "a bridge fills a gateway of the application and shows no type of the wire, so the application and what the owner touches never learn what is behind it, and deleting it changes one line of the composition", Tree.composedAlone},
 	{"a command is its call, name for name, and a call is commanded", "the command line and the calls are one list read two ways: `spwn <noun> <verb>` is the call `<noun>.<verb>` a brick declares, another only by an exception of one table that says why, and none only when it says why; a call is the name of a command, is asked beside the command of its own noun, or says who asks it; a command that asks a call of another noun says why, and that never makes the call commanded; what a program runs hides under `internal` and is no call", Tree.commanded},
@@ -1820,6 +1821,38 @@ var (
 	gaveUp  = []string{"room", "rooms", "world", "worlds"}
 	givenUp = regexp.MustCompile(`\b(room|world)\b`)
 )
+
+// value: what names a thing the released engine owns: its folders, its variables, its bundle, its keychain service
+// and its hypervisor's home.
+var releasedOwns = regexp.MustCompile("(?:^|[^A-Za-z0-9_.-])(station/)|(/station)\\b|(STATION_)|(com\\.jterrazz\\.station)|(TART_HOME)|(?:^|[^A-Za-z0-9_-])(\\.tart)\\b|(\"station\")")
+
+// value: a label under the released Spwn's bundle; `next` alone is this tree's.
+var releasedLabel = regexp.MustCompile(`com\.jterrazz\.spwn\.([A-Za-z0-9-]+)`)
+
+// invariant: the adapter that reads the released engine's machines, a folder `replaced`, and the bridges are where
+// the new tree is allowed to name what the released engine owns.
+func (t Tree) unshared() []string {
+	var v []string
+	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
+		if bridgeOf(file) != "" || slices.Contains(strings.Split(file, "/"), "replaced") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		said := ""
+		if found := releasedOwns.FindStringSubmatch(string(raw)); found != nil {
+			said = strings.Join(found[1:], "")
+		}
+		for _, label := range releasedLabel.FindAllStringSubmatch(string(raw), -1) {
+			if said == "" && label[1] != "next" {
+				said = label[0]
+			}
+		}
+		if said != "" {
+			v = append(v, fmt.Sprintf("%s: names %q, which the released engine owns: the engine of this tree shares nothing with it", file, said))
+		}
+	}
+	return v
+}
 
 func (t Tree) silent() []string {
 	var v []string

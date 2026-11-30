@@ -843,6 +843,7 @@ const (
 	worded     = "the tree says plugin"
 	apart      = "the skeleton imports nothing it replaces"
 	silent     = "the skeleton never points back"
+	unshared   = "the engine of this tree names nothing the released engine owns"
 	bridged    = "what is replaced is reached through the bridges of one table"
 	composed   = "a bridge is an adapter the composition alone names"
 	commanded  = "a command is its call, name for name, and a call is commanded"
@@ -2179,6 +2180,31 @@ var fixtures = []fixture{
 		f["core/agent/README.md"] += "\nTwo stations ran.\n"
 	}, `core/agent/README.md: says "stations", and the skeleton never points back`, ""},
 
+	{unshared, "an engine that binds the released engine's socket", func(f map[string]string) {
+		f["app/engine/place.go"] = "package engine\n\nconst socket = \"station/engine.sock\"\n"
+	}, `app/engine/place.go: names "station/", which the released engine owns: the engine of this tree shares nothing with it`, "The new engine takes the released engine's socket"},
+	{unshared, "an engine that opens the released engine's folder of state", func(f map[string]string) {
+		f["app/engine/place.go"] = "package engine\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n)\n\nvar state = filepath.Join(os.Getenv(\"HOME\"), \".local\", \"state\", \"station\")\n"
+	}, `app/engine/place.go: names "\"station\"", which the released engine owns`, ""},
+	{unshared, "a page that writes the released engine's folder of state as a path", func(f map[string]string) {
+		f["core/agent/README.md"] += "\nIts socket is `~/.local/state/station/engine.sock`.\n"
+	}, `core/agent/README.md: names "station/", which the released engine owns`, ""},
+	{unshared, "a variable of the released engine", func(f map[string]string) {
+		f["app/engine/place.go"] = "package engine\n\nconst override = \"STATION_ENGINE_SOCKET\"\n"
+	}, `app/engine/place.go: names "STATION_", which the released engine owns`, ""},
+	{unshared, "the released engine's bundle", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.station.menubar\"}\n"
+	}, `app/desktop/native/tauri.conf.json: names "com.jterrazz.station", which the released engine owns`, ""},
+	{unshared, "a launch label under the released Spwn's bundle, beside this tree's own id", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.spwn.next\", \"label\": \"com.jterrazz.spwn.engine\"}\n"
+	}, `app/desktop/native/tauri.conf.json: names "com.jterrazz.spwn.engine", which the released engine owns`, ""},
+	{unshared, "the hypervisor's home of the released engine", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"TART_HOME\"\n"
+	}, `core/machine/machine/internal/infrastructure/tart/home.go: names "TART_HOME", which the released engine owns`, ""},
+	{unshared, "the hypervisor's folder in a home", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"~/.tart\"\n"
+	}, `core/machine/machine/internal/infrastructure/tart/home.go: names ".tart", which the released engine owns`, ""},
+
 	{paged, "a manifest that still says a tab", func(f map[string]string) {
 		f["extensions/accounts/extension.yaml"] += "tabs:\n    - {id: old, title: Old, display: old, call: accounts.list}\n"
 	}, "extensions/accounts/extension.yaml: says `tabs` or `glances`", "A unit still says a tab"},
@@ -2448,6 +2474,15 @@ var kept = []struct {
 	{attested, "a case that waits for a real run on its line", func(f map[string]string) {
 		f[fakeCase] = fakeCaseSays
 		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
+	}},
+	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
+	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {
+		f["app/desktop/src/infrastructure/outbound/replaced-engine/native.json"] = "{\"socket\": \"station/engine.sock\", \"override\": \"STATION_ENGINE_SOCKET\"}\n"
+	}},
+	{unshared, "this tree's own id, and a folder that only ends in the word", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.spwn.next\", \"place\": \"workstation/engine.sock\", \"file\": \"a.tart.d\"}\n"
 	}},
 	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
 		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
