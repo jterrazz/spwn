@@ -150,7 +150,7 @@ Still false:
 
 - **The gateway.** Each method of `Engine` names the document it answers and the call of the program that answers it: `follow` is `engine.status`, `navigate` is `navigation.read`, `list` is `pages.list` and `read` is `pages.read`. `act` makes the call its button names. The spec of the demo holds the rows to the methods of the type, and the test holds each call to one a handler answers.
 - **The pages.** Each page the demo writes a document for is matched by exactly one row, a pattern of its name. The row names the call that will answer its read, answered or owed, or says the gap no call fills: Specs and Design are outlines whose calls are not designed.
-- **The calls.** Each call a button of the demo makes is one the program answers, one a part owes, or one the accepted command line names. Otherwise it is listed in the table with why: `extensions.on` and `extensions.off`, accepted on 2026-11-30, are not yet in `app/cli/commands.yaml`.
+- **The calls.** Each call a button of the demo makes is one the program answers, one a part owes, or one the accepted command line names. Otherwise it is listed in the table with why.
 
 `proof.html?source=<name>` draws a recording of the replaced engine instead, with `&unlisted` for an engine that has not read its machines, `&unsummed` for one that has not read what it says of this Mac and `&dropped` for one that stops answering after a second and a half. The build of the application never holds it.
 
