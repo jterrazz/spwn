@@ -251,7 +251,7 @@ func TestNothingReachesAMachineOfTheReleasedSpwn(t *testing.T) {
 	guests := &fake.Guests{Pins: map[string]string{name: print}, Of: map[string]*fake.Guest{name: guest}}
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: name, State: "running"}}}
 	program := machine.Program{Bytes: fake.Built(built), Version: built}
-	if _, err := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, false).Keep(context.Background(), name, guests.Port(), program); code(err) != string(contract.NotMade.Code) {
+	if _, err := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, false, false).Keep(context.Background(), name, guests.Port(), program); code(err) != string(contract.NotMade.Code) {
 		t.Errorf("the released Spwn's machine: %v; want %s", err, contract.NotMade.Code)
 	}
 	if _, err := machine.Over(fake.New(domain.Machine{Name: name, State: domain.Running, System: "linux"}), nil).Keep(context.Background(), name, guests.Port(), program); code(err) != string(contract.NotMade.Code) {

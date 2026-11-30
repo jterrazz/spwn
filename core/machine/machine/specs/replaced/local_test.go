@@ -16,7 +16,7 @@ import (
 )
 
 // value: the released Spwn of this Mac, whose own programs are answered by the models of a Mac, found on the owner's
-// path as `ssh` is.
+// path.
 func thisMac(world *mac.Released) (replaced.Local, *systemfake.Runner) {
 	runner := world.Runner()
 	machine := systems.MacOS().Boot(nil)
@@ -59,7 +59,7 @@ func TestThisMacIsReadByTheDoorWithNoLogin(t *testing.T) {
 	for _, asked := range runner.Asked() {
 		programs = append(programs, asked.Program+" "+strings.Join(asked.Args, " "))
 	}
-	want := []string{"sysctl -n hw.ncpu", "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ControlMaster=no -o ConnectTimeout=5 zeta -- 'uname'"}
+	want := []string{"sysctl -n hw.ncpu", mac.SSH + " -o BatchMode=yes -o StrictHostKeyChecking=yes -o ControlMaster=no -o ConnectTimeout=5 zeta -- 'uname'"}
 	if !slices.Equal(programs, want) {
 		t.Errorf("asked %q, want %q", programs, want)
 	}

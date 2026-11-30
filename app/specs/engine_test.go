@@ -806,8 +806,8 @@ func toldBack(t *testing.T, socket, line string) string {
 }
 
 // invariant: the footprint of the engine on the released Spwn is one list. Opened as Spwn Next opens it, with the
-// released command line at its place in the home writing down every run of it word by word, its other programs first
-// on the PATH, and asked the Overview of every machine once, then closed by the end of its stdin, the engine ran that
+// released command line at its place in the home writing down every run of it word by word, `ssh` beside it where
+// the proof's build runs it from, its other programs first on the PATH, and asked the Overview of every machine once, then closed by the end of its stdin, the engine ran that
 // command line exactly once, with exactly the words `machines --this-mac --json`, and ran none of the other programs
 // of the released Spwn: neither `ssh`, since no machine runs, nor `tart`.
 func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
@@ -818,6 +818,7 @@ func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
 	writes := `{ printf '%s' "$(basename "$0")"; for word in "$@"; do printf ' [%s]' "$word"; done; printf '\n'; } >> '` + runs + "'\n"
 	programs := map[string]string{
 		filepath.Join(stationed(t, p.home), released.Program): "#!/bin/sh\n" + writes + listsLab,
+		filepath.Join(stationed(t, p.home), "ssh"):            "#!/bin/sh\n" + writes + "exit 255\n",
 		filepath.Join(folder, "ssh"):                          "#!/bin/sh\n" + writes + "exit 255\n",
 		filepath.Join(folder, "tart"):                         "#!/bin/sh\n" + writes + "exit 1\n",
 	}

@@ -31,6 +31,12 @@ var roster = []string{"machines", "--this-mac", "--json"}
 // value: where the released Spwn installs its command line in the owner's home, the one place it is ever run from.
 const place = ".local/bin/station"
 
+// value: the system's own `ssh`, the one a login is run by in every build but a proof's.
+const SSH = "/usr/bin/ssh"
+
+// value: where a proof that says so puts the `ssh` a login is run by instead, in the home, beside the command line.
+const proved = ".local/bin/ssh"
+
 // value: the options of every login: nothing is ever asked, a host key not pinned is refused and never pinned, no
 // connection is shared, and a machine that does not answer is given up in five seconds. The rest is the block the
 // released Spwn keeps in the owner's ssh configuration, which the options of the line win over.
@@ -41,7 +47,7 @@ var login = []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "
 // address; it starts, stops and deletes nothing, since the machines are the released Spwn's.
 type Host struct {
 	Runner system.Runner
-	// value: the door the command line is read through before each run, never running it.
+	// value: the door the command line and `ssh` are read through before each run, never running them.
 	Installs system.Installs
 	// value: the whole path of the owner's home, as the engine opened it.
 	Home func(ctx context.Context) (string, error)
@@ -56,9 +62,13 @@ type Host struct {
 	Fresh time.Duration
 	// value: the time a list is kept from; nil is the computer's.
 	Now func() time.Time
+	// value: whether a proof said the `ssh` a login is run by is the one at its place in the home, the engine's
+	// account's, as the command line is; false in every other build, where it is the system's, root's.
+	ProvedSSH bool
 
 	mu      sync.Mutex
 	running map[string]*sync.Mutex
+	logged  *system.Installed
 
 	listing sync.Mutex
 	kept    []domain.Machine
@@ -144,7 +154,7 @@ func (h *Host) station(ctx context.Context) (string, error) {
 	case !there:
 		return "", nil
 	}
-	if why := untrusted(found); why != "" {
+	if why := untrusted(found, system.Self); why != "" {
 		return "", refused(why)
 	}
 	if h.read == nil {
@@ -155,16 +165,61 @@ func (h *Host) station(ctx context.Context) (string, error) {
 	return found.Path, nil
 }
 
-func untrusted(found system.Installed) string {
+// invariant: a login is never run by an `ssh` looked for by its name on a PATH, which another program may put a
+// folder first on. It is the system's own, `/usr/bin/ssh`, read through the door before every login and run by the
+// absolute path of the file it leads to: only when that file and its folder are root's and no one else can change
+// them, and while it is the file and the folder the first login read, by device and inode. A proof that says so runs
+// the one at its place in the home instead, held to the engine's account as the command line is. Anything else,
+// nothing at that place included, is refused in a sentence, and nothing runs.
+func (h *Host) ssh(ctx context.Context) (string, error) {
+	at, owner := SSH, system.Root
+	if h.ProvedSSH {
+		if h.Home == nil {
+			return "", errors.New("the login program is not run: the engine opened no home")
+		}
+		home, err := h.Home(ctx)
+		if err != nil {
+			return "", fmt.Errorf("the login program is not run: %w", err)
+		}
+		at, owner = filepath.Join(home, proved), system.Self
+	}
+	refused := func(why string) error { return fmt.Errorf("the login program at %s is not run: %s", at, why) }
+	if h.Installs == nil {
+		return "", refused("the engine reads no program")
+	}
+	found, there, err := h.Installs.Installed(ctx, at)
 	switch {
-	case found.Owner != system.Self:
-		return found.Path + " is not owned by the engine's account"
+	case err != nil:
+		return "", refused(err.Error())
+	case !there:
+		return "", refused("nothing is installed there")
+	}
+	if why := untrusted(found, owner); why != "" {
+		return "", refused(why)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.logged == nil {
+		h.logged = &found
+	} else if found.File != h.logged.File || found.Folder != h.logged.Folder {
+		return "", refused(at + " is not the file it was when the engine first read it")
+	}
+	return found.Path, nil
+}
+
+// value: who a program and its folder must be owned by, in the words a refusal says.
+var whose = map[system.Owner]string{system.Self: "the engine's account", system.Root: "root"}
+
+func untrusted(found system.Installed, owner system.Owner) string {
+	switch {
+	case found.Owner != owner:
+		return found.Path + " is not owned by " + whose[owner]
 	case found.Permissions&0o022 != 0:
 		return found.Path + " can be changed by others than its owner"
 	case found.Permissions&0o111 == 0:
 		return found.Path + " cannot be run"
-	case found.FolderOwner != system.Self:
-		return filepath.Dir(found.Path) + " is not owned by the engine's account"
+	case found.FolderOwner != owner:
+		return filepath.Dir(found.Path) + " is not owned by " + whose[owner]
 	case found.FolderPermissions&0o022 != 0:
 		return filepath.Dir(found.Path) + " can be changed by others than its owner"
 	}
@@ -290,9 +345,13 @@ func (h *Host) Run(ctx context.Context, name string, command []string) (string, 
 		words[i] = "'" + strings.ReplaceAll(word, "'", `'\''`) + "'"
 	}
 	args := append(slices.Clone(login), name, "--", strings.Join(words, " "))
+	program, err := h.ssh(ctx)
+	if err != nil {
+		return "", 0, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, logging)
 	defer cancel()
-	ran, err := h.Runner.Run(ctx, system.Command{Program: "ssh", Args: args, Env: h.env()})
+	ran, err := h.Runner.Run(ctx, system.Command{Program: program, Args: args, Env: h.env()})
 	switch {
 	case err != nil:
 		return "", 0, err

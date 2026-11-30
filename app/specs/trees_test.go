@@ -33,7 +33,7 @@ func built(t *testing.T) map[string]json.RawMessage {
 	home := t.TempDir()
 	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, nil)
 	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home}}
-	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: t.TempDir()}, app.Extensions...)
+	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: t.TempDir(), ProvedSSH: true}, app.Extensions...)
 	if err != nil {
 		t.Fatal(err)
 	}

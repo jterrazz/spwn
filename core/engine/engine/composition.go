@@ -84,6 +84,9 @@ type World struct {
 	// value: the path of the program that runs, which the owner's ssh starts to carry a session to a machine; none for
 	// a program that carries none.
 	Self string
+	// value: whether a proof says the `ssh` a login to a machine the released Spwn runs is the one it put at its place
+	// in the home; false in every other build, where it is the system's. The configuration never says it.
+	ProvedSSH bool
 }
 
 // value: the guest's own program of this build for guests of one system and one architecture, as Go names them
@@ -381,6 +384,8 @@ type Reach struct {
 	// notification of the Mac shows: its title and one line, to every watch of `engine.notices`.
 	Paired func(ctx context.Context, name string) (bool, error)
 	Tell   func(title, body string)
+	// value: whether a proof said the `ssh` a login runs is its own, as the world handed it.
+	ProvedSSH bool
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -810,7 +815,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				told.Tell(contract.Notice{Kind: contract.MacAnswers, Title: title, Body: body})
 			}
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell})
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell, ProvedSSH: world.ProvedSSH})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
