@@ -2,7 +2,7 @@ description: a port of the loopback a process listens on is said reached on stde
 env:
     - HOME=$WORKDIR
 serve:
-    - listening: { PORT: "50432" }
+    - listening: { ADDRESS: "127.0.0.1", PORT: "50432" }
 runs:
     - command: -z -w 5 127.0.0.1 50432
       exit: 0

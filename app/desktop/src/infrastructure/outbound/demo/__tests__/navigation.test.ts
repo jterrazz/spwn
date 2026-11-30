@@ -25,9 +25,14 @@ const STOOD: StandIns = {
     },
 };
 
+// value: the shell's ask of the notifications, for a proof that presses no Allow.
+function unasked(): void {
+    return undefined;
+}
+
 function answered(page: string, asked: Asked = {}): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoEngine('drawn', LISTED, STOOD).read(page, asked, (read) => {
+    demoEngine('drawn', LISTED, STOOD, unasked).read(page, asked, (read) => {
         heard = read;
     });
     return heard;
@@ -84,7 +89,7 @@ describe('navigation', () => {
     test('the tree of a machine lists only the extensions on there', () => {
         // Given - the navigation of the demo
         let heard: Navigation | undefined;
-        demoEngine('drawn', LISTED, STOOD).navigate((navigation) => {
+        demoEngine('drawn', LISTED, STOOD, unasked).navigate((navigation) => {
             heard = navigation;
         });
         const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');

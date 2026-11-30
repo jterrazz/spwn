@@ -20,7 +20,7 @@ func Model() program.Model {
 	return program.Model{
 		Program: "nc",
 		Claims:  []program.Claim{{Shape: "-z -w 5 <host> <port>", Answer: ask}},
-		Serves:  map[string]program.Process{"listening": listen},
+		Serves:  map[string]program.Process{"listening": program.Listen},
 	}
 }
 
@@ -35,22 +35,8 @@ func ask(state program.State, words map[string]string, _ string) (program.Answer
 		return program.Answer{Exit: 1, Stderr: fmt.Sprintf("nc: getaddrinfo for host %q port %s: Name or service not known\n", host, port)}, state
 	}
 	number, err := strconv.ParseUint(port, 10, 16)
-	if _, listened := state.Listens[program.Port(number)]; host != "127.0.0.1" || err != nil || number < dynamic || slices.Contains(named, number) || strconv.FormatUint(number, 10) != port || !listened {
+	if _, listened := state.Loopback(program.Port(number)); host != "127.0.0.1" || err != nil || number < dynamic || slices.Contains(named, number) || strconv.FormatUint(number, 10) != port || !listened {
 		return program.Answer{Unproven: true}, state
 	}
 	return program.Answer{Stderr: fmt.Sprintf("Connection to %s %s port [tcp/*] succeeded!\n", host, port)}, state
-}
-
-// value: a process that listens on the loopback port `PORT` until the case ends, whatever it speaks. A port already
-// listened on is no state a case has started from.
-func listen(state program.State, env map[string]string) (program.State, bool) {
-	port, err := strconv.ParseUint(env["PORT"], 10, 16)
-	if _, taken := state.Listens[program.Port(port)]; err != nil || len(env) != 1 || port == 0 || taken {
-		return state, false
-	}
-	if state.Listens == nil {
-		state.Listens = map[program.Port]int{}
-	}
-	state.Listens[program.Port(port)] = 0
-	return state, true
 }

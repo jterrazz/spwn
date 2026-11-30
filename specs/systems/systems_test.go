@@ -294,17 +294,21 @@ func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T
 	}
 }
 
-// invariant: a check no case can say is unproven: a port nobody listens on, a port Ubuntu's table of services names,
-// a process that speaks no HTTP asked by curl, and a host the state holds no network for.
+// invariant: a check no case can say is unproven: a port nobody listens on, or listened on at another loopback, a port
+// Ubuntu's table of services names, a process that speaks no HTTP asked by curl, and a host the state holds no network
+// for.
 func TestACheckNoCaseCanSayIsUnproven(t *testing.T) {
 	ubuntu := systems.Ubuntu()
-	ubuntu.Ground.Listens = map[program.Port]int{50080: 200, 50432: 0, 57000: 0}
+	ubuntu.Ground.Listening = []program.Listener{
+		{Address: "127.0.0.1", Port: 50080, HTTP: 200}, {Address: "0.0.0.0", Port: 50432}, {Address: "127.0.0.1", Port: 57000}, {Address: "::1", Port: 50433},
+	}
 	for _, argv := range []string{
 		"curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50081/health",
 		"curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50432/health",
 		"curl -fsS -o /dev/null --max-time 5 -- https://127.0.0.1:50080/health",
 		"curl -fsS -o /dev/null --max-time 5 -- http://web.example:50080/health",
 		"nc -z -w 5 127.0.0.1 50081",
+		"nc -z -w 5 127.0.0.1 50433",
 		"nc -z -w 5 127.0.0.1 57000",
 		"nc -z -w 5 web.example 50432",
 	} {
@@ -312,6 +316,31 @@ func TestACheckNoCaseCanSayIsUnproven(t *testing.T) {
 		if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
 			t.Errorf("got %v, want %q", err, want)
 		}
+	}
+	if answer, err := ubuntu.Boot(nil).Run(words("nc -z -w 5 127.0.0.1 50432"), ""); err != nil || answer.Exit != 0 {
+		t.Errorf("a port listened on every interface of IPv4 is not reached at its loopback: %+v, %v", answer, err)
+	}
+}
+
+func TestASignedInNodeServesAPortOnceAndTakesItBackByTheVerbItWasServedBy(t *testing.T) {
+	machine := systems.Ubuntu().Boot(nil)
+	if err := machine.Serve("tailscale", "signed-in", map[string]string{"NAME": "box.tail0.ts.net"}); err != nil {
+		t.Fatal(err)
+	}
+	if answer, err := machine.Run(words("tailscale funnel --bg --https 443 http://127.0.0.1:8080"), ""); err != nil || answer.Exit != 0 {
+		t.Fatalf("got %+v, %v", answer, err)
+	}
+	if got := machine.Observe()["tailscale"]; !slices.Equal(got, []string{"443 http://127.0.0.1:8080 funnel"}) {
+		t.Errorf("tailscale reads %q", got)
+	}
+	for _, argv := range []string{"tailscale serve --bg --https 443 http://127.0.0.1:9090", "tailscale serve --https 443 off", "tailscale funnel --bg --https 3000 http://127.0.0.1:3000", "tailscale serve --bg --https 3000 http://10.0.0.2:3000"} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+	if err := machine.Serve("tailscale", "signed-in", map[string]string{"NAME": "other.tail0.ts.net"}); err == nil {
+		t.Error("a node signed in was signed in again")
 	}
 }
 
@@ -452,6 +481,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `ioreg -r -c IOBlockStorageDriver -k Statistics`: add a case that runs it",
 		"a claim nobody proved: `launchctl bootout <target>`: add a case that runs it",
 		"a claim nobody proved: `launchctl list`: add a case that runs it",
+		"a claim nobody proved: `lsof -nP -iTCP -sTCP:LISTEN -Fn`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `nc -z -w 5 <host> <port>`: add a case that runs it",
 		"a claim nobody proved: `netstat -ib`: add a case that runs it",
@@ -461,6 +491,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `pmset -g batt`: add a case that runs it",
 		"a claim nobody proved: `printenv HOME`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
+		"a claim nobody proved: `ss -Hltn`: add a case that runs it",
 		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
 		"a claim nobody proved: `sudo -n apt-get install -y -qq <name>`: add a case that runs it",
@@ -469,7 +500,13 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `sysctl -n vm.loadavg`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
+		"a claim nobody proved: `tailscale funnel --bg --https <port> <target>`: add a case that runs it",
+		"a claim nobody proved: `tailscale funnel --https <port> off`: add a case that runs it",
 		"a claim nobody proved: `tailscale funnel status --json`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve --bg --http <port> <target>`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve --bg --https <port> <target>`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve --http <port> off`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve --https <port> off`: add a case that runs it",
 		"a claim nobody proved: `tailscale serve status --json`: add a case that runs it",
 		"a claim nobody proved: `tailscale status`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",

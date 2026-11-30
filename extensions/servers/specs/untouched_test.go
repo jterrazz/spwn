@@ -31,7 +31,7 @@ func TestTheReleasedTreeIsTheSameBytesAfterEveryCall(t *testing.T) {
 	}
 	seen := tree(t, home)
 	system := systems.MacOS()
-	system.Ground.Listens = map[program.Port]int{50080: 200}
+	system.Ground.Listening = []program.Listener{{Address: "127.0.0.1", Port: 50080, HTTP: 200}}
 	mac := extensiontest.NewMachine(extension.ThisMac, servers.Extension()).On(system).Homed(home)
 	for _, args := range [][]string{
 		{"enable", "--on", extension.ThisMac, "--check", "http://127.0.0.1:50080/health", "--confirm", extension.ThisMac},

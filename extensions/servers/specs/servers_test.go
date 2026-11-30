@@ -15,7 +15,7 @@ import (
 // answers healthy; a check of a host of `.invalid` resolves to nothing, so it is silent.
 func web() *extensiontest.Machine {
 	system := systems.Ubuntu()
-	system.Ground.Listens = map[program.Port]int{50080: 200}
+	system.Ground.Listening = []program.Listener{{Address: "127.0.0.1", Port: 50080, HTTP: 200}}
 	return extensiontest.NewMachine("web", servers.Extension()).On(system)
 }
 

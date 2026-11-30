@@ -26,6 +26,7 @@ import (
 	"spwn.sh/specs/systems/programs/id"
 	"spwn.sh/specs/systems/programs/ioreg"
 	"spwn.sh/specs/systems/programs/launchctl"
+	"spwn.sh/specs/systems/programs/lsof"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/nc"
 	"spwn.sh/specs/systems/programs/netstat"
@@ -34,6 +35,7 @@ import (
 	"spwn.sh/specs/systems/programs/pmset"
 	"spwn.sh/specs/systems/programs/printenv"
 	"spwn.sh/specs/systems/programs/rm"
+	"spwn.sh/specs/systems/programs/ss"
 	"spwn.sh/specs/systems/programs/stat"
 	"spwn.sh/specs/systems/programs/sysctl"
 	"spwn.sh/specs/systems/programs/systemctl"
@@ -62,6 +64,7 @@ var models = []program.Model{
 	id.Model(),
 	ioreg.Model(),
 	launchctl.Model(),
+	lsof.Model(),
 	mkdir.Model(),
 	nc.Model(),
 	netstat.Model(),
@@ -70,6 +73,7 @@ var models = []program.Model{
 	pmset.Model(),
 	printenv.Model(),
 	rm.Model(),
+	ss.Model(),
 	stat.Model(),
 	sysctl.Model(),
 	systemctl.Model(),
@@ -129,7 +133,7 @@ const user = "admin"
 // which 3 are free, its root on the disk of every ground; since it started it wrote 2 GiB to its disks, and its
 // network received 700 MiB. Its clock is at the moment of every ground.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "curl", "date", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "nc", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale", "true", "uname"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "curl", "date", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "nc", "npm", "nproc", "printenv", "rm", "ss", "stat", "sudo", "systemctl", "tailscale", "true", "uname"}, Ground: program.State{
 		Moment:     now,
 		Home:       "/home/" + user,
 		Workdir:    "/home/" + user,
@@ -157,7 +161,7 @@ func Ubuntu() System {
 // and its network received 1 GiB. It is a Mac with no battery, on its power adapter, whose first user is number 501
 // and whose job manager holds no job of that user's.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "caffeinate", "curl", "date", "defaults", "df", "du", "gh", "git", "id", "ioreg", "launchctl", "mkdir", "netstat", "npm", "pmset", "printenv", "rm", "sysctl", "tailscale", "tart", "true", "uname"}, Ground: program.State{
+	return System{Name: "macos", Capabilities: []string{"brew", "caffeinate", "curl", "date", "defaults", "df", "du", "gh", "git", "id", "ioreg", "launchctl", "lsof", "mkdir", "netstat", "npm", "pmset", "printenv", "rm", "sysctl", "tailscale", "tart", "true", "uname"}, Ground: program.State{
 		UID: 501, Moment: now, Jobs: map[string]program.Job{},
 		LoginUser: user, Home: "/Users/" + user, Workdir: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{
