@@ -454,6 +454,15 @@ failure project.not-written
 failure project.unreadable
 failure record.damaged
 failure record.unfit
+failure sandbox.bad-lines
+failure sandbox.bad-name
+failure sandbox.bad-workspace
+failure sandbox.exists
+failure sandbox.files-failed
+failure sandbox.no-agent
+failure sandbox.not-found
+failure sandbox.not-running
+failure sandbox.unsafe
 failure settings.bad-value
 failure settings.not-applied
 failure settings.not-set

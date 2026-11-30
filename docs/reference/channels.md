@@ -16,5 +16,6 @@ The hello is format 2, and its link mark is `sha256:12b01fdb26d805ec11a905a21887
 - `machines`: a channel of 5 calls, marked `sha256:7dd491596bb336e23d824c01a3c9f042a0aaaeab0481a86f99587912ac7e2f3d`
 - `needs`: a channel of 2 calls, marked `sha256:0d40c1db0a23abd3653439375cd6454cc901735343435f0ad606c9d0154d0b17`
 - `overview`: a channel of 1 call, marked `sha256:2de4ed5af5c1e799ea52811c0fe2c73177a577c59227442d404406159e9875d6`
+- `sandboxes`: a channel of 2 calls, marked `sha256:f0f42ccbdc666616fd0c778fa1890362be6630e5daa40550abb1e0127ab67ac3`
 - `settings`: a channel of 3 calls, marked `sha256:87e7037092865633a55c81f9bd678d7ac0aa0b131f5080617f5b573ffe09c007`
 - `storage`: a channel of 2 calls, marked `sha256:62834a8a67485758bd6463d73fb5067451dbe756a3eb8b51a6ad282cf201e3f8`

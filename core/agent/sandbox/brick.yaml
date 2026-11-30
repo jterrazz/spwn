@@ -1,9 +1,13 @@
 brick: sandbox
-purpose: 'The closed place an agent works in, made, entered, read and removed.'
-status: outline
+purpose: 'The closed place agents work in together, kept as a file of the project: made, renamed, read and removed.'
+status: living
 language: go
 needs:
-    - core/agent/agent
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/engine/system
 publishes:
     calls:
         - sandboxes.list
@@ -16,11 +20,6 @@ publishes:
     far:
         - sandboxes.list
         - sandboxes.show
-        - sandboxes.create
-        - sandboxes.enter
-        - sandboxes.logs
-        - sandboxes.edit
-        - sandboxes.delete
     plans:
         - sandboxes.create
         - sandboxes.edit
@@ -35,29 +34,53 @@ publishes:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
         sandboxes.create:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
-            - { name: agent, as: option, of: agents, many: true }
-            - { name: workspace, as: option, takes: path, many: true }
+            - { name: agent, as: option, takes: text, grammar: free }
+            - { name: workspace, as: option, takes: text, grammar: free }
         sandboxes.enter:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
         sandboxes.logs:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
-            - { name: lines, as: option, takes: number }
-            - { name: follow, as: switch }
+            - { name: lines, as: option, takes: number, short: n }
+            - { name: follow, as: switch, short: f }
         sandboxes.edit:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
             - { name: name, as: option, takes: text, grammar: name, required: true }
         sandboxes.delete:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
     refuses:
-        sandboxes.list: []
-        sandboxes.show: []
-        sandboxes.create: []
-        sandboxes.enter: []
-        sandboxes.logs: []
-        sandboxes.edit: []
-        sandboxes.delete: []
+        sandboxes.list: [sandbox.unsafe, sandbox.files-failed]
+        sandboxes.show: [sandbox.bad-name, sandbox.not-found, sandbox.unsafe, sandbox.files-failed]
+        sandboxes.create:
+            [
+                sandbox.bad-name,
+                sandbox.exists,
+                sandbox.no-agent,
+                sandbox.bad-workspace,
+                sandbox.unsafe,
+                sandbox.files-failed,
+            ]
+        sandboxes.enter:
+            [
+                sandbox.bad-name,
+                sandbox.not-found,
+                sandbox.not-running,
+                sandbox.unsafe,
+                sandbox.files-failed,
+            ]
+        sandboxes.logs:
+            [
+                sandbox.bad-name,
+                sandbox.bad-lines,
+                sandbox.not-found,
+                sandbox.not-running,
+                sandbox.unsafe,
+                sandbox.files-failed,
+            ]
+        sandboxes.edit:
+            [sandbox.bad-name, sandbox.not-found, sandbox.exists, sandbox.unsafe, sandbox.files-failed]
+        sandboxes.delete: [sandbox.bad-name, sandbox.not-found, sandbox.unsafe, sandbox.files-failed]
     questions:
         sandboxes.delete:
             title: 'Delete this sandbox?'
-            detail: 'The sandbox is removed with everything inside it.'
-            loses: 'The files that exist only in it.'
+            detail: 'The sandbox is removed from the project; its agents and their memory stay.'
+            loses: 'The place: which agents share it, and the folders it shares with them.'
