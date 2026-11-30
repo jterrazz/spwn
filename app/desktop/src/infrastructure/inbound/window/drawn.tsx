@@ -69,6 +69,16 @@ function welled(preview: Preview, at: string | undefined): ReactElement {
     );
 }
 
+// invariant: the window picks how many cards stand on a line from what they show: a card that says something at its
+// invariant: end is one row, alone on its line; cards that show a preview or figures stand two by two; the rest,
+// invariant: a name over one line, three by three.
+export function across(cards: readonly Card[]): 1 | 2 | 3 {
+    if (cards.some((card) => card.trailing !== undefined)) {
+        return 1;
+    }
+    return cards.some((card) => card.preview !== undefined || card.figures !== undefined) ? 2 : 3;
+}
+
 /** A card, as its component takes it. */
 export function carded(
     card: Card,

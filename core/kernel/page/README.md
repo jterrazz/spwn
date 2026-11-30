@@ -1,10 +1,10 @@
 # page
 
-The document of a page: twelve blocks of a closed list, written once for every face that draws one.
+The document of a page: thirteen blocks of a closed list, written once for every face that draws one.
 
 ## Contract
 
-- Owns: the shape of a page's document (its sentence, the actions of its head, what is picked, its blocks); the twelve blocks, `notice`, `tiles`, `briefs` and `table` in `page.go`, and `cards`, `code`, `holds`, `words`, `browser`, `facts`, `split` and `steps` in `blocks.go`; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page, and says what the call asks of the owner first (`none`, `yes`, or a `name` typed and which input is typed); and `Sound`, which refuses a document before it is sent.
+- Owns: the shape of a page's document (its sentence, the actions of its head, what is picked, its blocks); the thirteen blocks, `notice`, `tiles`, `briefs` and `table` in `page.go`, and `cards`, `code`, `holds`, `words`, `browser`, `facts`, `split`, `steps` and `form` in `blocks.go`; the two controls a setting of a form is changed with, a `choice` whose every option is a button and a `switch` with the button its press makes; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page, and says what the call asks of the owner first (`none`, `yes`, or a `name` typed and which input is typed); and `Sound`, which refuses a document before it is sent.
 - Owns: the six patterns of a page (`dashboard`, `table`, `object`, `gallery`, `document`, `settings`), what each holds, and `Fits`, which refuses a block its pattern does not hold, in `pattern.go`.
 - Owns: the navigation of the window (three spaces, their groups, the places that have a tree of their own, the inbox, what waits) and a page as `pages.list` lists it, with the line it reads where it is not open, in `navigation.go`; and what a read of a page and an act answer, each by one word of state, in `read.go`.
 - Imports: nothing.
@@ -20,6 +20,6 @@ A document says that a button asks, and never the question: its title, what the 
 - **What a pattern holds is judged at the top of a page alone**: the blocks inside a `split` or beside a `browser` are held to `Sound`, not to `Fits`.
 - **How many cards stand on a line** is not said: a document holds no layout, so the desktop app picks it.
 - **No pattern holds `steps`**: the walk of the Guide is drawn over the window, and no presenter writes one yet.
-- **The blocks `share` and `form`** wait for the first presenter that needs them.
+- **The block `share`** waits for the first presenter that needs it. No presenter writes a `form` yet: the demo of the desktop app draws the first.
 - **The arguments of an action** are text by name. They become the inputs their call declares when the types of a call are generated for TypeScript.
 - **A page is read once**: `pages.read` and `navigation.read`, which answer a read and the navigation, are the engine's (`core/engine/navigation`), and neither answers again when what it holds changes.

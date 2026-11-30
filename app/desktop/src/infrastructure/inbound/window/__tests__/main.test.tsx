@@ -9,7 +9,7 @@ import { opened, START, switched } from '../../../../application/navigation/stat
 import type { Navigated } from '../../../../application/navigation/state.ts';
 import { Page, Top } from '../main.tsx';
 import { dated as said } from '../page.tsx';
-import { DECLARED, READ } from './declared.ts';
+import { DECLARED, FORMED, READ } from './declared.ts';
 
 const NAVIGATION: Navigation = {
     agent: [
@@ -160,6 +160,20 @@ describe('main', () => {
             '<button aria-busy="true" class="ui-btn" data-weight="primary" disabled="" type="button">New machine</button>',
         );
         expect(drawn.match(/aria-busy="true"/gu)).toHaveLength(1);
+    });
+
+    test('a form draws each setting with its control as read, and a switch whose call is being made is busy', async () => {
+        // Given - a form of a choice whose second option is picked, and of a switch that is on, its call pending
+        const drawn = await page(START, RUNNING, FORMED, ['greet.keep:This Mac']);
+
+        // Then - the title stands over the settings, the option read as picked is pressed, and the switch is on and busy
+        expect(drawn).toContain(
+            '<h4>Greeting</h4></div><div class="ui-card ui-flush"><div class="ui-setting"><div><b>Greet</b><small>Once a day</small></div>',
+        );
+        expect(drawn).toContain('<button aria-pressed="true" type="button">1 h</button>');
+        expect(drawn).toContain(
+            '<button aria-busy="true" aria-checked="true" aria-label="Loud" class="ui-switch" disabled="" role="switch" type="button"></button>',
+        );
     });
 
     test('the window forms what a number, an instant, a length of time and a series are read as', async () => {

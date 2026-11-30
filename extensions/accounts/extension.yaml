@@ -1,6 +1,6 @@
 extension: accounts
 summary: 'Sign a machine in to the services its tools need.'
-api: 12
+api: 13
 status: living
 space: machine
 grants:

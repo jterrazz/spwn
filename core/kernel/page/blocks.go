@@ -175,10 +175,42 @@ type Stepped struct {
 	Says    string   `json:"says"`
 }
 
-// value: the eight blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
+// value: what a setting is changed with: a choice among a few, each option a button and the one picked marked; or a
+// switch, on or off, with the button a press on it makes.
+type Control interface {
+	json.Marshaler
+	control() string
+}
+
+type (
+	Choice struct {
+		Options []Choosing `json:"options"`
+	}
+	Switch struct {
+		On    bool   `json:"on"`
+		Press Button `json:"press"`
+	}
+)
+
+// value: one option of a choice: the button a press on it makes, whose label it is read by, and whether it is the
+// one picked.
+type Choosing struct {
+	Action Button `json:"action"`
+	Picked bool   `json:"picked"`
+}
+
+// value: one setting of a form: its label, what it does in a sentence, and what it is changed with.
+type Setting struct {
+	Control Control `json:"control"`
+	Detail  string  `json:"detail"`
+	Label   string  `json:"label"`
+}
+
+// value: the nine blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
 // is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what is read of it;
-// main blocks beside side ones; and a walk under its title, the step it is on beside every step, over what its foot
-// says of the whole. A block with a title may say an aside at its end: a badge, or text.
+// main blocks beside side ones; a walk under its title, the step it is on beside every step, over what its foot
+// says of the whole; and a form, settings under a title. A block with a title may say an aside at its end: a badge,
+// or text.
 type (
 	Cards struct {
 		Aside Cell   `json:"aside,omitempty"`
@@ -220,7 +252,15 @@ type (
 		Steps []Stage `json:"steps"`
 		Title string  `json:"title"`
 	}
+	Form struct {
+		Aside Cell      `json:"aside,omitempty"`
+		Rows  []Setting `json:"rows"`
+		Title string    `json:"title"`
+	}
 )
+
+func (Choice) control() string { return "choice" }
+func (Switch) control() string { return "switch" }
 
 func (Rest) preview() string   { return "rest" }
 func (Screen) preview() string { return "screen" }
@@ -237,9 +277,10 @@ func (Browser) block() string { return "browser" }
 func (Facts) block() string   { return "facts" }
 func (Split) block() string   { return "split" }
 func (Steps) block() string   { return "steps" }
+func (Form) block() string    { return "form" }
 
 // value: the kinds of block a document may hold, by the word each says: the one list every face draws from.
-var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps"}
+var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps", "form"}
 
 func (v Rest) MarshalJSON() ([]byte, error) {
 	type fields Rest
@@ -332,6 +373,23 @@ func (v Steps) MarshalJSON() ([]byte, error) {
 	return kinded(v.block(), fields(v))
 }
 
+func (v Choice) MarshalJSON() ([]byte, error) {
+	type fields Choice
+	v.Options = listed(v.Options)
+	return kinded(v.control(), fields(v))
+}
+
+func (v Switch) MarshalJSON() ([]byte, error) {
+	type fields Switch
+	return kinded(v.control(), fields(v))
+}
+
+func (v Form) MarshalJSON() ([]byte, error) {
+	type fields Form
+	v.Rows = listed(v.Rows)
+	return kinded(v.block(), fields(v))
+}
+
 func soundAsks(asks Asks) error {
 	switch {
 	case asks.Kind == "":
@@ -371,9 +429,9 @@ func soundBlocks(blocks []Block) error {
 	return nil
 }
 
-// invariant: each of the seven is sound before it is sent: it says its title, a tree or an empty list says what it
-// says when it holds nothing, a line is added, changed or plain, a row of a tree is no deeper than a file, and what
-// a block holds is sound in turn.
+// invariant: each of them is sound before it is sent: it says its title, a tree or an empty list says what it says
+// when it holds nothing, a line is added, changed or plain, a row of a tree is no deeper than a file, and what a
+// block holds is sound in turn.
 func soundWider(block Block) error {
 	switch b := block.(type) {
 	case Cards:
@@ -457,8 +515,51 @@ func soundWider(block Block) error {
 		return soundBlocks(b.Side)
 	case Steps:
 		return soundSteps(b)
+	case Form:
+		if b.Title == "" {
+			return fmt.Errorf("a form has no title")
+		}
+		for _, row := range b.Rows {
+			if err := soundSetting(row); err != nil {
+				return err
+			}
+		}
+		return soundAside(b.Aside)
 	}
 	return fmt.Errorf("it is of no kind")
+}
+
+// invariant: a setting says its label and is changed with something: a choice of two options or more, exactly one of
+// them picked and each a sound button, or a switch whose press is a sound button.
+func soundSetting(row Setting) error {
+	if row.Label == "" {
+		return fmt.Errorf("a setting has no label")
+	}
+	switch c := row.Control.(type) {
+	case Choice:
+		picked := 0
+		for _, option := range c.Options {
+			if option.Action == nil {
+				return fmt.Errorf("an option of %q makes no press", row.Label)
+			}
+			if err := soundAction(option.Action); err != nil {
+				return err
+			}
+			if option.Picked {
+				picked++
+			}
+		}
+		if len(c.Options) < 2 || picked != 1 {
+			return fmt.Errorf("the choice of %q has fewer than two options, or not exactly one picked", row.Label)
+		}
+		return nil
+	case Switch:
+		if c.Press == nil {
+			return fmt.Errorf("the switch of %q makes no press", row.Label)
+		}
+		return soundAction(c.Press)
+	}
+	return fmt.Errorf("the setting %q is changed with nothing", row.Label)
 }
 
 // invariant: a walk says its title and has exactly one current step; each step says its label and the page it opens,
