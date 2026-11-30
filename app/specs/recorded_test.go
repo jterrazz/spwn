@@ -46,14 +46,16 @@ type asking struct {
 // value: what the desktop asks of the engine to draw its line and be judged by it, its tree and its pages: Activity
 // value: over every machine, then over the one its scope names; the Overview over every machine, with their needs;
 // value: Storage and Sign-ins of the running machine; the place of each machine and the Machinefile of the running
-// value: one; each list of the Agent and OS spaces. Then each gesture of a machine's life its pages offer, made as the sheet makes it: with no word, with
-// value: the yes, with the name typed right and wrong; before the swap the engine refuses each one on a machine the
-// value: released Spwn runs, in its own sentence. The engine judges the extension API this tree speaks, and the next
-// value: one, which a desktop newer than the engine would speak.
+// value: one; each list of the Agent and OS spaces. Then each gesture of a machine's life its pages offer, made as the
+// value: sheet makes it, with the code the engine refuses it with: with no word, with the yes, with the name typed right
+// value: and wrong; before the swap, an act given all it asks is refused on a machine the released Spwn runs,
+// value: `machine.released`, and the apply of a machine that follows no file is refused for that, before anything is
+// value: planned. The engine judges the extension API this tree speaks, and the next one, which a desktop newer than
+// value: the engine would speak.
 var askings = []struct {
 	call, input, target string
 	confirmed           bool
-	typed               string
+	typed, refused      string
 }{
 	{call: "engine.judge", input: fmt.Sprintf(`{"api":"%d"}`, extension.API)},
 	{call: "engine.judge", input: fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
@@ -73,13 +75,13 @@ var askings = []struct {
 	{call: "pages.read", input: `{"page":"agent/sandboxes"}`},
 	{call: "pages.read", input: `{"page":"os/projects"}`},
 	{call: "pages.read", input: `{"page":"os/workflows"}`},
-	{call: "machines.start", input: `{}`, target: "lab"},
-	{call: "machines.stop", input: `{}`, target: "dev"},
-	{call: "machines.stop", input: `{}`, target: "dev", confirmed: true},
-	{call: "machines.delete", input: `{}`, target: "lab", confirmed: true},
-	{call: "machines.delete", input: `{}`, target: "lab", typed: "dev"},
-	{call: "machines.delete", input: `{}`, target: "lab", typed: "lab"},
-	{call: "machinefile.apply", input: `{"seen":"6f5fd6b874e3a3ad"}`, target: "dev", confirmed: true},
+	{call: "machines.start", input: `{}`, target: "lab", refused: "machine.released"},
+	{call: "machines.stop", input: `{}`, target: "dev", refused: "confirmation.needed"},
+	{call: "machines.stop", input: `{}`, target: "dev", confirmed: true, refused: "machine.released"},
+	{call: "machines.delete", input: `{}`, target: "lab", confirmed: true, refused: "confirmation.name-needed"},
+	{call: "machines.delete", input: `{}`, target: "lab", typed: "dev", refused: "confirmation.mismatch"},
+	{call: "machines.delete", input: `{}`, target: "lab", typed: "lab", refused: "machine.released"},
+	{call: "machinefile.apply", input: `{"seen":"6f5fd6b874e3a3ad"}`, target: "dev", confirmed: true, refused: "machinefile.follows-none"},
 }
 
 // value: the project the engine of the recording runs in, by the path of each of its files: the project `site`, two
@@ -153,6 +155,7 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 		}
 	}
 	made := []asking{}
+	var refused []string
 	for _, asked := range askings {
 		said := asking{Call: asked.call, Input: json.RawMessage(asked.input), Target: asked.target, Confirmed: asked.confirmed, Typed: asked.typed}
 		line, err := json.Marshal(said)
@@ -166,10 +169,19 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 		lines := strings.Split(strings.ReplaceAll(strings.TrimSpace(conn.told.String()), home, ownHome), "\n")
 		said.Told = json.RawMessage(lines[len(lines)-1])
 		made = append(made, said)
+		refused = append(refused, asked.refused)
 	}
-	for _, said := range made {
-		if said.Target != "" && !strings.HasPrefix(string(said.Told), `{"failure":`) {
-			t.Errorf("%s on %s was made before the swap: %s", said.Call, said.Target, said.Told)
+	for i, said := range made {
+		var told struct {
+			Failure struct {
+				Code string `json:"code"`
+			} `json:"failure"`
+		}
+		if err := json.Unmarshal(said.Told, &told); err != nil {
+			t.Fatal(err)
+		}
+		if told.Failure.Code != refused[i] {
+			t.Errorf("%s on %q is refused with %q, not %q: %s", said.Call, said.Target, told.Failure.Code, refused[i], said.Told)
 		}
 	}
 	written, err := json.MarshalIndent(made, "", "    ")
