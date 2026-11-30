@@ -32,6 +32,15 @@ var fixturesI13 = []fixture{
 	{spaces, "the project brick that imports the Agent space", func(f map[string]string) {
 		f["core/os/project/composition.go"] = "package project\n\nimport _ \"spwn.sh/core/agent/agent/contract\"\n"
 	}, ""},
+	{spaces, "the project brick that names the agents' folder", func(f map[string]string) {
+		f["core/os/project/internal/domain/project.go"] = "package domain\n\nfunc Entry(agent string) string { return \"agents/\" + agent + \".yaml\" }\n"
+	}, ""},
+	{spaces, "the project brick that writes into a new project's agents' folder", func(f map[string]string) {
+		f["core/os/project/README.md"] = "# project\n\nA new project holds web/agents/neo.yaml.\n"
+	}, ""},
+	{spaces, "the project brick that reads an agent's prompt", func(f map[string]string) {
+		f["core/os/project/contract/projects.go"] = "package contract\n\nconst Prompt = \"SOUL.md\"\n"
+	}, ""},
 	{spaces, "a space outside the folder of its name", func(f map[string]string) {
 		f["core/os/zone.yaml"] = zone("core/os", strings.Replace(osZone, "space: os\n", "", 1))
 		f["primitives/zone.yaml"] = zone("primitives", "imports: [core/kernel]\n", "standalone: true\n", "space: os\n")

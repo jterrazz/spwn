@@ -2,6 +2,8 @@ package skeleton
 
 import (
 	"fmt"
+	"io/fs"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -78,5 +80,16 @@ func (t Tree) unasked() []string {
 			}
 		}
 	}
+	for _, file := range t.files(askedProject, func(string) bool { return true }) {
+		raw, _ := fs.ReadFile(t.FS, file)
+		if laid := agentsLayout.FindString(string(raw)); laid != "" {
+			v = append(v, fmt.Sprintf("%s: names %s: how the agents are laid out in a project is the Agent space's alone, and the project is handed its agents at the composition", file, strings.TrimSpace(laid)))
+		}
+	}
 	return v
 }
+
+// value: what names the agents' own layout in a project: their folder, `agents/` at a project's root or below a
+// project's folder, or the word `"agents"` as a folder, and the prompt's file. A run folder, `.spwn/agents/<name>`, is
+// the project's own state.
+var agentsLayout = regexp.MustCompile(`(?m)(?:^|[^/\w.-])agents/|(?:^|[^.\w-])[\w-]+/agents/|"agents"|SOUL\.md`)
