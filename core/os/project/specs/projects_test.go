@@ -261,6 +261,33 @@ func TestAnApplyThatStopsKeepsTheRecordOfWhatItMade(t *testing.T) {
 	}
 }
 
+type refusingTwice struct {
+	refusing
+	also string
+}
+
+func (r refusingTwice) Write(ctx context.Context, name string, data []byte, mode system.Permissions, seen system.Seen) error {
+	if strings.HasPrefix(name, r.also) {
+		return system.NotOwner.Of(name)
+	}
+	return r.refusing.Write(ctx, name, data, mode, seen)
+}
+
+// invariant: a change refused and the record refused after it are both said, and neither hides the other.
+func TestAChangeAndTheRecordBothRefusedAreBothSaid(t *testing.T) {
+	files := ground(site)
+	calls := project.Compose(refusingTwice{refusing{files, ".spwn/agents/rev/"}, ".spwn/applied.json"})
+	exit, _, stderr := command.Program{Name: "spwn", Calls: calls}.Told(context.Background(), []string{"projects", "apply", "--yes"})
+	if exit != 1 {
+		t.Fatalf("exit %d", exit)
+	}
+	for _, said := range []string{".spwn/agents/rev/AGENTS.md", "the record .spwn/applied.json was not kept either"} {
+		if !strings.Contains(stderr, said) {
+			t.Errorf("stderr %q does not say %q", stderr, said)
+		}
+	}
+}
+
 // invariant: each rule of the declaration is an issue of the plan: a bad name, a harness this build does not render,
 // an agent that has no agent's name, and a project with no agent, which is advice alone.
 func TestEachRuleOfTheDeclarationIsAnIssueOfThePlan(t *testing.T) {
