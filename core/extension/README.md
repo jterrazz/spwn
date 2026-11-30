@@ -25,8 +25,10 @@ A page has one author for its body: `Blocks`, a presenter in Go under `page/` th
 An extension is on for some machines and off for others, and the handle says which: `Machine.TurnedOn`. Off, it leaves that machine's navigation, and nothing it holds is deleted. What is on is read in one order:
 
 1. the line for the extension under the key `extensions:` of the Machinefile the machine follows, `on` or `off`, which Spwn reads and never writes;
-2. else the switch its owner turned by `spwn extensions on|off`, one record of the engine's memory, store `extensions.switches`;
-3. else the extension's default: on.
+2. else the switch its owner turned by `spwn extensions on|off`, or by a call of the extension itself, one record of the engine's memory, store `extensions.switches`;
+3. else the extension's default: on, or off for one marked `Opt`, which a machine has only once it is turned on there.
+
+An extension turns its own switch for the machine it is handed by `Machine.Turn`, through the same one write as `extensions on|off`: the file the machine follows, when it names the extension, wins, and the handle answers its name with nothing written, for the extension to refuse in its own words. A call that turns one on widens what the machine does, so its command asks a name typed: a call whose declaration names no input asks the machine's, typed again after `--confirm` as `--on` gives it.
 
 One thing waits for a concept and is written nowhere: a record only the owner can redo, which an extension does not keep.
 

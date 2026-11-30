@@ -49,23 +49,47 @@ type State struct {
 }
 
 // value: a TCP port a program of the machine listens on, and the address it listens at: `0.0.0.0` or `::` for every
-// interface of its family, a loopback, the machine's address on the tailnet or on the network around it.
+// interface of its family, a loopback, the machine's address on the tailnet or on the network around it; and, for a
+// program that speaks HTTP, the status it answers every request with, none for one that speaks no HTTP.
 type Listener struct {
 	Address string
 	Port    Port
+	HTTP    int
 }
 
-// invariant: a listener a case starts listens at the address and the port it is given, both and nothing else, and
-// only where nothing listens on that address and port yet.
+// invariant: a listener a case starts listens at the address and the port it is given, and answers HTTP with the
+// `STATUS` it is given, if any, from 100 to 599; nothing else is given, and it listens only where nothing listens on
+// that address and port yet.
 func Listen(state State, env map[string]string) (State, bool) {
 	port, err := strconv.ParseUint(env["PORT"], 10, 16)
 	address, unparsed := netip.ParseAddr(env["ADDRESS"])
 	listener := Listener{Address: env["ADDRESS"], Port: Port(port)}
-	if len(env) != 2 || err != nil || port == 0 || unparsed != nil || address.Zone() != "" || address.String() != env["ADDRESS"] || slices.Contains(state.Listening, listener) {
+	given := 2
+	if status, said := env["STATUS"]; said {
+		http, bad := strconv.Atoi(status)
+		if bad != nil || http < 100 || http > 599 {
+			return state, false
+		}
+		listener.HTTP, given = http, 3
+	}
+	taken := slices.ContainsFunc(state.Listening, func(l Listener) bool { return l.Address == listener.Address && l.Port == listener.Port })
+	if len(env) != given || err != nil || port == 0 || unparsed != nil || address.Zone() != "" || address.String() != env["ADDRESS"] || taken {
 		return state, false
 	}
 	state.Listening = append(slices.Clone(state.Listening), listener)
 	return state, true
+}
+
+// value: the listener a connection to the loopback of IPv4 at that port reaches: one at `127.0.0.1`, or at `0.0.0.0`,
+// which listens on every interface of that family.
+func (s State) Loopback(port Port) (Listener, bool) {
+	at := slices.IndexFunc(s.Listening, func(l Listener) bool {
+		return l.Port == port && (l.Address == "127.0.0.1" || l.Address == "0.0.0.0")
+	})
+	if at < 0 {
+		return Listener{}, false
+	}
+	return s.Listening[at], true
 }
 
 // value: the listeners in the order a system lists them in the models: by port, then by address.
@@ -141,7 +165,8 @@ const (
 	Disabled Startup = "disabled"
 )
 
-// value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine.
+// value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine, or as a process
+// listens on it.
 type Port uint16
 
 // value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP; whether the

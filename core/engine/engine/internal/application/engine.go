@@ -222,6 +222,10 @@ func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)
 }
 
+func (h Handle) Turn(ctx context.Context, on bool) (string, error) {
+	return h.Switches.Own(ctx, h.Machine, h.Of.Name, on)
+}
+
 // value: the name a history is kept under: the part, then the history.
 func (h Handle) kept(history string) string {
 	return h.Of.Name + "." + history

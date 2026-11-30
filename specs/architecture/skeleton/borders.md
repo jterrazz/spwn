@@ -1538,6 +1538,7 @@ flowchart BT
         extensions_awake["awake"]
         extensions_example["example"]
         extensions_ports["ports"]
+        extensions_servers["servers"]
         extensions_storage["storage"]
     end
 

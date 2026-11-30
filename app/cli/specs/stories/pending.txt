@@ -476,6 +476,7 @@ failure plugins.record-unwritten
 failure plugins.removal-widens
 failure plugins.root-kept
 failure plugins.root-refused
+failure plugins.script-too-large
 failure plugins.source-changed
 failure plugins.step-failed
 failure plugins.unfit

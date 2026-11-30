@@ -45,6 +45,8 @@ func (p *probe) History(context.Context, string) ([]json.RawMessage, error) { re
 
 func (p *probe) TurnedOn(context.Context) (bool, error) { return true, nil }
 
+func (p *probe) Turn(context.Context, bool) (string, error) { return "", nil }
+
 func (p *probe) Read(context.Context, string, string) ([]byte, error) {
 	p.reached = append(p.reached, extension.HomeFiles)
 	return nil, errors.New("the probe holds no file")

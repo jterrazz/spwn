@@ -98,9 +98,14 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Delete this sandbox?',
     },
     'servers.disable': {
-        detail: 'The server is stopped and no longer starts with the machine.',
-        loses: 'The connections open to it.',
+        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
+        loses: 'Being started again and watched; its check is kept for the next enable.',
         title: 'Disable this server?',
+    },
+    'servers.enable': {
+        detail: 'Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
+        loses: 'Nothing: what the machine exposes widens, and `servers disable` takes it back.',
+        title: 'Make this machine a server?',
     },
     'skills.delete': {
         detail: 'The skill is removed from the project.',
