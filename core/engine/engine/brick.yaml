@@ -7,6 +7,7 @@ needs:
     - core/kernel/call
     - core/kernel/command
     - core/kernel/configuration
+    - core/kernel/confirmation
     - core/kernel/effect
     - core/kernel/failure
     - core/engine/permissions
@@ -19,12 +20,12 @@ publishes:
         - extensions.show
         - configuration.show
         - engine.beat
-    owed:
         - engine.quit
         - engine.restart
-        - engine.upgrade
         - engine.doctor
         - engine.logs
+    owed:
+        - engine.upgrade
         - engine.uninstall
         - preferences.show
     plans:
@@ -45,14 +46,14 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         engine.status: []
         engine.quit:
-            - { name: stop-machines, as: switch }
+            - { name: stop-machines, as: switch, owed: true }
         engine.restart: []
         engine.upgrade:
             - { name: check, as: switch }
             - { name: channel, as: option, takes: text, grammar: name }
         engine.doctor: []
         engine.logs:
-            - { name: follow, as: switch }
+            - { name: follow, as: switch, owed: true }
             - { name: lines, as: option, takes: number }
             - { name: since, as: option, takes: duration }
             - { name: extension, as: option, of: extensions }
@@ -68,7 +69,7 @@ publishes:
         engine.restart: []
         engine.upgrade: []
         engine.doctor: []
-        engine.logs: []
+        engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
         engine.uninstall: []
         extensions.show: [engine.no-extension]
         preferences.show: []

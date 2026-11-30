@@ -1,0 +1,8 @@
+description: with Spwn Next closed, doctor says it is not open and names the checks that wait for it
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          {"data":{"findings":[{"check":"open","says":"Spwn is not open, so its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null}
+      stderr: ''

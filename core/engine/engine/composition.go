@@ -36,6 +36,9 @@ type World struct {
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
+	// value: the process the program runs in, as the calls of its own life ask it; none for a program that is never
+	// held open, whose quit and restart end nothing.
+	Process Process
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
@@ -48,13 +51,28 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+	// value: the calls the command line answers in its own process while no engine answers: they read the folder of
+	// the program's state and write nothing.
+	Alone []call.Handler
 }
 
-// value: where the configuration and the time are read from, as whoever composes the engine hands them.
+// value: where the configuration and the time are read from, and the process the program runs in, as whoever
+// composes the engine hands them.
 type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
+	Process       = gateway.Process
 )
+
+// value: a process that is no engine and has nothing to read: what a program composed for its declarations alone
+// runs in.
+type unheld struct{}
+
+func (unheld) End(bool)                                       {}
+func (unheld) Held() bool                                     { return false }
+func (unheld) Lines(context.Context) ([]contract.Line, error) { return nil, nil }
+func (unheld) Foreign() string                                { return "" }
+func (unheld) Stale() string                                  { return "" }
 
 // value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
 // whose body is blocks, and the icon and the order are the ones the tree lists it under.
@@ -247,17 +265,24 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
 	}
+	process := world.Process
+	if process == nil {
+		process = unheld{}
+	}
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process,
 	}
+	alone := []call.Handler{call.Bind(contract.DoctorOf, engine.Doctor), call.Bind(contract.LogsOf, engine.Logs)}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.Extensions, engine.List),
 		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
-	})
+		call.Bind(contract.QuitOf, engine.Quit),
+		call.Bind(contract.RestartOf, engine.Restart),
+	}, alone)
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
@@ -270,7 +295,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Alone: alone}, nil
 }
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.

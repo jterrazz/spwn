@@ -35,12 +35,15 @@ type Composed struct {
 	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
 	// which the engine knows its own folder by.
 	Socket, State string
+	// value: the calls the command line answers by itself while no engine answers.
+	Alone []call.Handler
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
-// linked. The sections its faces read are resolved beside the core's.
-func Compose() (Composed, error) {
-	return Over(core.World{Effects: store.Effects, Faces: faces}, Extensions...)
+// linked. The sections its faces read are resolved beside the core's, and the process it runs in is the one its face
+// hands, none for a program composed for its declarations alone.
+func Compose(process core.Process) (Composed, error) {
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
@@ -51,5 +54,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Alone: composed.Alone}, nil
 }

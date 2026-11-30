@@ -72,3 +72,55 @@ When it fails:
 - `engine.job-failed` (failed, exit 1): a job did not do its work on the machine; every other job was run. Repair: read what the job says, check that the machine is running, then wait for the next beat.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## engine quit
+
+Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running.
+
+```sh
+spwn-next quit --yes
+```
+
+Usage: `spwn-next engine quit [--yes] [--json]`
+
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+## engine restart
+
+Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running.
+
+```sh
+spwn-next restart
+```
+
+Usage: `spwn-next engine restart [--json]`
+
+## engine doctor
+
+Check that Spwn can work on this Mac, open or not: what is wrong is said with its repair, and the checks that need Spwn open are named when it is not.
+
+```sh
+spwn-next doctor --json
+```
+
+Usage: `spwn-next engine doctor [--json]`
+
+## engine logs
+
+Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not.
+
+```sh
+spwn-next logs --since 1h --lines 20
+```
+
+Usage: `spwn-next engine logs [--lines <lines>] [--since <since>] [--extension <extension>] [--json]`
+
+- `--lines`: how many lines from the end, 50 when not given; 0 is every line
+- `--since`: only the lines newer than that: a number then m, h or d, as 30m, 2h or 7d
+- `--extension`: only the lines one extension wrote, by its name
+
+When it fails:
+
+- `engine.bad-lines` (refused, exit 2): the number of lines is not a whole number from 0. Repair: give --lines a whole number, 0 for every line.
+- `engine.bad-since` (refused, exit 2): how far back is not a number followed by m, h or d. Repair: give --since a duration such as 30m, 2h or 7d.
+- `engine.logs-unread` (failed, exit 1): the log Spwn writes could not be read from a folder of its own. Repair: run doctor, which says what stands at the place of Spwn's state and how to repair it.

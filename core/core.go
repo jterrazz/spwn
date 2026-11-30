@@ -18,8 +18,9 @@ import (
 )
 
 type (
-	World = engine.World
-	Core  = engine.Core
+	World   = engine.World
+	Core    = engine.Core
+	Process = engine.Process
 )
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick

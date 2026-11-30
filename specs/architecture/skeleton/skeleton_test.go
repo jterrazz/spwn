@@ -63,7 +63,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	composed, err := app.Compose()
+	composed, err := app.Compose(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,6 @@
 import { specification } from '@jterrazz/test';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll } from 'vitest';
 
@@ -9,7 +9,11 @@ const BINARY = resolve(MEMBER, '.artifacts/go/spwn');
 const OPENED = resolve(MEMBER, '.artifacts/go/spwn-opened');
 const LOST = resolve(MEMBER, '.artifacts/go/spwn-lost.mjs');
 
-execFileSync('go', ['build', '-o', BINARY, '.'], { cwd: MEMBER, stdio: 'inherit' });
+// invariant: every file of stories builds the program as it loads, beside files whose runs already use it, so the
+// build lands under a name of its own and replaces the program in one rename: a run never starts a file still written.
+const BUILT = `${BINARY}.${process.pid}`;
+execFileSync('go', ['build', '-o', BUILT, '.'], { cwd: MEMBER, stdio: 'inherit' });
+renameSync(BUILT, BINARY);
 
 // invariant: an engine that stops answering in the middle of a call: it holds the socket, takes each connection, and
 // closes it on the first line it reads, before any answer.

@@ -248,6 +248,17 @@ func listening(t *testing.T, socket string) os.FileInfo {
 	return info
 }
 
+// value: a socket left at the place given by a listener that ended without removing it, which nothing answers on.
+func abandoned(t *testing.T, socket string) {
+	t.Helper()
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener.(*net.UnixListener).SetUnlinkOnClose(false)
+	_ = listener.Close()
+}
+
 func untouched(t *testing.T, socket string, before os.FileInfo) {
 	t.Helper()
 	after, err := os.Stat(socket)

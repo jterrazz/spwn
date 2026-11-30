@@ -25,6 +25,8 @@ type Engine struct {
 	PID    int
 	Since  time.Time
 	Socket string
+	// value: the process the program runs in, which the calls of its life ask to end.
+	Process gateway.Process
 }
 
 func (e Engine) Status(context.Context, contract.NoInput) (contract.Status, error) {
