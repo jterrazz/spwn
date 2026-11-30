@@ -131,7 +131,7 @@ Still false:
 - The 28 states of the reference are drawn, and each is measured but the page of a machine, whose accepted target state 31 measures instead; past them only the pages accepted as drawn: the pages of an extension other than Activity, Accounts, Awake, Automations, Storage, Ports and Design, and the entries of Agent and OS other than their Overview, their Library, Sandboxes and Specs, say they are not built yet. The sheets that pick what a call is made on are not built: Share a port, whose call takes its port, and Move a folder, whose call takes its folder, are drawn, and wait for them, closed to a press.
 - The stand-in of Awake on a Mac still says This Mac sleeps normally, where its page says it is kept from sleeping: state 06 is recorded with that line.
 - A switch of Awake is handed to the call that keeps a Mac as the argument `true`; how a switch is passed by the call of a button is decided by no command yet.
-- The switches of a machine's extensions call `extensions.on` and `extensions.off`, which the engine does not answer yet: the engine call is missing, so every build, a release among them, draws each switch waiting for it, closed to a press.
+- The switches of a machine's extensions call `extensions.on` and `extensions.off`, the command line's `spwn extensions on|off <extension> --machine <machine>`, and take a press: the demo acknowledges each and turns nothing, and the link of Spwn Next to the replaced engine refuses it, as it refuses every call.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--source engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
 - Find knows the pages by their names, and nothing inside them: no plugin, file or run is found, where its field says a plugin.
@@ -150,7 +150,7 @@ Still false:
 
 - **The gateway.** Each method of `Engine` names the document it answers and the call of the program that answers it: `follow` is `engine.status`, `navigate` is `navigation.read`, `list` is `pages.list` and `read` is `pages.read`. `act` makes the call its button names. The spec of the demo holds the rows to the methods of the type, and the test holds each call to one a handler answers.
 - **The pages.** Each page the demo writes a document for is matched by exactly one row, a pattern of its name. The row names the call that will answer its read, answered or owed, or says the gap no call fills: Specs and Design are outlines whose calls are not designed.
-- **The calls.** Each call a button of the demo makes is one the program answers, one a part owes, or one the accepted command line names. Otherwise it is listed in the table with why: `extensions.on` and `extensions.off`, accepted on 2026-11-30, are not yet in `app/cli/commands.yaml`.
+- **The calls.** Each call a button of the demo makes is one the program answers, one a part owes, or one the accepted command line names. Otherwise it is listed in the table with why.
 
 `proof.html?source=<name>` draws a recording of the replaced engine instead, with `&unlisted` for an engine that has not read its machines, `&unsummed` for one that has not read what it says of this Mac and `&dropped` for one that stops answering after a second and a half. The build of the application never holds it.
 

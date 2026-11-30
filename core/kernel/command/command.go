@@ -163,11 +163,15 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 }
 
 // invariant: a word that opens with `--` is a flag; `--help` and `--yes` take no value, every other flag takes the
-// next word or what follows `=`, and is incomplete without one. `--json` is the face's, which takes it out first.
+// next word or what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter,
+// kept as `-<letter>`, and takes the next word. `--json` is the face's, which takes it out first.
 func parse(args []string) (words []string, flags map[string]string, complete bool) {
 	flags, complete = map[string]string{}, true
 	for i := 0; i < len(args); i++ {
 		name, isFlag := strings.CutPrefix(args[i], "--")
+		if letter, isShort := strings.CutPrefix(args[i], "-"); !isFlag && isShort && len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' {
+			name, isFlag = args[i], true
+		}
 		if !isFlag {
 			words = append(words, args[i])
 			continue
@@ -191,7 +195,15 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 	for _, in := range meta.Inputs {
 		switch {
 		case !in.Argument:
-			if value, given := flags[in.Name]; given {
+			value, given := flags[in.Name]
+			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
+				if given {
+					return nil, BadUsage.Of(Usage(program, meta))
+				}
+				value, given = letter, true
+				delete(flags, "-"+in.Short)
+			}
+			if given {
 				document[in.Name] = value
 				delete(flags, in.Name)
 			}
@@ -215,7 +227,9 @@ func Usage(program string, meta call.Meta) string {
 		}
 	}
 	for _, in := range meta.Inputs {
-		if !in.Argument {
+		if !in.Argument && in.Short != "" {
+			usage += " [--" + in.Name + "|-" + in.Short + " <" + in.Name + ">]"
+		} else if !in.Argument {
 			usage += " [--" + in.Name + " <" + in.Name + ">]"
 		}
 	}
@@ -232,6 +246,9 @@ func Help(program string, meta call.Meta) string {
 		name := "<" + in.Name + ">"
 		if !in.Argument {
 			name = "--" + in.Name
+		}
+		if in.Short != "" {
+			name += ", -" + in.Short
 		}
 		fmt.Fprintf(&b, "  %s: %s\n", name, in.Help)
 	}

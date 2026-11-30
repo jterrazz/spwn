@@ -12,6 +12,7 @@ needs:
     - core/kernel/failure
     - core/kernel/page
     - core/kernel/record
+    - core/kernel/schema
     - core/engine/permissions
     - core/engine/navigation
     - core/engine/findings
@@ -24,6 +25,8 @@ publishes:
         - extensions.show
         - configuration.show
         - engine.beat
+        - extensions.on
+        - extensions.off
     owed:
         - engine.quit
         - engine.restart
@@ -64,6 +67,12 @@ publishes:
         engine.uninstall: []
         extensions.show:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
+        extensions.on:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+            - { name: machine, as: option, of: machines, short: m }
+        extensions.off:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+            - { name: machine, as: option, of: machines, short: m }
         preferences.show: []
     refuses:
         extensions.list: []
@@ -76,6 +85,24 @@ publishes:
         engine.logs: []
         engine.uninstall: []
         extensions.show: [engine.no-extension]
+        extensions.on:
+            [
+                engine.no-extension,
+                engine.no-machine-named,
+                engine.declared,
+                engine.bad-switches,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        extensions.off:
+            [
+                engine.no-extension,
+                engine.no-machine-named,
+                engine.declared,
+                engine.bad-switches,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
         preferences.show: []
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
     questions:

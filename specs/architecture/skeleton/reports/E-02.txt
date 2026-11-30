@@ -1,0 +1,4 @@
+-- two modes that share a code --
+core/machine/machine/contract/twice.go:7: the code `machine.same` is declared again: core/machine/machine/contract/twice.go:5 declares it first
+-- a code spelled outside its declaration --
+core/machine/machine/contract/spelled.go:7: spells the code `machine.one` outside its declaration: the mode is named, never its code
