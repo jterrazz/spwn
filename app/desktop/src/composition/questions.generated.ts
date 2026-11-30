@@ -88,8 +88,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Apply this project?',
     },
     'sandboxes.delete': {
-        detail: 'The sandbox is removed with everything inside it.',
-        loses: 'The files that exist only in it.',
+        detail: 'The sandbox is removed from the project; its agents and their memory stay.',
+        loses: 'The place: which agents share it, and the folders it shares with them.',
         title: 'Delete this sandbox?',
     },
     'servers.disable': {

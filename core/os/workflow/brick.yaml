@@ -1,15 +1,19 @@
 brick: workflow
-purpose: 'What runs with no person asking: a workflow, listed, shown, read, run by hand and stopped.'
-status: outline
+purpose: 'What runs with no person asking: a workflow, kept as a file of the project, run by hand while Spwn is open.'
+status: living
 language: go
 needs:
-    - core/os/project
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
+    - core/engine/system
 publishes:
     calls:
+        - workflows.run
+    owed:
         - workflows.list
         - workflows.show
         - workflows.logs
-        - workflows.run
         - workflows.stop
     far:
         - workflows.list
@@ -38,7 +42,16 @@ publishes:
         workflows.list: []
         workflows.show: []
         workflows.logs: []
-        workflows.run: []
+        workflows.run:
+            [
+                workflow.bad-name,
+                workflow.not-found,
+                workflow.bad-trigger,
+                workflow.no-agent,
+                workflow.not-placed,
+                workflow.unsafe,
+                workflow.files-failed,
+            ]
         workflows.stop: []
     questions:
         workflows.stop:

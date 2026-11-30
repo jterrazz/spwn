@@ -7,6 +7,8 @@ import (
 	"sync"
 
 	"spwn.sh/core/agent/agent"
+	agentcontract "spwn.sh/core/agent/agent/contract"
+	"spwn.sh/core/agent/sandbox"
 	"spwn.sh/core/agent/skill"
 	"spwn.sh/core/agent/team"
 	"spwn.sh/core/engine/engine"
@@ -29,6 +31,7 @@ import (
 	"spwn.sh/core/machine/setup"
 	"spwn.sh/core/os/project"
 	projects "spwn.sh/core/os/project/contract"
+	"spwn.sh/core/os/workflow"
 )
 
 type (
@@ -180,7 +183,8 @@ func (h handed) Starting(folder, name string) []string {
 // and where a project named keeps its own, is asked of the project brick: the project's, when the folder is one, and
 // the owner's own Library's when it is none. The project brick never asks the agents' calls: what it knows of the
 // agents it is handed as it is composed, above. The agents' calls join the peers, since the teams ask them who
-// belongs to each.
+// belongs to each, the sandboxes and the workflows whether an agent they name is one, and a workflow's run places its
+// agent through `agents.start`. The sandboxes ask the fleet whether the machine `--on` names is one.
 func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 	where := func(ctx context.Context, project string) (string, string, bool, error) {
 		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
@@ -196,7 +200,26 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 	}
 	agents := agent.Compose(composed.Peers, yours, system.Folder, library, where)
 	composed.Peers.List(agents...)
-	return slices.Concat(agents, skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose))
+	known := func(ctx context.Context, name string) (bool, error) {
+		_, err := call.Ask(ctx, composed.Peers, agentcontract.Show, agentcontract.AgentInput{Agent: name})
+		var said *failure.Error
+		if errors.As(err, &said) && (said.Mode.Code == agentcontract.NotFound.Code || said.Mode.Code == agentcontract.BadName.Code) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	place := func(ctx context.Context, name, machine string) error {
+		_, err := call.Ask(ctx, composed.Peers, agentcontract.Place, agentcontract.PlaceInput{Agent: name, Machine: machine})
+		return err
+	}
+	there := func(ctx context.Context, machine string) (bool, error) {
+		fleet, err := call.Ask(ctx, composed.Peers, machines.List, machines.FleetInput{})
+		if err != nil {
+			return false, err
+		}
+		return slices.ContainsFunc(fleet.Machines, func(m machines.Machine) bool { return m.Name == machine }), nil
+	}
+	return slices.Concat(agents, skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, known, place))
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick

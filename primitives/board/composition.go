@@ -19,6 +19,6 @@ func Over(messages gateway.Messages) []call.Handler {
 	board := application.Board{Messages: messages}
 	return []call.Handler{
 		call.Bind(contract.Post, board.Post),
-		call.Bind(contract.Read, board.Read),
+		call.BindFollow(contract.Read, board.Read),
 	}
 }
