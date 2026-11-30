@@ -90,7 +90,10 @@ func (t *Technology) Boot(_ context.Context, name string) error {
 	return t.boot(name, "", "boot "+name)
 }
 
-func (t *Technology) Bridge(_ context.Context, name, onto string, _ domain.Proof) error {
+func (t *Technology) Bridge(_ context.Context, name, onto string, proof domain.Proof) error {
+	if !proof.Names(name) {
+		return contract.Unlocked.Of(name + ": no proof of its lockdown")
+	}
 	return t.boot(name, onto, "onto "+name+" "+onto)
 }
 

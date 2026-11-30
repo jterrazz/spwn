@@ -71,7 +71,12 @@ func (t *Tart) Boot(ctx context.Context, name string) error {
 	return t.start(ctx, name, t.command("run", "--no-graphics", name))
 }
 
-func (t *Tart) Bridge(ctx context.Context, name, onto string, _ domain.Proof) error {
+// invariant: a bridged run is never started without the proof of this guest's lockdown: no proof, or another guest's,
+// is refused before `tart` is run.
+func (t *Tart) Bridge(ctx context.Context, name, onto string, proof domain.Proof) error {
+	if !proof.Names(name) {
+		return contract.Unlocked.Of(name + ": no proof of its lockdown")
+	}
 	return t.start(ctx, name, t.command("run", "--no-graphics", "--net-bridged", onto, name))
 }
 

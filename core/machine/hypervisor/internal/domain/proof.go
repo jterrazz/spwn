@@ -24,3 +24,8 @@ func Proved(guest string, run uint64, marker contract.Marker) (Proof, bool) {
 func (p Proof) Of(guest string, run uint64) bool {
 	return p.guest != "" && p.guest == guest && p.run == run
 }
+
+// value: whether the proof is the one of this guest, on any run: what a technology that knows no run can check.
+func (p Proof) Names(guest string) bool {
+	return p.guest != "" && p.guest == guest
+}

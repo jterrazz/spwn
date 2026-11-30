@@ -53,6 +53,21 @@ func Technology(t *testing.T, open Open) {
 			t.Fatalf("Guests after the stop = %v, %v; want dev stopped", guests, err)
 		}
 	})
+	t.Run("a bridged boot without the proof of this guest's lockdown is refused and boots nothing", func(t *testing.T) {
+		other, _ := domain.Proved("other", 1, contract.Marker{Read: true})
+		for name, proof := range map[string]domain.Proof{"no proof": {}, "another guest's proof": other} {
+			technology := open(t, contract.Guest{Name: "dev"})
+			err := technology.Bridge(ctx, "dev", "en0", proof)
+			var said *failure.Error
+			if !errors.As(err, &said) || said.Mode.Code != contract.Unlocked.Code {
+				t.Errorf("Bridge with %s = %v; want %s", name, err, contract.Unlocked.Code)
+			}
+			guests, err := technology.Guests(ctx)
+			if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "dev"}}) {
+				t.Errorf("Guests after a Bridge with %s = %v, %v; want dev stopped", name, guests, err)
+			}
+		}
+	})
 	t.Run("a guest that is not there is said missing, by every verb that names one", func(t *testing.T) {
 		technology := open(t)
 		proof, _ := domain.Proved("ghost", 1, contract.Marker{Read: true})
