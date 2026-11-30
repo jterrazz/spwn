@@ -1,0 +1,10 @@
+-- a composition root that links a stand-in of a neighbour --
+core/machine/setting/composition.go: imports core/machine/machine/specs/standin: product code never imports test code; what is under a `specs` folder is imported by a `_test.go` file or from under a `specs` folder
+-- the value of an extension that links its fake --
+extensions/accounts/extension.go: imports extensions/accounts/specs/fake: product code never imports test code; what is under a `specs` folder is imported by a `_test.go` file or from under a `specs` folder
+-- an adapter that imports the suite of its contract outside its test --
+primitives/board/internal/infrastructure/files/files.go: imports primitives/board/specs/gatewaytest: product code never imports test code; what is under a `specs` folder is imported by a `_test.go` file or from under a `specs` folder
+-- a face of the program that imports the suite of the API --
+app/cli/main.go: imports core/engine/specs/extensiontest: product code never imports test code; what is under a `specs` folder is imported by a `_test.go` file or from under a `specs` folder
+-- product code that imports the fake of the extension named as the marker --
+app/program.go: imports extensions/specs/specs/fake: product code never imports test code; what is under a `specs` folder is imported by a `_test.go` file or from under a `specs` folder

@@ -1,0 +1,10 @@
+-- a presenter that imports the brick behind its document --
+app/cli/presentation/presenter/machines.go: imports core/machine/machine: a presenter is handed the documents of a contract, and nothing else of a brick or an extension
+-- a presenter that imports the internals of an extension --
+app/cli/presentation/presenter/machines.go: imports extensions/example/internal/domain: a presenter is handed the documents of a contract, and nothing else of a brick or an extension
+-- a presenter that imports the vocabulary of calls --
+app/cli/presentation/presenter/machines.go: imports core/kernel/call: a presenter imports no call; it is handed a document and answers what is drawn
+-- the generic UI that learns a noun --
+app/cli/presentation/ui/table.go: imports core/machine/machine/contract: the generic UI of the command line knows no noun, and imports nothing of this tree
+-- a presenter that imports the kernel beyond its pages --
+app/cli/presentation/presenter/blocks.go: imports core/kernel/failure: a presenter is handed the documents of a contract, and nothing else of a brick or an extension

@@ -1,0 +1,18 @@
+-- the Machine space that leans on the Agent space --
+core/machine/zone.yaml: imports core/agent: the spaces lean one way, machine <- agent <- os, and the space machine never leans on the space agent
+-- the Agent space that leans on the OS space --
+core/agent/zone.yaml: imports core/os: the spaces lean one way, machine <- agent <- os, and the space agent never leans on the space os
+-- the API of extensions that imports a space --
+core/extension/zone.yaml: imports core/machine, a space: what a space stands on, the kernel, an API or a zone a space imports, imports no space
+-- the kernel that imports a space --
+core/kernel/zone.yaml: imports core/agent, a space: what a space stands on, the kernel, an API or a zone a space imports, imports no space
+-- the primitives, which the OS space composes, that import a space --
+primitives/zone.yaml: imports core/machine, a space: what a space stands on, the kernel, an API or a zone a space imports, imports no space
+-- a space the product does not have --
+core/agent/zone.yaml: space "cloud" is not one of [machine agent os]
+core/agent/zone.yaml: imports core/machine: the spaces lean one way, machine <- agent <- os, and the space cloud never leans on the space machine
+product.yaml: the space agent is no zone: the core is the kernel, the two APIs and the three spaces, core/agent among them
+-- a space that is lost --
+product.yaml: the space os is no zone: the core is the kernel, the two APIs and the three spaces, core/os among them
+-- a space outside the folder of its name --
+primitives/zone.yaml: the space os lives in core/os

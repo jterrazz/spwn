@@ -1,0 +1,6 @@
+-- a call of a brick that does not say what it refuses with --
+core/machine/machine/brick.yaml: declares machines.list and not what it refuses with: `refuses` holds one entry per call, empty for a call that refuses with nothing of its own
+-- a command of an extension that does not say what it refuses with --
+extensions/accounts/extension.yaml: says how accounts.list is commanded and not what it refuses with: `refuses` is written for every call, empty for one that refuses with nothing of its own
+-- a call that refuses with a code its `refuses` does not say --
+core/machine/machine/brick.yaml: machines.list refuses with machines.lost, which its declaration in Go names and `refuses` does not

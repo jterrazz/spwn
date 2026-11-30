@@ -1,0 +1,10 @@
+-- a brick of the core that names an extension --
+core/machine/setting/internal/application/set.go: says "accounts", a name extensions/accounts gives: only the list of a program, `extensions.go`, names an extension
+-- the window that names a display --
+app/desktop/src/window.ts: says "signins", a name extensions/accounts gives: only the list of a program, `extensions.go`, names an extension
+-- a README of the core that names a tab --
+core/machine/machine/README.md: says "sign-ins", a name extensions/accounts gives: only the list of a program, `extensions.go`, names an extension
+-- a second file of a program that names an extension --
+app/program.go: says "storage", a name extensions/storage gives: only the list of a program, `extensions.go`, names an extension
+-- a primitive that names an extension --
+primitives/board/display/thread.ts: says "storage", a name extensions/storage gives: only the list of a program, `extensions.go`, names an extension

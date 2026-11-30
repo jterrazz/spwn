@@ -1,0 +1,76 @@
+package skeleton
+
+import (
+	"fmt"
+	"io/fs"
+	"maps"
+	"path"
+	"slices"
+	"strings"
+)
+
+var ruleI16 = Rule{ID: "I-16", Name: "one door per real system", Protects: "a program is run and a file is written behind `core/engine/system`, the network is opened by `core/engine/link` and the face that listens, the database by `core/engine/memory`: the adapters still outside are a short list that only shrinks", Check: Tree.doors}
+
+const systemDoor = "core/engine/system"
+
+const linkDoor = "core/engine/link"
+
+const memoryDoor = "core/engine/memory"
+
+// value: the adapters that still reach a real system outside its one door, each to come behind it, by its folder or
+// by its one file; a line leaves when its adapter does.
+var stillOutside = map[string]string{
+	"app/engine/engine.go":                               "write",
+	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
+	"core/machine/setting/internal/infrastructure/files": "write",
+	"core/engine/engine/internal/infrastructure/files":   "write",
+}
+
+// invariant: product code reaches a real system through one door each. A proof is no product code.
+func (t Tree) doors() []string {
+	var v []string
+	used := map[string]bool{}
+	for _, file := range t.zoneFiles(isGo) {
+		if _, zoned := t.Zones[t.zoneOf(file)]; !zoned || t.proof(file) {
+			continue
+		}
+		dir := path.Dir(file)
+		within := func(door string) bool { return strings.HasPrefix(dir+"/", door+"/") }
+		open := func(reach string) bool {
+			for _, place := range []string{file, dir} {
+				if stillOutside[place] == reach {
+					used[place] = true
+					return true
+				}
+			}
+			return false
+		}
+		for _, imported := range t.imports(file) {
+			switch {
+			case imported == "os/exec" && !within(systemDoor) && !open("os/exec"):
+				v = append(v, fmt.Sprintf("%s: imports os/exec: a program is run behind %s alone", file, systemDoor))
+			case (imported == "net" || imported == "net/http") && !within(linkDoor) && !t.listens(file):
+				v = append(v, fmt.Sprintf("%s: imports %s: the network is opened under %s, by the face that listens and by the connector that asks it alone", file, imported, linkDoor))
+			case imported == "database/sql" && !within(memoryDoor):
+				v = append(v, fmt.Sprintf("%s: imports database/sql: the database is opened under %s alone", file, memoryDoor))
+			}
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		if said := writes.Find(raw); said != nil && !within(systemDoor) && !open("write") {
+			v = append(v, fmt.Sprintf("%s: says %s a file is written behind %s alone", file, strings.TrimSuffix(string(said), "(")+":", systemDoor))
+		}
+	}
+	for _, dir := range slices.Sorted(maps.Keys(stillOutside)) {
+		if _, err := fs.Stat(t.FS, dir); err == nil && !used[dir] {
+			v = append(v, fmt.Sprintf("%s: listed as still outside its door, and reaches no real system: its line leaves the list", dir))
+		}
+	}
+	return v
+}
+
+// value: whether a file is of the face of a program that listens, its engine, or of the one connector of the command
+// line that asks it through its socket.
+func (t Tree) listens(file string) bool {
+	zone := t.zoneOf(file)
+	return t.Zones[zone].Program && (strings.HasPrefix(file, zone+"/engine/") || strings.HasPrefix(file, path.Join(zone, cliFace, connector)+"/"))
+}

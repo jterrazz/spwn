@@ -1,0 +1,4 @@
+-- an old unit with no row --
+__legacy__/MIGRATION.md: __legacy__/packages has no row: it goes to a unit of the skeleton, or it is `deleted` with its reason
+-- an old folder with a row for one half of it --
+__legacy__/MIGRATION.md: __legacy__/apps/gate has no row: it goes to a unit of the skeleton, or it is `deleted` with its reason

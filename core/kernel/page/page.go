@@ -204,6 +204,9 @@ type (
 	}
 )
 
+// value: how many next steps a page offers at most, as the actions of its head: two at most.
+const mostSteps = 2
+
 // value: the document of a page: the sentence under its name, the actions of its head, what is picked beside and
 // under them, its body as blocks in the order they are drawn, and what it says of itself while it holds none.
 type Document struct {
@@ -362,13 +365,16 @@ func (d Document) MarshalJSON() ([]byte, error) {
 	return json.Marshal(fields(d))
 }
 
-// invariant: a document is sound before it is sent: it says its sentence, every tone, unit and weight is one of its
-// closed list, every row of a table holds one cell per column, a table may go untitled, an empty table or line of
-// briefs says what it says when it holds nothing, and an action names a call or a page. A document holds no route, no markup and no colour:
-// its types have no place for one.
+// invariant: a document is sound before it is sent: it says its sentence, it offers two next steps at most, every
+// tone, unit and weight is one of its closed list, every row of a table holds one cell per column, a table may go
+// untitled, an empty table or line of briefs says what it says when it holds nothing, and an action names a call or a
+// page. A document holds no route, no markup and no colour: its types have no place for one.
 func (d Document) Sound() error {
 	if d.Says == "" {
 		return fmt.Errorf("the page does not say its sentence")
+	}
+	if len(d.Actions) > mostSteps {
+		return fmt.Errorf("the page offers %d next steps: a page ends with two at most", len(d.Actions))
 	}
 	for _, act := range d.Actions {
 		if err := soundAction(act); err != nil {

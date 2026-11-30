@@ -1,0 +1,10 @@
+-- code in a brick declared empty --
+primitives/flow/contract/run.go: inside an outline, which holds its README and its declaration alone
+-- a brick declared living with no code --
+primitives/flow: declared living, and holds no code
+-- an outline of an extension that holds a layer --
+extensions/awake/internal/domain/guard.go: inside an outline, which holds its README and its declaration alone
+-- a face declared living with no code --
+app/cli: declared living, and holds no code
+-- Rust in a brick declared empty --
+primitives/flow/main.rs: inside an outline, which holds its README and its declaration alone

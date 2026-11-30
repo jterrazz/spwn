@@ -1,0 +1,4 @@
+-- an application that names an adapter --
+primitives/board/internal/application/board.go: imports internal/infrastructure/files: only the composition root names an adapter
+-- an adapter that imports another --
+primitives/board/internal/infrastructure/files/files.go: imports internal/infrastructure/memory: an adapter never imports another
