@@ -18,4 +18,4 @@ This is the same law as [ADR-001](001-an-effect-writes-a-file-of-its-own.md): an
 ## Consequences
 
 - The record outlives its program when a removal stops between the manager's run and the rewrite of the record, and a program the owner installs by hand after it was recorded stays the program's, so a later removal takes it. Both are left for a case that a real guest can prove.
-- A removal run by a script as root asks nothing, and where a password is needed it is asked once, by the plan.
+- A removal is an admin step, and it runs as root through the one port of `core/engine/system`. In a guest Spwn made, it runs behind `sudo -n` and asks nothing. On a host, the plan names its admin steps and asks the owner once, for that plan alone, then gives the rights back at its end ([ADR-011](011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)).

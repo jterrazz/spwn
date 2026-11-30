@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"spwn.sh/core/kernel/schema"
@@ -52,6 +53,12 @@ type Method struct {
 	Path   []string
 }
 
+// invariant: a method installs as root when the app or the method itself says `needs: sudo`; its steps are then admin
+// steps, run through the one port of root.
+func (a App) Root(method Method) bool {
+	return slices.Contains(a.Needs, sudo.Value) || slices.Contains(method.Needs, sudo.Value)
+}
+
 type Script struct {
 	URL string
 	Run string
@@ -94,7 +101,9 @@ var (
 		word("script", "a script, fetched or written here"),
 		word("path", "the folders the system already holds the command in"),
 	)
-	need = schema.Enum(word("sudo", "the rights of an administrator"))
+	// value: the need of an administrator's rights, as a manifest writes it.
+	sudo = word("sudo", "the rights of an administrator")
+	need = schema.Enum(sudo)
 	// value: what a plugin needs granted in the machine it is installed on, each a consent the system of the machine
 	// gives.
 	permission = schema.Enum(
