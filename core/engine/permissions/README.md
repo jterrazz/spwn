@@ -54,4 +54,4 @@ A proof holds that no word is in both.
 
 - No window tells the engine anything yet (`macos.Untold`), so every row reads `not-read` until the desktop's Permissions page is plugged.
 - A required permission said missing is a need of this Mac; the one required permission has no reader, so no need is raised yet, and what needs the owner on this Mac is the overview's to show.
-- The panes were opened on a real Mac once, in a throwaway guest; that a permission given there reads `granted` waits for the window's read and a hand that gives it.
+- No pane has been opened on a real Mac yet, and that a permission given there reads `granted` waits for the window's read and a hand that gives it: the case that attests both, with the one that settles whose grants macOS charges, waits in `specs/acceptance/README.md`, "Pending".
