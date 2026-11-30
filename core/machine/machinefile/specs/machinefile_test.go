@@ -41,9 +41,13 @@ type held struct {
 
 func (h *held) port(context.Context, extension.Machine) (system.Root, error) { return h, nil }
 
-func (h *held) Authorize(_ context.Context, steps []string) (system.Authorized, error) {
+func (h *held) Authorize(_ context.Context, admin []system.Admin) (system.Authorized, error) {
+	steps := make([]string, len(admin))
+	for i, step := range admin {
+		steps[i] = step.Does + " (" + strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " ") + ")"
+	}
 	h.asked = append(h.asked, steps)
-	if slices.Contains(steps, "admin: install refuse as root") {
+	if slices.Contains(steps, "admin: install refuse as root (apt-get install refuse)") {
 		return nil, system.RootRefused.Of("the owner")
 	}
 	return h, nil
@@ -156,7 +160,11 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	if !slices.Equal(dev.Ran, []string{"say hello", "say shout", "say hello"}) {
 		t.Errorf("a plan ran a command, an apply ran more than its steps, or a refused one ran any: %q", dev.Ran)
 	}
-	asked := [][]string{{"admin: install git as root", "admin: hold git as root"}, {"admin: install refuse as root", "admin: hold refuse as root"}, {"admin: install keep as root", "admin: hold keep as root"}}
+	asked := [][]string{
+		{"admin: install git as root (apt-get install git)", "admin: hold git as root (apt-mark hold git)"},
+		{"admin: install refuse as root (apt-get install refuse)", "admin: hold refuse as root (apt-mark hold refuse)"},
+		{"admin: install keep as root (apt-get install keep)", "admin: hold keep as root (apt-mark hold keep)"},
+	}
 	if !slices.EqualFunc(root.asked, asked, slices.Equal) {
 		t.Errorf("the rights were asked for %q, want once per apply with admin steps, naming them all: %q", root.asked, asked)
 	}

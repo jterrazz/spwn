@@ -85,14 +85,18 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	return applied, nil
 }
 
-// invariant: a plan with no admin step asks nothing; one with some names each, in its order, to the port of the
-// machine, which is asked once.
+// invariant: a plan with no admin step asks nothing; one with some names each, in its order, with its exact command,
+// to the port of the machine, which is asked once.
 func (f Machinefiles) authorize(ctx context.Context, machine extension.Machine, steps []planned) (system.Authorized, error) {
-	var admin []string
+	var admin []system.Admin
 	for _, p := range steps {
-		if p.step.Root {
-			admin = append(admin, p.key+": "+p.step.Does)
+		if !p.step.Root {
+			continue
 		}
+		if len(p.step.Run) == 0 {
+			return nil, contract.RootRefused.Of(p.key + ": " + p.step.Does)
+		}
+		admin = append(admin, system.Admin{Does: p.key + ": " + p.step.Does, Command: command(p.step)})
 	}
 	if len(admin) == 0 {
 		return nil, nil
@@ -115,11 +119,12 @@ func (f Machinefiles) run(ctx context.Context, machine extension.Machine, author
 	if !step.Root {
 		return machine.Run(ctx, step.Run...)
 	}
-	if len(step.Run) == 0 {
-		return extension.Ran{}, contract.RootRefused.Of(step.Does)
-	}
-	ran, err := authorized.Run(ctx, system.Command{Program: step.Run[0], Args: step.Run[1:]})
+	ran, err := authorized.Run(ctx, command(step))
 	return extension.Ran{Output: ran.Output, Exit: ran.Exit}, err
+}
+
+func command(step extension.Step) system.Command {
+	return system.Command{Program: step.Run[0], Args: step.Run[1:]}
 }
 
 // invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a

@@ -123,6 +123,18 @@ var (
 		When:   "the rights of an administrator were not given for the plan, so none of its steps ran",
 		Repair: "plan again, and give the rights when the plan asks for them",
 	}
+	NotAdmin = failure.Mode{
+		Code:   "system.not-admin",
+		Type:   failure.Refused,
+		When:   "a step claims to run as root, and no manifest of a plugin that says `needs: sudo` vouches for it, so nothing of its plan runs",
+		Repair: "plan the step as the user, or install it through a plugin whose manifest says it needs the rights of an administrator",
+	}
+	Escalates = failure.Mode{
+		Code:   "system.escalates",
+		Type:   failure.Refused,
+		When:   "a step that is no admin step runs a program that reaches root by itself, so nothing of its plan runs",
+		Repair: "plan the step as an admin step of a plugin that says it needs the rights of an administrator, which runs it through the one port of root",
+	}
 	RootKept = failure.Mode{
 		Code:   "system.root-kept",
 		Type:   failure.Failed,

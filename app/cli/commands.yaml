@@ -224,6 +224,12 @@ commands:
           inputs: [{ name: machine, as: argument, of: machines, required: true }],
       }
     - {
+          name: internal root-plan,
+          group: internal,
+          closed: true,
+          because: 'the child the engine starts for one plan with admin steps on a host, which alone holds the rights of an administrator and gives them back when it ends',
+      }
+    - {
           name: internal shell,
           group: internal,
           closed: true,

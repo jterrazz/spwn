@@ -26,7 +26,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 - The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it, a link or a second name, as `core/specs/project_test.go` proves on a real folder.
 - The calls `machinefile.plan` and `machinefile.apply`, and every error code that starts with `machinefile.`.
 - The order of the keys in a plan, and the rule that an apply runs exactly what the plan says.
-- The admin steps of a plan, marked `root` in it: an apply names them all to the port of root of `core/engine/system` and asks for the rights once, before its first step; refused, it runs nothing, `machinefile.root-refused`; and it gives them back when it ends, `machinefile.root-kept` when it could not.
+- The admin steps of a plan, marked `root` in it: an apply names them all, each with its exact command, to the port of root of `core/engine/system` and asks for the rights once, before its first step; refused, it runs nothing, `machinefile.root-refused`; and it gives them back when it ends, `machinefile.root-kept` when it could not.
 
 ## Never
 

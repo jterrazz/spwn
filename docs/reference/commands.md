@@ -189,14 +189,15 @@ A command is its call, name for name: `spwn <noun> <verb>` is the call `<noun>.<
 
 A program runs these and no person types them: `spwn --help` lists none. Each starts a process or carries a stream; none is a call of the engine, so nothing reaches one through the gateway.
 
-| Command                | Call                                                                                                     | Reaches  | Takes       | Options | Refuses with | Closed | Stories |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- | -------- | ----------- | ------- | ------------ | ------ | ------- |
-| `spwn internal engine` | none: the process that holds the composed core while the program is open: the desktop app starts it      | this Mac |             |         |              | yes    | told    |
-| `spwn internal guest`  | none: the same program inside a machine, which answers one call at a time for the engine of its Mac      | this Mac |             |         |              | yes    | pending |
-| `spwn internal pipe`   | none: the stream between a Mac and one of its machines, which a remote shell can only start as a command | this Mac | `<machine>` |         |              | yes    | pending |
-| `spwn internal shell`  | none: what a shell runs when it starts, to learn the terminal it is and the machine it works on          | this Mac | `<shell>`   |         |              | yes    | pending |
+| Command                   | Call                                                                                                                                                         | Reaches  | Takes       | Options | Refuses with | Closed | Stories |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------- | ------- | ------------ | ------ | ------- |
+| `spwn internal engine`    | none: the process that holds the composed core while the program is open: the desktop app starts it                                                          | this Mac |             |         |              | yes    | told    |
+| `spwn internal guest`     | none: the same program inside a machine, which answers one call at a time for the engine of its Mac                                                          | this Mac |             |         |              | yes    | pending |
+| `spwn internal pipe`      | none: the stream between a Mac and one of its machines, which a remote shell can only start as a command                                                     | this Mac | `<machine>` |         |              | yes    | pending |
+| `spwn internal root-plan` | none: the child the engine starts for one plan with admin steps on a host, which alone holds the rights of an administrator and gives them back when it ends | this Mac |             |         |              | yes    | pending |
+| `spwn internal shell`     | none: what a shell runs when it starts, to learn the terminal it is and the machine it works on                                                              | this Mac | `<shell>`   |         |              | yes    | pending |
 
-160 commands: 135 of the program, 25 given by extensions.
+161 commands: 136 of the program, 25 given by extensions.
 
 ## Accepted and not declared
 
@@ -382,6 +383,7 @@ Every other sentence a person reads is a failure a call declares, with what happ
 | `storage.unreadable`            | the disk of the machine, or the folder of its images, could not be read                                                                                   | 1    | `extensions/storage`        | pending |
 | `system.archive-too-large`      | the archive is past its bound, in all, in one entry or in entries, and nothing of it landed                                                               | 2    | `core/engine/system`        | pending |
 | `system.changed`                | the file changed since it was read, and the change is kept                                                                                                | 2    | `core/engine/system`        | pending |
+| `system.escalates`              | a step that is no admin step runs a program that reaches root by itself, so nothing of its plan runs                                                      | 2    | `core/engine/system`        | pending |
 | `system.failed`                 | the computer did not answer as expected                                                                                                                   | 1    | `core/engine/system`        | pending |
 | `system.hostile-archive`        | the archive holds a link, an absolute or climbing name, an entry written twice, or an entry that is no plain file or folder, and nothing of it landed     | 2    | `core/engine/system`        | pending |
 | `system.interrupted`            | the program was interrupted before it ended, and what it started ended with it                                                                            | 1    | `core/engine/system`        | pending |
@@ -391,6 +393,7 @@ Every other sentence a person reads is a failure a call declares, with what happ
 | `system.no-folder`              | a folder on the way to the file is not there, and a write makes no folder                                                                                 | 2    | `core/engine/system`        | pending |
 | `system.no-program`             | the program is not an absolute path, nor a name on the path it is given                                                                                   | 2    | `core/engine/system`        | pending |
 | `system.not-a-file`             | the name holds no plain file: a folder, a pipe, a socket or a device                                                                                      | 2    | `core/engine/system`        | pending |
+| `system.not-admin`              | a step claims to run as root, and no manifest of a plugin that says `needs: sudo` vouches for it, so nothing of its plan runs                             | 2    | `core/engine/system`        | pending |
 | `system.not-made`               | the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked                                                       | 2    | `core/engine/system`        | pending |
 | `system.not-owner`              | the file or its folder is not the owner's, and it is left as it is                                                                                        | 2    | `core/engine/system`        | pending |
 | `system.open-folder`            | others can write the folder of the file, so what is written there could be swapped                                                                        | 2    | `core/engine/system`        | pending |

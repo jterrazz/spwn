@@ -2,6 +2,8 @@ package system
 
 import (
 	"context"
+	"io"
+	"os"
 
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/internal/application"
@@ -20,15 +22,46 @@ func Folder(root string) (contract.Files, error) {
 	return local.Open(root)
 }
 
-// value: root in a guest, by `sudo -n` over the machine's own run, only where the machine's record says Spwn made it.
+// value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the
+// machine says Spwn made it.
 func Guest(name string, made bool, run func(ctx context.Context, argv []string) (contract.Ran, error)) contract.Root {
 	return root.Guest{Name: name, Made: made, Run: run}
 }
 
-// value: root on a host, one authorization per plan asked through the program askpass names, run by programs, the
-// door of this computer.
-func Host(programs contract.Runner, askpass string) contract.Root {
-	return root.Host{Programs: programs, Askpass: askpass}
+// value: root on this host, one authorization per plan asked through the program askpass names, held by the child
+// `internal root-plan` of this same program, started for that plan alone.
+func Host(askpass string) contract.Root {
+	return root.Host{Start: root.Spawn, Askpass: askpass}
+}
+
+// value: the child of one plan, as the engine holds it.
+type Child = root.Child
+
+// value: root on a host whose child of a plan start starts.
+func HostOf(start func(ctx context.Context) (Child, error), askpass string) contract.Root {
+	return root.Host{Start: start, Askpass: askpass}
+}
+
+// value: the process `internal root-plan` of this computer: the child of one plan, reading the engine on in and
+// answering on out, which gives the rights back however it ends, a signal included.
+func RootPlan(in io.Reader, out io.Writer) error {
+	return root.Process(context.Background(), local.Runner{}, in, out, root.Signals())
+}
+
+// value: the child of one plan over programs, ended by what signals says.
+func ServeRoot(ctx context.Context, programs contract.Runner, in io.Reader, out io.Writer, signals <-chan os.Signal) error {
+	return root.Process(ctx, programs, in, out, signals)
+}
+
+// value: gives back whatever rights of an administrator the user holds on this computer, which the engine does once
+// when it starts, for a child of a plan that was killed before its end.
+func ForgetRoot(ctx context.Context) error {
+	return root.Forget(ctx, local.Runner{})
+}
+
+// value: whether a program reaches root by itself, which only an admin step may run, through `Root`.
+func Escalates(program string) bool {
+	return root.Escalates(program)
 }
 
 // value: files that are only read, as the files of a machine the released Spwn runs: every write is refused,

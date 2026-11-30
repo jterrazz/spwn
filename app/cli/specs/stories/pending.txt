@@ -419,6 +419,7 @@ option replay --until
 refusal replay not-open
 command internal guest
 command internal pipe
+command internal root-plan
 command internal shell
 message unknown-command
 message bad-input
@@ -493,6 +494,7 @@ failure settings.store-failed
 failure settings.unknown-setting
 failure system.archive-too-large
 failure system.changed
+failure system.escalates
 failure system.failed
 failure system.hostile-archive
 failure system.interrupted
@@ -502,6 +504,7 @@ failure system.no-file
 failure system.no-folder
 failure system.no-program
 failure system.not-a-file
+failure system.not-admin
 failure system.not-made
 failure system.not-owner
 failure system.open-folder
