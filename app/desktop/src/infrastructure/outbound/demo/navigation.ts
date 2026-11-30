@@ -9,7 +9,7 @@ import type {
 
 import type { Contribution } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import { count } from './cells.ts';
+import { call, count } from './cells.ts';
 import { declared, EXTENDING } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
 import type { House } from './houses.ts';
@@ -69,11 +69,16 @@ function entry(house: House): NavigationEntry {
     };
 }
 
-type Domain = { readonly entry: NavigationEntry; readonly says: string | undefined };
+type Domain = {
+    readonly entry: NavigationEntry;
+    readonly name: string;
+    readonly on: boolean;
+    readonly says: string | undefined;
+};
 
 // invariant: the domains of a machine are the extensions of the program that add to Machine, in the order the
-// invariant: program lists them: each is opened under the page of the machine, and says the line its page reads
-// invariant: on a machine, when something stands in for it.
+// invariant: program lists them: each is opened under the page of the machine, says the line its page reads on a
+// invariant: machine when something stands in for it, and is on there unless what stands in for it says it is off.
 function domains(
     house: House,
     contributions: readonly Contribution[],
@@ -88,8 +93,47 @@ function domains(
                 nested: false,
                 page: `${housed(house.name)}/${contribution.name}`,
             },
+            name: contribution.name,
+            on: standIns[contribution.name]?.offOnMachine !== true,
             says: standIns[contribution.name]?.onMachine?.says,
         }));
+}
+
+// invariant: a switch turns an extension the other way on one machine, by the call the command line names for it.
+/**
+ * The extensions a machine can turn on or off, as cards: each extension of Machine something stands in for on a
+ * machine, with the line it reads there and its switch.
+ */
+export function extensions(
+    house: House,
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): Card[] {
+    return domains(house, contributions, standIns).flatMap((domain): Card[] =>
+        domain.says === undefined
+            ? []
+            : [
+                  {
+                      label: domain.entry.label,
+                      line: domain.says,
+                      mark: domain.entry.mark,
+                      nested: false,
+                      switch: {
+                          kind: 'switch',
+                          on: domain.on,
+                          press: call(
+                              domain.on ? 'Turn off' : 'Turn on',
+                              domain.on ? 'extensions.off' : 'extensions.on',
+                              {
+                                  arguments: { machine: house.name },
+                                  target: domain.name,
+                                  waits: 'Waits for the engine to turn an extension on or off.',
+                              },
+                          ),
+                      },
+                  },
+              ],
+    );
 }
 
 function owned(house: House): Domain[] {
@@ -97,6 +141,8 @@ function owned(house: House): Domain[] {
     return [
         {
             entry: { label: 'Plugins', mark: 'plugin', nested: false, page: `${home}/plugins` },
+            name: 'plugins',
+            on: true,
             says: '4 carried · 1 not in its file',
         },
         {
@@ -106,6 +152,8 @@ function owned(house: House): Domain[] {
                 nested: false,
                 page: `${home}/machinefile`,
             },
+            name: 'machinefile',
+            on: true,
             says: `${house.follows ?? 'none'} · 2 lines drifted`,
         },
     ];
@@ -113,7 +161,7 @@ function owned(house: House): Domain[] {
 
 /**
  * The sections of a machine, as cards: its own pages after the first, then the domains something stands in
- * for, each with the line its page reads on a machine.
+ * for and that are on, each with the line its page reads on a machine.
  */
 export function sections(
     house: House,
@@ -122,7 +170,7 @@ export function sections(
 ): Card[] {
     return [...owned(house), ...domains(house, contributions, standIns)].flatMap(
         (section): Card[] =>
-            section.says === undefined
+            section.says === undefined || !section.on
                 ? []
                 : [
                       {
@@ -136,7 +184,12 @@ export function sections(
     );
 }
 
-function place(house: House, contributions: readonly Contribution[]): NavigationPlace {
+// invariant: the tree of a machine lists the extensions that are on there and something stands in for.
+function place(
+    house: House,
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): NavigationPlace {
     const home: NavigationEntry = {
         label: 'Home',
         mark: 'grid',
@@ -152,8 +205,10 @@ function place(house: House, contributions: readonly Contribution[]): Navigation
                 entries: [home, ...owned(house).map((own) => own.entry)],
             },
             {
-                entries: domains(house, contributions, {}).map((domain) => domain.entry),
-                title: 'Its domains',
+                entries: domains(house, contributions, standIns)
+                    .filter((domain) => domain.on && domain.says !== undefined)
+                    .map((domain) => domain.entry),
+                title: 'Its extensions',
             },
         ],
     };
@@ -186,7 +241,7 @@ function waiting(contributions: readonly Contribution[]): NonNullable<Navigation
  * the extensions of each space drawn from the contributions of the program, the tree of each Mac and machine, and
  * what waits for the owner outside the spaces.
  */
-export function navigation(contributions: readonly Contribution[]): Navigation {
+export function navigation(contributions: readonly Contribution[], standIns: StandIns): Navigation {
     return {
         agent: [
             group('agent', undefined, OPENING),
@@ -216,7 +271,7 @@ export function navigation(contributions: readonly Contribution[]): Navigation {
             ]),
             ...extended('os', contributions),
         ],
-        places: HOUSES.map((house) => place(house, contributions)),
+        places: HOUSES.map((house) => place(house, contributions, standIns)),
         waiting: { inbox: 2, settings: 1 },
     };
 }

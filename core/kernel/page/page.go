@@ -67,7 +67,8 @@ type Series struct {
 
 // value: a button a document declares, of two kinds: it asks a call of the program, named as the command line names
 // it, or it opens a page. What a call takes is given by the names its declaration gives its inputs, and the thing it
-// is made on is the value of the input its declaration marks as its subject.
+// is made on is the value of the input its declaration marks as its subject. A call may say what it `waits` for
+// before it can be made, a sheet or a command not built yet: every face draws it, and takes no press on it.
 type Button interface {
 	json.Marshaler
 	action() string
@@ -79,6 +80,7 @@ type Ask struct {
 	Call      string            `json:"call"`
 	Label     string            `json:"label"`
 	Target    string            `json:"target,omitempty"`
+	Waits     string            `json:"waits,omitempty"`
 	Weight    string            `json:"weight"`
 }
 
@@ -116,6 +118,7 @@ type (
 	Meter struct {
 		Amount  Quantity `json:"amount"`
 		Measure int      `json:"measure"`
+		Whole   bool     `json:"whole,omitempty"`
 	}
 	Spark struct {
 		Amount Quantity `json:"amount"`
@@ -171,8 +174,8 @@ type Brief struct {
 	Title string `json:"title"`
 }
 
-// value: one block of a page, of a closed list of thirteen: here a notice, a row of tiles, a line of briefs, a table;
-// the nine others are beside, in `blocks.go`.
+// value: one block of a page, of a closed list of fourteen: here a notice, a row of tiles, a line of briefs, a table;
+// the ten others are beside, in `blocks.go`.
 type Block interface {
 	json.Marshaler
 	block() string

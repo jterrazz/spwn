@@ -26,7 +26,6 @@ export const STATES: readonly State[] = [
     { id: 'os-overview', number: '05', query: '?page=os/overview' },
     { id: 'mac', number: '06', query: '?page=machine/at:This%20Mac' },
     { id: 'mac-remote', number: '07', query: '?page=machine/at:Mac%20mini' },
-    { id: 'machine-home', number: '08', query: '?page=machine/at:linux-dev' },
     { id: 'machine-plugins', number: '09', query: '?page=machine/at:linux-dev/plugins' },
     { id: 'machine-machinefile', number: '10', query: '?page=machine/at:macos-dev/machinefile' },
     { id: 'activity-all', number: '11', query: '?page=machine/activity' },
@@ -63,6 +62,9 @@ export const STATES: readonly State[] = [
         query: '?page=machine/automations',
         target: 'automations',
     },
+    { id: 'extensions', number: '31', query: '?page=machine/at:linux-dev', target: 'extensions' },
+    { id: 'storage', number: '32', query: '?page=machine/storage', target: 'storage' },
+    { id: 'ports', number: '33', query: '?page=machine/ports', target: 'ports' },
 ];
 
 // value: a part of the window that is measured: its name, where the reference draws it and where the desktop does,
@@ -155,6 +157,11 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
     ['guide-rail', '.gdr', '.ui-guide-rail'],
     ['guide-part', '.gds > *', '.ui-guide-step > *'],
     ['guide-button', '.gds .btn', '.ui-guide-step .ui-btn'],
+    ['switch', '.page .tgl', '.page .ui-switch'],
+    ['share', '.page .share', '.page .ui-share'],
+    ['share-part', '.page .share i', '.page .ui-share i'],
+    ['legend', '.page .lg', '.page .ui-legend'],
+    ['legend-key', '.page .lg .kd', '.page .ui-legend .ui-shared i'],
 ];
 
 /**
@@ -204,13 +211,6 @@ export const ACCEPTED: readonly Accepted[] = [
         ],
     },
     {
-        parts: ['tile-title', 'card-name'],
-        reorders: true,
-        states: ['08'],
-        why: 'The sections of a machine are its own pages then the extensions the program lists, in its order: the same cards as the reference, each the same size, in another order.',
-        words: [],
-    },
-    {
         parts: ['head-button'],
         states: ['13', '14', '16', '18', '19', '20'],
         why: 'The owner removed Publish and Reveal in Finder from the Library (2026-11-29): publishing waits for the Store, and revealing has no command. A file of yours is headed by its other buttons, moved over to the right edge.',
@@ -221,5 +221,18 @@ export const ACCEPTED: readonly Accepted[] = [
         states: ['22'],
         why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',
         words: [],
+    },
+    {
+        parts: ['tile-title', 'card-name'],
+        reorders: true,
+        states: ['31'],
+        why: 'The extensions of a machine are the ones the program lists, in its order: the same cards as the target, each the same size, in another order.',
+        words: [],
+    },
+    {
+        parts: [],
+        states: ['32'],
+        why: 'The tree says plugin for the one installable thing, and no other word: what npm frees is the npm cache, as ruled on 2026-11-30, where the target says the word the border refuses. The words are the text of the record, the plugin and what goes joined.',
+        words: [['npmpackage cache', 'npmnpm cache']],
     },
 ];

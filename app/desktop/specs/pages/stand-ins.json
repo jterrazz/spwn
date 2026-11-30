@@ -3859,5 +3859,3741 @@
                 "picked": "Mac mini"
             }
         }
+    },
+    "ports": {
+        "": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "5173"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "vite"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Private",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "your devices"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40001"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.unshare",
+                                    "kind": "call",
+                                    "label": "Stop sharing",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "linux-dev"
+                                    },
+                                    "target": "5173"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "3000"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "node"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Local",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "this computer only"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40002"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.share",
+                                    "kind": "call",
+                                    "label": "Share",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "linux-dev"
+                                    },
+                                    "target": "3000"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "8081"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "macos-dev",
+                                "mark": "purple",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "expo"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Public",
+                                "tone": "warn"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "anyone with the link"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40003"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.unshare",
+                                    "kind": "call",
+                                    "label": "Stop sharing",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "macos-dev"
+                                    },
+                                    "target": "8081"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "22"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "This Mac",
+                                "mark": "mac",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "sshd"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Local",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "this computer only"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "none"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": ""
+                            }
+                        ]
+                    ],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "all"
+            }
+        },
+        "scope=all": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "5173"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "vite"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Private",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "your devices"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40001"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.unshare",
+                                    "kind": "call",
+                                    "label": "Stop sharing",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "linux-dev"
+                                    },
+                                    "target": "5173"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "3000"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "node"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Local",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "this computer only"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40002"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.share",
+                                    "kind": "call",
+                                    "label": "Share",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "linux-dev"
+                                    },
+                                    "target": "3000"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "8081"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "macos-dev",
+                                "mark": "purple",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "expo"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Public",
+                                "tone": "warn"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "anyone with the link"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40003"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.unshare",
+                                    "kind": "call",
+                                    "label": "Stop sharing",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "macos-dev"
+                                    },
+                                    "target": "8081"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "22"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "This Mac",
+                                "mark": "mac",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "sshd"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Local",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "this computer only"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "none"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": ""
+                            }
+                        ]
+                    ],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "all"
+            }
+        },
+        "scope=This Mac": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "22"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "This Mac",
+                                "mark": "mac",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "sshd"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Local",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "this computer only"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "none"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": ""
+                            }
+                        ]
+                    ],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "This Mac"
+            }
+        },
+        "scope=linux-dev": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "5173"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "vite"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Private",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "your devices"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40001"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.unshare",
+                                    "kind": "call",
+                                    "label": "Stop sharing",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "linux-dev"
+                                    },
+                                    "target": "5173"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "3000"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "node"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Local",
+                                "tone": "plain"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "this computer only"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40002"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.share",
+                                    "kind": "call",
+                                    "label": "Share",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "linux-dev"
+                                    },
+                                    "target": "3000"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "linux-dev"
+            }
+        },
+        "scope=macos-dev": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "text",
+                                "quiet": false,
+                                "text": "8081"
+                            },
+                            {
+                                "kind": "named",
+                                "label": "macos-dev",
+                                "mark": "purple",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "expo"
+                            },
+                            {
+                                "kind": "badge",
+                                "text": "Public",
+                                "tone": "warn"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "anyone with the link"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "40003"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "ports.unshare",
+                                    "kind": "call",
+                                    "label": "Stop sharing",
+                                    "weight": "plain",
+                                    "arguments": {
+                                        "machine": "macos-dev"
+                                    },
+                                    "target": "8081"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "macos-dev"
+            }
+        },
+        "scope=Mac mini": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "Mac mini"
+            }
+        },
+        "scope=demo": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "ports.share",
+                    "kind": "call",
+                    "label": "Share a port",
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
+                }
+            ],
+            "blocks": [
+                {
+                    "columns": [
+                        "Port",
+                        "Machine",
+                        "Program",
+                        "Audience",
+                        "Who reaches it",
+                        "Reserved",
+                        ""
+                    ],
+                    "kind": "table",
+                    "none": "No port listens here.",
+                    "rows": [],
+                    "title": ""
+                }
+            ],
+            "says": "Every port that listens, in the class of who reaches it",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "demo"
+            }
+        }
+    },
+    "storage": {
+        "": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true,
+                                "opens": "machine/at:linux-dev"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "Ubuntu 24.04"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 41,
+                                    "of": 64
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "macos-dev",
+                                "mark": "purple",
+                                "nested": true,
+                                "opens": "machine/at:macos-dev"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "macOS 26"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 63,
+                                    "of": 80
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "demo",
+                                "mark": "teal",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "Ubuntu 24.04"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18,
+                                    "of": 32
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ]
+                    ],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "all"
+            }
+        },
+        "scope=all": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true,
+                                "opens": "machine/at:linux-dev"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "Ubuntu 24.04"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 41,
+                                    "of": 64
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "macos-dev",
+                                "mark": "purple",
+                                "nested": true,
+                                "opens": "machine/at:macos-dev"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "macOS 26"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 63,
+                                    "of": 80
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "demo",
+                                "mark": "teal",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "Ubuntu 24.04"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18,
+                                    "of": 32
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ]
+                    ],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "all"
+            }
+        },
+        "scope=This Mac": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "This Mac"
+            }
+        },
+        "scope=linux-dev": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "linux-dev",
+                                "mark": "blue",
+                                "nested": true,
+                                "opens": "machine/at:linux-dev"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "Ubuntu 24.04"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 41,
+                                    "of": 64
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ]
+                    ],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "linux-dev"
+            }
+        },
+        "scope=macos-dev": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "macos-dev",
+                                "mark": "purple",
+                                "nested": true,
+                                "opens": "machine/at:macos-dev"
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "macOS 26"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 63,
+                                    "of": 80
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ]
+                    ],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "macos-dev"
+            }
+        },
+        "scope=Mac mini": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "Mac mini"
+            }
+        },
+        "scope=demo": {
+            "actions": [
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.free",
+                    "kind": "call",
+                    "label": "Free 38 GB",
+                    "weight": "primary"
+                },
+                {
+                    "asks": {
+                        "kind": "none"
+                    },
+                    "call": "storage.move",
+                    "kind": "call",
+                    "label": "Move a folder",
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
+                }
+            ],
+            "blocks": [
+                {
+                    "kind": "shares",
+                    "parts": [
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 48
+                            },
+                            "label": "System"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 86
+                            },
+                            "label": "Apps"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 96
+                            },
+                            "label": "Your data"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 122
+                            },
+                            "label": "Machine disks"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 22
+                            },
+                            "label": "Images"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 27
+                            },
+                            "label": "Caches"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 6
+                            },
+                            "label": "Logs"
+                        },
+                        {
+                            "amount": {
+                                "unit": "GB",
+                                "value": 5
+                            },
+                            "label": "Leftovers"
+                        }
+                    ],
+                    "rest": {
+                        "amount": {
+                            "unit": "GB",
+                            "value": 582
+                        },
+                        "label": "Free"
+                    }
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "by plugin · nothing of yours is lost"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "Nothing can be rebuilt.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "docker",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "images and build cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "docker"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "xcode",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "derived data"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 12
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "xcode"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "homebrew",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "downloads"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 5
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "homebrew"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "npm",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "npm cache"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "kind": "none"
+                                    },
+                                    "call": "storage.free",
+                                    "kind": "call",
+                                    "label": "Free",
+                                    "weight": "plain",
+                                    "target": "npm"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "Can be rebuilt"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "its name is typed to confirm · refused while it runs"
+                    },
+                    "columns": ["Plugin", "What goes", "Size", ""],
+                    "kind": "table",
+                    "none": "No app holds data of its own.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "slack",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its sign-in, its cache, its settings"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 3.4
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "slack"
+                                },
+                                "kind": "action"
+                            }
+                        ],
+                        [
+                            {
+                                "kind": "named",
+                                "label": "zed",
+                                "mark": "plugin",
+                                "nested": false
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "its settings and history"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 1.2
+                                },
+                                "kind": "amount"
+                            },
+                            {
+                                "action": {
+                                    "asks": {
+                                        "input": "confirm",
+                                        "kind": "name"
+                                    },
+                                    "call": "storage.erase",
+                                    "kind": "call",
+                                    "label": "Erase",
+                                    "weight": "danger",
+                                    "target": "zed"
+                                },
+                                "kind": "action"
+                            }
+                        ]
+                    ],
+                    "title": "An app's data, back to factory"
+                },
+                {
+                    "aside": {
+                        "kind": "text",
+                        "quiet": true,
+                        "text": "each machine, whole"
+                    },
+                    "columns": ["Machine", "Image", "Disk"],
+                    "kind": "table",
+                    "none": "No machine has a disk here.",
+                    "rows": [
+                        [
+                            {
+                                "kind": "named",
+                                "label": "demo",
+                                "mark": "teal",
+                                "nested": true
+                            },
+                            {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "Ubuntu 24.04"
+                            },
+                            {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 18,
+                                    "of": 32
+                                },
+                                "kind": "meter",
+                                "measure": 4,
+                                "whole": true
+                            }
+                        ]
+                    ],
+                    "title": "Machine disks"
+                }
+            ],
+            "says": "This Mac · 412 GB used of 994 GB",
+            "scope": {
+                "options": [
+                    {
+                        "id": "all",
+                        "label": "All machines"
+                    },
+                    {
+                        "id": "This Mac",
+                        "label": "This Mac"
+                    },
+                    {
+                        "id": "linux-dev",
+                        "label": "linux-dev"
+                    },
+                    {
+                        "id": "macos-dev",
+                        "label": "macos-dev"
+                    },
+                    {
+                        "id": "Mac mini",
+                        "label": "Mac mini"
+                    },
+                    {
+                        "id": "demo",
+                        "label": "demo"
+                    }
+                ],
+                "picked": "demo"
+            }
+        }
     }
 }

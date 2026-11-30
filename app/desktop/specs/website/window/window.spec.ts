@@ -51,6 +51,29 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('a control whose call waits for what is not built is drawn, and takes no press', async () => {
+        // Given - Storage and Ports, whose sheets are not built, and a machine, whose switches the engine cannot turn
+        const waiting = [
+            ['storage', button('Move a folder')],
+            ['ports', button('Share a port')],
+            ['at:linux-dev', field('Ports')],
+        ] as const;
+        const errors: string[] = [];
+        for (const [page, control] of waiting) {
+            const result = await website.visit(
+                `/proof.html?page=machine/${page}`,
+                async (visitor) => {
+                    // When - the control is looked for
+                    await visitor.see(disabled(control));
+                },
+            );
+            errors.push(result.errors.text);
+        }
+
+        // Then - each is drawn closed to a press, and nothing went wrong
+        expect(errors).toStrictEqual(['', '', '']);
+    });
+
     test('a call the engine refuses says the sentence of its refusal', async () => {
         // Given - the Overview of Machine, in an engine that refuses every call
         const result = await website.visit(`${OPENING}&variant=refusing`, async (visitor) => {
@@ -103,8 +126,17 @@ describe('window', () => {
         const trees: readonly (readonly [key: string, drawn: string[], unbuilt: string[]])[] = [
             [
                 'Meta+1',
-                ['Overview', 'Library', 'Activity', 'Accounts', 'Awake', 'Automations'],
-                ['Ports', 'Storage'],
+                [
+                    'Overview',
+                    'Library',
+                    'Activity',
+                    'Accounts',
+                    'Awake',
+                    'Automations',
+                    'Ports',
+                    'Storage',
+                ],
+                [],
             ],
             ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
             [
@@ -170,7 +202,7 @@ describe('window', () => {
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the row of a machine is pressed
             await visitor.click(within(table('Fleet'), content('linux-dev')));
-            await visitor.see(content('Sections'));
+            await visitor.see(content('Extensions'));
         });
 
         // Then - its page is open under its own tree, and says what it needs

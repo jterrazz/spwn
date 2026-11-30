@@ -40,10 +40,12 @@ Question type
 Reading type
 Series type
 Setting type
+Share type
 Space type
 Stage type
 Stamp type
 Stepped type
+Switch type
 Tile type
 Tone type
 Twig type

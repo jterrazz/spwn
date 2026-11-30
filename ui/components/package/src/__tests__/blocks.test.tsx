@@ -16,6 +16,7 @@ import {
     Tiles,
 } from '../blocks.tsx';
 import { Form } from '../cards.tsx';
+import { Shares } from '../shares.tsx';
 import { Table } from '../table.tsx';
 
 const still = (): void => undefined;
@@ -72,8 +73,71 @@ describe('blocks', () => {
         expect(button).toBe(
             '<button class="ui-btn" data-weight="primary" type="button">New</button>',
         );
+        const waiting = await rendered(
+            createElement(Button, {
+                label: 'Move a folder',
+                press: still,
+                small: false,
+                waits: 'Waits for the sheet that picks a folder.',
+                weight: 'plain',
+            }),
+        );
+        const switchWaits = await rendered(
+            createElement(Switch, {
+                busy: false,
+                label: 'Ports',
+                on: true,
+                press: still,
+                waits: 'Waits for the engine to turn an extension.',
+            }),
+        );
+        expect(waiting).toBe(
+            '<button class="ui-btn" data-weight="plain" disabled="" title="Waits for the sheet that picks a folder." type="button">Move a folder</button>',
+        );
+        expect(switchWaits).toContain(
+            'disabled="" role="switch" title="Waits for the engine to turn an extension." type="button"',
+        );
         expect(segment.match(/aria-pressed="true"/gu)).toHaveLength(1);
         expect(segment).toContain('<button aria-pressed="true" type="button">1 h</button>');
+    });
+
+    test('a switch says what it turns and whether it is on, and takes no press while busy', async () => {
+        // Given - a switch on, and one off whose call is being made
+        const on = await rendered(
+            createElement(Switch, { busy: false, label: 'Ports', on: true, press: still }),
+        );
+        const busy = await rendered(
+            createElement(Switch, { busy: true, label: 'Servers', on: false, press: still }),
+        );
+
+        // Then - each is a switch named for a reader, the first checked, the second busy and closed to a press
+        expect(on).toBe(
+            '<button aria-checked="true" aria-label="Ports" class="ui-switch" role="switch" type="button"></button>',
+        );
+        expect(busy).toBe(
+            '<button aria-busy="true" aria-checked="false" aria-label="Servers" class="ui-switch" disabled="" role="switch" type="button"></button>',
+        );
+    });
+
+    test('shares draw one bar of their lengths and what is left, then each by its label and what it holds', async () => {
+        // Given - a whole cut in two shares, with what is left
+        const html = await rendered(
+            createElement(Shares, {
+                parts: [
+                    { colour: 'blue', label: 'System', text: '48 GB', weight: 48 },
+                    { colour: 'purple', label: 'Apps', text: '86 GB', weight: 86 },
+                ],
+                rest: { text: 'Free 60 GB', weight: 60 },
+            }),
+        );
+
+        // Then - the bar holds each share in its colour then the rest, and the legend reads them in order
+        expect(html).toContain(
+            '<div aria-hidden="true" class="ui-share"><i data-colour="blue" style="flex-grow: 48;"></i><i data-colour="purple" style="flex-grow: 86;"></i><i class="ui-rest" style="flex-grow: 60;"></i></div>',
+        );
+        expect(html).toContain(
+            '<div class="ui-legend"><span class="ui-shared"><i data-colour="blue"></i>System</span><span class="ui-dim">48 GB</span><span class="ui-shared"><i data-colour="purple"></i>Apps</span><span class="ui-dim">86 GB</span><span class="ui-dim">Free 60 GB</span></div>',
+        );
     });
 
     test('a tile draws its figure beside its unit, and its series as one bar per point, in its colour', async () => {

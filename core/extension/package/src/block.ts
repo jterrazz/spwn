@@ -19,6 +19,9 @@ export type Preview =
           readonly span: number;
       };
 
+/** A switch, on or off, with the button a press on it makes: what a setting is changed with, or the end of a card. */
+export type Switch = { readonly kind: 'switch'; readonly on: boolean; readonly press: Action };
+
 /** One card, a thing by its name. */
 export type Card = {
     readonly badge?: Stamp;
@@ -29,8 +32,12 @@ export type Card = {
     readonly nested: boolean;
     readonly opens?: string;
     readonly preview?: Preview;
+    readonly switch?: Switch;
     readonly trailing?: string;
 };
+
+/** One share of a whole, by its label: how much it holds. */
+export type Share = { readonly amount: Quantity; readonly label: string };
 
 /** One line of a file as it is written. */
 export type Written = {
@@ -100,9 +107,7 @@ export type Choosing = {
  * What a setting is changed with: a choice among a few, each option a button and the one picked marked; or a switch,
  * on or off, with the button a press on it makes.
  */
-export type Control =
-    | { readonly kind: 'choice'; readonly options: readonly Choosing[] }
-    | { readonly kind: 'switch'; readonly on: boolean; readonly press: Action };
+export type Control = Switch | { readonly kind: 'choice'; readonly options: readonly Choosing[] };
 
 /** One setting of a form: its label, what it does in a sentence, and what it is changed with. */
 export type Setting = {
@@ -111,7 +116,7 @@ export type Setting = {
     readonly label: string;
 };
 
-/** One block of a page, of a closed list of thirteen. */
+/** One block of a page, of a closed list of fourteen. */
 export type Block =
     | {
           readonly action?: Action;
@@ -178,5 +183,6 @@ export type Block =
           readonly steps: readonly Stage[];
           readonly title: string;
       }
+    | { readonly kind: 'shares'; readonly parts: readonly Share[]; readonly rest: Share }
     | { readonly kind: 'split'; readonly main: readonly Block[]; readonly side: readonly Block[] }
     | { readonly kind: 'tiles'; readonly tiles: readonly Tile[] };

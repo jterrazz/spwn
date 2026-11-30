@@ -197,7 +197,7 @@ describe('demo', () => {
         expect(right.state).toBe('done');
     });
 
-    test('a Mac and a machine each have a tree of their own, its domains the extensions the program lists', () => {
+    test('a Mac and a machine each have a tree of their own, its extensions the ones with a line on it', () => {
         // Given - the navigation of the demo handed two contributions, one of which has a page on a machine
         let heard: Navigation | undefined;
         demoEngine('drawn', LISTED, STOOD).navigate((navigation) => {
@@ -205,7 +205,7 @@ describe('demo', () => {
         });
         const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');
 
-        // Then - the machine says its state, leads back to Machine, and lists its own pages then that one domain
+        // Then - the machine says its state, leads back to Machine, and lists its own pages then that one extension
         expect(heard?.places?.map((known) => known.entry.label)).toStrictEqual([
             'This Mac',
             'linux-dev',
@@ -223,7 +223,7 @@ describe('demo', () => {
                 'machine/at:linux-dev/plugins',
                 'machine/at:linux-dev/machinefile',
             ],
-            ['machine/at:linux-dev/measures', 'machine/at:linux-dev/unknown'],
+            ['machine/at:linux-dev/measures'],
         ]);
     });
 
@@ -276,11 +276,7 @@ describe('demo', () => {
         ]);
         expect(
             cards?.kind === 'cards' ? cards.cards.map((card) => [card.label, card.line]) : [],
-        ).toStrictEqual([
-            ['Plugins', '4 carried · 1 not in its file'],
-            ['Machinefile', 'web-workstation · 2 lines drifted'],
-            ['Measures', '1 sign-in needs you'],
-        ]);
+        ).toStrictEqual([['Measures', '1 sign-in needs you']]);
         expect(listed.filter((page) => page.page.endsWith('/unknown'))).toStrictEqual([
             {
                 page: 'machine/at:This Mac/unknown',

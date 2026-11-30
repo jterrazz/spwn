@@ -22,6 +22,10 @@ A page has one author for its body: `Blocks`, a presenter in Go under `page/` th
 
 Two things wait for a concept and are written nowhere: an extension switched on for some machines and not for others, as one read of this API and one fact the engine keeps; and a record only the owner can redo, which an extension does not keep.
 
+## Proposed
+
+- A call says what it `waits` for, a sheet or an engine call not built yet, and every face draws it closed to a press. It is in API 14, unreleased, forced by the desktop's stories of Storage, Ports and a machine's switches, and it waits for the owner's word.
+
 ## Read it in five minutes
 
 1. `extension.go`: the whole API: the value, the handle, each concept.

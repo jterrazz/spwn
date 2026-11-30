@@ -14,7 +14,7 @@ import (
 // value: every closed list of a document, by the interface it is, with each kind of it: what a value of that list
 // is read as, by the word it says under `kind`.
 var closed = map[reflect.Type][]any{
-	reflect.TypeFor[page.Block]():   {page.Notice{}, page.Tiles{}, page.Briefs{}, page.Table{}, page.Cards{}, page.Code{}, page.Holds{}, page.Words{}, page.Browser{}, page.Facts{}, page.Split{}, page.Steps{}, page.Form{}},
+	reflect.TypeFor[page.Block]():   {page.Notice{}, page.Tiles{}, page.Briefs{}, page.Table{}, page.Cards{}, page.Code{}, page.Holds{}, page.Words{}, page.Browser{}, page.Facts{}, page.Split{}, page.Steps{}, page.Form{}, page.Shares{}},
 	reflect.TypeFor[page.Button]():  {page.Ask{}, page.Open{}},
 	reflect.TypeFor[page.Cell]():    {page.Pressed{}, page.Amount{}, page.Meter{}, page.Spark{}, page.Instant{}, page.Badge{}, page.Duration{}, page.Named{}, page.Text{}},
 	reflect.TypeFor[page.Control](): {page.Choice{}, page.Switch{}},
@@ -56,6 +56,9 @@ func into(raw json.RawMessage, v reflect.Value, at string) error {
 		var keys map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &keys); err != nil {
 			return fmt.Errorf("%s: %w", at, err)
+		}
+		if err := ownKind(keys, v, at); err != nil {
+			return err
 		}
 		return intoFields(keys, v, at)
 	case reflect.Pointer:
@@ -133,6 +136,29 @@ func intoFields(keys map[string]json.RawMessage, v reflect.Value, at string) err
 		}
 		slices.Sort(left)
 		return fmt.Errorf("%s: the kernel has no place for %v", at, left)
+	}
+	return nil
+}
+
+// invariant: a value of a closed list held by its own type, as a card holds the switch a setting is changed with,
+// invariant: still says its kind: the word is the one of its type, and it is read off before its fields.
+func ownKind(keys map[string]json.RawMessage, v reflect.Value, at string) error {
+	for _, kinds := range closed {
+		for _, kind := range kinds {
+			if reflect.TypeOf(kind) != v.Type() {
+				continue
+			}
+			word, err := kindOf(kind)
+			if err != nil {
+				return err
+			}
+			var said string
+			if err := json.Unmarshal(keys["kind"], &said); err != nil || said != word {
+				return fmt.Errorf("%s: says the kind %q, where its place holds a %q", at, said, word)
+			}
+			delete(keys, "kind")
+			return nil
+		}
 	}
 	return nil
 }

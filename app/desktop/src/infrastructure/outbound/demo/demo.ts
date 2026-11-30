@@ -10,7 +10,7 @@ import { library, twin } from './library.ts';
 import { overview } from './machine.ts';
 import type { Need } from './machine.ts';
 import { lodge } from './machines.ts';
-import { navigation, sections } from './navigation.ts';
+import { extensions, navigation, sections } from './navigation.ts';
 import { libraried } from './shelves.ts';
 import { WORK, WORKFORCE } from './spaces.ts';
 import type { StandIns } from './stand-in.ts';
@@ -23,8 +23,8 @@ type Memory = { readonly fresh: Set<string> };
 
 const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
 
-// invariant: a page of a Mac or a machine is its first, or one under it by the name of a page of its own; its
-// invariant: sections are its own pages and the extensions of the program that have a page on one machine.
+// invariant: a page of a Mac or a machine is its first, or one under it by the name of a page of its own; it can
+// invariant: turn on or off the extensions of the program that have a page on one machine.
 function lodged(
     page: string,
     contributions: readonly Contribution[],
@@ -46,7 +46,7 @@ function lodged(
                     const line = standIns[contribution.name]?.onMac?.[kept.name];
                     return line === undefined ? [] : [{ line, page: contributed(contribution) }];
                 }),
-            sections: sections(kept, contributions, standIns),
+            extensions: extensions(kept, contributions, standIns),
         });
 }
 
@@ -234,7 +234,7 @@ export function demoEngine(
             return () => undefined;
         },
         navigate: (heard) => {
-            heard(navigation(contributions));
+            heard(navigation(contributions, standIns));
             return () => undefined;
         },
         read: (page, asked, heard) => {

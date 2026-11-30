@@ -47,8 +47,8 @@ func TestADocumentIsWrittenAsItIsRead(t *testing.T) {
 				{Title: "Images", Line: "", Reads: page.Said{Words: "not read"}},
 			}},
 			page.Briefs{None: "Nothing else."},
-			page.Table{Title: "Machines", None: "No machine.", Columns: []string{"Name", "Free"}, Rows: [][]page.Cell{
-				{page.Named{Label: "dev", Mark: "machine"}, page.Text{Text: "2 GB", Quiet: true}},
+			page.Table{Title: "Machines", None: "No machine.", Columns: []string{"Name", "Free", "Disk"}, Rows: [][]page.Cell{
+				{page.Named{Label: "dev", Mark: "machine"}, page.Text{Text: "2 GB", Quiet: true}, page.Meter{Amount: page.Quantity{Value: 21.4, Unit: page.Gigabytes, Of: &of}, Measure: 1, Whole: true}},
 			}},
 		},
 	}
@@ -64,7 +64,7 @@ func TestADocumentIsWrittenAsItIsRead(t *testing.T) {
 		`{"kind":"notice","action":{"kind":"open","label":"See it","page":"machine/disk","weight":"plain"},"detail":"dev has 2 GB left.","title":"Nearly full","tone":"warn"},` +
 		`{"kind":"tiles","tiles":[{"line":"normal","reads":{"kind":"amount","amount":{"of":32,"unit":"GB","value":21.4}},"title":"Used"},{"line":"","reads":{"kind":"said","words":"not read"},"title":"Images"}]},` +
 		`{"kind":"briefs","briefs":[],"none":"Nothing else."},` +
-		`{"kind":"table","columns":["Name","Free"],"none":"No machine.","rows":[[{"kind":"named","label":"dev","mark":"machine","nested":false},{"kind":"text","quiet":true,"text":"2 GB"}]],"title":"Machines"}],` +
+		`{"kind":"table","columns":["Name","Free","Disk"],"none":"No machine.","rows":[[{"kind":"named","label":"dev","mark":"machine","nested":false},{"kind":"text","quiet":true,"text":"2 GB"},{"kind":"meter","amount":{"of":32,"unit":"GB","value":21.4},"measure":1,"whole":true}]],"title":"Machines"}],` +
 		`"says":"What the disk of each machine holds.","span":{"options":[{"id":"day","label":"Day"}],"picked":"day"}}`
 	if string(written) != want {
 		t.Errorf("the document is written\n%s\nwant\n%s", written, want)

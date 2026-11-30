@@ -1,31 +1,16 @@
 import type { Block, Setting } from '@spwn/extension';
 import type { ReactElement } from 'react';
 
-import {
-    Form,
-    Section,
-    Segment,
-    Switch,
-} from '../../../../../../ui/components/package/src/index.ts';
+import { Form, Section, Segment } from '../../../../../../ui/components/package/src/index.ts';
 import type { Hands } from './cells.tsx';
-import { beside } from './drawn.tsx';
-import { called } from './formed.ts';
+import { beside, switched } from './drawn.tsx';
 
 // invariant: a setting is changed only by the buttons its document declares: an option of a choice makes its own,
 // invariant: and a switch the one of its press, so the window turns nothing itself and draws what is read back.
 function controlled(row: Setting, hands: Hands): ReactElement {
     const { control } = row;
     if (control.kind === 'switch') {
-        return (
-            <Switch
-                busy={hands.pending.includes(called(control.press))}
-                label={row.label}
-                on={control.on}
-                press={() => {
-                    hands.act(control.press);
-                }}
-            />
-        );
+        return switched(row.label, control, hands);
     }
     return (
         <Segment

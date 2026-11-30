@@ -69,6 +69,7 @@ export function call(
         readonly arguments?: Readonly<Record<string, string>>;
         readonly asks?: Asks;
         readonly target?: string;
+        readonly waits?: string;
         readonly weight?: Action['weight'];
     } = {},
 ): Action {
@@ -80,6 +81,7 @@ export function call(
         weight: made.weight ?? 'plain',
         ...(made.arguments === undefined ? {} : { arguments: made.arguments }),
         ...(made.target === undefined ? {} : { target: made.target }),
+        ...(made.waits === undefined ? {} : { waits: made.waits }),
     };
 }
 

@@ -31,7 +31,7 @@ const SYMBOL: Readonly<Record<Unit, string>> = {
 
 // value: the data colours, in the order the measures of a page take them: the first measure is always the first
 // value: colour, wherever it is drawn.
-const COLOURS = ['blue', 'purple', 'teal', 'indigo'] as const;
+const COLOURS = ['blue', 'purple', 'teal', 'indigo', 'pink', 'sky', 'lilac', 'slate'] as const;
 
 /** The data colour of a measure, counted from one. */
 export function coloured(measure: number): string {

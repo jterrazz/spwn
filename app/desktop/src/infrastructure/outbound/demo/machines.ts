@@ -7,13 +7,14 @@ import { machinefile, plugins } from './own.ts';
 import { libraried } from './shelves.ts';
 
 /**
- * What a page of a house is handed: the page of the extension that declares a check, by the name of the check;
- * the line the page of each extension of Machine reads on the house, with that page; and the sections of its tree.
+ * What a page of a house is handed: the page of the extension that declares a check, by the name of the check; the
+ * extensions of Machine it can turn on or off, as cards; and the line the page of each extension of Machine reads on
+ * the house, with that page.
  */
 export type Around = {
     readonly checked: (check: string) => string | undefined;
+    readonly extensions: readonly Card[];
     readonly read: readonly { readonly line: PageLine; readonly page: string }[];
-    readonly sections: readonly Card[];
 };
 
 // invariant: the health of a house is its first check, whether it answers, then a row for each extension of
@@ -128,7 +129,7 @@ function need(house: House, around: Around): Block[] {
     const action = led(check, house, around);
     return [
         {
-            detail: `${check.read}.`,
+            detail: `${[check.read, check.why].filter((said) => said !== undefined).join(' ')}.`,
             kind: 'notice',
             title: check.state,
             tone: 'warn',
@@ -180,10 +181,22 @@ function home(house: House, around: Around): PageDocument {
                   },
               ]
             : [];
+    const on = around.extensions.filter((card) => card.switch?.on === true).length;
     const sections: Block[] =
-        house.on === undefined
+        house.on === undefined || around.extensions.length === 0
             ? []
-            : [{ cards: around.sections, kind: 'cards', title: 'Sections' }];
+            : [
+                  {
+                      aside: {
+                          kind: 'text',
+                          quiet: true,
+                          text: `${String(on)} of ${String(around.extensions.length)} on · off leaves its navigation`,
+                      },
+                      cards: around.extensions,
+                      kind: 'cards',
+                      title: 'Extensions',
+                  },
+              ];
     return {
         actions: acts(house),
         blocks: [
