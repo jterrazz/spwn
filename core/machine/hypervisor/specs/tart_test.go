@@ -133,6 +133,52 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 	}
 }
 
+func told(t *testing.T, answers func(system.Command) system.Ran) *tart.Tart {
+	t.Helper()
+	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: answers}}}, state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	technology.Poll = time.Millisecond
+	return technology
+}
+
+func TestAnImageTartCachedFromARegistryIsNoGuest(t *testing.T) {
+	technology := told(t, func(system.Command) system.Ran {
+		return system.Ran{Output: `[{"Name":"ghcr.io/cirruslabs/macos-tahoe-base:latest","Source":"OCI","Running":false},{"Name":"dev","Source":"local","Running":true}]`}
+	})
+	guests, err := technology.Guests(context.Background())
+	if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "dev", Running: true}}) {
+		t.Fatalf("Guests = %v, %v; want dev alone", guests, err)
+	}
+}
+
+func TestARunOfTartThatFailsCarriesWhatItSaid(t *testing.T) {
+	said := "Error: the disk of dev is locked by another process"
+	technology := told(t, func(system.Command) system.Ran { return system.Ran{Exit: 1, Errors: said + "\n"} })
+	ctx := context.Background()
+	_, listed := technology.Guests(ctx)
+	_, addressed := technology.Address(ctx, "dev", contract.Behind, time.Second)
+	for verb, err := range map[string]error{"Guests": listed, "Stop": technology.Stop(ctx, "dev"), "Address": addressed} {
+		if err == nil || !strings.Contains(err.Error(), said) {
+			t.Errorf("%s = %v; want what tart said, %q", verb, err, said)
+		}
+	}
+}
+
+func TestABootWhoseRunEndsFirstEndsWithTheLinesThatTellWhy(t *testing.T) {
+	said := "Error: VZErrorDomain Code=1 the virtual machine stopped unexpectedly"
+	technology := told(t, func(command system.Command) system.Ran {
+		if command.Args[0] == "run" {
+			return system.Ran{Exit: 1, Errors: said}
+		}
+		return system.Ran{Output: `[{"Name":"dev","Source":"local","Running":false}]`}
+	})
+	if err := technology.Boot(context.Background(), "dev"); err == nil || !strings.Contains(err.Error(), "tart run: "+said) {
+		t.Fatalf("Boot = %v; want the run's own lines, %q", err, said)
+	}
+}
+
 func TestAFolderOfStateThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) {
 	for _, folder := range []string{
 		"",
