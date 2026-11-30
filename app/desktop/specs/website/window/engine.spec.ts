@@ -1,4 +1,5 @@
 import { content, heading, table, within } from '@jterrazz/test';
+import { api } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -21,6 +22,54 @@ describe('engine', () => {
         expect(result.content.text).toContain('Linux workspace · on This Mac');
         expect(result.content.text).toMatch(/never sampled[\s\S]*Not read/v);
         expect(result.content.text).not.toMatch(/Demo|linux-dev/v);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('draws the same page from the recording as from the engine that answers it', async () => {
+        // Given - the recording drawn as it is, and the engine on a socket that answers the recording
+        const seen = async (source: string) =>
+            await website.visit(`/proof.html?source=${source}&page=machine/activity`, async (visitor) => {
+                // When - the page and its rows by machine are drawn
+                await visitor.see(within(table('By machine'), content('lab')));
+            });
+        const recording = await seen('recording');
+        const engine = await seen('engine');
+
+        // Then - the two are the same document, word for word, with nothing refused on either
+        expect(engine.content.text).toBe(recording.content.text);
+        expect(recording.content.text).toContain('All machines · the figures of dev · last 6 min');
+        expect(recording.errors.text + engine.errors.text).toBe('');
+    });
+
+    test('an engine lost in the middle of the read of a page says the page is not read, and why', async () => {
+        // Given - the engine of this tree, which closes the connection before it answers a page
+        const result = await website.visit(`${ENGINE}&lost`, async (visitor) => {
+            // When - the page is opened
+            await visitor.see(content('Activity could not be read'));
+        });
+
+        // Then - the page is said not read, with why, and nothing of it is drawn or still read
+        expect(result.content.text).toContain('Machine · not read');
+        expect(result.content.text).toContain(
+            'The engine said: the engine ended the call before it answered',
+        );
+        expect(result.content.text).not.toMatch(/Reading Activity|By machine/v);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('an engine of another revision says it does not match, and draws nothing of what it answers', async () => {
+        // Given - an engine a revision older than the desktop, which answers a page in a shape of its own
+        const older = `The engine answers, and speaks an older revision of its state than revision ${String(api)}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn.`;
+        const result = await website.visit(`${ENGINE}&older`, async (visitor) => {
+            // When - the page is opened
+            await visitor.see(content(older));
+        });
+
+        // Then - the page says the engine does not match, older than what Spwn Next reads, and what to update
+        expect(result.content.text).toContain('Engine does not match');
+        expect(result.content.text).toContain(older);
+        expect(result.content.text).toContain('Machine · not read');
+        expect(result.content.text).not.toMatch(/Reading Activity|By machine/v);
         expect(result.errors.text).toBe('');
     });
 });

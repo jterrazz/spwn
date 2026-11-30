@@ -1,3 +1,7 @@
+import { api } from '@spwn/extension';
+import type { ListedPage, Navigation, PageRead } from '@spwn/extension';
+
+import type { Engine } from '../../../src/application/gateway/engine.ts';
 import type { Heard, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 
 // value: the recording of the engine of this tree, written by `app/specs` from what the program answers on its wire:
@@ -28,23 +32,114 @@ const UNKNOWN = {
     failure: { code: 'call.unknown', when: 'the recording holds no answer to this call' },
 };
 
+function told(call: string, input: unknown): unknown {
+    const asked = JSON.stringify(input);
+    return (
+        ASKINGS.find((asking) => asking.call === call && JSON.stringify(asking.input) === asked)
+            ?.told ?? UNKNOWN
+    );
+}
+
+// value: a socket that tells one thing of each call, on a turn of its own, unless the call was hung up first.
+function playing(tell: (call: string, input: unknown) => Heard): Transport {
+    return (call, input, heard) => {
+        let hung = false;
+        const said = tell(call, input);
+        queueMicrotask(() => {
+            if (!hung) {
+                heard(said);
+            }
+        });
+        return () => {
+            hung = true;
+        };
+    };
+}
+
+function written(line: unknown): Heard {
+    return { kind: 'line', line: JSON.stringify(line) };
+}
+
 /**
  * The socket of the engine of this tree, played back from its recording: each call is answered on a turn of its own
  * by the line the engine wrote for the same call and input, and a call it holds no line for is refused.
  */
-export const recordedTransport: Transport = (call, input, heard) => {
-    let hung = false;
-    const asked = JSON.stringify(input);
-    const found = ASKINGS.find(
-        (asking) => asking.call === call && JSON.stringify(asking.input) === asked,
-    );
-    const line: Heard = { kind: 'line', line: JSON.stringify(found?.told ?? UNKNOWN) };
-    queueMicrotask(() => {
-        if (!hung) {
-            heard(line);
-        }
-    });
-    return () => {
-        hung = true;
+export const recordedTransport: Transport = playing((call, input) => written(told(call, input)));
+
+/**
+ * The socket of the recording, with the engine lost in the middle of every read of a page: it closes the connection
+ * before it answers, while its status and its tree are answered as recorded.
+ */
+export const lostTransport: Transport = playing((call, input) =>
+    call === 'pages.read' ? { kind: 'ended' } : written(told(call, input)),
+);
+
+/**
+ * The socket of an engine a revision older than the desktop: it answers the API before this one, and a page in a
+ * state this desktop does not know; its status and its tree are answered as recorded.
+ */
+export const olderTransport: Transport = playing((call, input) => {
+    if (call === 'extensions.list') {
+        return written({ answer: { api: api - 1, extensions: [] } });
+    }
+    return call === 'pages.read'
+        ? written({ answer: { blocks: [], state: 'drawn' } })
+        : written(told(call, input));
+});
+
+function answered(call: string, input: unknown): unknown {
+    const line = told(call, input);
+    return typeof line === 'object' && line !== null && 'answer' in line ? line.answer : undefined;
+}
+
+function isNavigation(value: unknown): value is Navigation {
+    return typeof value === 'object' && value !== null && 'machine' in value && 'places' in value;
+}
+
+function isListed(value: unknown): value is readonly ListedPage[] {
+    return Array.isArray(value);
+}
+
+function isRead(value: unknown): value is PageRead {
+    return typeof value === 'object' && value !== null && 'state' in value;
+}
+
+/**
+ * The recording itself, drawn with no socket and no adapter: the engine runs, its tree, its pages and each page are
+ * the answers the recording holds, given as they are. A page it holds no answer for is absent, and no call is made.
+ */
+export function recordingEngine(): Engine {
+    const none = (): undefined => undefined;
+    return {
+        act: async () =>
+            await Promise.resolve({ state: 'refused', why: 'A recording makes no call.' }),
+        follow: (heard) => {
+            heard({ state: 'running' });
+            return none;
+        },
+        list: (heard) => {
+            const list = answered('pages.list', {});
+            const pages = typeof list === 'object' && list !== null && 'pages' in list ? list.pages : [];
+            if (isListed(pages)) {
+                heard(pages);
+            }
+            return none;
+        },
+        navigate: (heard) => {
+            const navigation = answered('navigation.read', {});
+            if (isNavigation(navigation)) {
+                heard(navigation);
+            }
+            return none;
+        },
+        read: (page, asked, heard) => {
+            const read = answered('pages.read', {
+                page,
+                ...(asked.span === undefined ? {} : { span: asked.span }),
+                ...(asked.scope === undefined ? {} : { scope: asked.scope }),
+            });
+            heard(isRead(read) ? read : { state: 'absent' });
+            return none;
+        },
     };
-};
+}

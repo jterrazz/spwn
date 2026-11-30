@@ -13,11 +13,18 @@ import {
 } from '../../../src/infrastructure/outbound/replaced-engine/replayed.ts';
 import { shell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
-import { recordedTransport } from './recorded.ts';
+import {
+    lostTransport,
+    olderTransport,
+    recordedTransport,
+    recordingEngine,
+} from './recorded.ts';
 
 // invariant: a proof draws the demo, as a launch does, unless its page asks for a recording, played back in place of
-// invariant: an engine: `?source=engine` is the engine of this tree, through its adapter, over the socket its
-// invariant: recording plays; any other source is a recording of the replaced engine: `?source=none` is no engine answering, `?unlisted`
+// invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket
+// invariant: and no adapter; `?source=engine` is that engine through its adapter, over the socket its recording plays,
+// invariant: lost in the middle of every read of a page with `?lost`, a revision older than the desktop with `?older`;
+// invariant: any other source is a recording of the replaced engine: `?source=none` is no engine answering, `?unlisted`
 // invariant: an engine that has not read its machines, `?unsummed` one that has not read what it says of this Mac,
 // invariant: `?dropped` one that stops answering after a second and a half, `?fit=` the verdict its engine opens
 // invariant: with. The build of the application never holds this file.
@@ -26,8 +33,14 @@ async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     if (source === 'demo') {
         return chosen(launch, demoed);
     }
+    if (source === 'recording') {
+        return recordingEngine();
+    }
     if (source === 'engine') {
-        return nextEngine(recordedTransport, windowTimer);
+        if (asked.has('lost')) {
+            return nextEngine(lostTransport, windowTimer);
+        }
+        return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
     }
     if (source === 'none') {
         return unansweredEngine('/Users/you/engine.sock');
