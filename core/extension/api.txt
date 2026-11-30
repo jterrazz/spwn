@@ -1,4 +1,4 @@
-api: 25
+api: 26
 
 const (
 	AsArgument	Place	= "argument"
