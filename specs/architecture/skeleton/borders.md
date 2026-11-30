@@ -1406,6 +1406,7 @@ A band is a zone, with its living units; an arrow is a zone it may import. An ar
 flowchart BT
     subgraph core_kernel["core/kernel"]
         core_kernel_call["call"]
+        core_kernel_channel["channel"]
         core_kernel_command["command"]
         core_kernel_configuration["configuration"]
         core_kernel_confirmation["confirmation"]
