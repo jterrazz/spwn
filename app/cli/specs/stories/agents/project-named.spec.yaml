@@ -1,0 +1,14 @@
+description: a project's agents come from their files, in the folder its name says
+
+fixture: [../__fixtures__/open/, ./__fixtures__/site/]
+
+runs:
+    - command: agents list --project lab
+      exit: 0
+      stdout: |
+          {"data":{"agents":[{"name":"ada","description":"ada tries","harness":"codex"}],"project":"lab"},"citation":null}
+    - command: agents list --project ghost
+      exit: 2
+      stderr: |
+          no project of this folder has that name, so it has no agents to list: ghost
+            repair: run `projects list` to read the names

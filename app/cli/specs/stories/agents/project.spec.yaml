@@ -1,4 +1,4 @@
-description: inside a project, the agents, skills and teams are the project's, and each list names it; a project's agents come from their files, in the folder its name says
+description: inside a project, the agents, skills and teams are the project's, and each list names it
 
 fixture: [../__fixtures__/open/, ./__fixtures__/site/]
 
@@ -7,15 +7,6 @@ runs:
       exit: 0
       stdout: |
           {"data":{"agents":[{"name":"neo","description":"neo reviews","team":"core","harness":"claude-code"}],"project":"site"},"citation":null}
-    - command: agents list --project lab
-      exit: 0
-      stdout: |
-          {"data":{"agents":[{"name":"ada","description":"ada tries","harness":"codex"}],"project":"lab"},"citation":null}
-    - command: agents list --project ghost
-      exit: 2
-      stderr: |
-          no project of this folder has that name, so it has no agents to list: ghost
-            repair: run `projects list` to read the names
     - command: skills list
       exit: 0
       stdout: |
