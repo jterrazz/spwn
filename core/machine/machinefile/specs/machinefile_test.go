@@ -2,10 +2,12 @@ package specs_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	system "spwn.sh/core/engine/system/contract"
 	systemfake "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile"
@@ -21,7 +23,49 @@ var greeting = extension.KeyOf("greeting", func(_ context.Context, machine exten
 	return []extension.Step{{Does: "say " + wanted + " to " + machine.Name(), Run: []string{"say", wanted}}}, nil
 })
 
+// value: a key of the proofs whose two steps are admin steps: it wants one package installed and held, as root.
+var admin = extension.KeyOf("admin", func(_ context.Context, _ extension.Machine, wanted string) ([]extension.Step, error) {
+	return []extension.Step{
+		{Does: "install " + wanted + " as root", Run: []string{"apt-get", "install", wanted}, Root: true},
+		{Does: "hold " + wanted + " as root", Run: []string{"apt-mark", "hold", wanted}, Root: true},
+	}, nil
+})
+
+// value: the port of root of the proofs: it keeps what it was asked, refuses a plan that installs `refuse`, and
+// cannot give back the rights of one that installed `keep`.
+type held struct {
+	asked [][]string
+	ran   []string
+	ended int
+}
+
+func (h *held) port(context.Context, extension.Machine) (system.Root, error) { return h, nil }
+
+func (h *held) Authorize(_ context.Context, steps []string) (system.Authorized, error) {
+	h.asked = append(h.asked, steps)
+	if slices.Contains(steps, "admin: install refuse as root") {
+		return nil, system.RootRefused.Of("the owner")
+	}
+	return h, nil
+}
+
+func (h *held) Run(_ context.Context, command system.Command) (system.Ran, error) {
+	h.ran = append(h.ran, strings.Join(append([]string{command.Program}, command.Args...), " "))
+	return system.Ran{Output: "as root"}, nil
+}
+
+func (h *held) End(context.Context) error {
+	h.ended++
+	if slices.Contains(h.ran, "apt-get install keep") {
+		return system.RootKept.Of("/usr/bin/sudo")
+	}
+	return nil
+}
+
 var files = map[string]string{
+	"admin.yaml":    "greeting: hello\nadmin: git\n",
+	"refused.yaml":  "greeting: hello\nadmin: refuse\n",
+	"kept.yaml":     "admin: keep\n",
 	"Machinefile":   "greeting: hello\n",
 	"quiet.yaml":    "greeting: ''\n",
 	"loud.yaml":     "greeting: shout\n",
@@ -45,7 +89,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	for name, content := range files {
 		project.Lay(name, []byte(content), 0o644)
 	}
-	part := machinefile.Compose(project, []extension.Key{greeting})
+	root := &held{}
+	part := machinefile.Compose(project, []extension.Key{greeting, admin}, root.port)
 	system := systems.Ubuntu().With(say())
 	dev := extensiontest.NewMachine("dev", part).On(system)
 	outcomes := []struct {
@@ -81,6 +126,15 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 			"machinefile.follows-another: Machinefile"},
 		{"machinefile.apply", "done, on a machine that follows the file it is given", []string{"machinefile", "apply", "lab", "--yes"}, 0,
 			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","output":"hello"}]}` + "\n", ""},
+
+		{"machinefile.plan", "done, its admin steps named", []string{"machinefile", "plan", "dev", "--file", "admin.yaml"}, 0,
+			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","run":"apt-get install git","root":true},{"key":"admin","does":"hold git as root","run":"apt-mark hold git","root":true},{"key":"greeting","does":"say hello to dev","run":"say hello"}]}` + "\n", ""},
+		{"machinefile.apply", "done, its two admin steps asked for once", []string{"machinefile", "apply", "dev", "--file", "admin.yaml", "--yes"}, 0,
+			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","output":"as root"},{"key":"admin","does":"hold git as root","output":"as root"},{"key":"greeting","does":"say hello to dev","output":"hello"}]}` + "\n", ""},
+		{"machinefile.apply", "machinefile.root-refused", []string{"machinefile", "apply", "dev", "--file", "refused.yaml", "--yes"}, 2, "",
+			"machinefile.root-refused: dev: system.root-refused: the owner"},
+		{"machinefile.apply", "machinefile.root-kept", []string{"machinefile", "apply", "dev", "--file", "kept.yaml", "--yes"}, 1, "",
+			"machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo"},
 	}
 	lab := extensiontest.NewMachine("lab", part).On(system)
 	if err := extension.Remember(context.Background(), lab, contract.Follows, contract.Followed{File: "Machinefile"}); err != nil {
@@ -99,8 +153,15 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
-	if len(dev.Ran) != 2 || dev.Ran[0] != "say hello" || dev.Ran[1] != "say shout" {
-		t.Errorf("a plan ran a command, or an apply ran more than its steps: %q", dev.Ran)
+	if !slices.Equal(dev.Ran, []string{"say hello", "say shout", "say hello"}) {
+		t.Errorf("a plan ran a command, an apply ran more than its steps, or a refused one ran any: %q", dev.Ran)
+	}
+	asked := [][]string{{"admin: install git as root", "admin: hold git as root"}, {"admin: install refuse as root", "admin: hold refuse as root"}, {"admin: install keep as root", "admin: hold keep as root"}}
+	if !slices.EqualFunc(root.asked, asked, slices.Equal) {
+		t.Errorf("the rights were asked for %q, want once per apply with admin steps, naming them all: %q", root.asked, asked)
+	}
+	if want := []string{"apt-get install git", "apt-mark hold git", "apt-get install keep", "apt-mark hold keep"}; !slices.Equal(root.ran, want) || root.ended != 2 {
+		t.Errorf("ran as root %q and ended %d times, want %q and 2", root.ran, root.ended, want)
 	}
 	for _, bound := range part.Calls {
 		meta := bound(nil).Meta()
@@ -119,5 +180,5 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 }
 
 func TestTheBrickConformsToTheAPI(t *testing.T) {
-	extensiontest.Conforms(t, machinefile.Compose(systemfake.NewFiles(), nil))
+	extensiontest.Conforms(t, machinefile.Compose(systemfake.NewFiles(), nil, nil))
 }

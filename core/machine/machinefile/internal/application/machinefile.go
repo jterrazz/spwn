@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/machinefile/contract"
@@ -21,6 +22,7 @@ type Machinefiles struct {
 	// invariant: a key is found by its name among the keys the program was given, and no name is written in this
 	// brick.
 	Keys []extension.Key
+	Root gateway.Root
 }
 
 type planned struct {
@@ -35,14 +37,16 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 	}
 	plan := contract.Plan{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Step, len(steps))}
 	for i, p := range steps {
-		plan.Steps[i] = contract.Step{Key: p.key, Does: p.step.Does, Run: strings.Join(p.step.Run, " ")}
+		plan.Steps[i] = contract.Step{Key: p.key, Does: p.step.Does, Run: strings.Join(p.step.Run, " "), Root: p.step.Root}
 	}
 	return plan, nil
 }
 
 // invariant: what is applied is what the plan says now, in its order; the first step that does not succeed stops
-// the rest. A machine that follows a file is given that file alone, and nothing is read of another.
-func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Applied, error) {
+// the rest. A machine that follows a file is given that file alone, and nothing is read of another. A plan with admin
+// steps names them all and asks for the rights once, before its first step: refused, no step runs. Its admin steps
+// run through the one port of root, and the rights are given back when it ends, however it ends.
+func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.FileInput) (applied contract.Applied, err error) {
 	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
 	if err != nil {
 		return contract.Applied{}, err
@@ -56,9 +60,20 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	if err != nil {
 		return contract.Applied{}, err
 	}
-	applied := contract.Applied{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Done, 0, len(steps))}
+	authorized, err := f.authorize(ctx, machine, steps)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	if authorized != nil {
+		defer func() {
+			if ended := authorized.End(ctx); ended != nil && err == nil {
+				applied, err = contract.Applied{}, contract.RootKept.Because(machine.Name(), ended)
+			}
+		}()
+	}
+	applied = contract.Applied{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Done, 0, len(steps))}
 	for _, p := range steps {
-		ran, err := machine.Run(ctx, p.step.Run...)
+		ran, err := f.run(ctx, machine, authorized, p.step)
 		switch {
 		case err != nil:
 			return contract.Applied{}, contract.StepFailed.Because(p.key+": "+p.step.Does, err)
@@ -68,6 +83,43 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does, Output: strings.TrimSpace(ran.Output)})
 	}
 	return applied, nil
+}
+
+// invariant: a plan with no admin step asks nothing; one with some names each, in its order, to the port of the
+// machine, which is asked once.
+func (f Machinefiles) authorize(ctx context.Context, machine extension.Machine, steps []planned) (system.Authorized, error) {
+	var admin []string
+	for _, p := range steps {
+		if p.step.Root {
+			admin = append(admin, p.key+": "+p.step.Does)
+		}
+	}
+	if len(admin) == 0 {
+		return nil, nil
+	}
+	if f.Root == nil {
+		return nil, contract.RootRefused.Of(machine.Name())
+	}
+	root, err := f.Root(ctx, machine)
+	if err != nil {
+		return nil, contract.RootRefused.Because(machine.Name(), err)
+	}
+	authorized, err := root.Authorize(ctx, admin)
+	if err != nil {
+		return nil, contract.RootRefused.Because(machine.Name(), err)
+	}
+	return authorized, nil
+}
+
+func (f Machinefiles) run(ctx context.Context, machine extension.Machine, authorized system.Authorized, step extension.Step) (extension.Ran, error) {
+	if !step.Root {
+		return machine.Run(ctx, step.Run...)
+	}
+	if len(step.Run) == 0 {
+		return extension.Ran{}, contract.RootRefused.Of(step.Does)
+	}
+	ran, err := authorized.Run(ctx, system.Command{Program: step.Run[0], Args: step.Run[1:]})
+	return extension.Ran{Output: ran.Output, Exit: ran.Exit}, err
 }
 
 // invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a

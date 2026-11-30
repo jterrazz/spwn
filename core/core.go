@@ -8,6 +8,7 @@ import (
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/system"
+	systemcontract "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
@@ -34,11 +35,11 @@ var spaces = engine.Spaces{
 		return []extension.Extension{
 			overview.Compose(given.Checks, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys),
+			machinefile.Compose(given.Files, given.Keys, root),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
-		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil)))
+		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
 	},
 	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
@@ -63,6 +64,19 @@ var spaces = engine.Spaces{
 		}
 	},
 	Mac: system.Programs(),
+}
+
+// invariant: root is reached through the one port of `core/engine/system`. This Mac is a host: no face draws its
+// question yet, so every plan with an admin step is refused there before anything runs. Every other machine is a
+// guest of the released Spwn, whose record no brick of this tree keeps, so none says Spwn made it.
+func root(_ context.Context, machine extension.Machine) (systemcontract.Root, error) {
+	if machine.Name() == extension.ThisMac {
+		return system.Host(system.Programs(), ""), nil
+	}
+	return system.Guest(machine.Name(), false, func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
+		ran, err := machine.Run(ctx, argv...)
+		return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
+	}), nil
 }
 
 // invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it

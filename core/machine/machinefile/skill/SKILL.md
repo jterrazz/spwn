@@ -55,5 +55,7 @@ When it fails:
 - `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: write under the key the document its owner reads.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run. Repair: read what the step answered, repair it on the machine, then plan again.
 - `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`.
+- `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
+- `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

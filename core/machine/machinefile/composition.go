@@ -12,9 +12,10 @@ import (
 )
 
 // invariant: the brick gives its calls through the same API an extension does, and is handed every key the program
-// was given and the files of the project, through the door below its folder; it reaches for none of them.
-func Compose(project system.Files, keys []extension.Key) extension.Extension {
-	machinefiles := application.Machinefiles{Files: files.Project{Files: project}, Keys: keys}
+// was given, the files of the project, through the door below its folder, and the port of root of each machine; it
+// reaches for none of them. With no port, a plan with an admin step is refused.
+func Compose(project system.Files, keys []extension.Key, root func(ctx context.Context, machine extension.Machine) (system.Root, error)) extension.Extension {
+	machinefiles := application.Machinefiles{Files: files.Project{Files: project}, Keys: keys, Root: root}
 	return extension.Extension{
 		Name:      "machinefile",
 		Summary:   "The file that declares a machine, read key by key, planned and applied.",

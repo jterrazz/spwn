@@ -332,10 +332,11 @@ One thing to do on a machine, as a document: the words a person approves, and th
 type Step = effect.Step
 ```
 
-| Name   | Type       | What it is                                                            |
-| ------ | ---------- | --------------------------------------------------------------------- |
-| `does` | `string`   | The words a person approves before anything runs.                     |
-| `run`  | `[]string` | The command the core runs on the machine once approved, word by word. |
+| Name   | Type       | What it is                                                                                                                                                        |
+| ------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `does` | `string`   | The words a person approves before anything runs.                                                                                                                 |
+| `run`  | `[]string` | The command the core runs on the machine once approved, word by word.                                                                                             |
+| `root` | `bool`     | An admin step, which runs as root: a step of what the plugin's manifest says `needs: sudo`. A plan names each before any step runs, and asks for the rights once. |
 
 ### Document
 
