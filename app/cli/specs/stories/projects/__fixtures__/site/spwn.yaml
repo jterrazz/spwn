@@ -1,4 +1,1 @@
 name: site
-agents:
-    neo: {}
-    rev: { harness: codex }

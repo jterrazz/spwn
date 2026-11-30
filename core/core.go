@@ -3,9 +3,12 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 
 	"spwn.sh/core/agent/agent"
+	"spwn.sh/core/agent/skill"
+	"spwn.sh/core/agent/team"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/system"
@@ -23,6 +26,7 @@ import (
 	"spwn.sh/core/machine/overview"
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/os/project"
+	projects "spwn.sh/core/os/project/contract"
 )
 
 type (
@@ -50,7 +54,7 @@ var spaces = engine.Spaces{
 		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
 	},
 	Calls: func(given engine.Given) []call.Handler {
-		return project.Compose(given.Files)
+		return project.Compose(given.Files, handed{agent.Kept(given.Files)})
 	},
 	Fleet: func(reach engine.Reach) engine.Fleet {
 		shown := make([]machines.Page, len(reach.Pages))
@@ -139,9 +143,55 @@ func Over(source engine.Configuration, clock engine.Clock, world World, extensio
 	return engine.Over(source, clock, world, spaces, extensions...)
 }
 
-// value: the calls of the Agent space, which asks the Machine space through the calls the core answers.
-func Agents(composed Core) []call.Handler {
-	return agent.Compose(composed.Peers)
+// value: the agents of a project as the agent brick reads and makes them, handed to the project brick in its words:
+// the project renders and counts what it is handed, and never reads how the agents are laid out.
+type handed struct {
+	agents agent.Projects
+}
+
+func (h handed) Agents(ctx context.Context, folder string) (projects.Kept, error) {
+	kept, err := h.agents.Agents(ctx, folder)
+	if err != nil {
+		return projects.Kept{}, err
+	}
+	said := projects.Kept{Folder: kept.Folder, Agents: make([]projects.Agent, len(kept.Prompts))}
+	for i, prompt := range kept.Prompts {
+		said.Agents[i] = projects.Agent{Name: prompt.Name, File: prompt.File, Prompt: prompt.Path, Says: prompt.Bytes, Holds: prompt.Holds}
+	}
+	return said, nil
+}
+
+func (h handed) Start(ctx context.Context, folder, name, harness string) error {
+	return h.agents.Start(ctx, folder, name, harness)
+}
+
+func (h handed) Starting(folder, name string) []string {
+	return h.agents.Starting(folder, name)
+}
+
+// value: the calls of the Agent space, which asks the Machine space through the calls the core answers, and keeps
+// the agents, the skills and the teams as files, through the door, in yours, the folder the Library the program
+// composed keeps the owner's own files in; an agent made from another is read through that Library. Whose they are,
+// and where a project named keeps its own, is asked of the project brick: the project's, when the folder is one, and
+// the owner's own Library's when it is none. The project brick never asks the agents' calls: what it knows of the
+// agents it is handed as it is composed, above. The agents' calls join the peers, since the teams ask them who
+// belongs to each.
+func Agents(composed Core, library agent.Library, yours string) []call.Handler {
+	where := func(ctx context.Context, project string) (string, string, bool, error) {
+		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
+		var known *failure.Error
+		if errors.As(err, &known) && (known.Mode.Code == projects.NoProject.Code || known.Mode.Code == projects.UnknownProject.Code) {
+			return "", "", false, nil
+		}
+		return shown.Name, shown.Folder, err == nil, err
+	}
+	whose := func(ctx context.Context) (string, error) {
+		name, _, _, err := where(ctx, "")
+		return name, err
+	}
+	agents := agent.Compose(composed.Peers, yours, system.Folder, library, where)
+	composed.Peers.List(agents...)
+	return slices.Concat(agents, skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose))
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick

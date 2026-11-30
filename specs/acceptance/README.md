@@ -53,6 +53,10 @@ On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on
 
 Attestation: each step's command, its exit status and the lines sudo wrote, written beside this case.
 
+### An agent is reached only by the name its folder has
+
+On macOS. A project holds `agents/Neo/agent.yaml`; `agents show neo` and `agents delete neo --yes` answer `agent.not-found`, the door's `List` and `Discard` of `agents/neo` answer `system.no-folder`, and `agents/Neo/agent.yaml` keeps its bytes. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
+
 ### The permissions of this Mac are Spwn Next's
 
 What was tested is two reads and one chain. On 2026-11-30, in a throwaway macOS 26.6.2 guest (25G83), an app bundle whose main program starts a child, as Spwn Next starts its engine, was run from an ssh session. The child's two preflight reads, Accessibility and Screen Recording, were attributed by `tccd` to `com.apple.sshd-keygen-wrapper`, the top of that chain, and answered with that process's grants. So a read of those two run in a guest over `ssh` says the ssh session's consent, never an app's. Neither the program's own permissions nor a child that disclaims its parent was tested.

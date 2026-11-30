@@ -1,8 +1,13 @@
 brick: skill
-purpose: 'The skills an agent is given, listed and installed.'
-status: outline
+purpose: 'The skills of a project, each a file an agent is given.'
+status: living
 language: go
-needs: []
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/engine/system
 publishes:
     calls:
         - skills.list
@@ -28,12 +33,12 @@ publishes:
         skills.delete:
             - { name: skill, as: argument, of: skills, required: true, subject: true }
     refuses:
-        skills.list: []
-        skills.show: []
-        skills.create: []
-        skills.delete: []
+        skills.list: [skill.unsafe, skill.files-failed]
+        skills.show: [skill.bad-name, skill.not-found, skill.unsafe, skill.files-failed]
+        skills.create: [skill.bad-name, skill.exists, skill.unsafe, skill.files-failed]
+        skills.delete: [skill.bad-name, skill.not-found, skill.unsafe, skill.files-failed]
     questions:
         skills.delete:
             title: 'Delete this skill?'
-            detail: 'The skill is removed from the library.'
+            detail: 'The skill is removed from the project.'
             loses: 'The skill, for every agent that used it.'
