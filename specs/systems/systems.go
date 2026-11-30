@@ -117,10 +117,28 @@ func (m *Machine) Run(argv []string, stdin string) (program.Answer, error) {
 			}
 			m.State = next
 			m.Ran = append(m.Ran, claim.Name(model.Program))
+			if claim.Keyed {
+				answer.Stdout = program.Keyed(answer.Stdout)
+			}
 			return answer, nil
 		}
 	}
 	return program.Answer{}, unproven(argv, m.System.Name)
+}
+
+// invariant: a process a case starts is one its program's model names, started from the state the machine is in; a
+// word no model names, or a state it cannot start from, is an error that names it.
+func (m *Machine) Serve(name, word string, env map[string]string) error {
+	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == name })
+	if at < 0 || models[at].Serves[word] == nil {
+		return fmt.Errorf("no model of %s starts a process called %s", name, word)
+	}
+	next, ok := models[at].Serves[word](m.State.Clone(), env)
+	if !ok {
+		return fmt.Errorf("nobody has proven what %s %s %v leaves on %s: add a case", name, word, env, m.System.Name)
+	}
+	m.State = next
+	return nil
 }
 
 func unproven(argv []string, system string) error {

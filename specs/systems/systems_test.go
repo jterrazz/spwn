@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"spwn.sh/specs/systems"
+	"spwn.sh/specs/systems/program"
 )
 
 func TestEveryCaseIsAnsweredByItsModelOnEverySystem(t *testing.T) {
@@ -56,7 +57,6 @@ func TestTartAnswersNothingThatNeedsARunningMachine(t *testing.T) {
 	for _, argv := range []string{
 		"tart run --no-graphics zeta",
 		"tart run --no-graphics --net-bridged=en0 zeta",
-		"tart list --format json",
 		"tart clone ghcr.io/cirruslabs/ubuntu:24.04 dev",
 		"tart delete ghcr.io/cirruslabs/ubuntu:24.04",
 		"tart clone zeta zeta",
@@ -66,6 +66,74 @@ func TestTartAnswersNothingThatNeedsARunningMachine(t *testing.T) {
 		want := "nobody has proven what `" + argv + "` answers on macos: add a case"
 		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
 			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+}
+
+func TestAHeldMachineAnswersNoBootNoUntimedStopAndIsHeldOnce(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine := systems.MacOS().Boot(grounds["tart/one"])
+	if err := machine.Serve("tart", "held", map[string]string{"MACHINE": "zeta"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, argv := range []string{"tart run --no-graphics zeta", "tart stop zeta"} {
+		want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+	for env, want := range map[string]string{
+		"zeta": "nobody has proven what tart held map[MACHINE:zeta] leaves on macos: add a case",
+		"nope": "nobody has proven what tart held map[MACHINE:nope] leaves on macos: add a case",
+	} {
+		if err := machine.Serve("tart", "held", map[string]string{"MACHINE": env}); err == nil || err.Error() != want {
+			t.Errorf("held %s: got %v, want %q", env, err, want)
+		}
+	}
+	if err := machine.Serve("tart", "booted", nil); err == nil || err.Error() != "no model of tart starts a process called booted" {
+		t.Errorf("booted: got %v", err)
+	}
+}
+
+// value: what the real `tart list --format json` printed on the new Mac mini for a held `zeta` beside a stopped
+// `alpha`, byte for byte: its members in the order that run drew.
+const printed = "[\n  {\n    \"Running\" : false,\n    \"Accessed\" : \"2026-11-30T00:12:28Z\",\n    \"Disk\" : 0,\n    \"State\" : \"stopped\",\n    \"Size\" : 0,\n    \"Source\" : \"local\",\n    \"Name\" : \"alpha\"\n  },\n  {\n    \"Size\" : 0,\n    \"Disk\" : 0,\n    \"State\" : \"running\",\n    \"Name\" : \"zeta\",\n    \"Running\" : true,\n    \"Source\" : \"local\",\n    \"Accessed\" : \"2026-11-30T00:12:28Z\"\n  }\n]\n"
+
+func TestTheRealJSONListReadInOrderIsTheCaseAndAnotherOrderIsNot(t *testing.T) {
+	cases, err := systems.Read(os.DirFS("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := cases["programs/tart/cases/held-list.spec.yaml"].Runs[1].Stdout
+	if !systems.Same(said, program.Keyed(printed)) {
+		t.Errorf("the real list read in order is not the case:\n%s", program.Keyed(printed))
+	}
+	if systems.Same(said, printed) {
+		t.Error("the real list as printed, its members in the order that run drew, reads as the case")
+	}
+	if program.Keyed(program.Keyed(printed)) != program.Keyed(printed) {
+		t.Error("a list read in order reads otherwise a second time")
+	}
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/tart/cases/list.spec.yaml": "description: list\nenv:\n    - HOME=$WORKDIR\n    - TART_HOME=$WORKDIR/.tart\nruns:\n    - command: list --format json\n      exit: 0\n      stdout: |\n          [\n            {\n              \"Name\" : \"zeta\",\n              \"Accessed\" : \"{{iso8601}}\"\n            }\n          ]\n",
+	}))
+	if len(findings) != 1 || !strings.Contains(findings[0], "list.spec.yaml on macos, run 1 `list --format json`: prints") {
+		t.Errorf("a case whose members are out of order: got %q", findings)
+	}
+}
+
+func TestAMomentStandsForOneTimeToTheSecond(t *testing.T) {
+	for printed, want := range map[string]bool{
+		`"at" : "2026-11-30T00:12:28Z"` + "\n": true,
+		`"at" : "2026-11-30 00:12:28"` + "\n":  false,
+		`"at" : "2026-11-30T00:12:28Z"`:        false,
+		`"at" : "yesterday"` + "\n":            false,
+	} {
+		if got := systems.Same(`"at" : "{{iso8601}}"`+"\n", printed); got != want {
+			t.Errorf("%q: got %t, want %t", printed, got, want)
 		}
 	}
 }
@@ -202,6 +270,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart ip <name> --wait <seconds> --resolver arp`: add a case that runs it",
 		"a claim nobody proved: `tart ip <name> --wait <seconds>`: add a case that runs it",
 		"a claim nobody proved: `tart ip <name>`: add a case that runs it",
+		"a claim nobody proved: `tart list --format json`: add a case that runs it",
 		"a claim nobody proved: `tart list --quiet`: add a case that runs it",
 		"a claim nobody proved: `tart rename <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",

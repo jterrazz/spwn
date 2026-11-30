@@ -26,15 +26,18 @@ const version = "2.42.0"
 const usage = "Usage: tart <subcommand>\n  See 'tart --help' for more information.\n"
 
 // value: `tart`, as far as a case has said what it answers: machines listed, cloned, renamed and deleted, and what it
-// says to a machine that is stopped or that does not exist. Every machine a ground lays is stopped, as it is on a
-// real host: a running machine is one a `tart run` holds, and no case has run one yet, so a run that needs one, and a
-// machine named as an image of a registry, are unproven.
+// says to a machine that is stopped, held or not there. A machine is running while a process holds the lock of its
+// configuration, which is what `tart run` does; a case starts that process with `serve: [- held: { MACHINE: <name> }]`,
+// and the real runner holds the lock itself, so no machine is booted on either side. A held machine has no guest
+// behind it: it answers no address and no command. Booting a machine that is there, and a machine named as an image of
+// a registry, are unproven.
 func Model() program.Model {
 	return program.Model{
 		Program: "tart",
 		Claims: []program.Claim{
 			{Shape: "--version", Answer: printVersion},
 			{Shape: "list --quiet", Answer: list},
+			{Shape: "list --format json", Answer: listed, Keyed: true},
 			{Shape: "clone <from> <to>", Answer: clone},
 			{Shape: "rename <from> <to>", Answer: rename},
 			{Shape: "delete <name>", Answer: remove},
@@ -43,13 +46,68 @@ func Model() program.Model {
 			{Shape: "ip <name> --wait <seconds>", Answer: address("")},
 			{Shape: "ip <name> --resolver arp", Answer: address(arp)},
 			{Shape: "ip <name> --wait <seconds> --resolver arp", Answer: address(arp)},
-			{Shape: "stop <name>", Answer: stop},
-			{Shape: "stop --timeout <seconds> <name>", Answer: stop},
-			{Shape: "exec <name> <command>", Answer: stop},
+			{Shape: "stop <name>", Answer: stop(false)},
+			{Shape: "stop --timeout <seconds> <name>", Answer: stop(true)},
+			{Shape: "exec <name> <command>", Answer: execute},
 		},
 		Observe: observe,
 		Env:     []string{"TART_HOME=$WORKDIR/.tart"},
+		Serves:  map[string]program.Process{"held": hold},
 	}
+}
+
+// value: the lock `tart run` holds while its machine runs: the one of its configuration.
+func lock(state program.State, name string) string {
+	return state.Home + "/" + root + name + "/" + config
+}
+
+func held(state program.State, name string) bool {
+	return slices.Contains(state.Held, lock(state, name))
+}
+
+// value: a process that holds the lock of a machine's configuration until the case ends, as `tart run` does while
+// its machine runs: the machine named by `MACHINE` is then running. A machine that is not there, or already held, is
+// no state a case has started from.
+func hold(state program.State, env map[string]string) (program.State, bool) {
+	name := env["MACHINE"]
+	found, ok := machines(state)
+	if _, there := found[name]; !ok || !there || len(env) != 1 || held(state, name) {
+		return state, false
+	}
+	state.Held = append(state.Held, lock(state, name))
+	return state, true
+}
+
+func running(name string) program.Answer {
+	return program.Answer{Stderr: fmt.Sprintf("VM %q is running\n", name), Exit: 1}
+}
+
+// value: the moment the fake says a machine was last read: one the real disk could hold, since the fake reads no clock.
+const accessed = "2026-01-01T00:00:00Z"
+
+// invariant: `tart list --format json` writes each machine as an object of seven members, in the order of the names,
+// the members in an order it draws each run, which the claim's Keyed reads away. A disk and a size of zero are what
+// it says of the empty disk and firmware a ground lays; a machine whose files hold more is no ground a case laid.
+func listed(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
+	found, ok := machines(state)
+	if !ok {
+		return unproven, state
+	}
+	objects := []string{}
+	for _, name := range slices.Sorted(maps.Keys(found)) {
+		if found[name]["disk.img"] != "" || found[name]["nvram.bin"] != "" {
+			return unproven, state
+		}
+		on, said := held(state, name), "stopped"
+		if on {
+			said = "running"
+		}
+		objects = append(objects, fmt.Sprintf("  {\n    \"Accessed\" : %q,\n    \"Disk\" : 0,\n    \"Name\" : %q,\n    \"Running\" : %t,\n    \"Size\" : 0,\n    \"Source\" : \"local\",\n    \"State\" : %q\n  }", accessed, name, on, said))
+	}
+	if len(objects) == 0 {
+		return program.Answer{Stdout: "[\n\n]\n"}, state
+	}
+	return program.Answer{Stdout: "[\n" + strings.Join(objects, ",\n") + "\n]\n"}, state
 }
 
 var unproven = program.Answer{Unproven: true}
@@ -143,6 +201,10 @@ func rename(state program.State, words map[string]string, _ string) (program.Ans
 		return unproven, state
 	case !source:
 		return program.Answer{Stderr: "Error: failed to rename a non-existent local VM: " + from + "\n" + usage, Exit: 64}, state
+	case held(state, from) && taken:
+		return unproven, state
+	case held(state, from):
+		return running(from), state
 	case taken:
 		return program.Answer{Stderr: fmt.Sprintf("Error: failed to rename VM %s, target VM %s already exists, delete it first!\n", from, to) + usage, Exit: 64}, state
 	}
@@ -162,6 +224,8 @@ func remove(state program.State, words map[string]string, _ string) (program.Ans
 		return unproven, state
 	case !there:
 		return missing(name), state
+	case held(state, name):
+		return running(name), state
 	}
 	next := state.Clone()
 	for file := range found[name] {
@@ -185,7 +249,8 @@ func run(state program.State, words map[string]string, _ string) (program.Answer
 // answer.
 const arp = " (not all Linux distributions are compatible with the ARP resolver)"
 
-// value: what `tart ip` answers for a machine that is not running, whichever wait it is given: no address, at once.
+// value: what `tart ip` answers, whichever wait it is given: no address, for a machine stopped and for one held with
+// no guest behind it to lease one, each said its own way.
 func address(resolver string) func(program.State, map[string]string, string) (program.Answer, program.State) {
 	return func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
 		name := words["name"]
@@ -195,13 +260,39 @@ func address(resolver string) func(program.State, map[string]string, string) (pr
 			return unproven, state
 		case !there:
 			return missing(name), state
+		case held(state, name):
+			return program.Answer{Stderr: "no IP address found" + resolver + "\n", Exit: 1}, state
 		}
 		return program.Answer{Stderr: "no IP address found, is your VM running?" + resolver + "\n", Exit: 1}, state
 	}
 }
 
-// value: what `tart stop` and `tart exec` answer for a machine that is not running: the same refusal.
-func stop(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+func notRunning(name string) program.Answer {
+	return program.Answer{Stderr: fmt.Sprintf("VM %q is not running\n", name), Exit: 2}
+}
+
+// value: what `tart stop` answers: a stopped machine is refused; a held one is stopped, its process ended and the lock
+// let go, as far as a case has said, with a timeout given.
+func stop(timed bool) func(program.State, map[string]string, string) (program.Answer, program.State) {
+	return func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+		name := words["name"]
+		found, ok := machines(state)
+		switch _, there := found[name]; {
+		case !ok || !local(name) || (held(state, name) && !timed):
+			return unproven, state
+		case !there:
+			return missing(name), state
+		case !held(state, name):
+			return notRunning(name), state
+		}
+		next := state.Clone()
+		next.Held = slices.DeleteFunc(next.Held, func(path string) bool { return path == lock(state, name) })
+		return program.Answer{}, next
+	}
+}
+
+// value: what `tart exec` answers: a stopped machine is refused, and a held one has no guest agent to reach.
+func execute(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
 	name := words["name"]
 	found, ok := machines(state)
 	switch _, there := found[name]; {
@@ -209,8 +300,10 @@ func stop(state program.State, words map[string]string, _ string) (program.Answe
 		return unproven, state
 	case !there:
 		return missing(name), state
+	case held(state, name):
+		return program.Answer{Stderr: "Failed to connect to the VM using its control socket: The operation couldn’t be completed. (GRPC.GRPCConnectionPoolError error 1.), is the Tart Guest Agent running?\n", Exit: 1}, state
 	}
-	return program.Answer{Stderr: fmt.Sprintf("VM %q is not running\n", name), Exit: 2}, state
+	return notRunning(name), state
 }
 
 // value: the frame of a machine identifier as `tart` writes it, a property list holding one UUID, and where the UUID
@@ -261,7 +354,7 @@ func observe(state program.State) []string {
 	var seen []string
 	for _, name := range slices.Sorted(maps.Keys(found)) {
 		sum := sha256.Sum256([]byte(found[name][config]))
-		seen = append(seen, fmt.Sprintf("%s config sha256:%x", name, sum))
+		seen = append(seen, fmt.Sprintf("%s config sha256:%x running:%t", name, sum, held(state, name)))
 	}
 	return seen
 }

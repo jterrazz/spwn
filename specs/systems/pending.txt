@@ -15,8 +15,17 @@ programs/tart/cases/delete-of-none.spec.yaml
 programs/tart/cases/delete-then-list.spec.yaml
 programs/tart/cases/exec-on-a-stopped-machine.spec.yaml
 programs/tart/cases/exec-on-none.spec.yaml
+programs/tart/cases/held-clone.spec.yaml
+programs/tart/cases/held-delete.spec.yaml
+programs/tart/cases/held-exec.spec.yaml
+programs/tart/cases/held-ip.spec.yaml
+programs/tart/cases/held-list.spec.yaml
+programs/tart/cases/held-rename.spec.yaml
+programs/tart/cases/held-stop.spec.yaml
 programs/tart/cases/ip-of-a-stopped-machine.spec.yaml
 programs/tart/cases/ip-of-none.spec.yaml
+programs/tart/cases/list-json-of-none.spec.yaml
+programs/tart/cases/list-json.spec.yaml
 programs/tart/cases/list-of-none.spec.yaml
 programs/tart/cases/list-sorted.spec.yaml
 programs/tart/cases/rename-of-none.spec.yaml
