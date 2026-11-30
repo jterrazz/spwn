@@ -382,8 +382,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	linked := &link.Link{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
 	shelf := &opened{}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf.Shelf }})
 	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins}
 	var above []extension.Extension
 	if spaces.Parts != nil {
@@ -503,7 +503,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
 	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
-		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize})
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Tried: needs.Tried})
 		return *linked
 	}
 	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
@@ -540,7 +540,7 @@ type opened struct {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

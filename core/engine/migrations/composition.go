@@ -44,6 +44,12 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 6,
+		Says:   "what each device tried through the link is kept, one row per key, and starts empty",
+		Shapes: map[string]string{"findings.tried": "858df6d66f7bb583"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 7,
 		Says:   "the install records of the plugins are kept, one row per plugin and machine, and start empty",
 		Shapes: map[string]string{"plugins.installs": "13eda517f809b03d"},
 		Change: func(context.Context, memory.Rows) error { return nil },

@@ -56,12 +56,13 @@ var Guards = []string{"vault"}
 
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
-// composed beside it, as an engine answers its own.
+// composed beside it, as an engine answers its own, and tell that brick what a device tried, as an engine does.
 type Option struct {
 	Alters string
 	Lacks  string
 	Lies   string
 	Adds   []call.Handler
+	Tells  func(ctx context.Context, device devices.Row)
 }
 
 // value: what ran: the name of each call whose handler a far Mac reached.
@@ -74,6 +75,25 @@ func (r *Ran) Names() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return slices.Clone(r.calls)
+}
+
+// value: what the link of a Mac was told: each device, by the book's name and fingerprint, that tried a call answered
+// at that Mac alone, in order.
+type Tried struct {
+	mu      sync.Mutex
+	devices []devices.Row
+}
+
+func (t *Tried) Devices() []devices.Row {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.devices)
+}
+
+func (t *Tried) add(_ context.Context, device devices.Row) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.devices = append(t.devices, device)
 }
 
 func (r *Ran) add(name string) {
@@ -143,6 +163,7 @@ type Mac struct {
 	Name    string
 	Line    string
 	Ran     *Ran
+	Tried   *Tried
 	Devices []call.Handler
 	Link    link.Link
 }
@@ -170,8 +191,16 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &Mac{Name: name, Line: line, Ran: ran, Devices: brick.Calls}
-	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize})
+	m := &Mac{Name: name, Line: line, Ran: ran, Tried: &Tried{}, Devices: brick.Calls}
+	tried := func(ctx context.Context, device devices.Row) {
+		m.Tried.add(ctx, device)
+		for _, o := range options {
+			if o.Tells != nil {
+				o.Tells(ctx, device)
+			}
+		}
+	}
+	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Tried: tried})
 	return m
 }
 

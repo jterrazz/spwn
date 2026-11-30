@@ -10,7 +10,11 @@ import (
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/link/specs/linktest"
+	permissions "spwn.sh/core/engine/permissions/contract"
 	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: one engine of the story: its link on a build of the specimen, and the needs brick it lists what each Mac
@@ -29,12 +33,19 @@ func linkedEngine(t *testing.T, name string, reads *atomic.Int32) *engineOf {
 		}
 		return []findings.Found{{Says: name + " is full", Repair: "free some space"}}, nil
 	}}
+	shelf, book := record.InProcess(), &call.Router{}
 	e.needs = findings.Compose(findings.Given{
 		Checks:    []findings.Check{disk},
 		Machines:  func(context.Context) ([]string, error) { return []string{extension.ThisMac}, nil },
+		Peers:     book,
 		Reporters: func() []findings.Reporter { return engine.Reporting(e.mac.Link) },
+		Shelf:     func() record.Shelf { return shelf },
 	})
-	e.mac = linktest.New(t, name, "0.42.0", linktest.Option{Adds: e.needs.Calls})
+	e.mac = linktest.New(t, name, "0.42.0", linktest.Option{Adds: e.needs.Calls, Tells: e.needs.Tried})
+	given := call.Bind(permissions.List, func(context.Context, permissions.NoInput) (permissions.Permissions, error) {
+		return permissions.Permissions{}, nil
+	})
+	book.List(append([]call.Handler{given}, e.mac.Devices...)...)
 	return e
 }
 
@@ -81,5 +92,30 @@ func TestTwoEnginesThatDialEachOtherRelayNothing(t *testing.T) {
 	}
 	if said, want := mini.list(t), []string{"This Mac: mini is full", "studio: studio is full", "laptop: laptop is full"}; !slices.Equal(said, want) {
 		t.Errorf("mini lists %q, want %q", said, want)
+	}
+}
+
+// invariant: Macs that list each other's needs as a build does are never said to have tried anything; a frame that
+// names a call answered here alone is said at the Mac it reached, as a `bad` need of that Mac under the book's name
+// of the key that sent it, and the Mac that asks that Mac over the link is never told of it.
+func TestAMacThatTriedACallAnsweredHereAloneIsANeedOfTheMacItReached(t *testing.T) {
+	var reads atomic.Int32
+	studio, mini := linkedEngine(t, "studio", &reads), linkedEngine(t, "mini", &reads)
+	studio.mac.Pair(t, mini.mac, "")
+	mini.mac.Pair(t, studio.mac, "")
+	if _, _, errA, errB := linktest.Join(t, studio.mac, mini.mac); errA != nil || errB != nil {
+		t.Fatal(errA, errB)
+	}
+	honest := []string{"This Mac: studio is full", "mini: mini is full"}
+	if said := studio.list(t); !slices.Equal(said, honest) {
+		t.Fatalf("an honest listing: studio lists %q, want %q", said, honest)
+	}
+	studio.mac.Link.Serve(context.Background(), mini.mac.Line, channel.Frame{Call: contract.Clear.Name, Input: []byte(`{"id":"00000000"}`)}.Written())
+	tried := "This Mac: mini tried once to reach what this Mac answers to itself alone, and nothing it sent ran"
+	if said, want := studio.list(t), []string{tried, "This Mac: studio is full", "mini: mini is full"}; !slices.Equal(said, want) {
+		t.Errorf("studio lists %q, want %q", said, want)
+	}
+	if said, want := mini.list(t), []string{"This Mac: mini is full", "studio: studio is full"}; !slices.Equal(said, want) {
+		t.Errorf("mini is told what studio's book holds: %q, want %q", said, want)
 	}
 }
