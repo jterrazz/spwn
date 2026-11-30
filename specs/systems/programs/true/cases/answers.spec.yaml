@@ -1,0 +1,6 @@
+description: true with no word prints nothing and exits 0
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: ""
+      exit: 0
