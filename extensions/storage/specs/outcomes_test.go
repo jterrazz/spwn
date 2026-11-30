@@ -53,7 +53,8 @@ func broken(t *testing.T, e extension.Extension, files map[string]string) *exten
 	return extensiontest.NewMachine(mac, e).HomedFailing(laid(t, files), errors.New("the disk is gone"))
 }
 
-// value: where npm keeps its cache once its settings moved it, by its path from the home.
+// value: where npm keeps its cache once its settings moved it, by its path from the home, as the case of npm
+// `cache-moved` attests it.
 const npmNow = ".cache/npm"
 
 // value: the files of a home, and npm's settings in it set to a value of its cache, as a person writes it.
@@ -63,13 +64,27 @@ func set(files map[string]string, cache string) map[string]string {
 	return all
 }
 
-// value: a home laid with files whose npm settings keep its cache at a place below it.
-func leaving(t *testing.T, e extension.Extension, files map[string]string, at string) *extensiontest.Machine {
-	return homed(t, e, set(files, "~/"+at))
+// value: the files of a home, and npm's settings in it as the attested case `cache-moved` lays them, which keep its
+// cache at npmNow.
+func settled(t *testing.T, files map[string]string) map[string]string {
+	t.Helper()
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := map[string]string{}
+	maps.Copy(all, files)
+	all[".npmrc"] = grounds["npm/moved"][".npmrc"]
+	return all
 }
 
-func brokenLeaving(t *testing.T, e extension.Extension, files map[string]string, at string) *extensiontest.Machine {
-	return broken(t, e, set(files, "~/"+at))
+// value: a home laid with files whose npm settings keep its cache at npmNow.
+func leaving(t *testing.T, e extension.Extension, files map[string]string) *extensiontest.Machine {
+	return homed(t, e, settled(t, files))
+}
+
+func brokenLeaving(t *testing.T, e extension.Extension, files map[string]string) *extensiontest.Machine {
+	return broken(t, e, settled(t, files))
 }
 
 const (
@@ -113,15 +128,15 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		{"storage.erase", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "erase", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
 		{"storage.erase", "storage.not-erased", broken(t, e, npmHome), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-erased: .npm: the disk is gone"},
 
-		{"storage.move", "done", leaving(t, e, npmHome, npmNow), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","from":".npm","to":".cache/npm"}` + "\n", ""},
-		{"storage.move", "confirmation.needed", leaving(t, e, npmHome, npmNow), []string{"storage", "move", mac, "npm"}, 2, "",
+		{"storage.move", "done", leaving(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","from":".npm","to":".cache/npm"}` + "\n", ""},
+		{"storage.move", "confirmation.needed", leaving(t, e, npmHome), []string{"storage", "move", mac, "npm"}, 2, "",
 			"confirmation.name-needed: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now"},
-		{"storage.move", "storage.not-misplaced", leaving(t, e, npmHome, ".npm"), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.not-misplaced: .npm: npm keeps it there"},
+		{"storage.move", "storage.not-misplaced", homed(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.not-misplaced: .npm: npm keeps it there"},
 		{"storage.move", "storage.linked", linked(t, e), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
 		{"storage.move", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "move", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
 		{"storage.move", "storage.unsaid", homed(t, e, set(npmHome, "cache/npm")), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.unsaid: npm: .npmrc sets cache to no path below the home"},
-		{"storage.move", "storage.held", leaving(t, e, map[string]string{".npm/_cacache/index": "index", ".cache/npm/_logs/b.log": "kept"}, npmNow), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.held: .cache/npm"},
-		{"storage.move", "storage.not-moved", brokenLeaving(t, e, npmHome, npmNow), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-moved: .npm: the disk is gone"},
+		{"storage.move", "storage.held", leaving(t, e, map[string]string{".npm/_cacache/index": "index", ".cache/npm/_logs/b.log": "kept"}), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.held: .cache/npm"},
+		{"storage.move", "storage.not-moved", brokenLeaving(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-moved: .npm: the disk is gone"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
