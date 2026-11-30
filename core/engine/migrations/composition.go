@@ -60,6 +60,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"findings.cleared": "5c47b53a48075619"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 9,
+		Says:   "the install records of the plugins are kept, one row per plugin and machine with the source each install ran, and start empty",
+		Shapes: map[string]string{"plugins.installs": "176db5e4db9a5c51"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

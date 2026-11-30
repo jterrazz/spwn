@@ -2,19 +2,19 @@
 
 The vocabulary every contract speaks and the machinery that derives a program from it, with no product noun.
 
-| Brick           | Ring       | Gives                                                                                  |
-| --------------- | ---------- | -------------------------------------------------------------------------------------- |
-| `failure`       | vocabulary | `Mode`, one declared way to fail with its repair; `Error`; the exit status             |
-| `confirmation`  | vocabulary | `Action`, what a call destroys; the word that lets it run                              |
-| `configuration` | vocabulary | `Section`, how the program runs one unit; `Resolve`, once, from defaults, file, env    |
-| `call`          | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another        |
-| `secret`        | vocabulary | `Value`, never printed, formatted or sent in clear; `Screen`, every secret shape out   |
-| `effect`        | vocabulary | `Step`, one thing to do; `Effect`, what a plugin of the store does beyond its manifest |
-| `schema`        | vocabulary | `Document`, a file described once; `Refusal`, with its line; `Property`, what it owes  |
-| `record`        | vocabulary | `Store`, declared once; `Shelf`, the rows an adapter keeps; `Book`, a store judged     |
-| `channel`       | vocabulary | an outline: the contract of one channel between two computers, compared at the hello   |
-| `command`       | machinery  | `Program`: the commands, the help and the error document, derived from the calls       |
-| `generator`     | machinery  | `Skill`, `Types`, `Reference`, `JSONSchema`: what is written from the declarations     |
+| Brick           | Ring       | Gives                                                                                 |
+| --------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `failure`       | vocabulary | `Mode`, one declared way to fail with its repair; `Error`; the exit status            |
+| `confirmation`  | vocabulary | `Action`, what a call destroys; the word that lets it run                             |
+| `configuration` | vocabulary | `Section`, how the program runs one unit; `Resolve`, once, from defaults, file, env   |
+| `call`          | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another       |
+| `secret`        | vocabulary | `Value`, never printed, formatted or sent in clear; `Screen`, every secret shape out  |
+| `step`          | vocabulary | `Step`, one thing to do, with its writes said or why they cannot be                   |
+| `schema`        | vocabulary | `Document`, a file described once; `Refusal`, with its line; `Property`, what it owes |
+| `record`        | vocabulary | `Store`, declared once; `Shelf`, the rows an adapter keeps; `Book`, a store judged    |
+| `channel`       | vocabulary | an outline: the contract of one channel between two computers, compared at the hello  |
+| `command`       | machinery  | `Program`: the commands, the help and the error document, derived from the calls      |
+| `generator`     | machinery  | `Skill`, `Types`, `Reference`, `JSONSchema`: what is written from the declarations    |
 
 ## Owns
 

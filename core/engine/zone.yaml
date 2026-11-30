@@ -3,6 +3,7 @@ purpose: 'The engine: what runs under the three spaces, holds the parts of the p
 imports:
     - core/kernel
     - core/extension
+    - core/plugin
 holds:
     - host
     - specs

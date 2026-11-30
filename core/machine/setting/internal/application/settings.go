@@ -5,10 +5,10 @@ import (
 	"fmt"
 
 	"spwn.sh/core/extension"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting/contract"
 	"spwn.sh/core/machine/setting/internal/application/gateway"
 	"spwn.sh/core/machine/setting/internal/domain"
+	"spwn.sh/core/plugin"
 )
 
 type Settings struct {
@@ -16,7 +16,7 @@ type Settings struct {
 	Values gateway.Values
 	// invariant: the effects of the plugins of the store are found by their name, and no name is written in this
 	// brick.
-	Given []effect.Effect
+	Given []plugin.Effect
 }
 
 func (s Settings) Set(ctx context.Context, machine extension.Machine, in contract.SetInput) (contract.Applied, error) {
@@ -77,7 +77,7 @@ func (s Settings) Unset(ctx context.Context, machine extension.Machine, in contr
 
 // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store,
 // whose value is accepted by the rule and kept.
-func (s Settings) find(raw string) (*effect.Effect, domain.Declared, error) {
+func (s Settings) find(raw string) (*plugin.Effect, domain.Declared, error) {
 	name, err := domain.Named(raw)
 	if err != nil {
 		return nil, domain.Declared{}, err
@@ -113,14 +113,14 @@ func (s Settings) value(machine extension.Machine, name string) (string, error) 
 func run(ctx context.Context, machine extension.Machine, name string, steps []extension.Step) ([]string, error) {
 	var did []string
 	for _, step := range steps {
-		ran, err := machine.Run(ctx, step.Run...)
+		ran, err := machine.Run(ctx, step.Run()...)
 		switch {
 		case err != nil:
 			return nil, contract.NotApplied.Because(name, err)
 		case ran.Exit != 0:
-			return nil, contract.NotApplied.Of(fmt.Sprintf("%s: %s (exit %d)", name, step.Does, ran.Exit))
+			return nil, contract.NotApplied.Of(fmt.Sprintf("%s: %s (exit %d)", name, step.Does(), ran.Exit))
 		}
-		did = append(did, step.Does)
+		did = append(did, step.Does())
 	}
 	return did, nil
 }

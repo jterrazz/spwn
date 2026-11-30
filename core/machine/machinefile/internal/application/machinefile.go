@@ -37,7 +37,7 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 	}
 	plan := contract.Plan{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Step, len(steps))}
 	for i, p := range steps {
-		plan.Steps[i] = contract.Step{Key: p.key, Does: p.step.Does, Run: strings.Join(p.step.Run, " "), Root: p.step.Root}
+		plan.Steps[i] = contract.Step{Key: p.key, Does: p.step.Does(), Run: strings.Join(p.step.Run(), " "), Root: p.step.Root()}
 	}
 	return plan, nil
 }
@@ -76,11 +76,11 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		ran, err := f.run(ctx, machine, authorized, p.step)
 		switch {
 		case err != nil:
-			return contract.Applied{}, contract.StepFailed.Because(p.key+": "+p.step.Does, err)
+			return contract.Applied{}, contract.StepFailed.Because(p.key+": "+p.step.Does(), err)
 		case ran.Exit != 0:
-			return contract.Applied{}, contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does, ran.Exit))
+			return contract.Applied{}, contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does(), ran.Exit))
 		}
-		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does, Output: strings.TrimSpace(ran.Output)})
+		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does(), Output: strings.TrimSpace(ran.Output)})
 	}
 	return applied, nil
 }
@@ -90,13 +90,13 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 func (f Machinefiles) authorize(ctx context.Context, machine extension.Machine, steps []planned) (system.Authorized, error) {
 	var admin []system.Admin
 	for _, p := range steps {
-		if !p.step.Root {
+		if !p.step.Root() {
 			continue
 		}
-		if len(p.step.Run) == 0 {
-			return nil, contract.RootRefused.Of(p.key + ": " + p.step.Does)
+		if len(p.step.Run()) == 0 {
+			return nil, contract.RootRefused.Of(p.key + ": " + p.step.Does())
 		}
-		admin = append(admin, system.Admin{Does: p.key + ": " + p.step.Does, Command: command(p.step)})
+		admin = append(admin, system.Admin{Does: p.key + ": " + p.step.Does(), Command: command(p.step)})
 	}
 	if len(admin) == 0 {
 		return nil, nil
@@ -116,15 +116,16 @@ func (f Machinefiles) authorize(ctx context.Context, machine extension.Machine, 
 }
 
 func (f Machinefiles) run(ctx context.Context, machine extension.Machine, authorized system.Authorized, step extension.Step) (extension.Ran, error) {
-	if !step.Root {
-		return machine.Run(ctx, step.Run...)
+	if !step.Root() {
+		return machine.Run(ctx, step.Run()...)
 	}
 	ran, err := authorized.Run(ctx, command(step))
 	return extension.Ran{Output: ran.Output, Exit: ran.Exit}, err
 }
 
 func command(step extension.Step) system.Command {
-	return system.Command{Program: step.Run[0], Args: step.Run[1:]}
+	run := step.Run()
+	return system.Command{Program: run[0], Args: run[1:]}
 }
 
 // invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a
