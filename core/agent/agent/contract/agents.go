@@ -119,9 +119,10 @@ var Edit = call.Declaration[EditInput, Agent]{
 
 var Delete = call.Declaration[AgentInput, Deleted]{
 	Name:    "agents.delete",
-	Summary: "Delete an agent and all of its memory, for good.",
-	Example: "agents delete neo --yes",
+	Summary: "Delete an agent and all of its memory, for good, after its name is typed.",
+	Example: "agents delete neo --confirm neo",
 	Errors:  []failure.Mode{BadName, NotFound, Unsafe, FilesFailed},
+	Names:   "agent",
 	Confirm: func(in AgentInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the agent " + in.Agent + " and all of its memory"}
 	},

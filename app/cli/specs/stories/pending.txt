@@ -239,7 +239,6 @@ refusal vault revoke needs-confirmation
 option agents create --plan
 option agents edit --plan
 option agents delete --plan
-option agents delete --confirm
 refusal agents delete needs-confirmation
 option agents fork --plan
 option agents import --plan
@@ -268,7 +267,6 @@ option agents logs --follow
 refusal agents logs not-open
 option skills create --plan
 option skills delete --plan
-option skills delete --confirm
 refusal skills delete needs-confirmation
 command sandboxes list
 refusal sandboxes list not-open

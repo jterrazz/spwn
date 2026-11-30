@@ -133,13 +133,13 @@ func TestEveryDeclaredOutcomeOfTheSkillsAsFiles(t *testing.T) {
 		{"skills.create", "skill.unsafe", func(p project) { p.link(outside, "skills") }, []string{"skills", "create", "focus"}, 2, "", "skill.unsafe: focus: system.link: skills/focus.yaml"},
 		{"skills.create", "skill.files-failed", func(p project) { _ = os.RemoveAll(p.root) }, []string{"skills", "create", "focus"}, 1, "",
 			"skill.files-failed: <project>: system.no-folder: <project>: lstat <project>: no such file or directory"},
-		{"skills.delete", "done", func(p project) { p.skill("paper") }, []string{"skills", "delete", "paper", "--yes"}, 0, `{"name":"paper"}` + "\n", ""},
-		{"skills.delete", "skill.bad-name", func(project) {}, []string{"skills", "delete", "..", "--yes"}, 2, "", "skill.bad-name: .."},
-		{"skills.delete", "skill.not-found", func(project) {}, []string{"skills", "delete", "paper", "--yes"}, 2, "", "skill.not-found: paper"},
+		{"skills.delete", "done", func(p project) { p.skill("paper") }, []string{"skills", "delete", "paper", "--confirm", "paper"}, 0, `{"name":"paper"}` + "\n", ""},
+		{"skills.delete", "skill.bad-name", func(project) {}, []string{"skills", "delete", "..", "--confirm", ".."}, 2, "", "skill.bad-name: .."},
+		{"skills.delete", "skill.not-found", func(project) {}, []string{"skills", "delete", "paper", "--confirm", "paper"}, 2, "", "skill.not-found: paper"},
 		{"skills.delete", "skill.unsafe", func(p project) { p.skill("paper"); _ = os.Chmod(p.at("skills"), 0o777) },
-			[]string{"skills", "delete", "paper", "--yes"}, 2, "", "skill.unsafe: paper: system.open-folder: skills/paper.yaml"},
+			[]string{"skills", "delete", "paper", "--confirm", "paper"}, 2, "", "skill.unsafe: paper: system.open-folder: skills/paper.yaml"},
 		{"skills.delete", "skill.files-failed", func(p project) { p.lay("skills/paper.yaml", strings.Repeat("x", 1<<20+1)) },
-			[]string{"skills", "delete", "paper", "--yes"}, 1, "", "skill.files-failed: paper: system.too-large: skills/paper.yaml"},
+			[]string{"skills", "delete", "paper", "--confirm", "paper"}, 1, "", "skill.files-failed: paper: system.too-large: skills/paper.yaml"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
@@ -187,7 +187,7 @@ func TestANameThatIsNotOneNameReachesNoSkill(t *testing.T) {
 			p := newProject(t)
 			args := []string{"skills", verb, name}
 			if verb == "delete" {
-				args = append(args, "--yes")
+				args = append(args, "--confirm", name)
 			}
 			if exit, _, refused := p.told(args...); exit != 2 || !strings.HasPrefix(refused, "skill.bad-name") {
 				t.Errorf("%s %q: %d %s", verb, name, exit, refused)
@@ -211,7 +211,7 @@ func TestASkillBehindALinkIsNeitherWrittenNorRemovedThrough(t *testing.T) {
 	}
 	p := newProject(t)
 	p.link(theirs, "skills/paper.yaml")
-	if exit, _, refused := p.told("skills", "delete", "paper", "--yes"); exit != 2 || !strings.HasPrefix(refused, "skill.unsafe") {
+	if exit, _, refused := p.told("skills", "delete", "paper", "--confirm", "paper"); exit != 2 || !strings.HasPrefix(refused, "skill.unsafe") {
 		t.Errorf("delete: %d %s", exit, refused)
 	}
 	if exit, _, refused := p.told("skills", "create", "paper"); exit != 2 || !strings.HasPrefix(refused, "skill.") {

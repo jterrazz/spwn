@@ -21,7 +21,7 @@ runs:
       stdout: ''
       stderr: |
           Spwn is not open. Open it: spwn-next open
-    - command: agents delete neo --yes
+    - command: agents delete neo --confirm neo
       exit: 3
       stdout: ''
       stderr: |

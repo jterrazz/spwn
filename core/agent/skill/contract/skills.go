@@ -67,9 +67,10 @@ var Create = call.Declaration[CreateInput, Shown]{
 
 var Delete = call.Declaration[SkillInput, Deleted]{
 	Name:    "skills.delete",
-	Summary: "Delete a skill's file, for good.",
-	Example: "skills delete paper-reading --yes",
+	Summary: "Delete a skill's file, for good, after its name is typed.",
+	Example: "skills delete paper-reading --confirm paper-reading",
 	Errors:  []failure.Mode{BadName, NotFound, Unsafe, FilesFailed},
+	Names:   "skill",
 	Confirm: func(in SkillInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the skill " + in.Skill + " and its file"}
 	},

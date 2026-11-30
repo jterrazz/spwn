@@ -64,16 +64,16 @@ When it fails:
 
 ## skills delete
 
-Delete a skill's file, for good.
+Delete a skill's file, for good, after its name is typed.
 
 ```sh
-spwn-next skills delete paper-reading --yes
+spwn-next skills delete paper-reading --confirm paper-reading
 ```
 
-Usage: `spwn-next skills delete <skill> [--yes] [--json]`
+Usage: `spwn-next skills delete <skill> [--confirm <skill>] [--json]`
 
 - `<skill>`: the skill
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `<skill>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

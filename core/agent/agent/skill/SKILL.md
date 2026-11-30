@@ -111,16 +111,16 @@ When it fails:
 
 ## agents delete
 
-Delete an agent and all of its memory, for good.
+Delete an agent and all of its memory, for good, after its name is typed.
 
 ```sh
-spwn-next agents delete neo --yes
+spwn-next agents delete neo --confirm neo
 ```
 
-Usage: `spwn-next agents delete <agent> [--yes] [--json]`
+Usage: `spwn-next agents delete <agent> [--confirm <agent>] [--json]`
 
 - `<agent>`: the agent
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `<agent>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

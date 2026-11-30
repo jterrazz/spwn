@@ -59,7 +59,7 @@ func TestANameThatIsNotOneNameReachesNoFolder(t *testing.T) {
 			{"agents", "show", name},
 			{"agents", "create", name},
 			{"agents", "edit", name, "--team", "core"},
-			{"agents", "delete", name, "--yes"},
+			{"agents", "delete", name, "--confirm", name},
 			{"agents", "fork", "neo", "--as", name},
 			{"agents", "export", name},
 		} {
@@ -82,10 +82,10 @@ func TestAFolderWhoseNameIsRefusedIsListedAndReachedByNoName(t *testing.T) {
 	if exit != 0 || answered != `{"agents":[{"name":"Neo","unreached":"a name no agent takes, which no command reaches"}]}`+"\n" {
 		t.Errorf("listed %q", answered)
 	}
-	if exit, _, refused := p.told("agents", "delete", "Neo", "--yes"); exit != 2 || !strings.HasPrefix(refused, "agent.bad-name") {
+	if exit, _, refused := p.told("agents", "delete", "Neo", "--confirm", "Neo"); exit != 2 || !strings.HasPrefix(refused, "agent.bad-name") {
 		t.Errorf("deleted: %d %q", exit, refused)
 	}
-	if exit, _, refused := p.told("agents", "delete", "neo", "--yes"); exit != 2 || refused != "agent.not-found: neo" {
+	if exit, _, refused := p.told("agents", "delete", "neo", "--confirm", "neo"); exit != 2 || refused != "agent.not-found: neo" {
 		t.Errorf("reached by its other case: %d %q", exit, refused)
 	}
 	if p.holds("agents/Neo.yaml") != "kind: agent\nsummary: theirs\n" {
@@ -99,7 +99,7 @@ func TestDeletingAnAgentWhoseFolderIsALinkLeavesWhatItLinksTo(t *testing.T) {
 	p := newProject(t)
 	p.lay("agents/neo.yaml", "kind: agent\nsummary: neo reviews\n")
 	p.link(filepath.Join(outside, "folder"), "agents/neo")
-	if exit, _, refused := p.told("agents", "delete", "neo", "--yes"); exit != 2 || !strings.HasPrefix(refused, "agent.unsafe") {
+	if exit, _, refused := p.told("agents", "delete", "neo", "--confirm", "neo"); exit != 2 || !strings.HasPrefix(refused, "agent.unsafe") {
 		t.Errorf("got %d %q", exit, refused)
 	}
 	if !slices.Equal(p.tree(), []string{"agents", "agents/neo.yaml", "agents/neo@"}) {
@@ -117,7 +117,7 @@ func TestDeletingAnAgentTakesItsFolderAndNothingThroughIt(t *testing.T) {
 	p.agent("neon")
 	p.link(filepath.Join(outside, "folder"), "agents/neo/knowledge")
 	p.link(filepath.Join(outside, "theirs"), "agents/neo/playbooks/theirs.md")
-	if exit, answered, refused := p.told("agents", "delete", "neo", "--yes"); exit != 0 || answered != `{"name":"neo"}`+"\n" {
+	if exit, answered, refused := p.told("agents", "delete", "neo", "--confirm", "neo"); exit != 0 || answered != `{"name":"neo"}`+"\n" {
 		t.Fatalf("got %d %q %q", exit, answered, refused)
 	}
 	if want := []string{"agents", "agents/neon", "agents/neon.yaml", "agents/neon/SOUL.md", "agents/neon/journal", "agents/neon/journal/day.md", "agents/neon/playbooks", "agents/neon/playbooks/deploy.md"}; !slices.Equal(p.tree(), want) {
@@ -135,7 +135,7 @@ func TestAnAgentsFolderBehindALinkIsNeitherWrittenNorRemovedThrough(t *testing.T
 		{"agents", "list"},
 		{"agents", "create", "folder"},
 		{"agents", "edit", "folder", "--team", "core"},
-		{"agents", "delete", "folder", "--yes"},
+		{"agents", "delete", "folder", "--confirm", "folder"},
 		{"agents", "export", "folder"},
 		{"agents", "fork", "folder", "--as", "copy"},
 	} {
