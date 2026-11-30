@@ -27,7 +27,7 @@ const (
 type Folder struct {
 	Home, State string
 	Open        func(root string) (system.Files, error)
-	Placed      func(state string) error
+	Placed      func(state, below string) error
 	Gone        func(terminal string) bool
 }
 
@@ -53,8 +53,9 @@ func (f Folder) Read(ctx context.Context, terminal string) (gateway.Choice, bool
 }
 
 // invariant: the folder of the state is made as the engine makes it, so an engine that opens after finds its own,
-// then the folder `use` in it; the file is replaced whole at 0600, or taken away when the choice is none, This Mac
-// with nothing before. The file of every other terminal whose session is gone is taken away after.
+// with the folder `use` in it, closed to others, then held by the door, which follows no link to it; the file is
+// replaced whole at 0600, or taken away when the choice is none, This Mac with nothing before. The file of every
+// other terminal whose session is gone is taken away after.
 func (f Folder) Write(ctx context.Context, terminal string, choice gateway.Choice) error {
 	files, name, err := f.opened(terminal)
 	if err != nil {
@@ -80,7 +81,7 @@ func (f Folder) Write(ctx context.Context, terminal string, choice gateway.Choic
 	if err != nil {
 		return life.Unkept.Because(name, err)
 	}
-	if err := f.Placed(f.State); err != nil {
+	if err := f.Placed(f.State, folder); err != nil {
 		return life.Unkept.Because(f.State, err)
 	}
 	if err := files.Make(ctx, filepath.Dir(name)); err != nil {

@@ -283,6 +283,9 @@ func TestUseKeepsTheMachineOfThisTerminalWithSpwnClosed(t *testing.T) {
 	if state, err := os.Stat(filepath.Join(home, ".local/state/spwn-next")); err != nil || state.Mode().Perm() != 0o700 {
 		t.Errorf("the folder of the state is not made as the engine makes it, 0700: %v %v", state, err)
 	}
+	if kept, err := os.Stat(filepath.Join(home, ".local/state/spwn-next/use")); err != nil || kept.Mode().Perm() != 0o700 {
+		t.Errorf("the folder of the choices is not closed to others, 0700: %v %v", kept, err)
+	}
 	if _, err := os.Stat(filepath.Join(home, ".local/state/spwn-next/use/t2")); !os.IsNotExist(err) {
 		t.Errorf("a terminal that chose nothing keeps a file: %v", err)
 	}
