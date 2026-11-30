@@ -56,7 +56,7 @@ const beat = `{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.s
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
 	home, project := homed(t), t.TempDir()
-	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, inside)
+	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, inside)
 	hypervisor := filepath.Join(released, "tart-ran")
 	if err := os.WriteFile(filepath.Join(released, "tart"), []byte("#!/bin/sh\n: > '"+hypervisor+"'\n"), 0o755); err != nil {
 		t.Fatal(err)

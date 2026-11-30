@@ -94,7 +94,7 @@ func spaced() engine.Spaces {
 			for i, given := range reach.Pages {
 				shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 			}
-			fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
+			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				open := opener(reach.Data)
 				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
@@ -170,6 +170,17 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 		}
 		opened = composed
 		return opened, nil
+	}
+}
+
+// value: the whole path of the home the engine opened, the one place the released command line is read from.
+func opened(home func(ctx context.Context) (engine.Home, error)) func(ctx context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		if home == nil {
+			return "", errors.New("the engine opened no home")
+		}
+		held, err := home(ctx)
+		return held.Path, err
 	}
 }
 

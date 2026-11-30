@@ -1,6 +1,7 @@
 package replaced
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -38,16 +39,38 @@ type Released struct {
 	now               map[string]int
 }
 
-// value: the computer of the host: the two programs, on the owner's path.
+// value: the computer of the host: the command line at its place in the owner's home, and `ssh` on the owner's path.
 func (r *Released) Runner() *systemfake.Runner {
 	return &systemfake.Runner{Programs: map[string]systemfake.Program{
-		"/released/bin/station": {Answers: r.list},
-		"/usr/bin/ssh":          {Answers: r.login},
+		Station:        {Answers: r.list},
+		"/usr/bin/ssh": {Answers: r.login},
 	}}
 }
 
-// value: the environment the host is handed, which finds both programs.
-var Owner = []string{"HOME=/home/owner", "PATH=/released/bin:/usr/bin"}
+// value: the owner's home the engine opened, and the released command line in it, where the released Spwn installs
+// it: a program only the owner can change, in a folder only the owner can change.
+const (
+	Owned   = "/proof/owner"
+	Station = Owned + "/.local/bin/station"
+)
+
+// value: the door that reads the released command line before it runs, as it stands in the home.
+func (r *Released) Installs() systemfake.Installs {
+	return systemfake.Installs{Station: Installed}
+}
+
+// value: the command line as the door reads it at its place: the owner's alone, as its folder is.
+var Installed = system.Installed{
+	Path: Station, Owner: system.Self, Permissions: 0o755, Head: []byte{0xcf, 0xfa, 0xed, 0xfe},
+	File: system.Identity{Device: 1, Inode: 7}, Folder: system.Identity{Device: 1, Inode: 3}, FolderOwner: system.Self, FolderPermissions: 0o755,
+}
+
+// value: the home the engine opened, as the host asks it.
+func Home(context.Context) (string, error) { return Owned, nil }
+
+// value: the environment the host is handed: the path launchd gives an app opened from the Finder, which holds no
+// folder of the owner's home, so the command line is never found by its name.
+var Owner = []string{"HOME=" + Owned, "PATH=/usr/bin:/bin:/usr/sbin:/sbin"}
 
 // value: the same environment, read by name, as the engine hands it.
 func Variable(name string) (string, bool) {

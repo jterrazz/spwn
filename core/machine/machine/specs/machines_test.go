@@ -56,9 +56,9 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	pages := []contract.Page{{ID: "notes", Title: "Notes", Icon: "layers", Order: 1, Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Icon: "pulse", Order: 2, Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "stopped"}}}
-	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages, false).Calls
+	onReleased := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, pages, false).Calls
 	running := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
-	onRunning := machine.Replaced(running.Runner(), mac.Variable, pages, false).Calls
+	onRunning := machine.Replaced(running.Runner(), running.Installs(), mac.Home, mac.Variable, pages, false).Calls
 	host.Images, host.Disk = []string{"base"}, 50
 	macs := fake.New(
 		domain.Machine{Name: "one", State: domain.Running, System: domain.MacOS},
