@@ -34,6 +34,6 @@ An image is a guest of the engine's own hypervisor, named as the image, which a 
 
 ## What is a seed here
 
-- `images.build` is owed: an image of Linux is not built here yet, so the only image is the fetched macOS one; the store's items under `store/images/` describe images and say no pin, and which of the two owns the source once an image is built is still open.
+- `images.build` is owed to the lot of the Machinefile, S4-08, since an image is built from the Machinefile that declares it: until then no image of Linux is built here, so the only image is the fetched macOS one; the store's items under `store/images/` describe images and say no pin, and which of the two owns the source once an image is built is still open.
 - Where the configuration says `released`, the default, every call is refused, `image.released`: the images of this Mac are still the released Spwn's.
 - The fake hypervisor proves the calls; the real fetch, tens of gigabytes, is a case of the test account of the new engine.
