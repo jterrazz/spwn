@@ -1,4 +1,4 @@
-# ADR-009: A primitive keeps only the record of its own noun
+# ADR-010: A primitive keeps only the record of its own noun
 
 **Status:** Proposed
 **Date:** 2026-11-30
