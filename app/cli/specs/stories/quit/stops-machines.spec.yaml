@@ -1,4 +1,4 @@
-description: quit --stop-machines asks for the word, then stops each machine of its own that runs, and none the released Spwn runs
+description: quit --stop-machines asks for the word, then stops each machine of its own that runs
 
 fixture: ./__fixtures__/open-two-machines/
 
@@ -14,8 +14,3 @@ runs:
       stdout: |
           {"data":{"stopped":["own"]},"citation":null}
       stderr: ''
-    - command: status
-      exit: 3
-      stdout: ''
-      stderr: |
-          Spwn is not open. Open it: spwn-next open

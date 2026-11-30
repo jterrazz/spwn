@@ -111,8 +111,8 @@ func TestAQuitThatCannotNameTheMachinesItStopsRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 	exit, _, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), []string{"engine", "quit", "--stop-machines", "--yes"})
-	if want := "engine.machines-unread: machines: tart list: the folder of machines is not there";exit != 1 || !strings.Contains(refused, want) {
-		t.Errorf("engine quit --stop-machines: exit %d, refused %q, want %q", exit, refused, want)
+	if exit != 1 || !strings.Contains(refused, "engine.machines-unread: machines: tart list: the folder of machines is not there") {
+		t.Errorf("engine quit --stop-machines: exit %d, refused %q, want the machines unread, for what tart said", exit, refused)
 	}
 	if ended {
 		t.Error("the engine was asked to end on a quit that refused")
@@ -167,8 +167,8 @@ func TestAQuitWhoseMachineDoesNotStopRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 	exit, _, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), []string{"engine", "quit", "--stop-machines", "--yes"})
-	if want := "engine.machine-unstopped: lab: tart stop: the disk of lab is locked by another process";exit != 1 || !strings.Contains(refused, want) {
-		t.Errorf("engine quit --stop-machines: exit %d, refused %q, want %q", exit, refused, want)
+	if exit != 1 || !strings.Contains(refused, "engine.machine-unstopped: lab: tart stop: the disk of lab is locked by another process") {
+		t.Errorf("engine quit --stop-machines: exit %d, refused %q, want lab unstopped, for what tart said", exit, refused)
 	}
 	if ended {
 		t.Error("the engine was asked to end on a quit that refused")

@@ -1,0 +1,12 @@
+#!/bin/sh
+case "$1" in
+list) echo '[{"Name":"own","Source":"local","Running":true}]' ;;
+stop)
+	echo "Error: the disk of own is locked by another process" >&2
+	exit 1
+	;;
+*)
+	echo "the tart of the engine's own folder, its one machine own running and never stopping: unexpected invocation: $*" >&2
+	exit 64
+	;;
+esac

@@ -93,13 +93,17 @@ func TestEveryStartOntoTheNetworkRunsBehindTheMacFirst(t *testing.T) {
 	technology, lockdown := macOS(), &fake.Lockdown{}
 	machines := hypervisor.Over(technology)
 	ctx := context.Background()
-	for range 2 {
-		if err := machines.Start(ctx, "dev", contract.Bridged, lockdown); err != nil {
-			t.Fatal(err)
-		}
-		if err := machines.Stop(ctx, "dev"); err != nil {
-			t.Fatal(err)
-		}
+	if err := machines.Start(ctx, "dev", contract.Bridged, lockdown); err != nil {
+		t.Fatal(err)
+	}
+	if err := machines.Stop(ctx, "dev"); err != nil {
+		t.Fatal(err)
+	}
+	if err := machines.Start(ctx, "dev", contract.Bridged, lockdown); err != nil {
+		t.Fatalf("the second start onto the network: %v", err)
+	}
+	if err := machines.Stop(ctx, "dev"); err != nil {
+		t.Fatalf("the second stop: %v", err)
 	}
 	once := []string{"boot dev", "address dev behind", "stop dev", "onto dev en0", "stop dev"}
 	asked(t, technology, slices.Concat(once, once)...)

@@ -22,7 +22,7 @@ import (
 
 // value: the engine's own folder of data in a home no proof reaches, and the folder of its machines inside it.
 const (
-	data   = "/Users/someone/.local/share/spwn-next"
+	data   = "/proof/someone/.local/share/spwn-next"
 	guests = data + "/vms"
 	binary = "/opt/homebrew/bin/tart"
 )
@@ -187,11 +187,11 @@ func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) 
 	for _, folder := range []string{
 		"",
 		"spwn-next",
-		"/Users/someone/.local/share/../share/spwn-next",
-		"/Users/someone/.local/share/spwn-next/",
-		"/Users/someone",
-		"/Users/someone/.local/share/another",
-		"/Users/someone/" + tartmodel.Home,
+		"/proof/someone/.local/share/../share/spwn-next",
+		"/proof/someone/.local/share/spwn-next/",
+		"/proof/someone",
+		"/proof/someone/.local/share/another",
+		"/proof/someone/" + tartmodel.Home,
 	} {
 		runner := &systemfake.Runner{}
 		if _, err := hypervisor.Tart(runner, folder, ""); err == nil {
@@ -209,15 +209,15 @@ func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) 
 // invariant: `tart` is looked for on the PATH the engine was given before the folders Homebrew and the system keep,
 // and that PATH is the only thing of the engine's environment a run is handed.
 func TestTartIsLookedForOnTheEnginesPathFirst(t *testing.T) {
-	runner := &systemfake.Runner{Programs: map[string]systemfake.Program{"/Users/someone/bin/tart": {Says: "[]"}}}
-	technology, err := tart.New(runner, data, "/Users/someone/bin")
+	runner := &systemfake.Runner{Programs: map[string]systemfake.Program{"/proof/someone/bin/tart": {Says: "[]"}}}
+	technology, err := tart.New(runner, data, "/proof/someone/bin")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := technology.Guests(context.Background()); err != nil {
 		t.Fatalf("Guests = %v; want the tart of the engine's PATH asked", err)
 	}
-	want := []string{"PATH=/Users/someone/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TART_HOME=" + guests}
+	want := []string{"PATH=/proof/someone/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TART_HOME=" + guests}
 	if asked := runner.Asked(); len(asked) != 1 || !slices.Equal(asked[0].Env, want) {
 		t.Fatalf("asked %v; want one run handed %v", asked, want)
 	}
