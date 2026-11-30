@@ -15,11 +15,12 @@ An extension adds a capability to spwn itself: it extends the engine and the win
 | `servers`     | outline | which machines are servers; the first one on for some machines only  |
 | `bridge`      | outline | experimental: a service of the host, shown to an agent as a command  |
 | `design`      | outline | the design of a project: its marks, its values, the pages they show  |
+| `specbook`    | outline | the specifications of a project: what each says, where it is proved  |
 | `example`     | living  | the specimen: one of everything, for the proofs; no program lists it |
 
 An extension adds a command by declaring a call, and in no other way: its noun is its own name, its verbs are its calls, and `spwn --help` lists it in the group of the space it says. How the command line offers each call is said beside it, under `Commands` in the value: what the call acts on, whether a bare noun is it, whether a paired Mac may ask it, whether it changes something, asks before it runs or needs a terminal, and whether it is owed, declared and not written. The options and the refusals of the command follow from those marks, and nothing else is written. [The commands](../docs/reference/commands.md), generated, show each one.
 
-`design` is the first of the OS space, and declares no call yet: it gets its commands the day it declares one. The second, `specs`, reads the specifications of a project and has no folder: its name is the one this tree marks its test-only code with. The rules here allow it, since the mark is a place, the folder inside a unit, and the folder of a unit named so is the unit. The lint of the toolchain does not: it reads every folder of that name as a root of specifications, and refuses the README and the value of a unit in it.
+`design` and `specbook` are the extensions of the OS space, and declare no call yet: each gets its commands the day it declares one. `specbook` reads the specifications of a project; it is not named `specs`, since the toolchain reads every folder of that name as a root of tests, nor after the specifications, a word `primitives/spec` uses. Its page is labelled Specs.
 
 An extension says which of the three spaces it adds a capability to, by `Space` in its value: `bridge` says `agent`, to confirm, `design` says `os`, and every other one here says `machine`. [The map](../docs/reference/map.md) shows it as a column.
 

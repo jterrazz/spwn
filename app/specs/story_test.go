@@ -1,7 +1,9 @@
 package specs_test
 
 import (
+	"io"
 	"testing"
+	"time"
 
 	"spwn.sh/core/machine/machine/specs/standin"
 )
@@ -35,12 +37,26 @@ esac
 const beat = `{"data":{"machine":"dev","jobs":["activity.sample"]},"citation":null}` + "\n"
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
-// else: a machine is started, an agent placed on it, the machine signed in, its pages and its overview read, a
-// setting an extension gives set by the core, the machine deleted.
+// else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
+// each command asks it from a folder of its own. A machine is started, an agent placed on it, the machine signed in,
+// its pages and its overview read, a setting an extension gives set by the core, the machine deleted; then the stdin
+// is closed, and the engine ends cleanly.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
 	home, project := t.TempDir(), t.TempDir()
 	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "stopped"}, inside)
+	adds := []string{"SPWN_ENGINE_HYPERVISOR=" + hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0"}
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, project, home, stdin, []string{"internal", "engine"}, adds...)
+		return exit, stderr
+	})
+	opened := func() bool {
+		exit, _, _ := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...)
+		return exit == 0
+	}
+	if !soon(10*time.Second, opened) {
+		t.Fatal("the engine never opened")
+	}
 	story := []step{
 		{"the fleet holds one machine, stopped", []string{"machines", "list"}, 0, "dev\tstopped\n", ""},
 		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "dev"}, 2, "",
@@ -76,9 +92,12 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"with the word, it is deleted", []string{"machines", "delete", "dev", "--yes"}, 0, `{"data":{"name":"dev"},"citation":null}` + "\n", ""},
 	}
 	for _, s := range story {
-		exit, stdout, stderr := told(t, binary, project, home, s.args, "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0")
+		exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, s.args, adds...)
 		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {
 			t.Fatalf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", s.does, exit, s.exit, stdout, s.stdout, stderr, s.stderr)
 		}
+	}
+	if exit, stderr := closed(); exit != 0 {
+		t.Errorf("the engine did not end cleanly at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
 }

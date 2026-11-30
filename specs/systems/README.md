@@ -29,6 +29,8 @@ specs/systems/
                                          hand, never by the gate
   attested/<system>.yaml                 the rows a real run wrote, one per case it ran on that system
   pending.txt                            the cases no real run attested yet on each system that has their program
+  released/                              the released Spwn's whole tree in a home, the one place that names it:
+                                         the ground the footprint story of `app/specs/engine_test.go` lays
 ```
 
 Four programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; and `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.

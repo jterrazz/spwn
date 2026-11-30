@@ -1,0 +1,10 @@
+description: with Spwn Next open, a second engine is refused the lock and names the pid that holds it
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: internal engine
+      exit: 2
+      stderr: |
+          another engine answers on this socket: {{workdir}}/.home/.local/state/spwn-next/engine.sock: pid {{int}}
+            repair: quit the Spwn Next that holds it, or wait for it to end, then open it again

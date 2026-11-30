@@ -9,35 +9,61 @@ What holds the parts of the program: the refusals at composition, the handle sco
 
 Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
 
+## engine status
+
+Say whether Spwn is open: the process of its engine, since when it runs, and the socket it answers on.
+
+```sh
+spwn-next status
+```
+
+Usage: `spwn-next engine status [--json]`
+
 ## extensions list
 
 List the extensions this build holds, and what each one adds.
 
 ```sh
-spwn extensions list
+spwn-next extensions list
 ```
 
-Usage: `spwn extensions list [--json]`
+Usage: `spwn-next extensions list [--json]`
+
+## extensions show
+
+Show one extension of this build, and what it adds.
+
+```sh
+spwn-next extensions show example
+```
+
+Usage: `spwn-next extensions show <extension> [--json]`
+
+- `<extension>`: the name of an extension of this build, as extensions list says it
+
+When it fails:
+
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 
 ## configuration show
 
 Read how the program runs: every key each unit declares, its value, and the variable that sets it.
 
 ```sh
-spwn configuration show
+spwn-next configuration show
 ```
 
-Usage: `spwn configuration show [--json]`
+Usage: `spwn-next configuration show [--json]`
 
 ## engine beat
 
 Run once, on a machine, every job the parts of the program do on the clock.
 
 ```sh
-spwn engine beat dev
+spwn-next engine beat dev
 ```
 
-Usage: `spwn engine beat <machine> [--json]`
+Usage: `spwn-next engine beat <machine> [--json]`
 
 - `<machine>`: the machine
 
