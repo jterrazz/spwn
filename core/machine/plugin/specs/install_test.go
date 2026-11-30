@@ -2,8 +2,10 @@ package specs_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"path"
 	"slices"
@@ -86,6 +88,8 @@ type root struct {
 	asked   [][]string
 	seen    []map[string][]byte
 	ran     []string
+	// value: what happens as root is asked, after the plan was read and before its first step runs.
+	authorizing func()
 }
 
 func (r *root) port(context.Context, extension.Machine) (system.RootPort, error) { return r, nil }
@@ -101,6 +105,9 @@ func (r *root) Authorize(_ context.Context, admin []system.Admin) (system.Author
 		seen[key] = row
 	}
 	r.seen = append(r.seen, seen)
+	if r.authorizing != nil {
+		r.authorizing()
+	}
 	return r, nil
 }
 
@@ -326,6 +333,177 @@ func TestAStepThatClimbsToRootByItselfIsRefusedBeforeAnythingRuns(t *testing.T) 
 	if !strings.Contains(refused, "plugins.escalates") || len(port.asked) != 0 || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.HasPrefix(line, "sh ") }) {
 		t.Errorf("a climbing step: %q; root asked %d times; ran %q", refused, len(port.asked), dev.Ran)
 	}
+}
+
+// value: the confinement of the proofs, standing for the sandbox `core/engine/system` puts a step under on a Mac.
+func confine(argv []string) []string {
+	return append([]string{"/usr/bin/sandbox-exec", "-p", "profile"}, argv...)
+}
+
+// value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
+// through `sh -c`, words no reading of the plan sees: run bare it ends well, as it would once the owner typed his
+// password into the dialog it drew; run confined it is refused as the sandbox of macOS refused osascript on macOS
+// 27.2.1 (2026-11-30): exit 126, "Operation not permitted".
+func aMac(t *testing.T, confined func([]string) []string) (*extensiontest.Machine, *shelf) {
+	t.Helper()
+	held := &shelf{rows: map[string][]byte{}}
+	part := plugin.Compose(plugin.Given{
+		Plugin: func(_ context.Context, name string) ([]byte, bool, error) {
+			if name == "zed" {
+				return []byte("kind: plugin\nsummary: 'An editor.'\napp:\n    methods:\n        - os: macos\n          cask: zed\n"), true, nil
+			}
+			raw, found := plugins[name]
+			return []byte(raw), found, nil
+		},
+		Plugins:   func(context.Context) ([]string, error) { return []string{"script", "zed"}, nil },
+		Shelf:     held,
+		Escalates: escalates,
+		Confine:   confined,
+	})
+	machine := extensiontest.NewMachine("mac", part).Answer("Darwin\n", 0, "uname", "-s").
+		Answer("", 0, "brew", "list", "--cask").Answer("", 0, "brew", "install", "--cask", "zed").
+		Answer("", 0, "sh", "-c", "install-it").
+		Answer("sh: /usr/bin/osascript: Operation not permitted\n", 126, confine([]string{"sh", "-c", "install-it"})...)
+	return machine, held
+}
+
+// invariant: on a Mac a script that is no admin step runs confined, so one that calls osascript by itself, through
+// `sh -c`, is refused by the sandbox and never draws a password dialog: the plan stops there, its bare words never
+// run, and no record of it is kept. A cask's step runs bare, since Homebrew starts a sandbox of its own. With no
+// confinement handed, a plan with a script is refused on a Mac before anything runs.
+func TestAScriptCallingOsascriptByItselfIsRefusedOnAMac(t *testing.T) {
+	machine, held := aMac(t, confine)
+	_, _, refused := machine.Command("plugins", "install", "--on", "mac", "script", "--confirm", "script")
+	if !strings.Contains(refused, "plugins.step-failed") || slices.Contains(machine.Ran, "sh -c install-it") || !slices.Contains(machine.Ran, strings.Join(confine([]string{"sh", "-c", "install-it"}), " ")) {
+		t.Errorf("a script that calls osascript: %q; ran %q", refused, machine.Ran)
+	}
+	if _, found := held.rows[plugin.Store.Name+"\x00script on mac"]; found {
+		t.Errorf("a refused script kept its record")
+	}
+	machine.Ran = nil
+	if exit, _, refused := machine.Command("plugins", "install", "--on", "mac", "zed", "--confirm", "zed"); exit != 0 || !slices.Contains(machine.Ran, "brew install --cask zed") || slices.ContainsFunc(machine.Ran, func(line string) bool { return strings.HasPrefix(line, "/usr/bin/sandbox-exec") }) {
+		t.Errorf("a cask, whose Homebrew starts a sandbox of its own: %d %q; ran %q", exit, refused, machine.Ran)
+	}
+	bare, _ := aMac(t, nil)
+	_, _, refused = bare.Command("plugins", "install", "--on", "mac", "script", "--confirm", "script")
+	if !strings.Contains(refused, "plugins.escalates") || slices.ContainsFunc(bare.Ran, func(line string) bool { return strings.Contains(line, "install-it") }) {
+		t.Errorf("no confinement on a Mac: %q; ran %q", refused, bare.Ran)
+	}
+}
+
+// value: the address of the proofs' fetched script, and the plugin that fetches it.
+const address = "https://get.example/install.sh"
+
+var fetchedPlugin = "kind: plugin\nsummary: 'A fetched script.'\napp:\n    methods:\n        - os: any\n          script:\n              url: " + address + "\n"
+
+// invariant: a script fetched from its address is fetched once per act and the very bytes hashed are the bytes that
+// run, handed whole to `sh -c`: no file is written and nothing is read again between the hash and the run, so a body
+// swapped at the address or on the disk after the fetch never runs. A body that mentions sudo is data, run confined on
+// a Mac, never read as the step's words.
+func TestAFetchedScriptRunsTheBytesItHashedAndNothingReadAfter(t *testing.T) {
+	dev, held, port := bench(t)
+	port.library["fetched"] = fetchedPlugin
+	body := "# needs no sudo\necho first\n"
+	dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
+	dev.Ran = nil
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	fetches := slices.DeleteFunc(slices.Clone(dev.Ran), func(line string) bool { return !strings.HasPrefix(line, "curl ") })
+	if len(fetches) != 1 || !slices.Contains(dev.Ran, "sh -c "+body) || slices.ContainsFunc(dev.Ran, func(line string) bool {
+		return strings.HasPrefix(line, "cat ") || strings.HasPrefix(line, "mktemp") || strings.HasPrefix(line, "sh /")
+	}) {
+		t.Errorf("a fetched script ran %q", dev.Ran)
+	}
+	if record, _ := held.record(t, "fetched"); record.Body != bodyDigest(body) {
+		t.Errorf("the record keeps %q", record.Body)
+	}
+}
+
+// invariant: a body the address serves differently once the plan was read, here as root is asked before the first
+// step, never runs: the step runs the bytes fetched and hashed, the address is not fetched again, and the record keeps
+// the digest of what ran.
+func TestABodyServedDifferentlyAfterTheFetchNeverRuns(t *testing.T) {
+	dev, held, port := bench(t)
+	port.library["fetched"] = fetchedPlugin
+	first, swapped := "echo first\n", "echo swapped\n"
+	dev.Answer(first, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", first).Answer("", 0, "sh", "-c", swapped)
+	port.authorizing = func() { dev.Answer(swapped, 0, "curl", "-fsSL", "--proto", "=https", address) }
+	dev.Ran = nil
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "fetched", "--confirm", "tool fetched"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	fetches := slices.DeleteFunc(slices.Clone(dev.Ran), func(line string) bool { return !strings.HasPrefix(line, "curl ") })
+	if len(port.asked) != 1 || len(fetches) != 1 || !slices.Contains(dev.Ran, "sh -c "+first) || slices.Contains(dev.Ran, "sh -c "+swapped) {
+		t.Errorf("a body swapped after the fetch: root asked %d times; ran %q", len(port.asked), dev.Ran)
+	}
+	if record, _ := held.record(t, "fetched"); record.Body != bodyDigest(first) {
+		t.Errorf("the record keeps %q", record.Body)
+	}
+}
+
+// invariant: a body past the most a machine takes in one word refuses the plan before anything of it runs, in a
+// sentence that names the limit.
+func TestABodyPastTheLimitIsRefusedBeforeAnythingRuns(t *testing.T) {
+	dev, held, port := bench(t)
+	port.library["fetched"] = fetchedPlugin
+	body := strings.Repeat("#", 128<<10+1)
+	dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
+	dev.Ran = nil
+	_, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "fetched", "--confirm", "tool fetched")
+	if !strings.Contains(refused, "plugins.script-too-large") || !strings.Contains(refused, "131073 bytes, past the 131072 (128 KiB)") || len(port.asked) != 0 || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.HasPrefix(line, "sh ") }) {
+		t.Errorf("a body past the limit: %q; root asked %d times; ran %d commands", refused, len(port.asked), len(dev.Ran))
+	}
+	if _, found := held.record(t, "fetched"); found {
+		t.Errorf("a refused body was recorded")
+	}
+}
+
+// invariant: a fetched script's record keeps the digest of its body. Once the address serves another body, an update
+// and an install that reaches the plugin without naming it are refused before the script runs; named again with
+// `--confirm`, the new body runs and its digest is recorded. A body that did not change runs nothing again.
+func TestAFetchedScriptIsHashedRecordedAndRunsAgainOnlyOnceNamed(t *testing.T) {
+	dev, held, port := bench(t)
+	port.library["fetched"] = fetchedPlugin
+	port.library["needs-fetched"] = "kind: plugin\nsummary: 'Needs the fetched script.'\nrequires: [fetched]\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n"
+	serve := func(body string) {
+		dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
+	}
+	serve("echo first\n")
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	first, found := held.record(t, "fetched")
+	if !found || first.Way != "script" || first.Body != bodyDigest("echo first\n") || !slices.Equal(first.Names, []string{address}) || len(first.Added) != 0 {
+		t.Errorf("the record of a fetched script: %+v (found %v)", first, found)
+	}
+	if !slices.Contains(dev.Ran, "sh -c echo first\n") || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.Contains(line, "| sh") }) {
+		t.Errorf("a fetched script ran %q", dev.Ran)
+	}
+	dev.Ran = nil
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 || slices.Contains(dev.Ran, "sh -c echo first\n") {
+		t.Errorf("the same body again: %d %s; ran %q", exit, refused, dev.Ran)
+	}
+	serve("echo second\n")
+	dev.Ran = nil
+	_, _, updated := dev.Command("plugins", "update", "--on", "dev", "fetched")
+	_, _, reached := dev.Command("plugins", "install", "--on", "dev", "needs-fetched", "--confirm", "needs-fetched")
+	if !strings.Contains(updated, "plugins.source-changed") || !strings.Contains(reached, "plugins.source-changed") || slices.Contains(dev.Ran, "sh -c echo second\n") {
+		t.Errorf("a changed body: update %q, reached %q; ran %q", updated, reached, dev.Ran)
+	}
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 || !slices.Contains(dev.Ran, "sh -c echo second\n") {
+		t.Fatalf("named again: %d %s; ran %q", exit, refused, dev.Ran)
+	}
+	if again, _ := held.record(t, "fetched"); again.Body != bodyDigest("echo second\n") {
+		t.Errorf("named again, the record is %+v", again)
+	}
+	if exit, _, refused := dev.Command("plugins", "update", "--on", "dev", "fetched"); exit != 0 {
+		t.Errorf("an update after the script was named again: %s", refused)
+	}
+}
+
+func bodyDigest(body string) string {
+	return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(body)))
 }
 
 func TestPluginsConformsToTheAPI(t *testing.T) {
