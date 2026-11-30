@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"spwn.sh/core/engine/memory/contract"
@@ -32,6 +33,7 @@ func TestAReadSeesWhatTheEngineKeptAndWritesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, _ := os.ReadFile(filepath.Join(dir, File))
+	listed := names(t, dir)
 	shelf, found, err := Read(ctx, folder, nil)
 	if err != nil || !found {
 		t.Fatalf("a read answered %v, %v", found, err)
@@ -51,6 +53,9 @@ func TestAReadSeesWhatTheEngineKeptAndWritesNothing(t *testing.T) {
 		t.Fatal("a read changed the memory")
 	}
 	_ = shelf.Close()
+	if after := names(t, dir); after != listed {
+		t.Fatalf("a read left its folder holding %s, where it held %s", after, listed)
+	}
 	again := open(t, folder, nil)
 	if read, found, err := again.Get(ctx, "probe.one", "a"); err != nil || !found || string(read) != "kept" {
 		t.Fatalf("the engine opened after a read found %q, %v, %v", read, found, err)
@@ -91,6 +96,38 @@ func TestAReadRefusesWhatTheEngineRefuses(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAReadOfAMemoryWithWritesNotFoldedInIsRefusedAndMakesNothing(t *testing.T) {
+	for _, left := range []string{File + "-wal", File + "-journal"} {
+		t.Run(left, func(t *testing.T) {
+			dir, folder := held(t)
+			_ = open(t, folder, nil).Close()
+			if err := os.WriteFile(filepath.Join(dir, left), []byte("unfolded"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			listed := names(t, dir)
+			if _, _, err := Read(context.Background(), folder, nil); code(err) != contract.Closed.Code {
+				t.Fatalf("read a memory beside %s, or refused it as %v", left, err)
+			}
+			if after := names(t, dir); after != listed {
+				t.Fatalf("a refused read left its folder holding %s, where it held %s", after, listed)
+			}
+		})
+	}
+}
+
+func names(t *testing.T, dir string) string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var listed []string
+	for _, entry := range entries {
+		listed = append(listed, entry.Name())
+	}
+	return strings.Join(listed, " ")
 }
 
 func TestAReadOfANewerMemoryIsRefused(t *testing.T) {

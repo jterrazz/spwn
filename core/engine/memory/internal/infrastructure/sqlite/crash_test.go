@@ -62,7 +62,8 @@ func TestTheWriterThatIsKilled(t *testing.T) {
 }
 
 // invariant: a writer killed with no warning, between two writes or inside a step, leaves a memory that opens whole,
-// holding every write it finished and none of the step it was inside. The step rewrites the kept rows first, then
+// holding every write it finished and none of the step it was inside; until the engine opens it again, a read with no
+// engine refuses it rather than miss the writes its log holds. The step rewrites the kept rows first, then
 // writes past what the database holds in its cache, so the kill finds the rewritten pages already in the file.
 func TestAWriterKilledWithNoWarningLeavesTheMemoryWhole(t *testing.T) {
 	for _, moment := range []string{"between", "inside"} {
@@ -88,6 +89,15 @@ func TestAWriterKilledWithNoWarningLeavesTheMemoryWhole(t *testing.T) {
 			_ = writer.Wait()
 			if !reached {
 				t.Fatalf("the writer never reached %s", moment)
+			}
+			if moment == "between" {
+				listed := names(t, dir)
+				if _, _, err := Read(context.Background(), folder, nil); code(err) != contract.Closed.Code {
+					t.Fatalf("a read with no engine took a memory its killed writer never folded in, or refused it as %v", err)
+				}
+				if after := names(t, dir); after != listed {
+					t.Fatalf("a refused read left the folder holding %s, where it held %s", after, listed)
+				}
 			}
 			shelf := open(t, folder, nil)
 			var integrity string
