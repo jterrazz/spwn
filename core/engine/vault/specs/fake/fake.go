@@ -9,11 +9,24 @@ import (
 	"spwn.sh/core/kernel/secret"
 )
 
-// value: a keychain held in memory, which a proof may lock; it keeps each item as the bytes it was handed.
+// value: a keychain held in memory, which a proof may lock; it keeps each item of the program's service as the bytes
+// it was handed, beside the items other programs keep there under their own services, by service then item.
 type Keychain struct {
 	mu     sync.Mutex
 	items  map[string][]byte
+	Others map[string]map[string][]byte
 	Locked bool
+}
+
+func (k *Keychain) Forget(context.Context) (int, error) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.Locked {
+		return 0, contract.NoKeychain.Of("a locked keychain")
+	}
+	forgotten := len(k.items)
+	k.items = nil
+	return forgotten, nil
 }
 
 func (k *Keychain) Keep(_ context.Context, item string, value secret.Value) error {

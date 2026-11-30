@@ -44,11 +44,13 @@ type Given struct {
 	Presence Presence
 }
 
-// value: the vault as the engine holds it: its calls, and the delivery of a secret to a machine of this Mac, which
-// the part that starts a machine asks.
+// value: the vault as the engine holds it: its calls, the delivery of a secret to a machine of this Mac, which the
+// part that starts a machine asks, and the forgetting of every item it keeps in the keychain, which the uninstall
+// asks, with how many went.
 type Vault struct {
 	Calls   []call.Handler
 	Deliver func(ctx context.Context, machine, name string) (secret.Value, error)
+	Forget  func(ctx context.Context) (int, error)
 }
 
 // invariant: the vault is composed whole with no door to this Mac: it then keeps no value, asks nobody, and gives no
@@ -76,5 +78,6 @@ func Compose(given Given) Vault {
 			call.BindPlan(contract.Revoke, vault.Revoke, vault.RevokePlan),
 		},
 		Deliver: vault.Deliver,
+		Forget:  vault.Forget,
 	}
 }
