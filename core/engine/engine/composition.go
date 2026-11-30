@@ -421,6 +421,9 @@ type Spaces struct {
 	Here func(shelf record.Shelf) host.Here
 	// value: the pages that list what a brick of a space keeps, each read once for its whole space.
 	Lists []List
+	// value: the openings of the labels of the jobs the released Spwn owns on the Mac the engine runs on, which every
+	// part is handed on This Mac and acts on none of; with none, the released Spwn holds nothing there.
+	Released []string
 }
 
 // value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
@@ -566,6 +569,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			if name == extension.ThisMac {
 				handle.Process, handle.Homed = world.PID, homed
 				handle.Installs = system.Installs()
+				handle.Holds = extension.Released{Labels: slices.Clone(spaces.Released)}
 			}
 			return host.Scoped(part, handle), nil
 		}

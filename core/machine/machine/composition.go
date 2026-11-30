@@ -51,6 +51,10 @@ type Configured struct {
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
 
+// value: the openings of the labels of the jobs the released Spwn owns on this Mac, read by the adapter that alone
+// names what it owns, whatever runs the machines: it holds them until Spwn Next replaces it here.
+var Released = slices.Clone(replaced.Labels)
+
 // value: whether the program was built for macOS, where this computer is a Mac unless a proof says otherwise.
 const BuiltForAMac = replaced.OnAMac
 

@@ -171,6 +171,8 @@ type Handle struct {
 	Homed    func() (host.Held, error)
 	Port     func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
 	Installs system.Installs
+	// value: what the released Spwn still holds on the Mac the engine runs on, handed on that machine alone.
+	Holds extension.Released
 }
 
 func (h Handle) held() (host.Held, error) {
@@ -211,6 +213,8 @@ func (h Handle) Installed(ctx context.Context, path string) (bool, error) {
 func (h Handle) Engine() int { return h.Process }
 
 func (h Handle) Guest() bool { return h.Machine != extension.ThisMac }
+
+func (h Handle) Released() extension.Released { return h.Holds }
 
 func (h Handle) Home(context.Context) (extension.Home, error) {
 	if h.Machine != extension.ThisMac || h.Homed == nil {

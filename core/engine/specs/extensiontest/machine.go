@@ -32,6 +32,7 @@ type Machine struct {
 	unplugged  bool
 	engine     int
 	guest      bool
+	released   extension.Released
 	fails      error
 	port       systemfiles.RootPort
 	configured map[string]string
@@ -120,6 +121,15 @@ func (m *Machine) Hosted() *Machine {
 }
 
 func (m *Machine) Guest() bool { return m.guest }
+
+// value: a machine the released Spwn still holds, owning the jobs whose labels open with these; a machine of the kit
+// is held by none until told.
+func (m *Machine) Releasing(labels ...string) *Machine {
+	m.released = extension.Released{Labels: labels}
+	return m
+}
+
+func (m *Machine) Released() extension.Released { return m.released }
 
 // value: the home of the machine, a real folder of the proof held by the door of This Mac, so a link and a file of
 // two names are what they are on a disk, and on a fake system the home of its user; and the programs installed at
