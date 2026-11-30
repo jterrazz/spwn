@@ -1,16 +1,26 @@
+import { definePage, escaped, isDocument } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
 import { machine } from '../window.ts';
+
+function isGauge(document: unknown): document is { level: string } {
+    return isDocument(document) && typeof Reflect.get(document, 'level') === 'string';
+}
+
+// value: the one coded body of the proofs, since the core's own pages are blocks.
+const coded = {
+    gauge: definePage('gauge', isGauge, (document) => `<p>${escaped(document.level)}</p>`),
+};
 
 const shown = {
     name: 'dev',
     pages: [
         {
-            call: 'overview.read',
-            code: 'overview',
-            id: 'overview',
+            call: 'gauge.read',
+            code: 'gauge',
+            id: 'gauge',
             pattern: 'dashboard',
-            title: 'Overview',
+            title: 'Gauge',
         },
         { call: 'disk.show', id: 'disk', pattern: 'table', title: 'Disk' },
         { call: 'moon.read', code: 'moon', id: 'moon', pattern: 'dashboard', title: 'Moon' },
@@ -44,7 +54,7 @@ function core(read: unknown): { ask: (words: string[]) => unknown; asked: string
         },
         'machines show dev': shown,
         'navigation read': tree,
-        'overview read dev': { findings: [], machine: 'dev' },
+        'gauge read dev': { level: 'full' },
         'pages read machine/dev/disk': read,
     };
     return {
@@ -71,18 +81,18 @@ describe('window', () => {
         });
 
         // When - the window of the machine is drawn
-        const html = machine(ask, 'dev');
+        const html = machine(ask, 'dev', coded);
 
         // Then - the tree was read once, the page of blocks by the name its entry gave, and the missing code is said
         expect(asked).toStrictEqual([
             ['machines', 'show', 'dev'],
             ['navigation', 'read'],
-            ['overview', 'read', 'dev'],
+            ['gauge', 'read', 'dev'],
             ['pages', 'read', 'machine/dev/disk'],
             ['configuration', 'show'],
         ]);
         expect(html).toBe(
-            '<main class="machine"><section id="overview"><h2>Overview</h2><section class="overview"><h1>dev</h1><p>Nothing needs you.</p></section></section><section id="disk"><h2>Disk</h2><p>What the disk holds.</p><div class="notice"><p>Nearly full</p><p>2 GB left</p></div></section><section id="moon"><h2>Moon</h2><p>This build has no code named moon.</p></section><footer>hypervisor: tart</footer></main>',
+            '<main class="machine"><section id="gauge"><h2>Gauge</h2><p>full</p></section><section id="disk"><h2>Disk</h2><p>What the disk holds.</p><div class="notice"><p>Nearly full</p><p>2 GB left</p></div></section><section id="moon"><h2>Moon</h2><p>This build has no code named moon.</p></section><footer>hypervisor: tart</footer></main>',
         );
     });
 
