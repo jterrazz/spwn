@@ -28,7 +28,7 @@ specs/systems/
   pending.txt                            the cases no real run attested yet
 ```
 
-Two programs are modelled: `git config`, a key of the global file set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own; and `rm -f`, a file removed. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
+Three programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; and `rm -f`, a file removed. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
 
 ## What holds in it
 

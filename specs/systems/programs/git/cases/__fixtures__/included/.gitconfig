@@ -1,0 +1,6 @@
+[include]
+	path = .gitconfig.local
+[gpg]
+	format = openpgp
+[commit]
+	gpgsign = false

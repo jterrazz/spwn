@@ -1,0 +1,8 @@
+description: a key set with no section is refused, and nothing is written
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global pager less
+      exit: 2
+      stderr: |
+          error: key does not contain a section: pager

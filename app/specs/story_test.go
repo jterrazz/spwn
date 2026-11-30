@@ -82,7 +82,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"check":"overloaded","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it"},` +
 				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]},"citation":null}` + "\n", ""},
 		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "dev", "git-signing", "on"}, 0,
-			"machine: dev\nname: git-signing\nvalue: on\neffect: sign with the machine's own key, then sign every commit, then read the signing after the user's own keys\n", ""},
+			"machine: dev\nname: git-signing\nvalue: on\neffect: make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys\n", ""},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",

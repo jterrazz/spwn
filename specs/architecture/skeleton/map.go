@@ -121,7 +121,7 @@ func TestOnly() string {
 const TestSystem = "## The test system\n\n" +
 	"The test system is designed: programs a machine runs are answered in proofs by models written here, in `specs/systems`, and every answer a model gives is attested by a run on a real system.\n\n" +
 	"- **Landed (S0)**: test-only code is under a folder named `specs`, in each unit and at the root, held by two rules.\n" +
-	"- **Landed (S1, its fast half)**: two programs modelled, `git config` and `rm -f`, on a fake Ubuntu and a fake macOS, with its cases and the list of the cases not attested yet; `effecttest.Run`, the one run a case of a manifest that claims an effect is judged by, which proved `git-signing` wrong, on a fresh machine and on one that already held its keys, then right; a case is attested or pending, and a proof reaches no real machine and no network, each a rule.\n" +
+	"- **Landed (S1, its fast half)**: three programs modelled, `git config`, `mkdir -p` and `rm -f`, on a fake Ubuntu and a fake macOS, with its cases and the list of the cases not attested yet; `effecttest.Run`, the one run a case of a manifest that claims an effect is judged by, which proved `git-signing` wrong, on a fresh machine and on one that already held its keys, then right; a case is attested or pending, and a proof reaches no real machine and no network, each a rule.\n" +
 	"- **Next (S1, its real half)**: one real run in a throwaway guest of each system, and its two attestations.\n\n" +
 	"Four decisions wait for the owner's word, each with what is recommended:\n\n" +
 	"1. The Go folder for test-only code: `specs/`, in each unit and at the root.\n" +

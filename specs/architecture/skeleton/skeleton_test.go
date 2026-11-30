@@ -1765,6 +1765,9 @@ var fixtures = []fixture{
 	{packages, "a plugin that imports a library", func(f map[string]string) {
 		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
 	}, "store/plugins/timezone/effect.go: imports go.yaml.in/yaml/v3: the code of a plugin imports the plugin API", ""},
+	{packages, "a plugin whose effect, not its proof, imports a kit of the plugin API", func(f map[string]string) {
+		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/core/plugin/specs/effecttest\"\n"
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/core/plugin/specs/effecttest: the code of a plugin imports the plugin API", ""},
 	{packages, "the list of the store that imports a brick", func(f map[string]string) {
 		f["store/store.go"] = "package store\n\nimport (\n\t_ \"spwn.sh/core/machine/setting/contract\"\n\t_ \"spwn.sh/core/plugin\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n"
 	}, "store/store.go: imports spwn.sh/core/machine/setting/contract: the code of a plugin imports the plugin API", ""},

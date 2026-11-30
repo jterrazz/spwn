@@ -10,6 +10,7 @@ import (
 
 	"spwn.sh/specs/systems/program"
 	"spwn.sh/specs/systems/programs/git"
+	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/rm"
 )
 
@@ -17,6 +18,7 @@ import (
 // line, and a model never names another.
 var models = []program.Model{
 	git.Model(),
+	mkdir.Model(),
 	rm.Model(),
 }
 
@@ -32,11 +34,11 @@ type System struct {
 const user = "admin"
 
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"git", "rm"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"git", "mkdir", "rm"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
 }
 
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"git", "rm"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
+	return System{Name: "macos", Capabilities: []string{"git", "mkdir", "rm"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
 }
 
 // value: every system there is a fake of, in the order a proof runs them.

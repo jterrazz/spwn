@@ -1,0 +1,8 @@
+description: a folder is made with its parents, and making it again prints nothing and exits 0
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -p .config/git
+      exit: 0
+    - command: -p .config/git
+      exit: 0

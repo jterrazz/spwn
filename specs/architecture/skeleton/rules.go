@@ -75,7 +75,7 @@ var Rules = []Rule{
 	{"a case proves what it claims", "a case is a small document, the exact refusals it is read with, and the proofs it claims: a sentence that changed, or a claim its document does not exercise, fails; and an `effect` it claims is proved by the one run on fake systems, which bites: red without the property, red again with its word swapped", Tree.truthful},
 	{"every described document is held to its proofs", "a document described on the schema is listed in `Documents`, so its properties are on the page of what is supported and each is proved or pending: a description the gate does not hold is a set of properties nothing proves", Tree.heldDocuments},
 	{"what is retired is kept apart", "a key a document no longer has is the words of a refusal, said out of kindness: every one is in the `retired.go` beside its description, which imports the schema alone, and no live description names an old shape", Tree.retiredApart},
-	{"the code of a plugin imports the plugin API alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick", Tree.packages},
+	{"the code of a plugin imports the plugin API alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick; its proof may use the kits of the plugin API, under its `specs/`", Tree.packages},
 	{"an extension is a feature, never a thing a machine can have", "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Tree.features},
 	{"the store nests one way", "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Tree.nested},
 	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
@@ -1308,7 +1308,7 @@ func (t Tree) packages() []string {
 				inside, isLocal := local(imported)
 				first, _, _ := strings.Cut(imported, "/")
 				switch {
-				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file):
+				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file), strings.HasPrefix(inside, pluginAPI+"/specs/") && t.proof(file):
 				case file == list && slices.Contains(t.entryPaths(), inside):
 				default:
 					v = append(v, fmt.Sprintf("%s: imports %s: the code of a plugin imports the plugin API (%s) and the standard library, never the kernel, the API of extensions, an extension or a brick", file, imported, pluginAPI))
