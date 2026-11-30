@@ -31,10 +31,30 @@ func apart(home string, adds ...string) []string {
 // the proof.
 var leading = []string{"SSH_AUTH_SOCK", "SSH_AGENT_PID", "GNUPGHOME", "SPWN_HOME", "TMPDIR"}
 
+// value: the folder the homes of the runs are made in, `/tmp` resolved, as macOS links it to `/private/tmp`: short,
+// so the socket of an engine in a home made there stays under the 104 bytes a socket path may hold on macOS.
+func shortRoot() (string, error) { return resolved("/tmp") }
+
+// invariant: a home made for one proof in the short root, removed when the proof ends.
+func homed(t *testing.T) string {
+	t.Helper()
+	at, err := shortRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, err := os.MkdirTemp(at, "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(home) })
+	return home
+}
+
 // invariant: a run of the built program never reaches the home of whoever runs the proof, its `~/.spwn`, its
 // `~/.ssh` or its keychain, which a home holds. It is refused unless its environment is written whole, names one home
-// that lies in the temporary folder of the proof and is none of the real ones, keeps every folder of the system
-// inside that home, and carries no variable that leads out of it.
+// made inside the temporary folder of the proof or inside the short root, never either folder itself, and none of
+// the real ones, keeps every
+// folder of the system inside that home, and carries no variable that leads out of it.
 func homeless(env []string) error {
 	if env == nil {
 		return errors.New("the run inherits the environment of the proof, and with it its home")
@@ -61,8 +81,12 @@ func homeless(env []string) error {
 	if err != nil {
 		return err
 	}
-	if !within(home, temporary) {
-		return fmt.Errorf("the home of the run, %s, is not in the temporary folder of the proof, %s", homes[0], temporary)
+	short, err := shortRoot()
+	if err != nil {
+		return err
+	}
+	if !madeIn(home, temporary) && !madeIn(home, short) {
+		return fmt.Errorf("the home of the run, %s, is not in the temporary folder of the proof, %s, nor in %s", homes[0], temporary, short)
 	}
 	for _, pair := range env {
 		name, value, _ := strings.Cut(pair, "=")
@@ -166,6 +190,8 @@ func within(folder, root string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, "../")
 }
 
+func madeIn(folder, root string) bool { return folder != root && within(folder, root) }
+
 // invariant: the guard refuses every environment that reaches the real home, and passes the one a story is handed.
 func TestARunNeverReachesTheRealHome(t *testing.T) {
 	made := t.TempDir()
@@ -187,7 +213,9 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 		{"a home outside the temporary folder", []string{"HOME=/"}, false},
 		{"a folder of the system outside the home", append(apart(made), "XDG_CONFIG_HOME="+own[0]+"/.config"), false},
 		{"the agent of keys of the proof", apart(made, "SSH_AUTH_SOCK=/tmp/agent.sock"), false},
+		{"the short root itself", []string{"PATH=/bin", "HOME=/tmp"}, false},
 		{"the home a story is handed", apart(made, "SPWN_ENGINE_HYPERVISOR=/bin/true"), true},
+		{"a home made in the short root", apart(homed(t)), true},
 	} {
 		if err := homeless(c.env); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want passed %t", c.does, err, c.ok)

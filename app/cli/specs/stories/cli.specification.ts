@@ -23,8 +23,17 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 // engine in the run's own home, holds its stdin, runs the command once the engine answers, then closes that stdin
 // and waits for the engine to end. In a ground that holds `spwn-next-lost` the socket at the engine's place is held
 // by an engine that stops answering once a call is asked. In any other ground the command runs with Spwn Next closed.
+// The run reaches the home the runner hands through a short link under `/tmp`, made for the run and removed after it:
+// a socket under the run's folder would pass the 104 bytes a socket path may hold on macOS. What the run writes in its
+// home still lands in the runner's.
 const STAND_IN = `#!/bin/sh
 program='${BINARY}'
+[ -e "$HOME" ] || mkdir -p "$HOME"
+short="$(cd "$(mktemp -d /tmp/s.XXXXXX)" && pwd -P)"
+ln -s "$HOME" "$short/h"
+HOME="$short/h"
+export HOME
+trap 'rm -rf "$short"' EXIT
 if [ -e spwn-next-lost ]; then
     place="$HOME/.local/state/spwn-next"
     mkdir -p "$place"
@@ -44,8 +53,10 @@ if [ -e spwn-next-lost ]; then
     rm -f "$place/engine.sock" "$place/ready"
     exit "$said"
 fi
-[ -e spwn-next-open ] || exec "$program" "$@"
-mkdir -p "$HOME"
+if [ ! -e spwn-next-open ]; then
+    "$program" "$@"
+    exit $?
+fi
 held="$(mktemp -d "$HOME/.held.XXXXXX")"
 mkfifo "$held/stdin"
 "$program" internal engine < "$held/stdin" > /dev/null 2>&1 &

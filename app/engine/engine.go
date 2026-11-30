@@ -40,9 +40,13 @@ var (
 		Code:   "engine.unplaced",
 		Type:   failure.Failed,
 		When:   "the engine has no place to answer on",
-		Repair: "set HOME to an absolute path, written clean, then open Spwn again",
+		Repair: "set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again",
 	}
 )
+
+// value: the bytes a socket's path may not reach on every system the engine runs on: macOS's 104, its end included,
+// the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
+const socketBytes = 104
 
 // value: the engine as the program runs it while it is open: the calls it answers, the folder of the program's
 // state its socket lies in, empty when the home gives none, and the stream whose end closes it.
@@ -63,7 +67,8 @@ type identity struct {
 func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.Ino} }
 
 // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
-// whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. It works
+// whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. A socket
+// whose path reaches `socketBytes` refuses it before anything, since no one could dial it. It works
 // in one folder it holds by a descriptor, `trusted`, and in no other: it moves its process into that folder by the
 // descriptor before anything else runs, and stays there; its lock, its socket and their removal are reached through
 // that descriptor or by a bare name in it, never through a path. It takes the lock before it binds, and a second engine is
@@ -74,6 +79,9 @@ func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.
 func (p Process) Run(ctx context.Context) error {
 	if p.State == "" {
 		return Unplaced.Of("")
+	}
+	if named := len(p.socket()); named >= socketBytes {
+		return Unplaced.Of(p.socket() + ": " + strconv.Itoa(named) + " bytes, and a socket's path holds fewer")
 	}
 	folder, refused := p.trusted()
 	if refused != nil {
