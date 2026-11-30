@@ -72,6 +72,9 @@ type Placed = {
     readonly up: string;
 };
 
+// value: what the buttons of Sandboxes wait for: their commands are proposed, and none is built.
+const UNBUILT = 'Waits for the sandboxes commands, proposed and not built.';
+
 // value: a sandbox of the target: its name, the machine it runs on, its agents, the folders it shares and how long
 // value: it has been up, then its state; one that runs is entered, one that stopped has its logs read.
 function sandbox(placed: Placed, running: boolean): readonly Cell[] {
@@ -84,15 +87,15 @@ function sandbox(placed: Placed, running: boolean): readonly Cell[] {
         running ? badge('ok', 'Running') : badge('plain', 'Stopped'),
         pressed(
             running
-                ? call('Enter', 'sandboxes.enter', { target: placed.name })
-                : call('Logs', 'sandboxes.logs', { target: placed.name }),
+                ? call('Enter', 'sandboxes.enter', { target: placed.name, waits: UNBUILT })
+                : call('Logs', 'sandboxes.logs', { target: placed.name, waits: UNBUILT }),
         ),
     ];
 }
 
 /** The sandboxes of the Agent space, as their target draws them: one table, a row per sandbox. */
 export const SANDBOXES: PageDocument = {
-    actions: [call('New sandbox', 'sandboxes.create', { weight: 'primary' })],
+    actions: [call('New sandbox', 'sandboxes.create', { waits: UNBUILT, weight: 'primary' })],
     blocks: [
         {
             columns: ['Sandbox', 'Runs on', 'Agents', 'Shares', 'Up for', 'State', ''],
