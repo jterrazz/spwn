@@ -8,10 +8,7 @@ option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
 refusal uninstall needs-confirmation
-command completion
 refusal configuration show not-open
-command preferences edit
-refusal preferences edit needs-terminal
 refusal extensions list not-open
 refusal extensions show not-open
 option needs list --all
@@ -329,7 +326,6 @@ command internal root-plan
 command internal shell
 message unknown-command
 message bad-input
-message needs-terminal
 message needs-confirmation
 message declined
 message one-machine-or-all
@@ -368,6 +364,7 @@ failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
 failure engine.none-before
+failure engine.no-home
 failure engine.use-unkept
 failure engine.not-installed
 failure engine.releases-unread

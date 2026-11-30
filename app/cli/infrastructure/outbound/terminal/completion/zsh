@@ -1,0 +1,16 @@
+#compdef {{.Program}}
+{{.Function}}() {
+  local word offered=
+  local -a typed
+  for word in "${(@)words[2,CURRENT-1]}"; do [[ $word == -* ]] || typed+=("$word"); done
+  case "${typed[*]}" in
+{{- range .Commands}}
+    '{{.Typed}}'|'{{.Typed}} '*) offered='{{.Offered}}' ;;
+{{- end}}
+{{- range .Nouns}}
+    '{{.Typed}}') offered='{{.Offered}}' ;;
+{{- end}}
+  esac
+  compadd -- ${=offered}
+}
+compdef {{.Function}} {{.Program}}

@@ -1,0 +1,12 @@
+description: preferences edit with no person at a terminal is refused before any editor runs, with Spwn closed, and writes no file of the owner
+
+runs:
+    - command: preferences edit
+      exit: 2
+      stdout: ''
+      stderr: |
+          this needs a person at a terminal, and none is here: run it in a terminal of your own
+    - command: preferences edit --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"needs-terminal","type":"refused","subject":"","when":"this needs a person at a terminal, and none is here: run it in a terminal of your own","repair":""}}
