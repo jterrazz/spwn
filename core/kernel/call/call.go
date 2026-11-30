@@ -29,10 +29,11 @@ type Declaration[In, Out any] struct {
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
-// command, `call:"flag"` a `--name value`.
+// command, `call:"argument,optional"` one that may be left out, `call:"flag"` a `--name value`.
 type Input struct {
 	Name     string
 	Argument bool
+	Optional bool
 	Help     string
 }
 
@@ -119,6 +120,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		return nil, fmt.Errorf("its input %s is not a struct", in)
 	}
 	inputs := make([]Input, 0, in.NumField())
+	optional := false
 	for i := range in.NumField() {
 		field := in.Field(i)
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
@@ -128,10 +130,13 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
-		case how != "argument" && how != "flag":
-			return nil, fmt.Errorf("input %s is neither `call:\"argument\"` nor `call:\"flag\"`", field.Name)
+		case how != "argument" && how != "argument,optional" && how != "flag":
+			return nil, fmt.Errorf("input %s is neither `call:\"argument\"`, `call:\"argument,optional\"` nor `call:\"flag\"`", field.Name)
+		case how == "argument" && optional:
+			return nil, fmt.Errorf("input %s is an argument after one that may be left out: only the last arguments may", field.Name)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Help: field.Tag.Get("help")})
+		optional = optional || how == "argument,optional"
+		inputs = append(inputs, Input{Name: name, Argument: how != "flag", Optional: how == "argument,optional", Help: field.Tag.Get("help")})
 	}
 	return inputs, nil
 }
