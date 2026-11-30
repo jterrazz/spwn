@@ -1,4 +1,4 @@
-import { content, heading, table, within } from '@jterrazz/test';
+import { button, content, dialog, disabled, field, heading, table, within } from '@jterrazz/test';
 import { api } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
@@ -7,6 +7,10 @@ import { website } from '../website.specification.ts';
 // value: the desktop as a build of development draws it with `--source engine`: the adapter of the engine of this
 // value: tree, over the socket its recording plays, the one `app/specs` writes from what the program answers.
 const ENGINE = '/proof.html?source=engine&page=machine/activity';
+
+// value: the sheet of a machine's Delete, which asks its name typed again, and its Delete closed to a press.
+const DELETING = dialog('Delete this machine?');
+const CLOSED = disabled(button('Delete'));
 
 // value: Activity drawn over a source, once its rows by machine are.
 async function activity(source: string): ReturnType<typeof website.visit> {
@@ -80,6 +84,74 @@ describe('engine', () => {
             expect(recording.errors.text + engine.errors.text).toBe('');
         },
     );
+
+    test('a machine the released Spwn runs is stopped only through its sheet, which names it, and the engine refuses it in its own sentence', async () => {
+        // Given - the place of the running machine, drawn from the engine of this tree
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev',
+            async (visitor) => {
+                // When - Stop is pressed, its sheet names the machine, and it is answered yes
+                await visitor.see(content('dev · running'));
+                await visitor.click(button('Stop'));
+                await visitor.see(
+                    within(dialog('Stop this machine?'), content('On dev.', { exact: false })),
+                );
+                await visitor.click(within(dialog('Stop this machine?'), button('Stop')));
+                await visitor.see(content('this machine is still run by the released Spwn: dev'));
+            },
+        );
+
+        // Then - the engine said why it did not stop it, and the window said nothing of its own
+        expect(result.content.text).not.toMatch(/Demo|linux-dev|only reads the engine/v);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a machine is deleted only by its name typed again: a yes alone deletes nothing, another name is refused, and the engine judges the name', async () => {
+        // Given - the place of the stopped machine, drawn from the engine of this tree
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/lab',
+            async (visitor) => {
+                // When - Delete is pressed: its sheet asks the name, and gives no yes until one is typed
+                await visitor.see(content('lab · stopped'));
+                await visitor.see(button('Start'));
+                await visitor.click(button('Delete'));
+                await visitor.see(within(DELETING, content('On lab.', { exact: false })));
+                await visitor.see(within(DELETING, CLOSED));
+                // When - another machine's name is typed, then, on a new sheet, its own
+                await visitor.fill(within(DELETING, field('The name, typed to confirm')), 'dev');
+                await visitor.click(within(DELETING, button('Delete')));
+                await visitor.see(
+                    content(
+                        'the name typed after --confirm is not the one the command acts on, so nothing ran: dev',
+                    ),
+                );
+                await visitor.click(button('Delete'));
+                await visitor.fill(within(DELETING, field('The name, typed to confirm')), 'lab');
+                await visitor.click(within(DELETING, button('Delete')));
+                await visitor.see(content('this machine is still run by the released Spwn: lab'));
+            },
+        );
+
+        // Then - the engine refused both, the wrong name before anything else, and nothing was deleted
+        expect(result.content.text).toContain('lab · stopped');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the Machinefile of a machine is the plan the engine answers, and a machine that follows none says why, with no Apply', async () => {
+        // Given - the Machinefile of the running machine, drawn from the engine of this tree
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/machinefile',
+            async (visitor) => {
+                // When - the page is read
+                await visitor.see(content('Machinefile could not be read'));
+            },
+        );
+
+        // Then - the page says the engine's sentence, and offers nothing to apply
+        expect(result.content.text).toContain('no file was named, and the machine follows none');
+        expect(result.content.text).not.toContain('Apply');
+        expect(result.errors.text).toBe('');
+    });
 
     test('an engine lost in the middle of the read of a page says the page is not read, and why', async () => {
         // Given - the engine of this tree, which closes the connection before it answers a page

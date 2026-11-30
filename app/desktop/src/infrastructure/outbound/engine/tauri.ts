@@ -1,15 +1,24 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
-import type { Heard, Timer, Transport } from './watched.ts';
+import type { Heard, Timer, Transport, Word } from './watched.ts';
 
-// value: a call asked of the process: the handle it answers once it holds the connection, or why it refused.
+// value: a call asked of the process, with its word: the handle it answers once it holds the connection, or why it
+// value: refused.
 async function asked(
     call: string,
     input: Readonly<Record<string, unknown>>,
     channel: Channel<Heard>,
+    word: Word,
 ): Promise<number | string> {
     try {
-        return await invoke<number>('next_ask', { call, channel, confirmed: false, input });
+        return await invoke<number>('next_ask', {
+            call,
+            channel,
+            confirmed: word.confirmed === true,
+            input,
+            target: word.target ?? null,
+            typed: word.typed ?? null,
+        });
     } catch (error: unknown) {
         return String(error);
     }
@@ -20,7 +29,7 @@ async function asked(
  * comes on the channel of that call, and hanging up closes the connection. A call the process refuses is the engine
  * lost, in the process's words.
  */
-export const tauriTransport: Transport = (call, input, heard) => {
+export const tauriTransport: Transport = (call, input, heard, word = {}) => {
     let hung = false;
     let handle: number | undefined;
     const channel = new Channel<Heard>((told) => {
@@ -29,7 +38,7 @@ export const tauriTransport: Transport = (call, input, heard) => {
         }
     });
     void (async () => {
-        const given = await asked(call, input, channel);
+        const given = await asked(call, input, channel, word);
         if (typeof given === 'string') {
             if (!hung) {
                 heard({ kind: 'lost', said: given });

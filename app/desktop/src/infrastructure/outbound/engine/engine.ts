@@ -1,13 +1,9 @@
 import { api } from '@spwn/extension';
-import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/extension';
+import type { Asked, ListedPage, Navigation, Outcome, PageRead } from '@spwn/extension';
 
-import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
-import { watched } from './watched.ts';
-import type { Link, Timer, Told, Transport } from './watched.ts';
-
-// value: what the adapter says of a call a document declares: this build reads the engine of this tree and makes no
-// value: call of it yet.
-const UNMADE = 'This build only reads the engine of Spwn: the call was not made.';
+import type { Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { once, watched } from './watched.ts';
+import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
@@ -180,16 +176,52 @@ function reading(
     });
 }
 
+// invariant: a call is made as its document declared it: its arguments are its input as they are, what it is made on
+// invariant: is its target alone, and what the owner answered is the word: the yes, or the name typed, which the
+// invariant: engine holds against the target; a call made on nothing named carries the name it asked among its
+// invariant: arguments, and no word. The adapter judges none of it: whatever the engine refuses, a name typed wrong
+// invariant: or a machine it does not run among them, is the outcome in the engine's sentence.
+function wordOf(call: Call): Word {
+    if (call.target === undefined) {
+        return call.confirmed.kind === 'yes' ? { confirmed: true } : {};
+    }
+    return {
+        target: call.target,
+        ...(call.confirmed.kind === 'yes' ? { confirmed: true } : {}),
+        ...(call.confirmed.kind === 'name' ? { typed: call.confirmed.name } : {}),
+    };
+}
+
+// value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
+// value: engine's sentence and what it is about; or not made, when no engine answered it.
+function outcomeOf(call: Call, told: Told): Outcome {
+    const on = call.target === undefined ? '' : ` on ${call.target}`;
+    switch (told.kind) {
+        case 'answer': {
+            return { says: `${call.call}${on}: done`, state: 'done' };
+        }
+        case 'failure': {
+            const { subject, when } = told.failure;
+            return { state: 'refused', why: subject === undefined ? when : `${when}: ${subject}` };
+        }
+        default: {
+            return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };
+        }
+    }
+}
+
 /**
  * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
- * a page never read is unread, with why. A call a document declares is not made.
+ * a page never read is unread, with why. A call a document declares is asked once, with its target and the word the
+ * owner gave, and what it became is the engine's.
  */
 export function nextEngine(transport: Transport, timer: Timer): Engine {
     const link = { timer, transport };
     return {
-        act: async () => await Promise.resolve({ state: 'refused', why: UNMADE }),
+        act: async (call) =>
+            outcomeOf(call, await once(transport, call.call, call.arguments, wordOf(call))),
         follow: (heard) => following(link, heard),
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {

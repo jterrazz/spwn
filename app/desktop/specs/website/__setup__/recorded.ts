@@ -2,7 +2,11 @@ import { api } from '@spwn/extension';
 import type { ListedPage, Navigation, PageRead } from '@spwn/extension';
 
 import type { Engine } from '../../../src/application/gateway/engine.ts';
-import type { Heard, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
+import type {
+    Heard,
+    Transport,
+    Word,
+} from '../../../src/infrastructure/outbound/engine/watched.ts';
 
 // value: the recording of the engine of this tree, written by `app/specs` from what the program answers on its wire:
 // each call the desktop asks, its input, and the line the engine wrote back.
@@ -11,7 +15,14 @@ const LOADED = import.meta.glob<unknown>('../../pages/engine.json', {
     import: 'default',
 });
 
-type Asking = { readonly call: string; readonly input: unknown; readonly told: unknown };
+type Asking = {
+    readonly call: string;
+    readonly confirmed?: boolean;
+    readonly input: unknown;
+    readonly target?: string;
+    readonly told: unknown;
+    readonly typed?: string;
+};
 
 function isAsking(value: unknown): value is Asking {
     return (
@@ -32,19 +43,27 @@ const UNKNOWN = {
     failure: { code: 'call.unknown', when: 'the recording holds no answer to this call' },
 };
 
-function told(call: string, input: unknown): unknown {
+// invariant: a call is answered by the line the engine wrote for the same call, input and word: what it is made on,
+// invariant: the yes and the name typed; a word the recording does not hold is a call it holds no line for.
+function told(call: string, input: unknown, word: Word = {}): unknown {
     const asked = JSON.stringify(input);
     return (
-        ASKINGS.find((asking) => asking.call === call && JSON.stringify(asking.input) === asked)
-            ?.told ?? UNKNOWN
+        ASKINGS.find(
+            (asking) =>
+                asking.call === call &&
+                JSON.stringify(asking.input) === asked &&
+                asking.target === word.target &&
+                (asking.confirmed === true) === (word.confirmed === true) &&
+                asking.typed === word.typed,
+        )?.told ?? UNKNOWN
     );
 }
 
 // value: a socket that tells one thing of each call, on a turn of its own, unless the call was hung up first.
-function playing(tell: (call: string, input: unknown) => Heard): Transport {
-    return (call, input, heard) => {
+function playing(tell: (call: string, input: unknown, word?: Word) => Heard): Transport {
+    return (call, input, heard, word) => {
         let hung = false;
-        const said = tell(call, input);
+        const said = tell(call, input, word);
         queueMicrotask(() => {
             if (!hung) {
                 heard(said);
@@ -64,7 +83,9 @@ function written(line: unknown): Heard {
  * The socket of the engine of this tree, played back from its recording: each call is answered on a turn of its own
  * by the line the engine wrote for the same call and input, and a call it holds no line for is refused.
  */
-export const recordedTransport: Transport = playing((call, input) => written(told(call, input)));
+export const recordedTransport: Transport = playing((call, input, word) =>
+    written(told(call, input, word)),
+);
 
 /**
  * The socket of the recording, with the engine lost in the middle of every read of a page: it closes the connection
