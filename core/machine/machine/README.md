@@ -7,9 +7,9 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 ```sh
 .artifacts/go/spwn machines list
 .artifacts/go/spwn machines show dev --json    # its state, and pages: [{id, title, display, call}]
-.artifacts/go/spwn machines start dev
+.artifacts/go/spwn machines start dev          # refused: the released Spwn runs it
 .artifacts/go/spwn machines delete dev         # lists what is lost, and stops
-.artifacts/go/spwn machines delete dev --yes
+.artifacts/go/spwn machines delete dev --yes   # refused: the released Spwn runs it
 .artifacts/go/spwn machines watch --json       # the fleet, then again at each change
 ```
 
@@ -19,10 +19,10 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 2. `internal/domain/machine.go`: the rules, each in one function: a running machine cannot be started, only a running machine runs a command.
 3. `internal/application/machines.go`: one use case per call. `Read` answers the pages it was handed, as they came.
 4. `internal/application/gateway/host.go`: the one thing the brick needs from outside.
-5. `internal/infrastructure/tart/`: the technology. `internal/infrastructure/replaced/`: the machines the released Spwn runs on this Mac, read only: listed by its own command line, read inside by `ssh` over the block it keeps, never started or deleted (`machine.released`). It runs both programs through the door of `core/engine/system`.
-6. `composition.go`: `Compose` picks `tart`, `Replaced` picks `replaced`; `Fleet` is the calls, and what the engine alone asks: find a machine, run a command on it.
+5. `internal/infrastructure/replaced/`: the machines the released Spwn runs on this Mac, read only: listed by its own command line, read inside by `ssh` over the block it keeps, never started or deleted (`machine.released`). It runs both programs through the door of `core/engine/system`, each within its deadline and handed PATH, HOME and SSH_AUTH_SOCK alone. `internal/infrastructure/tart/`: the technology that runs machines, which no program composes before the hypervisor brick does.
+6. `composition.go`: `Replaced` picks `replaced`, and is what `core/core.go` composes; `Over` takes any host; `Fleet` is the calls, and what the engine alone asks: find a machine, run a command on it.
 7. `specs/machines_test.go`: every declared outcome, the refusal without `--yes` and the watch included, as text and as a document.
-8. `specs/gatewaytest/`, `specs/fake/`, `specs/standin/`, `specs/replaced/`: the suite every adapter passes (its half that only reads, `Reads`, for `replaced`), the adapter of proofs, what stands in for the `tart` program when a proof runs the built binary, and the Mac the released Spwn leaves, seen through its two programs.
+8. `specs/gatewaytest/`, `specs/fake/`, `specs/replaced/`: the suite every adapter passes (its half that only reads, `Reads`, for `replaced`), the adapter of proofs, and the Mac the released Spwn leaves, seen through its two programs: as fakes of the door for the proofs of the brick, and as real programs, `Programs`, for a proof that runs the built binary.
 
 ## Owns
 
@@ -43,4 +43,4 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - Two states, and no call that creates or stops a machine yet; `hypervisor` and `image` open when one does.
 - The adapters are proved against stand-ins for their programs, never against a real machine.
 - A watch looks at the fleet every second, every thirty on `replaced`; nothing is pushed by the host.
-- The program still composes `tart`; nothing hands it `Replaced` yet.
+- The program composes `Replaced` alone: a start and a delete are refused, since every machine is still the released Spwn's.

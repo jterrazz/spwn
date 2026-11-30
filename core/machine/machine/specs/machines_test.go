@@ -52,7 +52,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	pages := []contract.Page{{ID: "notes", Title: "Notes", Icon: "layers", Order: 1, Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Icon: "pulse", Order: 2, Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "stopped"}}}
-	onReleased := machine.Replaced(world.Runner(), mac.Owner, pages).Calls
+	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages).Calls
 	outcomes := []outcome{
 		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]}` + "\n", ""},

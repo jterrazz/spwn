@@ -49,6 +49,54 @@ func (r *Released) Runner() *systemfake.Runner {
 // value: the environment the host is handed, which finds both programs.
 var Owner = []string{"HOME=/home/owner", "PATH=/released/bin:/usr/bin"}
 
+// value: the same environment, read by name, as the engine hands it.
+func Variable(name string) (string, bool) {
+	for _, pair := range Owner {
+		if key, value, _ := strings.Cut(pair, "="); key == name {
+			return value, true
+		}
+	}
+	return "", false
+}
+
+// value: the words of a line as a shell reads it, for the quoting the host writes: words split on spaces, a quoted
+// part kept whole, a backslash keeping the character after it; false for a quote left open.
+func words(line string) ([]string, bool) {
+	var read []string
+	var word strings.Builder
+	quoted, started := false, false
+	for i := 0; i < len(line); i++ {
+		switch c := line[i]; {
+		case quoted && c == '\'':
+			quoted = false
+		case quoted:
+			word.WriteByte(c)
+		case c == '\'':
+			quoted, started = true, true
+		case c == '\\' && i+1 < len(line):
+			i++
+			word.WriteByte(line[i])
+			started = true
+		case c == ' ':
+			if started {
+				read = append(read, word.String())
+				word.Reset()
+				started = false
+			}
+		default:
+			word.WriteByte(c)
+			started = true
+		}
+	}
+	if quoted {
+		return nil, false
+	}
+	if started {
+		read = append(read, word.String())
+	}
+	return read, true
+}
+
 func (r *Released) list(command system.Command) system.Ran {
 	if !slices.Equal(command.Args, []string{"machines", "--this-mac", "--json"}) {
 		return system.Ran{Errors: "unknown line\n", Exit: 2}
@@ -126,8 +174,12 @@ func (r *Released) login(command system.Command) system.Ran {
 	case state != "running":
 		return system.Ran{Errors: "ssh: connect to host " + name + " port 22: Connection refused\n", Exit: 255}
 	}
-	switch strings.Join(run, " ") {
-	case "sh -c echo up; exit 3":
+	run, read := words(strings.Join(run, " "))
+	if !read {
+		return system.Ran{Errors: "sh: unterminated quoted string\n", Exit: 2}
+	}
+	switch strings.Join(run, "\x00") {
+	case "sh\x00-c\x00echo up; exit 3":
 		return system.Ran{Output: "up\n", Exit: 3}
 	case "uname":
 		return system.Ran{Output: "Linux\n"}

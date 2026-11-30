@@ -69,7 +69,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 	}
 	want := []system.Command{
 		{Program: "station", Args: []string{"machines", "--this-mac", "--json"}, Env: mac.Owner, Most: 4 << 20},
-		{Program: "ssh", Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "uname"}, Env: mac.Owner},
+		{Program: "ssh", Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "'uname'"}, Env: mac.Owner},
 	}
 	if got := asked(); !slices.EqualFunc(got, want, same) {
 		t.Errorf("asked:\n got %+v\nwant %+v", got, want)
@@ -171,5 +171,54 @@ func TestOneLoginPerMachineAtATime(t *testing.T) {
 	running.Wait()
 	if world.MostAtOnce != 1 {
 		t.Errorf("%d logins ran at once on one machine", world.MostAtOnce)
+	}
+}
+
+// value: a computer that keeps the context and the environment of each program it is asked to run, and answers an
+// empty fleet.
+type kept struct {
+	mu        sync.Mutex
+	deadlines []time.Duration
+	envs      [][]string
+}
+
+func (k *kept) Run(ctx context.Context, command system.Command) (system.Ran, error) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	left := time.Duration(-1)
+	if deadline, ok := ctx.Deadline(); ok {
+		left = time.Until(deadline)
+	}
+	k.deadlines = append(k.deadlines, left)
+	k.envs = append(k.envs, command.Env)
+	return system.Ran{Output: `{"macs":[]}`}, nil
+}
+
+// invariant: each program the host runs is given a deadline of its own, however long its caller waits, and the
+// three names of the owner's environment it needs, PATH, HOME and SSH_AUTH_SOCK, and nothing else of it.
+func TestEachProgramIsBoundAndHandedThreeNames(t *testing.T) {
+	computer := &kept{}
+	host := &replaced.Host{Runner: computer, Env: []string{
+		"HOME=/home/owner", "AWS_SECRET_ACCESS_KEY=secret", "PATH=/released/bin:/usr/bin", "STATION_ENGINE_SOCKET=/tmp/s", "SSH_AUTH_SOCK=/tmp/agent", "PATHS=/x",
+	}}
+	if _, err := host.Machines(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := host.Run(context.Background(), "zeta", []string{"uname"}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"HOME=/home/owner", "PATH=/released/bin:/usr/bin", "SSH_AUTH_SOCK=/tmp/agent"}
+	for i, env := range computer.envs {
+		if !slices.Equal(env, want) {
+			t.Errorf("program %d was handed %v, want %v", i, env, want)
+		}
+	}
+	for i, left := range computer.deadlines {
+		if left <= 0 || left > time.Minute {
+			t.Errorf("program %d was run with %v left, want a deadline of a minute at most", i, left)
+		}
+	}
+	if len(computer.envs) != 2 {
+		t.Errorf("%d programs ran, want 2", len(computer.envs))
 	}
 }

@@ -32,7 +32,8 @@ var login = []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "
 // address; it starts and deletes nothing, since the machines are the released Spwn's.
 type Host struct {
 	Runner system.Runner
-	// invariant: the environment `station` and `ssh` are run with, the owner's as the engine was given it.
+	// invariant: the owner's environment as the engine was given it; `station` and `ssh` are handed its PATH, HOME
+	// and SSH_AUTH_SOCK, and nothing else of it.
 	Env []string
 	// value: how long a watch waits between two lists, never under thirty seconds; zero is thirty.
 	Every time.Duration
@@ -43,8 +44,41 @@ type Host struct {
 	running map[string]*sync.Mutex
 }
 
+// value: the names of the owner's environment the two programs need: where they are found, the home whose ssh
+// configuration and pins they read, and the key agent a login signs with.
+var passed = []string{"PATH", "HOME", "SSH_AUTH_SOCK"}
+
+// value: the longest a list and a login may take, each, whatever their caller waits.
+const (
+	listing = 10 * time.Second
+	logging = time.Minute
+)
+
+// value: the owner's environment the two programs are handed, read by name: the passed names it holds, in their order.
+func Owner(variable func(name string) (string, bool)) []string {
+	var env []string
+	for _, name := range passed {
+		if value, set := variable(name); set {
+			env = append(env, name+"="+value)
+		}
+	}
+	return env
+}
+
+func (h *Host) env() []string {
+	var env []string
+	for _, pair := range h.Env {
+		if name, _, _ := strings.Cut(pair, "="); slices.Contains(passed, name) {
+			env = append(env, pair)
+		}
+	}
+	return env
+}
+
 func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
-	ran, err := h.Runner.Run(ctx, system.Command{Program: "station", Args: roster, Env: h.Env, Most: 4 << 20})
+	ctx, cancel := context.WithTimeout(ctx, listing)
+	defer cancel()
+	ran, err := h.Runner.Run(ctx, system.Command{Program: "station", Args: roster, Env: h.env(), Most: 4 << 20})
 	if err != nil {
 		return nil, err
 	}
@@ -120,14 +154,21 @@ func (h *Host) Watch(ctx context.Context, changed func()) error {
 }
 
 // invariant: a command is run in a machine by one fixed line, the machine's name and then the command after `--`,
-// and at most one login per machine runs at a time. A login that fails is `ssh`'s own 255: the command never ran,
+// each of its words quoted whole for the shell of the machine, which reads the line `ssh` joins, so a word is never
+// split or read as a command; and at most one login per machine runs at a time. A login that fails is `ssh`'s own 255: the command never ran,
 // and the machine is not read, for the reason `ssh` gave.
 func (h *Host) Run(ctx context.Context, name string, command []string) (string, int, error) {
 	one := h.one(name)
 	one.Lock()
 	defer one.Unlock()
-	args := append(append(slices.Clone(login), name, "--"), command...)
-	ran, err := h.Runner.Run(ctx, system.Command{Program: "ssh", Args: args, Env: h.Env})
+	words := make([]string, len(command))
+	for i, word := range command {
+		words[i] = "'" + strings.ReplaceAll(word, "'", `'\''`) + "'"
+	}
+	args := append(slices.Clone(login), name, "--", strings.Join(words, " "))
+	ctx, cancel := context.WithTimeout(ctx, logging)
+	defer cancel()
+	ran, err := h.Runner.Run(ctx, system.Command{Program: "ssh", Args: args, Env: h.env()})
 	switch {
 	case err != nil:
 		return "", 0, err
