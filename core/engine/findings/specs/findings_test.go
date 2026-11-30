@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -34,17 +35,21 @@ func fleet(names ...string) func(context.Context) ([]string, error) {
 	return func(context.Context) ([]string, error) { return names, nil }
 }
 
-// value: this Mac as the permissions brick answers it in a proof: the permissions in their states, and every ask it
-// was made, in order.
+// value: this Mac as the permissions brick answers it in a proof: the permissions in their states, every ask it was
+// made, in order, and the devices its book lets in, none unless named.
 type mac struct {
 	listed []permissions.Permission
 	fails  error
 	asked  *[]string
+	paired []devices.Row
 }
 
 func (m mac) router() *call.Router {
 	router := &call.Router{}
 	router.List(
+		call.Bind(devices.List, func(context.Context, devices.ListInput) (devices.Listing, error) {
+			return devices.Listing{Devices: m.paired, Broken: []devices.Row{}}, nil
+		}),
 		call.Bind(permissions.List, func(context.Context, permissions.NoInput) (permissions.Permissions, error) {
 			return permissions.Permissions{Permissions: m.listed}, m.fails
 		}),
@@ -453,14 +458,57 @@ func TestAMachineHeldByAnotherMacIsRefusedAndCounted(t *testing.T) {
 	}
 }
 
+// invariant: a Mac this one paired is another Mac's name whether or not it was ever dialed: a reporter that names it
+// as its own machine is dropped and counted, as one that names a Mac the link holds. A book that cannot be read is a
+// need of this Mac, never a silence.
+func TestAPairedMacNeverDialedIsNotAReportersMachine(t *testing.T) {
+	given := findings.Given{Machines: fleet(), Peers: book(devices.Row{Name: "mini"}, devices.Row{Name: "laptop"}), Reporters: reporting(
+		reporter("mini", contract.Need{Machine: "laptop", Says: "laptop is mine"}, contract.Need{Machine: "build", Says: "build is full"}),
+	)}
+	if got, want := said(listed(t, given)), []string{
+		"mini build: build is full",
+		"mini mini: mini reported 1 need about a machine that is not its own, and they are not listed",
+	}; !slices.Equal(got, want) {
+		t.Errorf("the needs are\n%q\nwant\n%q", got, want)
+	}
+	given.Peers = &call.Router{}
+	if needs := listed(t, given).Needs; !slices.ContainsFunc(needs, func(n contract.Need) bool { return n.Check == "devices" && n.Unread }) {
+		t.Errorf("a book that cannot be read is silent: %+v", needs)
+	}
+}
+
+// invariant: a clear is kept in the memory it was given: the same need stays cleared in a brick composed again on
+// that memory, as after a restart, and a memory that cannot be read hides no need.
+func TestAClearOutlivesTheEngine(t *testing.T) {
+	shelf := record.InProcess()
+	given := findings.Given{Checks: checks(), Machines: fleet("dev"), Shelf: func() record.Shelf { return shelf }}
+	full := listed(t, given).Needs[0]
+	if _, err := invoke(t, given, "needs.clear", `{"id":"`+full.ID+`"}`); err != nil {
+		t.Fatal(err)
+	}
+	if needs := listed(t, given).Needs; slices.ContainsFunc(needs, func(n contract.Need) bool { return n.ID == full.ID }) {
+		t.Errorf("a need cleared before the restart is listed: %+v", needs)
+	}
+	if count := findings.Compose(given).Count(context.Background(), "dev"); count != 0 {
+		t.Errorf("a need cleared before the restart is counted: %d", count)
+	}
+	broken := findings.Given{Checks: checks(), Machines: fleet("dev"), Shelf: func() record.Shelf { return unreadable{shelf} }}
+	if needs := listed(t, broken).Needs; !slices.ContainsFunc(needs, func(n contract.Need) bool { return n.ID == full.ID && !n.Cleared }) {
+		t.Errorf("a memory that cannot be read hid a need: %+v", needs)
+	}
+}
+
+// value: a memory whose stores cannot be listed.
+type unreadable struct{ record.Shelf }
+
+func (unreadable) List(context.Context, string) ([]record.Row, error) {
+	return nil, errors.New("the memory cannot be read")
+}
+
 // value: a book of the proofs: the devices it lets in, by name and fingerprint, as `devices.list` answers them, on a
 // Mac whose permissions are all given.
 func book(rows ...devices.Row) *call.Router {
-	router := mac{listed: states("granted", "granted")}.router()
-	router.List(call.Bind(devices.List, func(context.Context, devices.ListInput) (devices.Listing, error) {
-		return devices.Listing{Devices: rows, Broken: []devices.Row{}}, nil
-	}))
-	return router
+	return mac{listed: states("granted", "granted"), paired: rows}.router()
 }
 
 const (

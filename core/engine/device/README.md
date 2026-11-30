@@ -7,6 +7,7 @@ Who holds a key this Mac paired with: the book, its seal, pairing and forgetting
 - The book of the devices this Mac let in, a phone and another Mac alike, kept in the memory as one document of the store `device.book`. Each entry keeps the fingerprint of the key its device holds, never the key, so nothing the program prints or remembers hands a key back.
 - The seal of each entry, the signature of this Mac's device key, and the head of the book, its generation and its digest, kept apart in the login keychain.
 - The pairing of one device and the forgetting of one, and the door: the question every far call is asked.
+- What the link asks of the key: this Mac's signature of a hello, made by its device key alone, and whether a device's key signed one, which only an `ecdsa-sha2-nistp256` key read whole can, of the SHA-256 of that message; and a trusted device by the name this Mac gave it.
 - It is composed by `engine`, which hands it the memory and puts behind its door the calls the link answers from afar. Another Mac is a device like the phone: the pairing is what every far call stands on, so it is a brick of the engine and never an extension.
 
 ## Never

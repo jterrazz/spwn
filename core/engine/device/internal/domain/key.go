@@ -107,6 +107,18 @@ func Public(line string) (*ecdsa.PublicKey, Fingerprint, bool) {
 	return key, Of(blob), true
 }
 
+// invariant: a key proves a message only as an enclave signs one: the line is an `ecdsa-sha2-nistp256` key read
+// whole, and its signature, in ASN.1, is of the SHA-256 of the message. Any other key, or a signature of anything
+// else, proves nothing.
+func Proves(line string, message, signature []byte) bool {
+	public, _, ok := Public(line)
+	if !ok {
+		return false
+	}
+	sum := sha256.Sum256(message)
+	return ecdsa.VerifyASN1(public, sum[:], signature)
+}
+
 var named = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
 
 // invariant: a device is named as a machine is: a small letter, then small letters, digits and dashes, 63 at most,
