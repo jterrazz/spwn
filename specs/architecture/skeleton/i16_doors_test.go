@@ -29,7 +29,7 @@ var fixturesI16 = []fixture{
 		f["primitives/spec/internal/infrastructure/files/files.go"] = "package files\n\nimport \"os\"\n\nvar _, _ = os.Open(\"spec\")\n"
 	}, ""},
 	{doors, "an adapter that reads behind its door and kept its line of reads", func(f map[string]string) {
-		f["primitives/board/internal/infrastructure/files/messages.go"] = "package files\n"
+		f["app/engine/engine.go"] = "package engine\n"
 	}, ""},
 	{doors, "a brick that hands the folder of the project as a whole, around the door", func(f map[string]string) {
 		f["core/engine/engine/project.go"] = "package engine\n\nimport \"os\"\n\nvar project = os.DirFS(\".\")\n"

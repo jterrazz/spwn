@@ -72,7 +72,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
+	calls := slices.Concat(board.Compose(boardFolder), composed.Calls, core.Agents(composed))
 	channels, err := engine.Channels(calls)
 	if err != nil {
 		return Composed{}, err
