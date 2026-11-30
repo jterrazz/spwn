@@ -111,6 +111,7 @@ func main() {
 		Questions:     asks,
 		SSH:           "/usr/bin/ssh",
 		Carry:         terminal.Carry,
+		Reaches:       metas(composed.Calls),
 		Inputs: func(name string) []call.Input {
 			at := slices.IndexFunc(composed.Calls, func(h call.Handler) bool { return h.Meta().Name == name })
 			if at < 0 {
@@ -141,4 +142,13 @@ func main() {
 	exit := run.Do(ctx, args)
 	stop()
 	os.Exit(exit)
+}
+
+// value: the declaration of every call the program composes, which the command line answers some of itself.
+func metas(calls []call.Handler) []call.Meta {
+	declared := make([]call.Meta, len(calls))
+	for i, handler := range calls {
+		declared[i] = handler.Meta()
+	}
+	return declared
 }

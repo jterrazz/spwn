@@ -84,10 +84,14 @@ func (k *keyring) SignWithFlags(key ssh.PublicKey, data []byte, _ agent.Signatur
 	return own.Sign(nil, data)
 }
 
-func (k *keyring) mayLogin(own ssh.PublicKey, data []byte) error {
+func (k *keyring) binding() ([][]byte, error) {
 	k.mu.Lock()
-	refused, bound := k.refused, k.bound
-	k.mu.Unlock()
+	defer k.mu.Unlock()
+	return slices.Clone(k.bound), k.refused
+}
+
+func (k *keyring) mayLogin(own ssh.PublicKey, data []byte) error {
+	bound, refused := k.binding()
 	switch {
 	case refused != nil:
 		return refused

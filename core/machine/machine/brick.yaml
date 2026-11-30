@@ -26,9 +26,9 @@ publishes:
         - machines.cleanup
         - machines.watch
         - machines.logs
-    owed:
         - machines.ssh
         - machines.exec
+    owed:
         - machines.cp
         - machines.unlock
         - machines.wake
@@ -163,8 +163,27 @@ publishes:
                 machine.host-failed,
             ]
         machines.cleanup: [machine.bad-name, machine.no-machine, machine.kept, machine.host-failed]
-        machines.ssh: []
-        machines.exec: []
+        machines.ssh:
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.elsewhere,
+                machine.not-running,
+                machine.unpinned,
+                machine.released,
+                machine.host-failed,
+            ]
+        machines.exec:
+            [
+                machine.bad-name,
+                machine.bad-command,
+                machine.no-machine,
+                machine.elsewhere,
+                machine.not-running,
+                machine.unpinned,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.cp: []
         machines.logs:
             [

@@ -55,9 +55,11 @@ type Run struct {
 	Questions     []gateway.Question
 	Inputs        func(call string) []call.Input
 	// value: the owner's own ssh, by its path, which `machines ssh` and `machines exec` run; none runs neither here.
-	// And the carrying of a session between the standard streams and a machine's port 22, which `internal pipe` does.
-	SSH   string
-	Carry func(ctx context.Context, address string) error
+	// And the carrying of a session between the standard streams and a machine's port 22, which `internal pipe` does;
+	// and the declarations of the two calls answered by running it, as the engine declares them.
+	SSH     string
+	Carry   func(ctx context.Context, address string) error
+	Reaches []call.Meta
 }
 
 // value: the option every command takes that picks the output, and no call reads.

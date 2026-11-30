@@ -46,6 +46,10 @@ type Given struct {
 // holding a NUL, or no word, is refused.
 var Quoted = door.Quoted
 
+// value: a session carried between two streams and a machine's port 22 at an address, as bytes: what `internal pipe`
+// does for the owner's ssh.
+var Carry = door.Carry
+
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each
 // of its frames, and the dial to a far Mac, its peers and the calls asked of one. `Answer` and `Through` are the door
 // and the dial over one connection, `Open` and `Reach` the same over the network. `Guest` dials a guest's own sshd
