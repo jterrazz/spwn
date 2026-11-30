@@ -75,8 +75,10 @@ func TestEveryStoryOfTheCommandLine(t *testing.T) {
 				var stdout, stderr bytes.Buffer
 				run := exec.Command(binary, strings.Fields(r.Command)...)
 				run.Dir, run.Stdout, run.Stderr = project, &stdout, &stderr
-				run.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "XDG_CONFIG_HOME=" + home + "/config", "XDG_DATA_HOME=" + home + "/data",
-					"XDG_STATE_HOME=" + home + "/state", "XDG_CACHE_HOME=" + home + "/cache", "SPWN_ENGINE_HYPERVISOR=" + hypervisor}
+				run.Env = apart(home, "SPWN_ENGINE_HYPERVISOR="+hypervisor)
+				if err := homeless(run.Env); err != nil {
+					t.Fatalf("%s: %s: %v", document, r.Command, err)
+				}
 				exit := 0
 				var exited *exec.ExitError
 				if err := run.Run(); errors.As(err, &exited) {
@@ -136,7 +138,7 @@ const beat = `{"data":{"machine":"dev","jobs":["activity.sample"]},"citation":nu
 // setting an extension gives set by the core, the machine deleted.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
-	project := t.TempDir()
+	home, project := t.TempDir(), t.TempDir()
 	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "stopped"}, inside)
 	story := []step{
 		{"the fleet holds one machine, stopped", []string{"machines", "list"}, 0, "dev\tstopped\n", ""},
@@ -176,7 +178,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		run := exec.Command(binary, s.args...)
 		run.Dir, run.Stdout, run.Stderr = project, &stdout, &stderr
-		run.Env = append(os.Environ(), "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0")
+		run.Env = apart(home, "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0")
+		if err := homeless(run.Env); err != nil {
+			t.Fatalf("%s: %v", s.does, err)
+		}
 		exit := 0
 		var exited *exec.ExitError
 		if err := run.Run(); errors.As(err, &exited) {
