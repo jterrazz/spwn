@@ -43,7 +43,7 @@ const beat = `{"data":{"machine":"dev","jobs":["activity.sample"]},"citation":nu
 // is closed, and the engine ends cleanly.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
-	home, project := t.TempDir(), t.TempDir()
+	home, project := homed(t), t.TempDir()
 	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "stopped"}, inside)
 	adds := []string{"SPWN_ENGINE_HYPERVISOR=" + hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0"}
 	closed := held(t, func(stdin io.Reader) (int, string) {

@@ -30,7 +30,7 @@ type place struct {
 
 func placed(t *testing.T) place {
 	t.Helper()
-	home := t.TempDir()
+	home := homed(t)
 	root := filepath.Join(home, ".local", "state")
 	state := filepath.Join(root, "spwn-next")
 	return place{home: home, root: root, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock")}
@@ -641,7 +641,7 @@ func seeded(t *testing.T, home string) {
 // every new path lies under one of the four `spwn-next` folders.
 func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	binary := build(t, root)
-	home := t.TempDir()
+	home := homed(t)
 	seeded(t, home)
 	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
 	socketBefore := listening(t, theirs)
