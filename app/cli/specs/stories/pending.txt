@@ -187,10 +187,7 @@ command machinefile plan
 option machinefile plan --file
 option machinefile plan --phase
 refusal machinefile plan not-open
-command machinefile apply
 option machinefile apply --plan
-option machinefile apply --yes
-option machinefile apply --file
 option machinefile apply --phase
 option machinefile apply --remove
 refusal machinefile apply not-open
@@ -459,10 +456,8 @@ message one-machine-or-all
 message working-on
 exit 0
 exit 1
-exit 2
 exit 3
 exit 130
-option --json
 option --quiet
 option --on
 option --help
@@ -496,7 +491,6 @@ failure machine.no-machine
 failure machine.not-running
 failure machinefile.bad-file
 failure machinefile.key-refused
-failure machinefile.no-file
 failure machinefile.step-failed
 failure machinefile.unknown-key
 failure navigation.fleet-unread

@@ -1,0 +1,58 @@
+package command
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	"spwn.sh/app/cli/application/gateway"
+	"spwn.sh/core/kernel/failure"
+)
+
+// value: the one use case of the command line: the words typed are asked of the engine, and each answer is handed
+// to the output its reader takes; `--json` picks the data, and the rest is drawn.
+type Run struct {
+	Engine gateway.Engine
+	Drawn  gateway.Output
+	Data   gateway.Output
+	// value: what the command line says when the engine is not there.
+	NotOpen gateway.Message
+}
+
+// value: the option every command takes that picks the output, and no call reads.
+const asData = "--json"
+
+// invariant: a command answers through one output, and exits with the status of what refused it: the status of the
+// type of a failure, or the one of the message the command line says by itself.
+func (r Run) Do(ctx context.Context, args []string) int {
+	out := r.Drawn
+	if slices.Contains(args, asData) {
+		out = r.Data
+		args = slices.DeleteFunc(slices.Clone(args), func(word string) bool { return word == asData })
+	}
+	err := r.Engine.Ask(ctx, args, out.Answer)
+	switch {
+	case err == nil:
+		return int(failure.ExitOK)
+	case errors.Is(err, gateway.Closed):
+		out.Refuse(gateway.Refusal{Code: r.NotOpen.ID, Type: r.NotOpen.ID, When: r.NotOpen.Says, Exit: r.NotOpen.Exit})
+		return r.NotOpen.Exit
+	}
+	refusal := refused(failure.From(err))
+	out.Refuse(refusal)
+	return refusal.Exit
+}
+
+func refused(e *failure.Error) gateway.Refusal {
+	refusal := gateway.Refusal{Code: string(e.Mode.Code), Type: string(e.Mode.Type), Subject: e.Subject, When: e.Mode.When, Repair: e.Mode.Repair, Exit: int(e.Mode.Type.Exit())}
+	var declared *failure.Error
+	switch {
+	case e.Cause == nil:
+	case errors.As(e.Cause, &declared):
+		cause := refused(declared)
+		refusal.Because, refusal.Cause = &cause, e.Cause.Error()
+	default:
+		refusal.Cause = e.Cause.Error()
+	}
+	return refusal
+}

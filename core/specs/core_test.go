@@ -1,7 +1,6 @@
 package specs_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -34,9 +33,8 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	var stdout, stderr bytes.Buffer
-	program := command.Program{Name: "spwn", Calls: core.Calls, Out: &stdout, Err: &stderr}
-	return int(program.Run(context.Background(), args)), stdout.String(), stderr.String()
+	exit, answered, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), args)
+	return int(exit), answered, refused
 }
 
 func world(t *testing.T) bench {
@@ -84,17 +82,17 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 	on.source.Variables["SPWN_EXAMPLE_WORD"] = "bonjour"
 	on.source.Variables["SPWN_EXAMPLE_TOKEN"] = "s3cret-value"
 	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
-	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show", "--json")
-	want := `{"data":{"sections":[` +
+	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show")
+	want := `{"sections":[` +
 		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
-		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]},"citation":null}` + "\n"
+		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
 	}
 	exit, stdout, stderr = run(t, on, []extension.Extension{example.Extension()}, "example", "read", "dev")
-	if exit != 0 || stdout != "machine: dev\ngreeting: hello\nanswer: welcome\nword: bonjour\n" || strings.Contains(stdout+stderr, "s3cret-value") {
+	if exit != 0 || stdout != `{"machine":"dev","greeting":"hello","answer":"welcome","word":"bonjour"}`+"\n" || strings.Contains(stdout+stderr, "s3cret-value") {
 		t.Errorf("the specimen read with its own section: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
 }
@@ -108,11 +106,11 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		exit   int
 		stdout string
 	}{
-		{[]string{"machines", "show", "dev", "--json"}, 0, `{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]},"citation":null}` + "\n"},
-		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":14,"extensions":[]},"citation":null}` + "\n"},
-		{[]string{"overview", "read", "dev", "--json"}, 0, `{"data":{"machine":"dev","findings":[]},"citation":null}` + "\n"},
-		{[]string{"overview", "brief", "dev", "--json"}, 0, `{"data":{"machine":"dev","lines":[]},"citation":null}` + "\n"},
-		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"data":{"machine":"dev","jobs":[]},"citation":null}` + "\n"},
+		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":14,"extensions":[]}` + "\n"},
+		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
+		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
+		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
 	} {
 		if exit, stdout, stderr := run(t, alone, nil, step.args...); exit != step.exit || stdout != step.stdout || stderr != "" {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q", step.args, exit, stdout, stderr)
@@ -132,25 +130,24 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		stdout string
 		stderr string
 	}{
-		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev", "--json"}, 0,
-			`{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]},"citation":null}` + "\n", ""},
-		{"what the build holds", []string{"extensions", "list", "--json"}, 0,
-			`{"data":{"api":14,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
-		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, "machine: dev\nexample  Example  never greeted\n", ""},
-		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-		{"and a third time", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]},"citation":null}` + "\n", ""},
-		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "",
-			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
-		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n", ""},
-		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, "machine: dev\n", ""},
-		{"the effect of a plugin of the store, set by the core", []string{"settings", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},
-		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "",
-			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
+		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev"}, 0,
+			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
+		{"what the build holds", []string{"extensions", "list"}, 0,
+			`{"api":14,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
+		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
+		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
+		{"and a third time", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
+		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "dev"}, 0,
+			`{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
+		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "", "extension.no-machine: ghost"},
+		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, `{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}` + "\n", ""},
+		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n", ""},
+		{"the effect of a plugin of the store, set by the core", []string{"settings", "set", "dev", "example-mode", "on"}, 0,
+			`{"machine":"dev","name":"example-mode","value":"on","effect":"say the word of welcome"}` + "\n", ""},
+		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "", "extension.no-machine: ghost"},
 		{"a machine that is stopped", []string{"example", "read", "lab"}, 1, "",
-			"the machine did not answer the specimen: lab: the machine could not be reached, so nothing was asked of it: lab: the machine is stopped, and only a running machine runs a command: lab\n  repair: check that the machine is running, then read again\n"},
+			"example.unanswered: lab: extension.machine-unreachable: lab: machine.not-running: lab"},
 	} {
 		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != step.exit || stdout != step.stdout || stderr != step.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", step.does, exit, step.exit, stdout, step.stdout, stderr, step.stderr)
@@ -173,26 +170,26 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 		args   []string
 		stdout string
 	}{
-		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read", "--json"},
-			`{"data":{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
+		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read"},
+			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
-				`"waiting":{"inbox":2,"settings":0}},"citation":null}` + "\n"},
-		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list", "--json"},
-			`{"data":{"needs":[` +
+				`"waiting":{"inbox":2,"settings":0}}` + "\n"},
+		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list"},
+			`{"needs":[` +
 				`{"machine":"lab","check":"permissions","says":"this check could not be read: the machine did not answer whether a permission is given, or did not open the place to give it","repair":"list what needs you again, and report the check if it stays unread","unread":true},` +
 				`{"machine":"lab","check":"welcomed","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
-				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":2}]},"citation":null}` + "\n"},
-		{"the pages that can be read", []string{"pages", "list", "--json"},
-			`{"data":{"pages":[{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/example","title":"Example"}]},"citation":null}` + "\n"},
-		{"the page of the specimen, read on the machine and folded by its presenter", []string{"pages", "read", "machine/dev/example", "--json"},
-			`{"data":{"document":{"blocks":[{"kind":"notice","detail":"welcome","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"},"citation":null}` + "\n"},
-		{"the same page of a machine that is stopped", []string{"pages", "read", "machine/lab/example", "--json"},
-			`{"data":{"marked":"example.unanswered","why":"the machine did not answer the specimen","state":"unread"},"citation":null}` + "\n"},
-		{"a page of code, which has no document", []string{"pages", "read", "machine/dev/overview", "--json"},
-			`{"data":{"state":"absent"},"citation":null}` + "\n"},
-		{"a name this build did not write", []string{"pages", "read", "machine/dev/moon", "--json"},
-			`{"data":{"state":"absent"},"citation":null}` + "\n"},
+				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":2}]}` + "\n"},
+		{"the pages that can be read", []string{"pages", "list"},
+			`{"pages":[{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+		{"the page of the specimen, read on the machine and folded by its presenter", []string{"pages", "read", "machine/dev/example"},
+			`{"document":{"blocks":[{"kind":"notice","detail":"welcome","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"}` + "\n"},
+		{"the same page of a machine that is stopped", []string{"pages", "read", "machine/lab/example"},
+			`{"marked":"example.unanswered","why":"the machine did not answer the specimen","state":"unread"}` + "\n"},
+		{"a page of code, which has no document", []string{"pages", "read", "machine/dev/overview"},
+			`{"state":"absent"}` + "\n"},
+		{"a name this build did not write", []string{"pages", "read", "machine/dev/moon"},
+			`{"state":"absent"}` + "\n"},
 	} {
 		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != 0 || stdout != step.stdout || stderr != "" {
 			t.Errorf("%s:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.does, exit, stdout, step.stdout, stderr)
@@ -207,7 +204,7 @@ func TestAPageItsPatternDoesNotHoldReachesNoFace(t *testing.T) {
 	astray.Pages[0].Blocks = func(json.RawMessage) (extension.Document, error) {
 		return extension.Document{Says: "It.", Blocks: []extension.Block{extension.Tiles{}}}, nil
 	}
-	exit, stdout, stderr := run(t, world(t), []extension.Extension{astray}, "pages", "read", "machine/dev/example", "--json")
+	exit, stdout, stderr := run(t, world(t), []extension.Extension{astray}, "pages", "read", "machine/dev/example")
 	if exit != 1 || !strings.Contains(stdout+stderr, "navigation.unsound") || strings.Contains(stdout, `"state"`) {
 		t.Errorf("a row of tiles on a page laid out as a table: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
@@ -284,13 +281,13 @@ func TestAReachThatIsNotGrantedIsRefused(t *testing.T) {
 	reaching := example.Extension()
 	reaching.Grants, reaching.Keys = nil, nil
 	exit, _, stderr := run(t, world(t), []extension.Extension{reaching}, "example", "read", "dev")
-	if exit != 1 || !strings.Contains(stderr, "an extension reached for what its grants do not declare: example: run-on-machine") {
+	if exit != 1 || !strings.Contains(stderr, "extension.not-granted: example: run-on-machine") {
 		t.Errorf("exit %d, stderr %q", exit, stderr)
 	}
 	forgetful := example.Extension()
 	forgetful.Histories = nil
 	exit, _, stderr = run(t, world(t), []extension.Extension{forgetful}, "engine", "beat", "dev")
-	if exit != 1 || !strings.Contains(stderr, "every other job was run: example.greet: an extension reached for what its grants do not declare: example: the history greetings") {
+	if exit != 1 || !strings.Contains(stderr, "engine.job-failed: example.greet: extension.not-granted: example: the history greetings") {
 		t.Errorf("a history it did not declare: exit %d, stderr %q", exit, stderr)
 	}
 }

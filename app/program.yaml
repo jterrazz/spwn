@@ -10,10 +10,13 @@ needs:
     - core/kernel/call
     - core/kernel/command
     - core/kernel/configuration
+    - core/kernel/failure
     - core/kernel/generator
+    - core/kernel/page
     - core/agent/agent
     - core/engine/engine
     - core/machine/machine
+    - core/machine/machinefile
     - primitives/board
 imports:
     - core/kernel

@@ -14,6 +14,16 @@ import (
 // value: the name the specimen program answers to.
 const Program = "spwn"
 
+// value: the section of the configuration the command line of the program reads: the two variables that say who it
+// runs for, set for one invocation by the shell block or by an agent's session, which its terminal adapter reads by
+// name.
+type CLI struct {
+	Terminal string `json:"terminal" help:"this terminal's id, under which spwn use keeps its machine"`
+	Session  string `json:"session" help:"the session of an agent a command is run for; while it is set, every stream is read as a pipe"`
+}
+
+var faces = []configuration.Section{configuration.Declare[CLI]("cli", "How the command line knows who it runs for.")}
+
 // value: the program, composed: every call it answers, and every part that gives through the API, the core's own
 // first, which is what a host is generated from.
 type Composed struct {
@@ -25,9 +35,9 @@ type Composed struct {
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
-// linked.
+// linked. The sections its faces read are resolved beside the core's.
 func Compose() (Composed, error) {
-	return Over(core.World{Effects: store.Effects}, Extensions...)
+	return Over(core.World{Effects: store.Effects, Faces: faces}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or

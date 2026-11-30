@@ -9,6 +9,29 @@ import (
 
 func whole() float64 { return 32 }
 
+// invariant: a page, or a block that lists, says it holds nothing exactly when it lists nothing.
+func TestAPageSaysWhenItHoldsNothing(t *testing.T) {
+	row := [][]page.Cell{{page.Text{Text: "dev"}}}
+	for _, c := range []struct {
+		does  string
+		empty bool
+		want  bool
+	}{
+		{"a page with no block", page.Document{}.Empty(), true},
+		{"a page with a block", page.Document{Blocks: []page.Block{page.Words{Text: "hi"}}}.Empty(), false},
+		{"briefs with none", page.Briefs{}.Empty(), true},
+		{"briefs with one", page.Briefs{Briefs: []page.Brief{{Title: "Lamp"}}}.Empty(), false},
+		{"a table with no row", page.Table{}.Empty(), true},
+		{"a table with a row", page.Table{Rows: row}.Empty(), false},
+		{"a browser with no row", page.Browser{}.Empty(), true},
+		{"a browser with a row", page.Browser{Rows: []page.Twig{{Label: "src"}}}.Empty(), false},
+	} {
+		if c.empty != c.want {
+			t.Errorf("%s: empty %v, want %v", c.does, c.empty, c.want)
+		}
+	}
+}
+
 // invariant: a document is written as the desktop app reads it, key for key: each value of a closed list says its
 // kind first, what is absent is left out, and what is false or empty by meaning is written.
 func TestADocumentIsWrittenAsItIsRead(t *testing.T) {

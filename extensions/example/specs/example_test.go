@@ -13,7 +13,7 @@ func TestTheSpecimenConformsToTheAPI(t *testing.T) {
 
 func TestTheSpecimenReadsItsMachine(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", example.Extension()).Answer("welcome\n", 0, "motd")
-	if exit, stdout, stderr := dev.Command("example", "read", "dev"); exit != 0 || stdout != "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n" || stderr != "" {
-		t.Errorf("exit %d, stdout %q, stderr %q", exit, stdout, stderr)
+	if exit, answered, refused := dev.Command("example", "read", "dev"); exit != 0 || answered != `{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}`+"\n" || refused != "" {
+		t.Errorf("exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 }

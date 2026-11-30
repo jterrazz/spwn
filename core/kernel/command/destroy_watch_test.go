@@ -1,7 +1,6 @@
 package command_test
 
 import (
-	"bytes"
 	"context"
 	"testing"
 
@@ -60,30 +59,22 @@ Errors
 
 func TestADestructiveCallAsksAndAWatchKeepsAnswering(t *testing.T) {
 	cases := map[string]struct {
-		args   []string
-		exit   failure.Exit
-		stdout string
-		stderr string
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
 	}{
 		"without the word, the loss is listed and nothing runs": {
-			[]string{"specimen", "burn", "letter"}, 2, "",
-			"the call destroys what is named above, and nothing confirmed it: letter and every copy of it\n  repair: read what is lost, then run it again with --yes\n",
+			[]string{"specimen", "burn", "letter"}, 2, "", "confirmation.needed: letter and every copy of it",
 		},
-		"without the word, as a document": {
-			[]string{"specimen", "burn", "letter", "--json"}, 2,
-			`{"error":{"code":"confirmation.needed","type":"needs-confirmation","subject":"letter and every copy of it","when":"the call destroys what is named above, and nothing confirmed it","repair":"read what is lost, then run it again with --yes"}}` + "\n", "",
-		},
-		"with the word":              {[]string{"specimen", "burn", "letter", "--yes"}, 0, "name: letter\n", ""},
-		"the help states the word":   {[]string{"specimen", "burn", "--help"}, 0, burnHelp, ""},
-		"a watch, as text":           {[]string{"specimen", "tally"}, 0, "seen: 1\n\nseen: 2\n", ""},
-		"a watch, a line a document": {[]string{"specimen", "tally", "--json"}, 0, `{"data":{"seen":1},"citation":null}` + "\n" + `{"data":{"seen":2},"citation":null}` + "\n", ""},
+		"with the word":                {[]string{"specimen", "burn", "letter", "--yes"}, 0, `{"name":"letter"}` + "\n", ""},
+		"the help states the word":     {[]string{"specimen", "burn", "--help"}, 0, burnHelp, ""},
+		"a watch, a document a change": {[]string{"specimen", "tally"}, 0, `{"seen":1}` + "\n" + `{"seen":2}` + "\n", ""},
 	}
 	for name, c := range cases {
-		var stdout, stderr bytes.Buffer
-		program := command.Program{Name: "demo", Calls: []call.Handler{burn, tally}, Out: &stdout, Err: &stderr}
-		exit := program.Run(context.Background(), c.args)
-		if exit != c.exit || stdout.String() != c.stdout || stderr.String() != c.stderr {
-			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", name, exit, c.exit, stdout.String(), c.stdout, stderr.String(), c.stderr)
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{burn, tally}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
 		}
 	}
 }

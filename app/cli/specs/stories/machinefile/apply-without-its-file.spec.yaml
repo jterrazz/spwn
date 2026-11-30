@@ -1,0 +1,14 @@
+description: applying a file the project does not hold is refused, in words and as data
+
+fixture: ./__fixtures__/dev-running/
+
+runs:
+    - command: machinefile apply dev --file absent.yaml --yes
+      exit: 2
+      stderr: |
+          the project holds no file of that name: absent.yaml
+            repair: write the file, or name another with --file
+    - command: machinefile apply dev --file absent.yaml --yes --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another with --file"}}
