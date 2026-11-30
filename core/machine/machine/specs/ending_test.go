@@ -58,8 +58,8 @@ func hardStops(technology *hypervisorfake.Technology) bool {
 	return slices.Contains(technology.Asked(), "stop dev")
 }
 
-// invariant: rows 2 to 9 of S4-02's ledger: a machine is stopped by its own shutdown through its dial, and the
-// hypervisor's hard stop comes only when the guest never answered, refused while not going down, or outlived its grace.
+// invariant: a machine is stopped by its own shutdown through its dial, and the hypervisor's hard stop comes only when
+// the guest never answered, refused while not going down, or outlived its grace.
 func TestAMachineIsStoppedByItsOwnShutdownBeforeTheHardStop(t *testing.T) {
 	for _, c := range []struct {
 		name   string
@@ -96,6 +96,26 @@ func TestAMachineIsStoppedByItsOwnShutdownBeforeTheHardStop(t *testing.T) {
 				t.Errorf("dev still runs")
 			}
 		})
+	}
+}
+
+// invariant: a guest with no record of Spwn's making is handed no root: its poweroff line is never sent, and the stop
+// is the hypervisor's own.
+func TestAGuestWithNoRecordOfSpwnsMakingIsHandedNoRoot(t *testing.T) {
+	technology := hypervisorfake.New(guests.Guest{Name: "dev", Running: true})
+	var sent []string
+	technology.Inside = func(_ string, command []string) (guests.Ran, error) {
+		sent = append(sent, strings.Join(command, " "))
+		return guests.Ran{}, nil
+	}
+	if err := owned(technology, record.InProcess()).Stop(context.Background(), "dev"); err != nil {
+		t.Fatal(err)
+	}
+	if len(sent) != 0 {
+		t.Errorf("sent %q to a guest Spwn never made; want nothing", sent)
+	}
+	if !hardStops(technology) {
+		t.Errorf("asked %v; want the hypervisor's hard stop", technology.Asked())
 	}
 }
 
