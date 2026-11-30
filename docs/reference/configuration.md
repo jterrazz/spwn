@@ -24,6 +24,12 @@ How Spwn learns of a newer version of itself.
 
 - `upgrade.ask` (yes-or-no, default `true`), set by `SPWN_UPGRADE_ASK`: whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking.
 
+## machines
+
+What runs the machines of this Mac.
+
+- `machines.hypervisor` (text, default `released`), set by `SPWN_MACHINES_HYPERVISOR`: what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names.
+
 ## cli
 
 How the command line knows who it runs for.
@@ -42,6 +48,7 @@ This list is every variable the program reads, and it reads no other.
 - `SPWN_STORAGE_IMAGES`
 - `SPWN_STORAGE_NEARLY_FULL`
 - `SPWN_UPGRADE_ASK`
+- `SPWN_MACHINES_HYPERVISOR`
 - `SPWN_CLI_TERMINAL`
 - `SPWN_CLI_SESSION`
 - `SPWN_CLI_DESKTOP`

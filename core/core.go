@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"spwn.sh/core/agent/agent"
 	"spwn.sh/core/engine/engine"
@@ -11,7 +12,11 @@ import (
 	systemcontract "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/record"
+	"spwn.sh/core/machine/hypervisor"
+	guests "spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/machine"
 	machines "spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machinefile"
@@ -29,14 +34,16 @@ type (
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
-// reaches into a space. The machines are the released Spwn's, read through the door and never started: no program
-// of this tree runs a hypervisor.
+// reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
+// the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
 var spaces = engine.Spaces{
+	Stores:   []record.Store{machine.Store},
+	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys, root),
+			machinefile.Compose(given.Files, given.Keys, rooted(given.Made)),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
@@ -45,12 +52,15 @@ var spaces = engine.Spaces{
 	Calls: func(given engine.Given) []call.Handler {
 		return project.Compose(given.Files)
 	},
-	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
-		shown := make([]machines.Page, len(pages))
-		for i, given := range pages {
+	Fleet: func(reach engine.Reach) engine.Fleet {
+		shown := make([]machines.Page, len(reach.Pages))
+		for i, given := range reach.Pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet := machine.Replaced(system.Programs(), variable, shown)
+		fleet := machine.Replaced(system.Programs(), reach.Variable, shown)
+		if machine.Composes(reach.Values[machine.Section.Name]) {
+			fleet = machine.Own(opener(reach.Data), reach.Shelf, reach.Now, shown, system.Guest)
+		}
 		return engine.Fleet{
 			Calls: fleet.Calls,
 			Names: fleet.Names,
@@ -65,23 +75,57 @@ var spaces = engine.Spaces{
 				stopped, err := fleet.Stop(ctx, name)
 				return stopped, said(name, err)
 			},
+			Made: fleet.Made,
 		}
 	},
 	Mac: system.Programs(),
 }
 
+// invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder
+// of data and its own `tart`, placed there first when nothing stands at its place; a hypervisor that could not be
+// opened is asked again at the next call.
+func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
+	var (
+		mu     sync.Mutex
+		opened guests.Hypervisor
+	)
+	return func(ctx context.Context) (guests.Hypervisor, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if opened != nil {
+			return opened, nil
+		}
+		files, err := system.Folder(data)
+		if err != nil {
+			return nil, err
+		}
+		composed, err := hypervisor.Tart(ctx, system.Programs(), system.Installs(), files, data)
+		if err != nil {
+			return nil, err
+		}
+		opened = composed
+		return opened, nil
+	}
+}
+
 // invariant: root is reached through the one port of `core/engine/system`. This Mac is a host: no face draws its
 // question yet, so every plan with an admin step is refused there before anything runs. Every other machine is a
-// guest of the released Spwn; whether Spwn made it is read from a record the host keeps, never from the guest, and
-// no brick of this tree keeps that record yet, so none says Spwn made it.
-func root(_ context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
-	if machine.Name() == extension.ThisMac {
-		return system.Host(""), nil
+// guest; whether Spwn made it is read from the record the engine of this Mac wrote when it made it, never from the
+// guest, and a record that cannot be read says Spwn did not.
+func rooted(made func(ctx context.Context, name string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
+	return func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
+		if machine.Name() == extension.ThisMac {
+			return system.Host(""), nil
+		}
+		spwns, err := made(ctx, machine.Name())
+		if err != nil {
+			return nil, err
+		}
+		return system.Guest(machine.Name(), spwns, func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
+			ran, err := machine.Run(ctx, argv...)
+			return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
+		}), nil
 	}
-	return system.Guest(machine.Name(), false, func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
-		ran, err := machine.Run(ctx, argv...)
-		return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
-	}), nil
 }
 
 // invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it

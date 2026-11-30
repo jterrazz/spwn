@@ -429,7 +429,9 @@ failure findings.no-need
 failure hypervisor.halted
 failure hypervisor.missing
 failure hypervisor.running
+failure hypervisor.taken
 failure hypervisor.tart-missing
+failure hypervisor.tart-unplaced
 failure hypervisor.tart-untrusted
 failure hypervisor.unaddressed
 failure hypervisor.unbooted
@@ -455,10 +457,17 @@ failure link.undescribed
 failure link.unopened
 failure machine.already-running
 failure machine.bad-name
+failure machine.bad-size
 failure machine.host-failed
+failure machine.kept
+failure machine.no-image
 failure machine.no-machine
 failure machine.not-running
 failure machine.released
+failure machine.running
+failure machine.small-disk
+failure machine.taken
+failure machine.two-macs
 failure machinefile.bad-file
 failure machinefile.follows-another
 failure machinefile.key-refused
