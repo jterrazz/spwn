@@ -55,6 +55,27 @@ func TestTheListOfCommandsIsWhatTheCommandLineReads(t *testing.T) {
 	}
 }
 
+// invariant: each of the twenty-two commands declared `bare` gives its noun the call of its verb.
+func TestEveryBareNounIsTheCallOfItsCommand(t *testing.T) {
+	excepted, _ := declared(t)
+	bare := map[string]string{
+		"configuration": "configuration.show", "preferences": "preferences.show", "extensions": "extensions.list",
+		"needs": "needs.list", "permissions": "permissions.list", "journal": "journal.show", "devices": "devices.list",
+		"library": "library.list", "sources": "sources.list", "machines": "machines.list", "machinefile": "machinefile.list",
+		"plugins": "plugins.list", "settings": "settings.list", "images": "images.list", "vault": "vault.list",
+		"agents": "agents.list", "skills": "skills.list", "teams": "teams.list", "sandboxes": "sandboxes.list",
+		"projects": "projects.list", "workflows": "workflows.list", "studio": "studio.show",
+	}
+	if len(bare) != 22 {
+		t.Fatalf("%d bare nouns are written here, 22 are declared", len(bare))
+	}
+	for noun, name := range bare {
+		if excepted[noun] != name {
+			t.Errorf("%s reaches %q, want %q", noun, excepted[noun], name)
+		}
+	}
+}
+
 // invariant: with the engine not there, only a command that names a call the program recalls reaches the memory: it
 // is routed first by the declarations of every call, and any other command declared `closed`, `status` among them,
 // says that Spwn is not open without the memory recalled, so without its lock taken.
