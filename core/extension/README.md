@@ -14,7 +14,9 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 | `History`       | documents the core keeps for it, one history per machine, bounded, described     | `engine`, through the handle   |
 | `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one   | `host.Entries`                 |
 | `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret     | `engine`, resolved once        |
-| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`                 | `host.Scoped`, and the rules   |
+| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`, `run-as-root`, `home-files` | `host.Scoped`, and the rules   |
+| `Home`          | the folders of the home it reads and removes plain files of, through the door     | `host.Scoped`, This Mac alone  |
+| `Opens`, `Ends` | what it sets right as the engine opens, and lets go as it ends, waited for       | the engine's process           |
 
 Beside its calls an extension says how each is commanded, as a `Command`: what the call acts on, the marks its options and its refusals are derived from, and what it takes, input by input. The command line and the desktop app both read that one entry.
 

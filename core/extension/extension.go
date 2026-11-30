@@ -33,7 +33,10 @@ type Extension struct {
 	Grants []Grant
 	// value: the programs an admin step of the extension runs as root, each by its bare name, under the grant
 	// `run-as-root`: what it declares is the whole of what it may ever run as root, through the one port of root.
-	Admin     []string
+	Admin []string
+	// value: the folders of the home of the machine's user the extension reads and removes plain files of, each a
+	// clean path below the home, under the grant `home-files`: through the one door of files, and in no other folder.
+	Home      []string
 	Kinds     []Kind
 	Calls     []Call
 	Commands  []Command
@@ -42,6 +45,11 @@ type Extension struct {
 	Checks    []Check
 	Jobs      []Job
 	Histories []History
+	// value: what the extension sets right on the Mac the engine runs on as the engine opens, before it takes a call:
+	// what an engine killed with no word left set.
+	Opens func(ctx context.Context, machine Machine) error
+	// value: what the extension lets go as the engine ends: the engine runs it, and waits for it, before it exits.
+	Ends func(ctx context.Context)
 	// value: how the program runs this extension: the section of the configuration it declares, named after it. It
 	// is not a setting, which is a state of a machine, nor a key, which is what a machine should be.
 	Configuration Section
@@ -94,6 +102,9 @@ const (
 	// value: run an admin step as root on the machine, through the handle and the one port of root, which asks the
 	// owner once for every step of its plan: only a program the extension names in `Admin`.
 	RunAsRoot Grant = "run-as-root"
+	// value: read and remove plain files of the folders of the home the extension names in `Home`, and say whether a
+	// program is installed at a path, through the handle and the one door of files of the machine.
+	HomeFiles Grant = "home-files"
 )
 
 // value: the machine a handler is called for, and the only way an extension reaches one.
@@ -121,6 +132,17 @@ type Machine interface {
 	// the extension names in `Admin`: one authorization of the one port of root is asked for them all, once. A refusal
 	// is an error, and nothing ran as root.
 	Root(ctx context.Context, steps []Step) (Rooted, error)
+	// invariant: the plain file name, right under a folder of the home this extension names in `Home`, read through
+	// the one door of files: no link is followed on its way, a file of a second name is refused, and a file not there
+	// is an error. A machine whose files the engine holds no door to refuses.
+	Read(ctx context.Context, folder, name string) ([]byte, error)
+	// invariant: the plain file name, right under a folder of the home this extension names in `Home`, removed through
+	// the one door of files, as it was read just before: no link is followed on its way, nothing but a plain file of
+	// one name is removed, and a file not there is an error, never a removal.
+	Remove(ctx context.Context, folder, name string) error
+	// invariant: whether a program is at an absolute path of the machine, its links followed, read through the one
+	// door and never run. A machine whose files the engine holds no door to refuses.
+	Installed(ctx context.Context, path string) (bool, error)
 }
 
 // value: an authorization of the one port of root, held for the admin steps of one plan.

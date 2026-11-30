@@ -75,6 +75,9 @@ type Composed struct {
 	Keep func(ctx context.Context, name string, err error) error
 	// value: the link of this Mac, on every call the program answers and their channels.
 	Link link.Link
+	// value: what every part sets right on this Mac as the engine opens, and lets go as it ends.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -105,7 +108,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

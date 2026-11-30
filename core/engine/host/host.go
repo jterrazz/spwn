@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"spwn.sh/core/extension"
@@ -49,7 +50,7 @@ var (
 )
 
 // value: every grant the API knows.
-var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles, extension.RunAsRoot}
+var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles, extension.RunAsRoot, extension.HomeFiles}
 
 // invariant: the program is composed only of extensions the core can hold: every refusal is made here, once, before
 // any call runs, and names the extension and the declaration at fault.
@@ -196,6 +197,12 @@ func refusal(e extension.Extension) string {
 	if wrong := admin(e); wrong != "" {
 		return wrong
 	}
+	if wrong := home(e); wrong != "" {
+		return wrong
+	}
+	if e.Outline != nil && (e.Opens != nil || e.Ends != nil) {
+		return "it is an outline and gives more than names: an outline holds nothing that runs"
+	}
 	if e.Outline != nil {
 		return outlined(e)
 	}
@@ -306,6 +313,41 @@ func (s scoped) Root(ctx context.Context, steps []extension.Step) (extension.Roo
 		}
 	}
 	return s.Machine.Root(ctx, steps)
+}
+
+// invariant: a file of the home is reached only by an extension with the grant `home-files`, in a folder it names in
+// `Home`, and by a name that is one plain name, never a path: anything else is refused before the door is asked.
+func (s scoped) homed(folder, name string) error {
+	switch {
+	case !slices.Contains(s.of.Grants, extension.HomeFiles):
+		return NotGranted.Of(s.of.Name + ": " + string(extension.HomeFiles))
+	case !slices.Contains(s.of.Home, folder):
+		return NotGranted.Of(s.of.Name + ": the folder of the home " + folder)
+	case name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00"):
+		return NotGranted.Of(s.of.Name + ": the name " + strconv.Quote(name) + ", which is no plain name")
+	}
+	return nil
+}
+
+func (s scoped) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	if err := s.homed(folder, name); err != nil {
+		return nil, err
+	}
+	return s.Machine.Read(ctx, folder, name)
+}
+
+func (s scoped) Remove(ctx context.Context, folder, name string) error {
+	if err := s.homed(folder, name); err != nil {
+		return err
+	}
+	return s.Machine.Remove(ctx, folder, name)
+}
+
+func (s scoped) Installed(ctx context.Context, path string) (bool, error) {
+	if !slices.Contains(s.of.Grants, extension.HomeFiles) {
+		return false, NotGranted.Of(s.of.Name + ": " + string(extension.HomeFiles))
+	}
+	return s.Machine.Installed(ctx, path)
 }
 
 func (s scoped) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {

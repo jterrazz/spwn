@@ -3,8 +3,10 @@ package host
 import (
 	"context"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
+	"strings"
 
 	"spwn.sh/core/engine/system"
 	systemfiles "spwn.sh/core/engine/system/contract"
@@ -30,6 +32,24 @@ func admin(e extension.Extension) string {
 			return fmt.Sprintf("the admin program %q is no bare name, or is named twice", program)
 		case system.Escalates(program):
 			return fmt.Sprintf("the admin program %s reaches root by itself: an admin step names the program root runs", program)
+		}
+	}
+	return ""
+}
+
+// value: what is wrong with the folders of the home an extension says it reads and removes files of: one that is no
+// clean path below the home, or named twice; folders without the grant, or the grant with none.
+func home(e extension.Extension) string {
+	granted := slices.Contains(e.Grants, extension.HomeFiles)
+	switch {
+	case granted && len(e.Home) == 0:
+		return fmt.Sprintf("the grant %s names no folder of `Home`: it would reach the home for nothing", extension.HomeFiles)
+	case !granted && len(e.Home) > 0:
+		return fmt.Sprintf("the folders of `Home` need the grant %s: their files are removed", extension.HomeFiles)
+	}
+	for i, folder := range e.Home {
+		if folder == "" || path.IsAbs(folder) || path.Clean(folder) != folder || folder == "." || folder == ".." || strings.HasPrefix(folder, "../") || slices.Contains(e.Home[:i], folder) {
+			return fmt.Sprintf("the folder of the home %q is no clean path below it, or is named twice", folder)
 		}
 	}
 	return ""

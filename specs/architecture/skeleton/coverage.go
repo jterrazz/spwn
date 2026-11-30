@@ -60,7 +60,7 @@ func Coverage(living []extension.Extension) []Covered {
 			if section, isSection := given.Interface().(extension.Section); isSection {
 				given = reflect.ValueOf(section.Keys)
 			}
-			if given.Kind() == reflect.Slice && given.Len() > 0 {
+			if given.Kind() == reflect.Slice && given.Len() > 0 || given.Kind() == reflect.Func && !given.IsNil() {
 				row.By = append(row.By, e.Name)
 			}
 		}

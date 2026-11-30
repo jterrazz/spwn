@@ -106,6 +106,10 @@ type Core struct {
 	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
 	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
 	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
+	// value: what every part sets right on this Mac as the engine opens, once its memory is open and before it takes
+	// a call, and what every part lets go as it ends, which the engine waits for before it exits.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -257,6 +261,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
+	var home string
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
@@ -265,6 +270,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: spaces.Root}
 			if name == extension.ThisMac {
 				handle.Process = world.PID
+				handle.Installs = system.Installs()
+				if home != "" {
+					handle.Home = func() (systemfiles.Files, error) { return system.Folder(home) }
+				}
 			}
 			return host.Scoped(part, handle), nil
 		}
@@ -442,7 +451,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
-	home, _ := source.Variable("HOME")
+	home, _ = source.Variable("HOME")
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
@@ -492,7 +501,30 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+	opens := func(ctx context.Context) error {
+		var failed error
+		for _, part := range parts {
+			if part.Opens == nil {
+				continue
+			}
+			mac, err := open(part)(ctx, extension.ThisMac)
+			if err != nil {
+				continue
+			}
+			if err := part.Opens(ctx, mac); err != nil && failed == nil {
+				failed = host.Refused.Because(part.Name+": as the engine opens", err)
+			}
+		}
+		return failed
+	}
+	ends := func(ctx context.Context) {
+		for _, part := range parts {
+			if part.Ends != nil {
+				part.Ends(ctx)
+			}
+		}
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs

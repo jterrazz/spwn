@@ -30,6 +30,8 @@ type Machine struct {
 	port       systemfiles.RootPort
 	configured map[string]string
 	remembered map[string][]json.RawMessage
+	home       string
+	installed  []string
 }
 
 func NewMachine(name string, of extension.Extension) *Machine {
@@ -112,6 +114,80 @@ type rootOnly struct {
 
 func (r rootOnly) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
 	return host.Root(ctx, r.port, steps)
+}
+
+// value: the machine's home is a real folder, reached through the one door of files the engine opens on the home of
+// the Mac it runs on, links and all; and the programs installed at those paths. With no home, the machine is one the
+// engine holds no door to.
+func (m *Machine) Homed(folder string, installed ...string) *Machine {
+	m.home, m.installed = folder, installed
+	return m
+}
+
+// invariant: a file of the home is reached as the core hands it, scoped by what the extension declares, through the
+// real door of files.
+func (m *Machine) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	m.Ran = append(m.Ran, "read: "+folder+"/"+name)
+	return host.Scoped(m.of, m.door()).Read(ctx, folder, name)
+}
+
+func (m *Machine) Remove(ctx context.Context, folder, name string) error {
+	m.Ran = append(m.Ran, "remove: "+folder+"/"+name)
+	return host.Scoped(m.of, m.door()).Remove(ctx, folder, name)
+}
+
+func (m *Machine) Installed(ctx context.Context, path string) (bool, error) {
+	return host.Scoped(m.of, m.door()).Installed(ctx, path)
+}
+
+// value: a handle that reaches the files of the home alone, as the engine's handle of the Mac it runs on does.
+type homeOnly struct {
+	extension.Machine
+	name      string
+	home      string
+	installed []string
+}
+
+func (m *Machine) door() homeOnly {
+	return homeOnly{name: m.name, home: m.home, installed: m.installed}
+}
+
+func (h homeOnly) files() (systemfiles.Files, error) {
+	if h.home == "" {
+		return nil, systemfiles.NoDoor.Of(h.name)
+	}
+	return system.Folder(h.home)
+}
+
+func (h homeOnly) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	files, err := h.files()
+	if err != nil {
+		return nil, err
+	}
+	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	return read.Bytes, nil
+}
+
+func (h homeOnly) Remove(ctx context.Context, folder, name string) error {
+	files, err := h.files()
+	if err != nil {
+		return err
+	}
+	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
+	if err != nil {
+		return err
+	}
+	return files.Remove(ctx, folder+"/"+name, read.Seen)
+}
+
+func (h homeOnly) Installed(_ context.Context, path string) (bool, error) {
+	if h.home == "" {
+		return false, systemfiles.NoDoor.Of(h.name)
+	}
+	return slices.Contains(h.installed, path), nil
 }
 
 // invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.

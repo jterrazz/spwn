@@ -67,6 +67,11 @@ type Process struct {
 	// value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
 	// its end; none gives back nothing.
 	Forget func(ctx context.Context) error
+	// value: what the parts set right as the engine opens, once its memory is open; none sets nothing. What it refuses
+	// is written in the log, and the engine opens all the same.
+	Open func(ctx context.Context) error
+	// value: what the parts let go as the engine ends, which it waits for before it exits; none lets go nothing.
+	End func(ctx context.Context)
 }
 
 // value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
@@ -100,7 +105,8 @@ func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.
 // it, and so does anything there that is no socket: it removes only a socket that answers nobody. It binds the
 // socket 0600, writes its pid in the lock once the socket is bound and nothing refused it, answers one connection per call, and removes its socket
 // when it ends. What refused it is returned, for its face to tell. Before anything, it gives back once the rights
-// of an administrator a killed child of a plan may have left; one it could not give back refuses it.
+// of an administrator a killed child of a plan may have left; one it could not give back refuses it. Once open, the
+// parts set right what an engine killed before them left set, and however it ends, it waits for them to let go.
 func (p Process) Run(ctx context.Context) error {
 	if p.Forget != nil {
 		if err := p.Forget(ctx); err != nil {
@@ -172,6 +178,14 @@ func (p Process) Run(ctx context.Context) error {
 		end()
 	}()
 	write(log, "engine", "opened, pid "+strconv.Itoa(os.Getpid()))
+	if p.Open != nil {
+		if err := p.Open(ctx); err != nil {
+			write(log, "engine", err.Error())
+		}
+	}
+	if p.End != nil {
+		defer p.End(context.WithoutCancel(ctx))
+	}
 	p.Life.hold()
 	asked := make(chan struct{})
 	watching, unwatch := context.WithCancel(ctx)
