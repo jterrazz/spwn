@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-
 import { definePage, escaped, isDocument } from '@spwn/extension';
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import { machine } from '../window.ts';
