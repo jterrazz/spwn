@@ -1,0 +1,446 @@
+package specs_test
+
+import (
+	"crypto/sha256"
+	"errors"
+	"io"
+	"io/fs"
+	"net"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"spwn.sh/specs/systems/released"
+)
+
+// value: what opens the engine, as Spwn Next starts it.
+var engine = []string{"internal", "engine"}
+
+// value: the place of an engine in a home made for the proof, the roots of the system where `apart` lays them: the
+// root of state, the folder of the program's state in it, its socket and its lock.
+type place struct {
+	home, root, state, socket, lock string
+}
+
+func placed(t *testing.T) place {
+	t.Helper()
+	home := t.TempDir()
+	root := filepath.Join(home, "state")
+	state := filepath.Join(root, "spwn-next")
+	return place{home: home, root: root, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock")}
+}
+
+func answers(socket string) bool {
+	conn, err := net.DialTimeout("unix", socket, 200*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
+}
+
+func (p place) answers() bool { return answers(p.socket) }
+
+func (p place) opened(t *testing.T) {
+	t.Helper()
+	if !soon(10*time.Second, p.answers) {
+		t.Fatalf("the engine never answered on %s", p.socket)
+	}
+}
+
+// value: the pid the engine wrote in its lock, the one that holds the socket.
+func (p place) pid(t *testing.T) int {
+	t.Helper()
+	raw, err := os.ReadFile(p.lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+	if err != nil {
+		t.Fatalf("the lock holds no pid: %q", raw)
+	}
+	return pid
+}
+
+// value: whether the process of that pid is gone, its socket removed and its lock free, within the time given.
+func (p place) gone(pid int, limit time.Duration) bool {
+	return soon(limit, func() bool {
+		_, statErr := os.Stat(p.socket)
+		return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) && errors.Is(statErr, os.ErrNotExist) && p.free()
+	})
+}
+
+func (p place) free() bool {
+	file, err := os.OpenFile(p.lock, os.O_RDWR, 0)
+	if err != nil {
+		return errors.Is(err, os.ErrNotExist)
+	}
+	defer file.Close()
+	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return false
+	}
+	_ = syscall.Flock(int(file.Fd()), syscall.LOCK_UN)
+	return true
+}
+
+// value: an end of the run of the engine within two seconds, or its kill, said.
+func ended(t *testing.T, pid int, closed func() (int, string)) (int, string) {
+	t.Helper()
+	type end struct {
+		exit   int
+		stderr string
+	}
+	done := make(chan end, 1)
+	go func() {
+		exit, stderr := closed()
+		done <- end{exit, stderr}
+	}()
+	select {
+	case e := <-done:
+		return e.exit, e.stderr
+	case <-time.After(2 * time.Second):
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+		<-done
+		t.Fatal("the engine outlived the end of its stdin by two seconds")
+		return 0, ""
+	}
+}
+
+// invariant: the engine dies with Spwn Next, by any death: the process that holds the write end of its stdin killed
+// with no word closes the pipe, and the engine is gone within two seconds, its socket removed and its lock free.
+func TestTheEngineDiesWithItsParent(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	holding := make(chan struct{})
+	go func() {
+		defer close(holding)
+		told(t, "/bin/sh", t.TempDir(), p.home, write, []string{"-c", `echo $$ > "$HOME/holder"; exec sleep 30`})
+	}()
+	holder := 0
+	if !soon(10*time.Second, func() bool {
+		raw, _ := os.ReadFile(filepath.Join(p.home, "holder"))
+		holder, err = strconv.Atoi(strings.TrimSpace(string(raw)))
+		return err == nil
+	}) {
+		t.Fatal("the holder of the pipe never said its pid")
+	}
+	_ = write.Close()
+	running := make(chan int, 1)
+	go func() {
+		defer read.Close()
+		exit, _, _ := told(t, binary, t.TempDir(), p.home, read, engine)
+		running <- exit
+	}()
+	p.opened(t)
+	pid := p.pid(t)
+	if err := syscall.Kill(holder, syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	<-holding
+	if !p.gone(pid, 2*time.Second) {
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+		<-running
+		t.Fatalf("the engine %d outlived the holder of its stdin by two seconds", pid)
+	}
+	if exit := <-running; exit != 0 {
+		t.Fatalf("the engine ended with %d at the death of the holder of its stdin, want 0", exit)
+	}
+}
+
+// invariant: the end of its stdin ends the engine while its parent lives on: the parent closes the pipe, and the
+// engine is gone within two seconds, cleanly, its socket removed and its lock free.
+func TestTheEngineEndsWithItsStdin(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine)
+		return exit, stderr
+	})
+	p.opened(t)
+	pid := p.pid(t)
+	if exit, stderr := ended(t, pid, closed); exit != 0 {
+		t.Fatalf("the engine did not end cleanly at the end of its stdin: exit %d\n%s", exit, stderr)
+	}
+	if !p.gone(pid, 2*time.Second) {
+		t.Fatal("the engine left its socket or its lock behind")
+	}
+}
+
+// invariant: SIGTERM, what Spwn Next sends at quit, ends the engine as the end of its stdin does, its stdin still
+// held.
+func TestTheEngineEndsOnTerm(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine)
+		return exit, stderr
+	})
+	p.opened(t)
+	pid := p.pid(t)
+	if err := syscall.Kill(pid, syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	if !p.gone(pid, 2*time.Second) {
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+		t.Fatal("the engine outlived SIGTERM by two seconds, or left its socket or its lock behind")
+	}
+	if exit, stderr := closed(); exit != 0 {
+		t.Fatalf("the engine did not end cleanly on SIGTERM: exit %d\n%s", exit, stderr)
+	}
+}
+
+// invariant: a second engine on the same place is refused the lock: it names the pid that holds the socket and
+// exits as refused, before any effect; the first keeps its socket, the same file, and keeps answering.
+func TestASecondEngineIsRefusedTheSocket(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine)
+		return exit, stderr
+	})
+	p.opened(t)
+	before, err := os.Stat(p.socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine)
+	want := "another engine answers on this socket: " + p.socket + ": pid " + strconv.Itoa(p.pid(t)) + "\n  repair: quit the Spwn Next that holds it, or wait for it to end, then open it again\n"
+	if exit != 2 || stdout != "" || stderr != want {
+		t.Fatalf("the second engine:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
+	}
+	untouched(t, p.socket, before)
+}
+
+// value: a socket another program answers on, which no engine of this tree holds the lock of.
+func listening(t *testing.T, socket string) os.FileInfo {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			_ = conn.Close()
+		}
+	}()
+	info, err := os.Stat(socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return info
+}
+
+func untouched(t *testing.T, socket string, before os.FileInfo) {
+	t.Helper()
+	after, err := os.Stat(socket)
+	if err != nil {
+		t.Fatalf("the socket that answered is gone: %v", err)
+	}
+	if !os.SameFile(before, after) || !answers(socket) {
+		t.Fatal("the socket that answered was replaced or no longer answers")
+	}
+}
+
+// invariant: a socket that answers at the engine's place, with no engine holding the lock, is another's: the engine
+// is refused before any effect, and that socket stays the same file and keeps answering.
+func TestASocketThatAnswersIsNeverTaken(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	before := listening(t, p.socket)
+	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine)
+	want := "another engine answers on this socket: " + p.socket + "\n  repair: quit the Spwn Next that holds it, or wait for it to end, then open it again\n"
+	if exit != 2 || stdout != "" || stderr != want {
+		t.Fatalf("the engine beside a live socket:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
+	}
+	untouched(t, p.socket, before)
+}
+
+// invariant: a socket placed in a folder that is not spwn-next's own is refused before any effect: the released
+// Spwn's socket, which answers, is never bound, locked or removed, and nothing is written beside it.
+func TestASocketOutsideItsOwnFolderIsRefused(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	theirs := filepath.Join(p.home, "spwn", "engine.sock")
+	before := listening(t, theirs)
+	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine, "SPWN_ENGINE_SOCKET="+theirs)
+	want := "the socket is not in a folder of spwn-next's own: " + theirs + "\n  repair: set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, or unset it, then open Spwn again\n"
+	if exit != 2 || stdout != "" || stderr != want {
+		t.Fatalf("the engine on the released Spwn's socket:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
+	}
+	untouched(t, theirs, before)
+	entries, err := os.ReadDir(filepath.Dir(theirs))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("the engine wrote beside the released Spwn's socket: %v", entries)
+	}
+}
+
+// invariant: the engine binds its socket 0600 in a folder 0700 that holds its state alone.
+func TestTheSocketIsTheOwnersAlone(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine)
+		return exit, stderr
+	})
+	p.opened(t)
+	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, p.lock: 0o600} {
+		info, err := os.Stat(at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != mode {
+			t.Fatalf("%s is %v, want %v", at, info.Mode().Perm(), mode)
+		}
+	}
+}
+
+// value: the roots of the system at their defaults under a home, where the released Spwn keeps its tree.
+func defaults(home string) []string {
+	return []string{"XDG_CONFIG_HOME=" + home + "/.config", "XDG_DATA_HOME=" + home + "/.local/share",
+		"XDG_STATE_HOME=" + home + "/.local/state", "XDG_CACHE_HOME=" + home + "/.cache"}
+}
+
+// value: the four folders the engine of this tree may write in a home whose roots are the system's defaults.
+var own = []string{".config/spwn-next", ".local/share/spwn-next", ".local/state/spwn-next", ".cache/spwn-next"}
+
+// value: what a path of a home is, read to the byte: its kind and mode, its time of change, and its content.
+type entry struct {
+	mode    fs.FileMode
+	changed time.Time
+	sum     [sha256.Size]byte
+}
+
+func inventory(t *testing.T, home string) map[string]entry {
+	t.Helper()
+	all := map[string]entry{}
+	err := filepath.WalkDir(home, func(at string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		name, _ := filepath.Rel(home, at)
+		e := entry{mode: info.Mode()}
+		if !d.IsDir() {
+			e.changed = info.ModTime()
+		}
+		if info.Mode().IsRegular() {
+			raw, err := os.ReadFile(at)
+			if err != nil {
+				return err
+			}
+			e.sum = sha256.Sum256(raw)
+		}
+		all[name] = e
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return all
+}
+
+// value: what moved in a home between two inventories: a path taken before that is gone or changed, or a new path
+// outside the four folders of the engine's own.
+func moved(before, after map[string]entry) []string {
+	var v []string
+	for name, was := range before {
+		now, kept := after[name]
+		switch {
+		case !kept:
+			v = append(v, name+": the engine removed it")
+		case now.mode != was.mode || now.sum != was.sum || !now.changed.Equal(was.changed):
+			v = append(v, name+": the engine changed it")
+		}
+	}
+	for name := range after {
+		if _, seeded := before[name]; !seeded && !slices.ContainsFunc(own, func(folder string) bool { return name == folder || strings.HasPrefix(name, folder+"/") }) {
+			v = append(v, name+": written outside the engine's own folders")
+		}
+	}
+	slices.Sort(v)
+	return v
+}
+
+func seeded(t *testing.T, home string) {
+	t.Helper()
+	for name, content := range released.Tree {
+		at := filepath.Join(home, name)
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
+// nowhere else. A home seeded with the released tree, its socket answering, sees the engine opened, asked, killed
+// with no word, opened again over the socket it left, asked, and closed by the end of its stdin; then every seeded
+// path is the same bytes with the same time of change, the released socket is the same file and still answers, and
+// every new path lies under one of the four `spwn-next` folders.
+func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
+	binary := build(t, root)
+	home := t.TempDir()
+	seeded(t, home)
+	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
+	socketBefore := listening(t, theirs)
+	before := inventory(t, home)
+	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
+	adds := defaults(home)
+
+	first := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	p.opened(t)
+	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
+		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
+	}
+	if err := syscall.Kill(p.pid(t), syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	first()
+	second := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	p.opened(t)
+	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
+		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
+	}
+	if exit, stderr := ended(t, p.pid(t), second); exit != 0 {
+		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
+	}
+
+	for _, finding := range moved(before, inventory(t, home)) {
+		t.Error(finding)
+	}
+	untouched(t, theirs, socketBefore)
+	if _, err := os.Stat(p.socket); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the engine left its socket behind: %v", err)
+	}
+}

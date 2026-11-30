@@ -20,10 +20,10 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `ui`             | 0      | 2       |
 | `store`          | 2      | 5       |
 | `app`            | 4      | 0       |
-| `specs`          | 3      | 1       |
+| `specs`          | 2      | 2       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 38     | 40      |
+| all              | 37     | 41      |
 
 ## Extension or plugin
 
@@ -183,7 +183,7 @@ The space `os`, one of the three: machine <- agent <- os.
 
 | Unit                 | Kind  | Status              | Purpose                                                                                                                           | Contributes | Code today                                                                                        |
 | -------------------- | ----- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
-| `specs/acceptance`   | specs | living, to confirm  | The built program on a real machine, story by story, before a release.                                                            |             | `__legacy__/machines/specs`<br>`__legacy__/machines/specs/usecases`<br>`__legacy__/scripts/gates` |
+| `specs/acceptance`   | specs | outline, to confirm | The built program on a real machine, story by story, before a release.                                                            |             | `__legacy__/machines/specs`<br>`__legacy__/machines/specs/usecases`<br>`__legacy__/scripts/gates` |
 | `specs/adapters`     | specs | outline, to confirm | Every adapter against the real technology it speaks to, run where that technology is.                                             |             | `__legacy__/machines/specs/adapters`                                                              |
 | `specs/architecture` | specs | living              | The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.                    |             | `__legacy__/machines/specs/architecture`                                                          |
 | `specs/systems`      | specs | living, to confirm  | The systems a machine runs, as models that answer for their programs in proofs, each answer attested by a run on the real system. |             |                                                                                                   |
