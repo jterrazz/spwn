@@ -101,13 +101,15 @@ When it fails:
 Make a machine follow a file from now on, and apply nothing.
 
 ```sh
-spwn-next machinefile follow --on dev machines/dev.yaml
+spwn-next machinefile follow --on dev machines/dev.yaml --nightly 03:00
 ```
 
-Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--json]`
+Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--nightly <nightly>] [--no-nightly] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project, remembered by its path and never copied
+- `--nightly`: update the machine from its file every night at that time, HH:MM, while the engine runs
+- `--no-nightly`: stop the nightly update
 
 When it fails:
 
@@ -115,6 +117,7 @@ When it fails:
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
 - `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
+- `machinefile.bad-nightly` (refused, exit 2): the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given. Repair: give --nightly an hour as 03:00, or --no-nightly alone to stop it.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 

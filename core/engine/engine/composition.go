@@ -503,6 +503,19 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
 	}
+	var spaced []application.Job
+	for _, given := range above {
+		for _, job := range given.Jobs {
+			spaced = append(spaced, application.Job{Name: given.Name + "." + job.Name, Run: func(ctx context.Context, name string, at time.Time) error {
+				own, err := open(given)(ctx, name)
+				if err != nil {
+					return err
+				}
+				return job.Run(ctx, own, at)
+			}})
+		}
+	}
+	jobs = append(spaced, jobs...)
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}

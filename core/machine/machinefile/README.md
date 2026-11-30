@@ -33,6 +33,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 - The phase a plan reads, `--phase image|boot|apply`, apply when left out: a key says its own, and is left out of the others; any other word is `machinefile.bad-phase`.
 - A step that fails, `machinefile.step-failed`: the steps of its key after it are not run, every other key's are, and the refusal says which waited and how many ran; an apply run again plans only what is left.
 - The record `applied`, per machine and file: the document under each key whose steps all last ran. It starts empty and only an apply writes it, so `apply --remove` takes back, through each key's `Remove`, what that record lists and the file no longer does, and never what another program installed. `--remove` is confirmed by the machine's name typed again, `--confirm <machine>`, on This Mac the name `spwn init` gave it, which the core matches as it opens This Mac; a yes alone, from the command line or any surface, is refused before anything runs.
+- The nightly update, `machinefile follow --nightly HH:MM`, stopped by `--no-nightly`, the hour kept beside the path and unchanged when neither is given: the job `nightly`, told the time at each beat of the engine, runs the plan of the followed file once a night, with nothing taken back. Setting the hour runs nothing; the nights missed while the engine did not run are run once, at its first beat after (the recommendation of the released Spwn's ADR-096, Q2, "a slot missed while it was quit runs once at the next launch"); the night is written before it runs, so a night that fails is not run again; a plan with an admin step runs nothing at night, `machinefile.night-refused`.
 - The admin steps of a plan, marked `root` in it: an apply names them all, each with its exact command, to the port of root of `core/engine/system` and asks for the rights once, before its first step; refused, it runs nothing, `machinefile.root-refused`; and it gives them back when it ends, `machinefile.root-kept` when it could not.
 
 ## Never
@@ -43,11 +44,11 @@ It is the example of a core concept whose every word comes from outside: the fil
 - Deciding how root is reached on a machine: the port it is handed does.
 - Skipping a key whose owner is absent: a machine built without what its file names is the product lying.
 - Deciding what to take back: the owner of each key does, from the record it is handed and the document wanted.
-- The nightly run: `provisioning`.
+- Waking for a night: the job runs at a beat of the engine, so only while the engine runs, and no program of its own stays for it.
 
 ## Still false
 
 - The record holds a key's whole document once its steps all ran: an item of it already on the machine before the apply, by another program, is in it too.
 - `diff --files` names the files each step would write, not their lines against what is there.
-- `follow --nightly` and `--no-nightly` are declared and owed: the hour and the night run are `provisioning`'s.
+- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet.
 - No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none.

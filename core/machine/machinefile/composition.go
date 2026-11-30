@@ -23,7 +23,9 @@ func Compose(project system.Files, keys []extension.Key, root func(ctx context.C
 		Histories: []extension.History{
 			{Name: contract.Follows, Description: "The Machinefile a machine follows, by its path, the last one it was made to follow.", Keeps: 1},
 			{Name: contract.Applies, Description: "What an apply of a Machinefile last brought under each key, the bound of a removal.", Keeps: 1},
+			{Name: contract.Nights, Description: "The last night the nightly update of a followed Machinefile took, and the hour it was set to then.", Keeps: 1},
 		},
+		Jobs: []extension.Job{{Name: "nightly", Run: machinefiles.Nightly}},
 		Calls: []extension.Call{
 			extension.Bind(contract.PlanOf, machinefiles.Plan),
 			extension.Bind(contract.Apply, machinefiles.Apply),

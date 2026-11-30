@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -167,10 +168,24 @@ func (f Machinefiles) Diff(ctx context.Context, machine extension.Machine, in co
 
 // invariant: a machine follows a file once the file reads as a document of keys this build owns; following it applies
 // nothing, runs nothing, and never writes the file: what is kept is its path, in the history of the machine.
+// The hour of the nightly update is kept beside the path: `--nightly` sets it, `--no-nightly` clears it, and neither
+// keeps the one the machine had.
 func (f Machinefiles) Follow(ctx context.Context, machine extension.Machine, in contract.FollowInput) (contract.Following, error) {
-	was, err := f.followed(ctx, machine)
+	last, err := f.last(ctx, machine)
 	if err != nil {
 		return contract.Following{}, err
+	}
+	nightly := last.Nightly
+	switch {
+	case in.Nightly != nil && in.NoNightly == "true":
+		return contract.Following{}, contract.BadNightly.Of("--nightly " + *in.Nightly + " --no-nightly")
+	case in.Nightly != nil:
+		if err := hourOf(*in.Nightly); err != nil {
+			return contract.Following{}, err
+		}
+		nightly = *in.Nightly
+	case in.NoNightly == "true":
+		nightly = ""
 	}
 	declared, err := f.read(ctx, in.Machinefile)
 	if err != nil {
@@ -179,10 +194,51 @@ func (f Machinefiles) Follow(ctx context.Context, machine extension.Machine, in 
 	if _, err := domain.Ordered(slices.Collect(maps.Keys(declared)), f.owned()); err != nil {
 		return contract.Following{}, err
 	}
-	if err := extension.Remember(ctx, machine, contract.Follows, contract.Followed{File: in.Machinefile}); err != nil {
+	if err := extension.Remember(ctx, machine, contract.Follows, contract.Followed{File: in.Machinefile, Nightly: nightly}); err != nil {
 		return contract.Following{}, err
 	}
-	return contract.Following{Machine: machine.Name(), File: in.Machinefile, Was: was}, nil
+	return contract.Following{Machine: machine.Name(), File: in.Machinefile, Was: last.File, Nightly: nightly}, nil
+}
+
+// invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
+// wakes for it. A machine that follows a file with an hour takes each night once (`due`), and the night is
+// written before anything runs, so a night that fails is not run again at the next beat. What it runs is the plan of
+// the file the machine follows, as `machinefile plan` answers it then, and nothing is taken back; a plan with an admin
+// step runs nothing at night, since nobody is there to give the rights.
+func (f Machinefiles) Nightly(ctx context.Context, machine extension.Machine, at time.Time) error {
+	follows, err := f.last(ctx, machine)
+	if err != nil || follows.File == "" || follows.Nightly == "" {
+		return err
+	}
+	nights, err := extension.HistoryOf[contract.Night](ctx, machine, contract.Nights)
+	if err != nil {
+		return err
+	}
+	var last contract.Night
+	if len(nights) > 0 {
+		last = nights[len(nights)-1]
+	}
+	night, taken, seen := due(follows.Nightly, last, len(nights) > 0, at)
+	if seen {
+		if err := extension.Remember(ctx, machine, contract.Nights, contract.Night{Hour: follows.Nightly, At: night.Format(time.RFC3339)}); err != nil {
+			return err
+		}
+	}
+	if !taken {
+		return nil
+	}
+	plan, err := f.Plan(ctx, machine, contract.FileInput{})
+	if err != nil {
+		return err
+	}
+	if len(plan.Steps) == 0 {
+		return nil
+	}
+	if slices.ContainsFunc(plan.Steps, func(s contract.Step) bool { return s.Root }) {
+		return contract.NightRefused.Of(plan.File + " on " + machine.Name())
+	}
+	_, err = f.Apply(ctx, machine, contract.ApplyInput{Seen: &plan.Digest})
+	return err
 }
 
 // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read below the project's
@@ -239,11 +295,16 @@ func (f Machinefiles) Unfollow(ctx context.Context, machine extension.Machine, _
 // invariant: the file a machine follows is the last one remembered for it; none remembered, or the last one empty, is
 // none.
 func (f Machinefiles) followed(ctx context.Context, machine extension.Machine) (string, error) {
+	last, err := f.last(ctx, machine)
+	return last.File, err
+}
+
+func (f Machinefiles) last(ctx context.Context, machine extension.Machine) (contract.Followed, error) {
 	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
 	if err != nil || len(followed) == 0 {
-		return "", err
+		return contract.Followed{}, err
 	}
-	return followed[len(followed)-1].File, nil
+	return followed[len(followed)-1], nil
 }
 
 // invariant: a file named is the file read; none named is the file the machine follows, and a machine that follows

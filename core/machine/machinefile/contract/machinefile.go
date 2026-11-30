@@ -65,6 +65,9 @@ type DiffInput struct {
 
 type FollowInput struct {
 	Machinefile string `json:"machinefile" call:"argument" help:"a file of the project, remembered by its path and never copied"`
+	// value: the hour of the nightly update, HH:MM; nil leaves the hour the machine had.
+	Nightly   *string `json:"nightly" call:"flag" help:"update the machine from its file every night at that time, HH:MM, while the engine runs"`
+	NoNightly string  `json:"no-nightly" call:"switch" help:"stop the nightly update"`
 }
 
 type UnfollowInput struct{}
@@ -120,11 +123,13 @@ type Diff struct {
 	Rows    []Row  `json:"rows"`
 }
 
-// value: the file a machine follows now, and the one it followed before; empty for none.
+// value: the file a machine follows now, and the one it followed before; empty for none. Nightly is the hour of its
+// nightly update, empty for none.
 type Following struct {
 	Machine string `json:"machine"`
 	File    string `json:"file"`
 	Was     string `json:"was"`
+	Nightly string `json:"nightly,omitempty"`
 }
 
 // value: the history the core keeps of the file a machine follows, the last one alone: only that file is applied to
@@ -132,7 +137,17 @@ type Following struct {
 const Follows = "follows"
 
 type Followed struct {
-	File string `json:"file"`
+	File    string `json:"file"`
+	Nightly string `json:"nightly,omitempty"`
+}
+
+// value: the history of the nightly update, the last night it took: the hour it was set to then, and the night, the
+// time that hour last came. The job `nightly` writes it at each night it takes, before it runs.
+const Nights = "nights"
+
+type Night struct {
+	Hour string `json:"hour"`
+	At   string `json:"at"`
 }
 
 // value: the record that bounds a removal: for one file, the document under each key whose steps last all ran on the
@@ -185,8 +200,8 @@ var DiffOf = call.Declaration[DiffInput, Diff]{
 var Follow = call.Declaration[FollowInput, Following]{
 	Name:    "machinefile.follow",
 	Summary: "Make a machine follow a file from now on, and apply nothing.",
-	Example: "machinefile follow --on dev machines/dev.yaml",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey},
+	Example: "machinefile follow --on dev machines/dev.yaml --nightly 03:00",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly},
 	Far:     true,
 }
 
@@ -255,6 +270,18 @@ var (
 		Type:   failure.Refused,
 		When:   "the phase named is no part of a machine's life",
 		Repair: "name image, boot or apply, or leave --phase out for apply",
+	}
+	BadNightly = failure.Mode{
+		Code:   "machinefile.bad-nightly",
+		Type:   failure.Refused,
+		When:   "the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given",
+		Repair: "give --nightly an hour as 03:00, or --no-nightly alone to stop it",
+	}
+	NightRefused = failure.Mode{
+		Code:   "machinefile.night-refused",
+		Type:   failure.Refused,
+		When:   "the plan of the night has admin steps, and nobody is there at night to give the rights, so none of its steps ran",
+		Repair: "apply the file yourself with `spwn machinefile apply`, which asks for the rights",
 	}
 	RootRefused = failure.Mode{
 		Code:   "machinefile.root-refused",

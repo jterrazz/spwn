@@ -45,8 +45,8 @@ publishes:
             - { name: files, as: switch }
         machinefile.follow:
             - { name: machinefile, as: argument, of: machinefile, required: true }
-            - { name: nightly, as: option, takes: time, owed: true }
-            - { name: no-nightly, as: switch, owed: true }
+            - { name: nightly, as: option, takes: time }
+            - { name: no-nightly, as: switch }
         machinefile.unfollow: []
         machinefile.list: []
         machinefile.explain:
@@ -105,6 +105,7 @@ publishes:
                 machinefile.bad-file,
                 machinefile.unreadable,
                 machinefile.unknown-key,
+                machinefile.bad-nightly,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

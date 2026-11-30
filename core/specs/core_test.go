@@ -138,7 +138,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		{[]string{"extensions", "list"}, 0, `{"api":24,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "--on", "dev"}, 0, `{"machine":"dev","needs":[],"lines":[]}` + "\n"},
 		{[]string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
-		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
+		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly"]}` + "\n"},
 	} {
 		if exit, stdout, stderr := run(t, alone, nil, step.args...); exit != step.exit || stdout != step.stdout || stderr != "" {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q", step.args, exit, stdout, stderr)
@@ -167,9 +167,9 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"what the build holds", []string{"extensions", "list"}, 0,
 			`{"api":24,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
-		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
-		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
-		{"and a third time", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
+		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
+		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
+		{"and a third time", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
 		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "--on", "dev"}, 0,
 			`{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
 		{"that history, a book of the memory named for its part, one row a machine", []string{"memory", "dump", "--store", "example.greetings"}, 0,
