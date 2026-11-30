@@ -498,6 +498,37 @@ func TestAClearOutlivesTheEngine(t *testing.T) {
 	}
 }
 
+// invariant: a need cleared stays cleared when its machine is renamed, and a machine that takes the old name later
+// finds it listed, cleared nowhere: the carry moves the clear to the id the same need has under the new name.
+func TestAClearFollowsItsMachineRenamed(t *testing.T) {
+	ctx := context.Background()
+	shelf := record.InProcess()
+	full := []findings.Check{{Name: "disk", Read: func(context.Context, string) ([]findings.Found, error) {
+		return []findings.Found{{Says: "the disk is full", Repair: "free some space"}}, nil
+	}}}
+	on := func(machine string) findings.Given {
+		return findings.Given{Checks: full, Machines: fleet(machine), Shelf: func() record.Shelf { return shelf }}
+	}
+	need := listed(t, on("dev")).Needs[0]
+	if _, err := invoke(t, on("dev"), "needs.clear", `{"id":"`+need.ID+`"}`); err != nil {
+		t.Fatal(err)
+	}
+	far := `{"kind":"clearance","says":"the disk is full","from":"mini","machine":"dev","check":"disk"}`
+	shelf.Plant(findings.ClearedStore.Name, "0000beef", []byte(far))
+	if err := shelf.Rekey(ctx, []record.Move{findings.Carried("dev", "box")}); err != nil {
+		t.Fatal(err)
+	}
+	if kept, found, _ := shelf.Get(ctx, findings.ClearedStore.Name, "0000beef"); !found || string(kept) != far {
+		t.Errorf("the clear of another Mac's dev = %s, %v; want it left as it was", kept, found)
+	}
+	if needs := listed(t, on("box")).Needs; len(needs) != 0 {
+		t.Errorf("the need of box, cleared as dev, is listed: %+v", needs)
+	}
+	if needs := listed(t, on("dev")).Needs; len(needs) != 1 || needs[0].ID != need.ID || needs[0].Cleared {
+		t.Errorf("a new dev = %+v; want its need listed, cleared nowhere", needs)
+	}
+}
+
 // value: a memory whose stores cannot be listed.
 type unreadable struct{ record.Shelf }
 

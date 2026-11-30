@@ -125,6 +125,14 @@ func (h *Hypervisor) Delete(ctx context.Context, name string) error {
 	return h.Technology.Delete(ctx, name)
 }
 
+// invariant: a guest renamed holds no proof, under the name it leaves or the one it takes, so it is locked again at
+// its next start onto the network.
+func (h *Hypervisor) Rename(ctx context.Context, from, to string) error {
+	h.drop(from)
+	h.drop(to)
+	return h.Technology.Rename(ctx, from, to)
+}
+
 func (h *Hypervisor) Resize(ctx context.Context, name string, size contract.Size) error {
 	return h.Technology.Resize(ctx, name, size)
 }

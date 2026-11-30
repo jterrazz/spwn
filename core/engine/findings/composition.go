@@ -40,6 +40,10 @@ func (l lazy) Empty(ctx context.Context, stores ...string) error {
 	return l.shelf().Empty(ctx, stores...)
 }
 
+func (l lazy) Rekey(ctx context.Context, moves []record.Move) error {
+	return l.shelf().Rekey(ctx, moves)
+}
+
 // value: what one check found on a machine, as the engine hands it: what it says, and the repair.
 type Found struct {
 	Says   string
@@ -76,6 +80,10 @@ type Given struct {
 
 // value: the store the clears are kept in, which the engine opens with the memory.
 var ClearedStore = application.ClearedStore
+
+// value: what a machine renamed takes of the clears: every need this Mac read of it and the owner cleared, under the
+// id the same need has under the new name.
+var Carried = application.Carried
 
 // value: the brick as the engine holds it: its calls, the count of what one machine needs, which the engine hands to
 // the tree, the needs this Mac read of one machine, ranked, which it hands to the overview, and what the link tells

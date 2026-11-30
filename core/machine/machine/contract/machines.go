@@ -110,6 +110,7 @@ var Create = call.Declaration[CreateInput, Machine]{
 
 type EditInput struct {
 	Machine string `json:"machine" call:"argument" help:"the machine"`
+	Name    string `json:"name" call:"flag" help:"its new name, which no machine holds; unchanged when left out"`
 	CPUs    string `json:"cpus" call:"flag" help:"processors; unchanged when left out"`
 	Memory  string `json:"memory" call:"flag" help:"memory, like 16G; unchanged when left out"`
 	Disk    string `json:"disk" call:"flag" help:"disk, like 300G; it only grows"`
@@ -117,9 +118,9 @@ type EditInput struct {
 
 var Edit = call.Declaration[EditInput, Machine]{
 	Name:    "machines.edit",
-	Summary: "Resize a stopped machine: its processors, its memory, its disk, which only grows.",
+	Summary: "Rename or resize a stopped machine: its name, its processors, its memory, its disk, which only grows.",
 	Example: "machines edit dev --memory 16G",
-	Errors:  []failure.Mode{BadName, NoMachine, BadSize, SmallDisk, Running, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, BadSize, SmallDisk, Taken, Running, Released, HostFailed},
 }
 
 var Restart = call.Declaration[MachineInput, Machine]{
@@ -189,6 +190,27 @@ var Logs = call.Declaration[LogsInput, Console]{
 	Summary: "Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.",
 	Example: "machines logs dev --lines 50",
 	Errors:  []failure.Mode{BadName, NoMachine, BadLines, Released, HostFailed},
+	Far:     true,
+}
+
+type CopyInput struct {
+	Source      string `json:"source" call:"argument" help:"what is copied: a file or a folder of this Mac, by its path, or of a machine, as <machine>:<path>"`
+	Destination string `json:"destination" call:"argument" help:"where it goes: a path of this Mac or <machine>:<path>; a folder there takes it under its own name"`
+	Overwrite   string `json:"overwrite" call:"switch" help:"replace what is already at the destination, a file or a folder, whole: a folder is never merged into the one there"`
+}
+
+// value: what a copy did: the file read, where it landed, and how many bytes it holds.
+type Copied struct {
+	Source      string `json:"source"`
+	Destination string `json:"destination"`
+	Bytes       int    `json:"bytes"`
+}
+
+var Copy = call.Declaration[CopyInput, Copied]{
+	Name:    "machines.cp",
+	Summary: "Copy a file or a folder between this Mac and a machine, or between two machines; what is there is replaced whole only when it is asked.",
+	Example: "machines cp ./report.pdf build:~/Documents/",
+	Errors:  []failure.Mode{BadPath, BadName, NoMachine, NotRunning, Exists, Unpinned, Unreached, Released, HostFailed},
 	Far:     true,
 }
 

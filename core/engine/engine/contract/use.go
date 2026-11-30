@@ -22,6 +22,22 @@ type Used struct {
 	Since    string `json:"since"`
 }
 
+// value: what one terminal chose with `use`, as the folder of Spwn's state keeps it, one file per terminal: the
+// machine its later commands run on, empty for This Mac, the one it used before, empty for This Mac, and when it
+// chose, written in RFC 3339. The command line writes it, and a rename of a machine rewrites it.
+type Choice struct {
+	Machine string `json:"machine,omitempty"`
+	Before  string `json:"before,omitempty"`
+	Since   string `json:"since,omitempty"`
+}
+
+// value: the folder of Spwn's state the choices are kept in, one file per terminal named by it; and the file in it
+// that keeps, by old name, the new name of each machine renamed while a choice that names it could not be rewritten.
+const (
+	UseFolder = "use"
+	Renames   = "renamed.json"
+)
+
 // value: the machine a terminal works on when it chose no other, and `use -` may bring it back to: a command is
 // never redirected to it, since it is where every command runs without `use`.
 const Here = extension.ThisMac

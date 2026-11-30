@@ -34,6 +34,7 @@ messages:
           says: '▸ on {machine} · chosen by {program} use at {at} · {program} use - comes back',
       }
     - { id: working-on-plain, exit: 0, says: 'on {machine} ({program} use)' }
+    - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
 words:
     - {
           id: repair,

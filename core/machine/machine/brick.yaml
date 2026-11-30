@@ -28,10 +28,9 @@ publishes:
         - machines.logs
         - machines.ssh
         - machines.exec
+        - machines.cp
         - machines.unlock
         - machines.wake
-    owed:
-        - machines.cp
     far:
         - machines.list
         - machines.show
@@ -99,7 +98,7 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.edit:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
-            - { name: name, as: option, takes: text, grammar: name, owed: true }
+            - { name: name, as: option, takes: text, grammar: name }
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
@@ -120,6 +119,7 @@ publishes:
         machines.cp:
             - { name: source, as: argument, takes: path, required: true }
             - { name: destination, as: argument, takes: path, required: true }
+            - { name: overwrite, as: switch }
         machines.logs:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
             - { name: follow, as: switch, owed: true }
@@ -159,6 +159,7 @@ publishes:
                 machine.no-machine,
                 machine.bad-size,
                 machine.small-disk,
+                machine.taken,
                 machine.running,
                 machine.released,
                 machine.host-failed,
@@ -185,7 +186,18 @@ publishes:
                 machine.released,
                 machine.host-failed,
             ]
-        machines.cp: []
+        machines.cp:
+            [
+                machine.bad-path,
+                machine.bad-name,
+                machine.no-machine,
+                machine.not-running,
+                machine.exists,
+                machine.unpinned,
+                machine.unreached,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.logs:
             [
                 machine.bad-name,

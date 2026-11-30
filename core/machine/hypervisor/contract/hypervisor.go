@@ -64,6 +64,10 @@ type Hypervisor interface {
 	Console(ctx context.Context, name string, lines int) ([]string, error)
 	// invariant: a delete removes a stopped guest and its disk; a guest that runs is refused, never stopped for it.
 	Delete(ctx context.Context, name string) error
+	// invariant: a rename gives a stopped guest another name no guest holds, its disk, its console and its size kept;
+	// a guest that runs is refused, `Running`, and never stopped for it; a name a guest holds is `Taken`, and nothing
+	// is renamed. A guest renamed holds no proof, under either name.
+	Rename(ctx context.Context, from, to string) error
 	// invariant: a resize gives a stopped guest the size it is told, what is zero left as it is; a guest that runs is
 	// refused, never stopped for it.
 	Resize(ctx context.Context, name string, size Size) error
