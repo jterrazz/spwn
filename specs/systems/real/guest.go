@@ -43,7 +43,7 @@ type Said struct {
 // empty but for the case's fixture, which is its home and the only place it writes; what it serves is started first;
 // each run is the real program with the words of its command and the environment the case names, `$WORKDIR` that
 // folder. Nothing is compared here: the guest says, and the run that made it judges.
-func guest(name, only, folder string, out io.Writer) error {
+func guest(in marked, name, only, folder string, out io.Writer) error {
 	at := slices.IndexFunc(systems.All(), func(s systems.System) bool { return s.Name == name })
 	if at < 0 {
 		return fmt.Errorf("no system is called %q", name)
@@ -51,6 +51,9 @@ func guest(name, only, folder string, out io.Writer) error {
 	system := systems.All()[at]
 	cases, err := systems.Read(os.DirFS(folder))
 	if err != nil {
+		return err
+	}
+	if err := prepare(in, name); err != nil {
 		return err
 	}
 	report := Report{System: name, Release: release(), Versions: map[string]string{}, Cases: map[string][]Said{}, Refused: map[string]string{}}
@@ -66,7 +69,7 @@ func guest(name, only, folder string, out io.Writer) error {
 		if _, seen := report.Versions[program]; !seen {
 			report.Versions[program] = versionOf(program)
 		}
-		said, err := runCase(folder, file, program, cases[file])
+		said, err := runCase(in, folder, file, program, cases[file])
 		if err != nil {
 			report.Refused[file] = err.Error()
 			continue
@@ -104,7 +107,73 @@ func refuse(h here) error {
 	return nil
 }
 
-func runCase(folder, file, name string, c systems.Case) ([]Said, error) {
+// value: a guest the runner marked, as refuse admitted it: the words a run as root is started behind there, `sudo -n`,
+// which never asks for a password. The zero value is no guest, and runs nothing as root.
+type marked struct {
+	sudo []string
+}
+
+// invariant: root is reached only through a guest refuse admitted; anywhere else nothing runs at all.
+func admit(h here) (marked, error) {
+	if err := refuse(h); err != nil {
+		return marked{}, err
+	}
+	return marked{sudo: []string{"sudo", "-n"}}, nil
+}
+
+// value: what a system's guest is given as root before its cases run, beyond the image it was made of: Ubuntu's
+// Tailscale, from Tailscale's own archive, whose daemon starts signed in to no tailnet. Nothing here signs in.
+var prepared = map[string][][]string{
+	"ubuntu-24.04": {
+		{"curl", "-fsSLo", "/usr/share/keyrings/tailscale-archive-keyring.gpg", "https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg"},
+		{"curl", "-fsSLo", "/etc/apt/sources.list.d/tailscale.list", "https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list"},
+		{"apt-get", "update", "-qq"},
+		{"apt-get", "install", "-y", "-qq", "tailscale"},
+	},
+}
+
+func prepare(in marked, system string) error {
+	for _, step := range prepared[system] {
+		argv, err := asRoot(in, step)
+		if err != nil {
+			return err
+		}
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("the guest was not prepared: `%s`: %v\n%s", strings.Join(step, " "), err, out)
+		}
+	}
+	return nil
+}
+
+// invariant: a run as root is the run behind the marked guest's `sudo -n`; with no marked guest it is refused, so no
+// root run ever reaches a host.
+func asRoot(in marked, argv []string) ([]string, error) {
+	if len(in.sudo) == 0 {
+		return nil, fmt.Errorf("`%s` runs as root, which only a guest the runner marked does", strings.Join(argv, " "))
+	}
+	return slices.Concat(in.sudo, argv), nil
+}
+
+// invariant: a run of `sudo` is a run as root, `-n` and the run it stands for, started behind the marked guest's own
+// `sudo -n` and never by the words the case wrote; any other run is the case's program and its words.
+func command(in marked, name string, words []string) ([]string, error) {
+	if name != "sudo" {
+		return slices.Concat([]string{name}, words), nil
+	}
+	if len(words) < 2 || words[0] != "-n" {
+		return nil, fmt.Errorf("`sudo %s`: a run as root is `sudo -n <program> ...`, which asks no password", strings.Join(words, " "))
+	}
+	return asRoot(in, words[1:])
+}
+
+func runCase(in marked, folder, file, name string, c systems.Case) ([]Said, error) {
+	for _, r := range c.Runs {
+		if _, err := command(in, name, strings.Fields(r.Command)); err != nil {
+			return nil, err
+		}
+	}
 	workdir, err := os.MkdirTemp("", "case-")
 	if err != nil {
 		return nil, err
@@ -130,7 +199,8 @@ func runCase(folder, file, name string, c systems.Case) ([]Said, error) {
 	var said []Said
 	for i, r := range c.Runs {
 		words := strings.Fields(r.Command)
-		cmd := exec.Command(name, words...)
+		run, _ := command(in, name, words)
+		cmd := exec.Command(run[0], run[1:]...)
 		cmd.Dir, cmd.Env, cmd.Stdin = workdir, env, strings.NewReader(r.Stdin)
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr

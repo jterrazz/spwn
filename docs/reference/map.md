@@ -8,7 +8,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 
 | Zone             | Living | Outline |
 | ---------------- | ------ | ------- |
-| `core/kernel`    | 9      | 2       |
+| `core/kernel`    | 10     | 1       |
 | `core/extension` | 1      | 0       |
 | `core/plugin`    | 1      | 0       |
 | `core/engine`    | 4      | 6       |
@@ -23,7 +23,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `specs`          | 2      | 2       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 39     | 41      |
+| all              | 40     | 40      |
 
 ## Extension or plugin
 
@@ -49,7 +49,7 @@ The store holds four sizes that nest, each read alone: an image, what a machine 
 | Unit                        | Kind | Status              | Purpose                                                                                                                          | Contributes | Code today                                                                                                                                                                                                                                                                                 |
 | --------------------------- | ---- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `core/kernel/call`          | core | living              | A call declared once, with its name, its summary, its example, its inputs and the ways it fails.                                 |             | `__legacy__/machines/apps/engine/core/call`                                                                                                                                                                                                                                                |
-| `core/kernel/channel`       | core | outline, to confirm | The contract of one channel between two computers, compared when they meet, so that only a channel that differs is switched off. |             |                                                                                                                                                                                                                                                                                            |
+| `core/kernel/channel`       | core | living, to confirm  | The contract of one channel between two computers, compared when they meet, so that only a channel that differs is switched off. |             |                                                                                                                                                                                                                                                                                            |
 | `core/kernel/command`       | core | living              | The command of a program, derived from the declaration of a call.                                                                |             | `__legacy__/machines/apps/engine/core/size`<br>`__legacy__/machines/apps/engine/output`<br>`__legacy__/machines/apps/engine/surface/cli/kit`<br>`__legacy__/machines/apps/engine/surface/cli/words`<br>`__legacy__/machines/apps/engine/ui`<br>`__legacy__/machines/specs/usecases/output` |
 | `core/kernel/configuration` | core | living              | How the program runs, declared as one section per unit and resolved once from the defaults, a file and the environment.          |             | `__legacy__/packages/platform`                                                                                                                                                                                                                                                             |
 | `core/kernel/confirmation`  | core | living              | The question asked before a loss, and the word that answers it.                                                                  |             | `__legacy__/machines/apps/engine/core/confirm`                                                                                                                                                                                                                                             |

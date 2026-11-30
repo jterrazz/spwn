@@ -3,4 +3,5 @@ purpose: 'The document of a page: fifteen blocks of a closed list, written once 
 status: living
 language: go
 ring: vocabulary
-needs: []
+needs:
+    - core/kernel/schema

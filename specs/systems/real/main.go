@@ -43,10 +43,11 @@ func dispatch(args []string) error {
 			return fmt.Errorf("%s", usage)
 		}
 		written, _ := os.ReadFile(marker)
-		if err := refuse(here{System: *system, Said: *said, Written: string(written), GOOS: runtime.GOOS, Release: release(), Home: os.Getenv("HOME"), Temp: os.TempDir()}); err != nil {
+		in, err := admit(here{System: *system, Said: *said, Written: string(written), GOOS: runtime.GOOS, Release: release(), Home: os.Getenv("HOME"), Temp: os.TempDir()})
+		if err != nil {
 			return err
 		}
-		return guest(*system, *only, flags.Arg(0), os.Stdout)
+		return guest(in, *system, *only, flags.Arg(0), os.Stdout)
 	case "run":
 		flags := flag.NewFlagSet("run", flag.ContinueOnError)
 		var r run

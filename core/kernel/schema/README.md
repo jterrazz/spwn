@@ -23,7 +23,10 @@ every key it reads: docs/reference/plugin-manifest.md
 1. `schema.go`: the combinators, and `Document`, which judges the kind first and then every key.
 2. `node.go`: the strict reading of the bytes into a tree that knows each line and column, and `Refusal`.
 3. `shape.go`: the description as data, `Property`, what each property owes, and `Exercises`, which holds a case to its claim.
-4. `proof.go`: `Bites`, which holds a run on a system to the `effect` a case claims: green on the case's document, red once the property is taken out, red again once each word or yes-or-no written there is swapped.
+4. `diff.go`: `Diff`, every difference two descriptions hold, a variant added or removed among them, each said for a document of either side, and `Report`, the change report.
+5. `closed.go`: `Closed`, a closed list of the wire that reflection cannot read: `WordsOf` a named text, `VariantsOf` an interface, each variant's word read from its own JSON, and `OpenText`.
+6. `generate.go`: `Generate`, a document the description allows, chosen by a seed; `Print`, its one printed form; `Mutations`, the same document with one thing wrong for each refusal a property owes; and `Generated`, which holds all of them to the reading.
+7. `proof.go`: `Bites`, which holds a run on a system to the `effect` a case claims: green on the case's document, red once the property is taken out, red again once each word or yes-or-no written there is swapped.
 
 ## Owns
 
@@ -32,6 +35,8 @@ every key it reads: docs/reference/plugin-manifest.md
 - A refusal: its file, its line, its column, its path, its sentence, the nearest name and the page of the document; and every refusal of a file answered at once.
 - The list of properties of a document, each with the proofs it owes.
 - The bite of a proof on a system: a run that stays green once the property is taken out, or once its word is swapped, proves nothing.
+- What comes free from a description: generated documents that are read whole, a print that reads back the same, and a mutation for each refusal a property owes, refused at that property under that rule. A rule across keys, a retired key and a proof on a system are written by a person.
+- The difference of two descriptions: what a document can write that changed, never a sentence, a noun or an order, each change said for a document written before and one written after, and the change report that lists them.
 - `Retired`: the words a key that is gone is refused with.
 - `Sentences`: a document's own words for a refusal, asked of a `Fault`, where it keeps the sentences it had before it was described.
 

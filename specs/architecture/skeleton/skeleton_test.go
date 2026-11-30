@@ -18,6 +18,7 @@ import (
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 
 	"spwn.sh/core/kernel/generator"
 	"spwn.sh/core/kernel/schema"
@@ -141,6 +142,11 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	}
 	fresh(t, skeleton.ScriptReport, skeleton.Report(script, extension.API))
 	fresh(t, "docs/reference/configuration.md", generator.Reference(app.Program, "configuration.yaml", composed.Sections))
+	marked, _ := os.ReadFile(root + "/docs/reference/channels.md")
+	if err := channel.Raised(string(marked)); err != nil {
+		t.Fatal(err)
+	}
+	fresh(t, "docs/reference/channels.md", channel.Page(app.Program, composed.Channels))
 	for _, exposed := range skeleton.APIs {
 		surface, err := skeleton.Surface(os.DirFS(root), exposed.Folder)
 		if err != nil {
@@ -242,6 +248,28 @@ func TestTheGeneratedSchemaAgreesWithTheReading(t *testing.T) {
 		}
 		if accepted < 10 || refused < 10 {
 			t.Errorf("%s: the two judges were held to %d accepted and %d refused documents, too few to mean anything", described.Schema(), accepted, refused)
+		}
+	}
+}
+
+// invariant: what comes free from a description holds for every document the gate lists: generated documents are read
+// whole, each print reads back the same, each mutation is refused at its property under its obligation, and the
+// independent judge agrees with the reading on all of them.
+func TestEveryDescribedDocumentHoldsWhatComesFree(t *testing.T) {
+	for _, described := range skeleton.Documents {
+		for _, fault := range schema.Generated(described.Document, 128) {
+			t.Errorf("%s: %s", described.Schema(), fault)
+		}
+		documents := map[string]string{}
+		for seed := range 64 {
+			valid := schema.Generate(described.Document, uint64(seed))
+			documents[fmt.Sprintf("generated %d", seed)] = string(schema.Print(valid))
+			for _, m := range schema.Mutations(described.Document, valid) {
+				documents[fmt.Sprintf("generated %d, %s %s", seed, m.Property, m.Obligation)] = string(schema.Print(m.Document))
+			}
+		}
+		if apart, _, _ := disagreements(t, described, generator.JSONSchema(described.Document), documents); len(apart) > 0 {
+			t.Errorf("%s: the reading and the generated schema disagree on %q", described.Schema(), apart)
 		}
 	}
 }
