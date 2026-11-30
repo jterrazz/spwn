@@ -4,7 +4,7 @@ import type { Confirmed, Engine, EngineLine } from '../../../application/gateway
 import type { Shell } from '../../../application/gateway/shell.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import { called } from './formed.ts';
+import { called, given } from './formed.ts';
 import type { Act } from './moves.ts';
 
 /**
@@ -118,7 +118,7 @@ async function calling(
     const name = called(made.action);
     hold({ ...now(), asking: undefined, pending: [...now().pending, name], told: SILENT });
     const outcome = await engine.act({
-        arguments: made.action.arguments ?? {},
+        arguments: given(made.action, made.confirmed),
         call: made.action.call,
         confirmed: made.confirmed,
         ...(made.action.target === undefined ? {} : { target: made.action.target }),

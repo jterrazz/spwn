@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { Engine, EngineLine } from '../../../../application/gateway/engine.ts';
+import type { Call, Engine, EngineLine } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import {
     AROUND,
@@ -34,6 +34,7 @@ const NAVIGATION: Navigation = {
 type Spoken = {
     readonly answer: () => Promise<void>;
     readonly asks: Asked[];
+    readonly calls: Call[];
     readonly engine: Engine;
     readonly following: () => number;
     readonly line: (line: EngineLine) => void;
@@ -53,6 +54,7 @@ function spoken(): Spoken {
     const navigations = new Set<(navigation: Navigation) => void>();
     const pages = new Map<string, (read: PageRead) => void>();
     const asks: Asked[] = [];
+    const calls: Call[] = [];
     const { promise: answer, resolve: answered } = Promise.withResolvers<undefined>();
     return {
         answer: async () => {
@@ -62,6 +64,7 @@ function spoken(): Spoken {
             });
         },
         asks,
+        calls,
         page: (page, read) => {
             pages.get(page)?.(read);
         },
@@ -86,6 +89,7 @@ function spoken(): Spoken {
                 };
             },
             act: async (call) => {
+                calls.push(call);
                 await answer;
                 return call.call === 'machines.delete'
                     ? { state: 'refused', why: `refused ${call.target ?? ''}` }
@@ -295,6 +299,28 @@ describe('desktop', () => {
         expect([question.asking, question.pending]).toStrictEqual([asking, []]);
         expect([left.asking, left.pending]).toStrictEqual([undefined, []]);
         expect([made.asking, made.pending]).toStrictEqual([undefined, ['machines.delete:demo']]);
+    });
+
+    test('a name asked by a call made on nothing named is the value of its input, which the call carries', async () => {
+        // Given - a desk, and a call made on no target that asks the name of its input `to`
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+
+        // When - it is pressed, and its sheet is answered with a name
+        held.make({
+            arguments: { secret: 'deploy-token' },
+            asks: { input: 'to', kind: 'name' },
+            call: 'vault.grant',
+            kind: 'call',
+            label: 'Grant',
+            weight: 'plain',
+        });
+        held.answer({ kind: 'name', name: 'linux-dev' });
+
+        // Then - the call carries the name typed under its input, beside the arguments it had
+        expect(said.calls.map((call) => call.arguments)).toStrictEqual([
+            { secret: 'deploy-token', to: 'linux-dev' },
+        ]);
     });
 
     test('a button that opens a page moves the desktop there, and makes no call', async () => {

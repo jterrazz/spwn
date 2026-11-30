@@ -62,10 +62,19 @@ func TestADocumentThatIsNotSoundIsRefused(t *testing.T) {
 		"briefs that say none":  {page.Document{Says: "It.", Blocks: []page.Block{page.Briefs{}}}, "block 1: a line of briefs does not say what it says when it holds none"},
 		"an action of no call":  {page.Document{Says: "It.", Actions: []page.Button{page.Ask{Label: "Go", Weight: "plain"}}}, "an action names no call, has no label or has a weight that is none of [danger plain primary]"},
 		"a weight of no list":   {page.Document{Says: "It.", Actions: []page.Button{page.Open{Label: "Go", Page: "machine/disk", Weight: "loud"}}}, "an action opens no page, has no label or has a weight that is none of [danger plain primary]"},
-		"an empty table silent": {page.Document{Says: "It.", Blocks: []page.Block{page.Table{Title: "Machines", Columns: []string{"Name"}}}}, "block 1: a table has no title, no column, or does not say what it says when it holds no row"},
+		"an empty table silent": {page.Document{Says: "It.", Blocks: []page.Block{page.Table{Title: "Machines", Columns: []string{"Name"}}}}, "block 1: a table has no column, or does not say what it says when it holds no row"},
+		"a table of no column":  {page.Document{Says: "It.", Blocks: []page.Block{page.Table{None: "No machine."}}}, "block 1: a table has no column, or does not say what it says when it holds no row"},
 	} {
 		if err := c.document.Sound(); err == nil || err.Error() != c.want {
 			t.Errorf("%s: it says %v, want %q", name, err, c.want)
 		}
+	}
+}
+
+// invariant: a table may go untitled, its columns its only head; it still says what it says when it holds no row.
+func TestATableWithNoTitleIsSound(t *testing.T) {
+	untitled := page.Document{Says: "It.", Blocks: []page.Block{page.Table{None: "No job.", Columns: []string{"Job"}, Rows: [][]page.Cell{{page.Text{Text: "backup-sync"}}}}}}
+	if err := untitled.Sound(); err != nil {
+		t.Fatal(err)
 	}
 }

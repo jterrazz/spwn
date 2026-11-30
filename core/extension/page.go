@@ -65,6 +65,12 @@ type (
 	Stage    = page.Stage
 	Stepped  = page.Stepped
 	Field    = page.Field
+	Form     = page.Form
+	Setting  = page.Setting
+	Control  = page.Control
+	Choice   = page.Choice
+	Choosing = page.Choosing
+	Switch   = page.Switch
 )
 
 const (

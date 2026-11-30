@@ -1,7 +1,8 @@
 /**
  * A state of the reference the desktop draws: the number of its shot, the id of its frame in the reference, what the
  * proof is asked to open on, the width its bar is dragged to when the state is a dragged one, the buttons pressed
- * once it is drawn, in its top `bar` then in its page, and what is typed in the field of its page.
+ * once it is drawn, in its top `bar` then in its page, what is typed in the field of its page, and the `target` it
+ * is recorded from when it is a page the owner accepted as drawn rather than a state of the reference.
  */
 export type State = {
     readonly bar?: readonly string[];
@@ -10,10 +11,12 @@ export type State = {
     readonly number: string;
     readonly press?: readonly string[];
     readonly query: string;
+    readonly target?: string;
     readonly type?: string;
 };
 
-// value: the states of the reference that are built, in its order. A state is added here the day its page is.
+// value: the states of the reference that are built, in its order, then the targets the owner accepted as drawn
+// value: (2026-11-30). A state is added here the day its page is.
 export const STATES: readonly State[] = [
     { id: 'shell-default', number: '00', query: '?page=machine/overview' },
     { drag: 210, id: 'shell-min', number: '01', query: '?page=machine/overview' },
@@ -52,6 +55,14 @@ export const STATES: readonly State[] = [
     { id: 'state-loading', number: '25', query: '?page=machine/activity&variant=loading' },
     { id: 'state-empty', number: '26', query: '?page=machine/activity&variant=empty' },
     { id: 'state-error', number: '27', query: '?page=machine/activity&variant=failed' },
+    { id: 'accounts', number: '28', query: '?page=machine/accounts', target: 'accounts' },
+    { id: 'awake', number: '29', query: '?page=machine/awake', target: 'awake' },
+    {
+        id: 'automations',
+        number: '30',
+        query: '?page=machine/automations',
+        target: 'automations',
+    },
 ];
 
 // value: a part of the window that is measured: its name, where the reference draws it and where the desktop does,
@@ -94,7 +105,7 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
     ['tile-figure', '.page .g12 > .card .v', '.page .ui-tiles > .ui-card .ui-figure'],
     ['tile-series', '.page .g12 > .card > .bars', '.page .ui-tiles > .ui-card > .ui-series'],
     ['card', '.page .stack > .card.go', '.page .ui-split .ui-cards > .ui-card'],
-    ['card-name', '.page .card b', '.page .ui-card-head b, .page .ui-figures b'],
+    ['card-name', '.page .card b:not(.fr b)', '.page .ui-card-head b, .page .ui-figures b'],
     [
         'card-mark',
         '.page .card .ch > :first-child',
@@ -117,6 +128,12 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
     ['row-button', '.page .tbl .btn', '.page .ui-table .ui-btn'],
     ['fact', '.page .fx dt', '.page .ui-facts dt'],
     ['fact-value', '.page .fx dd', '.page .ui-facts dd'],
+    ['setting', '.page .fr:has(> div > small)', '.page .ui-setting'],
+    ['setting-label', '.page .fr > div > b', '.page .ui-setting > div > b'],
+    ['setting-detail', '.page .fr > div > small', '.page .ui-setting > div > small'],
+    ['choice', '.page .fr > .seg', '.page .ui-setting > .ui-seg'],
+    ['choice-option', '.page .fr > .seg button', '.page .ui-setting > .ui-seg button'],
+    ['switch', '.page .fr > .tgl', '.page .ui-setting > .ui-switch'],
     ['code', '.page .code', '.page .ui-code'],
     ['words', '.page p.dim', '.page .ui-words'],
     ['files', '.page .lt', '.page .ui-tree'],

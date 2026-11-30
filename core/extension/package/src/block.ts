@@ -90,7 +90,28 @@ export type Stepped = {
     readonly says: string;
 };
 
-/** One block of a page, of a closed list of twelve. */
+/** One option of a choice: the button a press on it makes, whose label it is read by, and whether it is picked. */
+export type Choosing = {
+    readonly action: Action;
+    readonly picked: boolean;
+};
+
+/**
+ * What a setting is changed with: a choice among a few, each option a button and the one picked marked; or a switch,
+ * on or off, with the button a press on it makes.
+ */
+export type Control =
+    | { readonly kind: 'choice'; readonly options: readonly Choosing[] }
+    | { readonly kind: 'switch'; readonly on: boolean; readonly press: Action };
+
+/** One setting of a form: its label, what it does in a sentence, and what it is changed with. */
+export type Setting = {
+    readonly control: Control;
+    readonly detail: string;
+    readonly label: string;
+};
+
+/** One block of a page, of a closed list of thirteen. */
 export type Block =
     | {
           readonly action?: Action;
@@ -117,6 +138,12 @@ export type Block =
           readonly aside?: Aside;
           readonly kind: 'code';
           readonly lines: readonly Written[];
+          readonly title: string;
+      }
+    | {
+          readonly aside?: Aside;
+          readonly kind: 'form';
+          readonly rows: readonly Setting[];
           readonly title: string;
       }
     | {

@@ -10,13 +10,14 @@ What proves a change: the rules that read the tree, and the proofs that build th
 
 - **The specs of a unit** state every declared outcome of every call, once, with exact streams: `specs/` in each brick and each extension.
 - **The conformance suite**, `core/engine/specs/extensiontest`, is run by the specs of every extension: what passes it can be held by the core.
-- **The proofs of the assembly**, `app/specs/`, are the only ones no brick can hold: the three below.
+- **The proofs of the assembly**, `app/specs/`, are the only ones no brick can hold: the deletion test, the wire test, the story and the documents of the demo, below.
 - **The deletion test**, `app/specs/deletion_test.go`, copies the tree, deletes each extension and its line, regenerates, builds, runs the proofs of the core, and compares every file written by hand.
 - **The coverage test**, `TestEveryConceptOfTheAPIIsUsedByALivingExtension`, fails when a concept of the API is used by no living extension; `TestEveryContributionPointIsUsedByAPluginOfTheStore` does the same for the keys of the manifest of a plugin. Both tables are `docs/reference/api-coverage.md`, generated.
 - **The cases of a document**, `<unit>/specs/schema/<name>.cases.yaml`: each is a small document, the exact refusals it is read with, and the proofs it claims. Four rules hold them: every proof a property owes is a case or a line of `pending.txt`; a case and a line name a proof the document owes; the pending list only shrinks; a case exercises what it claims. The table is `docs/reference/schema-coverage.md`, generated.
 - **The agreement test**, `TestTheGeneratedSchemaAgreesWithTheReading`, holds the generated JSON Schema of a document against a judge that knows nothing of the reading, on every case and every manifest of the store.
 - **The wire test**, `app/specs/wire_test.go`, proves the documents of the core are the same bytes with no extension and with all.
 - **The story**, `app/specs/story_test.go`, crosses the program through the built binary.
+- **The documents of the demo**, `app/specs/documents_test.go`, read every document the desktop's stand-in pages give (`app/desktop/specs/pages/stand-ins.json`) into the kernel's types, by the kit `core/engine/specs/documenttest`, and judge each by the kernel's check.
 
 ## Run them
 

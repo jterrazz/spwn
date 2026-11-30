@@ -9,6 +9,8 @@ import type {
     Written,
 } from '@spwn/extension';
 
+import type { Confirmed } from '../../../application/gateway/engine.ts';
+
 // value: how each unit is written beside its number; a count is written by the things it counts.
 const SYMBOL: Readonly<Record<Unit, string>> = {
     B: 'B',
@@ -182,4 +184,15 @@ export function ended(cell: Cell | undefined): boolean {
 /** The name a declared button is known by while its call is made: its call and what it is made on. */
 export function called(action: Action): string {
     return action.kind === 'open' ? `open:${action.page}` : `${action.call}:${action.target ?? ''}`;
+}
+
+// invariant: the arguments a call is made with are its button's, and, when it asks a name and is made on nothing
+// invariant: named, the name typed, under the input it asks: there it is a value of the call, not a confirmation.
+export function given(
+    action: Extract<Action, { readonly kind: 'call' }>,
+    confirmed: Confirmed,
+): Readonly<Record<string, string>> {
+    return action.asks.kind === 'name' && action.target === undefined && confirmed.kind === 'name'
+        ? { ...action.arguments, [action.asks.input]: confirmed.name }
+        : { ...action.arguments };
 }

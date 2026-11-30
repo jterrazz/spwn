@@ -3,7 +3,19 @@ import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import { Badge, Briefs, Button, Meter, Named, Notice, Segment, Spark, Tiles } from '../blocks.tsx';
+import {
+    Badge,
+    Briefs,
+    Button,
+    Meter,
+    Named,
+    Notice,
+    Segment,
+    Spark,
+    Switch,
+    Tiles,
+} from '../blocks.tsx';
+import { Form } from '../cards.tsx';
 import { Table } from '../table.tsx';
 
 const still = (): void => undefined;
@@ -193,6 +205,47 @@ describe('blocks', () => {
         // Then - the sentence stands in place of the rows
         expect(drawn).toBe(
             '<section class="ui-section"><div class="ui-title"><h4>Things</h4></div><div class="ui-card ui-flush"><p class="ui-none">Nothing listed.</p></div></section>',
+        );
+    });
+
+    test('a form says each setting over what it does, then what it is changed with', async () => {
+        // Given - a form of a choice and of a switch that is on, and a switch busy with its press
+        const drawn = await rendered(
+            createElement(Form, {
+                rows: [
+                    {
+                        control: createElement(Segment, {
+                            label: 'Greet',
+                            options: ['Off', '1 h'],
+                            pick: still,
+                            picked: 1,
+                        }),
+                        detail: 'Once a day',
+                        label: 'Greet',
+                    },
+                    {
+                        control: createElement(Switch, {
+                            busy: false,
+                            label: 'Loud',
+                            on: true,
+                            press: still,
+                        }),
+                        detail: 'Otherwise it whispers',
+                        label: 'Loud',
+                    },
+                ],
+            }),
+        );
+        const busy = await rendered(
+            createElement(Switch, { busy: true, label: 'Loud', on: false, press: still }),
+        );
+
+        // Then - each line says its label over its detail, the switch says it is on, and a busy one takes no press
+        expect(drawn).toBe(
+            '<div class="ui-card ui-flush"><div class="ui-setting"><div><b>Greet</b><small>Once a day</small></div><span aria-label="Greet" class="ui-seg" role="group"><button aria-pressed="false" type="button">Off</button><button aria-pressed="true" type="button">1 h</button></span></div><div class="ui-setting"><div><b>Loud</b><small>Otherwise it whispers</small></div><button aria-checked="true" aria-label="Loud" class="ui-switch" role="switch" type="button"></button></div></div>',
+        );
+        expect(busy).toBe(
+            '<button aria-busy="true" aria-checked="false" aria-label="Loud" class="ui-switch" disabled="" role="switch" type="button"></button>',
         );
     });
 });

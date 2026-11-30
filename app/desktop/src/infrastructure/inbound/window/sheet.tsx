@@ -54,7 +54,11 @@ function Asked({
                       field: (
                           <Field
                               hint={action.target ?? ''}
-                              label="The name, typed to confirm"
+                              label={
+                                  action.target === undefined
+                                      ? `The ${action.asks.input}`
+                                      : 'The name, typed to confirm'
+                              }
                               text={typed}
                               type={type}
                           />

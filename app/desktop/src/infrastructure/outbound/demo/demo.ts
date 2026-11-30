@@ -67,8 +67,9 @@ function needed(contributions: readonly Contribution[]): Need | undefined {
 }
 
 // invariant: the pages of the demo are the three that open a space and the Library of each, declared by
-// invariant: name; the pages of its Macs and machines; and the ones it writes for the extensions the program lists:
-// invariant: the name of such a page is its contribution's, never one written here.
+// invariant: name; the pages of its Macs and machines; and the ones of the extensions the program lists, written
+// invariant: by the demo for a history it draws or read of what stands in for the page: the name of such a page is
+// invariant: its contribution's, never one written here.
 function written(
     page: string,
     contributions: readonly Contribution[],
@@ -95,7 +96,9 @@ function written(
     const extension = contributions.find((contribution) => contributed(contribution) === page);
     return (
         opening[page] ??
-        (extension === undefined ? undefined : recorded(extension)) ??
+        (extension === undefined
+            ? undefined
+            : (recorded(extension) ?? standIns[extension.name]?.page)) ??
         lodged(page, contributions, standIns)
     );
 }
@@ -152,7 +155,8 @@ function made(asked: Call, memory: Memory): string | undefined {
     return copy;
 }
 
-// invariant: a name typed to confirm is held against the name of what the call is made on, as an engine would.
+// invariant: a name typed to confirm is held against the name of what the call is made on, as an engine would; a
+// invariant: call made on nothing named carries the name typed as one of its arguments, and nothing holds it.
 async function acknowledged(asked: Call, variant: Variant, memory: Memory): Promise<Outcome> {
     await later(TAKES);
     const said = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
@@ -162,10 +166,14 @@ async function acknowledged(asked: Call, variant: Variant, memory: Memory): Prom
             why: `The demo refuses every call in this variant: ${said}`,
         };
     }
-    if (asked.confirmed.kind === 'name' && asked.confirmed.name !== asked.target) {
+    if (
+        asked.confirmed.kind === 'name' &&
+        asked.target !== undefined &&
+        asked.confirmed.name !== asked.target
+    ) {
         return {
             state: 'refused',
-            why: `The name typed, ${asked.confirmed.name}, is not ${asked.target ?? 'its name'}: ${asked.call} was not made`,
+            why: `The name typed, ${asked.confirmed.name}, is not ${asked.target}: ${asked.call} was not made`,
         };
     }
     const opens = made(asked, memory);

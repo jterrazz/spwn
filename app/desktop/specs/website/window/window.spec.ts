@@ -67,6 +67,23 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('a secret is added under the name typed in the sheet its button opens', async () => {
+        // Given - the page of Accounts
+        const result = await website.visit('/proof.html?page=machine/accounts', async (visitor) => {
+            // When - Add a secret is pressed, a name is typed in its sheet, and the sheet is answered
+            await visitor.click(button('Add a secret'));
+            await visitor.fill(within(dialog('Add a secret?'), field('The name')), 'deploy-token');
+            await visitor.click(within(dialog('Add a secret?'), button('Add a secret')));
+            await visitor.see(content('vault.add', { exact: false }));
+        });
+
+        // Then - the call was made, and nothing went wrong
+        expect(result.content.text).toContain(
+            'Acknowledged by the demo, and wired to nothing: vault.add',
+        );
+        expect(result.errors.text).toBe('');
+    });
+
     test('the button of a need opens the page it names, and makes no call', async () => {
         // Given - the Overview of Machine
         const result = await website.visit(OPENING, async (visitor) => {
@@ -76,7 +93,7 @@ describe('window', () => {
         });
 
         // Then - the page of the sign-ins is open, and nothing was acknowledged
-        expect(result.content.text).toContain('Accounts is not built yet');
+        expect(result.content.text).toContain('linux-dev is signed out of GitHub');
         expect(result.content.text).not.toContain('Acknowledged');
         expect(result.errors.text).toBe('');
     });
@@ -86,8 +103,8 @@ describe('window', () => {
         const trees: readonly (readonly [key: string, drawn: string[], unbuilt: string[]])[] = [
             [
                 'Meta+1',
-                ['Overview', 'Library', 'Activity'],
-                ['Accounts', 'Awake', 'Automations', 'Ports', 'Storage'],
+                ['Overview', 'Library', 'Activity', 'Accounts', 'Awake', 'Automations'],
+                ['Ports', 'Storage'],
             ],
             ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
             [

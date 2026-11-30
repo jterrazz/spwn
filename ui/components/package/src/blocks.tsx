@@ -73,6 +73,38 @@ export function Segment({
     );
 }
 
+/**
+ * A switch, on or off, read by its label: a press hands back the wish to turn it the other way. While `busy`, what it
+ * asked is being done, and it takes no press.
+ */
+export function Switch({
+    busy,
+    label,
+    on,
+    press,
+}: {
+    readonly busy: boolean;
+    readonly label: string;
+    readonly on: boolean;
+    readonly press: () => void;
+}): ReactElement {
+    return (
+        <button
+            aria-busy={busy ? true : undefined}
+            aria-checked={on}
+            aria-label={label}
+            className="ui-switch"
+            disabled={busy}
+            onClick={(event) => {
+                event.stopPropagation();
+                press();
+            }}
+            role="switch"
+            type="button"
+        />
+    );
+}
+
 /** One thing said above the rest of a page, under its tone, with the button that answers it when it has one. */
 export function Notice({
     action,

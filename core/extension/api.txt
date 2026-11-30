@@ -1,4 +1,4 @@
-api: 12
+api: 13
 
 const (
 	AsArgument	Place	= "argument"
@@ -94,7 +94,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 12
+const API = 13
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
 
@@ -184,6 +184,12 @@ type (
 	Stage		= page.Stage
 	Stepped		= page.Stepped
 	Field		= page.Field
+	Form		= page.Form
+	Setting		= page.Setting
+	Control		= page.Control
+	Choice		= page.Choice
+	Choosing	= page.Choosing
+	Switch		= page.Switch
 )
 
 type Call func(Machine) Handler

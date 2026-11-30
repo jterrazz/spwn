@@ -116,6 +116,34 @@ export function Cards({
     );
 }
 
+/**
+ * Settings in a card, one to a line: what each is over what it does, then what it is changed with, at the end of the
+ * line.
+ */
+export function Form({
+    rows,
+}: {
+    readonly rows: readonly {
+        readonly control: ReactNode;
+        readonly detail: string;
+        readonly label: string;
+    }[];
+}): ReactElement {
+    return (
+        <div className="ui-card ui-flush">
+            {rows.map((row) => (
+                <div className="ui-setting" key={row.label}>
+                    <div>
+                        <b>{row.label}</b>
+                        <small>{row.detail}</small>
+                    </div>
+                    {row.control}
+                </div>
+            ))}
+        </div>
+    );
+}
+
 /** Facts in a card, one to a line: what it is, then what was read of it, at the end of the line. */
 export function Facts({
     facts,

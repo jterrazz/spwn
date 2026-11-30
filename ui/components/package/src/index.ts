@@ -1,6 +1,17 @@
-export { Badge, Briefs, Button, Meter, Named, Notice, Segment, Spark, Tiles } from './blocks.tsx';
+export {
+    Badge,
+    Briefs,
+    Button,
+    Meter,
+    Named,
+    Notice,
+    Segment,
+    Spark,
+    Switch,
+    Tiles,
+} from './blocks.tsx';
 export type { Tone } from './blocks.tsx';
-export { Cards, Facts, Well } from './cards.tsx';
+export { Cards, Facts, Form, Well } from './cards.tsx';
 export { Chip, Code, Files, Holds } from './files.tsx';
 export { Field, Head, Section, Sheet, Split, Tabs, Words } from './layout.tsx';
 export { Dropped, Find, Guide } from './over.tsx';

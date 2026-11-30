@@ -31,7 +31,8 @@ export type EngineLine =
 
 /**
  * What the owner answered before a call was made: nothing was asked; `yes`; or the `name` typed, which the engine
- * holds against the name of what the call is made on.
+ * holds against the name of what the call is made on, or, for a call made on nothing named, which the call carries
+ * as the value of the input it asked.
  */
 export type Confirmed =
     | { readonly kind: 'name'; readonly name: string }

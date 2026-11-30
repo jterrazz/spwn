@@ -35,10 +35,10 @@ Start a sign-in on a machine, and answer the code its provider asks to be pasted
 spwn accounts sign-in dev gh
 ```
 
-Usage: `spwn accounts sign-in <machine> <provider> [--json]`
+Usage: `spwn accounts sign-in <machine> <service> [--json]`
 
 - `<machine>`: the machine
-- `<provider>`: the provider, by the name its entry has
+- `<service>`: the service, as accounts list names it
 
 When it fails:
 
@@ -56,10 +56,10 @@ Sign a machine out of a provider.
 spwn accounts sign-out dev gh
 ```
 
-Usage: `spwn accounts sign-out <machine> <provider> [--json]`
+Usage: `spwn accounts sign-out <machine> <service> [--json]`
 
 - `<machine>`: the machine
-- `<provider>`: the provider, by the name its entry has
+- `<service>`: the service, as accounts list names it
 
 When it fails:
 

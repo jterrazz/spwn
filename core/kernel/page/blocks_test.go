@@ -8,7 +8,7 @@ import (
 	"spwn.sh/core/kernel/page"
 )
 
-// invariant: each of the twelve blocks is written with its kind first and its lists never null, a document that holds
+// invariant: each of the thirteen blocks is written with its kind first and its lists never null, a document that holds
 // one of each is sound, and the kinds written are the list the brick declares.
 func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	aside := page.Text{Quiet: true, Text: "3 of 5"}
@@ -32,6 +32,13 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 			{Label: "Welcome", Opens: "guide/welcome", Tone: page.OK},
 			{Label: "Network", Opens: "guide/network", Current: true},
 		}, On: page.Stepped{Label: "Network", Says: "It reaches the machines.", Detail: "macOS asks once.", Badge: &page.Stamp{Text: "Allowed", Tone: page.OK}, Field: &page.Field{Argument: "name", Label: "Name", Text: "studio"}}},
+		page.Form{Title: "Greeting", Aside: page.Badge{Text: "on", Tone: page.OK}, Rows: []page.Setting{
+			{Label: "Say it", Detail: "Once a day", Control: page.Choice{Options: []page.Choosing{
+				{Action: page.Ask{Call: "example.off", Label: "Off", Weight: "plain"}},
+				{Action: page.Ask{Call: "example.say", Label: "1 h", Weight: "plain", Arguments: map[string]string{"for": "1h"}}, Picked: true},
+			}}},
+			{Label: "Loud", Detail: "Otherwise it whispers", Control: page.Switch{On: true, Press: page.Ask{Call: "example.say", Label: "Loud", Weight: "plain"}}},
+		}},
 	}
 	document := page.Document{Says: "It.", Blocks: blocks, Tabs: &page.Pick{Picked: "all", Options: []page.Option{{ID: "all", Label: "All"}}}}
 	if err := document.Sound(); err != nil {
@@ -64,6 +71,10 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	if want := `{"kind":"browser","beside":{"actions":[],"blocks":[],"label":"","mark":"","says":""},"none":"","rows":[],"sought":{"label":"","text":""}}`; string(browser) != want {
 		t.Errorf("an empty tree is written %s, want %s", browser, want)
 	}
+	form, _ := json.Marshal(page.Form{Rows: []page.Setting{{Control: page.Choice{}}}})
+	if want := `{"kind":"form","rows":[{"control":{"kind":"choice","options":[]},"detail":"","label":""}],"title":""}`; string(form) != want {
+		t.Errorf("a form of an empty choice is written %s, want %s", form, want)
+	}
 }
 
 // invariant: an action says what its call asks of the owner by one word, and a name typed says which input is typed;
@@ -85,6 +96,13 @@ func TestWhatABlockDoesNotHoldIsRefused(t *testing.T) {
 		"block 1: a walk has no title, no step, or not exactly one current step":                     page.Steps{Title: "Setup", Steps: []page.Stage{{Label: "A", Opens: "guide/a"}}},
 		"block 1: a step has no label or opens no page":                                              page.Steps{Title: "Setup", Steps: []page.Stage{{Label: "A", Current: true}}},
 		`block 1: a step was left in the tone "loud", which is none of [bad busy new ok plain warn]`: page.Steps{Title: "Setup", Steps: []page.Stage{{Label: "A", Opens: "guide/a", Current: true, Tone: "loud"}}},
+		"block 1: a form has no title":                                                               page.Form{},
+		`block 1: the choice of "Say it" has fewer than two options, or not exactly one picked`: page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Say it", Control: page.Choice{Options: []page.Choosing{
+			{Action: page.Ask{Call: "example.off", Label: "Off", Weight: "plain"}},
+			{Action: page.Ask{Call: "example.say", Label: "1 h", Weight: "plain"}},
+		}}}}},
+		`block 1: the switch of "Loud" makes no press`:        page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Loud", Control: page.Switch{}}}},
+		`block 1: the setting "Loud" is changed with nothing`: page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Loud"}}},
 	} {
 		if err := (page.Document{Says: "It.", Blocks: []page.Block{block}}).Sound(); err == nil || err.Error() != want {
 			t.Errorf("it says %v, want %s", err, want)

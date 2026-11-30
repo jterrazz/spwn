@@ -45,6 +45,49 @@ export const READ: Extract<PageRead, { readonly state: 'read' }> = {
     state: 'read',
 };
 
+const GREET = {
+    asks: { kind: 'none' },
+    call: 'greet.keep',
+    kind: 'call',
+    weight: 'plain',
+} as const;
+
+/** A page read whose document is one form: a choice whose second option is picked, and a switch that is on. */
+export const FORMED: Extract<PageRead, { readonly state: 'read' }> = {
+    ...READ,
+    document: {
+        ...READ.document,
+        blocks: [
+            {
+                kind: 'form',
+                rows: [
+                    {
+                        control: {
+                            kind: 'choice',
+                            options: [
+                                { action: { ...GREET, label: 'Off' }, picked: false },
+                                { action: { ...GREET, label: '1 h' }, picked: true },
+                            ],
+                        },
+                        detail: 'Once a day',
+                        label: 'Greet',
+                    },
+                    {
+                        control: {
+                            kind: 'switch',
+                            on: true,
+                            press: { ...GREET, label: 'Loud', target: 'This Mac' },
+                        },
+                        detail: 'Otherwise it whispers',
+                        label: 'Loud',
+                    },
+                ],
+                title: 'Greeting',
+            },
+        ],
+    },
+};
+
 /**
  * A page read whose document declares a call, a way to a page, a span, a scope, and one row of every value the
  * window forms: an instant twelve minutes before the read, a length of time, a series and a share.

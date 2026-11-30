@@ -1,4 +1,4 @@
-import type { Aside, Block, Card, Panel } from '@spwn/extension';
+import type { Aside, Block, Panel } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import {
@@ -19,8 +19,9 @@ import {
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
 import { celled, Pressed, rowed } from './cells.tsx';
-import { beside, carded, parted, tiled, twigged } from './drawn.tsx';
+import { across, beside, carded, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
+import { Formed } from './form.tsx';
 import { aged, called, ended, keyed } from './formed.ts';
 import { Icon } from './icons.tsx';
 import { Walked } from './over.tsx';
@@ -121,16 +122,6 @@ function Browsed({
     );
 }
 
-// invariant: the window picks how many cards stand on a line from what they show: a card that says something at its
-// invariant: end is one row, alone on its line; cards that show a preview or figures stand two by two; the rest,
-// invariant: a name over one line, three by three.
-function across(cards: readonly Card[]): 1 | 2 | 3 {
-    if (cards.some((card) => card.trailing !== undefined)) {
-        return 1;
-    }
-    return cards.some((card) => card.preview !== undefined || card.figures !== undefined) ? 2 : 3;
-}
-
 function Carded({
     block,
     drawing,
@@ -190,6 +181,21 @@ function Held({
     );
 }
 
+function Parted({
+    block,
+    drawing,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'split' }>;
+    readonly drawing: Drawing;
+}): ReactElement {
+    return (
+        <Split
+            main={<Blocks blocks={block.main} drawing={drawing} />}
+            side={<Blocks blocks={block.side} drawing={drawing} />}
+        />
+    );
+}
+
 function Noticed({
     block,
     drawing,
@@ -240,6 +246,9 @@ function Drawn({
         case 'facts': {
             return <Stated block={block} drawing={drawing} />;
         }
+        case 'form': {
+            return <Formed block={block} hands={drawing.hands} />;
+        }
         case 'holds': {
             return <Held block={block} drawing={drawing} />;
         }
@@ -247,12 +256,7 @@ function Drawn({
             return <Noticed block={block} drawing={drawing} />;
         }
         case 'split': {
-            return (
-                <Split
-                    main={<Blocks blocks={block.main} drawing={drawing} />}
-                    side={<Blocks blocks={block.side} drawing={drawing} />}
-                />
-            );
+            return <Parted block={block} drawing={drawing} />;
         }
         case 'steps': {
             return <Walked block={block} hands={drawing.hands} key={block.on.label} />;
