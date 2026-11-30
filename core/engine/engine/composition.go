@@ -339,7 +339,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
-	homed := sync.OnceValues(func() (extension.Home, error) {
+	homed := sync.OnceValues(func() (host.Held, error) {
 		home, set := source.Variable("HOME")
 		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
 			return nil, errors.New("the home is no whole path")
@@ -364,9 +364,6 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			if name == extension.ThisMac {
 				handle.Process, handle.Homed = world.PID, homed
 				handle.Installs = system.Installs()
-				if home != "" {
-					handle.HomeFiles = func() (systemfiles.Files, error) { return system.Folder(home) }
-				}
 			}
 			return host.Scoped(part, handle), nil
 		}

@@ -147,51 +147,38 @@ type Handle struct {
 	Kept     gateway.Histories
 	Switches Switches
 	Process  int
-	Homed    func() (extension.Home, error)
+	// value: the one home of the account the engine runs as, on the Mac the engine runs on alone; none on every other
+	// machine. Every file of the home a handle reaches goes through it.
+	Homed    func() (host.Held, error)
 	Port     func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
-	// value: the door to the files of the home of the account the engine runs as, and to the programs installed, on
-	// the Mac the engine runs on alone; none on every other machine.
-	HomeFiles func() (system.Files, error)
-	Installs  system.Installs
+	Installs system.Installs
 }
 
-// value: the most a file of the home is read up to.
-const homeBytes = 1 << 20
-
-func (h Handle) home(folder, name string) (system.Files, string, error) {
-	if h.HomeFiles == nil {
-		return nil, "", system.NoDoor.Of(h.Machine)
+func (h Handle) held() (host.Held, error) {
+	if h.Machine != extension.ThisMac || h.Homed == nil {
+		return nil, system.NoDoor.Of(h.Machine)
 	}
-	files, err := h.HomeFiles()
+	home, err := h.Homed()
 	if err != nil {
-		return nil, "", err
+		return nil, system.NoDoor.Because(h.Machine, err)
 	}
-	return files, folder + "/" + name, nil
+	return home, nil
 }
 
 func (h Handle) Read(ctx context.Context, folder, name string) ([]byte, error) {
-	files, at, err := h.home(folder, name)
+	home, err := h.held()
 	if err != nil {
 		return nil, err
 	}
-	read, err := files.Read(ctx, at, homeBytes)
-	if err != nil {
-		return nil, err
-	}
-	return read.Bytes, nil
+	return home.File(ctx, folder+"/"+name)
 }
 
-// invariant: the file is read, then removed as it was read: one that changed between is kept.
 func (h Handle) Remove(ctx context.Context, folder, name string) error {
-	files, at, err := h.home(folder, name)
+	home, err := h.held()
 	if err != nil {
 		return err
 	}
-	read, err := files.Read(ctx, at, homeBytes)
-	if err != nil {
-		return err
-	}
-	return files.Remove(ctx, at, read.Seen)
+	return home.Remove(ctx, folder+"/"+name)
 }
 
 func (h Handle) Installed(ctx context.Context, path string) (bool, error) {

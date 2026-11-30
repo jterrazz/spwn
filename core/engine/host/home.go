@@ -28,9 +28,21 @@ var (
 	}
 )
 
-// value: the home of This Mac as an extension is handed it: the files of the one door, opened on that home, and the
-// whole path the machine's programs know it by.
-func Home(root string, files system.Files) extension.Home {
+// value: the home of This Mac as the engine holds it, the one owner of its files: what an extension with the grant
+// `host-files` is handed, and the plain files an extension with the grant `home-files` reads and removes by name.
+type Held interface {
+	extension.Home
+	// invariant: the bytes of a plain file below the home, up to 1 MiB, through the one door; a file not there, a link
+	// on its way and a file of a second name are errors.
+	File(ctx context.Context, at string) ([]byte, error)
+	// invariant: a plain file below the home is read, then removed as it was read, so one that changed between is kept;
+	// one in a folder another program keeps in the home is refused as `Claimed`, and nothing goes.
+	Remove(ctx context.Context, at string) error
+}
+
+// value: the home of This Mac: the files of the one door, opened on that home, and the whole path the machine's
+// programs know it by.
+func Home(root string, files system.Files) Held {
 	return home{root: root, files: files}
 }
 
@@ -118,6 +130,28 @@ func (h home) Holds(ctx context.Context, folder string) (bool, error) {
 		return false, nil
 	}
 	return false, err
+}
+
+// value: the most bytes a plain file of a folder of the home is read with.
+const plain = 1 << 20
+
+func (h home) File(ctx context.Context, at string) ([]byte, error) {
+	read, err := h.files.Read(ctx, at, plain)
+	if err != nil {
+		return nil, err
+	}
+	return read.Bytes, nil
+}
+
+func (h home) Remove(ctx context.Context, at string) error {
+	if err := h.claimed(ctx, at); err != nil {
+		return err
+	}
+	read, err := h.files.Read(ctx, at, plain)
+	if err != nil {
+		return err
+	}
+	return h.files.Remove(ctx, at, read.Seen)
 }
 
 func (h home) Make(ctx context.Context, folder string) error {

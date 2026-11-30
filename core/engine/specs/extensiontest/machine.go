@@ -119,6 +119,12 @@ func (m *Machine) Home(context.Context) (extension.Home, error) {
 	if m.home == "" {
 		return nil, host.Homeless.Of(m.name)
 	}
+	return m.held()
+}
+
+// invariant: the home of the machine is held as the engine holds This Mac's, so its folders and its plain files go
+// through one owner.
+func (m *Machine) held() (host.Held, error) {
 	files, err := system.Folder(m.home)
 	if err != nil {
 		return nil, err
@@ -209,49 +215,40 @@ func (m *Machine) Installed(ctx context.Context, path string) (bool, error) {
 // value: a handle that reaches the files of the home alone, as the engine's handle of the Mac it runs on does.
 type homeOnly struct {
 	extension.Machine
-	name      string
-	home      string
+	machine   *Machine
 	installed []string
 }
 
 func (m *Machine) door() homeOnly {
-	return homeOnly{name: m.name, home: m.home, installed: m.installed}
+	return homeOnly{machine: m, installed: m.installed}
 }
 
-func (h homeOnly) files() (systemfiles.Files, error) {
-	if h.home == "" {
-		return nil, systemfiles.NoDoor.Of(h.name)
+func (h homeOnly) files() (host.Held, error) {
+	if h.machine.home == "" {
+		return nil, systemfiles.NoDoor.Of(h.machine.name)
 	}
-	return system.Folder(h.home)
+	return h.machine.held()
 }
 
 func (h homeOnly) Read(ctx context.Context, folder, name string) ([]byte, error) {
-	files, err := h.files()
+	home, err := h.files()
 	if err != nil {
 		return nil, err
 	}
-	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
-	if err != nil {
-		return nil, err
-	}
-	return read.Bytes, nil
+	return home.File(ctx, folder+"/"+name)
 }
 
 func (h homeOnly) Remove(ctx context.Context, folder, name string) error {
-	files, err := h.files()
+	home, err := h.files()
 	if err != nil {
 		return err
 	}
-	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
-	if err != nil {
-		return err
-	}
-	return files.Remove(ctx, folder+"/"+name, read.Seen)
+	return home.Remove(ctx, folder+"/"+name)
 }
 
 func (h homeOnly) Installed(_ context.Context, path string) (bool, error) {
-	if h.home == "" {
-		return false, systemfiles.NoDoor.Of(h.name)
+	if h.machine.home == "" {
+		return false, systemfiles.NoDoor.Of(h.machine.name)
 	}
 	return slices.Contains(h.installed, path), nil
 }
