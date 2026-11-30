@@ -51,12 +51,87 @@ publishes:
         plugins.remove:
             - { name: plugin, as: argument, of: plugins, required: true, many: true }
     refuses:
-        plugins.list: [plugins.record-unreadable, extension.no-machine, extension.machine-unreachable]
-        plugins.show: [plugins.unknown, plugins.unfit, plugins.cycle, plugins.no-method, plugins.record-unreadable, extension.no-machine, extension.machine-unreachable]
-        plugins.install: [plugins.unknown, plugins.unfit, plugins.cycle, plugins.no-method, plugins.record-unreadable, plugins.record-unwritten, plugins.root-refused, plugins.root-kept, plugins.step-failed, plugins.removal-widens, plugins.not-installed, plugins.unknown-writes, extension.no-machine, extension.machine-unreachable]
-        plugins.update: [plugins.unknown, plugins.unfit, plugins.cycle, plugins.no-method, plugins.record-unreadable, plugins.record-unwritten, plugins.root-refused, plugins.root-kept, plugins.step-failed, plugins.removal-widens, plugins.not-installed, plugins.unknown-writes, extension.no-machine, extension.machine-unreachable]
-        plugins.remove: [plugins.unknown, plugins.unfit, plugins.cycle, plugins.no-method, plugins.record-unreadable, plugins.record-unwritten, plugins.root-refused, plugins.root-kept, plugins.step-failed, plugins.removal-widens, plugins.not-installed, plugins.unknown-writes, extension.no-machine, extension.machine-unreachable]
-        plugins.move: [plugins.no-way, plugins.unknown, plugins.unfit, plugins.cycle, plugins.no-method, plugins.record-unreadable, plugins.record-unwritten, plugins.root-refused, plugins.root-kept, plugins.step-failed, plugins.removal-widens, plugins.not-installed, plugins.unknown-writes, extension.no-machine, extension.machine-unreachable]
+        plugins.list:
+            [plugins.record-unreadable, extension.no-machine, extension.machine-unreachable]
+        plugins.show:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.install:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.update:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.remove:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.move:
+            [
+                plugins.no-way,
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
     questions:
         plugins.remove:
             title: 'Remove this plugin?'
