@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"path"
 
 	"spwn.sh/core/agent/agent/contract"
 	"spwn.sh/core/agent/agent/internal/application"
@@ -37,4 +38,71 @@ func Compose(peers *call.Router, folder string, open func(root string) (system.F
 		call.Bind(contract.Export, minds.Export),
 		call.Bind(contract.Import, minds.Import),
 	}
+}
+
+// value: the agents of the projects below the folder a door is opened on, as the program hands them to a brick that
+// renders or makes them and never reads how they are laid out.
+type Projects struct {
+	minds application.Minds
+}
+
+func Kept(files system.Files) Projects {
+	return Projects{minds: application.Minds{Project: ".", Open: func(root string) (system.Files, error) { return below{files: files, root: root}, nil }, Manifests: manifest.YAML{}}}
+}
+
+// invariant: the agents of the project in a folder below the door's, `.` for the door's own, as `agents list` reads
+// them, each with its prompt.
+func (p Projects) Agents(ctx context.Context, folder string) (contract.Kept, error) {
+	return p.minds.Kept(ctx, folder)
+}
+
+// invariant: a new project's starter agent is made by this brick's own create, in the project's folder, blank and in
+// the harness named; what it writes is said before, by its paths below the door's folder.
+func (p Projects) Start(ctx context.Context, folder, name, harness string) error {
+	minds := p.minds
+	minds.Project = folder
+	_, err := minds.Create(ctx, contract.CreateInput{Name: name, Harness: harness})
+	return err
+}
+
+func (p Projects) Starting(folder, name string) []string {
+	writes := application.Starting(name)
+	for i, write := range writes {
+		writes[i] = path.Join(folder, write)
+	}
+	return writes
+}
+
+// value: the door to a folder below the one a door is opened on, every name read below it.
+type below struct {
+	files system.Files
+	root  string
+}
+
+func (b below) Read(ctx context.Context, name string, most int) (system.Read, error) {
+	return b.files.Read(ctx, path.Join(b.root, name), most)
+}
+
+func (b below) Write(ctx context.Context, name string, data []byte, mode system.Permissions, seen system.Seen) error {
+	return b.files.Write(ctx, path.Join(b.root, name), data, mode, seen)
+}
+
+func (b below) Remove(ctx context.Context, name string, seen system.Seen) error {
+	return b.files.Remove(ctx, path.Join(b.root, name), seen)
+}
+
+func (b below) List(ctx context.Context, folder string) ([]string, error) {
+	return b.files.List(ctx, path.Join(b.root, folder))
+}
+
+func (b below) Make(ctx context.Context, folder string) error {
+	return b.files.Make(ctx, path.Join(b.root, folder))
+}
+
+func (b below) Unpack(ctx context.Context, archive []byte, into string, bounds system.Bounds) error {
+	return b.files.Unpack(ctx, archive, path.Join(b.root, into), bounds)
+}
+
+func (b below) Discard(ctx context.Context, folder string) error {
+	return b.files.Discard(ctx, path.Join(b.root, folder))
 }

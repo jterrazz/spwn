@@ -54,6 +54,23 @@ type Deleted struct {
 	Name string `json:"name"`
 }
 
+// value: one agent of a project as another brick is handed it, which never reads how the agents are laid out: its
+// name, the paths of its file and of its prompt below the project's folder, and its prompt when it has one.
+type Prompt struct {
+	Name  string
+	File  string
+	Path  string
+	Bytes []byte
+	Holds bool
+}
+
+// value: the agents of a project as another brick is handed them: the folder below the project's that keeps them,
+// and each agent with its prompt.
+type Kept struct {
+	Folder  string
+	Prompts []Prompt
+}
+
 type ListInput struct {
 	Project string `json:"project" call:"flag" help:"a project of projects list, whose agents are read in its folder; this folder's when absent"`
 }

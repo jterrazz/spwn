@@ -38,6 +38,9 @@ var fixturesI13 = []fixture{
 	{spaces, "the project brick that writes into a new project's agents' folder", func(f map[string]string) {
 		f["core/os/project/README.md"] = "# project\n\nA new project holds web/agents/neo.yaml.\n"
 	}, ""},
+	{spaces, "the project brick that lists the agents' folder by its word", func(f map[string]string) {
+		f["core/os/project/internal/domain/project.go"] = "package domain\n\nconst Agents = \"agents\"\n"
+	}, ""},
 	{spaces, "the project brick that reads an agent's prompt", func(f map[string]string) {
 		f["core/os/project/contract/projects.go"] = "package contract\n\nconst Prompt = \"SOUL.md\"\n"
 	}, ""},

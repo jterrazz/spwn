@@ -13,7 +13,7 @@ import (
 )
 
 // value: what a project's file declares, as it was read: its name, and the harness its agents think with. It names no
-// agent: each one is declared by its own file, `agents/<name>.yaml`, which the Agent space owns.
+// agent: each one is declared by its own file, which the Agent space owns and lays out.
 type Declared struct {
 	Name    string
 	Harness string
@@ -46,27 +46,8 @@ func Harnesses() []string {
 	return []string{"claude-code", "codex"}
 }
 
-// value: the folder of a project that holds its agents, each one a file and the folder beside it.
-const Agents = "agents"
-
-func Prompt(agent string) string { return Agents + "/" + agent + "/SOUL.md" }
-
-// value: the file an agent is declared by, below its project's folder.
-func Entry(agent string) string { return Agents + "/" + agent + ".yaml" }
-
-// invariant: the agents of a project are the files of its agents' folder named `<name>.yaml`, by that name, in the
-// order of their names; a hidden file is none, and the project reads no line of one: what an agent says of itself is
-// the Agent space's.
-func AgentsOf(names []string) []string {
-	agents := []string{}
-	for _, name := range names {
-		if agent, isEntry := strings.CutSuffix(name, ".yaml"); isEntry && !strings.HasPrefix(name, ".") {
-			agents = append(agents, agent)
-		}
-	}
-	slices.Sort(agents)
-	return agents
-}
+// value: the name of the agent a new project starts with.
+const FirstAgent = "neo"
 
 func RunFolder(agent string) string { return State + "/agents/" + agent }
 
@@ -93,8 +74,9 @@ func HarnessOf(declared Declared) string {
 }
 
 // invariant: the rules of a project, each found once, in the order of its agents' names: a name that is not one, a
-// harness this build does not render, an agent with no prompt block it; a project with no agent is advice.
-func Rules(declared Declared, agents []string, prompted func(agent string) bool) []contract.Issue {
+// harness this build does not render, an agent with no prompt block it; a project with no agent is advice. Every path
+// an issue names of an agent is one the project was handed.
+func Rules(declared Declared, kept contract.Kept) []contract.Issue {
 	issues := []contract.Issue{}
 	if !Valid(declared.Name) {
 		issues = append(issues, contract.Issue{Path: contract.File + "#name", Says: "the name " + quoted(declared.Name) + " is not a project's name", Repair: contract.BadName.When, Blocks: true})
@@ -102,16 +84,16 @@ func Rules(declared Declared, agents []string, prompted func(agent string) bool)
 	if declared.Harness != "" && !slices.Contains(Harnesses(), declared.Harness) {
 		issues = append(issues, unknown(contract.File+"#harness", declared.Harness))
 	}
-	if len(agents) == 0 {
-		issues = append(issues, contract.Issue{Path: Agents, Says: "the project has no agent's file, so an apply writes nothing", Repair: "make one with `spwn agents create <name>`, its prompt in agents/<name>/SOUL.md"})
+	if len(kept.Agents) == 0 {
+		issues = append(issues, contract.Issue{Path: kept.Folder, Says: "the project has no agent's file, so an apply writes nothing", Repair: "make one with `spwn agents create <name>`"})
 	}
-	for _, agent := range agents {
-		if !Valid(agent) {
-			issues = append(issues, contract.Issue{Path: Entry(agent), Says: "the agent " + quoted(agent) + " has no agent's name", Repair: "name it like `neo` or `reviewer`: lowercase letters, digits and dashes", Blocks: true})
+	for _, agent := range kept.Agents {
+		if !Valid(agent.Name) {
+			issues = append(issues, contract.Issue{Path: agent.File, Says: "the agent " + quoted(agent.Name) + " has no agent's name", Repair: "name it like `neo` or `reviewer`: lowercase letters, digits and dashes", Blocks: true})
 			continue
 		}
-		if !prompted(agent) {
-			issues = append(issues, contract.Issue{Path: Prompt(agent), Says: "the agent " + agent + " has no prompt", Repair: "write who the agent is in " + Prompt(agent), Blocks: true})
+		if !agent.Holds {
+			issues = append(issues, contract.Issue{Path: agent.Prompt, Says: "the agent " + agent.Name + " has no prompt", Repair: "write who the agent is in " + agent.Prompt, Blocks: true})
 		}
 	}
 	return issues
@@ -196,8 +178,8 @@ func Paths(rendered map[string][]byte, record map[string]string) []string {
 	return slices.Compact(paths)
 }
 
-// value: the files a new project is made of, by their path in its folder: its file, its starter agent's file and
-// prompt, and the line that keeps its state out of the repository.
+// value: the files a new project is made of, by their path in its folder: its file and the line that keeps its state
+// out of the repository. Its starter agent is the Agent space's to make.
 func Starting(name, harness string) map[string][]byte {
 	declared := "name: " + name + "\n"
 	if harness != contract.Starter {
@@ -205,8 +187,6 @@ func Starting(name, harness string) map[string][]byte {
 	}
 	return map[string][]byte{
 		contract.File: []byte(declared),
-		Entry("neo"):  []byte("kind: agent\nsummary: A generalist agent of " + name + ".\n"),
-		Prompt("neo"): []byte("# neo\n\nA generalist agent of " + name + ". Pragmatic, direct, explicit.\n"),
 		".gitignore":  []byte(State + "/\n"),
 	}
 }

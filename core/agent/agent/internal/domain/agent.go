@@ -53,6 +53,23 @@ func At(name string) string { return Folder + "/" + name }
 // value: the file of an agent below the project, which says what it is; a name is Named first.
 func Entry(name string) string { return Folder + "/" + name + ".yaml" }
 
+// value: the prompt of an agent below the project, the one file of its folder a harness is handed; a name is Named
+// first.
+func Prompt(name string) string { return At(name) + "/" + Soul }
+
+// invariant: the agents a project keeps are the files of its agents' folder named `<name>.yaml`, by that name, in the
+// order of their names; a hidden file is none.
+func Entries(listed []string) []string {
+	names := []string{}
+	for _, file := range listed {
+		if name, isEntry := strings.CutSuffix(file, ".yaml"); isEntry && !strings.HasPrefix(file, ".") {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
 // invariant: an agent of the Library is named as the Library names a file, bare for the owner's, `@spwn/<name>` for
 // one that ships, `@<source>/<name>` for a shared source's, and its own name is one an agent takes; anything else is
 // refused before the Library is asked.

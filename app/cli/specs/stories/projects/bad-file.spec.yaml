@@ -8,8 +8,8 @@ runs:
       stderr: |
           spwn.yaml is not the declaration of a project: spwn.yaml: yaml: unmarshal errors:
             line 2: field sandboxes not found in type files.declaration
-            repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml
+            repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml
     - command: projects plan --json
       exit: 2
       stdout: |
-          {"error":{"code":"project.bad-file","type":"refused","subject":"spwn.yaml","when":"spwn.yaml is not the declaration of a project","repair":"write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml","cause":"yaml: unmarshal errors:\n  line 2: field sandboxes not found in type files.declaration"}}
+          {"error":{"code":"project.bad-file","type":"refused","subject":"spwn.yaml","when":"spwn.yaml is not the declaration of a project","repair":"write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml","cause":"yaml: unmarshal errors:\n  line 2: field sandboxes not found in type files.declaration"}}

@@ -3,28 +3,80 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"path"
 	"strings"
 	"testing"
 
 	system "spwn.sh/core/engine/system/contract"
 	systemfake "spwn.sh/core/engine/system/specs/fake"
+	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/os/project"
 	"spwn.sh/core/os/project/contract"
 )
 
-// value: the project the proofs stand on: `site` at the root, two agents each declared by its own file, and `lab` in
-// a folder under it, with no agent.
+// value: the project the proofs stand on: `site` at the root, two agents each with its prompt, laid out as the crew
+// below lays them, and `lab` in a folder under it, with no agent.
 var site = map[string]string{
-	"spwn.yaml":          "name: site\n",
-	"agents/neo.yaml":    "kind: agent\nsummary: neo writes\n",
-	"agents/neo/SOUL.md": "# neo\n",
-	"agents/rev.yaml":    "kind: agent\nsummary: rev reviews\n",
-	"agents/rev/SOUL.md": "# rev\n",
-	"lab/spwn.yaml":      "name: lab\n",
-	"notes.txt":          "not a project\n",
+	"spwn.yaml":       "name: site\n",
+	"crew/neo.yaml":   "kind: agent\nsummary: neo writes\n",
+	"crew/neo/WHO.md": "# neo\n",
+	"crew/rev.yaml":   "kind: agent\nsummary: rev reviews\n",
+	"crew/rev/WHO.md": "# rev\n",
+	"lab/spwn.yaml":   "name: lab\n",
+	"notes.txt":       "not a project\n",
+}
+
+// value: an Agent space the project is handed, laid out as no real one is: `crew/<name>.yaml` and its prompt
+// `crew/<name>/WHO.md`, read and written through the same door. The project renders, counts and makes what it is
+// handed, so a proof of it names no file of the real agents.
+type crew struct {
+	files system.Files
+}
+
+func (c crew) Agents(ctx context.Context, folder string) (contract.Kept, error) {
+	kept := contract.Kept{Folder: "crew", Agents: []contract.Agent{}}
+	names, err := c.files.List(ctx, path.Join(folder, "crew"))
+	if err != nil {
+		return kept, nil
+	}
+	for _, name := range names {
+		agent, isFile := strings.CutSuffix(name, ".yaml")
+		if !isFile {
+			continue
+		}
+		handed := contract.Agent{Name: agent, File: "crew/" + name, Prompt: "crew/" + agent + "/WHO.md"}
+		read, err := c.files.Read(ctx, path.Join(folder, handed.Prompt), 1<<20)
+		var refused *failure.Error
+		switch {
+		case err == nil:
+			handed.Says, handed.Holds = read.Bytes, true
+		case !errors.As(err, &refused) || refused.Mode.Code != system.NoFile.Code && refused.Mode.Code != system.NoFolder.Code:
+			return contract.Kept{}, err
+		}
+		kept.Agents = append(kept.Agents, handed)
+	}
+	return kept, nil
+}
+
+func (c crew) Start(ctx context.Context, folder, name, harness string) error {
+	if err := c.files.Make(ctx, path.Join(folder, "crew", name)); err != nil {
+		return err
+	}
+	if err := c.files.Write(ctx, path.Join(folder, "crew", name+".yaml"), []byte("harness: "+harness+"\n"), 0o644, system.Seen{}); err != nil {
+		return err
+	}
+	return c.files.Write(ctx, path.Join(folder, "crew", name, "WHO.md"), []byte("# "+name+"\n"), 0o644, system.Seen{})
+}
+
+func (c crew) Starting(folder, name string) []string {
+	return []string{path.Join(folder, "crew", name+".yaml"), path.Join(folder, "crew", name, "WHO.md")}
+}
+
+func composed(files system.Files) []call.Handler {
+	return project.Compose(files, crew{files})
 }
 
 func ground(files map[string]string) *systemfake.Files {
@@ -66,14 +118,14 @@ var large = strings.Repeat("x", 1<<20+1)
 const (
 	planned = `{"project":"site","valid":true,"issues":[],"adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]}` + "\n"
 	applied = `{"project":"site","adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]}` + "\n"
-	blocked = `{"project":"site","valid":false,"issues":[{"path":"agents/rev/SOUL.md","says":"the agent rev has no prompt","repair":"write who the agent is in agents/rev/SOUL.md","blocks":true}],"adds":[],"overwrites":[],"removes":[]}` + "\n"
+	blocked = `{"project":"site","valid":false,"issues":[{"path":"crew/rev/WHO.md","says":"the agent rev has no prompt","repair":"write who the agent is in crew/rev/WHO.md","blocks":true}],"adds":[],"overwrites":[],"removes":[]}` + "\n"
 )
 
 // invariant: every declared outcome of the six calls, once, through the command derived from their declaration, over
 // the files of a project held behind the door. What it answers is exact, but for the words of the YAML reader.
 func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 	broken := with(site, "spwn.yaml", "name: [\n")
-	tooLarge := with(site, "agents/neo/SOUL.md", large)
+	tooLarge := with(site, "crew/neo/WHO.md", large)
 	outcomes := []struct {
 		call     string
 		outcome  string
@@ -87,7 +139,7 @@ func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 			`{"projects":[{"name":"site","folder":".","agents":2,"applied":false},{"name":"lab","folder":"lab","agents":0,"applied":true}]}` + "\n", ""},
 		{"projects.list", "project.bad-file", ground(broken), []string{"projects", "list"}, 2, "", "project.bad-file: spwn.yaml: "},
 		{"projects.list", "project.unreadable", ground(tooLarge), []string{"projects", "list"}, 2, "",
-			"project.unreadable: agents/neo/SOUL.md: system.too-large: agents/neo/SOUL.md"},
+			"project.unreadable: crew/neo/WHO.md: system.too-large: crew/neo/WHO.md"},
 
 		{"projects.show", "done", ground(site), []string{"projects", "show"}, 0,
 			`{"name":"site","folder":".","file":"spwn.yaml","harness":"claude-code"}` + "\n", ""},
@@ -102,7 +154,7 @@ func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 		{"projects.create", "done", ground(site), []string{"projects", "create", "web"}, 0,
 			`{"name":"web","folder":"web","file":"web/spwn.yaml","harness":"claude-code"}` + "\n", ""},
 		{"projects.create", "done, on its plan", ground(site), []string{"projects", "create", "web", "--harness", "codex", "--plan"}, 0,
-			`{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/agents/neo.yaml","web/agents/neo/SOUL.md","web/spwn.yaml"]}` + "\n", ""},
+			`{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/crew/neo.yaml","web/crew/neo/WHO.md","web/spwn.yaml"]}` + "\n", ""},
 		{"projects.create", "project.bad-name", ground(site), []string{"projects", "create", "Web"}, 2, "", "project.bad-name: Web"},
 		{"projects.create", "project.unknown-harness", ground(site), []string{"projects", "create", "web", "--harness", "vim"}, 2, "", "project.unknown-harness: vim"},
 		{"projects.create", "project.exists", ground(site), []string{"projects", "create", "lab"}, 2, "", "project.exists: lab"},
@@ -110,11 +162,11 @@ func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 			"project.unreadable: web/.gitignore: system.not-owner: web/.gitignore"},
 
 		{"projects.plan", "done", ground(site), []string{"projects", "plan"}, 0, planned, ""},
-		{"projects.plan", "done, with a rule that blocks", ground(with(site, "agents/rev/SOUL.md", "")), []string{"projects", "plan"}, 0, blocked, ""},
+		{"projects.plan", "done, with a rule that blocks", ground(with(site, "crew/rev/WHO.md", "")), []string{"projects", "plan"}, 0, blocked, ""},
 		{"projects.plan", "project.no-project", ground(nil), []string{"projects", "plan"}, 2, "", "project.no-project: ."},
 		{"projects.plan", "project.bad-file", ground(broken), []string{"projects", "plan"}, 2, "", "project.bad-file: spwn.yaml: "},
 		{"projects.plan", "project.unreadable", ground(tooLarge), []string{"projects", "plan"}, 2, "",
-			"project.unreadable: agents/neo/SOUL.md: system.too-large: agents/neo/SOUL.md"},
+			"project.unreadable: crew/neo/WHO.md: system.too-large: crew/neo/WHO.md"},
 
 		{"projects.apply", "confirmation.needed", ground(site), []string{"projects", "apply"}, 2, "",
 			"confirmation.needed: each file the plan overwrites or removes in the agents' run folders is lost, a file edited by hand among them"},
@@ -124,9 +176,9 @@ func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 		{"projects.apply", "project.no-project", ground(nil), []string{"projects", "apply", "--yes"}, 2, "", "project.no-project: ."},
 		{"projects.apply", "project.bad-file", ground(broken), []string{"projects", "apply", "--yes"}, 2, "", "project.bad-file: spwn.yaml: "},
 		{"projects.apply", "project.unreadable", ground(tooLarge), []string{"projects", "apply", "--yes"}, 2, "",
-			"project.unreadable: agents/neo/SOUL.md: system.too-large: agents/neo/SOUL.md"},
-		{"projects.apply", "project.invalid", ground(with(site, "agents/rev/SOUL.md", "")), []string{"projects", "apply", "--yes"}, 2, "",
-			"project.invalid: agents/rev/SOUL.md: the agent rev has no prompt"},
+			"project.unreadable: crew/neo/WHO.md: system.too-large: crew/neo/WHO.md"},
+		{"projects.apply", "project.invalid", ground(with(site, "crew/rev/WHO.md", "")), []string{"projects", "apply", "--yes"}, 2, "",
+			"project.invalid: crew/rev/WHO.md: the agent rev has no prompt"},
 		{"projects.apply", "project.not-written", refusing{ground(site), ".spwn/agents/rev/"}, []string{"projects", "apply", "--yes"}, 1, "",
 			"project.not-written: .spwn/agents/rev/CLAUDE.md: system.not-owner: .spwn/agents/rev/CLAUDE.md"},
 		{"projects.apply", "project.not-recorded", refusing{ground(site), ".spwn/applied.json"}, []string{"projects", "apply", "--yes"}, 1, "",
@@ -136,18 +188,18 @@ func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 		{"projects.diff", "project.no-project", ground(nil), []string{"projects", "diff"}, 2, "", "project.no-project: ."},
 		{"projects.diff", "project.bad-file", ground(broken), []string{"projects", "diff"}, 2, "", "project.bad-file: spwn.yaml: "},
 		{"projects.diff", "project.unreadable", ground(tooLarge), []string{"projects", "diff"}, 2, "",
-			"project.unreadable: agents/neo/SOUL.md: system.too-large: agents/neo/SOUL.md"},
+			"project.unreadable: crew/neo/WHO.md: system.too-large: crew/neo/WHO.md"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, answered, refused := command.Program{Name: "spwn", Calls: project.Compose(o.files)}.Told(context.Background(), o.args)
+		exit, answered, refused := command.Program{Name: "spwn", Calls: composed(o.files)}.Told(context.Background(), o.args)
 		tail := o.outcome == "project.bad-file" && strings.HasPrefix(refused, o.refused)
 		if exit != o.exit || answered != o.answered || refused != o.refused && !tail {
 			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
-	for _, handler := range project.Compose(ground(nil)) {
+	for _, handler := range composed(ground(nil)) {
 		meta := handler.Meta()
 		if !proven[meta.Name+" done"] {
 			t.Errorf("%s has no specification of its success", meta.Name)
@@ -165,7 +217,7 @@ func TestEveryDeclaredOutcomeOfProjects(t *testing.T) {
 
 func told(t *testing.T, files system.Files, args ...string) string {
 	t.Helper()
-	exit, answered, refused := command.Program{Name: "spwn", Calls: project.Compose(files)}.Told(context.Background(), args)
+	exit, answered, refused := command.Program{Name: "spwn", Calls: composed(files)}.Told(context.Background(), args)
 	if exit != 0 {
 		t.Fatalf("%v: exit %d: %s", args, exit, refused)
 	}
@@ -212,11 +264,11 @@ func TestAFileEditedByHandIsSaidBeforeItIsLost(t *testing.T) {
 	files := ground(site)
 	told(t, files, "projects", "apply", "--yes")
 	files.Lay(".spwn/agents/neo/CLAUDE.md", []byte("mine\n"), 0o644)
-	rev, err := files.Read(context.Background(), "agents/rev.yaml", 1<<10)
+	rev, err := files.Read(context.Background(), "crew/rev.yaml", 1<<10)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := files.Remove(context.Background(), "agents/rev.yaml", rev.Seen); err != nil {
+	if err := files.Remove(context.Background(), "crew/rev.yaml", rev.Seen); err != nil {
 		t.Fatal(err)
 	}
 	files.Folder(".spwn/agents/old")
@@ -258,7 +310,7 @@ func TestATamperedRecordIsNeitherReadNorObeyed(t *testing.T) {
 // invariant: an apply that stops keeps the record of what it made, so the next plan does not call it by hand.
 func TestAnApplyThatStopsKeepsTheRecordOfWhatItMade(t *testing.T) {
 	files := ground(site)
-	exit, _, _ := command.Program{Name: "spwn", Calls: project.Compose(refusing{files, ".spwn/agents/rev/"})}.Told(context.Background(), []string{"projects", "apply", "--yes"})
+	exit, _, _ := command.Program{Name: "spwn", Calls: composed(refusing{files, ".spwn/agents/rev/"})}.Told(context.Background(), []string{"projects", "apply", "--yes"})
 	if exit != 1 {
 		t.Fatalf("exit %d", exit)
 	}
@@ -286,7 +338,7 @@ func (r refusingTwice) Write(ctx context.Context, name string, data []byte, mode
 // invariant: a change refused and the record refused after it are both said, and neither hides the other.
 func TestAChangeAndTheRecordBothRefusedAreBothSaid(t *testing.T) {
 	files := ground(site)
-	calls := project.Compose(refusingTwice{refusing{files, ".spwn/agents/rev/"}, ".spwn/applied.json"})
+	calls := composed(refusingTwice{refusing{files, ".spwn/agents/rev/"}, ".spwn/applied.json"})
 	exit, _, refused := command.Program{Name: "spwn", Calls: calls}.Told(context.Background(), []string{"projects", "apply", "--yes"})
 	want := "project.not-written: .spwn/agents/rev/CLAUDE.md, and the record .spwn/applied.json was not kept either: system.not-owner: .spwn/agents/rev/CLAUDE.md"
 	if exit != 1 || refused != want {
@@ -297,23 +349,23 @@ func TestAChangeAndTheRecordBothRefusedAreBothSaid(t *testing.T) {
 // invariant: each rule of the project is an issue of the plan: a bad name, a harness this build does not render, an
 // agent's file that has no agent's name, and a project with no agent, which is advice alone.
 func TestEachRuleOfTheDeclarationIsAnIssueOfThePlan(t *testing.T) {
-	files := ground(map[string]string{"spwn.yaml": "name: Bad\nharness: vim\n", "agents/X.yaml": "kind: agent\n", "agents/neo.yaml": "kind: agent\n", "agents/neo/SOUL.md": "# neo\n"})
+	files := ground(map[string]string{"spwn.yaml": "name: Bad\nharness: vim\n", "crew/X.yaml": "kind: agent\n", "crew/neo.yaml": "kind: agent\n", "crew/neo/WHO.md": "# neo\n"})
 	said := told(t, files, "projects", "plan")
 	for _, issue := range []string{
 		`{"path":"spwn.yaml#name","says":"the name ` + "`Bad`" + ` is not a project's name"`,
 		`{"path":"spwn.yaml#harness","says":"this build renders no agent for the harness ` + "`vim`" + `","repair":"name one of claude-code, codex","blocks":true}`,
-		`{"path":"agents/X.yaml","says":"the agent ` + "`X`" + ` has no agent's name"`,
+		`{"path":"crew/X.yaml","says":"the agent ` + "`X`" + ` has no agent's name"`,
 	} {
 		if !strings.Contains(said, issue) {
 			t.Errorf("the plan does not say %s:\n%s", issue, said)
 		}
 	}
 	empty := told(t, ground(map[string]string{"spwn.yaml": "name: empty\n"}), "projects", "plan")
-	if !strings.Contains(empty, `"valid":true`) || !strings.Contains(empty, `"path":"agents","says":"the project has no agent's file, so an apply writes nothing"`) {
+	if !strings.Contains(empty, `"valid":true`) || !strings.Contains(empty, `"path":"crew","says":"the project has no agent's file, so an apply writes nothing"`) {
 		t.Errorf("a project with no agent: %s", empty)
 	}
 	strange := ground(map[string]string{"spwn.yaml": "name: odd\nworkers: []\n"})
-	if exit, _, refused := (command.Program{Name: "spwn", Calls: project.Compose(strange)}).Told(context.Background(), []string{"projects", "show"}); exit != 2 || !strings.HasPrefix(refused, "project.bad-file: spwn.yaml: ") {
+	if exit, _, refused := (command.Program{Name: "spwn", Calls: composed(strange)}).Told(context.Background(), []string{"projects", "show"}); exit != 2 || !strings.HasPrefix(refused, "project.bad-file: spwn.yaml: ") {
 		t.Errorf("a key no rule knows was read: exit %d, %s", exit, refused)
 	}
 }
@@ -330,26 +382,18 @@ func TestANewProjectIsItsFolderAndNothingElse(t *testing.T) {
 	if declared := holds(t, files, "web/spwn.yaml"); declared != "name: web\nharness: codex\n" {
 		t.Errorf("web/spwn.yaml: %q", declared)
 	}
-	if starter := holds(t, files, "web/agents/neo.yaml"); starter != "kind: agent\nsummary: A generalist agent of web.\n" {
-		t.Errorf("web/agents/neo.yaml: %q", starter)
+	if starter := holds(t, files, "web/crew/neo.yaml"); starter != "harness: codex\n" {
+		t.Errorf("the starter agent was not made by the Agent space it was handed, in the project's harness: %q", starter)
 	}
 	if said := told(t, files, "projects", "show", "web"); !strings.Contains(said, `"harness":"codex"`) {
 		t.Errorf("show of the new project: %s", said)
 	}
 }
 
-// invariant: the agents of a project are its agents' files and nothing else: a prompt with no file beside it is no
-// agent, a hidden file is none, and each one is rendered by the project's harness.
-func TestTheAgentsOfAProjectComeFromTheirFiles(t *testing.T) {
-	files := ground(map[string]string{
-		"spwn.yaml":            "name: site\nharness: codex\n",
-		"agents/neo.yaml":      "kind: agent\nsummary: neo writes\n",
-		"agents/neo/SOUL.md":   "# neo\n",
-		"agents/rev.yaml":      "kind: agent\nsummary: rev reviews\n",
-		"agents/rev/SOUL.md":   "# rev\n",
-		"agents/ghost/SOUL.md": "# ghost\n",
-		"agents/.hidden.yaml":  "kind: agent\n",
-	})
+// invariant: the agents of a project are the ones it is handed, whatever their layout, and nothing else: each one is
+// rendered by the project's harness and counted by the list. Which files are agents is the Agent space's, proved there.
+func TestTheAgentsOfAProjectAreTheOnesItIsHanded(t *testing.T) {
+	files := ground(with(site, "spwn.yaml", "name: site\nharness: codex\n"))
 	plan := `{"project":"site","valid":true,"issues":[],"adds":[{"agent":"neo","path":".spwn/agents/neo/AGENTS.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/AGENTS.md","byHand":false}],"overwrites":[],"removes":[]}` + "\n"
 	if said := told(t, files, "projects", "plan"); said != plan {
 		t.Errorf("plan:\n %q\nwant %q", said, plan)
@@ -359,17 +403,17 @@ func TestTheAgentsOfAProjectComeFromTheirFiles(t *testing.T) {
 	}
 }
 
-// invariant: spwn.yaml declares no agent: a file that still carries `agents` is refused whole, and the refusal names
-// the agents' own files, where an agent is declared.
+// invariant: spwn.yaml declares no agent: a file that still carries `agents` is refused whole, and the refusal says
+// an agent is declared by its own file, which the agents' command writes.
 func TestASpwnYamlThatDeclaresAgentsIsRefused(t *testing.T) {
 	files := ground(with(site, "spwn.yaml", "name: site\nagents:\n    neo: {}\n"))
 	for _, args := range [][]string{{"projects", "show"}, {"projects", "plan"}, {"projects", "list"}} {
-		exit, _, refused := command.Program{Name: "spwn", Calls: project.Compose(files)}.Told(context.Background(), args)
+		exit, _, refused := command.Program{Name: "spwn", Calls: composed(files)}.Told(context.Background(), args)
 		if exit != 2 || !strings.HasPrefix(refused, "project.bad-file: spwn.yaml: ") || !strings.Contains(refused, "field agents not found") {
 			t.Errorf("%v: exit %d, %s", args, exit, refused)
 		}
 	}
-	if repair := contract.BadFile.Repair; !strings.Contains(repair, "agents/<name>.yaml, never in spwn.yaml") {
+	if repair := contract.BadFile.Repair; !strings.Contains(repair, "which `spwn agents create` writes, never in spwn.yaml") {
 		t.Errorf("the refusal does not name the agents' files: %s", repair)
 	}
 }
@@ -377,10 +421,10 @@ func TestASpwnYamlThatDeclaresAgentsIsRefused(t *testing.T) {
 // invariant: a prompt is copied as written and its imports are never followed, so a relative `@` import, beside it
 // or above it, names no file from the run folder; the README's Never says so.
 func TestARelativeImportOfAPromptIsNotCarriedIntoTheRunFolder(t *testing.T) {
-	imports := with(with(with(site, "agents/neo/SOUL.md", "# neo\n@style.md\n@../shared.md\n"), "agents/neo/style.md", "terse\n"), "agents/shared.md", "shared\n")
+	imports := with(with(with(site, "crew/neo/WHO.md", "# neo\n@style.md\n@../shared.md\n"), "crew/neo/style.md", "terse\n"), "crew/shared.md", "shared\n")
 	files := ground(imports)
 	told(t, files, "projects", "apply", "--yes")
-	if copied := holds(t, files, ".spwn/agents/neo/CLAUDE.md"); copied != imports["agents/neo/SOUL.md"] {
+	if copied := holds(t, files, ".spwn/agents/neo/CLAUDE.md"); copied != imports["crew/neo/WHO.md"] {
 		t.Fatalf("the run folder holds %q, not the prompt", copied)
 	}
 	for _, imported := range []string{"style.md", "../shared.md"} {

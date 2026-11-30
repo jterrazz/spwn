@@ -21,7 +21,7 @@ Usage: `spwn-next projects list [--json]`
 
 When it fails:
 
-- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml.
+- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml.
 - `project.unreadable` (refused, exit 2): the folder of the project does not give a file of the project. Repair: make every file of the project a plain file below its folder, with no link on its way.
 
 ## projects show
@@ -40,7 +40,7 @@ When it fails:
 
 - `project.no-project` (not-found, exit 2): this folder holds no spwn.yaml. Repair: run it in the folder of a project, or make one with `spwn projects create <name>`.
 - `project.unknown-project` (not-found, exit 2): no project of this folder has that name. Repair: run `spwn projects list` to read the names.
-- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml.
+- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml.
 - `project.unreadable` (refused, exit 2): the folder of the project does not give a file of the project. Repair: make every file of the project a plain file below its folder, with no link on its way.
 
 ## projects create
@@ -77,7 +77,7 @@ Usage: `spwn-next projects plan [--json]`
 When it fails:
 
 - `project.no-project` (not-found, exit 2): this folder holds no spwn.yaml. Repair: run it in the folder of a project, or make one with `spwn projects create <name>`.
-- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml.
+- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml.
 - `project.unreadable` (refused, exit 2): the folder of the project does not give a file of the project. Repair: make every file of the project a plain file below its folder, with no link on its way.
 
 ## projects apply
@@ -96,7 +96,7 @@ Usage: `spwn-next projects apply [--plan] [--yes] [--json]`
 When it fails:
 
 - `project.no-project` (not-found, exit 2): this folder holds no spwn.yaml. Repair: run it in the folder of a project, or make one with `spwn projects create <name>`.
-- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml.
+- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml.
 - `project.unreadable` (refused, exit 2): the folder of the project does not give a file of the project. Repair: make every file of the project a plain file below its folder, with no link on its way.
 - `project.invalid` (refused, exit 2): a rule of the project blocks it, so nothing was written. Repair: run `spwn projects plan` and repair each issue that blocks.
 - `project.not-written` (failed, exit 1): a file of a run folder could not be written or removed; the changes before it were made, and the record says so. Repair: read the cause, repair it, then apply again.
@@ -115,5 +115,5 @@ Usage: `spwn-next projects diff [--json]`
 When it fails:
 
 - `project.no-project` (not-found, exit 2): this folder holds no spwn.yaml. Repair: run it in the folder of a project, or make one with `spwn projects create <name>`.
-- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml.
+- `project.bad-file` (refused, exit 2): spwn.yaml is not the declaration of a project. Repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml.
 - `project.unreadable` (refused, exit 2): the folder of the project does not give a file of the project. Repair: make every file of the project a plain file below its folder, with no link on its way.

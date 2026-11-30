@@ -92,11 +92,7 @@ func (m Minds) List(ctx context.Context, in contract.ListInput) (contract.Agents
 		return contract.Agents{}, said(kept, err)
 	}
 	agents := []contract.Agent{}
-	for _, file := range listed {
-		name, isEntry := strings.CutSuffix(file, ".yaml")
-		if !isEntry || strings.HasPrefix(file, ".") {
-			continue
-		}
+	for _, name := range domain.Entries(listed) {
 		read, err := files.Read(ctx, path.Join(folder, domain.Entry(name)), mostFile)
 		switch {
 		case is(err, system.Link):
@@ -116,6 +112,47 @@ func (m Minds) List(ctx context.Context, in contract.ListInput) (contract.Agents
 	}
 	slices.SortFunc(agents, func(a, b contract.Agent) int { return strings.Compare(a.Name, b.Name) })
 	return contract.Agents{Agents: agents, Project: project}, nil
+}
+
+// invariant: the agents of the project in a folder below this one, `.` for this one, are the ones `List` reads, each
+// with its prompt read through the same door; a prompt that is not there is none, and what the door refuses is said
+// in its own words, for the brick that asked to say in its own.
+func (m Minds) Kept(ctx context.Context, folder string) (contract.Kept, error) {
+	files, err := m.Open(m.Project)
+	if err != nil {
+		return contract.Kept{}, err
+	}
+	kept := contract.Kept{Folder: domain.Folder, Prompts: []contract.Prompt{}}
+	listed, err := files.List(ctx, path.Join(folder, domain.Folder))
+	switch {
+	case is(err, system.NoFolder):
+		return kept, nil
+	case err != nil:
+		return contract.Kept{}, err
+	}
+	for _, name := range domain.Entries(listed) {
+		prompt := contract.Prompt{Name: name, File: domain.Entry(name), Path: domain.Prompt(name)}
+		read, err := files.Read(ctx, path.Join(folder, prompt.Path), mostFile)
+		switch {
+		case is(err, system.NoFile), is(err, system.NoFolder):
+		case err != nil:
+			return contract.Kept{}, err
+		default:
+			prompt.Bytes, prompt.Holds = read.Bytes, true
+		}
+		kept.Prompts = append(kept.Prompts, prompt)
+	}
+	return kept, nil
+}
+
+// value: the files a new agent's creation writes below the project's folder, its file and the files of its folder.
+func Starting(name string) []string {
+	made, _ := domain.Scaffold(name)
+	writes := []string{domain.Entry(name)}
+	for _, file := range made {
+		writes = append(writes, domain.At(name)+"/"+file.Name)
+	}
+	return writes
 }
 
 // invariant: an agent is reached by a name the domain takes, and only once its file is one of the project's agents.

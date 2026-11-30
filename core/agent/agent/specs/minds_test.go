@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"spwn.sh/core/agent/agent"
+	"spwn.sh/core/agent/agent/contract"
 	"spwn.sh/core/engine/system/specs/contracttest"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
@@ -334,3 +336,46 @@ func agentEntries(name string) []contracttest.Entry {
 }
 
 func archive(entries ...contracttest.Entry) []byte { return contracttest.TarGz(entries...) }
+
+// invariant: what the project brick is handed of a project's agents is what `agents list` reads, each with its prompt:
+// a prompt with no file beside it is no agent, a hidden file is none, and an agent with no prompt is handed as one. A
+// new project's starter agent is this brick's own creation, in the project's folder, and the paths it says it writes
+// are the ones it writes.
+func TestAProjectIsHandedTheAgentsThatAgentsListReads(t *testing.T) {
+	p := newProject(t)
+	p.agent("neo")
+	p.lay("agents/rev.yaml", "kind: agent\nsummary: rev reviews\n")
+	p.lay("agents/ghost/SOUL.md", "# ghost\n")
+	p.lay("agents/.hidden.yaml", "kind: agent\n")
+	door, err := contracttest.Door(p.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects := agent.Kept(door)
+	kept, err := projects.Agents(context.Background(), ".")
+	want := contract.Kept{Folder: "agents", Prompts: []contract.Prompt{
+		{Name: "neo", File: "agents/neo.yaml", Path: "agents/neo/SOUL.md", Bytes: []byte("# neo\n"), Holds: true},
+		{Name: "rev", File: "agents/rev.yaml", Path: "agents/rev/SOUL.md"},
+	}}
+	if err != nil || !reflect.DeepEqual(kept, want) {
+		t.Errorf("handed %+v, %v\nwant %+v", kept, err, want)
+	}
+	if err := projects.Start(context.Background(), "web", "neo", "codex"); err != nil {
+		t.Fatal(err)
+	}
+	writes := projects.Starting("web", "neo")
+	if !slices.Equal(writes, []string{"web/agents/neo.yaml", "web/agents/neo/SOUL.md"}) {
+		t.Errorf("the starter writes %v", writes)
+	}
+	for _, written := range writes {
+		if _, err := os.Stat(p.at(written)); err != nil {
+			t.Errorf("%s was said and not written: %v", written, err)
+		}
+	}
+	if said, err := os.ReadFile(p.at("web/agents/neo.yaml")); err != nil || !strings.Contains(string(said), "harness: codex\n") {
+		t.Errorf("the starter's file: %q, %v", said, err)
+	}
+	if web, err := projects.Agents(context.Background(), "web"); err != nil || len(web.Prompts) != 1 || !web.Prompts[0].Holds {
+		t.Errorf("the new project's agents: %+v, %v", web, err)
+	}
+}

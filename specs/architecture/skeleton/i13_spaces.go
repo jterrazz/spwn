@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var ruleI13 = Rule{ID: "I-13", Name: "the three spaces lean one way", Protects: "the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them; the project, which the agents ask where they work, never asks for agents", Check: Tree.spaces}
+var ruleI13 = Rule{ID: "I-13", Name: "the three spaces lean one way", Protects: "the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them; the project, which the agents ask where they work, never asks for agents and never names how they are laid out: it is handed them at the composition", Check: Tree.spaces}
 
 // invariant: the three spaces are zones of the core, one each, each in the folder of its name, and they lean one
 // way: a space imports the spaces before it alone. What a space stands on, the kernel, an API or any zone a space
@@ -65,7 +65,8 @@ const (
 
 // invariant: the project is asked by the agents and never asks back: it needs no brick of the Agent space and no
 // file of it imports one, though its zone may, so an agent has one declaration, its own file, and one way to a
-// project's agents, `agents.list`.
+// project's agents, `agents.list`. No file of it names the agents' folder or an agent's prompt: the layout has one
+// owner, the agent brick, and the project is handed what it renders, counts and makes.
 func (t Tree) unasked() []string {
 	var v []string
 	for _, need := range t.Bricks[askedProject].Needs {
@@ -90,6 +91,6 @@ func (t Tree) unasked() []string {
 }
 
 // value: what names the agents' own layout in a project: their folder, `agents/` at a project's root or below a
-// project's folder, or the word `"agents"` as a folder, and the prompt's file. A run folder, `.spwn/agents/<name>`, is
-// the project's own state.
-var agentsLayout = regexp.MustCompile(`(?m)(?:^|[^/\w.-])agents/|(?:^|[^.\w-])[\w-]+/agents/|"agents"|SOUL\.md`)
+// project's folder, or the word `"agents"` as a value, never a key, and the prompt's file. A run folder,
+// `.spwn/agents/<name>`, is the project's own state, and a count of agents keyed `agents` is no layout.
+var agentsLayout = regexp.MustCompile(`(?m)(?:^|[^/\w.-])agents/|(?:^|[^.\w-])[\w-]+/agents/|(?:^|[^:\w])"agents"(?:[^:]|$)|SOUL\.md`)

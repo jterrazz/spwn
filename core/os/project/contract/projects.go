@@ -21,6 +21,23 @@ type Project struct {
 	Harness string `json:"harness"`
 }
 
+// value: one agent of a project as the program hands it, which the project renders and never reads: its name, the
+// paths of its file and of its prompt below the project's folder, and its prompt when it holds one.
+type Agent struct {
+	Name   string
+	File   string
+	Prompt string
+	Says   []byte
+	Holds  bool
+}
+
+// value: the agents of a project as the program hands them: the folder below the project's that keeps them, and each
+// agent, in the order of their names.
+type Kept struct {
+	Folder string
+	Agents []Agent
+}
+
 type Listed struct {
 	Name   string `json:"name"`
 	Folder string `json:"folder"`
@@ -150,7 +167,7 @@ var (
 		Code:   "project.bad-file",
 		Type:   failure.Refused,
 		When:   "spwn.yaml is not the declaration of a project",
-		Repair: "write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml",
+		Repair: "write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml",
 	}
 	Unreadable = failure.Mode{
 		Code:   "project.unreadable",
