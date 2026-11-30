@@ -1,4 +1,4 @@
-description: a key added lands at the end of the last section of its name, ahead of the keys of the sections after it
+description: a key added lands in the last section of its name, ahead of the sections after it
 fixture: ./__fixtures__/included/
 env:
     - HOME=$WORKDIR

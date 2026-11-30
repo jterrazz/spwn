@@ -1,4 +1,4 @@
-description: a key of a subsection no file holds opens its section at the end, and the section leaves with its last key
+description: a key of a new subsection opens its section at the end, which leaves with its last key
 fixture: ./__fixtures__/included/
 env:
     - HOME=$WORKDIR
