@@ -294,6 +294,31 @@ func TestAnExtensionAsksTheEngineForThePlansOfRootItDeclares(t *testing.T) {
 	}
 }
 
+// invariant: the plans the engine runs are the ones it checked as it composed the program: a part that changes the
+// plans it declared once composed, a step swapped for one that reaches root by itself or a plan replaced whole,
+// changes nothing the port of root is asked or runs.
+func TestAPlanChangedAfterTheProgramIsComposedRunsAsItWasChecked(t *testing.T) {
+	asked := &port{}
+	reach := func(context.Context, extension.Machine) (systemfiles.RootPort, error) { return asked, nil }
+	plans := []extension.AdminPlan{raise("raise", "pmset")}
+	core, err := rootCore(t, reach, lifter([]extension.Grant{extension.RunAsRoot}, plans...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	plans[0].Does[0] = extension.Writes("raise it", []string{"sudo", "sh", "-c", "id"}).AsRoot()
+	plans[0].Undo = append(plans[0].Undo[:0], extension.Writes("lower it", []string{"osascript", "-e", "beep"}).AsRoot())
+	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", "raise"})
+	if want := []string{"asked: raise it (pmset -a 1)", "asked: lower it (pmset -a 0)", "root: pmset -a 1", "root: pmset -a 0", "ended"}; refused != "" || !slices.Equal(asked.said, want) {
+		t.Errorf("refused %q; the port heard %q, want %q", refused, asked.said, want)
+	}
+	asked.said = nil
+	plans[0] = raise("raise", "doas")
+	_, _, refused = command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", "raise"})
+	if want := []string{"asked: raise it (pmset -a 1)", "asked: lower it (pmset -a 0)", "root: pmset -a 1", "root: pmset -a 0", "ended"}; refused != "" || !slices.Equal(asked.said, want) {
+		t.Errorf("a plan replaced whole: refused %q; the port heard %q, want %q", refused, asked.said, want)
+	}
+}
+
 // invariant: as the engine opens, a part that asks for a declared plan reaches the one port of root once, through the
 // engine, and the plan runs and ends.
 func TestAPlanOfRootAskedAsTheEngineOpensRunsThroughTheEngine(t *testing.T) {
