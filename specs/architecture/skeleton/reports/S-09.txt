@@ -1,0 +1,2 @@
+-- a proof that is owed, with no case and no pending line --
+core/plugin/specs/schema/pending.txt: `plugin permissions effect` is owed: no case proves it, and no line says it is pending

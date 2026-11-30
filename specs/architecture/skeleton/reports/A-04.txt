@@ -1,0 +1,8 @@
+-- the application of an extension that runs a command by itself --
+extensions/accounts/internal/application/signins.go: imports os/exec: the contract, the domain and the application of an extension reach a machine through the handle, and the host through a gateway of its application
+-- an adapter of an extension that opens a socket --
+extensions/accounts/internal/infrastructure/local/local.go: imports net: no grant opens it to an extension; a command runs on a machine through the handle
+-- an adapter that touches the host's files without the grant --
+extensions/accounts/internal/infrastructure/local/local.go: imports os: only an adapter of an extension that declares the grant `host-files` touches a file of the host
+-- the value of an extension that reads the host --
+extensions/storage/extension.go: imports os: only an adapter of an extension that declares the grant `host-files` touches a file of the host

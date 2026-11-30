@@ -1,0 +1,8 @@
+-- the proof of an extension that runs a program --
+extensions/accounts/specs/accounts_test.go: imports os/exec: a proof reaches no real machine and no network; it runs on the fakes it is handed
+-- the test of an adapter that opens the network --
+primitives/board/internal/infrastructure/files/files_test.go: imports net/http: a proof reaches no real machine and no network; it runs on the fakes it is handed
+-- a kit of a marked folder that dials --
+primitives/board/specs/gatewaytest/messages.go: imports net: a proof reaches no real machine and no network; it runs on the fakes it is handed
+-- a listed proof that no longer runs the program --
+app/specs/home_test.go: listed as a proof that runs the built program, and imports none of os/exec, net, net/http: its line leaves the list

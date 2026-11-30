@@ -255,11 +255,3 @@ func (t Tree) declaredSentences() declaredSentences {
 	slices.SortFunc(all.failures, func(a, b failing) int { return strings.Compare(a.code, b.code) })
 	return all
 }
-
-// invariant: a failure and a finding are written where they are declared. A failure is one literal with its code,
-// its type, its sentence and its repair under their names, each a text, and no function builds one; the sentence of
-// a finding is written where the finding is. So every sentence the engine says is read from its declaration, and a
-// story can be held to the words.
-func (t Tree) readable() []string {
-	return t.declaredSentences().wrong
-}

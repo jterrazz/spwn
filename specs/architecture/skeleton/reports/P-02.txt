@@ -1,0 +1,6 @@
+-- the package that says another number --
+core/extension/package/src/index.ts: says the API is 1, and core/extension/api.txt says 0: the API has one number in both languages
+-- the package that says no number --
+core/extension/package/src/index.ts: does not say `export const api = 0;`: the API has one number in both languages
+-- the package that exports from another folder --
+core/extension/package/src/index.ts: exports from another folder: the surface is read from the files beside the entry, name by name

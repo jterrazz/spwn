@@ -1,0 +1,16 @@
+-- a call that asks and says no question --
+core/machine/machine/brick.yaml: machines.list asks before it runs and does not say its question: `question` holds its `title`, its `detail` and what it `loses`
+-- a question that does not say what is lost --
+core/machine/machine/brick.yaml: machines.list asks before it runs and its question does not say what it `loses`: what is gone once the call ran
+-- a question with no detail --
+core/machine/machine/brick.yaml: machines.list asks before it runs and its question has no `detail`: what the call does, in one sentence
+-- a question whose title asks nothing --
+core/machine/machine/brick.yaml: machines.list asks before it runs, and the title of its question is no question: it ends with a question mark
+-- a question said by a call that asks nothing --
+core/machine/machine/brick.yaml: machines.list says a question and asks nothing: a question is said by a call marked `confirms` or `names`
+-- the question of a call the brick does not declare --
+core/machine/machine/brick.yaml: says the question of machines.fly, and does not declare it
+-- an extension whose call asks and says no question --
+extensions/accounts/extension.yaml: accounts.list asks before it runs and does not say its question: `question` holds its `title`, its `detail` and what it `loses`
+-- an extension whose call says a question and asks nothing --
+extensions/accounts/extension.yaml: accounts.list says a question and asks nothing: a question is said by a call marked `confirms` or `names`

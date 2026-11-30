@@ -1,0 +1,4 @@
+-- an extension named after a thing a machine can have --
+extensions/docker: has the name of what the plugin store/plugins/docker gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store
+-- an extension named after a command a plugin provides --
+extensions/storage: has the name of what the plugin store/plugins/timezone gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store

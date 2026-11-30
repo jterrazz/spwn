@@ -86,6 +86,11 @@ func TestADocumentThatIsNotSoundIsRefused(t *testing.T) {
 		"an action of no call":  {page.Document{Says: "It.", Actions: []page.Button{page.Ask{Label: "Go", Weight: "plain"}}}, "an action names no call, has no label or has a weight that is none of [danger plain primary]"},
 		"a weight of no list":   {page.Document{Says: "It.", Actions: []page.Button{page.Open{Label: "Go", Page: "machine/disk", Weight: "loud"}}}, "an action opens no page, has no label or has a weight that is none of [danger plain primary]"},
 		"an empty table silent": {page.Document{Says: "It.", Blocks: []page.Block{page.Table{Title: "Machines", Columns: []string{"Name"}}}}, "block 1: a table has no title, no column, or does not say what it says when it holds no row"},
+		"three next steps": {page.Document{Says: "It.", Actions: []page.Button{
+			page.Open{Label: "Disk", Page: "machine/disk", Weight: "plain"},
+			page.Open{Label: "Memory", Page: "machine/memory", Weight: "plain"},
+			page.Open{Label: "Network", Page: "machine/network", Weight: "plain"},
+		}}, "the page offers 3 next steps: a page ends with two at most"},
 	} {
 		if err := c.document.Sound(); err == nil || err.Error() != c.want {
 			t.Errorf("%s: it says %v, want %q", name, err, c.want)

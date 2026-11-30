@@ -1,0 +1,6 @@
+-- an extension that exports a second function --
+extensions/storage: exports [Extension Reset]: an extension exports one value, the `Extension` of its extension.go
+-- an extension that exports a variable --
+extensions/storage: exports [Extension Default]: an extension exports one value, the `Extension` of its extension.go
+-- an extension that exports nothing --
+extensions/storage: exports []: an extension exports one value, the `Extension` of its extension.go

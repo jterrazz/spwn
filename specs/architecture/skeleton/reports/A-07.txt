@@ -1,0 +1,2 @@
+-- a holder inside the API of extensions --
+core/extension/zone.yaml: holds host: an API is a surface and holds no holder; what holds a part is the engine's

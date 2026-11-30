@@ -1,0 +1,16 @@
+-- an extension named as a word that stands alone --
+extensions/open/extension.yaml: is named `open`, a word the command line says already: `spwn open`
+-- an extension named as a noun of the core --
+extensions/machines/extension.yaml: is named `machines`, a word the command line says already: `spwn machines list`
+-- an extension named as the hidden noun --
+extensions/internal/extension.yaml: is named `internal`, the hidden noun of the command line
+-- a brick named as a noun another brick gives --
+core/machine/machines/brick.yaml: is named `machines`, the noun of calls core/machine/machine gives, and gives none of them
+-- a brick named as a word that stands alone --
+core/engine/open/brick.yaml: is named `open`, a word the command line says already: `spwn open`
+-- an extension that gives a command under a noun of the core --
+extensions/accounts/extension.yaml: gives the call machines.sign-in: an extension adds a command under its own noun, `accounts`, and no other
+-- an extension named as a noun the Agent space gave up --
+extensions/rooms/extension.yaml: is named `rooms`, a word the command line no longer says
+-- an extension named as the help --
+extensions/help/extension.yaml: is named `help`, a word the command line no longer says

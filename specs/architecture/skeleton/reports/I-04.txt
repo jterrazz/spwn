@@ -1,0 +1,6 @@
+-- a brick that imports a neighbour's internal --
+core/agent/agent/internal/application/place.go: imports core/machine/machine/internal/application: a brick reaches another through its contract alone
+-- an import the declaration does not need --
+core/agent/agent/internal/application/place.go: imports core/machine/machine, which core/agent/agent/brick.yaml does not need
+-- a brick that links another brick whole --
+core/machine/setting/composition.go: imports the composition root of core/machine/machine, which a program or the brick that composes its zone alone lists: a brick reaches another through its contract

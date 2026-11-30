@@ -1,0 +1,8 @@
+-- a record an extension keeps as a history --
+core/machine/machine/brick.yaml: keeps the record accounts.seen, which extensions/accounts, as a history, keeps already: a record has one owner
+-- a record two bricks keep --
+core/machine/setting/brick.yaml: keeps the record machine.machines, which core/machine/machine keeps already: a record has one owner
+-- a primitive that keeps a record --
+primitives/board/brick.yaml: keeps the record board.threads: a record is kept by a brick of the engine or of a space, and by nothing that stands alone
+-- a record with no store in its name --
+core/machine/machine/brick.yaml: keeps the record "machines", which is not named `<noun>.<store>`

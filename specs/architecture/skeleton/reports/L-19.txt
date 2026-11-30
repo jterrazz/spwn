@@ -1,0 +1,21 @@
+-- a command line that declares no envelope --
+app/cli/messages.yaml: the envelope of `--json` holds the keys []: it is [data citation], in that order, and nothing else
+-- an envelope with a third key --
+app/cli/messages.yaml: the envelope of `--json` holds the keys [data citation drawing]: it is [data citation], in that order, and nothing else
+-- data that may be empty --
+app/cli/messages.yaml: the key `data` of the envelope says it may be empty: true; `data` is never empty, and `citation` may be
+-- a citation that may not be empty --
+app/cli/messages.yaml: the key `citation` of the envelope says it may be empty: false; `data` is never empty, and `citation` may be
+-- a key that does not say what it holds --
+app/cli/messages.yaml: the key `citation` of the envelope does not say what it holds
+-- what answers `--json` and writes no citation --
+app/cli/infrastructure/outbound/data: writes no key `citation`: what answers `--json` writes the envelope, [data citation], and `citation` is null until one is printed
+app/cli/infrastructure/outbound/data: its envelope writes the keys [data]: it is [data citation], in that order, and nothing else
+-- an answer written outside the envelope --
+app/cli/infrastructure/outbound/data: writes `document` as JSON outside the envelope: every answer of `--json` is `envelope{...}`, and a failure is the one document `failed(...)` forms
+-- an envelope that writes a third key --
+app/cli/infrastructure/outbound/data: its envelope writes the keys [data citation drawing]: it is [data citation], in that order, and nothing else
+-- a second place that encodes an answer --
+app/cli/infrastructure/outbound/data: encodes JSON in 2 places: one function writes every answer of `--json`
+-- a second envelope, in the kernel --
+core/kernel/command/run.go: declares an envelope of `--json`: the one envelope is written by app/cli/infrastructure/outbound/data, and nothing else wraps an answer
