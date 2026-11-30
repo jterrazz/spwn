@@ -1,0 +1,12 @@
+description: a rename onto the name of a machine that is there is refused
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: rename alpha zeta
+      exit: 64
+      stderr: |
+          Error: failed to rename VM alpha, target VM zeta already exists, delete it first!
+          Usage: tart <subcommand>
+            See 'tart --help' for more information.

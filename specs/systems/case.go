@@ -19,8 +19,8 @@ import (
 // program its runs call, which is what the case needs of a system.
 const Cases = "programs/*/cases/*.spec.yaml"
 
-// value: the one environment a case runs in: its working directory is the home of the user, so `--global` reads and
-// writes the ground the case laid, on the fake and in a guest alike.
+// value: what every case's environment opens with: its working directory is the home of the user, so `--global`
+// reads and writes the ground the case laid, on the fake and in a guest alike.
 const home = "HOME=$WORKDIR"
 
 // value: one behaviour of one program, as a spec document of the shared test framework: the ground it lays as the
@@ -62,6 +62,17 @@ func Read(fsys fs.FS) (map[string]Case, error) {
 	return cases, nil
 }
 
+// value: the environment a case of the program runs in: the home, then what its model sets beside it.
+func envOf(program string) []string {
+	env := []string{home}
+	for _, model := range models {
+		if model.Program == program {
+			env = append(env, model.Env...)
+		}
+	}
+	return env
+}
+
 // value: the program a case calls, named by the folder it is in.
 func programOf(name string) string {
 	return path.Base(path.Dir(path.Dir(name)))
@@ -83,8 +94,8 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 			findings = append(findings, fmt.Sprintf("%s: runs %s, which no system has: a case runs on a system that has its program", name, program))
 			continue
 		}
-		if !slices.Equal(c.Env, []string{home}) {
-			findings = append(findings, fmt.Sprintf("%s: env %v: a case runs with its working directory as the home, `env: [%s]`, and nothing else", name, c.Env, home))
+		if env := envOf(program); !slices.Equal(c.Env, env) {
+			findings = append(findings, fmt.Sprintf("%s: env %v: a case runs with its working directory as the home, `env: [%s]`, and nothing else", name, c.Env, strings.Join(env, ", ")))
 			continue
 		}
 		ground, err := fixture(fsys, path.Dir(name), c.Fixture)

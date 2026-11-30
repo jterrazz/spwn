@@ -1,0 +1,22 @@
+description: a stopped machine has no address, whatever the wait; the ARP resolver says so its own way
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: ip zeta
+      exit: 1
+      stderr: |
+          no IP address found, is your VM running?
+    - command: ip zeta --wait 1
+      exit: 1
+      stderr: |
+          no IP address found, is your VM running?
+    - command: ip zeta --resolver arp
+      exit: 1
+      stderr: |
+          no IP address found, is your VM running? (not all Linux distributions are compatible with the ARP resolver)
+    - command: ip zeta --wait 1 --resolver arp
+      exit: 1
+      stderr: |
+          no IP address found, is your VM running? (not all Linux distributions are compatible with the ARP resolver)

@@ -28,11 +28,11 @@ specs/systems/
   pending.txt                            the cases no real run attested yet
 ```
 
-Three programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; and `rm -f`, a file removed. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
+Four programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; and `tart`, on the Mac alone: its machines listed, cloned, renamed and deleted, and the refusals of a machine that is stopped or not there. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
 
 ## What holds in it
 
-- A case is one program and one behaviour, in the grammar the shared test framework owns, so the same document runs on the model and, behind a wrapper, on a real system. A run is the words after the program; `env: [HOME=$WORKDIR]` makes the working directory the home, and the ground is a `fixture:` folder beside the case, never laid by running another program first.
+- A case is one program and one behaviour, in the grammar the shared test framework owns, so the same document runs on the model and, behind a wrapper, on a real system. A run is the words after the program; `env: [HOME=$WORKDIR]` makes the working directory the home, followed by the variables its model sets for a program that finds its files by one of its own (`tart` reads `TART_HOME`, never the home), and the ground is a `fixture:` folder beside the case, never laid by running another program first.
 - An expected result is written by the real run alone: a model that disagrees with it is wrong, and a case no real run attested is a line of `pending.txt`. A rule of the tree holds that list, and a line a real run attested leaves it.
 - The fast checks, none of which needs a guest or reads a clock: each model answers each of its cases on every system that has what the case needs; every claim is run by a case; a run no claim covers is an error; a model imports no other model.
 
@@ -40,4 +40,6 @@ Three programs are modelled: `git config`, a key of the global file, of a sectio
 
 - `attested/<system>.yaml`, the rows a real run writes, and `real/`, the member that runs the same cases in a throwaway guest: no real run has happened, so every case waits in `pending.txt`.
 - The silent refusals of git (a key read or unset that the file does not hold exits 1 or 5 and prints nothing): the case grammar refuses a non-zero exit with no stream, so until a `system` kind of the framework takes them, the model answers those runs as unproven.
-- `journeys/<system>/`, where programs meet; the shim on the `PATH` for a proof that runs the built binary.
+- A running `tart` machine: every machine a ground lays is stopped, as on a real host, since running is a lock a `tart run` holds; until a case can boot one, `run` of a machine that is there, `exec` and `ip` of a running one are unproven.
+- `tart list --format json` and `tart get --format json`: the real `tart` writes their keys in an order of its own each run, so no byte-exact case holds them.
+- `journeys/<system>/`, where programs meet; the shim on the `PATH` for a proof that runs the built binary, and with it the two `tart` scripts it replaces (`core/machine/machine/specs/standin`, `core/machine/machine/internal/infrastructure/tart/host_test.go`).

@@ -47,6 +47,85 @@ func TestARunNoClaimCoversIsAnErrorThatNamesIt(t *testing.T) {
 	}
 }
 
+func TestTartAnswersNothingThatNeedsARunningMachine(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine := systems.MacOS().Boot(grounds["tart/one"])
+	for _, argv := range []string{
+		"tart run --no-graphics zeta",
+		"tart run --no-graphics --net-bridged=en0 zeta",
+		"tart list --format json",
+		"tart clone ghcr.io/cirruslabs/ubuntu:24.04 dev",
+		"tart delete ghcr.io/cirruslabs/ubuntu:24.04",
+		"tart clone zeta zeta",
+		"tart rename nope zeta",
+		"tart exec zeta uname -a",
+	} {
+		want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+}
+
+func TestTartIsAProgramOfTheMacAlone(t *testing.T) {
+	_, err := systems.Ubuntu().Boot(nil).Run(words("tart --version"), "")
+	if want := "ubuntu-24.04 has no tart: a step runs a program the system has"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestAFolderOfMachinesNoCaseLaidIsUnknown(t *testing.T) {
+	machine := systems.MacOS().Boot(map[string]string{".tart/vms/zeta/disk.img": ""})
+	want := "nobody has proven what `tart list --quiet` answers on macos: add a case"
+	if _, err := machine.Run(words("tart list --quiet"), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestACloneDrawsItsOwnAddressAndIdentifier(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine := systems.MacOS().Boot(grounds["tart/two"])
+	for _, argv := range []string{"tart clone alpha beta", "tart clone alpha gamma"} {
+		if _, err := machine.Run(words(argv), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	held := map[string]string{}
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		config := machine.State.Files["/Users/admin/.tart/vms/"+name+"/config.json"]
+		for _, key := range []string{`"macAddress"`, `"machineIdentifier"`} {
+			at := strings.Index(config, key)
+			if at < 0 {
+				t.Fatalf("%s: no %s in %q", name, key, config)
+			}
+			line, _, _ := strings.Cut(config[at:], "\n")
+			if other, seen := held[line]; seen {
+				t.Errorf("%s and %s share %s", other, name, line)
+			}
+			held[line] = name
+		}
+		if rest := strings.Count(config, "\n"); rest != strings.Count(machine.State.Files["/Users/admin/.tart/vms/alpha/config.json"], "\n") {
+			t.Errorf("%s: %d lines, its source has another count", name, rest)
+		}
+	}
+}
+
+func TestATartCaseRunsWithItsOwnHomeForMachines(t *testing.T) {
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/tart/cases/version.spec.yaml": "description: version\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: --version\n      exit: 0\n      stdout: |\n          2.42.0\n",
+	}))
+	want := []string{"programs/tart/cases/version.spec.yaml: env [HOME=$WORKDIR]: a case runs with its working directory as the home, `env: [HOME=$WORKDIR, TART_HOME=$WORKDIR/.tart]`, and nothing else"}
+	if !slices.Equal(findings, want) {
+		t.Errorf("got %q\nwant %q", findings, want)
+	}
+}
+
 func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
 	bare := systems.Ubuntu()
 	bare.Capabilities = nil
@@ -115,6 +194,19 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
+		"a claim nobody proved: `tart --version`: add a case that runs it",
+		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
+		"a claim nobody proved: `tart delete <name>`: add a case that runs it",
+		"a claim nobody proved: `tart exec <name> <command>`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name> --resolver arp`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name> --wait <seconds> --resolver arp`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name> --wait <seconds>`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name>`: add a case that runs it",
+		"a claim nobody proved: `tart list --quiet`: add a case that runs it",
+		"a claim nobody proved: `tart rename <from> <to>`: add a case that runs it",
+		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
+		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
+		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)

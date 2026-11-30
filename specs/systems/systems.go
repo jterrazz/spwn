@@ -12,6 +12,7 @@ import (
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/rm"
+	"spwn.sh/specs/systems/programs/tart"
 )
 
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
@@ -20,6 +21,7 @@ var models = []program.Model{
 	git.Model(),
 	mkdir.Model(),
 	rm.Model(),
+	tart.Model(),
 }
 
 // value: one system a machine runs, as a proof sees it: its name, said only in what it prints, the programs it has,
@@ -38,7 +40,7 @@ func Ubuntu() System {
 }
 
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"git", "mkdir", "rm"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
+	return System{Name: "macos", Capabilities: []string{"git", "mkdir", "rm", "tart"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
 }
 
 // value: every system there is a fake of, in the order a proof runs them.

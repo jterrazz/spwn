@@ -51,12 +51,14 @@ type Claim struct {
 	Answer func(state State, words map[string]string, stdin string) (Answer, State)
 }
 
-// value: one program, as a function of the state: the shapes of the runs it answers, and what it reads of a state,
-// which is what an undo is held to; nil for a program that reads nothing.
+// value: one program, as a function of the state: the shapes of the runs it answers, what it reads of a state, which
+// is what an undo is held to, nil for a program that reads nothing, and the variables a case of it sets beside the
+// home, each pointing under the working directory, for a program that finds its files by a variable of its own.
 type Model struct {
 	Program string
 	Claims  []Claim
 	Observe func(state State) []string
+	Env     []string
 }
 
 // value: the shape a run takes, said with the program first, as a case and a failure name it.
