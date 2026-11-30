@@ -32,6 +32,7 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 				findings = append(findings, "the setting "+setting.Name+" has an effect, and no effect has its name")
 				continue
 			}
+			findings = append(findings, vouched(manifest, effects[at], setting.Values...)...)
 			findings = append(findings, check(effects[at], setting.Values...)...)
 			proved++
 		}
@@ -43,6 +44,32 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 		}
 		return nil
 	}
+}
+
+// invariant: a step of an effect is an admin step only where the manifest of its plugin says `needs: sudo` for its
+// app: one that claims root under a manifest that does not is said, for each value and for the taking back.
+func vouched(manifest plugin.Manifest, given plugin.Effect, values ...string) []string {
+	if manifest.App != nil && manifest.App.Root(plugin.Method{}) {
+		return nil
+	}
+	var findings []string
+	claims := func(how string, steps []plugin.Step) {
+		for i, step := range steps {
+			if step.Root {
+				findings = append(findings, fmt.Sprintf("%s: %s, step %d (%s) claims root, and the manifest does not say it needs the rights of an administrator", given.Name, how, i+1, step.Does))
+			}
+		}
+	}
+	for _, value := range values {
+		if given.Set == nil {
+			break
+		}
+		if steps, err := given.Set(value); err == nil {
+			claims(fmt.Sprintf("set %q", value), steps)
+		}
+	}
+	claims("undo", given.Undo)
+	return findings
 }
 
 // invariant: an effect is proved on every fake system that has the programs its steps run, from a fresh machine and
