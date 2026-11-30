@@ -4,7 +4,6 @@ import type { Contribution } from '../application/gateway/engine.ts';
 export const contributions: readonly Contribution[] = [
     {
         checks: ['expired'],
-        glances: [],
         histories: [],
         listed: { icon: 'key', order: 4 },
         name: 'accounts',
@@ -14,7 +13,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: ['overloaded'],
-        glances: [],
         histories: ['samples'],
         listed: { icon: 'pulse', order: 1 },
         name: 'activity',
@@ -24,7 +22,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         listed: { icon: 'sun', order: 5 },
         name: 'awake',
@@ -34,7 +31,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         listed: { icon: 'layers', order: 6 },
         name: 'automations',
@@ -44,7 +40,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         listed: { icon: 'link', order: 1 },
         name: 'bridge',
@@ -54,7 +49,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         listed: { icon: 'shapes', order: 2 },
         name: 'design',
@@ -64,7 +58,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         listed: { icon: 'arrows', order: 3 },
         name: 'ports',
@@ -74,7 +67,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         name: 'servers',
         outline: true,
@@ -83,7 +75,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
         histories: [],
         listed: { icon: 'checklist', order: 1 },
         name: 'specbook',
@@ -93,7 +84,6 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: ['nearly-full'],
-        glances: [],
         histories: [],
         listed: { icon: 'database', order: 2 },
         name: 'storage',
