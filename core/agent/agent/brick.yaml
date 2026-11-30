@@ -94,7 +94,8 @@ publishes:
     refuses:
         agents.list: [agent.unsafe, agent.files-failed]
         agents.show: [agent.bad-name, agent.not-found, agent.unsafe, agent.files-failed]
-        agents.create: [agent.bad-name, agent.exists, agent.unknown-harness, agent.unsafe, agent.files-failed]
+        agents.create:
+            [agent.bad-name, agent.exists, agent.unknown-harness, agent.unsafe, agent.files-failed]
         agents.edit:
             [
                 agent.bad-name,
@@ -105,9 +106,16 @@ publishes:
                 agent.files-failed,
             ]
         agents.delete: [agent.bad-name, agent.not-found, agent.unsafe, agent.files-failed]
-        agents.fork: [agent.bad-name, agent.not-found, agent.exists, agent.unsafe, agent.files-failed]
+        agents.fork:
+            [agent.bad-name, agent.not-found, agent.exists, agent.unsafe, agent.files-failed]
         agents.export:
-            [agent.bad-name, agent.not-found, agent.archive-exists, agent.unsafe, agent.files-failed]
+            [
+                agent.bad-name,
+                agent.not-found,
+                agent.archive-exists,
+                agent.unsafe,
+                agent.files-failed,
+            ]
         agents.import:
             [agent.bad-name, agent.exists, agent.bad-archive, agent.unsafe, agent.files-failed]
         agents.dream: []
