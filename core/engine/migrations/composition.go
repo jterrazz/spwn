@@ -56,12 +56,24 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 8,
+		Says:   "the needs the owner cleared at this Mac are kept, one row per need, and start empty",
+		Shapes: map[string]string{"findings.cleared": "5c47b53a48075619"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 9,
+		Says:   "the install records of the plugins are kept, one row per plugin and machine with the source each install ran, and start empty",
+		Shapes: map[string]string{"plugins.installs": "176db5e4db9a5c51"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 10,
 		Says:   "the name of this Mac spwn init gave is kept, one record, and starts empty",
 		Shapes: map[string]string{"setup.name": "a745579dd5ffe8f3"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 	{
-		Number: 9,
+		Number: 11,
 		Says:   "the machine each terminal uses, as spwn use chose it, is kept, one record per terminal, and starts empty",
 		Shapes: map[string]string{"use.chosen": "a948ef0ddabea1b3"},
 		Change: func(context.Context, memory.Rows) error { return nil },

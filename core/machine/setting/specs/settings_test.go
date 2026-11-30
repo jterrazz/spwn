@@ -6,10 +6,10 @@ import (
 
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/machine/setting/internal/domain"
 	"spwn.sh/core/machine/setting/specs/fake"
+	"spwn.sh/core/plugin"
 	"spwn.sh/specs/systems"
 )
 
@@ -22,16 +22,16 @@ func (full) Get(string, string) (string, bool, error) { return "", false, errFul
 func (full) Unset(string, string) error               { return errFull }
 
 // value: a setting of the proofs, given by code under a name the brick has never heard of.
-var wallpaper = effect.Effect{
+var wallpaper = plugin.Effect{
 	Name:    "wallpaper",
 	Summary: "The colour of the wall.",
 	Set: func(value string) ([]extension.Step, error) {
 		if value == "none" {
 			return nil, errors.New("a wallpaper is a colour")
 		}
-		return []extension.Step{{Does: "paint the wall " + value, Run: []string{"paint", value}}}, nil
+		return []extension.Step{extension.Writes("paint the wall "+value, []string{"paint", value}, ".wall")}, nil
 	},
-	Undo: []extension.Step{{Does: "strip the wall", Run: []string{"strip"}}},
+	Undo: []extension.Step{extension.Writes("strip the wall", []string{"strip"}, ".wall")},
 }
 
 type outcome struct {
@@ -55,7 +55,7 @@ const (
 // code. The streams are exact.
 func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 	store := fake.New(domain.Declared{Name: "timezone", Values: []string{"utc", "europe/paris"}})
-	given := []effect.Effect{wallpaper}
+	given := []plugin.Effect{wallpaper}
 	kept, unkept := setting.Over(store, store, given), setting.Over(store, full{}, given)
 	dev := extensiontest.NewMachine("dev", kept).On(systems.Ubuntu().With(paint(), strip()))
 	papered := systems.Ubuntu().With(paint(), strip())

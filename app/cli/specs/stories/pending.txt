@@ -167,7 +167,9 @@ command plugins show
 refusal plugins show not-open
 command plugins install
 option plugins install --plan
+option plugins install --confirm
 refusal plugins install not-open
+refusal plugins install needs-confirmation
 command plugins update
 option plugins update --plan
 option plugins update --all-machines
@@ -412,8 +414,10 @@ failure link.bad-frame
 failure link.local
 failure link.off
 failure link.refused
+failure link.replayed
 failure link.undescribed
 failure link.unopened
+failure link.unproved
 failure machine.already-running
 failure machine.bad-name
 failure machine.bad-size
@@ -447,6 +451,21 @@ failure navigation.unsound
 failure permissions.already-granted
 failure permissions.no-permission
 failure permissions.not-opened
+failure plugins.cycle
+failure plugins.escalates
+failure plugins.no-method
+failure plugins.no-way
+failure plugins.not-installed
+failure plugins.record-unreadable
+failure plugins.record-unwritten
+failure plugins.removal-widens
+failure plugins.root-kept
+failure plugins.root-refused
+failure plugins.source-changed
+failure plugins.step-failed
+failure plugins.unfit
+failure plugins.unknown
+failure plugins.unknown-writes
 failure project.not-recorded
 failure project.not-written
 failure project.unreadable

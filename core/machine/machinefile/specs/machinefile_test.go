@@ -20,14 +20,14 @@ var greeting = extension.KeyOf("greeting", func(_ context.Context, machine exten
 	if wanted == "" {
 		return nil, nil
 	}
-	return []extension.Step{{Does: "say " + wanted + " to " + machine.Name(), Run: []string{"say", wanted}}}, nil
+	return []extension.Step{extension.Writes("say "+wanted+" to "+machine.Name(), []string{"say", wanted})}, nil
 })
 
 // value: a key of the proofs whose two steps are admin steps: it wants one program installed and held, as root.
 var admin = extension.KeyOf("admin", func(_ context.Context, _ extension.Machine, wanted string) ([]extension.Step, error) {
 	return []extension.Step{
-		{Does: "install " + wanted + " as root", Run: []string{"apt-get", "install", wanted}, Root: true},
-		{Does: "hold " + wanted + " as root", Run: []string{"apt-mark", "hold", wanted}, Root: true},
+		extension.Writes("install "+wanted+" as root", []string{"apt-get", "install", wanted}).AsRoot(),
+		extension.Writes("hold "+wanted+" as root", []string{"apt-mark", "hold", wanted}).AsRoot(),
 	}, nil
 })
 

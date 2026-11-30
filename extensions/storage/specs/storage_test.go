@@ -177,7 +177,7 @@ func TestTheKeyAndTheCheckReadTheSameDisk(t *testing.T) {
 	full.Ground.Hardware.Root.Size, full.Ground.Hardware.Root.Used = 10*1024*1024*1024, 9500*1024*1024
 	tight := extensiontest.NewMachine("dev", e).On(full)
 	steps, err := e.Keys[0].Plan(ctx, tight, json.RawMessage(`{"free":2000}`))
-	if err != nil || len(steps) != 1 || steps[0].Does != "free the caches of dev: 740 MB free, 2000 wanted" {
+	if err != nil || len(steps) != 1 || steps[0].Does() != "free the caches of dev: 740 MB free, 2000 wanted" {
 		t.Errorf("less free than wanted: got %+v, %v", steps, err)
 	}
 	if steps, err := e.Keys[0].Plan(ctx, tight, json.RawMessage(`{"free":500}`)); err != nil || len(steps) != 0 {
