@@ -164,12 +164,19 @@ var (
 		When:   "the device was not paired for this channel, so the call is not answered",
 		Repair: "forget the device and pair it again with this channel named in --channels",
 	}
+	HereOnly = failure.Mode{
+		Code:   "device.here-only",
+		Type:   failure.Refused,
+		When:   "the call reads or changes what this Mac trusts, so it is answered at this Mac alone and never to a device",
+		Repair: "run it at this Mac itself",
+	}
 )
 
 var List = call.Declaration[ListInput, Listing]{
 	Name:    "devices.list",
 	Summary: "List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.",
 	Example: "devices list",
+	Here:    true,
 }
 
 var Show = call.Declaration[ShowInput, Shown]{
@@ -177,6 +184,7 @@ var Show = call.Declaration[ShowInput, Shown]{
 	Summary: "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
 	Example: "devices show phone",
 	Errors:  []failure.Mode{Unknown},
+	Here:    true,
 }
 
 var Pair = call.Declaration[PairInput, Row]{
@@ -184,6 +192,7 @@ var Pair = call.Declaration[PairInput, Row]{
 	Summary: "Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.",
 	Example: "devices pair phone --key 'ssh-ed25519 AAAA...'",
 	Errors:  []failure.Mode{BadName, BadKey, BadChannels, Duplicate, OwnKey, NoKey, PresenceRefused, NoPresence, Unchecked},
+	Here:    true,
 }
 
 var Forget = call.Declaration[ForgetInput, Forgot]{
@@ -191,6 +200,7 @@ var Forget = call.Declaration[ForgetInput, Forgot]{
 	Summary: "Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.",
 	Example: "devices forget phone --confirm phone",
 	Errors:  []failure.Mode{Unknown, Unchecked},
+	Here:    true,
 	Confirm: func(in ForgetInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the pairing of " + in.Device + ", which reaches nothing of this Mac until it is paired again"}
 	},

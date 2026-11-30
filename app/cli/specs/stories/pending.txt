@@ -437,6 +437,7 @@ failure command.unknown
 failure configuration.refused
 failure device.channel-off
 failure device.duplicate
+failure device.here-only
 failure device.no-presence
 failure device.own-key
 failure device.presence-refused

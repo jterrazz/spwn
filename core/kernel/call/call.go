@@ -26,6 +26,9 @@ type Declaration[In, Out any] struct {
 	// value: what the call destroys, for the input it is given; nil for a call that destroys nothing. A call that
 	// states it runs only once the word is given.
 	Confirm func(in In) confirmation.Action
+	// value: the call reads or changes what this Mac trusts, so it is answered at this Mac alone: every far device is
+	// refused it, whatever it was paired for, and no channel opens it.
+	Here bool
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
@@ -68,6 +71,8 @@ type Meta struct {
 	Inputs  []Input
 	// value: the call asks for the word before it runs.
 	Confirms bool
+	// value: the call is answered at this Mac alone, never to a far device.
+	Here bool
 	// value: the call answers many times, each answer the whole document so far.
 	Watch bool
 	// value: the call answers through each, once when its input does not ask it to follow, then each new part as it
@@ -154,7 +159,7 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if brick, verb, ok := strings.Cut(d.Name, "."); !ok || brick == "" || verb == "" {
 		panic(fmt.Sprintf("call: %q is not named <brick>.<verb>", d.Name))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Here: d.Here, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {

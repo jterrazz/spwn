@@ -2,6 +2,7 @@ package specs_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -13,6 +14,39 @@ import (
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/extensions/example"
 )
+
+func TestNoChannelOpensTheCallsOfTheBook(t *testing.T) {
+	core, err := engine.Over(configured.Configuration{}, &configured.Clock{}, engine.World{Project: t.TempDir()}, engine.Spaces{}, example.Extension())
+	if err != nil {
+		t.Fatal(err)
+	}
+	pair := func(channels string) error {
+		in, _ := json.Marshal(devices.PairInput{Name: "phone", Key: fake.Device(), Channels: channels})
+		for _, handler := range core.Calls {
+			if handler.Meta().Name == devices.Pair.Name {
+				_, err := handler.Invoke(confirmation.Given(context.Background()), in, nil)
+				return err
+			}
+		}
+		t.Fatal("the engine lists no devices.pair")
+		return nil
+	}
+	if err := pair("devices"); failure.From(err).Mode.Code != devices.BadChannels.Code {
+		t.Errorf("a device was paired for the calls of the book: %v", err)
+	}
+	if err := pair("extensions"); failure.From(err).Mode.Code != devices.NoKey.Code {
+		t.Errorf("a channel of the engine: %v", err)
+	}
+	described, err := engine.Channels(core.Calls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, described := range described {
+		if described.Channel == "devices" {
+			t.Errorf("the hello announces the channel of the book: %+v", described)
+		}
+	}
+}
 
 func TestEveryCallOfTheEngineIsRefusedToADeviceThisMacDidNotPair(t *testing.T) {
 	core, err := engine.Over(configured.Configuration{}, &configured.Clock{}, engine.World{Project: t.TempDir()}, engine.Spaces{}, example.Extension())

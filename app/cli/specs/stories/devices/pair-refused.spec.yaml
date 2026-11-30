@@ -13,12 +13,12 @@ runs:
       stderr: |
           what --key holds is not a public key line Spwn pairs by, `ecdsa-sha2-nistp256` or `ssh-ed25519` then its base64: phone
             repair: copy the public key line from the device itself, never its private key
-    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels devices,nothing
+    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels devices
       exit: 2
       stderr: |
-          --channels names a channel this program does not have, or one twice: devices,nothing
+          --channels names a channel this program does not have, or one twice: devices
             repair: name each channel once, as `spwn devices show` lists them, or leave --channels out for every channel
-    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels devices
+    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels machines
       exit: 1
       stderr: |
           no device key seals the book here, since this build reaches no Secure Enclave: this Mac

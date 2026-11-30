@@ -438,6 +438,39 @@ func (p probe) Invoke(ctx context.Context, _ json.RawMessage, _ func(any)) (any,
 	return "answered", nil
 }
 
+func TestNoDeviceReadsOrChangesWhatThisMacTrusts(t *testing.T) {
+	m := newMac()
+	phone, tablet := fake.Device(), fake.Device()
+	if _, err := m.pair(t, "phone", phone, "devices,machines"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.pair(t, "tablet", tablet, ""); err != nil {
+		t.Fatal(err)
+	}
+	behind := m.brick.Door(m.brick.Calls)
+	far := contract.Presenting(confirmation.Given(context.Background()), phone)
+	asked := map[string]any{
+		"devices.list":   contract.ListInput{},
+		"devices.show":   contract.ShowInput{Device: "tablet"},
+		"devices.pair":   contract.PairInput{Name: "laptop", Key: fake.Device()},
+		"devices.forget": contract.ForgetInput{Device: "tablet"},
+	}
+	for name, in := range asked {
+		if _, err := ask(t, behind, far, name, in); code(err) != contract.HereOnly.Code {
+			t.Errorf("%s asked by a device paired for its channel: %v", name, err)
+		}
+	}
+	if listing := m.list(t); len(listing.Devices) != 2 || len(m.presence.Reasons) != 2 {
+		t.Fatalf("a far call changed the book or asked the owner: %+v, asked %d times", listing, len(m.presence.Reasons))
+	}
+	if out, err := m.ask(t, "devices.forget", contract.ForgetInput{Device: "tablet"}); err != nil || out.(contract.Forgot).Name != "tablet" {
+		t.Fatalf("a forgetting at this Mac: %+v, %v", out, err)
+	}
+	if _, err := m.brick.Admit(context.Background(), tablet, "machines"); code(err) != contract.Unpaired.Code {
+		t.Errorf("a device forgotten at this Mac was admitted: %v", err)
+	}
+}
+
 func TestAKeyThisMacDidNotPairIsRefusedOnEveryCall(t *testing.T) {
 	m := newMac()
 	phone := fake.Device()
