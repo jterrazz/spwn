@@ -49,8 +49,8 @@ skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
 systems-real: ## Attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
 	go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"
 
-sshd-story: ## A guest reached under its pinned host key and its program kept, against a real sshd in a throwaway container removed pass or fail: needs docker
-	bash app/specs/sshd/story.sh
+sshd-story: ## A guest reached under its pinned host key and its program kept, against a real sshd in a throwaway container removed pass or fail: a Linux bench with docker, no ssh agent
+	bash specs/adapters/sshd/story.sh
 
 rules: ## The rules of the tree as tests, the history of the branch for the goldens it rewrote, then the code rules in golangci-lint built with them as a module plugin
 	go test -count=1 ./specs/architecture/skeleton
