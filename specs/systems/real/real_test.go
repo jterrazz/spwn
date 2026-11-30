@@ -296,6 +296,12 @@ func TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporary
 	}
 }
 
+func TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment(t *testing.T) {
+	if got := worded("/tmp/case-1/.npm\n", "/tmp/case-1"); got != "$WORKDIR/.npm\n" {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestARunNamesWhatItNeeds(t *testing.T) {
 	for r, want := range map[run]string{
 		{System: "debian-13", Machines: "x"}: `SYSTEM="debian-13": a real run attests one of macos, ubuntu-24.04`,

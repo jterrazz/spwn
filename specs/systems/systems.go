@@ -15,12 +15,14 @@ import (
 	"spwn.sh/specs/systems/programs/defaults"
 	"spwn.sh/specs/systems/programs/df"
 	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
+	"spwn.sh/specs/systems/programs/du"
 	"spwn.sh/specs/systems/programs/getent"
 	"spwn.sh/specs/systems/programs/gh"
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/npm"
 	"spwn.sh/specs/systems/programs/nproc"
+	"spwn.sh/specs/systems/programs/printenv"
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
 	"spwn.sh/specs/systems/programs/sysctl"
@@ -39,12 +41,14 @@ var models = []program.Model{
 	defaults.Model(),
 	df.Model(),
 	dpkgquery.Model(),
+	du.Model(),
 	getent.Model(),
 	gh.Model(),
 	git.Model(),
 	mkdir.Model(),
 	npm.Model(),
 	nproc.Model(),
+	printenv.Model(),
 	rm.Model(),
 	stat.Model(),
 	sysctl.Model(),
@@ -103,8 +107,9 @@ const user = "admin"
 // runs and starts with the system. Its kernel is Linux, on two processors, lightly loaded, with 4 GB of memory of
 // which 3 are free, its root on the disk of every ground.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "getent", "gh", "git", "mkdir", "npm", "nproc", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
 		Home:       "/home/" + user,
+		Workdir:    "/home/" + user,
 		Files:      map[string]string{},
 		Users:      []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
 		Owners:     map[string]string{"/etc/passwd": "root"},
@@ -127,8 +132,8 @@ func Ubuntu() System {
 // kernel is a Mac's, on eight processors, with 16 GB of memory of which 2 are free, 2 wired and 1 compressed, its root
 // on the disk of every ground.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "gh", "git", "mkdir", "npm", "rm", "sysctl", "tailscale", "tart", "vm_stat"}, Ground: program.State{
-		LoginUser: user, Home: "/Users/" + user, Files: map[string]string{},
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "du", "gh", "git", "mkdir", "npm", "printenv", "rm", "sysctl", "tailscale", "tart", "vm_stat"}, Ground: program.State{
+		LoginUser: user, Home: "/Users/" + user, Workdir: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{
 			Kernel: "Darwin", Processors: 8, Load: [3]float64{1.62, 1.83, 1.98},
 			Memory: program.Memory{Total: 17179869184, Available: 2147483648, Wired: 2147483648, Compressed: 1073741824, Purgeable: 268435456},

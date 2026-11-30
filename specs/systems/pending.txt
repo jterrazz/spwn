@@ -3,6 +3,7 @@ programs/cat/cases/load.spec.yaml
 programs/cat/cases/memory.spec.yaml
 programs/defaults/cases/login-user.spec.yaml
 programs/df/cases/root.spec.yaml
+programs/du/cases/one-block.spec.yaml
 programs/gh/cases/refused.spec.yaml
 programs/gh/cases/signed-out.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
@@ -18,6 +19,7 @@ programs/mkdir/cases/parents.spec.yaml
 programs/npm/cases/refused.spec.yaml
 programs/npm/cases/signed-out.spec.yaml
 programs/nproc/cases/processors.spec.yaml
+programs/printenv/cases/home.spec.yaml
 programs/rm/cases/force.spec.yaml
 programs/sysctl/cases/hardware.spec.yaml
 programs/tailscale/cases/logged-out.spec.yaml
