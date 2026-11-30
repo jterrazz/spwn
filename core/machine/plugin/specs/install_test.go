@@ -1,0 +1,260 @@
+package specs_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"spwn.sh/core/engine/specs/extensiontest"
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/record"
+	"spwn.sh/core/machine/plugin"
+	"spwn.sh/core/machine/plugin/contract"
+)
+
+// value: a shelf of the proofs held in memory; a write it is told to refuse leaves what it held.
+type shelf struct {
+	rows    map[string][]byte
+	refused bool
+}
+
+func (s *shelf) Put(_ context.Context, store, key string, document []byte) error {
+	if s.refused {
+		return errors.New("the disk is full")
+	}
+	s.rows[store+"\x00"+key] = slices.Clone(document)
+	return nil
+}
+
+func (s *shelf) Get(_ context.Context, store, key string) ([]byte, bool, error) {
+	document, found := s.rows[store+"\x00"+key]
+	return document, found, nil
+}
+
+func (s *shelf) List(_ context.Context, store string) ([]record.Row, error) {
+	var rows []record.Row
+	for at, document := range s.rows {
+		if of, key, _ := strings.Cut(at, "\x00"); of == store {
+			rows = append(rows, record.Row{Store: store, Key: key, Document: document})
+		}
+	}
+	slices.SortFunc(rows, func(a, b record.Row) int { return strings.Compare(a.Key, b.Key) })
+	return rows, nil
+}
+
+func (s *shelf) All(ctx context.Context) ([]record.Row, error) { return s.List(ctx, plugin.Store.Name) }
+
+func (s *shelf) Delete(_ context.Context, store, key string) error {
+	delete(s.rows, store+"\x00"+key)
+	return nil
+}
+
+func (s *shelf) Amend(context.Context, string, string, func([]byte, bool) ([]byte, error)) error {
+	return errors.New("no amend in these proofs")
+}
+
+func (s *shelf) Empty(context.Context, ...string) error { return nil }
+
+// value: the record of a plugin on dev, as the shelf holds it.
+func (s *shelf) record(t *testing.T, name string) (contract.Install, bool) {
+	raw, found := s.rows[plugin.Store.Name+"\x00"+name+" on dev"]
+	if !found {
+		return contract.Install{}, false
+	}
+	var read contract.Install
+	if err := json.Unmarshal(raw, &read); err != nil {
+		t.Fatal(err)
+	}
+	return read, true
+}
+
+// value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
+// install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
+// authorization sees the records the shelf holds at that moment.
+type root struct {
+	machine *extensiontest.Machine
+	shelf   *shelf
+	held    map[string]bool
+	asked   [][]string
+	seen    []map[string][]byte
+	ran     []string
+}
+
+func (r *root) port(context.Context, extension.Machine) (system.RootPort, error) { return r, nil }
+
+func (r *root) Authorize(_ context.Context, admin []system.Admin) (system.Authorized, error) {
+	var steps []string
+	for _, step := range admin {
+		steps = append(steps, strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
+	}
+	r.asked = append(r.asked, steps)
+	seen := map[string][]byte{}
+	for key, row := range r.shelf.rows {
+		seen[key] = row
+	}
+	r.seen = append(r.seen, seen)
+	return r, nil
+}
+
+func (r *root) Run(_ context.Context, command system.Command) (system.Ran, error) {
+	line := strings.Join(append([]string{command.Program}, command.Args...), " ")
+	r.ran = append(r.ran, line)
+	switch {
+	case line == "apt-get install -y -qq tool":
+		r.hold("tool", true)
+	case strings.HasPrefix(line, "apt-get remove -y -qq "):
+		for _, name := range command.Args[3:] {
+			r.hold(name, false)
+		}
+	}
+	return system.Ran{}, nil
+}
+
+func (r *root) End(context.Context) error { return nil }
+
+func (r *root) hold(name string, held bool) {
+	r.held[name] = held
+	exit := 1
+	if held {
+		exit = 0
+	}
+	r.machine.Answer("1.0\n", exit, "dpkg-query", "--show", "--showformat=${Version}\\n", name)
+}
+
+var plugins = map[string]string{
+	"tool":   "kind: plugin\nsummary: 'A tool.'\napp:\n    methods:\n        - family: debian\n          needs: [sudo]\n          apt: [tool, tool-data, git]\n",
+	"script": "kind: plugin\nsummary: 'A script.'\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n",
+}
+
+// value: dev, an Ubuntu of the proofs that holds git, the owner's, and a shelf with nothing on it.
+func bench(t *testing.T) (*extensiontest.Machine, *shelf, *root) {
+	t.Helper()
+	held := &shelf{rows: map[string][]byte{}}
+	port := &root{shelf: held, held: map[string]bool{}}
+	part := plugin.Compose(plugin.Given{
+		Plugin: func(_ context.Context, name string) ([]byte, bool, error) {
+			raw, found := plugins[name]
+			return []byte(raw), found, nil
+		},
+		Plugins: func(context.Context) ([]string, error) { return []string{"script", "tool"}, nil },
+		Shelf:   held,
+		Root:    port.port,
+	})
+	dev := extensiontest.NewMachine("dev", part).Answer("Linux\n", 0, "uname", "-s").Answer("", 0, "sh", "-c", "install-it")
+	port.machine = dev
+	port.hold("git", true)
+	port.hold("tool", false)
+	port.hold("tool-data", false)
+	return dev, held, port
+}
+
+// invariant: the record is written before the manager runs, begun from what the machine held: git was the owner's.
+// After the manager ran the machine is read again, and tool-data, which apt was asked for but which the machine does
+// not hold, is let go.
+func TestAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter(t *testing.T) {
+	dev, held, port := bench(t)
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool"); exit != 0 {
+		t.Fatalf("install: %d %s", exit, refused)
+	}
+	if len(port.seen) != 1 {
+		t.Fatalf("root was asked %d times", len(port.seen))
+	}
+	var before contract.Install
+	if err := json.Unmarshal(port.seen[0][plugin.Store.Name+"\x00tool on dev"], &before); err != nil || !slices.Equal(before.Added, []string{"tool", "tool-data"}) {
+		t.Errorf("before the manager ran, the record was %+v, %v", before, err)
+	}
+	after, found := held.record(t, "tool")
+	if !found || !slices.Equal(after.Names, []string{"tool", "tool-data", "git"}) || !slices.Equal(after.Added, []string{"tool"}) {
+		t.Errorf("after the manager ran, the record is %+v (found %v)", after, found)
+	}
+	if !slices.Equal(port.asked[0], []string{"apt-get install -y -qq tool", "apt-get install -y -qq tool-data", "apt-get install -y -qq git"}) {
+		t.Errorf("root was asked %q", port.asked[0])
+	}
+}
+
+// invariant: a removal takes back what the record says the install added and the machine holds, after a simulation
+// that names nothing else; git, the owner's, stays, and so does the record of nothing.
+func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
+	dev, held, port := bench(t)
+	dev.Answer("Remv tool [1.0]\n", 0, "apt-get", "-s", "remove", "tool")
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	if exit, _, refused := dev.Command("plugins", "remove", "dev", "tool", "--yes"); exit != 0 {
+		t.Fatalf("remove: %s", refused)
+	}
+	if !slices.Equal(port.asked[1], []string{"apt-get remove -y -qq tool"}) || !port.held["git"] {
+		t.Errorf("the removal asked root for %q; git held: %v", port.asked[1], port.held["git"])
+	}
+	if _, found := held.record(t, "tool"); found {
+		t.Errorf("the record outlived a removal that took all it added")
+	}
+}
+
+// invariant: a removal whose simulation would take any other program is refused before anything runs as root.
+func TestARemovalThatWouldWidenIsRefusedBeforeRoot(t *testing.T) {
+	dev, held, port := bench(t)
+	dev.Answer("Remv tool [1.0]\nRemv libowner [2.0]\n", 0, "apt-get", "-s", "remove", "tool")
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	_, _, refused := dev.Command("plugins", "remove", "dev", "tool", "--yes")
+	if !strings.Contains(refused, "plugins.removal-widens") || len(port.asked) != 1 {
+		t.Errorf("a widening removal: %q, root asked %d times", refused, len(port.asked))
+	}
+	if _, found := held.record(t, "tool"); !found {
+		t.Errorf("a refused removal forgot the record")
+	}
+}
+
+// invariant: a record that is empty, or cut short, is never read as one that added nothing: the act that meets it is
+// refused before anything runs as root, and before the machine is asked anything.
+func TestAnEmptyOrUnfinishedRecordRefusesBeforeRoot(t *testing.T) {
+	for _, document := range []string{"", `{"kind":"install","machine":"dev","plugin":"tool","way":"apt","names":["tool"]`, `{"kind":"install","machine":"dev","plugin":"tool","way":"apt","names":[],"added":[]}`} {
+		for _, act := range [][]string{{"plugins", "install", "dev", "tool"}, {"plugins", "remove", "dev", "tool", "--yes"}} {
+			dev, held, port := bench(t)
+			held.rows[plugin.Store.Name+"\x00tool on dev"] = []byte(document)
+			dev.Ran = nil
+			_, _, refused := dev.Command(act...)
+			if !strings.Contains(refused, "plugins.record-unreadable") || len(port.asked) != 0 || len(dev.Ran) != 0 {
+				t.Errorf("%s over %q: %q; root asked %d times; ran %q", act[1], document, refused, len(port.asked), dev.Ran)
+			}
+		}
+	}
+}
+
+// invariant: a record is written whole or not at all: when the memory refuses it, the manager never runs and what the
+// memory held before is left as it was.
+func TestARecordNotWrittenStopsTheInstallBeforeItsManager(t *testing.T) {
+	dev, held, port := bench(t)
+	held.rows[plugin.Store.Name+"\x00script on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"script","way":"apt","names":["x"],"added":["x"]}`)
+	held.refused = true
+	_, _, refused := dev.Command("plugins", "install", "dev", "tool")
+	if !strings.Contains(refused, "plugins.record-unwritten") || len(port.asked) != 0 {
+		t.Errorf("an unwritten record: %q, root asked %d times", refused, len(port.asked))
+	}
+	if old, found := held.record(t, "script"); !found || !slices.Equal(old.Added, []string{"x"}) {
+		t.Errorf("the record held before was changed: %+v", old)
+	}
+}
+
+// invariant: a plan with a step whose writes cannot be said asks the owner, and runs nothing until he gives the word.
+func TestAStepWhoseWritesAreUnknownAsksTheOwner(t *testing.T) {
+	dev, _, _ := bench(t)
+	_, _, refused := dev.Command("plugins", "install", "dev", "script")
+	if !strings.Contains(refused, "plugins.unknown-writes") || slices.Contains(dev.Ran, "sh -c install-it") {
+		t.Errorf("unasked: %q; ran %q", refused, dev.Ran)
+	}
+	exit, answered, refused := dev.Command("plugins", "install", "dev", "script", "--yes")
+	if exit != 0 || !slices.Contains(dev.Ran, "sh -c install-it") || !strings.Contains(answered, `"unknown":"it runs a script, whose writes are not declared"`) {
+		t.Errorf("given the word: %d %q %q; ran %q", exit, answered, refused, dev.Ran)
+	}
+}
+
+func TestPluginsConformsToTheAPI(t *testing.T) {
+	extensiontest.Conforms(t, plugin.Compose(plugin.Given{Shelf: &shelf{rows: map[string][]byte{}}}))
+}

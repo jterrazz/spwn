@@ -10,16 +10,19 @@ A plugin is a file of the Library, read as `core/plugin` describes it. This bric
 2. `internal/domain/order.go`: the order of an install: each plugin after what it requires, each once; a plugin no source holds and a ring of `requires` refuse the whole order before anything is installed.
 3. `internal/domain/method.go`: the method chosen for the system of the machine, its way, and the plugin that gives that way when the machine lacks it.
 4. `internal/domain/record.go`: the install record: every name the method asks of its manager and those the machine did not hold, kept unless the run failed whole uninterrupted; a removal takes only what was added and no other record holds.
-5. `specs/`: the order, the method and the record, the record read on the Ubuntu of `specs/systems` through `dpkg-query`.
+5. `internal/domain/steps.go`: the steps of an install, an update and a removal, each saying what it may change; a script says it cannot, and the plan that holds it asks the owner.
+6. `internal/application/plugins.go`: the calls `plugins.*`. Every record of the machine is read first, and one empty or cut short refuses the act before anything runs as root; the record is written before the manager runs and the machine is read again after it ran; a removal reads its simulation first and takes only what was recorded.
+7. `specs/`: the order, the method and the record, the record read on the Ubuntu of `specs/systems` through `dpkg-query`, and every act through its command, over a shelf and a port of root held in memory.
 
-No program composes it yet: the calls `plugins.*` are owed, and the record is not yet a book of the engine's memory.
+The records are a store of the engine's memory, `plugins.installs`, declared here and kept by the engine: a record is written whole in one step over the one it replaces, which is what [ADR-005](../../../docs/decisions/005-a-removal-by-a-system-manager-takes-back-only-what-it-recorded-adding.md)'s file renamed over the old one gives. Every admin step runs through the one port of root of `core/engine/system`; on this Mac that port refuses every plan with one, for now.
 
 ## Owns
 
 - The order plugins are installed in, and the refusals of a plugin no source holds and of a ring of `requires`.
 - The method an app is installed by on a system, and what that method requires.
 - The install record, and what a removal may take.
-- Every error code that starts with `plugin.`.
+- The calls `plugins.*`, and the store `plugins.installs`.
+- Every error code that starts with `plugins.`.
 
 ## Never
 

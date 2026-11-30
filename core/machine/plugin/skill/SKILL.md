@@ -1,0 +1,176 @@
+---
+name: plugin
+description: What a plugin brings to a machine: the order plugins are installed in, the method each app is installed by, and the record of what an install added.
+---
+
+# plugin
+
+What a plugin brings to a machine: the order plugins are installed in, the method each app is installed by, and the record of what an install added.
+
+Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+
+## plugins list
+
+List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.
+
+```sh
+spwn-next plugins list --all
+```
+
+Usage: `spwn-next plugins list <machine> [--all] [--json]`
+
+- `<machine>`: the machine
+- `--all`: unfold every group
+
+When it fails:
+
+- `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins show
+
+Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.
+
+```sh
+spwn-next plugins show @spwn/git
+```
+
+Usage: `spwn-next plugins show <machine> <plugin> [--json]`
+
+- `<machine>`: the machine
+- `<plugin>`: a Library name
+
+When it fails:
+
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
+- `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins install
+
+Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
+
+```sh
+spwn-next plugins install @spwn/git @spwn/zed
+```
+
+Usage: `spwn-next plugins install <machine> <plugin...> [--json]`
+
+- `<machine>`: the machine
+- `<plugin...>`: Library names
+
+When it fails:
+
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
+- `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
+- `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
+- `plugins.root-kept` (failed, exit 1): the steps ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
+- `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
+- `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
+- `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins update
+
+Update the plugins that have a newer version; bare, all of them.
+
+```sh
+spwn-next plugins update
+```
+
+Usage: `spwn-next plugins update <machine> <plugin...> [--manager <manager>] [--json]`
+
+- `<machine>`: the machine
+- `<plugin...>`: only these
+- `--manager`: update everything one installer holds; not with names
+
+When it fails:
+
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
+- `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
+- `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
+- `plugins.root-kept` (failed, exit 1): the steps ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
+- `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
+- `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
+- `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins remove
+
+Uninstall plugins from a machine. What you changed by hand in their files stays.
+
+```sh
+spwn-next plugins remove @spwn/zed --yes
+```
+
+Usage: `spwn-next plugins remove <machine> <plugin...> [--yes] [--json]`
+
+- `<machine>`: the machine
+- `<plugin...>`: Library names
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+When it fails:
+
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
+- `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
+- `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
+- `plugins.root-kept` (failed, exit 1): the steps ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
+- `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
+- `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
+- `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## plugins move
+
+Switch an installed plugin to another of its install methods, installing the new copy before removing the old.
+
+```sh
+spwn-next plugins move @spwn/git --to brew
+```
+
+Usage: `spwn-next plugins move <machine> <plugin> [--to <to>] [--json]`
+
+- `<machine>`: the machine
+- `<plugin>`: a Library name
+- `--to`: the method to move to
+
+When it fails:
+
+- `plugins.no-way` (refused, exit 2): the plugin's app has no method of that manager for the system of the machine. Repair: run `spwn plugins show` on the plugin, then name a manager one of its methods installs by.
+- `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
+- `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
+- `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
+- `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
+- `plugins.root-kept` (failed, exit 1): the steps ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
+- `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
+- `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
+- `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

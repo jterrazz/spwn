@@ -12,10 +12,12 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/machine/machine"
 	machines "spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/overview"
+	"spwn.sh/core/machine/plugin"
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/os/project"
 )
@@ -37,8 +39,10 @@ var spaces = engine.Spaces{
 			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
 			machinefile.Compose(given.Files, given.Keys, root),
+			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root}),
 		}
 	},
+	Stores: []record.Store{plugin.Store},
 	Declared: func(given engine.Given) engine.Declared {
 		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
 	},

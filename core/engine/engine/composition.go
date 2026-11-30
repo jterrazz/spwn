@@ -47,6 +47,10 @@ type World struct {
 	// value: the stores the primitives of the program keep in the memory, each declared by its primitive and opened
 	// on the shelf the engine answers.
 	Stores []record.Store
+	// value: the plugins of the Library the program lists beside the engine: a plugin's file by its Library name, and
+	// the names of every plugin; none for a program with no Library.
+	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins func(ctx context.Context) ([]string, error)
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
@@ -180,6 +184,11 @@ type Given struct {
 	Needs func(ctx context.Context, machine string) []needing.Need
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
+	// value: the shelf of the memory, which refuses every read and write until the engine opened it, for the stores a
+	// space declares; and the plugins of the Library, as the program hands them.
+	Shelf   record.Shelf
+	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins func(ctx context.Context) ([]string, error)
 }
 
 // value: what the file a machine follows declares under one key, read by the space that owns the file.
@@ -196,6 +205,8 @@ type Spaces struct {
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
 	Calls    func(Given) []call.Handler
+	// value: the stores of the memory the bricks of the spaces keep, each declared by its brick.
+	Stores []record.Store
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
@@ -362,7 +373,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
-	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
+	shelf := &opened{}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -374,7 +386,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
-	stores := slices.Concat(stores, world.Stores)
+	stores := slices.Concat(stores, spaces.Stores, world.Stores)
 	var shelved []record.Store
 	for _, part := range parts {
 		for _, history := range part.Histories {
@@ -390,6 +402,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		return Core{}, err
 	}
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	shelf.Shelf = remembered.Shelf
 	switches.Book = application.OpenSwitches(remembered.Shelf)
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
@@ -478,6 +491,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
 	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door}, nil
+}
+
+// value: the shelf of the memory as the bricks of the spaces are handed it, before the memory is composed: the
+// engine composes the memory from what every part declares, so the shelf is put in it right after.
+type opened struct {
+	record.Shelf
 }
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the

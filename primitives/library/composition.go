@@ -40,6 +40,26 @@ func Files(given Given) func(ctx context.Context, name string) (map[string][]byt
 	return composed(given).Files
 }
 
+// value: the names of every file of one kind, of every source, as `library.list` names them.
+func Names(given Given) func(ctx context.Context, kind string) ([]string, error) {
+	library := composed(given)
+	return func(ctx context.Context, kind string) ([]string, error) {
+		tree, err := library.List(ctx, contract.ListInput{Kind: kind})
+		if err != nil {
+			return nil, err
+		}
+		var names []string
+		for _, source := range tree.Sources {
+			for _, listed := range source.Kinds {
+				for _, file := range listed.Files {
+					names = append(names, file.Name)
+				}
+			}
+		}
+		return names, nil
+	}
+}
+
 func composed(given Given) application.Library {
 	return application.Library{
 		Shipped:  given.Shipped,

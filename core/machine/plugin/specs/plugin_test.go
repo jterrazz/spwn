@@ -44,9 +44,9 @@ func TestPluginsInstallAfterWhatTheyRequireEachOnce(t *testing.T) {
 		{"what a plugin requires is installed before it", []string{"node"}, []string{"@spwn/curl", "node"}, ""},
 		{"a plugin two others require is installed once, and requires are expanded", []string{"web"}, []string{"@spwn/curl", "node", "bun", "web"}, ""},
 		{"plugins asked keep their order", []string{"alone", "bun", "node"}, []string{"alone", "@spwn/curl", "bun", "node"}, ""},
-		{"a plugin no source holds is refused", []string{"alone", "gone"}, nil, "plugin.unknown: gone"},
-		{"a plugin that requires one no source holds is refused before anything", []string{"alone", "broken"}, nil, "plugin.unknown: @spwn/gone, which broken requires"},
-		{"a ring of requires is refused, named round", []string{"egg"}, nil, "plugin.cycle: egg requires hen requires egg"},
+		{"a plugin no source holds is refused", []string{"alone", "gone"}, nil, "plugins.unknown: gone"},
+		{"a plugin that requires one no source holds is refused before anything", []string{"alone", "broken"}, nil, "plugins.unknown: @spwn/gone, which broken requires"},
+		{"a ring of requires is refused, named round", []string{"egg"}, nil, "plugins.cycle: egg requires hen requires egg"},
 	} {
 		order, err := domain.Order(c.wanted, requires)
 		if said(err) != c.says || !slices.Equal(order, c.order) {
@@ -68,7 +68,7 @@ func TestTheMethodIsTheFirstWrittenForTheSystemOfTheMachine(t *testing.T) {
 	if got, err := domain.Choose("tool", tool, mac); err != nil || domain.Way(got) != "cask" {
 		t.Errorf("on macOS: %+v, %v", got, err)
 	}
-	if _, err := domain.Choose("tool", plugin.App{Methods: tool.Methods[:1]}, ubuntu); said(err) != "plugin.no-method: tool on linux" {
+	if _, err := domain.Choose("tool", plugin.App{Methods: tool.Methods[:1]}, ubuntu); said(err) != "plugins.no-method: tool on linux" {
 		t.Errorf("with no method for the system: %v", err)
 	}
 	if got, err := domain.Choose("tool", plugin.App{Methods: []plugin.Method{{OS: "any", Bun: "tool"}}}, ubuntu); err != nil || domain.Way(got) != "bun" {
