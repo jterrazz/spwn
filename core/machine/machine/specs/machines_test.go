@@ -22,6 +22,7 @@ var errUnplugged = errors.New("the host is unplugged")
 func (unplugged) Machines(context.Context) ([]domain.Machine, error) { return nil, errUnplugged }
 func (unplugged) Start(context.Context, string) error                { return errUnplugged }
 func (unplugged) Delete(context.Context, string) error               { return errUnplugged }
+func (unplugged) Create(context.Context, string, string) error       { return errUnplugged }
 func (unplugged) Stop(context.Context, string) error                 { return errUnplugged }
 func (unplugged) Watch(context.Context, func()) error                { return errUnplugged }
 func (unplugged) Run(context.Context, string, []string) (string, int, error) {
@@ -54,6 +55,15 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "stopped"}}}
 	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages).Calls
+	running := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+	onRunning := machine.Replaced(running.Runner(), mac.Variable, pages).Calls
+	host.Images = []string{"base"}
+	macs := fake.New(
+		domain.Machine{Name: "one", State: domain.Running, System: domain.MacOS},
+		domain.Machine{Name: "two", State: domain.Running, System: domain.MacOS},
+		domain.Machine{Name: "three", State: domain.Stopped, System: domain.MacOS},
+	)
+	onMacs := machine.Over(macs, pages).Calls
 	outcomes := []outcome{
 		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]}` + "\n", ""},
@@ -76,14 +86,29 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 			`{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"running"}]}` + "\n" + `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
 		{"machines.watch", "machine.host-failed", offHost, []string{"machines", "watch"}, 1, "", hostFailed},
 
+		{"machines.start", "machine.two-macs", onMacs, []string{"machines", "start", "three"}, 2, "", "machine.two-macs: three: one and two run"},
+
 		{"machines.delete", "confirmation.needed", onHost, []string{"machines", "delete", "lab"}, 2, "", "confirmation.needed: the machine lab, its disk and everything on it"},
 		{"machines.list", "nothing was deleted without the word", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
+		{"machines.delete", "machine.running", onHost, []string{"machines", "delete", "lab", "--yes"}, 2, "", "machine.running: lab"},
+		{"machines.stop", "confirmation.needed", onHost, []string{"machines", "stop", "lab"}, 2, "", "confirmation.needed: what runs on the machine lab and was not saved"},
+		{"machines.stop", "done", onHost, []string{"machines", "stop", "lab", "--yes"}, 0, `{"name":"lab","state":"stopped"}` + "\n", ""},
+		{"machines.stop", "machine.no-machine", onHost, []string{"machines", "stop", "ghost", "--yes"}, 2, "", noMachine},
+		{"machines.stop", "machine.bad-name", onHost, []string{"machines", "stop", "Dev", "--yes"}, 2, "", badName},
+		{"machines.stop", "machine.host-failed", offHost, []string{"machines", "stop", "dev", "--yes"}, 1, "", hostFailedDev},
+		{"machines.stop", "machine.released", onRunning, []string{"machines", "stop", "dev", "--yes"}, 2, "", "machine.released: dev"},
 		{"machines.delete", "done", onHost, []string{"machines", "delete", "lab", "--yes"}, 0, `{"name":"lab"}` + "\n", ""},
 		{"machines.delete", "machine.no-machine", onHost, []string{"machines", "delete", "ghost", "--yes"}, 2, "", noMachine},
 		{"machines.delete", "machine.bad-name", onHost, []string{"machines", "delete", "Dev", "--yes"}, 2, "", badName},
 		{"machines.delete", "machine.host-failed", offHost, []string{"machines", "delete", "dev", "--yes"}, 1, "", hostFailedDev},
 		{"machines.delete", "machine.released", onReleased, []string{"machines", "delete", "dev", "--yes"}, 2, "", "machine.released: dev"},
-		{"machines.list", "the fleet at the end", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"}]}` + "\n", ""},
+		{"machines.create", "done", onHost, []string{"machines", "create", "new", "--image", "base"}, 0, `{"name":"new","state":"stopped"}` + "\n", ""},
+		{"machines.create", "machine.taken", onHost, []string{"machines", "create", "dev", "--image", "base"}, 2, "", "machine.taken: dev"},
+		{"machines.create", "machine.no-image", onHost, []string{"machines", "create", "box", "--image", "ghost"}, 2, "", "machine.no-image: ghost"},
+		{"machines.create", "machine.bad-name", onHost, []string{"machines", "create", "Dev", "--image", "base"}, 2, "", badName},
+		{"machines.create", "machine.host-failed", offHost, []string{"machines", "create", "box", "--image", "base"}, 1, "", "machine.host-failed: box: the host is unplugged"},
+		{"machines.create", "machine.released", onReleased, []string{"machines", "create", "box", "--image", "base"}, 2, "", "machine.released: box"},
+		{"machines.list", "the fleet at the end", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"new","state":"stopped"}]}` + "\n", ""},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

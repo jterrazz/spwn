@@ -49,7 +49,7 @@ func composed(t *testing.T, on *ground) (run func(args ...string) (int, string, 
 			keys = given.Keys
 			return nil
 		},
-		Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		Fleet: func(engine.Reach) engine.Fleet {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return []string{"dev"}, nil },
 				Find: func(_ context.Context, name string) error {

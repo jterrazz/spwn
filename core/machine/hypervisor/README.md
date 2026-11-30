@@ -33,7 +33,7 @@ A guest that is not locked down never runs on the network. Every start onto the 
 
 ## What is a seed here
 
-- Nothing asks it yet: it is composed first in the new engine's test account, and the fleet of `core/machine/machine` comes over it with `image`, which says what lockdown a start onto the network hands.
+- The fleet of `core/machine/machine` asks it only where the section `machines` says `tart`, the new engine's test account, and starts behind the Mac alone; a start onto the network waits for `image`, which says what lockdown it hands.
 - The real `tart` boots no guest in a proof of this tree: a boot, a bridged boot, an address leased and the Mac's default interface are the cases of `specs/acceptance/hypervisor/`, each a line of its `pending.txt`, run in the test account of the new engine.
 - The open window: an engine killed outright between the two boots leaves its guest running behind the Mac until the next engine opens; that engine's first act, `Opened`, reads it again or stops it, and boots nothing onto the network. The window is the time no engine runs.
 - Nothing is stopped at the engine's end yet: a guest it booted behind the Mac and was reading is left to the next engine's `Opened`.

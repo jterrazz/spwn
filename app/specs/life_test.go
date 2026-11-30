@@ -30,9 +30,17 @@ func state(t *testing.T, released, machine string) string {
 func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, 0)
+	released, asked := mac.Witnessed(t, map[string]string{"dev": "running", "lab": "stopped"}, 0)
 	hypervisor := filepath.Join(t.TempDir(), "tart-runs")
-	if err := os.WriteFile(filepath.Join(released, "tart"), []byte("#!/bin/sh\necho \"$*\" >> '"+hypervisor+"'\n"), 0o755); err != nil {
+	recording := []byte("#!/bin/sh\necho \"$*\" >> '" + hypervisor + "'\n")
+	if err := os.WriteFile(filepath.Join(released, "tart"), recording, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	own := filepath.Join(p.home, ".local", "share", "spwn-next", "tart", "tart.app", "Contents", "MacOS")
+	if err := os.MkdirAll(own, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(own, "tart"), recording, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
@@ -48,10 +56,13 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	for _, s := range []step{
 		{"quit without the word is refused", []string{"quit"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
-		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
+		{"a machine of the released Spwn is not started here", []string{"machines", "start", "lab"}, 2, "", released1("lab")},
+		{"nor stopped", []string{"machines", "stop", "dev", "--yes"}, 2, "", released1("dev")},
+		{"nor deleted", []string{"machines", "delete", "dev", "--yes"}, 2, "", released1("dev")},
 		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
 			"this machine is still run by the released Spwn, so it was not stopped and Spwn stays open: dev\n  repair: stop it from the released Spwn, which runs it, or quit without --stop-machines\n"},
-		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
 		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
@@ -87,8 +98,13 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		}
 	}
 	if runs, err := os.ReadFile(hypervisor); err == nil {
-		t.Errorf("the program ran the `tart` of its PATH, and no program of this tree runs a hypervisor before the swap:\n%s", runs)
+		t.Errorf("the program ran a `tart`, of its PATH or its own, and no program of this tree runs a hypervisor before the swap:\n%s", runs)
 	}
+}
+
+// value: the sentence a machine of the released Spwn is refused with, before the swap.
+func released1(machine string) string {
+	return "this machine is still run by the released Spwn: " + machine + "\n  repair: do it from the released Spwn, which runs the machines of this Mac\n"
 }
 
 // invariant: restart loses no call it took. A fleet whose list takes a while is shown, restart is asked while it is

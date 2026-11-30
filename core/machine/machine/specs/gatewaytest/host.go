@@ -2,9 +2,12 @@ package gatewaytest
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
 	"spwn.sh/core/machine/machine/internal/domain"
 )
@@ -20,7 +23,7 @@ func Host(t *testing.T, open func(t *testing.T, fleet ...domain.Machine) gateway
 		if err := host.Start(ctx, "dev"); err != nil {
 			t.Fatal(err)
 		}
-		if fleet, _ := host.Machines(ctx); !slices.Equal(fleet, []domain.Machine{{Name: "dev", State: domain.Running}, lab}) {
+		if fleet, _ := host.Machines(ctx); !slices.Equal(seen(fleet), []domain.Machine{{Name: "dev", State: domain.Running}, lab}) {
 			t.Errorf("got %+v", fleet)
 		}
 	})
@@ -29,19 +32,51 @@ func Host(t *testing.T, open func(t *testing.T, fleet ...domain.Machine) gateway
 		if err := host.Stop(ctx, "lab"); err != nil {
 			t.Fatal(err)
 		}
-		if fleet, _ := host.Machines(ctx); !slices.Equal(fleet, []domain.Machine{dev, {Name: "lab", State: domain.Stopped}}) {
+		if fleet, _ := host.Machines(ctx); !slices.Equal(seen(fleet), []domain.Machine{dev, {Name: "lab", State: domain.Stopped}}) {
 			t.Errorf("got %+v", fleet)
 		}
 	})
-	t.Run("a deleted machine leaves the fleet", func(t *testing.T) {
+	t.Run("a deleted machine leaves the fleet, and a running one is refused and stays", func(t *testing.T) {
 		host := open(t, dev, lab)
-		if err := host.Delete(ctx, "lab"); err != nil {
+		if err := host.Delete(ctx, "dev"); err != nil {
 			t.Fatal(err)
 		}
-		if fleet, _ := host.Machines(ctx); !slices.Equal(fleet, []domain.Machine{dev}) {
+		if err := host.Delete(ctx, "lab"); !is(err, contract.Running) {
+			t.Fatalf("Delete of a running machine = %v; want %s", err, contract.Running.Code)
+		}
+		if fleet, _ := host.Machines(ctx); !slices.Equal(seen(fleet), []domain.Machine{lab}) {
 			t.Errorf("got %+v", fleet)
 		}
 	})
+	t.Run("a machine made is in the fleet, stopped, and none is made over a name the fleet holds", func(t *testing.T) {
+		host := open(t, dev, lab)
+		if err := host.Create(ctx, "new", Image); err != nil {
+			t.Fatal(err)
+		}
+		if err := host.Create(ctx, "dev", Image); !is(err, contract.Taken) {
+			t.Fatalf("Create over dev = %v; want %s", err, contract.Taken.Code)
+		}
+		if fleet, _ := host.Machines(ctx); !slices.Equal(seen(fleet), []domain.Machine{dev, lab, {Name: "new", State: domain.Stopped}}) {
+			t.Errorf("got %+v", fleet)
+		}
+	})
+}
+
+// value: the image every host of the suite holds, which a machine is made from.
+const Image = "base"
+
+// value: the fleet as the suite compares it: names and states, whatever system a host knows of each.
+func seen(fleet []domain.Machine) []domain.Machine {
+	compared := make([]domain.Machine, len(fleet))
+	for i, machine := range fleet {
+		compared[i] = domain.Machine{Name: machine.Name, State: machine.State}
+	}
+	return compared
+}
+
+func is(err error, mode failure.Mode) bool {
+	var known *failure.Error
+	return errors.As(err, &known) && known.Mode.Code == mode.Code
 }
 
 // invariant: every adapter of Host passes the half of the suite that only reads, the adapter that never acts
@@ -52,7 +87,7 @@ func Reads(t *testing.T, open func(t *testing.T, fleet ...domain.Machine) gatewa
 
 	t.Run("the fleet is answered in the order of the names", func(t *testing.T) {
 		fleet, err := open(t, lab, dev).Machines(ctx)
-		if err != nil || !slices.Equal(fleet, []domain.Machine{dev, lab}) {
+		if err != nil || !slices.Equal(seen(fleet), []domain.Machine{dev, lab}) {
 			t.Errorf("got %+v, %v", fleet, err)
 		}
 	})

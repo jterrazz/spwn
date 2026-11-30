@@ -31,7 +31,31 @@ var (
 		Code:   "machine.released",
 		Type:   failure.Refused,
 		When:   "this machine is still run by the released Spwn",
-		Repair: "start or delete it from the released Spwn, which runs it",
+		Repair: "do it from the released Spwn, which runs the machines of this Mac",
+	}
+	TwoMacs = failure.Mode{
+		Code:   "machine.two-macs",
+		Type:   failure.Refused,
+		When:   "two machines running macOS already run on this Mac, and macOS runs two at most",
+		Repair: "stop one of the two named, then start it again",
+	}
+	Running = failure.Mode{
+		Code:   "machine.running",
+		Type:   failure.Refused,
+		When:   "the machine runs, and a running machine is not deleted: what it holds would be lost",
+		Repair: "stop it with `machines stop <machine>`, then delete it",
+	}
+	Taken = failure.Mode{
+		Code:   "machine.taken",
+		Type:   failure.Refused,
+		When:   "a machine of that name is there already, so none is made over it",
+		Repair: "name the new machine another way, or delete the one there first",
+	}
+	NoImage = failure.Mode{
+		Code:   "machine.no-image",
+		Type:   failure.NotFound,
+		When:   "this Mac has no image of that name to make the machine from",
+		Repair: "name an image of this Mac",
 	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",

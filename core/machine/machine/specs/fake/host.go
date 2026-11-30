@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/domain"
 )
 
@@ -19,6 +20,8 @@ type Host struct {
 	fleet   []domain.Machine
 	says    map[string]ran
 	Changes []domain.Machine
+	// value: the images a machine is made from; none is any image at all.
+	Images []string
 }
 
 func New(fleet ...domain.Machine) *Host {
@@ -55,7 +58,21 @@ func (h *Host) Stop(_ context.Context, name string) error {
 }
 
 func (h *Host) Delete(_ context.Context, name string) error {
+	if slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name && machine.State == domain.Running }) {
+		return contract.Running.Of(name)
+	}
 	h.fleet = slices.DeleteFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name })
+	return nil
+}
+
+func (h *Host) Create(_ context.Context, name, image string) error {
+	if slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name }) {
+		return contract.Taken.Of(name)
+	}
+	if h.Images != nil && !slices.Contains(h.Images, image) {
+		return contract.NoImage.Of(image)
+	}
+	h.set(domain.Machine{Name: name, State: domain.Stopped})
 	return nil
 }
 
@@ -73,7 +90,7 @@ func (h *Host) Watch(ctx context.Context, changed func()) error {
 func (h *Host) set(change domain.Machine) {
 	for i, machine := range h.fleet {
 		if machine.Name == change.Name {
-			h.fleet[i] = change
+			h.fleet[i].State = change.State
 			return
 		}
 	}

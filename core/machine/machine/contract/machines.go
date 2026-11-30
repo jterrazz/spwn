@@ -68,14 +68,40 @@ var Start = call.Declaration[NameInput, Machine]{
 	Name:    "machines.start",
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
-	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Released, HostFailed},
+}
+
+type CreateInput struct {
+	Name  string `json:"name" call:"argument" help:"the new machine"`
+	Image string `json:"image" call:"flag" help:"the image it is made from, an image of this Mac"`
+}
+
+var Create = call.Declaration[CreateInput, Machine]{
+	Name:    "machines.create",
+	Summary: "Make a machine from an image of this Mac, stopped.",
+	Example: "machines create dev --image base-ubuntu",
+	Errors:  []failure.Mode{BadName, Taken, NoImage, Released, HostFailed},
+}
+
+type MachineInput struct {
+	Machine string `json:"machine" call:"argument" help:"the machine"`
+}
+
+var Stop = call.Declaration[MachineInput, Machine]{
+	Name:    "machines.stop",
+	Summary: "Stop a machine that runs, its disk kept.",
+	Example: "machines stop dev --yes",
+	Errors:  []failure.Mode{BadName, NoMachine, Released, HostFailed},
+	Confirm: func(in MachineInput) confirmation.Action {
+		return confirmation.Action{Consequence: "what runs on the machine " + in.Machine + " and was not saved"}
+	},
 }
 
 var Delete = call.Declaration[NameInput, Deleted]{
 	Name:    "machines.delete",
 	Summary: "Delete a machine and its disk, for good.",
 	Example: "machines delete dev --yes",
-	Errors:  []failure.Mode{BadName, NoMachine, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, Running, Released, HostFailed},
 	Confirm: func(in NameInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine " + in.Name + ", its disk and everything on it"}
 	},

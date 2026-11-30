@@ -2,12 +2,17 @@ package machine
 
 import (
 	"context"
+	"time"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/record"
+	hypervisor "spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
+	"spwn.sh/core/machine/machine/internal/infrastructure/own"
 	"spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 )
 
@@ -16,6 +21,7 @@ import (
 type Fleet struct {
 	Calls    []call.Handler
 	machines application.Machines
+	made     func(ctx context.Context, name string) (bool, error)
 }
 
 // value: on a Mac, this Mac, then the fleet of the machines the released Spwn runs on it, read only, through the door
@@ -30,15 +36,53 @@ func Replaced(runner system.Runner, variable func(name string) (string, bool), p
 	return Over(host, pages)
 }
 
+// value: how the program runs its machines: `released`, the machines the released Spwn runs, read only, or `tart`,
+// the machines this engine makes itself, in its own folder, through `core/machine/hypervisor`.
+type Configured struct {
+	Hypervisor string `json:"hypervisor" default:"released" help:"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"`
+}
+
+var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
+
+// invariant: the engine makes and acts on machines of its own only where its configuration says `tart`; any other
+// value, the default included, composes the released Spwn's machines, read only.
+func Composes(values configuration.Values) bool {
+	return configuration.Read[Configured](values).Hypervisor == "tart"
+}
+
+// value: the store of the machines the engine made, kept in its memory: each record is the fact that Spwn made the
+// machine of its key on this Mac, never readable from inside the machine.
+var Store = own.Store
+
+// value: the machines the engine makes itself, on the hypervisor open answers, each known by its record kept on
+// shelf, the memory of the engine: what a program composes only where its configuration says so.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page) Fleet {
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock}
+	fleet := Over(host, pages)
+	fleet.made = host.Made
+	return fleet
+}
+
 func Over(host gateway.Host, pages []contract.Page) Fleet {
 	machines := application.Machines{Host: host, Pages: pages}
-	return Fleet{machines: machines, Calls: []call.Handler{
+	return Fleet{machines: machines, made: unmade, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),
+		call.Bind(contract.Create, machines.Create),
 		call.Bind(contract.Start, machines.Start),
+		call.Bind(contract.Stop, machines.Halt),
 		call.Bind(contract.Delete, machines.Delete),
 		call.BindWatch(contract.Watch, machines.Watch),
 	}}
+}
+
+func unmade(context.Context, string) (bool, error) { return false, nil }
+
+// value: whether Spwn made the machine of that name on this Mac, as the engine's memory keeps it: what a brick reads
+// before it treats a machine as one Spwn made, and never a word of the machine itself. A machine of another host is
+// never Spwn's.
+func (f Fleet) Made(ctx context.Context, name string) (bool, error) {
+	return f.made(ctx, name)
 }
 
 func (f Fleet) Find(ctx context.Context, name string) error {

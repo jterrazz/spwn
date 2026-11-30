@@ -30,6 +30,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"device.book": "a4459e1519e5737f"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 4,
+		Says:   "the machines the engine made are kept, one record each, the fact that Spwn made them",
+		Shapes: map[string]string{"machine.machines": "c02b7d32b83a8eca"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

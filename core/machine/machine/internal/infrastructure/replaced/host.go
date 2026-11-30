@@ -130,6 +130,11 @@ func (h *Host) Delete(_ context.Context, name string) error {
 	return contract.Released.Of(name)
 }
 
+// invariant: no machine is made here: the machines of this host are the released Spwn's.
+func (h *Host) Create(_ context.Context, name, _ string) error {
+	return contract.Released.Of(name)
+}
+
 // invariant: the fleet is listed again no faster than every thirty seconds, whatever the host is told, and a change
 // is said only when the fleet differs.
 func (h *Host) Watch(ctx context.Context, changed func()) error {

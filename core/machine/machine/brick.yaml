@@ -8,16 +8,20 @@ needs:
     - core/kernel/confirmation
     - core/kernel/failure
     - core/engine/system
+    - core/kernel/configuration
+    - core/kernel/record
+    - core/kernel/schema
+    - core/machine/hypervisor
 publishes:
     calls:
         - machines.list
         - machines.show
+        - machines.create
         - machines.start
+        - machines.stop
         - machines.delete
         - machines.watch
     owed:
-        - machines.create
-        - machines.stop
         - machines.restart
         - machines.edit
         - machines.cleanup
@@ -77,15 +81,15 @@ publishes:
             - { name: name, as: argument, of: machines, required: true, subject: true }
         machines.create:
             - { name: name, as: argument, takes: text, grammar: name }
-            - { name: from, as: option, of: library }
+            - { name: from, as: option, of: library, owed: true }
             - { name: image, as: option, of: images }
-            - { name: ephemeral, as: switch }
-            - { name: for, as: option, takes: text, grammar: free }
-            - { name: cpus, as: option, takes: number }
-            - { name: memory, as: option, takes: size }
-            - { name: disk, as: option, takes: size }
-            - { name: network, as: option, takes: text, grammar: free }
-            - { name: no-start, as: switch }
+            - { name: ephemeral, as: switch, owed: true }
+            - { name: for, as: option, takes: text, grammar: free, owed: true }
+            - { name: cpus, as: option, takes: number, owed: true }
+            - { name: memory, as: option, takes: size, owed: true }
+            - { name: disk, as: option, takes: size, owed: true }
+            - { name: network, as: option, takes: text, grammar: free, owed: true }
+            - { name: no-start, as: switch, owed: true }
         machines.stop:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.restart:
@@ -126,8 +130,15 @@ publishes:
     records:
         - machine.machines
     refuses:
-        machines.create: []
-        machines.stop: []
+        machines.create:
+            [
+                machine.bad-name,
+                machine.taken,
+                machine.no-image,
+                machine.released,
+                machine.host-failed,
+            ]
+        machines.stop: [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
         machines.restart: []
         machines.edit: []
         machines.cleanup: []
@@ -138,7 +149,13 @@ publishes:
         machines.unlock: []
         machines.wake: []
         machines.delete:
-            [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.running,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.list: [machine.host-failed]
         machines.show: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.start:
@@ -146,6 +163,7 @@ publishes:
                 machine.bad-name,
                 machine.no-machine,
                 machine.already-running,
+                machine.two-macs,
                 machine.released,
                 machine.host-failed,
             ]

@@ -3,7 +3,9 @@ package application
 import (
 	"context"
 	"errors"
+	"slices"
 
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/failure"
 
 	"spwn.sh/core/machine/machine/contract"
@@ -59,12 +61,23 @@ func (m Machines) List(ctx context.Context, _ contract.FleetInput) (contract.Fle
 }
 
 func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Machine, error) {
-	machine, err := m.find(ctx, in.Name)
+	name, err := domain.Named(in.Name)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	fleet, err := m.Host.Machines(ctx)
+	if err != nil {
+		return contract.Machine{}, contract.HostFailed.Because(name, err)
+	}
+	machine, err := domain.Find(fleet, name)
 	if err != nil {
 		return contract.Machine{}, err
 	}
 	started, err := domain.Start(machine)
 	if err != nil {
+		return contract.Machine{}, err
+	}
+	if err := domain.Room(fleet, machine); err != nil {
 		return contract.Machine{}, err
 	}
 	if err := m.Host.Start(ctx, started.Name); err != nil {
@@ -88,6 +101,32 @@ func (m Machines) Stop(ctx context.Context, name string) (bool, error) {
 	return true, nil
 }
 
+// value: the call `machines.stop`: the machine stopped, or left as it is when it does not run.
+func (m Machines) Halt(ctx context.Context, in contract.MachineInput) (contract.Machine, error) {
+	machine, err := m.find(ctx, in.Machine)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if _, err := m.Stop(ctx, machine.Name); err != nil {
+		return contract.Machine{}, err
+	}
+	return contract.Machine{Name: machine.Name, State: string(domain.Stopped)}, nil
+}
+
+func (m Machines) Create(ctx context.Context, in contract.CreateInput) (contract.Machine, error) {
+	name, err := domain.Named(in.Name)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if name == extension.ThisMac {
+		return contract.Machine{}, contract.BadName.Of(name)
+	}
+	if err := m.Host.Create(ctx, name, in.Image); err != nil {
+		return contract.Machine{}, hosted(name, err)
+	}
+	return contract.Machine{Name: name, State: string(domain.Stopped)}, nil
+}
+
 func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.Deleted, error) {
 	machine, err := m.find(ctx, in.Name)
 	if err != nil {
@@ -99,11 +138,14 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 	return contract.Deleted{Name: machine.Name}, nil
 }
 
-// invariant: a host that refuses to act on a machine another program runs says so in its own words; any other
-// failure of the host is the host's.
+// value: the refusals a host says in the words of this brick, which are answered as they are.
+var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running}
+
+// invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
+// says so in its own words; any other failure of the host is the host's.
 func hosted(name string, err error) error {
 	var known *failure.Error
-	if errors.As(err, &known) && known.Mode.Code == contract.Released.Code {
+	if errors.As(err, &known) && slices.ContainsFunc(said, func(mode failure.Mode) bool { return mode.Code == known.Mode.Code }) {
 		return known
 	}
 	return contract.HostFailed.Because(name, err)

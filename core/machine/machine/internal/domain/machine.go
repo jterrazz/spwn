@@ -2,6 +2,7 @@ package domain
 
 import (
 	"regexp"
+	"strings"
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machine/contract"
@@ -17,7 +18,14 @@ const (
 type Machine struct {
 	Name  string
 	State State
+	// value: the system a virtual machine runs, `macos` or `linux`; empty for a machine whose system is not known here.
+	System string
 }
+
+// value: how many virtual machines running macOS a Mac runs at once: the most macOS lets one Mac run.
+const MostMacs = 2
+
+const MacOS = "macos"
 
 var name = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
@@ -46,6 +54,33 @@ func Start(machine Machine) (Machine, error) {
 	}
 	machine.State = Running
 	return machine, nil
+}
+
+// invariant: a machine running macOS is not started while two others run on this Mac, since macOS runs two at most;
+// the refusal names the two that run.
+func Room(fleet []Machine, machine Machine) error {
+	if machine.System != MacOS {
+		return nil
+	}
+	var running []string
+	for _, other := range fleet {
+		if other.Name != machine.Name && other.System == MacOS && other.State == Running {
+			running = append(running, other.Name)
+		}
+	}
+	if len(running) >= MostMacs {
+		return contract.TwoMacs.Of(machine.Name + ": " + strings.Join(running, " and ") + " run")
+	}
+	return nil
+}
+
+// invariant: a running machine is not deleted: what it holds in memory would be lost with its disk, so it is stopped
+// first, by its owner.
+func Deletable(machine Machine) error {
+	if machine.State == Running {
+		return contract.Running.Of(machine.Name)
+	}
+	return nil
 }
 
 // invariant: only a running machine runs a command.
