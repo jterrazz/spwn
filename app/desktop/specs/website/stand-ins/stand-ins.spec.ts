@@ -3,6 +3,8 @@ import type { Asked, PageDocument } from '@spwn/extension';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
+import { contributions } from '../../../src/composition/contributions.generated.ts';
+import { contributed } from '../../../src/infrastructure/outbound/demo/declared.ts';
 import { STAND_INS } from '../__setup__/stand-ins.ts';
 import { website } from '../website.specification.ts';
 
@@ -29,6 +31,12 @@ function documents(page: (asked: Asked) => PageDocument): Record<string, PageDoc
         }
     }
     return given;
+}
+
+// value: the page a stand-in draws, by the space its extension is contributed to.
+function placed(name: string): string {
+    const contribution = contributions.find((contributing) => contributing.name === name);
+    return contribution === undefined ? `machine/${name}` : contributed(contribution);
 }
 
 function written(): Record<string, Record<string, PageDocument>> {
@@ -67,7 +75,7 @@ describe('stand-ins', () => {
         async (name, page) => {
             // Given - the desktop on the page a stand-in draws
             const result = await website.visit(
-                `/proof.html?page=machine/${name}`,
+                `/proof.html?page=${placed(name)}`,
                 async (visitor) => {
                     // When - the page is drawn
                     await visitor.see(content(page({}).says, { exact: false }));
