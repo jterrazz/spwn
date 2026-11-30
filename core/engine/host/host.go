@@ -197,7 +197,7 @@ func refusal(e extension.Extension) string {
 	if wrong := admin(e); wrong != "" {
 		return wrong
 	}
-	if wrong := home(e); wrong != "" {
+	if wrong := homeFolders(e); wrong != "" {
 		return wrong
 	}
 	if e.Outline != nil && (e.Opens != nil || e.Ends != nil) {

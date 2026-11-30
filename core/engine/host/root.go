@@ -64,7 +64,7 @@ func Plan(e extension.Extension, name string) (extension.AdminPlan, bool) {
 
 // value: what is wrong with the folders of the home an extension says it reads and removes files of: one that is no
 // clean path below the home, or named twice; folders without the grant, or the grant with none.
-func home(e extension.Extension) string {
+func homeFolders(e extension.Extension) string {
 	granted := slices.Contains(e.Grants, extension.HomeFiles)
 	switch {
 	case granted && len(e.Home) == 0:
