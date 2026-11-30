@@ -1,4 +1,4 @@
-# ADR-018: A guest's own program is written beside its place, held to its sum there, and kept with one copy before
+# ADR-016: A guest's own program is written beside its place, held to its sum there, and kept with one copy before
 
 **Status:** Proposed
 **Date:** 2026-11-30
