@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"slices"
 	"sync"
 
@@ -14,6 +15,7 @@ import (
 	"spwn.sh/core/agent/team"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/system"
 	systemcontract "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -38,11 +40,12 @@ import (
 )
 
 type (
-	World    = engine.World
-	Core     = engine.Core
-	Process  = engine.Process
-	Log      = engine.Log
-	Computer = engine.Computer
+	World        = engine.World
+	GuestProgram = engine.GuestProgram
+	Core         = engine.Core
+	Process      = engine.Process
+	Log          = engine.Log
+	Computer     = engine.Computer
 )
 
 const (
@@ -94,7 +97,7 @@ func spaced() engine.Spaces {
 			fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				open := opener(reach.Data)
-				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf))
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
 			return engine.Fleet{
@@ -168,6 +171,57 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 		opened = composed
 		return opened, nil
 	}
+}
+
+// value: the user every machine Spwn made is reached as.
+const guestUser = "admin"
+
+// invariant: a machine's own sshd is dialed by the link alone, as `admin`, signing with this Mac's device key, the
+// one key that identifies this Mac, and nothing else: no agent, no other key, and only under the print of the host
+// key pinned for it. A Mac with no device key signs nothing, so it dials nothing.
+func dialed(own func(ctx context.Context) (string, error), sign func(ctx context.Context, message []byte) (string, []byte, error)) func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
+	if own == nil || sign == nil {
+		return nil
+	}
+	guest := link.Compose(link.Given{Own: own, Sign: sign})
+	return func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
+		reached, err := guest.ReachGuest(ctx, net.JoinHostPort(address, "22"), guestUser, fingerprint)
+		if err != nil {
+			return nil, err
+		}
+		return shell{reached}, nil
+	}
+}
+
+// value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of
+// this Mac runs: the hypervisor runs a guest of the Mac's own, Apple silicon.
+var (
+	systems   = map[string]string{"darwin": "macos", "linux": "linux"}
+	guestArch = "arm64"
+)
+
+// invariant: a machine is kept at the program this build ships for its system and the architecture of a guest, and
+// that program answers this build's version; a program for another architecture, or a system no machine runs, is
+// never written into one.
+func shipped(guests []GuestProgram) map[string]machine.Program {
+	programs := map[string]machine.Program{}
+	for _, guest := range guests {
+		if name, known := systems[guest.OS]; known && guest.Arch == guestArch {
+			programs[name] = machine.Program{Bytes: guest.Bytes, Version: configuration.Version}
+		}
+	}
+	return programs
+}
+
+// value: the most a command run in a machine through its sshd is kept of, on each stream.
+const shellMost = 1 << 20
+
+// value: a guest's sshd as the link dialed it, read as the machine brick reads one.
+type shell struct{ *link.Shell }
+
+func (s shell) Run(ctx context.Context, words []string, input []byte) (machine.Said, error) {
+	ran, err := s.Shell.Run(ctx, words, input, shellMost)
+	return machine.Said{Output: ran.Output, Errors: ran.Errors, Exit: ran.Exit}, err
 }
 
 // invariant: the home a machine shares folders of is the one the engine opened, its one opening, whose door reaches

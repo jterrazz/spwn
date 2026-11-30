@@ -102,14 +102,14 @@ var (
 	Unpinned = failure.Mode{
 		Code:   "machine.unpinned",
 		Type:   failure.Refused,
-		When:   "no host key is pinned for the machine, so it is never dialed and nothing is written there",
-		Repair: "start the machine again: its lockdown pins its host key",
+		When:   "no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there",
+		Repair: "start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again",
 	}
 	Unreached = failure.Mode{
 		Code:   "machine.unreached",
 		Type:   failure.Failed,
-		When:   "the machine could not be reached under the host key pinned for it, or a step of its program's update did not answer",
-		Repair: "check that the machine runs with `machines list`, then start it again",
+		When:   "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
+		Repair: "start the machine again with `machines start <machine>`; when it fails again, the words after its name say why",
 	}
 	Unverified = failure.Mode{
 		Code:   "machine.unverified",

@@ -193,6 +193,8 @@ publishes:
                 machine.already-running,
                 machine.two-macs,
                 machine.unlocked,
+                machine.unpinned,
+                machine.unreached,
                 machine.released,
                 machine.host-failed,
             ]

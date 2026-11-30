@@ -45,7 +45,7 @@ done
 docker exec "$name" /usr/sbin/sshd -V 2>&1 || true
 
 status=0
-go run ./specs/adapters/sshd -address "$address" -user guest -pin "$pin" -key "$scratch/device" || status=$?
+go run ./specs/adapters/sshd -address "$address" -user guest -pin "$pin" -host "$(cat "$scratch/host.pub")" -key "$scratch/device" || status=$?
 echo "--- sshd"
 docker logs "$name" 2>&1 | grep -E "Accepted publickey|Failed|refused|Connection closed|error" | cut -c1-200 | head -20 || true
 exit "$status"

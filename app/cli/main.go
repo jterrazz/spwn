@@ -46,7 +46,7 @@ func main() {
 	}
 	life, log := &held.Life{}, &held.Log{}
 	at, bundle, _ := held.Installed(app.Inside)
-	composed, err := app.Compose(life, log, at, bundle)
+	composed, err := app.Compose(life, log, at, bundle, held.Shipped())
 	life.State, log.State = composed.State, composed.State
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
