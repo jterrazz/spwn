@@ -279,7 +279,7 @@ func apply(dir string, report Report, meta Row) ([]string, error) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return nil, err
 	}
-	written, err := yaml.Marshal(attested)
+	written, err := formatted(attested)
 	if err != nil {
 		return nil, err
 	}
@@ -287,6 +287,26 @@ func apply(dir string, report Report, meta Row) ([]string, error) {
 		return nil, err
 	}
 	return rewritten, writePending(dir)
+}
+
+// value: the rows as the formatter of the repository writes YAML: a string that would read as another type is quoted
+// once, in single quotes.
+func formatted(attested []Row) ([]byte, error) {
+	var doc yaml.Node
+	if err := doc.Encode(attested); err != nil {
+		return nil, err
+	}
+	var quote func(node *yaml.Node)
+	quote = func(node *yaml.Node) {
+		if plain := (yaml.Node{Kind: yaml.ScalarNode, Value: node.Value}); node.Kind == yaml.ScalarNode && node.Tag == "!!str" && plain.ShortTag() != "!!str" {
+			node.Style = yaml.SingleQuotedStyle
+		}
+		for _, child := range node.Content {
+			quote(child)
+		}
+	}
+	quote(&doc)
+	return yaml.Marshal(&doc)
 }
 
 func agrees(c systems.Case, said []Said) bool {

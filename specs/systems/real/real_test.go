@@ -61,6 +61,10 @@ func TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSyst
 	if err != nil || len(rows) != 1 || rows[0].Case != tartName || rows[0].Hash != hash([]byte(tartCase)) || rows[0].Version != "2.42.0" || rows[0].Image != meta.Image {
 		t.Errorf("rows %+v, %v", rows, err)
 	}
+	want := "- case: " + tartName + "\n  hash: " + hash([]byte(tartCase)) + "\n  image: base-macos 26.6.2\n  release: macOS 26.6.2\n  version: 2.42.0\n  host: mini\n  runner: abc\n  at: '2026-11-30T03:00:00Z'\n"
+	if got := read(t, dir, "attested/macos.yaml"); got != want {
+		t.Errorf("the rows are not written as the formatter of the repository writes them:\n%s", got)
+	}
 }
 
 func TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs(t *testing.T) {
