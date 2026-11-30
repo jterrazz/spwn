@@ -169,7 +169,7 @@ func (t *Tart) start(ctx context.Context, name string, run system.Command) error
 		if err != nil {
 			return err
 		}
-		if slices.Contains(guests, contract.Guest{Name: name, Running: true}) {
+		if slices.ContainsFunc(guests, func(g contract.Guest) bool { return g.Name == name && g.Running }) {
 			return nil
 		}
 	}
