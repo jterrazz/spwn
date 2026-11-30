@@ -1,4 +1,4 @@
-description: completion refuses a shell it writes no script for, with Spwn closed, and prints nothing on the standard output
+description: completion refuses a shell it has no script for, with Spwn closed, printing nothing
 
 runs:
     - command: completion tcsh

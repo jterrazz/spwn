@@ -1,4 +1,4 @@
-description: preferences edit with no person at a terminal is refused before any editor runs, with Spwn closed, and writes no file of the owner
+description: preferences edit with no person at a terminal is refused before any editor runs
 
 runs:
     - command: preferences edit

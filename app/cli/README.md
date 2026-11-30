@@ -8,17 +8,17 @@ Its commands are one list, [the commands](../../docs/reference/commands.md), gen
 
 Every folder below holds code but the last, which is still the plan. Each is held by a rule:
 
-| Folder                               | Is                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| application / gateway                | what the command line needs from outside, as types: the engine it asks, the outputs it answers on                        |
-| application / command                | the run: `--json` picks the output, the engine is asked, and its answers and its refusal are handed on; it words nothing |
-| presentation / ui                    | the generic UI: a heading, fields, a table, lines and a refusal, with tones and marks; it names no noun                  |
-| presentation / presenter             | handed the answer of a call, it says what is drawn; it imports contracts and the pages of the kernel alone               |
-| infrastructure / outbound / engine   | the connector: the socket of the engine, and `gateway.Closed` when nothing answers on it                                 |
+| Folder                               | Is                                                                                                                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| application / gateway                | what the command line needs from outside, as types: the engine it asks, the outputs it answers on                                                                                                               |
+| application / command                | the run: `--json` picks the output, the engine is asked, and its answers and its refusal are handed on; it words nothing                                                                                        |
+| presentation / ui                    | the generic UI: a heading, fields, a table, lines and a refusal, with tones and marks; it names no noun                                                                                                         |
+| presentation / presenter             | handed the answer of a call, it says what is drawn; it imports contracts and the pages of the kernel alone                                                                                                      |
+| infrastructure / outbound / engine   | the connector: the socket of the engine, and `gateway.Closed` when nothing answers on it                                                                                                                        |
 | infrastructure / outbound / terminal | who reads, detected once per stream: a person or a pipe; it writes the generic UI, and is the one place that does; the seat of a person, who is asked a value and handed an editor; the scripts of `completion` |
-| infrastructure / outbound / data     | `--json`: the document the call answered, in its envelope, written as it is; it imports nothing that draws               |
-| infrastructure / outbound / uses     | the machine each terminal chose with `use`, one file per terminal in the folder of the state, through the files' door    |
-| infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                            |
+| infrastructure / outbound / data     | `--json`: the document the call answered, in its envelope, written as it is; it imports nothing that draws                                                                                                      |
+| infrastructure / outbound / uses     | the machine each terminal chose with `use`, one file per terminal in the folder of the state, through the files' door                                                                                           |
+| infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                                                                                                                   |
 
 There are two kinds of presenter. `blocks.go` draws any page of `core/kernel/page`, so every page of an extension is drawn with no line here; a call of the core whose document is no page has its presenter in the table of `presenters.go`, one file per noun, or waits on a line of `presentation/presenter/pending.txt`, a list that only shrinks. A call that no presenter draws yet prints its document as `--json` does.
 
