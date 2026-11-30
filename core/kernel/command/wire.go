@@ -12,11 +12,13 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: a call asked of a program that runs in another process, as one line: its name, its input, whether the
-// word was given, and whether its plan is asked instead.
+// value: a call asked of a program that runs in another process, as one line: its name, its input, the thing a
+// button of a page made it on, whether the word was given, the name typed to give it, and whether its plan is asked
+// instead.
 type asked struct {
 	Call      string          `json:"call"`
 	Input     json.RawMessage `json:"input,omitempty"`
+	Target    string          `json:"target,omitempty"`
 	Confirmed bool            `json:"confirmed,omitempty"`
 	Named     bool            `json:"named,omitempty"`
 	Typed     string          `json:"typed,omitempty"`
@@ -119,15 +121,11 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 			gone()
 		}()
 	}
-	switch {
-	case in.Named:
-		ctx = confirmation.Named(ctx)
-	case in.Confirmed:
-		ctx = confirmation.Given(ctx)
+	ctx, input, err := faced(ctx, handler.Meta(), in)
+	if err != nil {
+		return send(conn, answered{Failure: carry(failure.From(err))})
 	}
-	if in.Typed != "" {
-		ctx = confirmation.Typed(ctx, in.Typed)
-	}
+	in.Input = input
 	if in.Planned {
 		ctx = call.Planning(ctx)
 	}
@@ -144,6 +142,74 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 		return send(conn, answered{Failure: carry(failure.From(err))})
 	}
 	return send(conn, answered{Answer: raw})
+}
+
+// invariant: the engine judges what a face that is not the command line sends, never the face: the thing a button
+// was made on is the value of the input the call names its subject, or of the machine it acts on, and a value given
+// for that input too must be the same; a name typed gives the word only when it is that value, as `--confirm` does,
+// and is otherwise refused with nothing run; a yes sent for a call whose word is a name is refused, as the command
+// line refuses `--yes` there, since a bare yes would otherwise run it. A name typed for a call on
+// This Mac is carried for the core that opens This Mac to match, as the command line carries it.
+func faced(ctx context.Context, meta call.Meta, in asked) (context.Context, json.RawMessage, error) {
+	input := in.Input
+	document := map[string]any{}
+	if len(input) > 0 {
+		if err := json.Unmarshal(input, &document); err != nil {
+			return ctx, nil, call.BadInput.Because(meta.Name, err)
+		}
+	}
+	if in.Target != "" {
+		subject := subjectOf(meta)
+		if subject == "" {
+			return ctx, nil, call.BadInput.Of(meta.Name)
+		}
+		if given, held := document[subject]; held && given != in.Target {
+			return ctx, nil, call.BadInput.Of(subject)
+		}
+		document[subject] = in.Target
+		raw, err := json.Marshal(document)
+		if err != nil {
+			return ctx, nil, call.BadInput.Because(meta.Name, err)
+		}
+		input = raw
+	}
+	erases := meta.Erases != "" && document[meta.Erases] == "true"
+	naming := meta.Names != "" || erases
+	switch {
+	case in.Named:
+		return confirmation.Named(ctx), input, nil
+	case in.Typed != "":
+		if !naming {
+			return ctx, nil, BadUsage.Of(meta.Name)
+		}
+		on, _ := document[confirmedBy(meta, erases)].(string)
+		switch {
+		case erases && on == "":
+			return confirmation.Typed(ctx, in.Typed), input, nil
+		case in.Typed != on:
+			return ctx, nil, confirmation.Mismatch.Of(in.Typed)
+		}
+		return confirmation.Named(ctx), input, nil
+	case in.Confirmed && naming:
+		return ctx, nil, BadUsage.Of(meta.Name)
+	case in.Confirmed:
+		return confirmation.Given(ctx), input, nil
+	}
+	return ctx, input, nil
+}
+
+// value: the input a button's thing fills: the argument the call names its subject, or else the machine it acts on;
+// empty for a call made on nothing.
+func subjectOf(meta call.Meta) string {
+	if meta.Names != "" {
+		return meta.Names
+	}
+	for _, in := range meta.Inputs {
+		if in.On {
+			return in.Name
+		}
+	}
+	return ""
 }
 
 var Broke = failure.Mode{
