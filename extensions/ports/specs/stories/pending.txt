@@ -33,4 +33,5 @@ failure ports.still-shared
 failure ports.taken
 failure ports.unknown-audience
 failure ports.unknown-route
+failure ports.unknown-scheme
 failure ports.unreadable

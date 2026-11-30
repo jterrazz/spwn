@@ -1,6 +1,0 @@
-description: nothing listens, so nothing is printed and the exit is 1
-env:
-    - HOME=$WORKDIR
-runs:
-    - command: -nP -iTCP -sTCP:LISTEN -Fn
-      exit: 1

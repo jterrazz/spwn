@@ -33,7 +33,6 @@ programs/ioreg/cases/statistics.spec.yaml
 programs/launchctl/cases/bootout-of-none.spec.yaml
 programs/launchctl/cases/list-of-none.spec.yaml
 programs/lsof/cases/listening.spec.yaml
-programs/lsof/cases/nothing-listens.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
 programs/netstat/cases/received.spec.yaml
 programs/npm/cases/cache-elsewhere.spec.yaml
