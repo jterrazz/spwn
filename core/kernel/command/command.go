@@ -58,7 +58,7 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		each(Answer{Words: p.index()})
 		return nil
 	}
-	handler, found := p.lookup(words)
+	handler, named, found := p.lookup(words)
 	if !found {
 		return Unknown.Of(strings.Join(words, " "))
 	}
@@ -67,7 +67,7 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		each(Answer{Words: Help(p.Name, meta)})
 		return nil
 	}
-	in, err := input(p.Name, meta, words[2:], flags)
+	in, err := input(p.Name, meta, words[named:], flags)
 	if err != nil {
 		return err
 	}
@@ -105,16 +105,29 @@ func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, an
 	return e.Mode.Type.Exit(), b.String(), e.Error()
 }
 
-func (p Program) lookup(words []string) (call.Handler, bool) {
-	if len(words) < 2 {
+// value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
+const own = "engine"
+
+// invariant: two words name the call `<noun>.<verb>`; a word that stands alone, or one whose next word names no call
+// with it, is a call of the engine. It answers how many words named the call.
+func (p Program) lookup(words []string) (call.Handler, int, bool) {
+	find := func(name string) (call.Handler, bool) {
+		for _, handler := range p.Calls {
+			if handler.Meta().Name == name {
+				return handler, true
+			}
+		}
 		return nil, false
 	}
-	for _, handler := range p.Calls {
-		if handler.Meta().Name == words[0]+"."+words[1] {
-			return handler, true
+	if len(words) >= 2 {
+		if handler, found := find(words[0] + "." + words[1]); found {
+			return handler, 2, true
 		}
 	}
-	return nil, false
+	if handler, found := find(own + "." + words[0]); found {
+		return handler, 1, true
+	}
+	return nil, 0, false
 }
 
 // invariant: a word that opens with `--` is a flag; `--help` and `--yes` take no value, every other flag takes the

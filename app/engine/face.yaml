@@ -1,5 +1,5 @@
 face: engine
 purpose: 'The process of the program: it holds the composed core while the program is open, and answers its other faces.'
-status: outline
+status: living
 language: go
 decided-by: chair, to confirm

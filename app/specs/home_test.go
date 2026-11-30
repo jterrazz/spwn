@@ -7,13 +7,16 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"os/user"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 )
 
 // value: the environment a run of the built program is handed, written whole: the search path of the proof, a home
@@ -28,10 +31,30 @@ func apart(home string, adds ...string) []string {
 // the proof.
 var leading = []string{"SSH_AUTH_SOCK", "SSH_AGENT_PID", "GNUPGHOME", "SPWN_HOME", "TMPDIR"}
 
+// value: the folder the homes of the runs are made in, `/tmp` resolved, as macOS links it to `/private/tmp`: short,
+// so the socket of an engine in a home made there stays under the 104 bytes a socket path may hold on macOS.
+func shortRoot() (string, error) { return resolved("/tmp") }
+
+// invariant: a home made for one proof in the short root, removed when the proof ends.
+func homed(t *testing.T) string {
+	t.Helper()
+	at, err := shortRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, err := os.MkdirTemp(at, "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(home) })
+	return home
+}
+
 // invariant: a run of the built program never reaches the home of whoever runs the proof, its `~/.spwn`, its
 // `~/.ssh` or its keychain, which a home holds. It is refused unless its environment is written whole, names one home
-// that lies in the temporary folder of the proof and is none of the real ones, keeps every folder of the system
-// inside that home, and carries no variable that leads out of it.
+// made inside the temporary folder of the proof or inside the short root, never either folder itself, and none of
+// the real ones, keeps every
+// folder of the system inside that home, and carries no variable that leads out of it.
 func homeless(env []string) error {
 	if env == nil {
 		return errors.New("the run inherits the environment of the proof, and with it its home")
@@ -58,8 +81,12 @@ func homeless(env []string) error {
 	if err != nil {
 		return err
 	}
-	if !within(home, temporary) {
-		return fmt.Errorf("the home of the run, %s, is not in the temporary folder of the proof, %s", homes[0], temporary)
+	short, err := shortRoot()
+	if err != nil {
+		return err
+	}
+	if !madeIn(home, temporary) && !madeIn(home, short) {
+		return fmt.Errorf("the home of the run, %s, is not in the temporary folder of the proof, %s, nor in %s", homes[0], temporary, short)
 	}
 	for _, pair := range env {
 		name, value, _ := strings.Cut(pair, "=")
@@ -88,24 +115,48 @@ func build(t *testing.T, tree string) string {
 	return binary
 }
 
-// invariant: the one way a proof runs the built program: in the project it names, with the environment `apart`
-// writes for the home it is handed and what the story adds, refused by `homeless` before anything runs. It answers
-// the exit status and both streams.
-func told(t *testing.T, program, project, home string, args []string, adds ...string) (exit int, stdout, stderr string) {
+// invariant: the one way a proof runs the built program: in the project it names, reading the stream it is handed
+// on its stdin, nothing when none is, with the environment `apart` writes for the home it is handed and what the
+// story adds, refused by `homeless` before anything runs. It ends with the proof at the latest, as the test below
+// says. It answers the exit status and both streams.
+func told(t *testing.T, program, project, home string, in io.Reader, args []string, adds ...string) (exit int, stdout, stderr string) {
 	t.Helper()
 	var out, errs bytes.Buffer
-	run := exec.Command(program, args...)
-	run.Dir, run.Stdout, run.Stderr, run.Env = project, &out, &errs, apart(home, adds...)
+	run := exec.CommandContext(t.Context(), program, args...)
+	run.Dir, run.Stdin, run.Stdout, run.Stderr, run.Env = project, in, &out, &errs, apart(home, adds...)
+	run.Cancel = func() error { return run.Process.Signal(syscall.SIGTERM) }
+	run.WaitDelay = 2 * time.Second
 	if err := homeless(run.Env); err != nil {
 		t.Fatalf("%s: %v", strings.Join(args, " "), err)
 	}
-	var exited *exec.ExitError
-	if err := run.Run(); errors.As(err, &exited) {
-		exit = exited.ExitCode()
+	if err := run.Run(); run.ProcessState != nil {
+		exit = run.ProcessState.ExitCode()
 	} else if err != nil {
 		t.Fatal(err)
 	}
 	return exit, out.String(), errs.String()
+}
+
+// invariant: a run never outlives its proof: one still running when the proof ends, an engine that was held open
+// and never closed among them, is sent SIGTERM then, and killed two seconds later, so the end of the proof never
+// waits on it.
+func TestARunThatOutlivesItsProofIsKilled(t *testing.T) {
+	start := time.Now()
+	t.Run("outlived", func(t *testing.T) {
+		project, home := t.TempDir(), t.TempDir()
+		done := make(chan struct{})
+		t.Cleanup(func() { <-done })
+		go func() {
+			defer close(done)
+			told(t, "/bin/sh", project, home, nil, []string{"-c", `trap '' TERM; : > "$HOME/started"; exec sleep 30`})
+		}()
+		if !soon(10*time.Second, func() bool { _, err := os.Stat(filepath.Join(home, "started")); return err == nil }) {
+			t.Fatal("the run never started")
+		}
+	})
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("the end of the proof waited %v on a run that ignores SIGTERM, want it killed within two seconds", took.Round(time.Second))
+	}
 }
 
 // value: the homes of whoever runs the proof: the one its environment names and the one the system declares.
@@ -139,6 +190,8 @@ func within(folder, root string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, "../")
 }
 
+func madeIn(folder, root string) bool { return folder != root && within(folder, root) }
+
 // invariant: the guard refuses every environment that reaches the real home, and passes the one a story is handed.
 func TestARunNeverReachesTheRealHome(t *testing.T) {
 	made := t.TempDir()
@@ -160,7 +213,9 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 		{"a home outside the temporary folder", []string{"HOME=/"}, false},
 		{"a folder of the system outside the home", append(apart(made), "XDG_CONFIG_HOME="+own[0]+"/.config"), false},
 		{"the agent of keys of the proof", apart(made, "SSH_AUTH_SOCK=/tmp/agent.sock"), false},
+		{"the short root itself", []string{"PATH=/bin", "HOME=/tmp"}, false},
 		{"the home a story is handed", apart(made, "SPWN_ENGINE_HYPERVISOR=/bin/true"), true},
+		{"a home made in the short root", apart(homed(t)), true},
 	} {
 		if err := homeless(c.env); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want passed %t", c.does, err, c.ok)

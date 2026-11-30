@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 List the permissions the program asks of a machine: why each, whether it is required, whether it is given.
 
 ```sh
-spwn permissions list dev
+spwn-next permissions list dev
 ```
 
-Usage: `spwn permissions list <machine> [--json]`
+Usage: `spwn-next permissions list <machine> [--json]`
 
 - `<machine>`: the machine
 
@@ -32,10 +32,10 @@ When it fails:
 Ask a machine for a permission: open the place where its owner gives it.
 
 ```sh
-spwn permissions ask dev accessibility
+spwn-next permissions ask dev accessibility
 ```
 
-Usage: `spwn permissions ask <machine> <permission> [--json]`
+Usage: `spwn-next permissions ask <machine> <permission> [--json]`
 
 - `<machine>`: the machine
 - `<permission>`: the permission, by its name

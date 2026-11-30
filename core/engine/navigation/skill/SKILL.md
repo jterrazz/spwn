@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Read the tree of each space and of each machine, built from what every part of the program gave.
 
 ```sh
-spwn navigation read
+spwn-next navigation read
 ```
 
-Usage: `spwn navigation read [--json]`
+Usage: `spwn-next navigation read [--json]`
 
 When it fails:
 
@@ -28,10 +28,10 @@ When it fails:
 List every page this build can read, by the name an entry of the tree opens.
 
 ```sh
-spwn pages list
+spwn-next pages list
 ```
 
-Usage: `spwn pages list [--json]`
+Usage: `spwn-next pages list [--json]`
 
 When it fails:
 
@@ -42,10 +42,10 @@ When it fails:
 Read one page of blocks: the call of its part is asked, and its presenter folds the answer into a document.
 
 ```sh
-spwn pages read machine/dev/example
+spwn-next pages read machine/dev/example
 ```
 
-Usage: `spwn pages read <page> [--json]`
+Usage: `spwn-next pages read <page> [--json]`
 
 - `<page>`: the name an entry of the tree opens
 

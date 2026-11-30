@@ -1,0 +1,10 @@
+description: an engine whose state folder would stand under a file is refused before it makes anything
+
+fixture: ./__fixtures__/state-a-file/
+
+runs:
+    - command: internal engine
+      exit: 2
+      stderr: |
+          the socket is not in a folder of spwn-next's own: {{path}}/.local/state/spwn-next: {{path}}/.local/state is not a folder
+            repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there

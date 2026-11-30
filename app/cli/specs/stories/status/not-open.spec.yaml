@@ -1,0 +1,8 @@
+description: with Spwn Next closed, the terminal says so in one sentence and exits 3
+
+runs:
+    - command: status
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Place an agent on a machine that is running.
 
 ```sh
-spwn agents start ada dev
+spwn-next agents start ada dev
 ```
 
-Usage: `spwn agents start <agent> <machine> [--json]`
+Usage: `spwn-next agents start <agent> <machine> [--json]`
 
 - `<agent>`: the agent
 - `<machine>`: the machine it will work on

@@ -14,18 +14,18 @@ needs:
     - core/engine/findings
 publishes:
     calls:
+        - engine.status
         - extensions.list
+        - extensions.show
         - configuration.show
         - engine.beat
     owed:
-        - engine.status
         - engine.quit
         - engine.restart
         - engine.upgrade
         - engine.doctor
         - engine.logs
         - engine.uninstall
-        - extensions.show
         - preferences.show
     plans:
         - engine.quit
@@ -70,7 +70,7 @@ publishes:
         engine.doctor: []
         engine.logs: []
         engine.uninstall: []
-        extensions.show: []
+        extensions.show: [engine.no-extension]
         preferences.show: []
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
     questions:

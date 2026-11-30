@@ -83,6 +83,7 @@ var Rules = []Rule{
 	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
 	{"the skeleton imports nothing it replaces", "the new tree builds and is read with the old one deleted", Tree.apart},
 	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Tree.silent},
+	{"the engine of this tree names nothing the released engine owns", "the new engine lives beside the released one and shares nothing it owns, so a bug of the new one cannot reach the old: outside an adapter `replaced` and the bridges of one table, no file names a `station` folder, a `STATION_` variable, the bundle `com.jterrazz.station`, a label under `com.jterrazz.spwn.` but `next`, `TART_HOME`, a `.tart` folder, or the keychain service `\"station\"`", Tree.unshared},
 	{"what is replaced is reached through the bridges of one table", "the code that is replaced is not moved into the new tree: a face reaches it through a folder listed once, `Bridges`, so the swap is deleting each folder with its line, and it is done when the table is empty", Tree.bridged},
 	{"a bridge is an adapter the composition alone names", "a bridge fills a gateway of the application and shows no type of the wire, so the application and what the owner touches never learn what is behind it, and deleting it changes one line of the composition", Tree.composedAlone},
 	{"a command is its call, name for name, and a call is commanded", "the command line and the calls are one list read two ways: `spwn <noun> <verb>` is the call `<noun>.<verb>` a brick declares, another only by an exception of one table that says why, and none only when it says why; a call is the name of a command, is asked beside the command of its own noun, or says who asks it; a command that asks a call of another noun says why, and that never makes the call commanded; what a program runs hides under `internal` and is no call", Tree.commanded},
@@ -134,7 +135,8 @@ var (
 	// value: the clause that names the Go code of a folder, its tests excepted: a suite is a name that ends in `test`.
 	clause = regexp.MustCompile(`(?m)^package (\w+)$`)
 	// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
-	// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
+	// and what it is built on, are held by these rules alone: they judge the generated schemas with it. The calls of
+	// the system on a descriptor are the engine's alone, which holds its folder by one.
 	// invariant: the folder of these rules may import each of them too.
 	libraries = map[string][]string{
 		"go.yaml.in/yaml/v3": {
@@ -144,6 +146,8 @@ var (
 		},
 		"github.com/santhosh-tekuri/jsonschema/v6": {},
 		"golang.org/x/text":                        {},
+		"golang.org/x/sys":                         {},
+		"golang.org/x/sys/unix":                    {"app/engine/engine.go"},
 	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
@@ -900,6 +904,7 @@ func (t Tree) attested() []string {
 var runsTheProgram = map[string]string{
 	"app/specs/home_test.go":                      "it builds the program and runs it, as a person does, in a home made for the run",
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
+	"app/specs/engine_test.go":                    "it asks the engine's socket, and stands one that answers beside it",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
 }
 
@@ -1455,9 +1460,10 @@ func (t Tree) surfaces() []string {
 	return v
 }
 
-// value: the adapters that still reach a real system outside its one door, each to come behind it; a line leaves
-// when its adapter does.
+// value: the adapters that still reach a real system outside its one door, each to come behind it, by its folder or
+// by its one file; a line leaves when its adapter does.
 var stillOutside = map[string]string{
+	"app/engine/engine.go":                               "write",
 	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
 	"core/machine/setting/internal/infrastructure/files": "write",
 	"core/engine/engine/internal/infrastructure/files":   "write",
@@ -1476,9 +1482,11 @@ func (t Tree) doors() []string {
 		dir := path.Dir(file)
 		within := func(door string) bool { return strings.HasPrefix(dir+"/", door+"/") }
 		open := func(reach string) bool {
-			if stillOutside[dir] == reach {
-				used[dir] = true
-				return true
+			for _, place := range []string{file, dir} {
+				if stillOutside[place] == reach {
+					used[place] = true
+					return true
+				}
 			}
 			return false
 		}
@@ -1487,7 +1495,7 @@ func (t Tree) doors() []string {
 			case imported == "os/exec" && !within(systemDoor) && !open("os/exec"):
 				v = append(v, fmt.Sprintf("%s: imports os/exec: a program is run behind %s alone", file, systemDoor))
 			case (imported == "net" || imported == "net/http") && !within(linkDoor) && !t.listens(file):
-				v = append(v, fmt.Sprintf("%s: imports %s: the network is opened under %s and by the face that listens alone", file, imported, linkDoor))
+				v = append(v, fmt.Sprintf("%s: imports %s: the network is opened under %s, by the face that listens and by the connector that asks it alone", file, imported, linkDoor))
 			case imported == "database/sql" && !within(memoryDoor):
 				v = append(v, fmt.Sprintf("%s: imports database/sql: the database is opened under %s alone", file, memoryDoor))
 			}
@@ -1505,10 +1513,11 @@ func (t Tree) doors() []string {
 	return v
 }
 
-// value: whether a file is of the face of a program that listens, its engine.
+// value: whether a file is of the face of a program that listens, its engine, or of the one connector of the command
+// line that asks it through its socket.
 func (t Tree) listens(file string) bool {
 	zone := t.zoneOf(file)
-	return t.Zones[zone].Program && strings.HasPrefix(file, zone+"/engine/")
+	return t.Zones[zone].Program && (strings.HasPrefix(file, zone+"/engine/") || strings.HasPrefix(file, path.Join(zone, cliFace, connector)+"/"))
 }
 
 // value: the folders an extension never holds: the custody of a secret, and a chain of steps over what is kept.
@@ -1801,7 +1810,7 @@ func (t Tree) apart() []string {
 			first, _, _ := strings.Cut(imported, "/")
 			_, listed := libraries[imported]
 			allowed := listed && strings.HasPrefix(file, t.Product.Laws+"/") ||
-				slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
+				slices.ContainsFunc(libraries[imported], func(place string) bool { return file == place || strings.HasPrefix(file, place+"/") })
 			switch {
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)
@@ -1850,6 +1859,38 @@ var Recorded = []string{
 
 func recorded(p string) bool {
 	return slices.ContainsFunc(Recorded, func(r string) bool { return p == r || strings.HasPrefix(p, r+"/") })
+}
+
+// value: what names a thing the released engine owns: its folders, its variables, its bundle, its keychain service
+// and its hypervisor's home.
+var releasedOwns = regexp.MustCompile("(?:^|[^A-Za-z0-9_.-])(station/)|(/station)\\b|(STATION_)|(com\\.jterrazz\\.station)|(TART_HOME)|(?:^|[^A-Za-z0-9_-])(\\.tart)\\b|(\"station\")")
+
+// value: a label under the released Spwn's bundle; `next` alone is this tree's.
+var releasedLabel = regexp.MustCompile(`com\.jterrazz\.spwn\.([A-Za-z0-9-]+)`)
+
+// invariant: the adapter that reads the released engine's machines, a folder `replaced`, and the bridges are where
+// the new tree is allowed to name what the released engine owns.
+func (t Tree) unshared() []string {
+	var v []string
+	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
+		if bridgeOf(file) != "" || slices.Contains(strings.Split(file, "/"), "replaced") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		said := ""
+		if found := releasedOwns.FindStringSubmatch(string(raw)); found != nil {
+			said = strings.Join(found[1:], "")
+		}
+		for _, label := range releasedLabel.FindAllStringSubmatch(string(raw), -1) {
+			if said == "" && label[1] != "next" {
+				said = label[0]
+			}
+		}
+		if said != "" {
+			v = append(v, fmt.Sprintf("%s: names %q, which the released engine owns: the engine of this tree shares nothing with it", file, said))
+		}
+	}
+	return v
 }
 
 func (t Tree) silent() []string {
