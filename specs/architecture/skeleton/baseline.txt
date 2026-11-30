@@ -1,8 +1,8 @@
 E-01 app/engine/engine.go 3 S5-01 the engine face of the program declares engine.* codes under the unit name spwn; S5-01 moves the engine.* calls to their own unit
 E-01 core/machine/setting/contract/errors.go 5 S4-07a the setting brick words its failures settings.* under the unit setting; the codes are renamed with the brick's calls
 E-03 core/engine/engine/contract/beat.go 2 S5-01 two failures of the beat that no spec raises yet
-E-03 core/engine/engine/contract/extensions.go 1 S5-01 a failure of extensions.show that no spec raises yet
 E-03 core/engine/navigation/contract/navigation.go 1 S3-10 navigation.unlisted has no spec that ends in it
+E-03 core/engine/engine/contract/switches.go 2 S5-01 two calls of the switches declare extension.machine-unreachable and no spec ends in it
 E-04 extensions/accounts/internal/application/signins.go 1 S3-09 an unknown sign-in is refused with fmt.Errorf instead of a declared mode
 T-01 app/specs/home_test.go 1 S4-24 ownHomes reads the real home to prove that the run of the built program never reaches it
 T-01 specs/systems/systems_test.go 3 S4-09 paths of the modelled macOS machine, which the rule cannot tell from the real home
