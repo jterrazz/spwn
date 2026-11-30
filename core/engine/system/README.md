@@ -6,7 +6,7 @@ A program is run, and a file read or written, through the two interfaces of this
 
 ## Read it in five minutes
 
-1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders, unpacks, exchanges two names of one folder and discards a folder below one folder, its root, holding each write to what was `Seen`.
+1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders, unpacks, exchanges two names of one folder, discards a folder and unlinks its own link below one folder, its root, holding each write to what was `Seen`.
 2. `contract/errors.go`: every way the door refuses or fails, each with its code.
 3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
 4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed.
@@ -21,6 +21,7 @@ A program is run, and a file read or written, through the two interfaces of this
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - How a program is replaced: two names of one folder trade places in one rename, so either name holds what was there or what came, and trading them again puts each back.
 - How a folder is taken away: everything under it, name by name, a link removed as a name and never walked into; a file is never discarded.
+- How a link is taken away: only when it holds the target said, so a file, a folder or a link another program put at its name is kept.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
 
 ## Never

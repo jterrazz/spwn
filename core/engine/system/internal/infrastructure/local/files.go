@@ -485,6 +485,39 @@ func (f Files) Discard(_ context.Context, folder string) error {
 	return nil
 }
 
+func (f Files) Unlink(_ context.Context, name, target string) error {
+	dir, base, err := f.folder(name)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(dir)
+	var stat unix.Stat_t
+	err = unix.Fstatat(dir, base, &stat, unix.AT_SYMLINK_NOFOLLOW)
+	switch {
+	case errors.Is(err, unix.ENOENT):
+		return contract.NoFile.Of(name)
+	case err != nil:
+		return contract.Failed.Because(name, err)
+	case stat.Mode&unix.S_IFMT != unix.S_IFLNK:
+		return contract.Elsewhere.Of(name)
+	case int(stat.Uid) != os.Geteuid():
+		return contract.NotOwner.Of(name)
+	}
+	held := make([]byte, len(target)+1)
+	n, err := unix.Readlinkat(dir, base, held)
+	switch {
+	case err != nil:
+		return contract.Failed.Because(name, err)
+	case string(held[:n]) != target:
+		return contract.Elsewhere.Of(name)
+	}
+	if err := unix.Unlinkat(dir, base, 0); err != nil {
+		return contract.Failed.Because(name, err)
+	}
+	_ = unix.Fsync(dir)
+	return nil
+}
+
 // invariant: a folder the engine made is taken away from the folder held open, name by name, and no link is followed:
 // a name that is not a folder is unlinked, never walked into.
 func removeAt(dir int, name string) error {

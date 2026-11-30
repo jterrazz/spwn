@@ -105,16 +105,33 @@ type file struct {
 	mode contract.Permissions
 }
 
-// value: the files of a computer held in memory, below a root: plain files and folders, with no link, owner or
-// device, which only a real folder has.
+// value: the files of a computer held in memory, below a root: plain files, folders, and links that only say what they
+// hold, never followed; with no owner or device, which only a real folder has.
 type Files struct {
 	mu      sync.Mutex
 	files   map[string]file
 	folders map[string]bool
+	links   map[string]string
 }
 
 func NewFiles() *Files {
-	return &Files{files: map[string]file{}, folders: map[string]bool{}}
+	return &Files{files: map[string]file{}, folders: map[string]bool{}, links: map[string]string{}}
+}
+
+// value: lays a link that holds the target, and every folder on its way.
+func (f *Files) Link(name, target string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.within(path.Dir(name))
+	f.links[name] = target
+}
+
+// value: what the link at a name holds, and whether a link is there.
+func (f *Files) Linked(name string) (string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	target, there := f.links[name]
+	return target, there
 }
 
 // value: lays a file, and every folder on its way.
@@ -150,7 +167,11 @@ func (f *Files) Names(folder string) []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var names []string
-	for _, all := range []map[string]bool{f.folders, keys(f.files)} {
+	linked := map[string]bool{}
+	for name := range f.links {
+		linked[name] = true
+	}
+	for _, all := range []map[string]bool{f.folders, keys(f.files), linked} {
 		for name := range all {
 			if path.Dir(name) == folder {
 				names = append(names, path.Base(name))
@@ -358,7 +379,11 @@ func (f *Files) Exchange(_ context.Context, one, other string) error {
 	for name := range f.folders {
 		folders[moved(name)] = true
 	}
-	f.files, f.folders = files, folders
+	links := map[string]string{}
+	for name, target := range f.links {
+		links[moved(name)] = target
+	}
+	f.files, f.folders, f.links = files, folders, links
 	return nil
 }
 
@@ -382,5 +407,29 @@ func (f *Files) Discard(_ context.Context, folder string) error {
 			delete(f.folders, name)
 		}
 	}
+	for name := range f.links {
+		if strings.HasPrefix(name, clean+"/") {
+			delete(f.links, name)
+		}
+	}
+	return nil
+}
+
+func (f *Files) Unlink(_ context.Context, name, target string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reach(name)
+	if err != nil {
+		return err
+	}
+	held, linked := f.links[clean]
+	_, isFile := f.files[clean]
+	switch {
+	case !linked && !isFile && !f.folders[clean]:
+		return contract.NoFile.Of(name)
+	case !linked || held != target:
+		return contract.Elsewhere.Of(name)
+	}
+	delete(f.links, clean)
 	return nil
 }

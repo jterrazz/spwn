@@ -82,4 +82,8 @@ type Files interface {
 	// invariant: a folder is taken away with everything under it, name by name, and no link is followed: a link under
 	// it is removed as a name, never walked into, and a name that is no folder is refused, so a file is never discarded.
 	Discard(ctx context.Context, folder string) error
+	// invariant: a name is taken away as a link only when it is a link that holds the target, written as it is said:
+	// a file, a folder, or a link to anything else at the name is refused and kept, so what another program put
+	// there is never removed, and what a link points to is never touched.
+	Unlink(ctx context.Context, name, target string) error
 }

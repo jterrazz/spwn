@@ -487,8 +487,10 @@ failure settings.not-applied
 failure settings.not-set
 failure settings.store-failed
 failure settings.unknown-setting
+failure system.apart
 failure system.archive-too-large
 failure system.changed
+failure system.elsewhere
 failure system.failed
 failure system.hostile-archive
 failure system.interrupted

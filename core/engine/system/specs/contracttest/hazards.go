@@ -120,6 +120,22 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		}
 		untouched(t, outside)
 	})
+	t.Run("a link is unlinked only when it holds the target said, and what it points to stays", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Folder("bin")
+		link(t, outside.at("target"), home.at("bin/ours"))
+		link(t, outside.at("folder"), home.at("bin/theirs"))
+		if err := files.Unlink(ctx, "bin/theirs", outside.at("target")); !is(err, contract.Elsewhere) {
+			t.Errorf("a link elsewhere: got %v", err)
+		}
+		if err := files.Unlink(ctx, "bin/ours", outside.at("target")); err != nil {
+			t.Fatal(err)
+		}
+		if names := home.Names("bin"); !slices.Equal(names, []string{"theirs"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+		untouched(t, outside)
+	})
 	t.Run("a link at the file is neither read nor replaced", func(t *testing.T) {
 		files, home, outside := fresh(t)
 		link(t, outside.at("target"), home.at("config"))

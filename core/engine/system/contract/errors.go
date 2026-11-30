@@ -87,6 +87,12 @@ var (
 		When:   "the archive is past its bound, in all, in one entry or in entries, and nothing of it landed",
 		Repair: "take a smaller archive",
 	}
+	Elsewhere = failure.Mode{
+		Code:   "system.elsewhere",
+		Type:   failure.Refused,
+		When:   "what stands at the name is no link to what was said, so it was kept",
+		Repair: "look at what stands there: it was put by another program or by hand, and stays until it is moved by hand",
+	}
 	Apart = failure.Mode{
 		Code:   "system.apart",
 		Type:   failure.Refused,

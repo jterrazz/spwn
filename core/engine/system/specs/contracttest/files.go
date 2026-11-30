@@ -312,6 +312,22 @@ func Exchange(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 			t.Errorf("the file holds %q", data)
 		}
 	})
+	t.Run("a file or a folder at the name of a link is kept, and a name that is not there is said absent", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("bin/spwn", []byte("theirs"), 0o755)
+		ground.Folder("bin/tools")
+		for _, name := range []string{"bin/spwn", "bin/tools"} {
+			if err := files.Unlink(ctx, name, "/Applications/Spwn.app/spwn"); !is(err, contract.Elsewhere) {
+				t.Errorf("%s: got %v", name, err)
+			}
+		}
+		if err := files.Unlink(ctx, "bin/absent", "/Applications/Spwn.app/spwn"); !is(err, contract.NoFile) {
+			t.Errorf("absent: got %v", err)
+		}
+		if names := ground.Names("bin"); !slices.Equal(names, []string{"spwn", "tools"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+	})
 }
 
 // invariant: an archive lands whole or not at all, in either form: a zip, a gzipped tar.

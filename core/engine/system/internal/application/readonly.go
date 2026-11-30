@@ -45,3 +45,7 @@ func (r ReadOnly) Exchange(context.Context, string, string) error {
 func (r ReadOnly) Discard(context.Context, string) error {
 	return contract.ReadOnly.Of(r.Of)
 }
+
+func (r ReadOnly) Unlink(context.Context, string, string) error {
+	return contract.ReadOnly.Of(r.Of)
+}
