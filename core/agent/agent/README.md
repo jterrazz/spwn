@@ -39,4 +39,4 @@ An agent is laid as the Library lays a kind: its file `agents/<name>.yaml`, whic
 ## What is a seed here
 
 - No agent ships with Spwn yet: `store/agents/` holds none, so `@spwn/<name>` offers nothing.
-- The run half, `dream`, `sleep`, `stop`, `talk` and `logs`, is owed; a placement is answered and not kept.
+- The run half is owed. `start` as the target words it (several agents, `--sandbox`, `--task`), `stop` and `talk` are A-02's; `dream`, `sleep` and `logs` wait with them; a placement is answered and not kept. Until then `agents.list` names no run and no machine, and `agents.show` no journal entry.
