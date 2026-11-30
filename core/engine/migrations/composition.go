@@ -24,6 +24,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"journal.lines": "2c7cc6bb1f1dffb7"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 3,
+		Says:   "the book of the devices this Mac lets in is kept, one document whose head the keychain holds",
+		Shapes: map[string]string{"device.book": "a4459e1519e5737f"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.
