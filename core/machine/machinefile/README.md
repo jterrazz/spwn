@@ -53,5 +53,6 @@ It is the example of a core concept whose every word comes from outside: the fil
 
 - The record holds a key's whole document once its steps all ran: an item of it already on the machine before the apply, by another program, is in it too.
 - `diff --files` names the files each step would write, not their lines against what is there.
-- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet (S4-08c).
+- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet (S4-08e).
+- `extends` reads the project's folder alone: a Library name or a shared source is not read, and `explain` tells no value given by Spwn or by the machine itself apart from the files, nor a path below a key (`plugins.git`) (S4-08e).
 - No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none (S4-08d).
