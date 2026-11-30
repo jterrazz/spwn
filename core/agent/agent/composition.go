@@ -99,6 +99,10 @@ func (b below) Make(ctx context.Context, folder string) error {
 	return b.files.Make(ctx, path.Join(b.root, folder))
 }
 
+func (b below) Private(ctx context.Context, folder string) error {
+	return b.files.Private(ctx, path.Join(b.root, folder))
+}
+
 func (b below) Unpack(ctx context.Context, archive []byte, into string, bounds system.Bounds) error {
 	return b.files.Unpack(ctx, archive, path.Join(b.root, into), bounds)
 }

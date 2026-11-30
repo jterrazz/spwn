@@ -12,6 +12,7 @@ import (
 
 	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
+	"spwn.sh/app/cli/application/gateway"
 	"spwn.sh/app/cli/infrastructure/outbound/data"
 	"spwn.sh/app/cli/infrastructure/outbound/desktop"
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
@@ -61,6 +62,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
+	program := kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}
+	typed, err := terminal.Typed(commands, program, composed.Parts)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	var asks []gateway.Question
+	for _, q := range composed.Questions {
+		asks = append(asks, gateway.Question{Call: q.Call, Refused: q.Refused, Input: q.Input})
+	}
 	asData := data.JSON{Out: os.Stdout}
 	sessions := system.Sessions()
 	run := command.Run{
@@ -83,6 +94,21 @@ func main() {
 		On:       kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.On,
 		Header:   terminal.Header{Err: os.Stderr, Reader: terminal.Detect(os.Stderr), Said: said},
 		Now:      time.Now,
+		Shells:   terminal.Completion{Program: app.Program, Commands: typed},
+		Seat: terminal.Seat{In: os.Stdin, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr),
+			Door: system.Terminal(), Env: composed.Attended},
+		Editor:        composed.Editor,
+		Preferences:   composed.Preferences,
+		Prepare:       composed.Prepare,
+		NeedsTerminal: said["needs-terminal"],
+		Questions:     asks,
+		Inputs: func(name string) []call.Input {
+			at := slices.IndexFunc(composed.Calls, func(h call.Handler) bool { return h.Meta().Name == name })
+			if at < 0 {
+				return nil
+			}
+			return composed.Calls[at].Meta().Inputs
+		},
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
