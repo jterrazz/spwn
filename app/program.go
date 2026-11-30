@@ -40,6 +40,9 @@ var faces = []configuration.Section{configuration.Declare[CLI]("cli", "How the c
 type Composed struct {
 	Calls []call.Handler
 	Parts []extension.Extension
+	// value: the call of the command declared `bare` by an extension, under the noun of the extension: what `spwn <noun>`
+	// reaches.
+	Bare map[string]string
 	// value: every section of the configuration a unit of the program declares, which its reference page is written
 	// from.
 	Sections []configuration.Section
@@ -88,7 +91,20 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
+}
+
+// value: the call each extension names as its bare noun, by the name of the extension.
+func bared(extensions []extension.Extension) map[string]string {
+	bare := map[string]string{}
+	for _, e := range extensions {
+		for _, c := range e.Commands {
+			if c.Bare {
+				bare[e.Name] = c.Call
+			}
+		}
+	}
+	return bare
 }
 
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer
