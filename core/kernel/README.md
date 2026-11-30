@@ -11,6 +11,7 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 | `secret`        | vocabulary | an outline: a value that is never printed, formatted or sent in clear                  |
 | `effect`        | vocabulary | `Step`, one thing to do; `Effect`, what a plugin of the store does beyond its manifest |
 | `schema`        | vocabulary | `Document`, a file described once; `Refusal`, with its line; `Property`, what it owes  |
+| `record`        | vocabulary | `Store`, declared once; `Shelf`, the rows an adapter keeps; `Book`, a store judged     |
 | `channel`       | vocabulary | an outline: the contract of one channel between two computers, compared at the hello   |
 | `command`       | machinery  | `Program`: the commands, the help and the error document, derived from the calls       |
 | `generator`     | machinery  | `Skill`, `Types`, `Reference`, `JSONSchema`: what is written from the declarations     |
