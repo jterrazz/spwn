@@ -6,5 +6,5 @@ runs:
     - command: restart
       exit: 0
       stdout: |
-          {"data":{"pid":{{int}}},"citation":null}
+          {"data":{"pid":{{int}}},"citation":null,"machine":null}
       stderr: ''

@@ -6,8 +6,8 @@ runs:
     - command: projects list --json
       exit: 0
       stdout: |
-          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null}
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null,"machine":null}
     - command: projects --json
       exit: 0
       stdout: |
-          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null}
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null,"machine":null}

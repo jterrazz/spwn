@@ -8,15 +8,8 @@ option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
 refusal uninstall needs-confirmation
-command init
-option init --plan
-option init --name
-refusal init not-open
-command use
 command completion
 refusal configuration show not-open
-command preferences show
-refusal preferences show not-open
 command preferences edit
 refusal preferences edit needs-terminal
 refusal extensions list not-open
@@ -341,9 +334,9 @@ message needs-confirmation
 message declined
 message one-machine-or-all
 message working-on
+message working-on-plain
 exit 130
 option --quiet
-option --on
 failure agent.fleet-failed
 failure agent.machine-stopped
 failure agent.no-machine
@@ -370,14 +363,18 @@ failure device.unpaired
 failure engine.ask-cut
 failure engine.asking-off
 failure engine.bad-channel
+failure engine.bad-preferences
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
+failure engine.none-before
+failure engine.use-unkept
 failure engine.not-installed
 failure engine.releases-unread
 failure engine.rollback-failed
 failure engine.rolled-back
 failure engine.unfinished
+failure engine.unreadable-preferences
 failure engine.unremoved
 failure engine.unsigned
 failure engine.unverified
@@ -491,6 +488,7 @@ failure settings.not-set
 failure settings.owners-block
 failure settings.store-failed
 failure settings.unknown-setting
+failure setup.no-home
 failure skill.unsafe
 failure system.apart
 failure system.archive-too-large

@@ -3,7 +3,7 @@ description: with Spwn Next closed, an erase and a move say so and touch no file
 fixture: [./__fixtures__/npm-home/]
 
 runs:
-    - command: storage erase 'This Mac' npm --confirm npm
+    - command: storage erase --on 'This Mac' npm --confirm npm
       exit: 3
       stderr: |
           Spwn is not open. Open it: spwn-next open
@@ -11,7 +11,7 @@ runs:
           .home/.npm/_cacache/index:
               equals: |
                   index
-    - command: storage move 'This Mac' npm --confirm npm
+    - command: storage move --on 'This Mac' npm --confirm npm
       exit: 3
       stderr: |
           Spwn is not open. Open it: spwn-next open

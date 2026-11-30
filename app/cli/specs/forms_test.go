@@ -13,6 +13,7 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
 	"spwn.sh/app/cli/presentation/ui"
+	life "spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/kernel/page"
 	machines "spwn.sh/core/machine/machine/contract"
 	machinefile "spwn.sh/core/machine/machinefile/contract"
@@ -29,6 +30,7 @@ var documents = map[string]any{
 		Lines:   []journal.Line{{At: "2026-11-30T09:00:00Z", Call: "machine.start", Outcome: journal.Done}, {At: "2026-11-30T09:01:00Z", Call: "machine.delete", Outcome: journal.RefusedThen, Failure: "machine.no-machine"}},
 		Damaged: []string{"2026-11-30T09:02:00.000000000Z/000002"},
 	},
+	"engine.use": life.Used{Terminal: "t1", Machine: "build", Before: "This Mac", Since: "2026-11-30T14:02:00Z"},
 }
 
 // value: a page of blocks, which the generic presenter draws whoever answers it.

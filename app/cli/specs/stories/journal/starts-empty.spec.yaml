@@ -9,4 +9,4 @@ runs:
     - command: journal show --json
       exit: 0
       stdout: |
-          {"data":{"lines":[],"damaged":[]},"citation":null}
+          {"data":{"lines":[],"damaged":[]},"citation":null,"machine":null}

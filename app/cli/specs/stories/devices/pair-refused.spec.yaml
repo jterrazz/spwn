@@ -26,4 +26,4 @@ runs:
     - command: devices list --json
       exit: 0
       stdout: |
-          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null}
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null,"machine":null}
