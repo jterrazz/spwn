@@ -101,7 +101,7 @@ var Show = call.Declaration[SandboxInput, Shown]{
 var Create = call.Declaration[CreateInput, Shown]{
 	Name:    "sandboxes.create",
 	Summary: "Make a sandbox's file, with the agents it holds and the folders it shares, and print its path.",
-	Example: "sandboxes create lab --agent neo,trinity --workspace data=/srv/data:ro",
+	Example: "sandboxes create lab --agent neo --agent trinity --workspace data=/srv/data:ro",
 	Errors:  []failure.Mode{BadName, Exists, NoAgent, BadWorkspace, Unsafe, FilesFailed},
 }
 

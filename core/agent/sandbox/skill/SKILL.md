@@ -48,7 +48,7 @@ When it fails:
 Make a sandbox's file, with the agents it holds and the folders it shares, and print its path.
 
 ```sh
-spwn-next sandboxes create lab --agent neo,trinity --workspace data=/srv/data:ro
+spwn-next sandboxes create lab --agent neo --agent trinity --workspace data=/srv/data:ro
 ```
 
 Usage: `spwn-next sandboxes create <name> [--agent <agent>]... [--workspace <workspace>]... [--json]`

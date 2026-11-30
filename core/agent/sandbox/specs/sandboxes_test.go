@@ -52,8 +52,10 @@ func (p project) sandbox(name string) {
 	p.lay("sandboxes/"+name+".yaml", "kind: sandbox\nagents:\n    - neo\n")
 }
 
-// value: the one agent the project has.
-func known(_ context.Context, agent string) (bool, error) { return agent == "neo", nil }
+// value: the agents the project has.
+func known(_ context.Context, agent string) (bool, error) {
+	return agent == "neo" || agent == "trinity", nil
+}
 
 func (p project) told(args ...string) (failure.Exit, string, string) {
 	whose := func(context.Context) (string, error) { return "", nil }
@@ -157,6 +159,23 @@ func TestYesAloneDeletesNoSandbox(t *testing.T) {
 		if after := p.holds("sandboxes/lab.yaml"); after != before {
 			t.Errorf("%v: the file changed: %q, was %q", args, after, before)
 		}
+	}
+}
+
+// invariant: the example the help of `sandboxes create` prints runs as printed, word for word, and makes the sandbox
+// it shows: both agents, the first leading, and the folder read only.
+func TestTheCreateExampleRunsAsItsHelpPrintsIt(t *testing.T) {
+	p := newProject(t)
+	_, help, _ := p.told("sandboxes", "create", "--help")
+	_, example, found := strings.Cut(help, "\nExample\n  spwn ")
+	example, _, _ = strings.Cut(example, "\n")
+	if !found || example == "" {
+		t.Fatalf("the help prints no example:\n%s", help)
+	}
+	exit, answered, refused := p.told(strings.Fields(example)...)
+	want := `{"name":"lab","agents":["neo","trinity"],"lead":"neo","workspaces":[{"name":"data","path":"/srv/data","readOnly":true}],"runs":false,"file":"<project>/sandboxes/lab.yaml"}` + "\n"
+	if exit != 0 || answered != want {
+		t.Errorf("spwn %s:\n exit %d, refused %q\n answered %q\n     want %q", example, exit, refused, answered, want)
 	}
 }
 
