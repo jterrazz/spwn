@@ -13,7 +13,6 @@ var presenters = map[string]func(document any) (ui.View, bool){
 	"machinefile.plan":  plan,
 	"machinefile.apply": applied,
 	"journal.show":      shown,
-	"engine.use":        used,
 }
 
 // value: the calls a presenter of this table draws, in no order.

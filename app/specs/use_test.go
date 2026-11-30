@@ -48,7 +48,8 @@ func TestUseKeepsTheChoiceWithSpwnClosed(t *testing.T) {
 		t.Errorf("open, spwn-next use: exit %d\n%s%s", exit, stdout, stderr)
 	}
 	exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, []string{"plugins", "list", "--json"}, adds...)
-	if exit != 2 || !strings.Contains(stdout, `"code":"extension.no-machine"`) || stderr != "on build (spwn-next use)\n" {
+	refused := `{"error":{"code":"extension.no-machine","type":"not-found","subject":"build","when":"this host has no machine of that name","repair":"run ` + "`machines list`" + ` to read the names"}}` + "\n"
+	if exit != 2 || stdout != refused || stderr != "on build (spwn-next use)\n" {
 		t.Errorf("open, spwn-next plugins list where use chose a machine the engine does not know: exit %d\n%s%s", exit, stdout, stderr)
 	}
 	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {

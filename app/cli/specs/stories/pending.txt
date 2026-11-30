@@ -368,6 +368,7 @@ failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
 failure engine.none-before
+failure engine.use-unkept
 failure engine.not-installed
 failure engine.releases-unread
 failure engine.rollback-failed

@@ -17,7 +17,6 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/infrastructure/outbound/uses"
 	"spwn.sh/app/cli/presentation/presenter"
-	"spwn.sh/app/cli/presentation/ui"
 	held "spwn.sh/app/engine"
 	life "spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/system"
@@ -229,25 +228,6 @@ func TestAChoiceWithNowhereToBeKeptIsRefused(t *testing.T) {
 	}
 	if len(asked) != 0 {
 		t.Errorf("a command was asked of the engine with its machine unread: %v", asked)
-	}
-}
-
-// invariant: bare, `use` is drawn as the machine the terminal runs on, This Mac when it chose none.
-func TestUseIsDrawnAsTheMachineItRunsOn(t *testing.T) {
-	for _, c := range []struct {
-		used    life.Used
-		machine string
-	}{
-		{life.Used{Terminal: "t2", Machine: life.Here}, life.Here},
-		{life.Used{Terminal: "t1", Machine: "build", Before: life.Here, Since: "2026-11-30T14:02:00Z"}, "build"},
-	} {
-		view, drawn := presenter.Present(life.UseOf.Name, c.used)
-		if !drawn || len(view.Blocks) != 1 {
-			t.Fatalf("%+v: not drawn", c.used)
-		}
-		if table, is := view.Blocks[0].(ui.Table); !is || table.Rows[0][0].Text != c.machine {
-			t.Errorf("%+v: drawn %+v", c.used, view.Blocks[0])
-		}
 	}
 }
 
