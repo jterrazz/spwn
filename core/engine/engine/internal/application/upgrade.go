@@ -48,10 +48,12 @@ type Install struct {
 // invariant: a build of the sources asks nothing; a line that is neither stable nor beta, or asking turned off in the
 // configuration, is refused before anything is asked. One ask runs at a time, from the ask to the end of the swap. The
 // versions are compared as semantic versions, a pre-release below its release. An ask cut short by its context says
-// so, never that the page did not answer. Only a newer version is installed, and only by an act: the archive's sum
-// is held to the one its page names, it lands beside the app, takes the app's place in one exchange, and must answer
-// its hello with its own version there, or the exchange is made again and the app before is back. The old app is
-// then discarded, and the engine asked to open again on the new program once the call has answered.
+// so, never that the page did not answer. Only a newer version is installed, and only by an act: while a second app
+// lies beside the app, from a trial or a swap that did not finish, nothing is fetched. The archive's sum is held to
+// the one its page names, it lands beside the app, takes the app's place in one exchange, and must answer its
+// version there, or the exchange is made again and the app before is back. The app before is kept beside it, and the
+// engine asked to open on trial on the new program once the call has answered: the app before is discarded once the
+// new engine answered its first hello, and put back in its place when none comes.
 func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract.Upgrade, error) {
 	install := e.Install
 	if install.Version == Dev || install.Version == "" {
@@ -89,6 +91,10 @@ func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract
 	if install.Apps == nil {
 		return contract.Upgrade{}, contract.NotInstalled.Of(current)
 	}
+	staged := "." + install.App + ".next"
+	if _, err := install.Apps.List(ctx, staged); !is(err, system.NoFolder) {
+		return contract.Upgrade{}, contract.Unfinished.Of(path.Join(install.At, staged))
+	}
 	archive, err := install.Releases.Fetch(ctx, latest, mostArchive)
 	if err != nil {
 		return contract.Upgrade{}, asked(ctx, newest, err)
@@ -96,10 +102,6 @@ func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract
 	sum := sha256.Sum256(archive)
 	if hex.EncodeToString(sum[:]) != strings.ToLower(latest.Sum) {
 		return contract.Upgrade{}, contract.Unverified.Of(newest)
-	}
-	staged := "." + install.App + ".next"
-	if err := install.Apps.Discard(ctx, staged); err != nil && !is(err, system.NoFolder) {
-		return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
 	}
 	if err := install.Apps.Unpack(ctx, archive, staged, unpacked); err != nil {
 		return contract.Upgrade{}, contract.Unverified.Because(newest, err)
@@ -109,19 +111,36 @@ func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract
 		return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
 	}
 	if said, err := install.hello(ctx, newest); said != "" || err != nil {
-		if back := install.Apps.Exchange(ctx, install.App, staged); back != nil {
-			return contract.Upgrade{}, contract.RolledBack.Because(newest+": "+said, back)
-		}
-		_ = install.Apps.Discard(ctx, staged)
 		if err != nil {
-			return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
+			said = err.Error()
+		}
+		if back := install.back(ctx, staged); back != nil {
+			return contract.Upgrade{}, back
 		}
 		return contract.Upgrade{}, contract.RolledBack.Of(newest + ": " + said)
 	}
-	_ = install.Apps.Discard(ctx, staged)
-	e.Process.End(true)
+	e.Process.Try(Trial{
+		Version: newest,
+		Kept:    func(ctx context.Context) error { return install.Apps.Discard(ctx, staged) },
+		Back:    func(ctx context.Context) error { return install.back(ctx, staged) },
+	})
 	found.Installed = true
 	return found, nil
+}
+
+type Trial = gateway.Trial
+
+// invariant: the build before, beside the app under the staged name, is put back in the app's place in one exchange,
+// then the new one discarded. An exchange back that fails is said as failed, never as rolled back, with the name the
+// build before lies under; the new one stays in place, and both stay where they are.
+func (i Install) back(ctx context.Context, staged string) error {
+	if err := i.Apps.Exchange(ctx, i.App, staged); err != nil {
+		return contract.RollbackFailed.Because(path.Join(i.At, staged), err)
+	}
+	if err := i.Apps.Discard(ctx, staged); err != nil {
+		return contract.RolledBack.Because("the new version is left beside it: "+path.Join(i.At, staged), err)
+	}
+	return nil
 }
 
 // invariant: the plan of an upgrade is the upgrade said in its order, with the one folder it replaces; nothing is
@@ -132,10 +151,12 @@ func (e Engine) UpgradePlan(_ context.Context, in contract.UpgradeInput) (call.P
 	}
 	plan := call.Plan{Steps: []string{
 		"ask the page of releases for the newest version of the line; stop when it is not newer than this one",
+		"refuse while a second app lies beside the app, from a swap that did not finish",
 		"fetch its archive, and hold its sum to the one the page names",
 		"unpack it beside the app, then exchange the two in one step",
 		"ask the new program its version in its place; when it does not answer it, exchange them back",
-		"discard the app before, then open Spwn again on the new program, the machines that run still running",
+		"open Spwn again on the new program, the machines that run still running, and keep the app before beside it",
+		"discard the app before once the new engine answers its first hello; when none comes, exchange them back and open Spwn again on the app before",
 	}, Writes: []string{}}
 	if e.Install.Apps != nil {
 		plan.Writes = append(plan.Writes, path.Join(e.Install.At, e.Install.App))

@@ -18,6 +18,7 @@ import (
 type closed struct{}
 
 func (closed) End(bool)                              {}
+func (closed) Try(engine.Trial)                      {}
 func (closed) Held() bool                            { return false }
 func (closed) Answers() bool                         { return false }
 func (closed) Foreign() string                       { return "" }

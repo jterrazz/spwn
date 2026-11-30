@@ -438,7 +438,9 @@ failure engine.declared
 failure engine.job-failed
 failure engine.not-installed
 failure engine.releases-unread
+failure engine.rollback-failed
 failure engine.rolled-back
+failure engine.unfinished
 failure engine.unremoved
 failure engine.unverified
 failure extension.machine-unreachable

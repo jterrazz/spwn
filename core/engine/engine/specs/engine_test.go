@@ -87,6 +87,7 @@ type grant struct {
 type ending struct{ ended *bool }
 
 func (e ending) End(bool)                            { *e.ended = true }
+func (e ending) Try(engine.Trial)                    { *e.ended = true }
 func (ending) Held() bool                            { return true }
 func (ending) Answers() bool                         { return true }
 func (ending) Foreign() string                       { return "" }

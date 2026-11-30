@@ -159,6 +159,7 @@ type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
 	Process       = gateway.Process
+	Trial         = gateway.Trial
 	Log           = gateway.Log
 )
 
@@ -167,6 +168,7 @@ type (
 type unheld struct{}
 
 func (unheld) End(bool)                              {}
+func (unheld) Try(Trial)                             {}
 func (unheld) Held() bool                            { return false }
 func (unheld) Answers() bool                         { return false }
 func (unheld) Foreign() string                       { return "" }

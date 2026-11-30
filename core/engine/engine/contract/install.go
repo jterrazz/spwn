@@ -69,13 +69,25 @@ var (
 		When:   "the new version did not answer once it was in place, so the version before is back in its place, and runs",
 		Repair: "report it with the version named above, and keep using this one",
 	}
+	RollbackFailed = failure.Mode{
+		Code:   "engine.rollback-failed",
+		Type:   failure.Failed,
+		When:   "the new version did not answer once it was in place, and the version before could not be put back: the app in place is the new one, and the one before lies beside it under the name said",
+		Repair: "quit Spwn, move the app said back to the name of the app in place by hand, then open Spwn again",
+	}
+	Unfinished = failure.Mode{
+		Code:   "engine.unfinished",
+		Type:   failure.Refused,
+		When:   "a swap before did not finish: a second app still lies beside the app in place, so nothing was fetched",
+		Repair: "open Spwn again and let its new version answer, or keep by hand the app that works under the app's name and remove the one said",
+	}
 )
 
 var UpgradeOf = call.Declaration[UpgradeInput, Upgrade]{
 	Name:    "engine.upgrade",
-	Summary: "Bring Spwn itself to the newest version of its line: the new app replaces the one in place in one step, it must answer there, or the one before is put back; then Spwn opens again on it.",
+	Summary: "Bring Spwn itself to the newest version of its line: the new app replaces the one in place in one step and must answer there, then Spwn opens again on it; the one before is kept until the new engine answers, and put back when it does not.",
 	Example: "upgrade --check",
-	Errors:  []failure.Mode{DevBuild, AskingOff, BadChannel, ReleasesUnread, AskCut, NotInstalled, Unverified, RolledBack},
+	Errors:  []failure.Mode{DevBuild, AskingOff, BadChannel, ReleasesUnread, AskCut, NotInstalled, Unfinished, Unverified, RolledBack, RollbackFailed},
 }
 
 // value: what an uninstall took away from this Mac, and what it left there and why, each by where it is.

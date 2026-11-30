@@ -29,6 +29,7 @@ type page struct {
 	held    chan struct{}
 	unread  bool
 	asks    atomic.Int32
+	fetches atomic.Int32
 	running atomic.Int32
 	most    atomic.Int32
 }
@@ -57,7 +58,39 @@ func (p *page) Latest(ctx context.Context, _ string) (engine.Release, error) {
 }
 
 func (p *page) Fetch(context.Context, engine.Release, int) ([]byte, error) {
+	p.fetches.Add(1)
 	return p.archive, nil
+}
+
+// value: the engine held open, which keeps the trial it was asked to open on.
+type trying struct{ trial *engine.Trial }
+
+func (trying) End(bool)                              {}
+func (t trying) Try(trial engine.Trial)              { *t.trial = trial }
+func (trying) Held() bool                            { return true }
+func (trying) Answers() bool                         { return true }
+func (trying) Foreign() string                       { return "" }
+func (trying) Stale() string                         { return "" }
+func (trying) First(string, []string) (string, bool) { return "", false }
+
+// value: the folder of the apps, whose exchanges past the first `works` fail, as a disk that went away between two.
+type stuck struct {
+	*systems.Files
+	works int
+}
+
+func (s *stuck) Exchange(ctx context.Context, one, other string) error {
+	if s.works == 0 {
+		return errors.New("the disk went away")
+	}
+	s.works--
+	return s.Files.Exchange(ctx, one, other)
+}
+
+func holds(t *testing.T, apps *systems.Files, name string) string {
+	t.Helper()
+	data, _, _, _ := apps.Holds(name + "/" + program)
+	return string(data)
 }
 
 const program = "Contents/Resources/bin/spwn-next"
@@ -77,7 +110,12 @@ func installed(t *testing.T, says string) (*systems.Files, *page, *systems.Runne
 
 func composedAt(t *testing.T, variables map[string]string, version string, releases engine.Releases, apps system.Files, mac system.Runner, ended *bool) command.Program {
 	t.Helper()
-	world := engine.World{Project: t.TempDir(), Process: ending{ended}, Install: engine.Installed{
+	return composedIn(t, ending{ended}, variables, version, releases, apps, mac)
+}
+
+func composedIn(t *testing.T, process engine.Process, variables map[string]string, version string, releases engine.Releases, apps system.Files, mac system.Runner) command.Program {
+	t.Helper()
+	world := engine.World{Project: t.TempDir(), Process: process, Install: engine.Installed{
 		Version: version, Releases: releases, At: "/Applications", App: "Spwn Next.app", Program: program,
 	}}
 	if apps != nil {
@@ -205,24 +243,78 @@ func TestAnAskCutShortIsNoRefusalOfThePage(t *testing.T) {
 	}
 }
 
-// invariant: a newer version takes the app's place in one exchange, answers its hello there, the app before is
-// discarded, and Spwn is asked to open again on it.
-func TestAnUpgradeSwapsTheAppAndOpensAgainOnIt(t *testing.T) {
-	ended := false
+// invariant: a newer version takes the app's place in one exchange and answers its version there; the app before is
+// kept beside it while Spwn opens on trial on the new one, and discarded only once the new engine answered.
+func TestAnUpgradeKeepsTheAppBeforeUntilTheNewEngineAnswers(t *testing.T) {
+	var trial engine.Trial
 	apps, releases, mac := installed(t, "1.1.0")
-	told := composedAt(t, nil, "1.0.0", releases, apps, mac, &ended)
+	told := composedIn(t, trying{&trial}, nil, "1.0.0", releases, apps, mac)
 	exit, answered, refused := told.Told(context.Background(), []string{"engine", "upgrade"})
 	if exit != 0 || !strings.Contains(answered, `"installed":true`) {
 		t.Fatalf("exit %d, answered %q, refused %q", exit, answered, refused)
 	}
-	if data, _, _, _ := apps.Holds("Spwn Next.app/" + program); string(data) != "1.1.0" {
-		t.Errorf("the app in place holds %q", data)
+	if trial.Kept == nil || trial.Back == nil || trial.Version != "1.1.0" {
+		t.Fatalf("Spwn was not asked to open on trial on 1.1.0: %+v", trial)
 	}
-	if names := apps.Names("."); !slices.Equal(names, []string{"Spwn Next.app"}) {
-		t.Errorf("the folder of the apps holds %v", names)
+	if now, before := holds(t, apps, "Spwn Next.app"), holds(t, apps, ".Spwn Next.app.next"); now != "1.1.0" || before != "1.0.0" {
+		t.Fatalf("on trial, the app in place holds %q and the one beside it %q, want 1.1.0 and 1.0.0", now, before)
 	}
-	if !ended {
-		t.Error("Spwn was not asked to open again on the new version")
+	if err := trial.Kept(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if names := apps.Names("."); !slices.Equal(names, []string{"Spwn Next.app"}) || holds(t, apps, "Spwn Next.app") != "1.1.0" {
+		t.Errorf("once kept, the folder of the apps holds %v", names)
+	}
+}
+
+// invariant: a new engine that never answers its first hello is rolled back: the app before is in its place again,
+// and nothing else is left.
+func TestANewEngineThatNeverAnswersIsRolledBack(t *testing.T) {
+	var trial engine.Trial
+	apps, releases, mac := installed(t, "1.1.0")
+	told := composedIn(t, trying{&trial}, nil, "1.0.0", releases, apps, mac)
+	if exit, _, refused := told.Told(context.Background(), []string{"engine", "upgrade"}); exit != 0 || trial.Back == nil {
+		t.Fatalf("exit %d, refused %q, no trial asked", exit, refused)
+	}
+	if err := trial.Back(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if names := apps.Names("."); !slices.Equal(names, []string{"Spwn Next.app"}) || holds(t, apps, "Spwn Next.app") != "1.0.0" {
+		t.Errorf("rolled back, the folder of the apps holds %v, the app %q", names, holds(t, apps, "Spwn Next.app"))
+	}
+}
+
+// invariant: a rollback whose exchange back fails is said as failed, never as rolled back, with the name the app before
+// lies under; both apps stay, and the next upgrade is refused before anything is fetched. The same holds for a trial
+// whose exchange back fails.
+func TestAFailedRollbackIsSaidAndRefusesTheNextUpgrade(t *testing.T) {
+	ended := false
+	apps, releases, mac := installed(t, "1.0.0")
+	told := composedAt(t, nil, "1.0.0", releases, &stuck{Files: apps, works: 1}, mac, &ended)
+	exit, _, refused := told.Told(context.Background(), []string{"engine", "upgrade"})
+	if exit == 0 || !strings.Contains(refused, "engine.rollback-failed: /Applications/.Spwn Next.app.next") || strings.Contains(refused, "engine.rolled-back") {
+		t.Fatalf("exit %d, refused %q, want the rollback said as failed", exit, refused)
+	}
+	if now, before := holds(t, apps, "Spwn Next.app"), holds(t, apps, ".Spwn Next.app.next"); now != "1.1.0" || before != "1.0.0" {
+		t.Fatalf("the app in place holds %q and the one beside it %q", now, before)
+	}
+	fetched := releases.fetches.Load()
+	exit, _, refused = told.Told(context.Background(), []string{"engine", "upgrade"})
+	if exit == 0 || !strings.Contains(refused, "engine.unfinished: /Applications/.Spwn Next.app.next") || releases.fetches.Load() != fetched {
+		t.Errorf("upgrade again: exit %d, refused %q, %d fetches after %d", exit, refused, releases.fetches.Load(), fetched)
+	}
+	if now, before := holds(t, apps, "Spwn Next.app"), holds(t, apps, ".Spwn Next.app.next"); now != "1.1.0" || before != "1.0.0" {
+		t.Errorf("upgrade again moved the apps: %q in place, %q beside it", now, before)
+	}
+
+	var trial engine.Trial
+	apps, releases, mac = installed(t, "1.1.0")
+	told = composedIn(t, trying{&trial}, nil, "1.0.0", releases, &stuck{Files: apps, works: 1}, mac)
+	if exit, _, refused := told.Told(context.Background(), []string{"engine", "upgrade"}); exit != 0 || trial.Back == nil {
+		t.Fatalf("exit %d, refused %q, no trial asked", exit, refused)
+	}
+	if err := trial.Back(context.Background()); err == nil || !strings.Contains(err.Error(), "engine.rollback-failed") {
+		t.Errorf("a trial whose exchange back fails answered %v", err)
 	}
 }
 
