@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Say what would bring a machine to what its file declares, and change nothing.
 
 ```sh
-spwn machinefile plan dev
+spwn-next machinefile plan dev
 ```
 
-Usage: `spwn machinefile plan <machine> [--file <file>] [--json]`
+Usage: `spwn-next machinefile plan <machine> [--file <file>] [--json]`
 
 - `<machine>`: the machine
 - `--file`: the file to read; Machinefile when absent
@@ -36,10 +36,10 @@ When it fails:
 Run the plan of a file on a machine, step by step, and stop at the first that fails.
 
 ```sh
-spwn machinefile apply dev --yes
+spwn-next machinefile apply dev --yes
 ```
 
-Usage: `spwn machinefile apply <machine> [--file <file>] [--yes] [--json]`
+Usage: `spwn-next machinefile apply <machine> [--file <file>] [--yes] [--json]`
 
 - `<machine>`: the machine
 - `--file`: the file to read; Machinefile when absent

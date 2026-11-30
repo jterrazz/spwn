@@ -1,0 +1,1 @@
+Spwn Next is open for each command of this story, and its engine stops answering once a call is asked: the runner's stand-in holds a socket that closes on the first line it reads.

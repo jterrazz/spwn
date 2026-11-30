@@ -26,7 +26,7 @@ func ran(t *testing.T, engine gateway.Engine, reader terminal.Reader, args ...st
 	if err != nil {
 		t.Fatal(err)
 	}
-	said, err := terminal.Messages(raw)
+	said, err := terminal.Messages(raw, "spwn-next")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,10 +70,10 @@ func TestARefusalIsSaidThreeWays(t *testing.T) {
 			"the machine follows another file, and only the file it follows is applied to it: Machinefile\n  repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`\n"},
 		{"machinefile apply, on a machine that follows another file, as data", follows, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes", "--json"}, 2,
 			`{"error":{"code":"machinefile.follows-another","type":"refused","subject":"Machinefile","when":"the machine follows another file, and only the file it follows is applied to it","repair":"apply the file it follows, or make it follow this one first with ` + "`spwn machinefile follow <file>`" + `"}}` + "\n", ""},
-		{"Spwn is not open, for a person", closed, terminal.Person, []string{"machines", "list"}, 3, "", "\x1b[31mSpwn is not open. Open it: spwn open\x1b[0m\n"},
-		{"Spwn is not open, for a pipe", closed, terminal.Pipe, []string{"machines", "list"}, 3, "", "Spwn is not open. Open it: spwn open\n"},
+		{"Spwn is not open, for a person", closed, terminal.Person, []string{"machines", "list"}, 3, "", "\x1b[31mSpwn is not open. Open it: spwn-next open\x1b[0m\n"},
+		{"Spwn is not open, for a pipe", closed, terminal.Pipe, []string{"machines", "list"}, 3, "", "Spwn is not open. Open it: spwn-next open\n"},
 		{"Spwn is not open, as data", closed, terminal.Pipe, []string{"machines", "list", "--json"}, 3,
-			`{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn is not open. Open it: spwn open","repair":""}}` + "\n", ""},
+			`{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn is not open. Open it: spwn-next open","repair":""}}` + "\n", ""},
 	}
 	for _, c := range cases {
 		exit, stdout, stderr := ran(t, c.engine, c.reader, c.args...)

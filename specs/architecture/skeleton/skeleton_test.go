@@ -843,6 +843,7 @@ const (
 	worded     = "the tree says plugin"
 	apart      = "the skeleton imports nothing it replaces"
 	silent     = "the skeleton never points back"
+	unshared   = "the engine of this tree names nothing the released engine owns"
 	bridged    = "what is replaced is reached through the bridges of one table"
 	composed   = "a bridge is an adapter the composition alone names"
 	commanded  = "a command is its call, name for name, and a call is commanded"
@@ -1098,10 +1099,16 @@ var fixtures = []fixture{
 	}, "core/machine/machine/composition.go: imports os/exec: a program is run behind core/engine/system alone", "A brick runs a program itself"},
 	{doors, "an adapter of a primitive that opens the network", func(f map[string]string) {
 		f["primitives/board/internal/infrastructure/files/files.go"] = "package files\n\nimport _ \"net\"\n"
-	}, "primitives/board/internal/infrastructure/files/files.go: imports net: the network is opened under core/engine/link and by the face that listens alone", "An adapter opens the network"},
+	}, "primitives/board/internal/infrastructure/files/files.go: imports net: the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone", "An adapter opens the network"},
+	{doors, "a part of the command line beside its connector that opens the network", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/data/data.go"] = "package data\n\nimport _ \"net\"\n"
+	}, "app/cli/infrastructure/outbound/data/data.go: imports net: the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone", ""},
 	{doors, "an adapter of an extension that writes a file", func(f map[string]string) {
 		f["extensions/accounts/internal/infrastructure/local/local.go"] = "package local\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"kept\", nil, 0o600)\n"
 	}, "extensions/accounts/internal/infrastructure/local/local.go: says os.WriteFile: a file is written behind core/engine/system alone", ""},
+	{doors, "a file of the engine beside the one listed as still outside its door, that writes a file", func(f map[string]string) {
+		f["app/engine/log.go"] = "package engine\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"log\", nil, 0o600)\n"
+	}, "app/engine/log.go: says os.WriteFile: a file is written behind core/engine/system alone", ""},
 	{doors, "a brick that opens a database", func(f map[string]string) {
 		f["core/machine/machine/composition.go"] = "package machine\n\nimport _ \"database/sql\"\n"
 	}, "core/machine/machine/composition.go: imports database/sql: the database is opened under core/engine/memory alone", ""},
@@ -1467,6 +1474,9 @@ var fixtures = []fixture{
 	{storied, "a message with no story and no pending line", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "message not-open\n", "", 1)
 	}, "app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here", "A message has no story"},
+	{storied, "a story that leaves the slot of the program's name empty", func(f map[string]string) {
+		slotted(f, "Spwn is not open. Open it:  open")
+	}, "app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here", ""},
 	{storied, "a refusal of a command with no story and no pending line", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "refusal board post not-open\n", "", 1)
 	}, "app/cli/specs/stories/pending.txt: `refusal board post not-open` has no story and no line here", "A refusal has no story"},
@@ -1909,6 +1919,9 @@ var fixtures = []fixture{
 	{apart, "a listed library in a place that may not import it", func(f map[string]string) {
 		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
 	}, "core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
+	{apart, "a part of the command line beside the adapter that reads its messages, that imports the reader", func(f map[string]string) {
+		f["app/cli/presentation/ui/table.go"] = "package ui\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
+	}, "app/cli/presentation/ui/table.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
 	{apart, "a module that replaces a path", func(f map[string]string) {
 		f["go.mod"] += "\nreplace spwn.sh/x => ./x\n"
 	}, "go.mod: replace spwn.sh/x => ./x", ""},
@@ -2175,6 +2188,31 @@ var fixtures = []fixture{
 	{silent, "a page that says the old name of the program, in the plural", func(f map[string]string) {
 		f["core/agent/README.md"] += "\nTwo stations ran.\n"
 	}, `core/agent/README.md: says "stations", and the skeleton never points back`, ""},
+
+	{unshared, "an engine that binds the released engine's socket", func(f map[string]string) {
+		f["app/engine/place.go"] = "package engine\n\nconst socket = \"station/engine.sock\"\n"
+	}, `app/engine/place.go: names "station/", which the released engine owns: the engine of this tree shares nothing with it`, "The new engine takes the released engine's socket"},
+	{unshared, "an engine that opens the released engine's folder of state", func(f map[string]string) {
+		f["app/engine/place.go"] = "package engine\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n)\n\nvar state = filepath.Join(os.Getenv(\"HOME\"), \".local\", \"state\", \"station\")\n"
+	}, `app/engine/place.go: names "\"station\"", which the released engine owns`, ""},
+	{unshared, "a page that writes the released engine's folder of state as a path", func(f map[string]string) {
+		f["core/agent/README.md"] += "\nIts socket is `~/.local/state/station/engine.sock`.\n"
+	}, `core/agent/README.md: names "station/", which the released engine owns`, ""},
+	{unshared, "a variable of the released engine", func(f map[string]string) {
+		f["app/engine/place.go"] = "package engine\n\nconst override = \"STATION_ENGINE_SOCKET\"\n"
+	}, `app/engine/place.go: names "STATION_", which the released engine owns`, ""},
+	{unshared, "the released engine's bundle", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.station.menubar\"}\n"
+	}, `app/desktop/native/tauri.conf.json: names "com.jterrazz.station", which the released engine owns`, ""},
+	{unshared, "a launch label under the released Spwn's bundle, beside this tree's own id", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.spwn.next\", \"label\": \"com.jterrazz.spwn.engine\"}\n"
+	}, `app/desktop/native/tauri.conf.json: names "com.jterrazz.spwn.engine", which the released engine owns`, ""},
+	{unshared, "the hypervisor's home of the released engine", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"TART_HOME\"\n"
+	}, `core/machine/machine/internal/infrastructure/tart/home.go: names "TART_HOME", which the released engine owns`, ""},
+	{unshared, "the hypervisor's folder in a home", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"~/.tart\"\n"
+	}, `core/machine/machine/internal/infrastructure/tart/home.go: names ".tart", which the released engine owns`, ""},
 
 	{paged, "a manifest that still says a tab", func(f map[string]string) {
 		f["extensions/accounts/extension.yaml"] += "tabs:\n    - {id: old, title: Old, display: old, call: accounts.list}\n"
@@ -2446,6 +2484,18 @@ var kept = []struct {
 		f[fakeCase] = fakeCaseSays
 		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
 	}},
+	{storied, "a sentence whose slot a story fills with the name the program answers to", func(f map[string]string) {
+		slotted(f, "Spwn is not open. Open it: spwn-next open")
+	}},
+	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
+	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {
+		f["app/desktop/src/infrastructure/outbound/replaced-engine/native.json"] = "{\"socket\": \"station/engine.sock\", \"override\": \"STATION_ENGINE_SOCKET\"}\n"
+	}},
+	{unshared, "this tree's own id, and a folder that only ends in the word", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.spwn.next\", \"place\": \"workstation/engine.sock\", \"file\": \"a.tart.d\"}\n"
+	}},
 	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
 		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
 	}},
@@ -2619,6 +2669,18 @@ func bridge(f map[string]string) {
 
 // invariant: the two rules of test-only code refuse nothing that is in its place: a proof imports what is marked, and
 // what is marked holds a fake, a stand-in or a suite at any depth.
+// value: the sound tree whose sentence `not-open` holds the slot of the program's name, told by one story with the
+// line it is given, and no longer waiting on the pending list.
+func slotted(f map[string]string, said string) {
+	f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "'Spwn is not open.'", "'Spwn is not open. Open it: {program} open'", 1)
+	f["app/cli/specs/stories/closed.spec.yaml"] = "description: 'Closed, it says so.'\nruns:\n    - command: 'machines list'\n      exit: 3\n      stderr: |\n          " + said + "\n"
+	pending := soundPending
+	for _, told := range []string{"command machines list\n", "refusal machines list not-open\n", "message not-open\n", "exit 3\n"} {
+		pending = strings.Replace(pending, told, "", 1)
+	}
+	f["app/cli/specs/stories/pending.txt"] = pending
+}
+
 func TestTestOnlyCodeInItsPlaceIsKept(t *testing.T) {
 	for _, fixture := range kept {
 		files := sound()

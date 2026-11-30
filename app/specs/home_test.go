@@ -7,13 +7,16 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"os/user"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 )
 
 // value: the environment a run of the built program is handed, written whole: the search path of the proof, a home
@@ -88,24 +91,48 @@ func build(t *testing.T, tree string) string {
 	return binary
 }
 
-// invariant: the one way a proof runs the built program: in the project it names, with the environment `apart`
-// writes for the home it is handed and what the story adds, refused by `homeless` before anything runs. It answers
-// the exit status and both streams.
-func told(t *testing.T, program, project, home string, args []string, adds ...string) (exit int, stdout, stderr string) {
+// invariant: the one way a proof runs the built program: in the project it names, reading the stream it is handed
+// on its stdin, nothing when none is, with the environment `apart` writes for the home it is handed and what the
+// story adds, refused by `homeless` before anything runs. It ends with the proof at the latest, as the test below
+// says. It answers the exit status and both streams.
+func told(t *testing.T, program, project, home string, in io.Reader, args []string, adds ...string) (exit int, stdout, stderr string) {
 	t.Helper()
 	var out, errs bytes.Buffer
-	run := exec.Command(program, args...)
-	run.Dir, run.Stdout, run.Stderr, run.Env = project, &out, &errs, apart(home, adds...)
+	run := exec.CommandContext(t.Context(), program, args...)
+	run.Dir, run.Stdin, run.Stdout, run.Stderr, run.Env = project, in, &out, &errs, apart(home, adds...)
+	run.Cancel = func() error { return run.Process.Signal(syscall.SIGTERM) }
+	run.WaitDelay = 2 * time.Second
 	if err := homeless(run.Env); err != nil {
 		t.Fatalf("%s: %v", strings.Join(args, " "), err)
 	}
-	var exited *exec.ExitError
-	if err := run.Run(); errors.As(err, &exited) {
-		exit = exited.ExitCode()
+	if err := run.Run(); run.ProcessState != nil {
+		exit = run.ProcessState.ExitCode()
 	} else if err != nil {
 		t.Fatal(err)
 	}
 	return exit, out.String(), errs.String()
+}
+
+// invariant: a run never outlives its proof: one still running when the proof ends, an engine that was held open
+// and never closed among them, is sent SIGTERM then, and killed two seconds later, so the end of the proof never
+// waits on it.
+func TestARunThatOutlivesItsProofIsKilled(t *testing.T) {
+	start := time.Now()
+	t.Run("outlived", func(t *testing.T) {
+		project, home := t.TempDir(), t.TempDir()
+		done := make(chan struct{})
+		t.Cleanup(func() { <-done })
+		go func() {
+			defer close(done)
+			told(t, "/bin/sh", project, home, nil, []string{"-c", `trap '' TERM; : > "$HOME/started"; exec sleep 30`})
+		}()
+		if !soon(10*time.Second, func() bool { _, err := os.Stat(filepath.Join(home, "started")); return err == nil }) {
+			t.Fatal("the run never started")
+		}
+	})
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("the end of the proof waited %v on a run that ignores SIGTERM, want it killed within two seconds", took.Round(time.Second))
+	}
 }
 
 // value: the homes of whoever runs the proof: the one its environment names and the one the system declares.

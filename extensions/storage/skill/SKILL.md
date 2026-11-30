@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Read what a machine's disk holds and has free, and what the host keeps of its images.
 
 ```sh
-spwn storage show dev
+spwn-next storage show dev
 ```
 
-Usage: `spwn storage show <machine> [--json]`
+Usage: `spwn-next storage show <machine> [--json]`
 
 - `<machine>`: the machine
 
@@ -32,10 +32,10 @@ When it fails:
 Free what a machine can rebuild, and answer what is free after.
 
 ```sh
-spwn storage free dev --yes
+spwn-next storage free dev --yes
 ```
 
-Usage: `spwn storage free <machine> [--yes] [--json]`
+Usage: `spwn-next storage free <machine> [--yes] [--json]`
 
 - `<machine>`: the machine
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.

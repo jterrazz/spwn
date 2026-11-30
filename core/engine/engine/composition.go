@@ -33,15 +33,21 @@ type World struct {
 	// value: the sections of the configuration the faces of the program declare, resolved beside the engine's and
 	// listed by it; the core reads none of them.
 	Faces []configuration.Section
+	// value: the process the engine runs in and when it was composed, which `engine.status` says.
+	PID   int
+	Since time.Time
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
-// the ones of the spaces first, and every section of the configuration, the engine's own first.
+// the ones of the spaces first, every section of the configuration, the engine's own first, the socket it answers
+// on and the folder of the program's state, each empty when the system gives the program no place for its state.
 type Core struct {
 	Calls    []call.Handler
 	Peers    *call.Router
 	Parts    []extension.Extension
 	Sections []configuration.Section
+	Socket   string
+	State    string
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.
@@ -90,7 +96,17 @@ type Spaces struct {
 var section = configuration.Declare[contract.Settled]("engine", "How the Machine core runs.")
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
+// An empty project is the folder the process runs in as it is composed, read once and held whole, so a process that
+// moves later keeps its project.
 func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Core, error) {
+	world.PID, world.Since = os.Getpid(), process.Clock{}.Now()
+	if world.Project == "" {
+		current, err := os.Getwd()
+		if err != nil {
+			return Core{}, err
+		}
+		world.Project = current
+	}
 	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
 }
 
@@ -227,9 +243,18 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Fleet != nil {
 		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
 	}
-	engine := application.Engine{Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs}
+	state, socket := configuration.State(source.Variable), ""
+	if state != "" {
+		socket = filepath.Join(state, configuration.Socket)
+	}
+	engine := application.Engine{
+		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
+		PID: world.PID, Since: world.Since, Socket: socket,
+	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
+		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.Extensions, engine.List),
+		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
 	})
@@ -245,7 +270,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state}, nil
 }
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.

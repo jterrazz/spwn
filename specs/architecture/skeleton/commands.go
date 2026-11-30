@@ -31,6 +31,8 @@ const (
 	readerAdapter = "infrastructure/outbound/terminal"
 	// value: the place that writes `--json`: the document a call answered, as it is.
 	dataAdapter = "infrastructure/outbound/data"
+	// value: the place that asks the engine through its socket, and says when Spwn is not open.
+	connector = "infrastructure/outbound/engine"
 	// value: the noun of the calls a word that stands alone is: `spwn quit` is `engine.quit`.
 	ownNoun     = "engine"
 	hiddenGroup = "internal"
@@ -758,8 +760,13 @@ func (r run) takes(option string) bool {
 	return slices.ContainsFunc(strings.Fields(r.command), func(word string) bool { return word == option || strings.HasPrefix(word, option+"=") })
 }
 
+// value: the slot of a sentence the command line fills with the name the program answers to.
+const programSlot = "{program}"
+
+// invariant: a sentence is told word for word, its slot `{program}` by one name of a program.
 func (r run) says(message Message) bool {
-	return message.Says != "" && r.exits && r.exit == message.Exit && strings.Contains(r.output, message.Says)
+	sentence := strings.ReplaceAll(regexp.QuoteMeta(message.Says), regexp.QuoteMeta(programSlot), `[a-z][a-z0-9-]*`)
+	return message.Says != "" && r.exits && r.exit == message.Exit && regexp.MustCompile(sentence).MatchString(r.output)
 }
 
 // invariant: what owes a story is derived, never listed: each command, each option a mark offers it or its call
@@ -1294,7 +1301,7 @@ func Commands(t Tree) string {
 	}
 	page.WriteString(table([]string{"Option", "Offered when", "Story"}, rows))
 	sayings := t.sayings()
-	page.WriteString("\n## The messages of the command line\n\nWhat the command line says by itself, from `" + path.Join(t.face(), messagesFile) + "`: the sentence word for word, or what it must say while the sentence is owed. A refusal of a command is one of these, told once per command that gives it.\n\n")
+	page.WriteString("\n## The messages of the command line\n\nWhat the command line says by itself, from `" + path.Join(t.face(), messagesFile) + "`: the sentence word for word, `" + programSlot + "` standing for the name the program answers to, or what it must say while the sentence is owed. A refusal of a command is one of these, told once per command that gives it.\n\n")
 	rows = nil
 	for _, message := range sayings.Messages {
 		says := message.Says
