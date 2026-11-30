@@ -220,6 +220,7 @@ Every other command is its call, name for name.
 | Call                   | Of                          | Asked by                                                                                                                     |
 | ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `engine.beat`          | `core/engine/engine`        | the face that holds the engine, on its timer, to tell every job the time                                                     |
+| `engine.notices`       | `core/engine/engine`        | the one app, which posts each notice as a notification of macOS while it runs                                                |
 | `navigation.read`      | `core/engine/navigation`    | the desktop app, which draws its trees from it                                                                               |
 | `pages.list`           | `core/engine/navigation`    | the desktop app, which lists in Find the pages it can open                                                                   |
 | `pages.read`           | `core/engine/navigation`    | the desktop app, which reads a page by the name its entry opens                                                              |
