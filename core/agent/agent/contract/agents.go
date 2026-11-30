@@ -16,8 +16,11 @@ type Agent struct {
 	Unreached   string `json:"unreached,omitempty"`
 }
 
+// value: the agents of the folder, and the project they are of; outside a project there is none, and they are your
+// own Library's.
 type Agents struct {
-	Agents []Agent `json:"agents"`
+	Agents  []Agent `json:"agents"`
+	Project string  `json:"project,omitempty"`
 }
 
 // value: one layer of a mind, a folder of the agent's, with its files by their path inside it.

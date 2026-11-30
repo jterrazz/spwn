@@ -266,7 +266,7 @@ func TestTwoImportsOfOneNameAtOnceLeaveOneWholeAgent(t *testing.T) {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			exit, _, _ := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf)}.Told(context.Background(), []string{"agents", "import", from, "--as", "neo"})
+			exit, _, _ := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf, yours)}.Told(context.Background(), []string{"agents", "import", from, "--as", "neo"})
 			exits[i] = int(exit)
 		}()
 	}

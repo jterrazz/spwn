@@ -95,7 +95,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed, offered(read.Files)))
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed, offered(read.Files), read.Yours))
 	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
@@ -172,11 +172,13 @@ type Shelf struct {
 	Sources                   engined.Sources
 }
 
-// value: the Library as the program composes it: its calls, and its one read of an entry as a tree, which a brick
-// that takes an entry that is a folder, an agent, is handed.
+// value: the Library as the program composes it: its calls; its one read of an entry as a tree, which a brick that
+// takes an entry that is a folder, an agent, is handed; and yours, the one folder it keeps the owner's own files in,
+// where `library new` writes, which the agents, the skills and the teams are kept in too.
 type Shelved struct {
 	Calls []call.Handler
 	Files func(ctx context.Context, name string) (map[string][]byte, error)
+	Yours string
 }
 
 // invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
@@ -204,7 +206,7 @@ func Shelve(at Shelf) (Shelved, error) {
 		Git:     system.Git(system.Programs(), at.Path, at.Home, copies),
 		Copies:  shelved.Copies{At: copies, Open: open},
 	}
-	return Shelved{Calls: library.Compose(given), Files: library.Files(given)}, nil
+	return Shelved{Calls: library.Compose(given), Files: library.Files(given), Yours: given.Root}, nil
 }
 
 // invariant: a name whose source holds no file of it, or that names no source this Mac follows, is an entry not found,

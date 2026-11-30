@@ -15,7 +15,7 @@ An agent is laid as the Library lays a kind: its file `agents/<name>.yaml`, whic
 2. `internal/domain/agent.go`: the rules with nothing running: what a name is, what an agent's file holds, what an edit may change or clear, what a fork and an agent of the Library leave behind, and the archive an agent travels in.
 3. `internal/application/minds.go`: the agents kept as files through the door: an agent lands whole by one archive the door unpacks where nothing is, and is deleted by the door's discard; its file is read and written through its gateway, filled by `internal/infrastructure/manifest`, the one place of the brick that speaks YAML.
 4. `internal/application/agents.go`: the fleet asked through `call.Ask`, translated, then the rule of where an agent works.
-5. `composition.go`: `Compose` receives the calls the brick may ask, the project's folder and the door.
+5. `composition.go`: `Compose` receives the calls the brick may ask, the folder the Library keeps your own files in, the door, the Library's read and `Whose`, which says the project the folder is.
 6. `specs/`: every declared outcome on a project of its own through the real door, and the attacks: a name that is not one name, a link at or under an agent, a hostile archive, two imports at once.
 
 ## Owns
@@ -23,7 +23,7 @@ An agent is laid as the Library lays a kind: its file `agents/<name>.yaml`, whic
 - The agent, its files, and the rule of where one may work.
 - The calls `agents.start`, `list`, `show`, `create`, `edit`, `delete`, `fork`, `export`, `import`, and every error code that starts with `agent.`.
 - What a name is: lowercase ASCII letters, digits and dashes, starting with a letter, at most 63, and no verb of `agents`. It is read by its letters before any file is opened, so a separator, a dot, a letter of another case or another script never reaches a folder.
-- Where an agent lives: in a project folder, the one the engine was composed in, which is the folder the command is typed in; a folder that holds no agents yet is that project all the same, so no agent is ever of no project.
+- Where an agent lives: in the folder the Library keeps your own files in, the one `library new` writes to. Whose it is comes from `projects.show`: inside a project the agents are the project's and `agents.list` names it; outside one they are your own Library's, and it names none.
 - An edit: a field given changes, a field given empty is cleared, a field not given is kept, by a flag the call holds as a pointer.
 - `--from`: an agent the Library offers, named as the Library names a file (bare for yours, `@spwn/<name>`, `@<source>/<name>`), read through the Library's one read of an entry, `library.Files`, which the program hands; the new agent takes all of it but its journal.
 

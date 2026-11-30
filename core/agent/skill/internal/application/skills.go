@@ -25,6 +25,9 @@ type Skills struct {
 	Open func(root string) (system.Files, error)
 	// value: how a skill's file is read and written.
 	Manifests gateway.Manifests
+	// value: the name of the project the folder is, or empty outside one, where the skills are the owner's own
+	// Library's.
+	Whose func(ctx context.Context) (string, error)
 }
 
 func (s Skills) project() (system.Files, error) {
@@ -61,10 +64,14 @@ func (s Skills) List(ctx context.Context, _ contract.ListInput) (contract.Skills
 	if err != nil {
 		return contract.Skills{}, err
 	}
+	project, err := s.Whose(ctx)
+	if err != nil {
+		return contract.Skills{}, contract.FilesFailed.Because(s.Project, err)
+	}
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
 	case is(err, system.NoFolder):
-		return contract.Skills{Skills: []contract.Skill{}}, nil
+		return contract.Skills{Skills: []contract.Skill{}, Project: project}, nil
 	case err != nil:
 		return contract.Skills{}, said(domain.Folder, err)
 	}
@@ -91,7 +98,7 @@ func (s Skills) List(ctx context.Context, _ contract.ListInput) (contract.Skills
 		}
 	}
 	slices.SortFunc(skills, func(a, b contract.Skill) int { return strings.Compare(a.Name, b.Name) })
-	return contract.Skills{Skills: skills}, nil
+	return contract.Skills{Skills: skills, Project: project}, nil
 }
 
 func (s Skills) file(name string) string { return path.Join(s.Project, domain.At(name)) }

@@ -51,17 +51,45 @@ func (p project) ground() {
 }
 
 // value: the calls of the teams, beside a stand-in of `agents.list` that answers three agents, two of them in core.
-func (p project) calls() []call.Handler {
+func (p project) calls() []call.Handler { return p.callsOf(yours) }
+
+func (p project) callsOf(whose team.Whose) []call.Handler {
 	peers := &call.Router{}
 	peers.List(call.Bind(agents.List, func(context.Context, agents.ListInput) (agents.Agents, error) {
 		return agents.Agents{Agents: []agents.Agent{{Name: "neo", Team: "core"}, {Name: "rex"}, {Name: "ada", Team: "core"}}}, nil
 	}))
-	return team.Compose(peers, p.root, contracttest.Door)
+	return team.Compose(peers, p.root, contracttest.Door, whose)
 }
 
-func (p project) told(args ...string) (failure.Exit, string, string) {
-	exit, answered, refused := command.Program{Name: "spwn", Calls: p.calls()}.Told(context.Background(), args)
+// value: a folder that is no project, so its teams are the owner's own Library's.
+func yours(context.Context) (string, error) { return "", nil }
+
+func (p project) told(args ...string) (failure.Exit, string, string) { return p.toldOf(yours, args...) }
+
+func (p project) toldOf(whose team.Whose, args ...string) (failure.Exit, string, string) {
+	exit, answered, refused := command.Program{Name: "spwn", Calls: p.callsOf(whose)}.Told(context.Background(), args)
 	return exit, strings.ReplaceAll(answered, p.root, "<project>"), strings.ReplaceAll(refused, p.root, "<project>")
+}
+
+// invariant: inside a project the teams list says which project's agents belong to them; outside one they are the
+// owner's own Library's, and it names no project; a project that cannot be told fails the list, never guessed.
+func TestTheTeamsOfAProjectAreItsAndOutsideOneTheOwnersLibrarys(t *testing.T) {
+	core := `{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["ada","neo"]},{"name":"ops","title":"Ops","agents":[]}`
+	for _, each := range []struct {
+		whose             team.Whose
+		exit              failure.Exit
+		answered, refused string
+	}{
+		{func(context.Context) (string, error) { return "site", nil }, 0, `{"teams":[` + core + `],"project":"site"}` + "\n", ""},
+		{yours, 0, `{"teams":[` + core + `]}` + "\n", ""},
+		{func(context.Context) (string, error) { return "", failure.Mode{Code: "test.bad-file"}.Of("spwn.yaml") }, 1, "", "team.files-failed: <project>: test.bad-file: spwn.yaml"},
+	} {
+		p := newProject(t)
+		p.ground()
+		if exit, answered, refused := p.toldOf(each.whose, "teams", "list"); exit != each.exit || answered != each.answered || refused != each.refused {
+			t.Errorf("exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", exit, each.exit, answered, each.answered, refused, each.refused)
+		}
+	}
 }
 
 // invariant: every declared outcome of every call of the brick, once, through the command derived from its

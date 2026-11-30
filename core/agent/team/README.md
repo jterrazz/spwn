@@ -14,7 +14,7 @@ A team is laid as the Library lays a kind: one file, `teams/<name>.yaml`, which 
 1. `contract/teams.go`: the two calls and every way they fail.
 2. `internal/domain/team.go`: what a name is, which file of the folder is a team, and what its file holds.
 3. `internal/application/teams.go`: the teams read through the door, their agents asked of `agents.list`; the file is read through its gateway, filled by `internal/infrastructure/manifest`, the one place of the brick that speaks YAML.
-4. `composition.go`: `Compose` receives the calls the brick may ask, the project's folder and the door.
+4. `composition.go`: `Compose` receives the calls the brick may ask, the folder the Library keeps your own files in, the door and `Whose`, which says the project the folder is: `teams.list` names it inside one, and none outside.
 5. `specs/`: every declared outcome on a project of its own through the real door, and a name that is not one name.
 
 ## Owns

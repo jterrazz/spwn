@@ -15,12 +15,16 @@ import (
 // that name, or is no source.
 type Library func(ctx context.Context, name string) (entry map[string][]byte, found bool, err error)
 
-// value: the calls of the agents of the project at the folder project, an absolute path, whose files are read and
-// written through the door open hands for a folder; an agent made from another is read through the Library; and the
-// calls of the bricks this one may ask.
-func Compose(peers *call.Router, project string, open func(root string) (system.Files, error), library Library) []call.Handler {
+// value: whose the files of the folder are, which the program asks the project brick: the name of the project the
+// folder is, or empty outside one, where they are the owner's own Library's.
+type Whose func(ctx context.Context) (project string, err error)
+
+// value: the calls of the agents kept in the folder, an absolute path, whose files are read and written through the
+// door open hands for a folder; an agent made from another is read through the Library; whose they are; and the calls
+// of the bricks this one may ask.
+func Compose(peers *call.Router, folder string, open func(root string) (system.Files, error), library Library, whose Whose) []call.Handler {
 	agents := application.Agents{Peers: peers}
-	minds := application.Minds{Project: project, Open: open, Manifests: manifest.YAML{}, Library: library}
+	minds := application.Minds{Project: folder, Open: open, Manifests: manifest.YAML{}, Library: library, Whose: whose}
 	return []call.Handler{
 		call.Bind(contract.Place, agents.Place),
 		call.Bind(contract.List, minds.List),

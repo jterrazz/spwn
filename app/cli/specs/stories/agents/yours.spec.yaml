@@ -1,0 +1,33 @@
+description: outside a project, the agents, skills and teams are your own Library's, the folder library new writes in
+
+fixture: [../__fixtures__/open/]
+
+runs:
+    - command: library new agent ada
+      exit: 0
+      stdout: |
+          {"data":{"name":"ada","path":"{{workdir}}/agents/ada.yaml"},"citation":null}
+    - command: library new skill focus
+      exit: 0
+      stdout: |
+          {"data":{"name":"focus","path":"{{workdir}}/skills/focus.yaml"},"citation":null}
+    - command: library new team core
+      exit: 0
+      stdout: |
+          {"data":{"name":"core","path":"{{workdir}}/teams/core.yaml"},"citation":null}
+    - command: agents list
+      exit: 0
+      stdout: |
+          {"data":{"agents":[{"name":"ada","description":"What it is for, in one sentence."}]},"citation":null}
+    - command: skills list
+      exit: 0
+      stdout: |
+          {"data":{"skills":[{"name":"focus","description":"What it is for, in one sentence.","file":"{{workdir}}/skills/focus.yaml"}]},"citation":null}
+    - command: teams list
+      exit: 0
+      stdout: |
+          {"data":{"teams":[{"name":"core","description":"What it is for, in one sentence.","agents":[]}]},"citation":null}
+    - command: agents create neo --from ada
+      exit: 0
+      stdout: |
+          {"data":{"name":"neo","description":"What it is for, in one sentence.","harness":"","folder":"{{workdir}}/agents/neo","layers":[]},"citation":null}

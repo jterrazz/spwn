@@ -16,8 +16,11 @@ type Team struct {
 	Unreached   string   `json:"unreached,omitempty"`
 }
 
+// value: the teams of the folder, and the project whose agents belong to them; outside a project there is none, and
+// they are your own Library's.
 type Teams struct {
-	Teams []Team `json:"teams"`
+	Teams   []Team `json:"teams"`
+	Project string `json:"project,omitempty"`
 }
 
 type ListInput struct{}

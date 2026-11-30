@@ -15,8 +15,11 @@ type Skill struct {
 	Unreached   string `json:"unreached,omitempty"`
 }
 
+// value: the skills of the folder, and the project they are of; outside a project there is none, and they are your
+// own Library's.
 type Skills struct {
-	Skills []Skill `json:"skills"`
+	Skills  []Skill `json:"skills"`
+	Project string  `json:"project,omitempty"`
 }
 
 // value: one skill whole: its file as written.

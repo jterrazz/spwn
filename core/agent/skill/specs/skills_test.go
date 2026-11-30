@@ -58,9 +58,36 @@ func (p project) skill(name string) {
 }
 
 func (p project) told(args ...string) (failure.Exit, string, string) {
-	program := command.Program{Name: "spwn", Calls: skill.Compose(p.root, contracttest.Door)}
+	return p.toldOf(yours, args...)
+}
+
+func (p project) toldOf(whose skill.Whose, args ...string) (failure.Exit, string, string) {
+	program := command.Program{Name: "spwn", Calls: skill.Compose(p.root, contracttest.Door, whose)}
 	exit, answered, refused := program.Told(context.Background(), args)
 	return exit, strings.ReplaceAll(answered, p.root, "<project>"), strings.ReplaceAll(refused, p.root, "<project>")
+}
+
+// value: a folder that is no project, so its skills are the owner's own Library's.
+func yours(context.Context) (string, error) { return "", nil }
+
+// invariant: inside a project the skills are the project's, and the list says which; outside one they are the
+// owner's own Library's, and it names no project; a project that cannot be told fails the list, never guessed.
+func TestTheSkillsOfAProjectAreItsAndOutsideOneTheOwnersLibrarys(t *testing.T) {
+	for _, each := range []struct {
+		whose             skill.Whose
+		exit              failure.Exit
+		answered, refused string
+	}{
+		{func(context.Context) (string, error) { return "site", nil }, 0, `{"skills":[{"name":"paper","description":"reads paper","file":"<project>/skills/paper.yaml"}],"project":"site"}` + "\n", ""},
+		{yours, 0, `{"skills":[{"name":"paper","description":"reads paper","file":"<project>/skills/paper.yaml"}]}` + "\n", ""},
+		{func(context.Context) (string, error) { return "", failure.Mode{Code: "test.bad-file"}.Of("spwn.yaml") }, 1, "", "skill.files-failed: <project>: test.bad-file: spwn.yaml"},
+	} {
+		p := newProject(t)
+		p.skill("paper")
+		if exit, answered, refused := p.toldOf(each.whose, "skills", "list"); exit != each.exit || answered != each.answered || refused != each.refused {
+			t.Errorf("exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", exit, each.exit, answered, each.answered, refused, each.refused)
+		}
+	}
 }
 
 // invariant: every declared outcome of every call of the brick, once, through the command derived from its
@@ -124,7 +151,7 @@ func TestEveryDeclaredOutcomeOfTheSkillsAsFiles(t *testing.T) {
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
-	for _, handler := range skill.Compose(t.TempDir(), contracttest.Door) {
+	for _, handler := range skill.Compose(t.TempDir(), contracttest.Door, yours) {
 		meta := handler.Meta()
 		if !proven[meta.Name+" done"] {
 			t.Errorf("%s has no specification of its answer", meta.Name)

@@ -61,7 +61,33 @@ func (p project) agent(name string) {
 }
 
 func (p project) calls() []call.Handler {
-	return agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf)
+	return agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf, yours)
+}
+
+// value: a folder that is no project, so its agents are the owner's own Library's.
+func yours(context.Context) (string, error) { return "", nil }
+
+// invariant: inside a project the agents are the project's, and the list says which; outside one they are the
+// owner's own Library's, and it names no project; a project that cannot be told fails the list, never guessed.
+func TestTheAgentsOfAProjectAreItsAndOutsideOneTheOwnersLibrarys(t *testing.T) {
+	for _, each := range []struct {
+		whose             func(context.Context) (string, error)
+		exit              failure.Exit
+		answered, refused string
+	}{
+		{func(context.Context) (string, error) { return "site", nil }, 0, `{"agents":[{"name":"neo","description":"neo reviews","harness":"claude-code"}],"project":"site"}` + "\n", ""},
+		{yours, 0, `{"agents":[{"name":"neo","description":"neo reviews","harness":"claude-code"}]}` + "\n", ""},
+		{func(context.Context) (string, error) { return "", failure.Mode{Code: "test.bad-file"}.Of("spwn.yaml") }, 1, "", "agent.files-failed: <project>: test.bad-file: spwn.yaml"},
+	} {
+		p := newProject(t)
+		p.agent("neo")
+		program := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf, each.whose)}
+		exit, answered, refused := program.Told(context.Background(), []string{"agents", "list"})
+		answered, refused = strings.ReplaceAll(answered, p.root, "<project>"), strings.ReplaceAll(refused, p.root, "<project>")
+		if exit != each.exit || answered != each.answered || refused != each.refused {
+			t.Errorf("exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", exit, each.exit, answered, each.answered, refused, each.refused)
+		}
+	}
 }
 
 // value: the Library as the brick is handed it, the fake of its one read of an entry: `@spwn/scout` an agent with

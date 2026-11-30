@@ -14,7 +14,7 @@ A skill is laid as the Library lays a kind: one file, `skills/<name>.yaml`, whic
 1. `contract/skills.go`: the four calls and every way they fail.
 2. `internal/domain/skill.go`: the rules with nothing running: what a name is, which file of the folder is a skill, and the text a new one starts from.
 3. `internal/application/skills.go`: the skills kept as files through the door: a skill is written where no name is, never over one, and removed only as it was read.
-4. `composition.go`: `Compose` receives the project's folder and the door.
+4. `composition.go`: `Compose` receives the folder the Library keeps your own files in, the door and `Whose`, which says the project the folder is.
 5. `specs/`: every declared outcome on a project of its own through the real door, and the attacks: a name that is not one name, a link at a skill or at its folder.
 
 ## Owns
@@ -32,4 +32,4 @@ A skill is laid as the Library lays a kind: one file, `skills/<name>.yaml`, whic
 
 ## What is a seed here
 
-- The project is the folder the engine was composed in; the user's own skills, those of no project, are not reached yet.
+- Your own folder is the folder the engine was composed in, as the Library's is, until the setting that names one comes; inside a project the skills there are the project's and `skills.list` names it, outside one they are yours.

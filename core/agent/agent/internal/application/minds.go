@@ -33,6 +33,9 @@ type Minds struct {
 	// beside it, by their paths in its source, which an agent made from another is read through; not found when its
 	// source holds no file of that name, or is no source.
 	Library func(ctx context.Context, name string) (entry map[string][]byte, found bool, err error)
+	// value: the name of the project the folder is, or empty outside one, where the agents are the owner's own
+	// Library's.
+	Whose func(ctx context.Context) (string, error)
 }
 
 func (m Minds) project() (system.Files, error) {
@@ -69,10 +72,14 @@ func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents,
 	if err != nil {
 		return contract.Agents{}, err
 	}
+	project, err := m.Whose(ctx)
+	if err != nil {
+		return contract.Agents{}, contract.FilesFailed.Because(m.Project, err)
+	}
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
 	case is(err, system.NoFolder):
-		return contract.Agents{Agents: []contract.Agent{}}, nil
+		return contract.Agents{Agents: []contract.Agent{}, Project: project}, nil
 	case err != nil:
 		return contract.Agents{}, said(domain.Folder, err)
 	}
@@ -100,7 +107,7 @@ func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents,
 		agents = append(agents, agent)
 	}
 	slices.SortFunc(agents, func(a, b contract.Agent) int { return strings.Compare(a.Name, b.Name) })
-	return contract.Agents{Agents: agents}, nil
+	return contract.Agents{Agents: agents, Project: project}, nil
 }
 
 // invariant: an agent is reached by a name the domain takes, and only once its file is one of the project's agents.

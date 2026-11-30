@@ -52,7 +52,6 @@ refusal library list not-open
 command library show
 option library show --text
 refusal library show not-open
-command library new
 option library new --plan
 refusal library new not-open
 command library copy

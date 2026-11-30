@@ -29,6 +29,9 @@ type Teams struct {
 	Manifests gateway.Manifests
 	// value: the calls the brick may ask, `agents.list` among them.
 	Peers *call.Router
+	// value: the name of the project the folder is, or empty outside one, where the teams are the owner's own
+	// Library's.
+	Whose func(ctx context.Context) (string, error)
 }
 
 // invariant: what the door refuses is said in the words of the teams: a link, a second name or another owner is
@@ -83,10 +86,14 @@ func (t Teams) List(ctx context.Context, _ contract.ListInput) (contract.Teams, 
 	if err != nil {
 		return contract.Teams{}, said(t.Project, err)
 	}
+	project, err := t.Whose(ctx)
+	if err != nil {
+		return contract.Teams{}, contract.FilesFailed.Because(t.Project, err)
+	}
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
 	case is(err, system.NoFolder):
-		return contract.Teams{Teams: []contract.Team{}}, nil
+		return contract.Teams{Teams: []contract.Team{}, Project: project}, nil
 	case err != nil:
 		return contract.Teams{}, said(domain.Folder, err)
 	}
@@ -123,7 +130,7 @@ func (t Teams) List(ctx context.Context, _ contract.ListInput) (contract.Teams, 
 		teams = append(teams, t.team(name, team, members))
 	}
 	slices.SortFunc(teams, func(a, b contract.Team) int { return strings.Compare(a.Name, b.Name) })
-	return contract.Teams{Teams: teams}, nil
+	return contract.Teams{Teams: teams, Project: project}, nil
 }
 
 func (t Teams) Show(ctx context.Context, in contract.TeamInput) (contract.Team, error) {
