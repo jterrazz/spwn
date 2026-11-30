@@ -82,7 +82,8 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     let none = Form::default();
     assert_eq!(refusal("pages.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "api": "19" }), &none), None);
-    assert_eq!(refusal("storage.erase", &json!({ "machine": "dev" }), &named("npm")), None);
+    assert_eq!(refusal("storage.move", &json!({ "machine": "dev" }), &named("npm")), None);
+    assert_eq!(refusal("storage.erase", &json!({ "machine": "dev" }), &named("npm")), Some(String::from("storage.erase is no call this desktop asks the engine")));
     assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
     assert_eq!(refusal("machines.destroy", &json!({}), &none), Some(String::from("machines.destroy is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
@@ -105,8 +106,8 @@ fn an_act_carries_the_word_given_and_never_says_it_matched() {
     assert_eq!(line("storage.free", &input, &Form::default()), "{\"call\":\"storage.free\",\"input\":{\"machine\":\"dev\"}}\n");
     let yes = Form { answered: Answered::Yes, target: Some(String::from("dev")) };
     assert_eq!(line("storage.free", &json!({}), &yes), "{\"call\":\"storage.free\",\"confirmed\":true,\"input\":{},\"target\":\"dev\"}\n");
-    let typed = line("storage.erase", &input, &Form { answered: Answered::Name { name: String::from("npm") }, target: Some(String::from("npm")) });
-    assert_eq!(typed, "{\"call\":\"storage.erase\",\"input\":{\"machine\":\"dev\"},\"target\":\"npm\",\"typed\":\"npm\"}\n");
+    let typed = line("storage.move", &input, &Form { answered: Answered::Name { name: String::from("npm") }, target: Some(String::from("npm")) });
+    assert_eq!(typed, "{\"call\":\"storage.move\",\"input\":{\"machine\":\"dev\"},\"target\":\"npm\",\"typed\":\"npm\"}\n");
     assert!(!typed.contains("named") && !typed.contains("confirmed"), "{typed}");
 }
 

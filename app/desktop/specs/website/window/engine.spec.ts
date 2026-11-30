@@ -1,4 +1,4 @@
-import { content, heading, table, within } from '@jterrazz/test';
+import { button, content, dialog, disabled, field, heading, table, within } from '@jterrazz/test';
 import { api } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
@@ -7,6 +7,12 @@ import { website } from '../website.specification.ts';
 // value: the desktop as a build of development draws it with `--source engine`: the adapter of the engine of this
 // value: tree, over the socket its recording plays, the one `app/specs` writes from what the program answers.
 const ENGINE = '/proof.html?source=engine&page=machine/activity';
+
+// value: what the window says of the acts the recording holds, each in the engine's words: a share on a machine with no
+// value: Tailscale, refused; a free, made.
+const SHARED =
+    'The engine said: sharing beyond the machine goes through Tailscale, which the machine does not have. add the plugin tailscale to the machine, sign it in, then share the port again';
+const FREED = 'The engine made storage.free on dev';
 
 // value: Activity drawn over a source, once its rows by machine are.
 async function activity(source: string): ReturnType<typeof website.visit> {
@@ -80,6 +86,67 @@ describe('engine', () => {
             expect(recording.errors.text + engine.errors.text).toBe('');
         },
     );
+
+    test('a move asks the plugin typed in its sheet, a bare yes never acts, and the engine refuses it in its own words', async () => {
+        // Given - the Storage of a machine, drawn from the engine
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/storage',
+            async (visitor) => {
+                // When - Move is pressed, its sheet waits for the name, then the plugin is typed and the sheet answered
+                await visitor.click(button('Move a folder'));
+                const sheet = dialog('Move the folder this plugin left?');
+                await visitor.see(disabled(within(sheet, button('Move a folder'))));
+                await visitor.fill(within(sheet, field('The plugin')), 'npm');
+                await visitor.click(within(sheet, button('Move a folder')));
+                await visitor.see(content('The engine said', { exact: false }));
+            },
+        );
+
+        // Then - the window says the engine's refusal, as the engine wrote it, and nothing was judged by the window
+        expect(result.content.text).toContain(
+            'The engine said: the files of a home are erased and moved on This Mac alone. run it for This Mac',
+        );
+        expect(result.content.text).toContain('dev · 9.3 GB used of 10 GB');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a share asks the port typed in its sheet, names the private network, and says the engine refusing it on a machine with no Tailscale', async () => {
+        // Given - the Ports of a machine, drawn from the engine
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/ports',
+            async (visitor) => {
+                // When - Share a port is pressed, the port is typed in its sheet and the sheet answered
+                await visitor.click(button('Share a port'));
+                const sheet = dialog('Share this port?');
+                await visitor.see(within(sheet, content('the private network when none is', { exact: false })));
+                await visitor.fill(within(sheet, field('The port')), '3000');
+                await visitor.click(within(sheet, button('Share a port')));
+                await visitor.see(content(SHARED, { exact: false }));
+            },
+        );
+
+        // Then - the engine's answer is said, and the page names no audience wider than the private network
+        expect(result.content.text).toContain(SHARED);
+        expect(result.content.text).not.toContain('Public');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('Free asks a yes, and the engine makes it on the machine its button names', async () => {
+        // Given - the Storage of a machine, drawn from the engine
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/storage',
+            async (visitor) => {
+                // When - Free is pressed, and its sheet is answered yes
+                await visitor.click(button('Free 0 GB'));
+                await visitor.click(within(dialog('Free this space?'), button('Free 0 GB')));
+                await visitor.see(content(FREED, { exact: false }));
+            },
+        );
+
+        // Then - the engine's outcome is said
+        expect(result.content.text).toContain(FREED);
+        expect(result.errors.text).toBe('');
+    });
 
     test('an engine lost in the middle of the read of a page says the page is not read, and why', async () => {
         // Given - the engine of this tree, which closes the connection before it answers a page

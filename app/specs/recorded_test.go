@@ -31,28 +31,41 @@ const ownHome = "<home of the proof>"
 // value: the beats of the clock before the desktop asks, each sampling the running machine once.
 var beats = []string{"the first beat", "the second beat", "the third beat"}
 
-// value: one call the desktop asks the engine, its input, and the one line the engine writes back to it.
+// value: one call the desktop asks the engine, its input, the thing an act was made on and the word given with it, as
+// the line carries them, and the one line the engine writes back to it.
 type asking struct {
-	Call  string          `json:"call"`
-	Input json.RawMessage `json:"input"`
-	Told  json.RawMessage `json:"told"`
+	Call      string          `json:"call"`
+	Input     json.RawMessage `json:"input"`
+	Target    string          `json:"target,omitempty"`
+	Confirmed bool            `json:"confirmed,omitempty"`
+	Typed     string          `json:"typed,omitempty"`
+	Told      json.RawMessage `json:"told"`
 }
 
 // value: what the desktop asks of the engine to draw its line and be judged by it, its tree and its pages: Activity
 // value: over every machine, then over the one its scope names; the Overview over every machine, with their needs;
-// value: Storage and Sign-ins of the running machine. The engine judges the extension API this tree speaks, and the
-// value: next one, which a desktop newer than the engine would speak.
-var askings = []struct{ call, input string }{
-	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API)},
-	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
-	{"engine.status", `{}`},
-	{"navigation.read", `{}`},
-	{"pages.list", `{}`},
-	{"pages.read", `{"page":"machine/activity"}`},
-	{"pages.read", `{"page":"machine/activity","scope":"dev"}`},
-	{"pages.read", `{"page":"machine/overview"}`},
-	{"pages.read", `{"page":"machine/dev/storage"}`},
-	{"pages.read", `{"page":"machine/dev/sign-ins"}`},
+// value: Storage, Sign-ins and Ports of the running machine. The engine judges the extension API this tree speaks, and
+// value: the next one, which a desktop newer than the engine would speak. Then the acts of those pages as their sheets
+// value: send them: a move whose plugin's name was typed, which the engine refuses on a machine that is not This Mac;
+// value: a share whose port was typed; a free confirmed by its yes.
+var askings = []struct {
+	call, input, target, typed string
+	confirmed                  bool
+}{
+	{call: "engine.judge", input: fmt.Sprintf(`{"api":"%d"}`, extension.API)},
+	{call: "engine.judge", input: fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
+	{call: "engine.status", input: `{}`},
+	{call: "navigation.read", input: `{}`},
+	{call: "pages.list", input: `{}`},
+	{call: "pages.read", input: `{"page":"machine/activity"}`},
+	{call: "pages.read", input: `{"page":"machine/activity","scope":"dev"}`},
+	{call: "pages.read", input: `{"page":"machine/overview"}`},
+	{call: "pages.read", input: `{"page":"machine/dev/storage"}`},
+	{call: "pages.read", input: `{"page":"machine/dev/sign-ins"}`},
+	{call: "pages.read", input: `{"page":"machine/dev/ports"}`},
+	{call: "storage.move", input: `{"machine":"dev","plugin":"npm"}`, typed: "npm"},
+	{call: "ports.share", input: `{"machine":"dev","port":"3000"}`, typed: "3000"},
+	{call: "storage.free", input: `{}`, target: "dev", confirmed: true},
 }
 
 // value: one connection as the engine serves it: the line asked, and every line written back.
@@ -101,7 +114,8 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	}
 	made := []asking{}
 	for _, asked := range askings {
-		line, err := json.Marshal(map[string]json.RawMessage{"call": json.RawMessage(`"` + asked.call + `"`), "input": json.RawMessage(asked.input)})
+		said := asking{Call: asked.call, Input: json.RawMessage(asked.input), Target: asked.target, Confirmed: asked.confirmed, Typed: asked.typed}
+		line, err := json.Marshal(said)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -110,7 +124,8 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 			t.Fatalf("%s %s: %v", asked.call, asked.input, err)
 		}
 		lines := strings.Split(strings.ReplaceAll(strings.TrimSpace(conn.told.String()), home, ownHome), "\n")
-		made = append(made, asking{Call: asked.call, Input: json.RawMessage(asked.input), Told: json.RawMessage(lines[len(lines)-1])})
+		said.Told = json.RawMessage(lines[len(lines)-1])
+		made = append(made, said)
 	}
 	written, err := json.MarshalIndent(made, "", "    ")
 	if err != nil {

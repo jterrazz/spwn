@@ -158,10 +158,10 @@ func TestThePageSaysWhatWasReadAndNamesWhatWasNot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB","target":"dev","weight":"primary"},{"kind":"call","asks":{"kind":"none"},"call":"storage.move","label":"Move a folder","waits":"Waits for the sheet that picks the folder to move.","weight":"plain"}],` +
+	want := `{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB","target":"dev","weight":"primary"},{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"storage.move","label":"Move a folder","weight":"plain"}],` +
 		`"blocks":[{"kind":"shares","parts":[{"amount":{"unit":"GB","value":3},"label":"Caches"},{"amount":{"unit":"GB","value":2},"label":"Not sorted yet"}],"rest":{"amount":{"unit":"GB","value":5},"label":"Free"}},` +
 		`{"kind":"table","aside":{"kind":"text","quiet":true,"text":"by plugin · nothing of yours is lost · not read: Library/Developer/Xcode/DerivedData · too slow to size: .npm/_cacache"},"columns":["Plugin","What goes","Size",""],"none":"Nothing can be rebuilt.",` +
-		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":"npm cache"},{"kind":"amount","amount":{"unit":"GB","value":3}},{"kind":"action","action":{"kind":"call","asks":{"kind":"none"},"call":"storage.free","label":"Free","target":"npm","weight":"plain"}}]],"title":"Can be rebuilt"}],` +
+		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":"npm cache"},{"kind":"amount","amount":{"unit":"GB","value":3}},{"kind":"action","action":{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free","waits":"Waits for storage free to free one plugin alone.","weight":"plain"}}]],"title":"Can be rebuilt"}],` +
 		`"says":"dev · 5 GB used of 10 GB"}`
 	if string(drawn) != want {
 		t.Errorf("the page:\n got %s\nwant %s", drawn, want)

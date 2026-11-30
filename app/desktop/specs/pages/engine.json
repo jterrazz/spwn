@@ -393,7 +393,11 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [200, 200, 200]
+                                        "points": [
+                                            200,
+                                            200,
+                                            200
+                                        ]
                                     },
                                     "title": "CPU"
                                 },
@@ -410,7 +414,11 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [0, 0, 0]
+                                        "points": [
+                                            0,
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Memory"
                                 },
@@ -427,7 +435,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Disk"
                                 },
@@ -444,7 +455,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Network"
                                 }
@@ -452,7 +466,13 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
+                            "columns": [
+                                "Machine",
+                                "Kind",
+                                "CPU",
+                                "Memory",
+                                "State"
+                            ],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -477,7 +497,11 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [200, 200, 200]
+                                            "points": [
+                                                200,
+                                                200,
+                                                200
+                                            ]
                                         }
                                     },
                                     {
@@ -529,7 +553,12 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Process", "Machine", "CPU", "Memory"],
+                            "columns": [
+                                "Process",
+                                "Machine",
+                                "CPU",
+                                "Memory"
+                            ],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -602,7 +631,11 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [200, 200, 200]
+                                        "points": [
+                                            200,
+                                            200,
+                                            200
+                                        ]
                                     },
                                     "title": "CPU"
                                 },
@@ -619,7 +652,11 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [0, 0, 0]
+                                        "points": [
+                                            0,
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Memory"
                                 },
@@ -636,7 +673,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Disk"
                                 },
@@ -653,7 +693,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Network"
                                 }
@@ -661,7 +704,13 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
+                            "columns": [
+                                "Machine",
+                                "Kind",
+                                "CPU",
+                                "Memory",
+                                "State"
+                            ],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -686,7 +735,11 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [200, 200, 200]
+                                            "points": [
+                                                200,
+                                                200,
+                                                200
+                                            ]
                                         }
                                     },
                                     {
@@ -709,7 +762,12 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Process", "Machine", "CPU", "Memory"],
+                            "columns": [
+                                "Process",
+                                "Machine",
+                                "CPU",
+                                "Memory"
+                            ],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -794,7 +852,11 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Machine", "Needs", "State"],
+                            "columns": [
+                                "Machine",
+                                "Needs",
+                                "State"
+                            ],
                             "none": "No machine is listed.",
                             "rows": [
                                 [
@@ -867,12 +929,15 @@
                         },
                         {
                             "kind": "call",
+                            "arguments": {
+                                "machine": "dev"
+                            },
                             "asks": {
-                                "kind": "none"
+                                "kind": "name",
+                                "input": "plugin"
                             },
                             "call": "storage.move",
                             "label": "Move a folder",
-                            "waits": "Waits for the sheet that picks the folder to move.",
                             "weight": "plain"
                         }
                     ],
@@ -910,7 +975,12 @@
                                 "quiet": true,
                                 "text": "by plugin · nothing of yours is lost"
                             },
-                            "columns": ["Plugin", "What goes", "Size", ""],
+                            "columns": [
+                                "Plugin",
+                                "What goes",
+                                "Size",
+                                ""
+                            ],
                             "none": "Nothing can be rebuilt.",
                             "rows": [],
                             "title": "Can be rebuilt"
@@ -958,7 +1028,14 @@
                                 "quiet": true,
                                 "text": "2 on 1 machine"
                             },
-                            "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
+                            "columns": [
+                                "Service",
+                                "Machine",
+                                "Scopes",
+                                "Signed in",
+                                "State",
+                                ""
+                            ],
                             "none": "Nothing on this machine is signed in to a service.",
                             "rows": [
                                 [
@@ -1059,6 +1136,121 @@
                 },
                 "kept": false,
                 "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/dev/ports"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "actions": [
+                        {
+                            "kind": "call",
+                            "arguments": {
+                                "machine": "dev"
+                            },
+                            "asks": {
+                                "kind": "name",
+                                "input": "port"
+                            },
+                            "call": "ports.share",
+                            "label": "Share a port",
+                            "weight": "plain"
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": [
+                                "Port",
+                                "Reached by",
+                                "Link"
+                            ],
+                            "none": "Nothing is shared.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "22"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Needs you",
+                                        "tone": "bad"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "listens on every interface"
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "Who can reach each port that listens, Spwn shares or was told of. A share reaches the private network unless it names another audience."
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "storage.move",
+        "input": {
+            "machine": "dev",
+            "plugin": "npm"
+        },
+        "typed": "npm",
+        "told": {
+            "failure": {
+                "code": "storage.no-home",
+                "type": "refused",
+                "when": "the files of a home are erased and moved on This Mac alone",
+                "repair": "run it for This Mac",
+                "subject": "dev",
+                "said": "extension.no-home: dev",
+                "holds": {
+                    "code": "extension.no-home",
+                    "type": "refused",
+                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
+                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
+                    "subject": "dev"
+                }
+            }
+        }
+    },
+    {
+        "call": "ports.share",
+        "input": {
+            "machine": "dev",
+            "port": "3000"
+        },
+        "typed": "3000",
+        "told": {
+            "failure": {
+                "code": "ports.no-tailscale",
+                "type": "refused",
+                "when": "sharing beyond the machine goes through Tailscale, which the machine does not have",
+                "repair": "add the plugin tailscale to the machine, sign it in, then share the port again",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "storage.free",
+        "input": {},
+        "target": "dev",
+        "confirmed": true,
+        "told": {
+            "answer": {
+                "machine": "dev",
+                "free": 740
             }
         }
     }

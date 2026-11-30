@@ -14,7 +14,10 @@ import (
 // the accepted target draws it, in gigabytes: the machine's own disk cut in what was read of it, then what can be
 // rebuilt, by plugin. The images the host keeps are on the host's disk, not this one, so they are no share of it. It says nothing the answer did not give: what no read sorted is said so, never named as anyone's, and a
 // folder that could not be read or was too slow to size is named under the table, by why, never sized. Whether a disk is nearly full is the check's
-// to say, never a share's.
+// to say, never a share's. Free asks a yes; a move takes what nothing rebuilds, so it asks the plugin's name typed,
+// which the engine holds against the plugin it moves, as `--confirm` does. A page offers two next steps at most, so an
+// erase has no button here. A row frees no plugin alone, since `storage free` frees every cache of the machine, so its
+// Free waits.
 func Storage(answer json.RawMessage) (extension.Document, error) {
 	var usage contract.Usage
 	if err := json.Unmarshal(answer, &usage); err != nil {
@@ -28,7 +31,7 @@ func Storage(answer json.RawMessage) (extension.Document, error) {
 			extension.Named{Label: cache.Plugin, Mark: "plugin"},
 			extension.Text{Quiet: true, Text: cache.Goes},
 			extension.Amount{Amount: gigabytes(cache.Size)},
-			extension.Pressed{Action: extension.Ask{Call: contract.Free.Name, Label: "Free", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksNothing}, Target: cache.Plugin}},
+			extension.Pressed{Action: extension.Ask{Call: contract.Free.Name, Label: "Free", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksYes}, Waits: "Waits for storage free to free one plugin alone."}},
 		}
 	}
 	aside := "by plugin · nothing of yours is lost"
@@ -47,7 +50,7 @@ func Storage(answer json.RawMessage) (extension.Document, error) {
 		Says: fmt.Sprintf("%s · %s GB used of %s GB", usage.Machine, figure(usage.Used), figure(usage.Used+usage.Free)),
 		Actions: []extension.Button{
 			extension.Ask{Call: contract.Free.Name, Label: "Free " + figure(caches) + " GB", Weight: "primary", Asks: extension.Asks{Kind: extension.AsksYes}, Target: usage.Machine},
-			extension.Ask{Call: "storage.move", Label: "Move a folder", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksNothing}, Waits: "Waits for the sheet that picks the folder to move."},
+			extension.Ask{Call: contract.Move.Name, Label: "Move a folder", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksName, Input: "plugin"}, Arguments: map[string]string{"machine": usage.Machine}},
 		},
 		Blocks: []extension.Block{
 			extension.Shares{
