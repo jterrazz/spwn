@@ -65,7 +65,7 @@ func TestACommandRunsWhereUseChoseAndSaysIt(t *testing.T) {
 		{"t1", []string{"status"}, "status", ""},
 		{"t2", []string{"plugins", "list"}, "plugins list", ""},
 		{"t3", []string{"plugins", "list"}, "plugins list", ""},
-		{"",[]string{"plugins", "list"}, "plugins list", ""},
+		{"", []string{"plugins", "list"}, "plugins list", ""},
 	} {
 		var asked [][]string
 		var out, errs bytes.Buffer

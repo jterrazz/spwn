@@ -73,7 +73,7 @@ func main() {
 		}, Unheld: composed.Unheld, Held: composed.Held, Hold: func(ctx context.Context) (func(), error) {
 			return held.Hold(ctx, composed.State, composed.Remember)
 		}},
-		Closed: closed,
+		Closed:   closed,
 		Named:    kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
 		Path:     composed.Path,
 		Terminal: composed.CLI.Terminal,
