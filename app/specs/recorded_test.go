@@ -24,7 +24,10 @@ var updateRecording = flag.Bool("record", false, "rewrite the recording of the e
 const recording = "app/desktop/specs/pages/engine.json"
 
 // value: the home of the proof as the recording writes it, so a place the engine names does not move from run to run.
-const ownHome = "/Users/you"
+const ownHome = "<home of the proof>"
+
+// value: the beats of the clock before the desktop asks, each sampling the running machine once.
+var beats = []string{"the first beat", "the second beat", "the third beat"}
 
 // value: one call the desktop asks the engine, its input, and the one line the engine writes back to it.
 type asking struct {
@@ -80,9 +83,9 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	}
 	defer closed()
 	program := command.Program{Name: "spwn", Calls: composed.Calls}
-	for range 3 {
+	for _, beat := range beats {
 		if exit, _, refused := program.Told(context.Background(), []string{"engine", "beat", "dev"}); exit != 0 {
-			t.Fatalf("engine beat dev: exit %d\n%s", exit, refused)
+			t.Fatalf("%s: exit %d\n%s", beat, exit, refused)
 		}
 	}
 	made := []asking{}

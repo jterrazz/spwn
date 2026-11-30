@@ -1,8 +1,11 @@
 import type { Space } from '@spwn/extension';
 
-import type { Recorded } from './navigation.ts';
+type Recorded = {
+    readonly entries: readonly { readonly label: string; readonly mark: string }[];
+    readonly title?: string;
+};
 
-/** The groups of the tree of each space, as the bridge's recording holds them, the group of the machines empty in its place; written by `make skeleton-generate` from `specs/navigation/navigation.read.json`. */
+/** The groups of the tree of each space, as the recording of this adapter holds them, each entry by its label and its mark, the group of the machines empty in its place; written by `make skeleton-generate` from `specs/navigation/navigation.read.json`. */
 export const recorded: Readonly<Record<Space, readonly Recorded[]>> = {
     agent: [
         {

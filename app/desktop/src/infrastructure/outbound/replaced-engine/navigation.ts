@@ -2,14 +2,8 @@ import type { Navigation, NavigationEntry, NavigationGroup, Space } from '@spwn/
 
 import { recorded } from './tree.generated.ts';
 
-/**
- * A group of the tree the replaced engine cannot give, as the recording of the bridge holds it: its title, if any,
- * and each entry by its label and its mark.
- */
-export type Recorded = {
-    readonly entries: readonly { readonly label: string; readonly mark: string }[];
-    readonly title?: string;
-};
+// value: a group of the tree the replaced engine cannot give, as the recording of this adapter holds it.
+type Recorded = (typeof recorded)[Space][number];
 
 // value: the title of the one group the engine fills, with its Macs and their machines.
 const MACHINES = 'Machines';
@@ -68,7 +62,7 @@ function machines(macs: readonly Listing[], unread: NavigationGroup['unread']): 
 }
 
 /**
- * The navigation of the three spaces, each group as the recording of the bridge holds it, and the Macs and machines
+ * The navigation of the three spaces, each group as the recording of this adapter holds it, and the Macs and machines
  * of the engine in the group of the machines; `unread` when the engine has not read them, so the group says so and
  * lists none.
  */

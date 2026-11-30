@@ -569,8 +569,9 @@ func bridgeTree(t *testing.T) string {
 		}
 		spaces = append(spaces, "    "+space+": [\n"+strings.Join(groups, "")+"    ],\n")
 	}
-	return "import type { Space } from '@spwn/extension';\n\nimport type { Recorded } from './navigation.ts';\n" +
-		"\n/** The groups of the tree of each space, as the bridge's recording holds them, the group of the machines empty in its place; written by `make skeleton-generate` from `specs/navigation/navigation.read.json`. */\n" +
+	return "import type { Space } from '@spwn/extension';\n" +
+		"\ntype Recorded = {\n    readonly entries: readonly { readonly label: string; readonly mark: string }[];\n    readonly title?: string;\n};\n" +
+		"\n/** The groups of the tree of each space, as the recording of this adapter holds them, each entry by its label and its mark, the group of the machines empty in its place; written by `make skeleton-generate` from `specs/navigation/navigation.read.json`. */\n" +
 		"export const recorded: Readonly<Record<Space, readonly Recorded[]>> = {\n" + strings.Join(spaces, "") + "};\n"
 }
 
