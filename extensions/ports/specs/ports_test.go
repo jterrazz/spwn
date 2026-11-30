@@ -29,15 +29,20 @@ import (
 const node = "box.tail0.ts.net"
 
 // value: a machine whose commands may be made to fail: a command named in `down` could not run, as on a machine whose
-// Tailscale does not answer, until it is taken out.
+// Tailscale does not answer, until it is taken out; one named in `hung` never ends until it is told to stop.
 type flaky struct {
 	*extensiontest.Machine
 	down map[string]bool
+	hung map[string]bool
 }
 
 func (f *flaky) Run(ctx context.Context, command ...string) (extension.Ran, error) {
-	if f.down[strings.Join(command, " ")] {
+	switch said := strings.Join(command, " "); {
+	case f.down[said]:
 		return extension.Ran{}, errors.New("tailscale does not answer")
+	case f.hung[said]:
+		<-ctx.Done()
+		return extension.Ran{}, ctx.Err()
 	}
 	return f.Machine.Run(ctx, command...)
 }
@@ -47,7 +52,7 @@ func signedIn(served map[program.Port]program.Target) *flaky {
 	mac := systems.MacOS()
 	mac.Ground.Node = node
 	mac.Ground.Shares = served
-	return &flaky{Machine: extensiontest.NewMachine("box", ports.Extension()).On(mac), down: map[string]bool{}}
+	return &flaky{Machine: extensiontest.NewMachine("box", ports.Extension()).On(mac), down: map[string]bool{}, hung: map[string]bool{}}
 }
 
 // value: what the tailnet of the machine serves, one line an entry: its port, its target, `funnel` when the internet
@@ -392,6 +397,60 @@ func TestATailnetNeverReadGivesOutNoPort(t *testing.T) {
 	}
 }
 
+// value: the bound the proofs of a program that never answers cut it off at.
+const bound = 50 * time.Millisecond
+
+// invariant: a program of the machine that never answers is cut off at the bound and the call says which: the list of
+// the listeners, Tailscale's status, what it serves, a share it is asked to serve, and a take-back, which leaves the
+// share owed.
+func TestAProgramThatNeverAnswersIsCutOffAtTheBound(t *testing.T) {
+	cases := []struct {
+		hung, want string
+		call       func(context.Context, *application.Ports, *flaky) error
+	}{
+		{"lsof -nP -iTCP -sTCP:LISTEN -Fn", "ports.unreadable: box: `lsof -nP -iTCP -sTCP:LISTEN -Fn` did not answer within 50ms", func(ctx context.Context, p *application.Ports, m *flaky) error {
+			_, err := p.List(ctx, m, contract.ListInput{})
+			return err
+		}},
+		{"tailscale status", "ports.unreadable: box: `tailscale status` did not answer within 50ms", func(ctx context.Context, p *application.Ports, m *flaky) error {
+			_, err := p.Share(ctx, m, contract.ShareInput{Port: "3000"})
+			return err
+		}},
+		{"tailscale serve status --json", "ports.unreadable: box: `tailscale serve status --json` did not answer within 50ms", func(ctx context.Context, p *application.Ports, m *flaky) error {
+			_, err := p.Share(ctx, m, contract.ShareInput{Port: "3000"})
+			return err
+		}},
+		{"tailscale serve --bg --https 3000 http://127.0.0.1:3000", "ports.unreadable: box: `tailscale serve --bg --https 3000 http://127.0.0.1:3000` did not answer within 50ms", func(ctx context.Context, p *application.Ports, m *flaky) error {
+			_, err := p.Share(ctx, m, contract.ShareInput{Port: "3000"})
+			return err
+		}},
+		{"tailscale serve --https 3000 off", "ports.still-shared: box: 3000, still reached by private", func(ctx context.Context, p *application.Ports, m *flaky) error {
+			_, err := p.Unshare(ctx, m, contract.PortInput{Port: "3000"})
+			return err
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.hung, func(t *testing.T) {
+			p, machine := application.New(), signedIn(nil)
+			p.Bound = bound
+			if strings.HasSuffix(c.hung, " off") {
+				share(t, p, machine, "3000", contract.Private)
+			}
+			machine.hung[c.hung] = true
+			ended := make(chan error, 1)
+			go func() { ended <- c.call(context.Background(), p, machine) }()
+			select {
+			case err := <-ended:
+				if err == nil || err.Error() != c.want {
+					t.Errorf("got %v, want %q", err, c.want)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatalf("`%s` was never cut off", c.hung)
+			}
+		})
+	}
+}
+
 // invariant: the page says who reaches each port by its audience, the wider the louder, each declared port as public,
 // and each entry still owed as still served.
 func TestThePageSaysWhoReachesEachPort(t *testing.T) {
@@ -421,7 +480,7 @@ func TestThePageSaysWhoReachesEachPort(t *testing.T) {
 func listening(system systems.System, on ...program.Listener) *flaky {
 	system.Ground.Node = node
 	system.Ground.Listening = on
-	return &flaky{Machine: extensiontest.NewMachine("box", ports.Extension()).On(system), down: map[string]bool{}}
+	return &flaky{Machine: extensiontest.NewMachine("box", ports.Extension()).On(system), down: map[string]bool{}, hung: map[string]bool{}}
 }
 
 func listed(answered contract.Ports) []string {

@@ -27,14 +27,19 @@ var (
 	served = []string{"tailscale", "serve", "status", "--json"}
 )
 
-// value: the use cases of the ports of every machine. A change of a machine's table reads it, asks the private network
-// and writes it back whole, one change at a time.
+// value: how long a program the ports run on a machine may take to answer, a share served on a new certificate
+// included.
+const answering = 30 * time.Second
+
+// value: the use cases of the ports of every machine, and how long each program they run may take. A change of a
+// machine's table reads it, asks the private network and writes it back whole, one change at a time.
 type Ports struct {
-	mu sync.Mutex
+	Bound time.Duration
+	mu    sync.Mutex
 }
 
 func New() *Ports {
-	return &Ports{}
+	return &Ports{Bound: answering}
 }
 
 // invariant: the list says what Spwn shares and was told of, then every other port a program of the machine listens
@@ -75,7 +80,7 @@ var reaches = map[domain.Reach]string{domain.OnMachine: contract.Local, domain.O
 // fails otherwise, or a line read as no listener is unreadable, never a machine where nothing listens.
 func (p *Ports) listeners(ctx context.Context, machine extension.Machine) ([]domain.Listener, error) {
 	name := machine.Name()
-	uname, err := machine.Run(ctx, "uname", "-s")
+	uname, err := p.run(ctx, machine, "uname", "-s")
 	switch {
 	case err != nil:
 		return nil, contract.Unreadable.Because(name, err)
@@ -87,7 +92,7 @@ func (p *Ports) listeners(ctx context.Context, machine extension.Machine) ([]dom
 	if !known {
 		return nil, contract.Unreadable.Of(fmt.Sprintf("%s: no program lists the listeners of %s", name, kernel))
 	}
-	ran, err := machine.Run(ctx, list...)
+	ran, err := p.run(ctx, machine, list...)
 	switch {
 	case err != nil:
 		return nil, contract.Unreadable.Because(name, err)
@@ -230,7 +235,7 @@ func (p *Ports) HTTPS(ctx context.Context, machine extension.Machine, in contrac
 // value: the link the network printed once it serves the entry, or why it does not.
 func (p *Ports) serve(ctx context.Context, machine extension.Machine, entry domain.Entry) (string, error) {
 	name := machine.Name()
-	ran, err := machine.Run(ctx, set(entry)...)
+	ran, err := p.run(ctx, machine, set(entry)...)
 	switch {
 	case err != nil:
 		return "", contract.Unreadable.Because(name, err)
@@ -330,7 +335,7 @@ func (p *Ports) Tick(ctx context.Context, machine extension.Machine, _ time.Time
 	owed := []domain.Entry{}
 	for _, entry := range table.Owed {
 		if net.Has(entry) {
-			_, _ = machine.Run(ctx, off(entry)...)
+			_, _ = p.run(ctx, machine, off(entry)...)
 			owed = append(owed, entry)
 		}
 	}
@@ -381,9 +386,21 @@ func (p *Ports) remove(ctx context.Context, machine extension.Machine, entry dom
 	if !net.Has(entry) {
 		return true
 	}
-	_, _ = machine.Run(ctx, off(entry)...)
+	_, _ = p.run(ctx, machine, off(entry)...)
 	net, err = p.tailnet(ctx, machine)
 	return err == nil && !net.Has(entry)
+}
+
+// invariant: every program the ports run on a machine answers within the bound, or is cut off there and named as the
+// one that did not answer: a listener, Tailscale's status, what it serves, a share and a take-back alike.
+func (p *Ports) run(ctx context.Context, machine extension.Machine, command ...string) (extension.Ran, error) {
+	bounded, stop := context.WithTimeout(ctx, p.Bound)
+	defer stop()
+	ran, err := machine.Run(bounded, command...)
+	if errors.Is(bounded.Err(), context.DeadlineExceeded) {
+		return extension.Ran{}, fmt.Errorf("`%s` did not answer within %s", strings.Join(command, " "), p.Bound)
+	}
+	return ran, err
 }
 
 func verb(entry domain.Entry) string {
@@ -411,7 +428,7 @@ func off(entry domain.Entry) []string {
 // invariant: a machine whose Tailscale says it is logged out shares nothing beyond itself, and one with no Tailscale
 // is refused as such.
 func (p *Ports) signedIn(ctx context.Context, machine extension.Machine) error {
-	ran, err := machine.Run(ctx, status...)
+	ran, err := p.run(ctx, machine, status...)
 	switch {
 	case err != nil:
 		return contract.Unreadable.Because(machine.Name(), err)
@@ -424,7 +441,7 @@ func (p *Ports) signedIn(ctx context.Context, machine extension.Machine) error {
 }
 
 func (p *Ports) tailnet(ctx context.Context, machine extension.Machine) (domain.Tailnet, error) {
-	ran, err := machine.Run(ctx, served...)
+	ran, err := p.run(ctx, machine, served...)
 	switch {
 	case err != nil:
 		return domain.Tailnet{}, contract.Unreadable.Because(machine.Name(), err)
