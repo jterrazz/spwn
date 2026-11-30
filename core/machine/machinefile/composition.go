@@ -17,10 +17,13 @@ import (
 func Compose(project system.Files, keys []extension.Key, root func(ctx context.Context, machine extension.Machine) (system.RootPort, error)) extension.Extension {
 	machinefiles := application.Machinefiles{Files: files.Project{Files: project}, Keys: keys, Root: root}
 	return extension.Extension{
-		Name:      "machinefile",
-		Summary:   "The file that declares a machine, read key by key, planned and applied.",
-		Grants:    []extension.Grant{extension.RunOnMachine},
-		Histories: []extension.History{{Name: contract.Follows, Description: "The Machinefile a machine follows, by its path, the last one it was made to follow.", Keeps: 1}},
+		Name:    "machinefile",
+		Summary: "The file that declares a machine, read key by key, planned and applied.",
+		Grants:  []extension.Grant{extension.RunOnMachine},
+		Histories: []extension.History{
+			{Name: contract.Follows, Description: "The Machinefile a machine follows, by its path, the last one it was made to follow.", Keeps: 1},
+			{Name: contract.Applies, Description: "What an apply of a Machinefile last brought under each key, the bound of a removal.", Keeps: 1},
+		},
 		Calls: []extension.Call{
 			extension.Bind(contract.PlanOf, machinefiles.Plan),
 			extension.Bind(contract.Apply, machinefiles.Apply),

@@ -22,6 +22,29 @@ func Ordered(declared, owned []string) ([]string, error) {
 	return keys, nil
 }
 
+// value: the parts of a machine's life a plan reads, in the order a machine lives them; the last is the one read
+// when none is named.
+var phases = []string{"image", "boot", "apply"}
+
+// invariant: a phase named is one of the three, and none named is apply.
+func PhaseOf(named string) (string, error) {
+	switch {
+	case named == "":
+		return phases[len(phases)-1], nil
+	case !slices.Contains(phases, named):
+		return "", contract.BadPhase.Of(named)
+	}
+	return named, nil
+}
+
+// invariant: a key that names no phase is planned in apply.
+func In(phase, part string) bool {
+	if phase == "" {
+		phase = phases[len(phases)-1]
+	}
+	return phase == part
+}
+
 // invariant: the digest names one plan: the machine, the file and every step in its order, each by its key, its
 // words, its command and whether it runs as root. Two plans that differ in any of them never share it, and the same
 // plan read twice gives it twice.
@@ -36,7 +59,7 @@ func Digest(machine, file string, steps []contract.Step) string {
 }
 
 // invariant: a plan is told in one line, each step in its order by its key, its words and its exact command, an admin
-// step marked so; a plan with no step says it does nothing.
+// step and a step that takes back marked so; a plan with no step says it does nothing.
 func Told(steps []contract.Step) string {
 	if len(steps) == 0 {
 		return "nothing to do"
@@ -47,7 +70,11 @@ func Told(steps []contract.Step) string {
 		if step.Root {
 			run = "as root: " + run
 		}
-		told[i] = step.Key + ": " + step.Does + " (" + run + ")"
+		key := step.Key
+		if step.Removes {
+			key += ", taken back"
+		}
+		told[i] = key + ": " + step.Does + " (" + run + ")"
 	}
 	return strings.Join(told, "; ")
 }

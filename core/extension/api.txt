@@ -1,4 +1,4 @@
-api: 23
+api: 24
 
 const (
 	AsArgument	Place	= "argument"
@@ -83,6 +83,14 @@ const (
 )
 
 const (
+	PhaseImage	Phase	= "image"
+
+	PhaseBoot	Phase	= "boot"
+
+	PhaseApply	Phase	= "apply"
+)
+
+const (
 	Refused		= failure.Refused
 	NotFound	= failure.NotFound
 	Failed		= failure.Failed
@@ -111,7 +119,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 23
+const API = 24
 
 const ThisMac = "This Mac"
 
@@ -132,6 +140,8 @@ func KindOf[Document any](name string, shipped fs.FS) Kind
 func MachinePlace(machine string) string
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
+
+func RemovingOf[Wanted any](k Key, remove func(ctx context.Context, machine Machine, wanted, applied Wanted) ([]Step, error)) Key
 
 func Writes(does string, run []string, files ...string) Step
 
@@ -364,7 +374,13 @@ type Job struct {
 
 type Key struct {
 	Name	string
+
+	Phase	Phase
 	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+
+	Remove	func(ctx context.Context, machine Machine, wanted, applied json.RawMessage) ([]Step, error)
+
+	Accepts	func(wanted json.RawMessage) error
 }
 
 type Kind struct {
@@ -436,6 +452,8 @@ type Page struct {
 
 	Brief	func(ctx context.Context, machine Machine) (string, error)
 }
+
+type Phase string
 
 type Place string
 

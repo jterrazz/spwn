@@ -26,14 +26,19 @@ type Machinefiles struct {
 }
 
 type planned struct {
-	key  string
-	step extension.Step
+	key     string
+	step    extension.Step
+	removes bool
 }
 
-// value: one key of the file, in the order of the plan, with the steps its owner answered for it.
+// value: one key of the file, in the order of the plan, with the steps its owner answered for it, then, asked to
+// remove, the steps that take back what it installed and the file no longer lists.
 type keyed struct {
-	key   string
-	steps []extension.Step
+	key     string
+	wanted  json.RawMessage
+	held    bool
+	steps   []extension.Step
+	removes []extension.Step
 }
 
 func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Plan, error) {
@@ -41,7 +46,7 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 	if err != nil {
 		return contract.Plan{}, err
 	}
-	keys, err := f.plan(ctx, machine, file)
+	keys, err := f.plan(ctx, machine, file, in.Phase, false)
 	if err != nil {
 		return contract.Plan{}, err
 	}
@@ -49,8 +54,10 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 	return contract.Plan{Machine: machine.Name(), File: file, Steps: steps, Digest: domain.Digest(machine.Name(), file, steps)}, nil
 }
 
-// invariant: what is applied is the plan a person was shown, in its order; the first step that does not succeed stops
-// the rest. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
+// invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
+// steps of its key after it, and every other key's steps still run, so an apply run again plans only what is left.
+// Asked to remove, the plan also holds the steps each key's owner answers to take back what it installed that the
+// file no longer lists, and the call is confirmed by the machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
 // first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
 // plan of that digest or nothing: a plan that changed since is refused before any step and before the rights are
 // asked, so the digest an apply answers is the digest it was shown. A plan with admin steps names them all and asks for the rights once, before its
@@ -68,7 +75,7 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	if err != nil {
 		return contract.Applied{}, err
 	}
-	keys, err := f.plan(ctx, machine, file)
+	keys, err := f.plan(ctx, machine, file, in.Phase, in.Remove == "true")
 	if err != nil {
 		return contract.Applied{}, err
 	}
@@ -93,17 +100,39 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		}()
 	}
 	applied = contract.Applied{Machine: machine.Name(), File: file, Steps: make([]contract.Done, 0, len(steps)), Digest: digest}
+	var failed []string
+	stopped := map[string]bool{}
+	waited := map[string]int{}
 	for _, p := range steps {
+		if stopped[p.key] {
+			waited[p.key]++
+			continue
+		}
 		ran, err := f.run(ctx, machine, authorized, p.step)
 		switch {
 		case err != nil:
-			return contract.Applied{}, contract.StepFailed.Because(p.key+": "+p.step.Does(), err)
+			failed, stopped[p.key] = append(failed, p.key+": "+p.step.Does()+": "+err.Error()), true
+			continue
 		case ran.Exit != 0:
-			return contract.Applied{}, contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does(), ran.Exit))
+			failed, stopped[p.key] = append(failed, fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does(), ran.Exit)), true
+			continue
 		}
 		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does(), Output: strings.TrimSpace(ran.Output)})
 	}
-	return applied, nil
+	if err := f.keep(ctx, machine, file, keys, stopped); err != nil {
+		return contract.Applied{}, contract.StepFailed.Because("the record of what was applied", err)
+	}
+	if len(failed) == 0 {
+		return applied, nil
+	}
+	told := strings.Join(failed, "; ")
+	for _, key := range slices.Sorted(maps.Keys(waited)) {
+		told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+	}
+	if len(applied.Steps) > 0 {
+		told += fmt.Sprintf("; %d other step(s) ran", len(applied.Steps))
+	}
+	return contract.Applied{}, contract.StepFailed.Of(told)
 }
 
 // invariant: a diff is the plan read key by key, and it never acts: no step runs and no right is asked. A key whose
@@ -114,7 +143,7 @@ func (f Machinefiles) Diff(ctx context.Context, machine extension.Machine, in co
 	if err != nil {
 		return contract.Diff{}, err
 	}
-	keys, err := f.plan(ctx, machine, file)
+	keys, err := f.plan(ctx, machine, file, "", false)
 	if err != nil {
 		return contract.Diff{}, err
 	}
@@ -279,7 +308,14 @@ func (f Machinefiles) owned() []string {
 	return names
 }
 
-func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]keyed, error) {
+// invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
+// another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
+// asked, the ones the file no longer holds included, handed null for them.
+func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file, phase string, remove bool) ([]keyed, error) {
+	part, err := domain.PhaseOf(phase)
+	if err != nil {
+		return nil, err
+	}
 	declared, err := f.read(ctx, file)
 	if err != nil {
 		return nil, err
@@ -292,15 +328,93 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file 
 	if err != nil {
 		return nil, err
 	}
-	keys := make([]keyed, len(names))
-	for i, key := range names {
-		asked, err := owners[key].Plan(ctx, machine, declared[key])
-		if err != nil {
-			return nil, contract.KeyRefused.Because(key, err)
+	if remove {
+		for _, key := range f.Keys {
+			if key.Remove != nil && !slices.Contains(names, key.Name) {
+				names = append(names, key.Name)
+			}
 		}
-		keys[i] = keyed{key: key, steps: asked}
+		slices.Sort(names)
+	}
+	var record contract.Record
+	if remove {
+		if record, err = f.record(ctx, machine, file); err != nil {
+			return nil, err
+		}
+	}
+	keys := make([]keyed, 0, len(names))
+	for _, key := range names {
+		owner := owners[key]
+		if !domain.In(string(owner.Phase), part) {
+			continue
+		}
+		wanted, held := declared[key]
+		k := keyed{key: key, wanted: wanted, held: held}
+		if held {
+			k.steps, err = owner.Plan(ctx, machine, wanted)
+			if err != nil {
+				return nil, contract.KeyRefused.Because(key, err)
+			}
+		}
+		if remove && owner.Remove != nil {
+			applied, was := record.Keys[key]
+			if !was {
+				applied = json.RawMessage("null")
+			}
+			if !held {
+				wanted = json.RawMessage("null")
+			}
+			k.removes, err = owner.Remove(ctx, machine, wanted, applied)
+			if err != nil {
+				return nil, contract.KeyRefused.Because(key, err)
+			}
+		}
+		if held || len(k.removes) > 0 {
+			keys = append(keys, k)
+		}
 	}
 	return keys, nil
+}
+
+// invariant: the record read for a file is the last one written for that file; another file's, or none, is empty.
+func (f Machinefiles) record(ctx context.Context, machine extension.Machine, file string) (contract.Record, error) {
+	kept, err := extension.HistoryOf[contract.Record](ctx, machine, contract.Applies)
+	if err != nil {
+		return contract.Record{}, err
+	}
+	if len(kept) == 0 || kept[len(kept)-1].File != file {
+		return contract.Record{File: file, Keys: map[string]json.RawMessage{}}, nil
+	}
+	last := kept[len(kept)-1]
+	if last.Keys == nil {
+		last.Keys = map[string]json.RawMessage{}
+	}
+	return last, nil
+}
+
+// invariant: a key whose planned steps all ran is recorded with the document it applied, or dropped from the record
+// when the file no longer holds it; a key with no step, or one whose step failed, keeps what the record said.
+func (f Machinefiles) keep(ctx context.Context, machine extension.Machine, file string, keys []keyed, stopped map[string]bool) error {
+	record, err := f.record(ctx, machine, file)
+	if err != nil {
+		return err
+	}
+	changed := false
+	for _, k := range keys {
+		if len(k.steps)+len(k.removes) == 0 || stopped[k.key] {
+			continue
+		}
+		changed = true
+		if k.held {
+			record.Keys[k.key] = k.wanted
+			continue
+		}
+		delete(record.Keys, k.key)
+	}
+	if !changed {
+		return nil
+	}
+	return extension.Remember(ctx, machine, contract.Applies, record)
 }
 
 func flat(keys []keyed) []planned {
@@ -309,6 +423,9 @@ func flat(keys []keyed) []planned {
 		for _, step := range k.steps {
 			steps = append(steps, planned{key: k.key, step: step})
 		}
+		for _, step := range k.removes {
+			steps = append(steps, planned{key: k.key, step: step, removes: true})
+		}
 	}
 	return steps
 }
@@ -316,7 +433,7 @@ func flat(keys []keyed) []planned {
 func shown(steps []planned) []contract.Step {
 	said := make([]contract.Step, len(steps))
 	for i, p := range steps {
-		said[i] = contract.Step{Key: p.key, Does: p.step.Does(), Run: strings.Join(p.step.Run(), " "), Root: p.step.Root()}
+		said[i] = contract.Step{Key: p.key, Does: p.step.Does(), Run: strings.Join(p.step.Run(), " "), Root: p.step.Root(), Removes: p.removes}
 	}
 	return said
 }

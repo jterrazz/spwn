@@ -148,6 +148,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.unreadable", []string{"machinefile", "plan", "--on", "dev", "../Machinefile"}, 2, "", unreadable},
 		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "--on", "dev", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "--on", "dev", "wrong.yaml"}, 2, "", refused},
+		{"machinefile.plan", "machinefile.bad-phase", []string{"machinefile", "plan", "--on", "dev", "Machinefile", "--phase", "dusk"}, 2, "", "machinefile.bad-phase: dusk"},
+		{"machinefile.apply", "machinefile.bad-phase", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--phase", "dusk", "--yes"}, 2, "", "machinefile.bad-phase: dusk"},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--seen", seen}, 2, "",
 			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},

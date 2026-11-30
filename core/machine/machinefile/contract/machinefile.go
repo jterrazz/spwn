@@ -1,6 +1,8 @@
 package contract
 
 import (
+	"encoding/json"
+
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
@@ -13,6 +15,8 @@ type Step struct {
 	Does string `json:"does"`
 	Run  string `json:"run"`
 	Root bool   `json:"root,omitempty"`
+	// value: the step takes back what Spwn installed under its key that the file no longer lists.
+	Removes bool `json:"removes,omitempty"`
 }
 
 // value: what would bring a machine to its file, and the digest that names this plan alone: an apply handed it runs
@@ -42,10 +46,13 @@ type Applied struct {
 // value: the file a call reads, when one is named; the one the machine follows when none is.
 type FileInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
+	Phase       string `json:"phase" call:"flag" help:"the part of the machine's life planned: image, boot or apply; apply when left out"`
 }
 
 type ApplyInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
+	Phase       string `json:"phase" call:"flag" help:"the part of the machine's life carried out: image, boot or apply; apply when left out"`
+	Remove      string `json:"remove" call:"switch" help:"also take back what Spwn installed for the file that it lists no longer; asks the machine's name"`
 	// value: the digest of the plan a person read, which `machinefile plan` answers and an apply with none shows; nil
 	// when no plan was read, and then nothing runs.
 	Seen *string `json:"seen" call:"flag" help:"the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one"`
@@ -105,26 +112,43 @@ type Followed struct {
 	File string `json:"file"`
 }
 
+// value: the record that bounds a removal: for one file, the document under each key whose steps last all ran on the
+// machine. An apply writes it; nothing else does, so it starts empty and what another program installed is never in it.
+const Applies = "applied"
+
+type Record struct {
+	File string                     `json:"file"`
+	Keys map[string]json.RawMessage `json:"keys"`
+}
+
 var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
 	Example: "machinefile plan --on dev",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase},
 	Far:     true,
 }
 
 var Apply = call.Declaration[ApplyInput, Applied]{
 	Name:    "machinefile.apply",
-	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
+	Summary: "Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.",
 	Example: "machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, BadPhase},
 	Far:     true,
 	Confirm: func(in ApplyInput) confirmation.Action {
-		if in.Seen == nil {
-			return confirmation.Action{Consequence: "nothing yet: the plan of " + named(in.Machinefile) + " is shown first, with its digest, and only that plan runs, given back with --seen"}
+		removes := ""
+		if in.Remove == "true" {
+			removes = ", what Spwn installed for it that it no longer lists taken back"
 		}
-		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + ", and by nothing else"}
+		if in.Seen == nil {
+			if removes != "" {
+				removes += ","
+			}
+			return confirmation.Action{Consequence: "nothing yet: the plan of " + named(in.Machinefile) + removes + " is shown first, with its digest, and only that plan runs, given back with --seen"}
+		}
+		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + removes + ", and by nothing else"}
 	},
+	Erases: "remove",
 }
 
 var DiffOf = call.Declaration[DiffInput, Diff]{
@@ -194,8 +218,14 @@ var (
 	StepFailed = failure.Mode{
 		Code:   "machinefile.step-failed",
 		Type:   failure.Failed,
-		When:   "a step did not succeed on the machine; the steps after it were not run",
-		Repair: "read what the step answered, repair it on the machine, then plan again",
+		When:   "a step did not succeed on the machine; the steps of its key after it were not run, and every other key's steps were",
+		Repair: "read what the step answered, repair it on the machine, then plan again: the plan holds only what is left",
+	}
+	BadPhase = failure.Mode{
+		Code:   "machinefile.bad-phase",
+		Type:   failure.Refused,
+		When:   "the phase named is no part of a machine's life",
+		Repair: "name image, boot or apply, or leave --phase out for apply",
 	}
 	RootRefused = failure.Mode{
 		Code:   "machinefile.root-refused",

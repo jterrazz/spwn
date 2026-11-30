@@ -230,6 +230,8 @@ func refusal(e extension.Extension) string {
 		switch {
 		case !noun.MatchString(key.Name) || key.Plan == nil:
 			return fmt.Sprintf("the key %q has no name or no plan", key.Name)
+		case !slices.Contains([]extension.Phase{"", extension.PhaseImage, extension.PhaseBoot, extension.PhaseApply}, key.Phase):
+			return fmt.Sprintf("the key %s is planned in %q, which is no part of a machine's life", key.Name, key.Phase)
 		case !runs:
 			return fmt.Sprintf("the key %s needs the grant %s: its steps run on the machine", key.Name, extension.RunOnMachine)
 		}

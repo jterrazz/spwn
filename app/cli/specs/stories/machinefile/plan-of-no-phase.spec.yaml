@@ -1,0 +1,14 @@
+description: a plan of a phase that is no part of a machine's life is refused, in words and as data
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machinefile plan --on dev absent.yaml --phase dusk
+      exit: 2
+      stderr: |
+          the phase named is no part of a machine's life: dusk
+            repair: name image, boot or apply, or leave --phase out for apply
+    - command: machinefile plan --on dev absent.yaml --phase dusk --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.bad-phase","type":"refused","subject":"dusk","when":"the phase named is no part of a machine's life","repair":"name image, boot or apply, or leave --phase out for apply"}}

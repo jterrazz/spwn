@@ -37,7 +37,37 @@ func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) 
 			return nil, err
 		}
 		return plan(ctx, machine, wanted)
+	}, Accepts: func(raw json.RawMessage) error {
+		var wanted Wanted
+		return strict(raw, &wanted)
 	}}
+}
+
+// value: the same key, which also takes back what the document it last applied listed and the wanted one no longer
+// does; each document is the zero one when there is none.
+func RemovingOf[Wanted any](k Key, remove func(ctx context.Context, machine Machine, wanted, applied Wanted) ([]Step, error)) Key {
+	k.Remove = func(ctx context.Context, machine Machine, rawWanted, rawApplied json.RawMessage) ([]Step, error) {
+		var wanted, applied Wanted
+		for _, read := range []struct {
+			raw  json.RawMessage
+			into *Wanted
+		}{{rawWanted, &wanted}, {rawApplied, &applied}} {
+			if len(read.raw) == 0 || string(read.raw) == "null" {
+				continue
+			}
+			if err := strict(read.raw, read.into); err != nil {
+				return nil, err
+			}
+		}
+		return remove(ctx, machine, wanted, applied)
+	}
+	return k
+}
+
+// value: the same key, planned in another part of a machine's life.
+func (k Key) In(phase Phase) Key {
+	k.Phase = phase
+	return k
 }
 
 func KindOf[Document any](name string, shipped fs.FS) Kind {

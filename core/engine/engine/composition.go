@@ -421,12 +421,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
 		for _, key := range given.Keys {
-			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			owned := func(plan func(own extension.Machine) ([]extension.Step, error), ctx context.Context, m extension.Machine) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
 				if err != nil {
 					return nil, err
 				}
-				steps, err := key.Plan(ctx, own, wanted)
+				steps, err := plan(own)
 				if err == nil {
 					err = asUser(steps)
 				}
@@ -434,7 +434,16 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 					return nil, err
 				}
 				return steps, nil
-			}})
+			}
+			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+				return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Plan(ctx, own, wanted) }, ctx, m)
+			}}
+			if key.Remove != nil {
+				held.Remove = func(ctx context.Context, m extension.Machine, wanted, applied json.RawMessage) ([]extension.Step, error) {
+					return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Remove(ctx, own, wanted, applied) }, ctx, m)
+				}
+			}
+			keys = append(keys, held)
 		}
 		for _, check := range given.Checks {
 			checks = append(checks, extension.Check{Name: check.Name, Read: func(ctx context.Context, m extension.Machine) ([]extension.Finding, error) {

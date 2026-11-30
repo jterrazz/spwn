@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 23
+const API = 24
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -346,8 +346,29 @@ const (
 // steps the core orders, shows, and runs once approved: a plan itself changes nothing.
 type Key struct {
 	Name string
-	Plan func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+	// value: the part of a machine's life the key is planned in; empty is PhaseApply.
+	Phase Phase
+	Plan  func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+	// value: what takes back, once asked, what Spwn installed under the key that the wanted document no longer lists.
+	// Applied is the document under the key whose steps last all ran on the machine, as the Machinefile's record keeps
+	// it, null when none did: what another program installed is never in it, and nothing outside it is taken back.
+	// Wanted is null when the file no longer holds the key. Nil for a key that takes nothing back.
+	Remove func(ctx context.Context, machine Machine, wanted, applied json.RawMessage) ([]Step, error)
+	// value: whether a document is one the key reads, said with no machine in mind; nil reads every document.
+	Accepts func(wanted json.RawMessage) error
 }
+
+// value: the part of a machine's life a key of its Machinefile is planned in, one of three.
+type Phase string
+
+const (
+	// value: what an image bakes, before any machine is born from it.
+	PhaseImage Phase = "image"
+	// value: what a machine's first start does.
+	PhaseBoot Phase = "boot"
+	// value: the rest, on a machine that runs.
+	PhaseApply Phase = "apply"
+)
 
 // value: a page of the program, for one machine: the call that answers what it shows, the pattern it is laid out
 // in, and who draws its body, one of two. By default it is blocks: a presenter folds the answer into a document, and

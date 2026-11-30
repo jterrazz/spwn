@@ -129,11 +129,9 @@ option machines wake --no-packet
 refusal machines wake not-open
 command machinefile list
 refusal machinefile list not-open
-option machinefile plan --phase
 refusal machinefile plan not-open
 option machinefile apply --plan
 option machinefile apply --phase
-option machinefile apply --remove
 option machinefile apply --seen
 refusal machinefile apply not-open
 refusal machinefile apply needs-confirmation
