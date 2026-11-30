@@ -104,3 +104,43 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 		}
 	}
 }
+
+// invariant: a secret handed to an act reaches no line. An act is asked with a token in its arguments, and the
+// engine and the act both run with one in their environment; the act's refusal quotes the token, the journal keeps a
+// line for the act, and neither `journal show` nor `memory dump` holds either token anywhere.
+func TestASecretHandedToAnActReachesNoLine(t *testing.T) {
+	const argued, environed = "tok3n-s3cret", "tok3n-env-s3cret"
+	binary := build(t, root)
+	home := homed(t)
+	adds := append(defaults(home), "SPWN_PROOF_TOKEN="+environed)
+	state := filepath.Join(home, ".local/state/spwn-next")
+	p := place{home: home, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock")}
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	if !soon(10*time.Second, p.answers) {
+		exit, stderr := closed()
+		t.Fatalf("the engine never answered: exit %d\n%s", exit, stderr)
+	}
+	exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"machinefile", "apply", argued, "--yes"}, adds...)
+	if exit == 0 || !strings.Contains(stderr, argued) {
+		t.Fatalf("the act with a token in its arguments was not refused quoting it: exit %d\n%s", exit, stderr)
+	}
+	exit, shown, stderr := told(t, binary, t.TempDir(), home, nil, []string{"journal", "show", "--json"}, adds...)
+	if exit != 0 || !strings.Contains(shown, `"call":"machinefile.apply"`) {
+		t.Fatalf("journal show keeps no line of the act:\n exit %d\n stdout %q\n stderr %q", exit, shown, stderr)
+	}
+	exit, dumped, stderr := told(t, binary, t.TempDir(), home, nil, []string{"memory", "dump", "--json"}, adds...)
+	if exit != 0 || !strings.Contains(dumped, "journal.lines") {
+		t.Fatalf("memory dump:\n exit %d\n stdout %q\n stderr %q", exit, dumped, stderr)
+	}
+	for _, token := range []string{argued, environed} {
+		if strings.Contains(shown, token) || strings.Contains(dumped, token) {
+			t.Errorf("the token %s reached a line:\n journal %s\n memory %s", token, shown, dumped)
+		}
+	}
+	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
+		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
+	}
+}
