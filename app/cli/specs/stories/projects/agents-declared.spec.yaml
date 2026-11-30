@@ -1,4 +1,4 @@
-description: a spwn.yaml that declares agents is refused whole, and the refusal sends you to the agents' own files
+description: a spwn.yaml that declares agents is refused whole, and the refusal points to the agents' files
 
 fixture: [../__fixtures__/open/, ./__fixtures__/declared/]
 
