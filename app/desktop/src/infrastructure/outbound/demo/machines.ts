@@ -181,7 +181,7 @@ function home(house: House, around: Around): PageDocument {
                   },
               ]
             : [];
-    const on = around.extensions.filter((card) => card.toggle?.on === true).length;
+    const on = around.extensions.filter((card) => card.switch?.on === true).length;
     const sections: Block[] =
         house.on === undefined || around.extensions.length === 0
             ? []

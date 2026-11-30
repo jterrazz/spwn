@@ -118,13 +118,14 @@ export function extensions(
                       line: domain.says,
                       mark: domain.entry.mark,
                       nested: false,
-                      toggle: {
-                          action: call(
+                      switch: {
+                          kind: 'switch',
+                          on: domain.on,
+                          press: call(
                               domain.on ? 'Turn off' : 'Turn on',
                               domain.on ? 'extensions.off' : 'extensions.on',
                               { arguments: { machine: house.name }, target: domain.name },
                           ),
-                          on: domain.on,
                       },
                   },
               ],

@@ -45,8 +45,8 @@ Space type
 Stage type
 Stamp type
 Stepped type
+Switch type
 Tile type
-Toggle type
 Tone type
 Twig type
 Unit type

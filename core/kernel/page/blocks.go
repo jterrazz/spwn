@@ -56,14 +56,9 @@ type Figure struct {
 	Title string  `json:"title"`
 }
 
-// value: a switch at the end of a card: whether its thing is on, and the call a press makes to turn it the other way.
-type Toggle struct {
-	Action Button `json:"action"`
-	On     bool   `json:"on"`
-}
-
 // value: one card, a thing by its name: its mark, its label, one line said of it, its state, what it shows, a few
-// figures, the page it opens, what is said at its end of where a press leads, and the switch at its end.
+// figures, the page it opens, what is said at its end of where a press leads, and the switch at its end, the one a
+// setting is changed with, whose press turns its thing the other way.
 type Card struct {
 	Badge    *Stamp   `json:"badge,omitempty"`
 	Figures  []Figure `json:"figures,omitempty"`
@@ -73,7 +68,7 @@ type Card struct {
 	Nested   bool     `json:"nested"`
 	Opens    string   `json:"opens,omitempty"`
 	Preview  Preview  `json:"preview,omitempty"`
-	Toggle   *Toggle  `json:"toggle,omitempty"`
+	Switch   *Switch  `json:"switch,omitempty"`
 	Trailing string   `json:"trailing,omitempty"`
 }
 
@@ -469,11 +464,11 @@ func soundWider(block Block) error {
 			if err := soundStamp(card.Badge); err != nil {
 				return err
 			}
-			if card.Toggle != nil {
-				if card.Toggle.Action == nil {
-					return fmt.Errorf("the switch of the card %q makes no call", card.Label)
+			if card.Switch != nil {
+				if card.Switch.Press == nil {
+					return fmt.Errorf("the switch of the card %q makes no press", card.Label)
 				}
-				if err := soundAction(card.Toggle.Action); err != nil {
+				if err := soundAction(card.Switch.Press); err != nil {
 					return err
 				}
 			}

@@ -51,11 +51,11 @@ describe('navigation', () => {
             home?.cards.map((card) => [
                 card.label,
                 card.line,
-                card.toggle?.on,
-                card.toggle?.action.kind === 'call' && [
-                    card.toggle.action.call,
-                    card.toggle.action.target,
-                    card.toggle.action.arguments,
+                card.switch?.on,
+                card.switch?.press.kind === 'call' && [
+                    card.switch.press.call,
+                    card.switch.press.target,
+                    card.switch.press.arguments,
                 ],
             ]),
         ).toStrictEqual([

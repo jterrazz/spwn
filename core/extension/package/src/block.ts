@@ -19,8 +19,8 @@ export type Preview =
           readonly span: number;
       };
 
-/** A switch at the end of a card: whether its thing is on, and the call a press makes to turn it the other way. */
-export type Toggle = { readonly action: Action; readonly on: boolean };
+/** A switch, on or off, with the button a press on it makes: what a setting is changed with, or the end of a card. */
+export type Switch = { readonly kind: 'switch'; readonly on: boolean; readonly press: Action };
 
 /** One card, a thing by its name. */
 export type Card = {
@@ -32,7 +32,7 @@ export type Card = {
     readonly nested: boolean;
     readonly opens?: string;
     readonly preview?: Preview;
-    readonly toggle?: Toggle;
+    readonly switch?: Switch;
     readonly trailing?: string;
 };
 
@@ -107,9 +107,7 @@ export type Choosing = {
  * What a setting is changed with: a choice among a few, each option a button and the one picked marked; or a switch,
  * on or off, with the button a press on it makes.
  */
-export type Control =
-    | { readonly kind: 'choice'; readonly options: readonly Choosing[] }
-    | { readonly kind: 'switch'; readonly on: boolean; readonly press: Action };
+export type Control = Switch | { readonly kind: 'choice'; readonly options: readonly Choosing[] };
 
 /** One setting of a form: its label, what it does in a sentence, and what it is changed with. */
 export type Setting = {

@@ -1,4 +1,13 @@
-import type { Aside, Block, Card, Part, Preview, Tile, Toggle, Twig } from '@spwn/extension';
+import type {
+    Aside,
+    Block,
+    Card,
+    Part,
+    Preview,
+    Switch as SwitchOf,
+    Tile,
+    Twig,
+} from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import {
@@ -125,29 +134,32 @@ export function carded(
                   })),
               }),
         ...(card.preview === undefined ? {} : { preview: welled(card.preview, at) }),
-        ...(card.toggle === undefined ? {} : { toggle: toggled(card.label, card.toggle, hands) }),
+        ...(card.switch === undefined
+            ? {}
+            : {
+                  toggle: {
+                      on: card.switch.on,
+                      switch: switched(card.label, card.switch, hands),
+                  },
+              }),
         ...(card.trailing === undefined ? {} : { trailing: card.trailing }),
     };
 }
 
-function toggled(
-    label: string,
-    toggle: Toggle,
-    hands: Hands,
-): { readonly on: boolean; readonly switch: ReactElement } {
-    return {
-        on: toggle.on,
-        switch: (
-            <Switch
-                busy={hands.pending.includes(called(toggle.action))}
-                label={label}
-                on={toggle.on}
-                press={() => {
-                    hands.act(toggle.action);
-                }}
-            />
-        ),
-    };
+// invariant: a switch turns nothing itself: a press makes the button its document declares, and the window draws
+// invariant: what is read back.
+/** A switch, of a setting or at the end of a card, named for a reader by the label of what it turns. */
+export function switched(label: string, drawn: SwitchOf, hands: Hands): ReactElement {
+    return (
+        <Switch
+            busy={hands.pending.includes(called(drawn.press))}
+            label={label}
+            on={drawn.on}
+            press={() => {
+                hands.act(drawn.press);
+            }}
+        />
+    );
 }
 
 /** A file as it is written, under its title. */
