@@ -1,3 +1,4 @@
+programs/defaults/cases/login-user.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
 programs/git/cases/include-if.spec.yaml

@@ -140,6 +140,16 @@ func TestAMomentStandsForOneTimeToTheSecond(t *testing.T) {
 	}
 }
 
+func TestAMacThatLogsNoUserInIsUnproven(t *testing.T) {
+	mac := systems.MacOS()
+	mac.Ground.LoginUser = ""
+	argv := "defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser"
+	want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+	if _, err := mac.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
 func TestTartIsAProgramOfTheMacAlone(t *testing.T) {
 	_, err := systems.Ubuntu().Boot(nil).Run(words("tart --version"), "")
 	if want := "ubuntu-24.04 has no tart: a step runs a program the system has"; err == nil || err.Error() != want {
@@ -256,6 +266,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
 	want := []string{
 		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
+		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
 		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
 		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
 		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",

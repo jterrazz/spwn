@@ -12,17 +12,19 @@ import (
 // that hold no file, the home of the one user a machine has, and the files whose lock a process that lives holds, each
 // by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
 // user's or not laid as that user lays it; the packages its package manager holds, each by its name and version; and
-// the services its service manager knows, each by its unit's name. Two programs meet here and nowhere else.
+// the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
+// for one that asks. Two programs meet here and nowhere else.
 type State struct {
-	Home     string
-	Files    map[string]string
-	Folders  map[string]bool
-	Held     []string
-	Users    []User
-	Owners   map[string]string
-	Modes    map[string]fs.FileMode
-	Packages map[string]string
-	Services map[string]Service
+	LoginUser string
+	Home      string
+	Files     map[string]string
+	Folders   map[string]bool
+	Held      []string
+	Users     []User
+	Owners    map[string]string
+	Modes     map[string]fs.FileMode
+	Packages  map[string]string
+	Services  map[string]Service
 }
 
 // value: one service a system's service manager knows: whether it runs now, in the manager's word (`active`), and
@@ -40,11 +42,11 @@ type User struct {
 	Home  string
 }
 
-// value: the state, with files, folders, locks, accounts, owners, modes, packages and services of its own, so that what
-// one run writes is never seen by the state it started from.
+// value: the state, with its login account and files, folders, locks, accounts, owners, modes, packages and services of
+// its own, so that what one run writes is never seen by the state it started from.
 func (s State) Clone() State {
 	return State{
-		Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
+		LoginUser: s.LoginUser, Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
 		Services: maps.Clone(s.Services),
 	}
