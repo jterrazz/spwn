@@ -24,7 +24,9 @@ var (
 
 // value: an extension of one page whose head offers the call `pressed`, and that declares `declared` as its acts.
 func offering(pressed string, declared ...string) extension.Extension {
-	read := func(_ context.Context, _ extension.Machine, _ unasked) (shelf, error) { return shelf{Machine: "dev"}, nil }
+	read := func(_ context.Context, _ extension.Machine, _ unasked) (shelf, error) {
+		return shelf{Machine: "dev"}, nil
+	}
 	drawn := func(json.RawMessage) (extension.Document, error) {
 		return extension.Document{Says: "dev · the shelf", Actions: []extension.Button{extension.Ask{Call: pressed, Label: "Empty", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksNothing}, Target: "dev"}}}, nil
 	}
