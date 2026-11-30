@@ -509,6 +509,13 @@ failure vault.no-presence
 failure vault.not-granted
 failure vault.presence-refused
 failure vault.unknown-machine
+failure workflow.bad-name
+failure workflow.bad-trigger
+failure workflow.files-failed
+failure workflow.no-agent
+failure workflow.not-found
+failure workflow.not-placed
+failure workflow.unsafe
 finding a socket is left at the place of the engine, and no engine answers on it: …
 failure library.bad-address
 failure library.not-followed

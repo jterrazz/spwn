@@ -1492,6 +1492,7 @@ flowchart BT
 
     subgraph core_os["core/os"]
         core_os_project["project"]
+        core_os_workflow["workflow"]
     end
 
     subgraph primitives["primitives"]

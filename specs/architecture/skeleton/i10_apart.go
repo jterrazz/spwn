@@ -32,7 +32,7 @@ var libraries = map[string][]string{
 		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
 		"core/agent/agent/internal/infrastructure/manifest", "core/agent/team/internal/infrastructure/manifest",
 		"core/agent/skill/internal/infrastructure/manifest", "core/agent/sandbox/internal/infrastructure/manifest",
-		"core/os/project/internal/infrastructure/files",
+		"core/os/project/internal/infrastructure/files", "core/os/workflow/internal/infrastructure/manifest",
 		"app/cli/infrastructure/outbound/terminal", "app/specs",
 	},
 	"github.com/santhosh-tekuri/jsonschema/v6":            {},
