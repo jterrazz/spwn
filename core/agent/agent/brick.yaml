@@ -53,7 +53,8 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true }
             - { name: sandbox, as: option, of: sandboxes, owed: true }
             - { name: task, as: option, takes: text, grammar: words, owed: true }
-        agents.list: []
+        agents.list:
+            - { name: project, as: option, of: projects }
         agents.show:
             - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.create:
@@ -92,7 +93,7 @@ publishes:
             - { name: type, as: option, takes: text, grammar: name }
             - { name: follow, as: switch }
     refuses:
-        agents.list: [agent.unsafe, agent.files-failed]
+        agents.list: [agent.unknown-project, agent.unsafe, agent.files-failed]
         agents.show: [agent.bad-name, agent.not-found, agent.unsafe, agent.files-failed]
         agents.create:
             [

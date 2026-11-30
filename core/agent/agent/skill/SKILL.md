@@ -30,16 +30,19 @@ When it fails:
 
 ## agents list
 
-List the agents of this folder's project: name, team, the tool that runs each.
+List the agents of this folder's project, or of the project named: name, team, the tool that runs each.
 
 ```sh
-spwn-next agents list
+spwn-next agents list --project site
 ```
 
-Usage: `spwn-next agents list [--json]`
+Usage: `spwn-next agents list [--project <project>] [--json]`
+
+- `--project`: a project of projects list, whose agents are read in its folder; this folder's when absent
 
 When it fails:
 
+- `agent.unknown-project` (not-found, exit 2): no project of this folder has that name, so it has no agents to list. Repair: run `projects list` to read the names.
 - `agent.unsafe` (refused, exit 2): a link, a file of two names or of another owner, or a folder others can write is on the way, and nothing is read or written through it. Repair: put the agent's folder back as a plain folder of yours, then run it again.
 - `agent.files-failed` (failed, exit 1): the files of the project could not be read or written. Repair: run it again, and report the message above if it fails the same way.
 

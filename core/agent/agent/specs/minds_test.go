@@ -64,20 +64,34 @@ func (p project) calls() []call.Handler {
 	return agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf, yours)
 }
 
-// value: a folder that is no project, so its agents are the owner's own Library's.
-func yours(context.Context) (string, error) { return "", nil }
+// value: a folder that is no project, so its agents are the owner's own Library's, and that holds no project of any
+// name.
+func yours(context.Context, string) (string, string, bool, error) { return "", "", false, nil }
+
+// value: a folder that is the project `site`, with the project `lab` in its folder `lab`, as the project brick says.
+func sites(_ context.Context, project string) (string, string, bool, error) {
+	switch project {
+	case "", "site":
+		return "site", ".", true, nil
+	case "lab":
+		return "lab", "lab", true, nil
+	}
+	return "", "", false, nil
+}
 
 // invariant: inside a project the agents are the project's, and the list says which; outside one they are the
 // owner's own Library's, and it names no project; a project that cannot be told fails the list, never guessed.
 func TestTheAgentsOfAProjectAreItsAndOutsideOneTheOwnersLibrarys(t *testing.T) {
 	for _, each := range []struct {
-		whose             func(context.Context) (string, error)
+		whose             agent.Whose
 		exit              failure.Exit
 		answered, refused string
 	}{
-		{func(context.Context) (string, error) { return "site", nil }, 0, `{"agents":[{"name":"neo","description":"neo reviews","harness":"claude-code"}],"project":"site"}` + "\n", ""},
+		{sites, 0, `{"agents":[{"name":"neo","description":"neo reviews","harness":"claude-code"}],"project":"site"}` + "\n", ""},
 		{yours, 0, `{"agents":[{"name":"neo","description":"neo reviews","harness":"claude-code"}]}` + "\n", ""},
-		{func(context.Context) (string, error) { return "", failure.Mode{Code: "test.bad-file"}.Of("spwn.yaml") }, 1, "", "agent.files-failed: <project>: test.bad-file: spwn.yaml"},
+		{func(context.Context, string) (string, string, bool, error) {
+			return "", "", false, failure.Mode{Code: "test.bad-file"}.Of("spwn.yaml")
+		}, 1, "", "agent.files-failed: <project>: test.bad-file: spwn.yaml"},
 	} {
 		p := newProject(t)
 		p.agent("neo")
@@ -86,6 +100,32 @@ func TestTheAgentsOfAProjectAreItsAndOutsideOneTheOwnersLibrarys(t *testing.T) {
 		answered, refused = strings.ReplaceAll(answered, p.root, "<project>"), strings.ReplaceAll(refused, p.root, "<project>")
 		if exit != each.exit || answered != each.answered || refused != each.refused {
 			t.Errorf("exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", exit, each.exit, answered, each.answered, refused, each.refused)
+		}
+	}
+}
+
+// invariant: a project's agents come from their files in its folder, which the agents ask the project brick for by
+// the project's name: the agents of `lab` are the files of `lab/agents`, none of this folder's, and a name no project
+// has is refused.
+func TestAProjectsAgentsAreReadInTheFolderItsNameSays(t *testing.T) {
+	p := newProject(t)
+	p.agent("neo")
+	p.lay("lab/spwn.yaml", "name: lab\n")
+	p.lay("lab/agents/ada.yaml", "kind: agent\nsummary: ada tries\nharness: codex\n")
+	p.lay("lab/agents/ada/SOUL.md", "# ada\n")
+	program := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf, sites)}
+	for _, each := range []struct {
+		args              []string
+		exit              failure.Exit
+		answered, refused string
+	}{
+		{[]string{"agents", "list", "--project", "lab"}, 0, `{"agents":[{"name":"ada","description":"ada tries","harness":"codex"}],"project":"lab"}` + "\n", ""},
+		{[]string{"agents", "list", "--project", "site"}, 0, `{"agents":[{"name":"neo","description":"neo reviews","harness":"claude-code"}],"project":"site"}` + "\n", ""},
+		{[]string{"agents", "list", "--project", "ghost"}, 2, "", "agent.unknown-project: ghost"},
+	} {
+		exit, answered, refused := program.Told(context.Background(), each.args)
+		if exit != each.exit || answered != each.answered || refused != each.refused {
+			t.Errorf("%v: exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", each.args, exit, each.exit, answered, each.answered, refused, each.refused)
 		}
 	}
 }
@@ -164,6 +204,8 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 			func(project) []string { return []string{"agents", "list"} }, 0,
 			`{"agents":[{"name":"Bad.Name","unreached":"a name no agent takes, which no command reaches"},{"name":"away","unreached":"a link, which is never followed"},{"name":"neo","description":"neo reviews","harness":"claude-code"}]}` + "\n", ""},
 		{"agents.list", "none", func(project) {}, func(project) []string { return []string{"agents", "list"} }, 0, `{"agents":[]}` + "\n", ""},
+		{"agents.list", "agent.unknown-project", func(p project) { p.agent("neo") },
+			func(project) []string { return []string{"agents", "list", "--project", "ghost"} }, 2, "", "agent.unknown-project: ghost"},
 		{"agents.list", "agent.unsafe", func(p project) { p.link(outside, "agents") },
 			func(project) []string { return []string{"agents", "list"} }, 2, "", "agent.unsafe: agents: system.link: agents"},
 		{"agents.list", "agent.files-failed", func(p project) { _ = os.RemoveAll(p.root) },

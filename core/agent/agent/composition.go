@@ -15,9 +15,10 @@ import (
 // that name, or is no source.
 type Library func(ctx context.Context, name string) (entry map[string][]byte, found bool, err error)
 
-// value: whose the files of the folder are, which the program asks the project brick: the name of the project the
-// folder is, or empty outside one, where they are the owner's own Library's.
-type Whose func(ctx context.Context) (project string, err error)
+// value: a project as the agents ask it of the project brick, which the program hands: for an empty name, the one the
+// folder is, not found outside one, where the agents are the owner's own Library's; for a name, the project of that
+// name, not found when there is none. Its folder is below the folder, `.` for the folder itself.
+type Whose func(ctx context.Context, project string) (name, folder string, found bool, err error)
 
 // value: the calls of the agents kept in the folder, an absolute path, whose files are read and written through the
 // door open hands for a folder; an agent made from another is read through the Library; whose they are; and the calls

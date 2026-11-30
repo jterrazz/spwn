@@ -54,7 +54,9 @@ type Deleted struct {
 	Name string `json:"name"`
 }
 
-type ListInput struct{}
+type ListInput struct {
+	Project string `json:"project" call:"flag" help:"a project of projects list, whose agents are read in its folder; this folder's when absent"`
+}
 
 type AgentInput struct {
 	Agent string `json:"agent" call:"argument" help:"the agent"`
@@ -91,9 +93,9 @@ type ImportInput struct {
 
 var List = call.Declaration[ListInput, Agents]{
 	Name:    "agents.list",
-	Summary: "List the agents of this folder's project: name, team, the tool that runs each.",
-	Example: "agents list",
-	Errors:  []failure.Mode{Unsafe, FilesFailed},
+	Summary: "List the agents of this folder's project, or of the project named: name, team, the tool that runs each.",
+	Example: "agents list --project site",
+	Errors:  []failure.Mode{UnknownProject, Unsafe, FilesFailed},
 }
 
 var Show = call.Declaration[AgentInput, Mind]{
@@ -161,6 +163,12 @@ var (
 		Type:   failure.NotFound,
 		When:   "this project has no agent of that name",
 		Repair: "run `agents list` to read the names",
+	}
+	UnknownProject = failure.Mode{
+		Code:   "agent.unknown-project",
+		Type:   failure.NotFound,
+		When:   "no project of this folder has that name, so it has no agents to list",
+		Repair: "run `projects list` to read the names",
 	}
 	NotOffered = failure.Mode{
 		Code:   "agent.not-offered",

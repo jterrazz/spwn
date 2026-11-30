@@ -101,19 +101,24 @@ func Over(source engine.Configuration, clock engine.Clock, world World, extensio
 
 // value: the calls of the Agent space, which asks the Machine space through the calls the core answers, and keeps
 // the agents, the skills and the teams as files, through the door, in yours, the folder the Library the program
-// composed keeps the owner's own files in; an agent made from another is read through that Library. Whose they are is
-// asked of the project brick: the project's, when the folder is one, and the owner's own Library's when it is none.
-// The agents' calls join the peers, since the teams ask them who belongs to each.
+// composed keeps the owner's own files in; an agent made from another is read through that Library. Whose they are,
+// and where a project named keeps its own, is asked of the project brick: the project's, when the folder is one, and
+// the owner's own Library's when it is none. The asking goes one way: the project brick never asks for agents. The
+// agents' calls join the peers, since the teams ask them who belongs to each.
 func Agents(composed Core, library agent.Library, yours string) []call.Handler {
-	whose := func(ctx context.Context) (string, error) {
-		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{})
+	where := func(ctx context.Context, project string) (string, string, bool, error) {
+		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
 		var known *failure.Error
-		if errors.As(err, &known) && known.Mode.Code == projects.NoProject.Code {
-			return "", nil
+		if errors.As(err, &known) && (known.Mode.Code == projects.NoProject.Code || known.Mode.Code == projects.UnknownProject.Code) {
+			return "", "", false, nil
 		}
-		return shown.Name, err
+		return shown.Name, shown.Folder, err == nil, err
 	}
-	agents := agent.Compose(composed.Peers, yours, system.Folder, library, whose)
+	whose := func(ctx context.Context) (string, error) {
+		name, _, _, err := where(ctx, "")
+		return name, err
+	}
+	agents := agent.Compose(composed.Peers, yours, system.Folder, library, where)
 	composed.Peers.List(agents...)
 	return slices.Concat(agents, skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose))
 }

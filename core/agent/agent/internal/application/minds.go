@@ -33,9 +33,9 @@ type Minds struct {
 	// beside it, by their paths in its source, which an agent made from another is read through; not found when its
 	// source holds no file of that name, or is no source.
 	Library func(ctx context.Context, name string) (entry map[string][]byte, found bool, err error)
-	// value: the name of the project the folder is, or empty outside one, where the agents are the owner's own
-	// Library's.
-	Whose func(ctx context.Context) (string, error)
+	// value: the project of a name, the one the folder is for an empty name: its name and its folder below the folder,
+	// not found outside one, where the agents are the owner's own Library's, or when no project has that name.
+	Whose func(ctx context.Context, project string) (name, folder string, found bool, err error)
 }
 
 func (m Minds) project() (system.Files, error) {
@@ -67,21 +67,29 @@ func is(err error, mode failure.Mode) bool {
 	return errors.As(err, &known) && known.Mode.Code == mode.Code
 }
 
-func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents, error) {
+// invariant: the agents of a project named are read in its folder, which the project brick says; this brick asks it,
+// and the project brick never asks for agents.
+func (m Minds) List(ctx context.Context, in contract.ListInput) (contract.Agents, error) {
 	files, err := m.project()
 	if err != nil {
 		return contract.Agents{}, err
 	}
-	project, err := m.Whose(ctx)
-	if err != nil {
+	project, folder, found, err := m.Whose(ctx, in.Project)
+	switch {
+	case err != nil:
 		return contract.Agents{}, contract.FilesFailed.Because(m.Project, err)
+	case !found && in.Project != "":
+		return contract.Agents{}, contract.UnknownProject.Of(in.Project)
+	case !found:
+		project, folder = "", "."
 	}
-	listed, err := files.List(ctx, domain.Folder)
+	kept := path.Join(folder, domain.Folder)
+	listed, err := files.List(ctx, kept)
 	switch {
 	case is(err, system.NoFolder):
 		return contract.Agents{Agents: []contract.Agent{}, Project: project}, nil
 	case err != nil:
-		return contract.Agents{}, said(domain.Folder, err)
+		return contract.Agents{}, said(kept, err)
 	}
 	agents := []contract.Agent{}
 	for _, file := range listed {
@@ -89,7 +97,7 @@ func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents,
 		if !isEntry || strings.HasPrefix(file, ".") {
 			continue
 		}
-		read, err := files.Read(ctx, domain.Entry(name), mostFile)
+		read, err := files.Read(ctx, path.Join(folder, domain.Entry(name)), mostFile)
 		switch {
 		case is(err, system.Link):
 			agents = append(agents, contract.Agent{Name: name, Unreached: "a link, which is never followed"})
