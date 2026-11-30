@@ -96,7 +96,8 @@ func failing(words string) []call.Handler {
 	}
 }
 
-// value: the calls across a connection whose answering end is recorded byte for byte.
+// value: the calls across a connection whose answering end is recorded byte for byte, each line before the other end
+// can read it, so the record is whole once the call returns.
 func recorded(handlers []call.Handler, wire *bytes.Buffer) []call.Handler {
 	remote := make([]call.Handler, len(handlers))
 	for i, handler := range handlers {
@@ -107,7 +108,7 @@ func recorded(handlers []call.Handler, wire *bytes.Buffer) []call.Handler {
 				_ = command.Serve(context.Background(), struct {
 					io.Reader
 					io.Writer
-				}{there, io.MultiWriter(there, wire)}, handlers)
+				}{there, io.MultiWriter(wire, there)}, handlers)
 			}()
 			return here, nil
 		})
