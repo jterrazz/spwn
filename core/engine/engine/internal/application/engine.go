@@ -25,11 +25,10 @@ type Engine struct {
 	PID    int
 	Since  time.Time
 	Socket string
-	// value: the process the program runs in, which the calls of its life ask to end; the log the engine wrote, which
-	// `logs` reads; and the folders the system searches for a program by its name, in their order.
+	// value: the process the program runs in, which the calls of its life ask to end, and the log the engine wrote,
+	// which `logs` reads.
 	Process gateway.Process
 	Log     gateway.Log
-	Search  []string
 }
 
 func (e Engine) Status(context.Context, contract.NoInput) (contract.Status, error) {

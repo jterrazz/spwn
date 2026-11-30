@@ -84,12 +84,12 @@ type grant struct {
 // value: the engine held open, which records whether it was asked to end.
 type ending struct{ ended *bool }
 
-func (e ending) End(bool)                       { *e.ended = true }
-func (ending) Held() bool                       { return true }
-func (ending) Answers() bool                    { return true }
-func (ending) Foreign() string                  { return "" }
-func (ending) Stale() string                    { return "" }
-func (ending) Shadowed(string, []string) string { return "" }
+func (e ending) End(bool)                            { *e.ended = true }
+func (ending) Held() bool                            { return true }
+func (ending) Answers() bool                         { return true }
+func (ending) Foreign() string                       { return "" }
+func (ending) Stale() string                         { return "" }
+func (ending) First(string, []string) (string, bool) { return "", false }
 
 // value: the machines, as a fleet that cannot list them gives them, counting each time it was asked.
 func unlisted(asked *int) engine.Spaces {

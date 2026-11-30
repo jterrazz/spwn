@@ -15,7 +15,7 @@ type Process interface {
 	Foreign() string
 	// value: the socket left at the engine's place when no engine answers on it; empty when there is none.
 	Stale() string
-	// value: the program of that name the system finds first in the folders it searches, when it is not this
-	// program's own file; empty when it is, or when none is found. Nothing is run to read it.
-	Shadowed(name string, search []string) string
+	// value: the program of that name the system finds first in the folders it searches, and whether it is this
+	// program's own file, links followed; empty when none is found. Nothing is run to read it.
+	First(name string, search []string) (path string, own bool)
 }

@@ -60,6 +60,9 @@ type Core struct {
 	Socket   string
 	State    string
 	Data     string
+	// value: the folders the process searches for a program, as the configuration's adapter read its PATH: what a
+	// face that asks the doctor sends as its own.
+	Path string
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -103,12 +106,12 @@ type (
 // runs in.
 type unheld struct{}
 
-func (unheld) End(bool)                         {}
-func (unheld) Held() bool                       { return false }
-func (unheld) Answers() bool                    { return false }
-func (unheld) Foreign() string                  { return "" }
-func (unheld) Stale() string                    { return "" }
-func (unheld) Shadowed(string, []string) string { return "" }
+func (unheld) End(bool)                              {}
+func (unheld) Held() bool                            { return false }
+func (unheld) Answers() bool                         { return false }
+func (unheld) Foreign() string                       { return "" }
+func (unheld) Stale() string                         { return "" }
+func (unheld) First(string, []string) (string, bool) { return "", false }
 
 // value: a log with no line, read by a program composed for its declarations alone.
 type unwritten struct{}
@@ -337,13 +340,10 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if log == nil {
 		log = unwritten{}
 	}
-	var search []string
-	if path, set := source.Variable("PATH"); set {
-		search = filepath.SplitList(path)
-	}
+	path, _ := source.Variable("PATH")
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Search: search,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
@@ -378,7 +378,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
 }
 
 // value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.

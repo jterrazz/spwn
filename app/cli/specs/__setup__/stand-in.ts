@@ -4,14 +4,16 @@
 // the runner's home, never the link, so a story reads its own home exactly, each whole line passed on as it is
 // printed, so a command that keeps answering is read before it is stopped. A short home it did not make, one
 // `mktemp` failed or answered outside `/tmp/s.`, or one that is no folder of its own, refuses the run before anything
-// is removed. A ground that holds `bin/` puts its programs first on the run's PATH, and one that holds `desktop/open`
-// holds the program `open` asks to start Spwn Next.
+// is removed. The command runs as a terminal runs it, installed: a link `spwn-next` to the program is last on its PATH,
+// unless the ground holds `spwn-next-uninstalled`. A ground that holds `bin/` puts its programs first on the PATH of
+// the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
+// Spwn Next.
 function homed(program: string, node: string): string {
     return `#!/bin/sh
 program='${program}'
+called="$PATH"
 if [ -d bin ]; then
-    PATH="$(pwd -P)/bin:$PATH"
-    export PATH
+    called="$(pwd -P)/bin:$called"
 fi
 runner="$HOME"
 named='let kept = ""; const [, from, to] = process.argv; process.stdin.setEncoding("utf8"); process.stdin.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(kept.slice(0, whole).replaceAll(from, to)); kept = kept.slice(whole); }); process.stdin.on("end", () => process.stdout.write(kept.replaceAll(from, to)))'
@@ -21,7 +23,7 @@ told() {
     out=$!
     '${node}' -e "$named" "$HOME" "$runner" < "$short/stderr" >&2 &
     err=$!
-    "$program" "$@" > "$short/stdout" 2> "$short/stderr"
+    PATH="$called" "$program" "$@" > "$short/stdout" 2> "$short/stderr"
     said=$?
     wait "$out" "$err"
     return "$said"
@@ -47,6 +49,11 @@ ln -s "$HOME" "$short/h"
 HOME="$short/h"
 export HOME
 trap 'rm -rf "$short"' EXIT
+if [ ! -e spwn-next-uninstalled ]; then
+    mkdir "$short/b"
+    ln -s "$program" "$short/b/spwn-next"
+    called="$called:$short/b"
+fi
 `;
 }
 

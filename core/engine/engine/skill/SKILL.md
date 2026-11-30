@@ -113,7 +113,9 @@ Check that Spwn can work on this Mac, open or not: what is wrong is said with it
 spwn-next doctor --json
 ```
 
-Usage: `spwn-next engine doctor [--json]`
+Usage: `spwn-next engine doctor [--path <path>] [--json]`
+
+- `--path`: the folders a terminal searches for programs, as its PATH holds them; the command line sends its own
 
 ## engine logs
 

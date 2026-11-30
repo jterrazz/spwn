@@ -41,6 +41,9 @@ type Composed struct {
 	// which the engine knows its own folder by, and the folder of its data, which the engine makes the folder of its
 	// machines in.
 	Socket, State, Data string
+	// value: the folders this process searches for a program, as its PATH holds them, which the command line sends
+	// the doctor as its own.
+	Path string
 	// value: the section of the command line, resolved.
 	CLI CLI
 	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
@@ -75,5 +78,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
 }

@@ -121,7 +121,13 @@ type Doctor struct {
 	Findings []Finding `json:"findings"`
 }
 
-var DoctorOf = call.Declaration[NoInput, Doctor]{
+// value: what doctor judges that only its caller knows: the folders the caller's terminal searches for a program, as
+// its PATH holds them. The command line sends its own.
+type DoctorInput struct {
+	Path string `json:"path" call:"flag" help:"the folders a terminal searches for programs, as its PATH holds them; the command line sends its own"`
+}
+
+var DoctorOf = call.Declaration[DoctorInput, Doctor]{
 	Name:    "engine.doctor",
 	Summary: "Check that Spwn can work on this Mac, open or not: what is wrong is said with its repair, and the checks that need Spwn open are named when it is not.",
 	Example: "doctor --json",

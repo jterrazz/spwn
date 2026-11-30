@@ -28,6 +28,10 @@ type Run struct {
 	// value: what answers a command declared `closed` when the engine is not there, and those commands, by their words.
 	Alone  gateway.Engine
 	Closed []string
+	// value: the call the words typed name, by every call the program declares; and the folders this terminal
+	// searches for a program, as its PATH holds them, which the doctor is sent to judge.
+	Named func(words []string) (call string, found bool)
+	Path  string
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -49,6 +53,7 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	if exit, asked := r.open(ctx, out, args); asked {
 		return exit
 	}
+	args = r.judged(args)
 	err := r.Engine.Ask(ctx, args, out.Answer)
 	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
 		err = r.Alone.Ask(ctx, args, out.Answer)
@@ -95,6 +100,21 @@ func (r Run) open(ctx context.Context, out gateway.Output, args []string) (int, 
 	}
 	out.Answer(gateway.Answer{Words: r.Opening.Says + "\n"})
 	return r.Opening.Exit, true
+}
+
+// invariant: the doctor judges the PATH of the terminal that asks it, never the one of the process that answers: the
+// command line sends its own, unless the words already give one.
+func (r Run) judged(args []string) []string {
+	if r.Named == nil {
+		return args
+	}
+	if named, found := r.Named(args); !found || named != life.DoctorOf.Name {
+		return args
+	}
+	if slices.ContainsFunc(args, func(word string) bool { return word == "--path" || strings.HasPrefix(word, "--path=") }) {
+		return args
+	}
+	return append(slices.Clone(args), "--path", r.Path)
 }
 
 // value: whether the words typed, before any flag, open with a command declared `closed`.

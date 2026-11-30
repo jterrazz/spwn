@@ -740,15 +740,11 @@ func (l *Life) Answers() bool {
 
 // invariant: the program a folder of the search holds under the name is the first regular file there that someone
 // may run, in the order of the folders, a folder that is no absolute path skipped as the system skips it; it is
-// another program unless it is the file this process runs, links followed. Nothing is run or written to read it.
-func (l *Life) Shadowed(name string, search []string) string {
-	self, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	own, err := os.Stat(self)
-	if err != nil {
-		return ""
+// this program's own when it is the file this process runs, links followed. Nothing is run or written to read it.
+func (l *Life) First(name string, search []string) (string, bool) {
+	var own os.FileInfo
+	if self, err := os.Executable(); err == nil {
+		own, _ = os.Stat(self)
 	}
 	for _, folder := range search {
 		if !filepath.IsAbs(folder) {
@@ -759,12 +755,9 @@ func (l *Life) Shadowed(name string, search []string) string {
 		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
 			continue
 		}
-		if os.SameFile(info, own) {
-			return ""
-		}
-		return candidate
+		return candidate, own != nil && os.SameFile(info, own)
 	}
-	return ""
+	return "", false
 }
 
 // value: the log the engine writes in the folder of the program's state, read as `logs` reads it, and how often a

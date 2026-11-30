@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -140,11 +141,12 @@ func (e Engine) Logs(ctx context.Context, in contract.LogsInput, each func(contr
 	return nil
 }
 
-// invariant: the doctor writes nothing and starts nothing: it reads the place of the program's state, the program the
-// terminal finds first by its name, and whether an engine answers, and says each thing that is wrong with its repair,
-// in the order of the checks. The engine itself reads only its place: the folders it searches are Spwn Next's, never
-// the ones of a terminal.
-func (e Engine) Doctor(context.Context, contract.NoInput) (contract.Doctor, error) {
+// invariant: the doctor writes nothing, and starts no program but the one that runs the machines, asked to list them
+// by the engine alone: it reads the place of the program's state, the program the caller's terminal finds first by
+// its name in the PATH the caller sends, never the PATH of the process that answers, then, in the engine, whether the
+// program that runs the machines answers, and otherwise whether an engine answers. It says each thing that is wrong
+// with its repair, in the order of the checks.
+func (e Engine) Doctor(ctx context.Context, in contract.DoctorInput) (contract.Doctor, error) {
 	doctor := contract.Doctor{Findings: []contract.Finding{}}
 	if foreign := e.Process.Foreign(); foreign != "" {
 		doctor.Findings = append(doctor.Findings, contract.Finding{
@@ -153,15 +155,29 @@ func (e Engine) Doctor(context.Context, contract.NoInput) (contract.Doctor, erro
 			Repair: "move aside what stands at that place, then open Spwn: its engine makes its own folder there",
 		})
 	}
-	if e.Process.Held() {
-		return doctor, nil
-	}
-	if other := e.Process.Shadowed(configuration.Program, e.Search); other != "" {
+	switch first, own := e.Process.First(configuration.Program, filepath.SplitList(in.Path)); {
+	case first == "":
+		doctor.Findings = append(doctor.Findings, contract.Finding{
+			Check:  "install",
+			Says:   fmt.Sprintf("no program named %s is on PATH, so a terminal cannot run Spwn", configuration.Program),
+			Repair: "put the folder of Spwn's command on PATH, then run doctor again",
+		})
+	case !own:
 		doctor.Findings = append(doctor.Findings, contract.Finding{
 			Check:  "path",
-			Says:   fmt.Sprintf("another program comes first on PATH under the name of Spwn, so a terminal runs it instead: %s", other),
+			Says:   fmt.Sprintf("another program comes first on PATH under the name of Spwn, so a terminal runs it instead: %s", first),
 			Repair: "remove that program, or put the folder of this Spwn before its folder on PATH",
 		})
+	}
+	if e.Process.Held() {
+		if _, err := e.Fleet.Names(ctx); err != nil {
+			doctor.Findings = append(doctor.Findings, contract.Finding{
+				Check:  "hypervisor",
+				Says:   fmt.Sprintf("the program that runs the machines does not answer: %v", err),
+				Repair: "install tart, or set engine.hypervisor to the program that runs the machines, then run doctor again",
+			})
+		}
+		return doctor, nil
 	}
 	if e.Process.Answers() {
 		return doctor, nil
@@ -175,7 +191,7 @@ func (e Engine) Doctor(context.Context, contract.NoInput) (contract.Doctor, erro
 	}
 	doctor.Findings = append(doctor.Findings, contract.Finding{
 		Check:  "open",
-		Says:   "Spwn is not open, so its permissions, its needs and the link to each paired Mac are not checked",
+		Says:   "Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked",
 		Repair: "open Spwn, then run doctor again",
 	})
 	return doctor, nil

@@ -1,6 +1,6 @@
-description: with Spwn Next open in a folder of its own, doctor finds nothing wrong
+description: with Spwn Next open and its machines answered for, doctor finds nothing wrong
 
-fixture: ../__fixtures__/open/
+fixture: ./__fixtures__/open/
 
 runs:
     - command: doctor

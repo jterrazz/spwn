@@ -186,8 +186,8 @@ func TestLogsFollowsTheLinesAsTheEngineWritesThem(t *testing.T) {
 }
 
 // invariant: doctor names each leftover of Spwn's own with its repair, and touches none: a socket left at the
-// engine's place that answers nobody is said, with the checks that wait for Spwn open, and the home keeps every path
-// as it was.
+// engine's place that answers nobody is said, after the command the PATH of the proof does not hold and before the
+// checks that wait for Spwn open, and the home keeps every path as it was.
 func TestDoctorNamesALeftoverSocket(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -196,8 +196,9 @@ func TestDoctorNamesALeftoverSocket(t *testing.T) {
 	before := inventory(t, p.home)
 	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"doctor"})
 	want := `{"data":{"findings":[` +
+		`{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn","repair":"put the folder of Spwn's command on PATH, then run doctor again"},` +
 		`{"check":"socket","says":"a socket is left at the place of the engine, and no engine answers on it: ` + p.socket + `","repair":"open Spwn: its engine removes a socket that answers nobody before it binds its own"},` +
-		`{"check":"open","says":"Spwn is not open, so its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null}` + "\n"
+		`{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Fatalf("doctor beside a leftover socket:\n exit %d, want 0\n stdout %q\n   want %q\n stderr %q", exit, stdout, want, stderr)
 	}

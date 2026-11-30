@@ -56,7 +56,8 @@ publishes:
         engine.upgrade:
             - { name: check, as: switch }
             - { name: channel, as: option, takes: text, grammar: name }
-        engine.doctor: []
+        engine.doctor:
+            - { name: path, as: option, takes: text, grammar: free }
         engine.logs:
             - { name: follow, as: switch }
             - { name: lines, as: option, takes: number }
