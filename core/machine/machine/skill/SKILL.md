@@ -58,7 +58,7 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first. Repair: name it like `dev` or `build-2`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.already-running` (refused, exit 2): the machine is running, and a running machine cannot be started. Repair: nothing to do: it is up, and `machines list` shows it.
-- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: start or delete it from the released Spwn, which runs it.
+- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: start, stop or delete it from the released Spwn, which runs it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
 ## machines delete
@@ -78,7 +78,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first. Repair: name it like `dev` or `build-2`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: start or delete it from the released Spwn, which runs it.
+- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: start, stop or delete it from the released Spwn, which runs it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
 ## machines watch
