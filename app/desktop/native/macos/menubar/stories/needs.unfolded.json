@@ -11,10 +11,44 @@
         },
         "needs.list": {
             "answer": {
-                "needs": [],
+                "needs": [
+                    {
+                        "id": "7e45b0d9",
+                        "from": "This Mac",
+                        "machine": "web",
+                        "check": "disk",
+                        "tone": "warn",
+                        "says": "The disk of web is nearly full",
+                        "repair": "free space on web",
+                        "unread": false,
+                        "cleared": false
+                    },
+                    {
+                        "id": "1d3ecfec",
+                        "from": "This Mac",
+                        "machine": "web",
+                        "check": "certificates",
+                        "tone": "warn",
+                        "says": "The certificate of web expires in 6 days",
+                        "repair": "renew it on web",
+                        "unread": false,
+                        "cleared": false
+                    },
+                    {
+                        "id": "550dcd33",
+                        "from": "This Mac",
+                        "machine": "build",
+                        "check": "disk",
+                        "tone": "warn",
+                        "says": "this check could not be read: the machine does not answer",
+                        "repair": "list what needs you again, and report the check if it stays unread",
+                        "unread": true,
+                        "cleared": false
+                    }
+                ],
                 "counts": [
                     { "machine": "dev", "needs": 0 },
-                    { "machine": "build", "needs": 0 },
+                    { "machine": "build", "needs": 1 },
                     { "machine": "web", "needs": 2 }
                 ]
             }

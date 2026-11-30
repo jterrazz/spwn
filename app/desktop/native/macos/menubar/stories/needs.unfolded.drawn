@@ -1,10 +1,23 @@
-item: square.stack.3d.up · "Spwn Next: nothing needs you"
+item: square.stack.3d.up · 3 · "Spwn Next: 3 things need you"
 header: Spwn is open · since 09:12
+needs:
+  [exclamationmark.triangle] The disk of web is nearly full
+    at: web · This Mac
+    repair: free space on web
+    acts: clear
+  [exclamationmark.triangle] The certificate of web expires in 6 days
+    at: web · This Mac
+    repair: renew it on web
+    acts: clear
+  [exclamationmark.triangle] this check could not be read: the machine does not answer
+    at: build · This Mac · its check could not be read
+    repair: list what needs you again, and report the check if it stays unread
+    acts: clear
 machines:
   v dev · nothing needs you
     Load: CPU 12 %, memory 3.1 GB
     Network: 2 listening, 1 shared
-  v build · nothing needs you
+  v build · 1 need
     the machine does not answer
   > web · 2 needs
 footer: Open Spwn, Quit Spwn
