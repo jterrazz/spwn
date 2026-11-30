@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"path"
 	"slices"
+	"strings"
 	"time"
 
 	systemcontract "spwn.sh/core/engine/system/contract"
@@ -31,6 +33,111 @@ type Host struct {
 	// value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it; none sends no
 	// poweroff, so every stop is the hard stop.
 	Root func(name string, made bool, run func(ctx context.Context, argv []string) (systemcontract.Ran, error)) systemcontract.RootPort
+	// value: the owner's home, the only place a machine shares a folder of: its absolute path, and the door of its
+	// files, which reaches a folder by its path from the home with no link followed. None shares nothing.
+	Home func(ctx context.Context) (Home, error)
+	// value: the folders of the home no machine shares, nor one above them, read again at each start.
+	Unshared []string
+	// value: whether a machine made from the image of that name is locked down before it reaches the network, as
+	// `core/machine/image` says it; none says no image is.
+	Locks func(image string) bool
+	// value: this Mac's key, which a lockdown puts in for the guest's user `admin` and proves before it takes the
+	// password away; none until `machines ssh` gives this Mac one, and a lockdown refuses without it, as `Keyless`.
+	Keys Keys
+}
+
+// value: the owner's home as a share is read through: where it is, the door of its files, and the home the system's
+// list of users gives the owner's account, which HOME may name apart; empty when it names none.
+type Home struct {
+	Path    string
+	Files   systemcontract.Files
+	Account string
+}
+
+// invariant: a folder is shared only once the door of the home reached it as a folder by its path, with no link on
+// the way, and `apart` found it apart from all no machine shares; it is then handed to the run by the home's path and
+// its own, under its last name as its tag, beside the device and number the door read it by. A folder refused is
+// `contract.BadMount`, and nothing is shared.
+func (h *Host) shares(ctx context.Context, mounts []string) (shared, error) {
+	if len(mounts) == 0 {
+		return shared{}, nil
+	}
+	if h.Home == nil {
+		return shared{}, contract.BadMount.Of(mounts[0])
+	}
+	home, err := h.Home(ctx)
+	if err != nil {
+		return shared{}, err
+	}
+	out := shared{home: home, folders: mounts, shares: make([]hypervisor.Share, len(mounts)), seen: make([]systemcontract.Identity, len(mounts))}
+	for i, folder := range mounts {
+		if _, err := domain.Mounts(folder, h.Unshared); err != nil {
+			return shared{}, err
+		}
+		seen, err := home.Files.Identity(ctx, folder)
+		if err != nil {
+			return shared{}, contract.BadMount.Because(folder, err)
+		}
+		if err := h.apart(ctx, home, folder); err != nil {
+			return shared{}, err
+		}
+		out.shares[i], out.seen[i] = hypervisor.Share{Folder: path.Join(home.Path, folder), Tag: path.Base(folder)}, seen
+	}
+	return out, nil
+}
+
+// value: the folders a run shares, as the door read them before the run: the home, each folder by its path from it,
+// the share handed to the hypervisor, and the device and number it had.
+type shared struct {
+	home    Home
+	folders []string
+	shares  []hypervisor.Share
+	seen    []systemcontract.Identity
+}
+
+// invariant: the hypervisor is handed a path, which it opens itself, so once a run started each folder it shares is
+// read again by the door of the home: one that is no longer the folder that was read, by its device and its number, a
+// link above all, stops the machine hard, and the start is `contract.BadMount`.
+func (s shared) still(ctx context.Context, opened hypervisor.Hypervisor, name string) error {
+	for i, folder := range s.folders {
+		now, err := s.home.Files.Identity(ctx, folder)
+		if err == nil && now == s.seen[i] {
+			continue
+		}
+		why := contract.BadMount.Of(folder + ": it changed since it was read, so the machine was stopped")
+		if err := opened.Stop(context.WithoutCancel(ctx), name); err != nil {
+			return errors.Join(why, err)
+		}
+		return why
+	}
+	return nil
+}
+
+// invariant: a folder shared is told from what no machine shares by the device and the number of each folder, as the
+// door knows them, never by a name: it is neither inside nor above a folder of Unshared, in the home or in the
+// account's home when that lies below it, nor the home or the account's home, nor above either. So a name of another
+// case, a link standing for one of them, or a HOME above the account's own home reaches none. A door that cannot
+// answer refuses the folder.
+func (h *Host) apart(ctx context.Context, home Home, folder string) error {
+	kept := slices.Clone(h.Unshared)
+	homes := []string{}
+	if below, ok := strings.CutPrefix(home.Account, strings.TrimSuffix(home.Path, "/")+"/"); ok && home.Account != "" {
+		homes = append(homes, below)
+		for _, each := range h.Unshared {
+			kept = append(kept, path.Join(below, each))
+		}
+	}
+	inside, err := home.Files.Under(ctx, folder, kept)
+	if err != nil || inside {
+		return contract.BadMount.Of(folder)
+	}
+	for _, each := range append(homes, kept...) {
+		holds, err := home.Files.Under(ctx, each, []string{folder})
+		if err != nil || holds {
+			return contract.BadMount.Of(folder)
+		}
+	}
+	return nil
 }
 
 // invariant: the fleet is the guests that hold a record: a guest of the folder with no record was made by hand and
@@ -71,14 +178,41 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 	return fleet, nil
 }
 
-// invariant: a machine is started behind the Mac: a start onto the network takes the lockdown its image declares,
-// which no image of this build declares yet.
+// invariant: only a machine with the record that Spwn made it is started. One whose image declares a lockdown is
+// started onto the network, handing the hypervisor its lockdown, which runs behind the Mac first at every start; any
+// other machine is started behind the Mac alone. It
+// shares the folders its record names, each read again by the door of the home at this start, so a folder swapped for
+// a link since its create is refused and nothing boots, and read once more once it runs, by `still`.
 func (h *Host) Start(ctx context.Context, name string) error {
 	opened, err := h.Open(ctx)
 	if err != nil {
 		return err
 	}
-	return opened.Start(ctx, name, hypervisor.Behind, nil)
+	kept, found, err := h.Book.Get(ctx, name)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return contract.NoMachine.Of(name)
+	}
+	shares, err := h.shares(ctx, kept.Mounts)
+	if err != nil {
+		return err
+	}
+	if h.Locks != nil && h.Locks(kept.Image) {
+		err := opened.Start(ctx, name, hypervisor.Bridged, lockdown{host: h, opened: opened}, shares.shares)
+		if is(err, hypervisor.Unlocked) || is(err, hypervisor.Unaddressed) {
+			return contract.Unlocked.Because(name, err)
+		}
+		if err != nil {
+			return err
+		}
+		return shares.still(ctx, opened, name)
+	}
+	if err := opened.Start(ctx, name, hypervisor.Behind, nil, shares.shares); err != nil {
+		return err
+	}
+	return shares.still(ctx, opened, name)
 }
 
 // invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest
@@ -189,11 +323,14 @@ func (h *Host) Create(ctx context.Context, order domain.Order) error {
 			return err
 		}
 	}
+	if _, err := h.shares(ctx, order.Mounts); err != nil {
+		return err
+	}
 	err = h.Book.Amend(ctx, name, func(_ Record, found bool) ([]byte, error) {
 		if found {
 			return nil, contract.Taken.Of(name)
 		}
-		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339), Ephemeral: order.Ephemeral})
+		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339), Ephemeral: order.Ephemeral, Mounts: order.Mounts})
 	})
 	if err != nil {
 		return err
@@ -303,6 +440,22 @@ func (h *Host) Run(ctx context.Context, name string, command []string) (string, 
 	}
 	ran, err := opened.Exec(ctx, name, command)
 	return ran.Output, ran.Exit, err
+}
+
+// invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
+func (h *Host) Console(ctx context.Context, name string, lines int) ([]string, error) {
+	made, err := h.Made(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if !made {
+		return nil, contract.NoMachine.Of(name)
+	}
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return opened.Console(ctx, name, lines)
 }
 
 // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.

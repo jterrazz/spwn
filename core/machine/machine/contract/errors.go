@@ -75,6 +75,24 @@ var (
 		When:   "the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone",
 		Repair: "delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways",
 	}
+	BadMount = failure.Mode{
+		Code:   "machine.bad-mount",
+		Type:   failure.Refused,
+		When:   "a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name",
+		Repair: "name a folder inside your home by its path from it, like `code/app`",
+	}
+	BadLines = failure.Mode{
+		Code:   "machine.bad-lines",
+		Type:   failure.Refused,
+		When:   "the lines asked are not a whole number from 0 to 10000",
+		Repair: "ask like `--lines 50`, or `--lines 0` for every line",
+	}
+	Unlocked = failure.Mode{
+		Code:   "machine.unlocked",
+		Type:   failure.Failed,
+		When:   "the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network",
+		Repair: "delete it with `machines delete <machine> --confirm <machine>`, then make it again",
+	}
 	NotMade = failure.Mode{
 		Code:   "machine.not-made",
 		Type:   failure.Refused,

@@ -50,21 +50,21 @@ var Show = extension.Declaration[NoInput, Awake]{
 	Name:    "awake.show",
 	Summary: "Say whether a Mac is kept from sleeping, until when, and how it is powered.",
 	Example: "awake show this-mac",
-	Errors:  []extension.Mode{NotAMac, Unreadable},
+	Errors:  []extension.Mode{FollowsItsMac, NotAMac, Unreadable},
 }
 
 var Keep = extension.Declaration[KeepInput, Awake]{
 	Name:    "awake.keep",
 	Summary: "Keep a Mac from sleeping when idle, for a term from one minute to a day.",
 	Example: "awake keep this-mac 4h",
-	Errors:  []extension.Mode{OutOfBounds, LidRefused, LidNotHeld, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
+	Errors:  []extension.Mode{FollowsItsMac, OutOfBounds, LidRefused, LidNotHeld, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
 }
 
 var Off = extension.Declaration[NoInput, Awake]{
 	Name:    "awake.off",
 	Summary: "End the keep-awake of a Mac now, so it sleeps as it is set to.",
 	Example: "awake off this-mac",
-	Errors:  []extension.Mode{NotKept, NotAMac, Unreadable},
+	Errors:  []extension.Mode{FollowsItsMac, NotKept, NotAMac, Unreadable},
 }
 
 var (
@@ -115,6 +115,12 @@ var (
 		Type:   extension.Refused,
 		When:   "the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on",
 		Repair: "keep the Mac it runs on awake: `awake keep <mac> <term>`",
+	}
+	FollowsItsMac = extension.Mode{
+		Code:   "awake.follows-its-mac",
+		Type:   extension.Refused,
+		When:   "the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing",
+		Repair: "keep the Mac it runs on awake instead: `awake keep \"This Mac\" <term>`",
 	}
 	Unreadable = extension.Mode{
 		Code:   "awake.unreadable",

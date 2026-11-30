@@ -87,10 +87,17 @@ type Installed struct {
 	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
 	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
 	Keychain Keychain
+	// value: the keychain in a file, which the engine opens on the login keychain of the home the configuration names
+	// when no keychain is handed; none for a Mac that has no keychain.
+	Login func(file string) Keychain
+	// value: the sheet of this Mac that asks its owner before a machine is given the use of a secret; none for a Mac
+	// that shows none, where nothing is granted.
+	Presence Presence
 }
 
 type (
 	Keychain = vault.Keychain
+	Presence = vault.Presence
 	Releases = gateway.Releases
 	Release  = gateway.Release
 )
@@ -98,6 +105,18 @@ type (
 // value: the page of Spwn's releases on GitHub, fetched through the door to the programs of this Mac.
 func ReleasesOf(mac systemfiles.Runner) Releases {
 	return releases.GitHub{Mac: mac}
+}
+
+// value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
+// programs of this Mac.
+func LoginOf(mac systemfiles.Runner) func(file string) Keychain {
+	return func(file string) Keychain { return vault.KeychainFile(mac, file) }
+}
+
+// value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
+// programs.
+func SheetOf(mac systemfiles.Runner) Presence {
+	return vault.Sheet(mac)
 }
 
 // value: the section of the configuration the engine reads of its own upgrade: whether it may ask the page of its
@@ -280,8 +299,8 @@ type Given struct {
 
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
-// the memory, which refuses every read and write until the engine opened it, the clock, and the folder of the
-// program's data, empty when the home gives none.
+// the memory, which refuses every read and write until the engine opened it, the clock, the folder of the
+// program's data, empty when the home gives none, and the home, opened once by the engine and handed by it alone.
 type Reach struct {
 	Variable func(name string) (string, bool)
 	Pages    []Page
@@ -289,6 +308,16 @@ type Reach struct {
 	Shelf    record.Shelf
 	Now      func() time.Time
 	Data     string
+	Home     func(ctx context.Context) (Home, error)
+}
+
+// value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
+// files, and the home the system's list of users gives the account the engine runs as, which HOME may name
+// apart; empty when the directory names none.
+type Home struct {
+	Path    string
+	Files   systemfiles.Files
+	Account string
 }
 
 // value: what the file a machine follows declares under one key, read by the space that owns the file.
@@ -356,6 +385,19 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	return over(source, clock, world, folder, spaces, extensions...)
 }
 
+// invariant: the keychain handed is the vault's; with none, the login keychain of the home the configuration names,
+// and only of a home that is a whole path, so no keychain is reached under a home that names none or names it in part.
+func keychainOf(given Installed, source Configuration) Keychain {
+	if given.Keychain != nil || given.Login == nil {
+		return given.Keychain
+	}
+	file := configuration.LoginKeychain(source.Variable)
+	if file == "" {
+		return nil
+	}
+	return given.Login(file)
+}
+
 // invariant: every file of the project is read and written through the one door opened on its folder.
 func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
 	extensions = host.Hold(extensions...)
@@ -376,14 +418,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		return system.Folder(home)
 	})
-	homed := sync.OnceValues(func() (host.Held, error) {
+	theHome := sync.OnceValues(func() (Home, error) {
 		files, err := door()
+		if err != nil {
+			return Home{}, err
+		}
+		home, _ := source.Variable("HOME")
+		return Home{Path: home, Files: files, Account: system.Account()}, nil
+	})
+	homed := func() (host.Held, error) {
+		home, err := theHome()
 		if err != nil {
 			return nil, err
 		}
-		home, _ := source.Variable("HOME")
-		return host.Home(home, files), nil
-	})
+		return host.Home(home.Path, home.Files), nil
+	}
+	reachHome := func(context.Context) (Home, error) { return theHome() }
 	var home string
 	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 	if spaces.Root != nil {
@@ -580,7 +630,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
-	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: world.Install.Keychain})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: keychainOf(world.Install, source), Presence: world.Install.Presence})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -611,7 +661,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data})
+		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

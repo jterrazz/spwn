@@ -4,7 +4,11 @@
 FOLDERS := core primitives extensions store app specs
 GO      := $(FOLDERS:%=./%/...)
 
-.PHONY: help install build fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real sshd-story
+# invariant: the program ships to macOS on arm64 and is proved on Linux benches, so every gate builds and vets the
+# module for darwin too: code that compiles only on Linux is red on the bench that never runs a Mac.
+DARWIN  := GOOS=darwin GOARCH=arm64
+
+.PHONY: help install build fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real sshd-story darwin
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -18,7 +22,7 @@ fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolch
 	gofmt -w $(FOLDERS)
 	pnpm run lint:fix
 
-lint: ## gofmt, go vet, and every gate of the TypeScript toolchain
+lint: darwin ## gofmt, go vet, the build for macOS, and every gate of the TypeScript toolchain
 	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
 	go vet $(GO)
 	pnpm run lint
@@ -32,10 +36,14 @@ stories: ## The desktop as a visitor meets it, in a real browser: its stories, a
 
 check: lint test stories ## Everything
 
-skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, every test, the deletion of each extension
+skeleton: darwin ## The Go of the tree: gofmt, vet, the build for macOS, the rules with their fixtures, every test, the deletion of each extension
 	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
 	go vet $(GO)
 	go test -count=1 $(GO)
+
+darwin: ## Build and vet the module for macOS on arm64, from whatever host runs it
+	$(DARWIN) go build $(GO)
+	$(DARWIN) go vet $(GO)
 
 skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
 	@go run ./specs/architecture/skeleton/borders

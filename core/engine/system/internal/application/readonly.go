@@ -34,6 +34,10 @@ func (r ReadOnly) Under(ctx context.Context, name string, folders []string) (boo
 	return r.Files.Under(ctx, name, folders)
 }
 
+func (r ReadOnly) Identity(ctx context.Context, folder string) (contract.Identity, error) {
+	return r.Files.Identity(ctx, folder)
+}
+
 func (r ReadOnly) Make(context.Context, string) error {
 	return contract.ReadOnly.Of(r.Of)
 }

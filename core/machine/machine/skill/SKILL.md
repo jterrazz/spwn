@@ -49,7 +49,7 @@ Make a machine from an image of this Mac, stopped, kept unless it is a throwaway
 spwn-next machines create dev --image base-ubuntu --disk 100G
 ```
 
-Usage: `spwn-next machines create <name> [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
+Usage: `spwn-next machines create <name> [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--json]`
 
 - `<name>`: the new machine
 - `--image`: the image it is made from, an image of this Mac
@@ -57,12 +57,14 @@ Usage: `spwn-next machines create <name> [--image <image>] [--ephemeral] [--cpus
 - `--cpus`: processors; the image's when left out
 - `--memory`: memory, like 8G; the image's when left out
 - `--disk`: disk, like 256G, never under the image's; the image's when left out
+- `--mount`: folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn
 
 When it fails:
 
 - `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`. Repair: name it like `dev` or `build-2`, or `This Mac` for the computer itself.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
+- `machine.bad-mount` (refused, exit 2): a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name. Repair: name a folder inside your home by its path from it, like `code/app`.
 - `machine.taken` (refused, exit 2): a machine of that name is there already, so none is made over it. Repair: name the new machine another way, or delete the one there first.
 - `machine.no-image` (not-found, exit 2): this Mac has no image of that name to make the machine from. Repair: name an image of this Mac.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
@@ -86,6 +88,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.already-running` (refused, exit 2): the machine is running, and a running machine cannot be started. Repair: nothing to do: it is up, and `machines list` shows it.
 - `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: stop one of the two named, then start it again.
+- `machine.unlocked` (failed, exit 1): the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network. Repair: delete it with `machines delete <machine> --confirm <machine>`, then make it again.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
@@ -210,4 +213,25 @@ It keeps answering, the whole document again each time it changes, until it is i
 
 When it fails:
 
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines logs
+
+Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.
+
+```sh
+spwn-next machines logs dev --lines 50
+```
+
+Usage: `spwn-next machines logs <machine> [--lines <lines>] [--json]`
+
+- `<machine>`: the machine
+- `--lines`: how many lines from the end, of its console and of what ran it each; 200 when left out, 0 is all
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`. Repair: name it like `dev` or `build-2`, or `This Mac` for the computer itself.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.bad-lines` (refused, exit 2): the lines asked are not a whole number from 0 to 10000. Repair: ask like `--lines 50`, or `--lines 0` for every line.
+- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.

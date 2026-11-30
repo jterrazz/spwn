@@ -1,6 +1,10 @@
 package contract
 
-import "context"
+import (
+	"context"
+
+	"spwn.sh/core/kernel/secret"
+)
 
 // value: one program to run: what it is, what it is told, where, with what, and how much of its answer is kept.
 type Command struct {
@@ -13,6 +17,10 @@ type Command struct {
 	Env []string
 	// value: the most bytes kept of what it says, its output and its errors together; zero is a mebibyte.
 	Most int
+	// value: what the program reads on its standard input, held as a secret so that no print of the command shows
+	// it; an empty one is nothing to read. A secret a program is told travels here, never in Args, where any process
+	// of the computer reads it.
+	Input secret.Value
 }
 
 // value: what a program that ran answered, and how it ended.
@@ -26,7 +34,7 @@ type Ran struct {
 type Runner interface {
 	// invariant: a program that ran and failed is an answer, with its exit status; an error is a program that could
 	// not run, was interrupted, or said more than its bound. It returns once every process it started has ended, and
-	// it never waits on a question: what the program reads is empty.
+	// it never waits on a question: what the program reads is its Input, and nothing past it.
 	Run(ctx context.Context, command Command) (Ran, error)
 }
 
@@ -194,4 +202,7 @@ type Files interface {
 	// its device and its number, never by its name; a folder named that is not there, or no folder, is none. Nothing
 	// is written to answer.
 	Under(ctx context.Context, name string, folders []string) (bool, error)
+	// invariant: the device and the number of a folder, reached as List reaches it: with no link followed and only by
+	// the name it has; a name that is no folder is said to be none.
+	Identity(ctx context.Context, folder string) (Identity, error)
 }

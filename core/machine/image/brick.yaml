@@ -1,16 +1,22 @@
 brick: image
-purpose: 'The images a virtual machine is born from, built, kept and removed.'
-status: outline
+purpose: 'The images a virtual machine is born from, fetched by digest, kept and removed.'
+status: living
 language: go
 needs:
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
     - core/machine/hypervisor
 publishes:
     calls:
         - images.list
         - images.show
-        - images.build
         - images.update
         - images.delete
+    owed:
+        - images.build
     far:
         - images.list
         - images.show
@@ -21,7 +27,7 @@ publishes:
         - images.build
         - images.update
         - images.delete
-    confirms:
+    names:
         - images.delete
     pages:
         - images
@@ -32,19 +38,19 @@ publishes:
         images.build:
             - { name: machinefile, as: argument, of: machinefile, many: true }
         images.update:
-            - { name: image, as: argument, of: images, many: true }
+            - { name: image, as: argument, of: images }
         images.delete:
             - { name: image, as: argument, of: images, required: true, subject: true }
     records:
         - machine.images
     refuses:
-        images.list: []
-        images.show: []
+        images.list: [image.released, image.host-failed]
+        images.show: [image.no-image, image.released, image.host-failed]
         images.build: []
-        images.update: []
-        images.delete: []
+        images.update: [image.no-image, image.running, image.released, image.host-failed]
+        images.delete: [image.no-image, image.running, image.released, image.host-failed]
     questions:
         images.delete:
             title: 'Delete this image?'
-            detail: 'The image is removed from this Mac.'
-            loses: 'The image, until it is fetched or built again.'
+            detail: 'The image is removed from this Mac; the machines made from it keep their own disks.'
+            loses: 'The image, until it is fetched again.'

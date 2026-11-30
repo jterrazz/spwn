@@ -87,7 +87,7 @@ var Start = call.Declaration[NameInput, Machine]{
 	Name:    "machines.start",
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
-	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Unlocked, Released, HostFailed},
 	Far:     true,
 }
 
@@ -98,13 +98,14 @@ type CreateInput struct {
 	CPUs      string `json:"cpus" call:"flag" help:"processors; the image's when left out"`
 	Memory    string `json:"memory" call:"flag" help:"memory, like 8G; the image's when left out"`
 	Disk      string `json:"disk" call:"flag" help:"disk, like 256G, never under the image's; the image's when left out"`
+	Mount     string `json:"mount" call:"flag" help:"folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn"`
 }
 
 var Create = call.Declaration[CreateInput, Machine]{
 	Name:    "machines.create",
 	Summary: "Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.",
 	Example: "machines create dev --image base-ubuntu --disk 100G",
-	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, Taken, NoImage, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, BadMount, Taken, NoImage, Released, HostFailed},
 }
 
 type EditInput struct {
@@ -169,6 +170,26 @@ var Delete = call.Declaration[NameInput, Deleted]{
 		return confirmation.Action{Consequence: "the machine " + in.Name + ", its disk and everything on it"}
 	},
 	Names: "name",
+}
+
+type LogsInput struct {
+	Machine string `json:"machine" call:"argument" help:"the machine"`
+	Lines   string `json:"lines" call:"flag" help:"how many lines from the end, of its console and of what ran it each; 200 when left out, 0 is all"`
+}
+
+// value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
+// secret of a shape the program knows reads as its marker.
+type Console struct {
+	Name  string   `json:"name"`
+	Lines []string `json:"lines"`
+}
+
+var Logs = call.Declaration[LogsInput, Console]{
+	Name:    "machines.logs",
+	Summary: "Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.",
+	Example: "machines logs dev --lines 50",
+	Errors:  []failure.Mode{BadName, NoMachine, BadLines, Released, HostFailed},
+	Far:     true,
 }
 
 var Watch = call.Declaration[FleetInput, Fleet]{

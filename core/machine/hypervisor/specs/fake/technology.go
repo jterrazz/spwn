@@ -32,6 +32,9 @@ type Technology struct {
 	refuses map[string]bool
 	answers map[string]contract.Ran
 	asked   []string
+	// value: the images a registry holds, by source, and the consoles of the guests, as a proof lays them.
+	registry map[string]contract.System
+	consoles map[string][2]string
 	// value: what a running guest answers each command run in it, when a proof says so; it may Halt the guest.
 	Inside func(name string, command []string) (contract.Ran, error)
 }
@@ -125,15 +128,73 @@ func (t *Technology) Guests(context.Context) ([]contract.Guest, error) {
 	return guests, nil
 }
 
-func (t *Technology) Boot(_ context.Context, name string) error {
-	return t.boot(name, "", "boot "+name)
+func (t *Technology) Boot(_ context.Context, name string, shares []contract.Share) error {
+	return t.boot(name, "", "boot "+name+shared(shares))
 }
 
-func (t *Technology) Bridge(_ context.Context, name, onto string, proof domain.Proof) error {
+func (t *Technology) Bridge(_ context.Context, name, onto string, proof domain.Proof, shares []contract.Share) error {
 	if !proof.Names(name) {
 		return contract.Unlocked.Of(name + ": no proof of its lockdown")
 	}
-	return t.boot(name, onto, "onto "+name+" "+onto)
+	return t.boot(name, onto, "onto "+name+" "+onto+shared(shares))
+}
+
+// value: the shares of a boot as the fake says them: ` share <folder> <tag>`, then ` ro` when the guest only reads it.
+func shared(shares []contract.Share) string {
+	said := ""
+	for _, share := range shares {
+		said += " share " + share.Folder + " " + share.Tag
+		if share.ReadOnly {
+			said += " ro"
+		}
+	}
+	return said
+}
+
+// value: an image a registry holds under that source, and the system its guests run.
+func (t *Technology) Registry(source string, system contract.System) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.registry == nil {
+		t.registry = map[string]contract.System{}
+	}
+	t.registry[source] = system
+	return t
+}
+
+func (t *Technology) Fetch(_ context.Context, name, source string) (contract.Made, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	system, there := t.registry[source]
+	switch {
+	case !domain.Pinned(source):
+		return contract.Made{}, contract.Unpinned.Of(source)
+	case !there:
+		return contract.Made{}, fmt.Errorf("tart clone: %s is not in the registry", source)
+	case t.guests[name] != nil:
+		return contract.Made{}, contract.Taken.Of(name)
+	}
+	t.note("fetch " + name + " " + source)
+	t.guests[name] = &guest{system: system, size: contract.Size{Disk: 50}}
+	return contract.Made{System: system}, nil
+}
+
+// value: what the guest wrote on its console in its last run, and what its hypervisor said of that run.
+func (t *Technology) Wrote(name, console, said string) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.consoles == nil {
+		t.consoles = map[string][2]string{}
+	}
+	t.consoles[name] = [2]string{console, said}
+	return t
+}
+
+func (t *Technology) Console(_ context.Context, name string) (string, string, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	written := t.consoles[name]
+	return written[0], written[1], nil
 }
 
 func (t *Technology) boot(name, onto, said string) error {

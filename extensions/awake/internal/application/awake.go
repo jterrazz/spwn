@@ -74,7 +74,8 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 	return a.answer(machine.Name(), power, now), nil
 }
 
-// invariant: a keep-awake is refused before anything runs when the Mac is powered so that it would not hold; a new
+// invariant: a keep-awake is refused before anything runs in a guest of a Mac, whose sleep is its Mac's, so no plan
+// of root is ever asked there, and when the Mac is powered so that it would not hold; a new
 // one replaces the one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is
 // reached, the keep-awake ends, or the context of the call ends, which the engine ends as it shuts down. One asked
 // with the lid closed asks the engine for its declared plan that holds the lid, run through the one port of root,
@@ -83,6 +84,9 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 // its own plan, so that the plan that lets it sleep never runs after the new hold, nor while it is asked: a refusal
 // then leaves nothing held, and its sentence says the one that held was let go.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
+	if machine.Guest() {
+		return contract.Awake{}, contract.FollowsItsMac.Of(machine.Name())
+	}
 	asked, err := domain.Ask(in.For)
 	if err != nil {
 		return contract.Awake{}, contract.OutOfBounds.Of(in.For)
@@ -259,7 +263,7 @@ func (a *Awake) Guard(ctx context.Context, machine extension.Machine, at time.Ti
 func (a *Awake) Brief(ctx context.Context, machine extension.Machine) (string, error) {
 	shown, err := a.Show(ctx, machine, contract.NoInput{})
 	switch {
-	case err != nil && strings.HasPrefix(err.Error(), string(contract.NotAMac.Code)+":"):
+	case err != nil && (strings.HasPrefix(err.Error(), string(contract.NotAMac.Code)+":") || strings.HasPrefix(err.Error(), string(contract.FollowsItsMac.Code)+":")):
 		return "Follows its Mac", nil
 	case err != nil:
 		return "Not read", nil
@@ -321,9 +325,13 @@ func (a *Awake) remember(ctx context.Context, machine extension.Machine, why str
 	return machine.Remember(ctx, Ends, said)
 }
 
-// invariant: a machine that has no power manager of a Mac is no Mac, and is refused; one whose power manager does not
-// answer as a Mac's does is unread.
+// invariant: a virtual machine a Mac runs follows that Mac, and is refused before anything runs in it, whatever power
+// manager it answers with; a machine that has no power manager of a Mac is no Mac, and is refused; one whose power
+// manager does not answer as a Mac's does is unread.
 func (a *Awake) power(ctx context.Context, machine extension.Machine) (domain.Power, error) {
+	if machine.Guest() {
+		return domain.Power{}, contract.FollowsItsMac.Of(machine.Name())
+	}
 	ran, err := machine.Run(ctx, battery...)
 	switch {
 	case err != nil:

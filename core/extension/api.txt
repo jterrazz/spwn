@@ -416,6 +416,8 @@ type Machine interface {
 
 	Engine() int
 
+	Guest() bool
+
 	Home(ctx context.Context) (Home, error)
 
 	Root(ctx context.Context, plan string) (Rooted, error)

@@ -16,6 +16,7 @@ commands:
       bare: true
       far: true
       refuses:
+          - awake.follows-its-mac
           - awake.not-a-mac
           - awake.unreadable
     - call: awake.keep
@@ -32,6 +33,7 @@ commands:
           - name: battery
             as: switch
       refuses:
+          - awake.follows-its-mac
           - awake.out-of-bounds
           - awake.lid-refused
           - awake.lid-not-held
@@ -45,6 +47,7 @@ commands:
       far: true
       plans: true
       refuses:
+          - awake.follows-its-mac
           - awake.not-kept
           - awake.not-a-mac
           - awake.unreadable
