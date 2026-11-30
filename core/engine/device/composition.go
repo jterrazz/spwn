@@ -43,12 +43,13 @@ type Given struct {
 	Anchor   Anchor
 }
 
-// value: the brick as the engine holds it: its calls, the question the link asks of every far call, and the door
-// that puts a list of calls behind the book.
+// value: the brick as the engine holds it: its calls, the question the link asks of every far call, the one it asks
+// of a key that says hello, and the door that puts a list of calls behind the book.
 type Device struct {
-	Calls []call.Handler
-	Admit func(ctx context.Context, line, channel string) (contract.Row, error)
-	Door  func(handlers []call.Handler) []call.Handler
+	Calls     []call.Handler
+	Admit     func(ctx context.Context, line, channel string) (contract.Row, error)
+	Recognize func(ctx context.Context, line string) (contract.Row, error)
+	Door      func(handlers []call.Handler) []call.Handler
 }
 
 // invariant: the brick is composed whole with no door to this Mac: it then holds no key, keeps no head, asks
@@ -74,7 +75,8 @@ func Compose(given Given) Device {
 			call.Bind(contract.Pair, devices.Pair),
 			call.Bind(contract.Forget, devices.Forget),
 		},
-		Admit: devices.Admit,
-		Door:  devices.Door,
+		Admit:     devices.Admit,
+		Recognize: devices.Recognize,
+		Door:      devices.Door,
 	}
 }

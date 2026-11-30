@@ -456,6 +456,12 @@ failure findings.far
 failure findings.fleet-unread
 failure findings.no-need
 failure journal.unread
+failure link.answered
+failure link.bad-frame
+failure link.local
+failure link.off
+failure link.refused
+failure link.unopened
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
