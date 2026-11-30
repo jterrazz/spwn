@@ -30,10 +30,7 @@ commands:
             as: switch
             owed: true
           - name: battery
-            as: option
-            among:
-                - 'true'
-                - 'false'
+            as: switch
       refuses:
           - awake.out-of-bounds
           - awake.no-battery

@@ -404,6 +404,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `caffeinate -i -t <seconds>`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/loadavg`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/meminfo`: add a case that runs it",
+		"a claim nobody proved: `date +%z`: add a case that runs it",
 		"a claim nobody proved: `date -u +%Y-%m-%dT%H:%M:%SZ`: add a case that runs it",
 		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
 		"a claim nobody proved: `df -Pk /`: add a case that runs it",

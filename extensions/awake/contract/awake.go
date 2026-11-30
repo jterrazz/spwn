@@ -40,8 +40,8 @@ type Kept struct {
 type NoInput struct{}
 
 type KeepInput struct {
-	For     string `json:"for" call:"argument" help:"how long, from 1m to 24h, as 30m or 4h"`
-	Battery string `json:"battery" call:"flag" help:"true to stay awake once the Mac is unplugged"`
+	For     string `json:"for" call:"words" help:"how long, from 1m to 24h, as 30m or 4h, or until an hour of the Mac's day, as until 18:00"`
+	Battery string `json:"battery" call:"switch" help:"stay awake on battery"`
 }
 
 var Show = extension.Declaration[NoInput, Awake]{
@@ -82,7 +82,7 @@ var (
 		Code:   "awake.unplugged",
 		Type:   extension.Refused,
 		When:   "the Mac draws from its battery, and unplugging ends a keep-awake not asked to stay on battery",
-		Repair: "plug the Mac in, or ask it with --battery true",
+		Repair: "plug the Mac in, or ask it with --battery",
 	}
 	BatteryLow = extension.Mode{
 		Code:   "awake.battery-low",

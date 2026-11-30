@@ -2,6 +2,7 @@ programs/brew/cases/list-of-none.spec.yaml
 programs/caffeinate/cases/one-second.spec.yaml
 programs/cat/cases/load.spec.yaml
 programs/cat/cases/memory.spec.yaml
+programs/date/cases/offset.spec.yaml
 programs/date/cases/utc.spec.yaml
 programs/defaults/cases/login-user.spec.yaml
 programs/df/cases/root.spec.yaml

@@ -182,6 +182,19 @@ func TestTheGuardEndsWhatThePowerNoLongerLetsHold(t *testing.T) {
 	}
 }
 
+// invariant: through the command the core derives, `until 18:00` is the words of the term and `--battery` a switch:
+// the Mac is kept until that hour of its own day, read in its time zone.
+func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
+	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
+	exit, answered, refused := mac.Command("awake", "keep", "mac", "until", "18:00", "--battery")
+	if want := `{"machine":"mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14280,"left":14280,"battery":true}}` + "\n"; exit != 0 || answered != want || refused != "" {
+		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
+	}
+	if !slices.Contains(mac.Ran, "date +%z") {
+		t.Errorf("the time zone was not read: %q", mac.Ran)
+	}
+}
+
 // invariant: through the command the core derives, `awake show` answers the read of a Mac that nothing holds.
 func TestAwakeShowAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(systems.MacOS())

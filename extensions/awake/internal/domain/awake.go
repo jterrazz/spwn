@@ -17,21 +17,61 @@ const (
 
 var ErrOutOfBounds = errors.New("not a length from 1 minute to 24 hours")
 
-var length = regexp.MustCompile(`^(?:(\d+)h)?(?:(\d+)m)?$`)
+var (
+	length = regexp.MustCompile(`^(?:(\d+)h)?(?:(\d+)m)?$`)
+	hour   = regexp.MustCompile(`^until ([01]?\d|2[0-3]):([0-5]\d)$`)
+)
 
-// invariant: a term is hours and minutes, as 30m, 4h or 1h30m, from 1 minute to 24 hours; it is answered in minutes.
-func Term(words string) (int, error) {
-	parts := length.FindStringSubmatch(strings.TrimSpace(words))
+// value: a term as it was asked: a length in seconds, or the hour and the minute of the Mac's own day it ends at.
+type Asked struct {
+	Seconds      int
+	Until        bool
+	Hour, Minute int
+}
+
+// value: the seconds of a day and of a minute.
+const (
+	day    = 24 * 60 * 60
+	minute = 60
+)
+
+// invariant: a term is hours and minutes, as 30m, 4h or 1h30m, from 1 minute to 24 hours; or `until 18:00`, an hour
+// of the Mac's own day, from 00:00 to 23:59. Anything else is out of bounds before anything is read.
+func Ask(words string) (Asked, error) {
+	words = strings.TrimSpace(words)
+	if at := hour.FindStringSubmatch(words); at != nil {
+		h, _ := strconv.Atoi(at[1])
+		m, _ := strconv.Atoi(at[2])
+		return Asked{Until: true, Hour: h, Minute: m}, nil
+	}
+	parts := length.FindStringSubmatch(words)
 	if parts == nil || parts[1] == "" && parts[2] == "" {
-		return 0, ErrOutOfBounds
+		return Asked{}, ErrOutOfBounds
 	}
 	hours, _ := strconv.Atoi("0" + parts[1])
 	minutes, _ := strconv.Atoi("0" + parts[2])
 	total := hours*60 + minutes
 	if total < Shortest || total > Longest {
+		return Asked{}, ErrOutOfBounds
+	}
+	return Asked{Seconds: total * minute}, nil
+}
+
+// invariant: a length is its own term, in seconds; an hour ends at its next coming on the Mac's clock, given as the
+// seconds past midnight of the Mac's own day: later the same day when it is still to come, the next day when it has
+// passed or is now, so the term is never more than a day; one less than a minute away is out of bounds.
+func (a Asked) Term(secondOfDay int) (int, error) {
+	if !a.Until {
+		return a.Seconds, nil
+	}
+	term := ((a.Hour*60+a.Minute)*minute - secondOfDay + day) % day
+	if term == 0 {
+		term = day
+	}
+	if term < Shortest*minute {
 		return 0, ErrOutOfBounds
 	}
-	return total, nil
+	return term, nil
 }
 
 // value: how a Mac is powered, as its power manager said it.

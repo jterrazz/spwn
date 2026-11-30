@@ -17,6 +17,7 @@ import (
 var (
 	battery = []string{"pmset", "-g", "batt"}
 	clock   = []string{"date", "-u", "+%Y-%m-%dT%H:%M:%SZ"}
+	zone    = []string{"date", "+%z"}
 )
 
 // value: the exit of a shell asked for a program it does not have: a machine with no `pmset` is no Mac.
@@ -63,11 +64,10 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 // replaces the one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is reached
 // or the keep-awake ends.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
-	minutes, err := domain.Term(in.For)
+	asked, err := domain.Ask(in.For)
 	if err != nil {
 		return contract.Awake{}, contract.OutOfBounds.Of(in.For)
 	}
-	term := time.Duration(minutes) * time.Minute
 	stays := in.Battery == "true"
 	power, err := a.power(ctx, machine)
 	if err != nil {
@@ -82,6 +82,10 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 		return contract.Awake{}, contract.BatteryLow.Of(machine.Name())
 	}
 	now, err := a.now(ctx, machine)
+	if err != nil {
+		return contract.Awake{}, err
+	}
+	term, err := a.term(ctx, machine, in.For, asked, now)
 	if err != nil {
 		return contract.Awake{}, err
 	}
@@ -208,6 +212,31 @@ func (a *Awake) power(ctx context.Context, machine extension.Machine) (domain.Po
 		return domain.Power{}, contract.Unreadable.Because(machine.Name(), err)
 	}
 	return power, nil
+}
+
+// invariant: an hour is read on the Mac's own day, in its time zone, which its clock says as an offset from UTC; a
+// length needs no zone, and none is read for it.
+func (a *Awake) term(ctx context.Context, machine extension.Machine, words string, asked domain.Asked, now time.Time) (time.Duration, error) {
+	if asked.Until {
+		ran, err := machine.Run(ctx, zone...)
+		switch {
+		case err != nil:
+			return 0, contract.Unreadable.Because(machine.Name()+": its time zone", err)
+		case ran.Exit != 0:
+			return 0, contract.Unreadable.Of(fmt.Sprintf("%s: its time zone answered exit %d", machine.Name(), ran.Exit))
+		}
+		offset, err := time.Parse("-0700", strings.TrimSpace(ran.Output))
+		if err != nil {
+			return 0, contract.Unreadable.Because(machine.Name()+": its time zone", err)
+		}
+		now = now.In(offset.Location())
+	}
+	hour, minute, second := now.Clock()
+	seconds, err := asked.Term(hour*3600 + minute*60 + second)
+	if err != nil {
+		return 0, contract.OutOfBounds.Of(words + ": less than a minute away")
+	}
+	return time.Duration(seconds) * time.Second, nil
 }
 
 func (a *Awake) now(ctx context.Context, machine extension.Machine) (time.Time, error) {

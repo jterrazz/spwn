@@ -2,12 +2,13 @@
 
 Keep a machine from sleeping while work runs on it, and say when it is kept.
 
-A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a day, while the program that asked it is open; a machine that is no Mac sleeps and wakes with the Mac it runs on, so it is refused.
+A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a day, or until an hour of the Mac's own day, while the program that asked it is open. A machine that is no Mac sleeps and wakes with the Mac it runs on, so it is refused.
 
 ```sh
 .artifacts/go/spwn awake show this-mac
 .artifacts/go/spwn awake keep this-mac 4h
-.artifacts/go/spwn awake keep this-mac 4h --battery true   # stays once the Mac is unplugged
+.artifacts/go/spwn awake keep this-mac until 18:00   # ends at that hour of the Mac's day
+.artifacts/go/spwn awake keep this-mac 4h --battery  # stays once the Mac is unplugged
 .artifacts/go/spwn awake off this-mac
 ```
 
@@ -15,8 +16,8 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 1. `extension.go`: the declaration: three calls, the page, the job `guard` and the history `ends`.
 2. `contract/awake.go`: the calls, their documents, each way they fail and its repair.
-3. `internal/domain/awake.go`: the rules, pure: a term, the power read from `pmset -g batt`, and the one rule that refuses a start and ends a keep-awake.
-4. `internal/application/awake.go`: one use case per call, the guard at each beat, the line of the overview. The Mac's clock is read by `date -u`, never the host's.
+3. `internal/domain/awake.go`: the rules, pure: a term, a length or an hour's next coming, the power read from `pmset -g batt`, and the one rule that refuses a start and ends a keep-awake.
+4. `internal/application/awake.go`: one use case per call, the guard at each beat, the line of the overview. The Mac's clock is read by `date -u`, and its time zone by `date +%z` for an hour, never the host's.
 5. `page/awake.go`: the presenter, which folds what `awake.show` answered into the desktop's Awake page of one Mac; it asks for nothing.
 6. `specs/awake_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `specs/systems`.
 
@@ -38,7 +39,7 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 ## What is a seed here
 
-- The lid is not held: closing it ends a keep-awake, since keeping a Mac awake lid closed is `pmset -a disablesleep`, a run as root the system port gives no Mac yet; `--lid` is declared and owed.
+- The lid is not held: closing it ends a keep-awake, and `--lid` is declared and owed. The one program that holds a Mac awake lid closed is `pmset -a disablesleep`, a run as root, which the rule "the program never runs sudo" refuses; the clamshell call of IOKit runs as the user, and no port of the core gives it to an extension yet.
 - No moment is said: the page says the term and what is left, never the hour it began or ends.
 - A Mac kept awake by another program, or by Never sleeps in its settings, is not read: only what this program holds is.
 - Heavy thermal pressure and Low Power Mode are not read, so neither ends a keep-awake.

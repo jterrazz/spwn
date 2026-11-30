@@ -36,17 +36,17 @@ Keep a Mac from sleeping when idle, for a term from one minute to a day.
 spwn-next awake keep this-mac 4h
 ```
 
-Usage: `spwn-next awake keep <machine> <for> [--battery <battery>] [--json]`
+Usage: `spwn-next awake keep <machine> <for...> [--battery] [--json]`
 
 - `<machine>`: the machine
-- `<for>`: how long, from 1m to 24h, as 30m or 4h
-- `--battery`: true to stay awake once the Mac is unplugged
+- `<for...>`: how long, from 1m to 24h, as 30m or 4h, or until an hour of the Mac's day, as until 18:00
+- `--battery`: stay awake on battery
 
 When it fails:
 
 - `awake.out-of-bounds` (refused, exit 2): the term is not a length from 1 minute to 24 hours. Repair: ask a term such as 30m, 4h or 24h.
 - `awake.no-battery` (refused, exit 2): the Mac has no battery, so it cannot be kept awake on one. Repair: ask the keep-awake without --battery.
-- `awake.unplugged` (refused, exit 2): the Mac draws from its battery, and unplugging ends a keep-awake not asked to stay on battery. Repair: plug the Mac in, or ask it with --battery true.
+- `awake.unplugged` (refused, exit 2): the Mac draws from its battery, and unplugging ends a keep-awake not asked to stay on battery. Repair: plug the Mac in, or ask it with --battery.
 - `awake.battery-low` (refused, exit 2): the Mac draws from a battery at 20 % or less, which ends every keep-awake. Repair: plug the Mac in, then ask it again.
 - `awake.not-a-mac` (refused, exit 2): the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on. Repair: keep the Mac it runs on awake: `awake keep <mac> <term>`.
 - `awake.unreadable` (failed, exit 1): the Mac did not say how it is powered, or what its clock says, as a Mac says it. Repair: check that the Mac is running, then run it again.
