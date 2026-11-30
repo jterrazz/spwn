@@ -70,13 +70,15 @@ export type Demo = (variant: Variant, allow: () => void) => Engine;
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
- * through the process; or the engine the Mac already runs.
+ * through the process, whose Allow for the notifications reaches the shell's; or the engine the Mac already runs.
  */
 export function chosen(launch: Launch, demo: Demo | undefined, shell: Shell): Engine {
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell.allow);
     }
-    return launch.source === 'engine' ? nextEngine(tauriTransport, windowTimer) : replacedEngine();
+    return launch.source === 'engine'
+        ? nextEngine(tauriTransport, windowTimer, shell.allow)
+        : replacedEngine();
 }
 
 function read(text: string | undefined): Record<string, unknown> {

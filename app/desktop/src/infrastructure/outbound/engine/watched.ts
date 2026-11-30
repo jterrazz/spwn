@@ -1,3 +1,5 @@
+import type { Confirmed } from '../../../application/gateway/engine.ts';
+
 /**
  * What the process of the desktop tells of one call asked of the engine of this tree: a `line` the engine wrote, as
  * it wrote it; `absent`, nobody answers at its socket; `lost`, the engine stopped answering in the middle of the call;
@@ -9,15 +11,25 @@ export type Heard =
     | { readonly kind: 'line'; readonly line: string }
     | { readonly kind: 'lost'; readonly said: string };
 
-/** How a call is asked: by its name and its input, each line told as it comes; what it returns hangs the call up. */
+/**
+ * How an act is asked beyond its input: what the owner answered in the sheet, which the engine judges, and the thing
+ * its button was made on, whose input the engine knows. A read is asked with neither.
+ */
+export type Form = { readonly confirmed: Confirmed; readonly target?: string };
+
+/**
+ * How a call is asked: by its name and its input, and the form of an act, each line told as it comes; what it
+ * returns hangs the call up.
+ */
 export type Transport = (
     call: string,
     input: Readonly<Record<string, unknown>>,
     heard: (heard: Heard) => void,
+    form?: Form,
 ) => () => void;
 
-/** A failure of the engine, as it crosses the wire: its code and its sentence. */
-export type Failure = { readonly code: string; readonly when: string };
+/** A failure of the engine, as it crosses the wire: its code, its sentence, and what to do, when it says it. */
+export type Failure = { readonly code: string; readonly repair?: string; readonly when: string };
 
 /**
  * What one asking of a watched call became: the engine's `answer`; its `failure`; or the engine `broke`, `absent`
@@ -60,12 +72,18 @@ function failureOf(failure: unknown): Told {
         return { kind: 'lost', said: SAID };
     }
     const { code, when } = failure;
-    return typeof code === 'string' && typeof when === 'string'
-        ? { failure: { code, when }, kind: 'failure' }
-        : { kind: 'lost', said: SAID };
+    const repair = 'repair' in failure ? failure.repair : undefined;
+    if (typeof code !== 'string' || typeof when !== 'string') {
+        return { kind: 'lost', said: SAID };
+    }
+    return {
+        failure: { code, when, ...(typeof repair === 'string' && repair !== '' ? { repair } : {}) },
+        kind: 'failure',
+    };
 }
 
-function parsed(line: string): Told | undefined {
+/** One line of the engine as the desktop reads it: its answer or its failure, nothing for a document of a watch. */
+export function parsed(line: string): Told | undefined {
     try {
         const value: unknown = JSON.parse(line);
         if (typeof value !== 'object' || value === null) {

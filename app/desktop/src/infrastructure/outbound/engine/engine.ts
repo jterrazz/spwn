@@ -1,13 +1,78 @@
 import { api } from '@spwn/extension';
-import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/extension';
+import type { Asked, ListedPage, Navigation, Outcome, PageRead } from '@spwn/extension';
 
-import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
-import { watched } from './watched.ts';
+import type { Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { parsed, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport } from './watched.ts';
 
-// value: what the adapter says of a call a document declares: this build reads the engine of this tree and makes no
-// value: call of it yet.
-const UNMADE = 'This build only reads the engine of Spwn: the call was not made.';
+// value: the call and the permission of the Allow the owner presses for the notifications: macOS asks it of the app
+// value: that posts them, so the process asks it, and never the engine.
+const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
+
+// invariant: an act is asked once, on a connection of its own, with what the owner answered and the thing it was
+// invariant: made on: the engine judges both. Its answer is the act done; its failure is said in the engine's words,
+// invariant: and what it asks to do; an engine absent, lost or that ended the call says the act was not made, and why.
+// invariant: Allow for the notifications is handed to the process, which has macOS ask the owner.
+async function acting(transport: Transport, asked: Call, allow: () => void): Promise<Outcome> {
+    if (asked.call === ALLOWED.call && asked.target === ALLOWED.target) {
+        allow();
+        return { says: 'macOS asks you now whether Spwn Next may post notifications', state: 'done' };
+    }
+    const on = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
+    return await new Promise<Outcome>((settle) => {
+        let settled = false;
+        let hang: (() => void) | undefined;
+        const end = (outcome: Outcome): void => {
+            if (!settled) {
+                settled = true;
+                hang?.();
+                settle(outcome);
+            }
+        };
+        hang = transport(
+            asked.call,
+            asked.arguments,
+            (heard) => {
+                switch (heard.kind) {
+                    case 'line': {
+                        const line = parsed(heard.line);
+                        if (line?.kind === 'answer') {
+                            end({ says: `The engine made ${on}`, state: 'done' });
+                        } else if (line?.kind === 'failure') {
+                            end({
+                                state: 'refused',
+                                why:
+                                    line.failure.repair === undefined
+                                        ? `The engine said: ${line.failure.when}`
+                                        : `The engine said: ${line.failure.when}. ${line.failure.repair}`,
+                            });
+                        } else if (line?.kind === 'lost') {
+                            end({ state: 'refused', why: `${on} was not made: ${line.said}` });
+                        }
+                        return;
+                    }
+                    case 'ended': {
+                        end({
+                            state: 'refused',
+                            why: `${on} was not made: the engine ended the call before it answered`,
+                        });
+                        return;
+                    }
+                    default: {
+                        end({ state: 'refused', why: `${on} was not made: ${heard.said}` });
+                    }
+                }
+            },
+            {
+                confirmed: asked.confirmed,
+                ...(asked.target === undefined ? {} : { target: asked.target }),
+            },
+        );
+        if (settled) {
+            hang();
+        }
+    });
+}
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
@@ -184,12 +249,13 @@ function reading(
  * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
- * a page never read is unread, with why. A call a document declares is not made.
+ * a page never read is unread, with why. A call a document declares is made once, with what the owner answered and
+ * the thing it was made on, and the engine judges both; Allow for the notifications reaches `allow`.
  */
-export function nextEngine(transport: Transport, timer: Timer): Engine {
+export function nextEngine(transport: Transport, timer: Timer, allow: () => void): Engine {
     const link = { timer, transport };
     return {
-        act: async () => await Promise.resolve({ state: 'refused', why: UNMADE }),
+        act: async (asked) => await acting(transport, asked, allow),
         follow: (heard) => following(link, heard),
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {

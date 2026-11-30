@@ -4,10 +4,16 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
-import type { Heard, Timer, Transport } from '../watched.ts';
+import type { Form, Heard, Timer, Transport } from '../watched.ts';
 
 // value: one call asked of the engine, held until a proof tells it what to say.
-type Held = { call: string; input: unknown; tell: (heard: Heard) => void; hung: boolean };
+type Held = {
+    call: string;
+    form: Form | undefined;
+    input: unknown;
+    tell: (heard: Heard) => void;
+    hung: boolean;
+};
 
 // value: a clock moved by hand, and an engine whose every call is held until a proof tells it what to say.
 function bench(): {
@@ -37,8 +43,8 @@ function bench(): {
                 };
             },
         },
-        transport: (call, input, tell) => {
-            const held = { call, hung: false, input, tell };
+        transport: (call, input, tell, form) => {
+            const held = { call, form, hung: false, input, tell };
             asked.push(held);
             return () => {
                 held.hung = true;
@@ -58,7 +64,7 @@ describe('nextEngine', () => {
         // Given - an engine followed, answering its status, then its verdict, then gone, then refusing
         const on = bench();
         const lines: EngineLine[] = [];
-        nextEngine(on.transport, on.timer).follow((said) => {
+        nextEngine(on.transport, on.timer, () => undefined).follow((said) => {
             lines.push(said);
         });
         const status = (): Held | undefined =>
@@ -107,7 +113,7 @@ describe('nextEngine', () => {
         const followed = verdicts.map((verdict) => {
             const on = bench();
             const heard: EngineLine[] = [];
-            nextEngine(on.transport, on.timer).follow((said) => {
+            nextEngine(on.transport, on.timer, () => undefined).follow((said) => {
                 heard.push(said);
             });
             const first = on.asked[0];
@@ -136,7 +142,7 @@ describe('nextEngine', () => {
         // Given - a page read, then lost in the middle of its next read
         const on = bench();
         const reads: PageRead[] = [];
-        nextEngine(on.transport, on.timer).read(
+        nextEngine(on.transport, on.timer, () => undefined).read(
             'machine/load',
             { scope: 'all', span: '1h' },
             (read) => {
@@ -171,7 +177,7 @@ describe('nextEngine', () => {
     test('a watch the engine broke on waits 2 s on a second break with no out, and 1 s again after an out', () => {
         // Given - a navigation that breaks twice in a row, answers, then breaks again
         const on = bench();
-        nextEngine(on.transport, on.timer).navigate(() => undefined);
+        nextEngine(on.transport, on.timer, () => undefined).navigate(() => undefined);
         on.asked[0]?.tell({ at: '/s', kind: 'absent', said: 'refused' });
         on.move(1000);
         on.asked[1]?.tell({ at: '/s', kind: 'absent', said: 'refused' });
@@ -199,7 +205,7 @@ describe('nextEngine', () => {
     test('a page never read is unread with its reason when the engine is lost, or answers a shape this desktop cannot read', () => {
         // Given - a page asked of an engine that is lost, and one asked of an engine that answers an older shape
         const on = bench();
-        const engine = nextEngine(on.transport, on.timer);
+        const engine = nextEngine(on.transport, on.timer, () => undefined);
         const lost: PageRead[] = [];
         const unreadable: PageRead[] = [];
         engine.read('machine/load', {}, (read) => {
@@ -224,10 +230,10 @@ describe('nextEngine', () => {
         ]);
     });
 
-    test('a refused page is unread by its code and sentence, a page never read keeps nothing, and no call is made', async () => {
-        // Given - a page the engine refuses, one it never answers, and a call
+    test('a refused page is unread by its code and sentence, and a page never read keeps nothing', () => {
+        // Given - a page the engine refuses, and one it never answers
         const on = bench();
-        const engine = nextEngine(on.transport, on.timer);
+        const engine = nextEngine(on.transport, on.timer, () => undefined);
         const refused: PageRead[] = [];
         const unanswered: PageRead[] = [];
         engine.read('machine/files', {}, (read) => {
@@ -247,14 +253,8 @@ describe('nextEngine', () => {
             }),
         );
         on.asked[1]?.tell({ kind: 'lost', said: 'reset' });
-        const outcome = await engine.act({
-            arguments: {},
-            call: 'machines.stop',
-            confirmed: { kind: 'none' },
-            target: 'dev',
-        });
 
-        // Then - each is said as the engine said it, nothing is invented, and the call is refused unmade
+        // Then - each is said as the engine said it, and nothing is invented
         expect(on.asked[0]?.input).toStrictEqual({ page: 'machine/files' });
         expect(refused).toStrictEqual([
             { state: 'loading' },
@@ -265,18 +265,120 @@ describe('nextEngine', () => {
             },
         ]);
         expect(unanswered).toStrictEqual([{ state: 'loading' }, { state: 'unread', why: 'reset' }]);
-        expect(outcome).toStrictEqual({
-            state: 'refused',
-            why: 'This build only reads the engine of Spwn: the call was not made.',
-        });
         expect(on.asked.map((each) => each.call)).toStrictEqual(['pages.read', 'pages.read']);
+    });
+
+    test('an act carries the name typed and the thing it was made on to the engine, which judges them, and says its refusal in its words', async () => {
+        // Given - an erase confirmed by a name typed, made on a plugin of a machine
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer, () => undefined);
+        const erased = engine.act({
+            arguments: { machine: 'dev' },
+            call: 'storage.erase',
+            confirmed: { kind: 'name', name: 'nmp' },
+            target: 'npm',
+        });
+
+        // When - the engine refuses the name typed
+        on.asked[0]?.tell(
+            line({
+                failure: {
+                    code: 'confirmation.mismatch',
+                    repair: 'type after --confirm the very name the command acts on',
+                    type: 'refused',
+                    when: 'the name typed after --confirm is not the one the command acts on, so nothing ran',
+                },
+            }),
+        );
+
+        // Then - the window was handed the word as typed, the thing and the input, judged nothing, and says the engine's refusal
+        expect(on.asked[0]).toMatchObject({
+            call: 'storage.erase',
+            form: { confirmed: { kind: 'name', name: 'nmp' }, target: 'npm' },
+            input: { machine: 'dev' },
+        });
+        await expect(erased).resolves.toStrictEqual({
+            state: 'refused',
+            why: 'The engine said: the name typed after --confirm is not the one the command acts on, so nothing ran. type after --confirm the very name the command acts on',
+        });
+        expect(on.asked[0]?.hung).toBe(true);
+    });
+
+    test('an act the engine answers is done, and one it cannot be asked is not made, with why', async () => {
+        // Given - a free confirmed by a yes, and a sign-in asked of an engine nobody answers for
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer, () => undefined);
+        const freed = engine.act({
+            arguments: {},
+            call: 'storage.free',
+            confirmed: { kind: 'yes' },
+            target: 'dev',
+        });
+        const signed = engine.act({
+            arguments: { service: 'gh' },
+            call: 'accounts.sign-in',
+            confirmed: { kind: 'none' },
+            target: 'dev',
+        });
+
+        // When - the engine answers the free after a document of its watch, and nobody answers the sign-in
+        on.asked[0]?.tell(line({ each: { step: 1 } }));
+        on.asked[0]?.tell(line({ answer: { free: 2048, machine: 'dev' } }));
+        on.asked[1]?.tell({ at: '/home/engine.sock', kind: 'absent', said: 'no such file' });
+
+        // Then - the free is done, and the sign-in was not made, with why; each was asked once
+        await expect(freed).resolves.toStrictEqual({
+            says: 'The engine made storage.free on dev',
+            state: 'done',
+        });
+        await expect(signed).resolves.toStrictEqual({
+            state: 'refused',
+            why: 'accounts.sign-in on dev was not made: no such file',
+        });
+        expect(on.asked.map((each) => [each.call, each.form])).toStrictEqual([
+            ['storage.free', { confirmed: { kind: 'yes' }, target: 'dev' }],
+            ['accounts.sign-in', { confirmed: { kind: 'none' }, target: 'dev' }],
+        ]);
+    });
+
+    test('allow for the notifications reaches the ask of the process and never the engine; another permission is the engine asked', async () => {
+        // Given - the engine of this tree, and the ask of the process counted
+        const on = bench();
+        let asks = 0;
+        const engine = nextEngine(on.transport, on.timer, () => {
+            asks += 1;
+        });
+
+        // When - Allow is pressed for the notifications, then Open System Settings for the local network
+        const allowed = await engine.act({
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Notifications',
+        });
+        void engine.act({
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Local Network',
+        });
+
+        // Then - the process asked macOS once, and the engine was asked only for the other permission
+        expect(asks).toBe(1);
+        expect(allowed).toStrictEqual({
+            says: 'macOS asks you now whether Spwn Next may post notifications',
+            state: 'done',
+        });
+        expect(on.asked.map((each) => [each.call, each.form?.target])).toStrictEqual([
+            ['permissions.ask', 'Local Network'],
+        ]);
     });
 
     test('a watch stopped hangs up its call and asks nothing more', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();
         const lists: unknown[] = [];
-        const stop = nextEngine(on.transport, on.timer).list((pages) => {
+        const stop = nextEngine(on.transport, on.timer, () => undefined).list((pages) => {
             lists.push(pages);
         });
         on.asked[0]?.tell(line({ answer: { pages: [{ page: 'machine/load', title: 'Load' }] } }));

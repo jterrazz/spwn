@@ -8,14 +8,45 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::State;
 
 // value: the calls the desktop may ask of the engine of this tree: the reads of its gateway, the engine's verdict on
-// the extension API it speaks among them, and no call that acts.
+// the extension API it speaks among them. They are asked with no word and on no thing.
 pub const ASKED: [&str; 5] = ["engine.judge", "engine.status", "navigation.read", "pages.list", "pages.read"];
+
+// value: the calls a button of a page of the engine may make: the acts of Storage, Sign-ins, Ports and Permissions.
+// Each is made with the word the owner gave in the sheet, and the engine judges that word.
+pub const ACTS: [&str; 8] = [
+    "accounts.sign-in",
+    "accounts.sign-out",
+    "permissions.ask",
+    "ports.share",
+    "ports.unshare",
+    "storage.erase",
+    "storage.free",
+    "storage.move",
+];
+
+// value: what the owner answered in the sheet before a call: nothing asked, a yes, or a name typed. The desktop
+// carries the name as typed, and never says it matched: the engine matches it.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Answered {
+    #[default]
+    None,
+    Yes,
+    Name { name: String },
+}
+
+// value: how one call is asked: the word the owner gave, and the thing its button was made on, when it was made on one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Form {
+    pub answered: Answered,
+    pub target: Option<String>,
+}
 
 // value: the place of the engine's socket under the home, as the engine places it.
 const UNDER_HOME: &str = ".local/state/spwn-next/engine.sock";
@@ -48,20 +79,45 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, with an input that is an object.
-pub fn refusal(call: &str, input: &Value) -> Option<String> {
-    if !ASKED.contains(&call) {
+// invariant: a call is asked only by one of the names of `ASKED` or `ACTS`, with an input that is an object. A read is
+// asked with no word and on no thing; an act may carry both, and a name typed is never empty.
+pub fn refusal(call: &str, input: &Value, form: &Form) -> Option<String> {
+    let read = ASKED.contains(&call);
+    if !read && !ACTS.contains(&call) {
         return Some(format!("{call} is no call this desktop asks the engine"));
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
     }
+    if read && *form != Form::default() {
+        return Some(format!("{call} is a read, asked with no word and on no thing"));
+    }
+    if matches!(&form.answered, Answered::Name { name } if name.is_empty()) {
+        return Some(format!("no name was typed for {call}"));
+    }
     None
+}
+
+// value: the line that asks a call: its name and input, the thing it was made on, and the word given: `confirmed` for
+// a yes, `typed` for a name, which the engine matches. It never says `named`: only a face that matched says that.
+pub fn line(call: &str, input: &Value, form: &Form) -> String {
+    let mut asked = json!({ "call": call, "input": input });
+    if let Some(target) = &form.target {
+        asked["target"] = json!(target);
+    }
+    match &form.answered {
+        Answered::None => {}
+        Answered::Yes => asked["confirmed"] = json!(true),
+        Answered::Name { name } => asked["typed"] = json!(name),
+    }
+    let mut written = asked.to_string();
+    written.push('\n');
+    written
 }
 
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
 // came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
-pub fn ask(path: &Path, call: &str, input: &Value, confirmed: bool, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
+pub fn ask(path: &Path, call: &str, input: &Value, form: &Form, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
     let mut stream = match UnixStream::connect(path) {
         Ok(stream) => stream,
         Err(error) => {
@@ -71,13 +127,7 @@ pub fn ask(path: &Path, call: &str, input: &Value, confirmed: bool, told: &dyn F
     };
     let _ = stream.set_write_timeout(Some(WITHIN));
     held(&stream);
-    let mut asked = json!({ "call": call, "input": input });
-    if confirmed {
-        asked["confirmed"] = json!(true);
-    }
-    let mut written = asked.to_string();
-    written.push('\n');
-    if let Err(error) = stream.write_all(written.as_bytes()) {
+    if let Err(error) = stream.write_all(line(call, input, form).as_bytes()) {
         told(Heard::Lost { said: error.to_string() });
         return;
     }
@@ -126,17 +176,19 @@ pub async fn next_ask(
     calls: State<'_, std::sync::Arc<Calls>>,
     call: String,
     input: Value,
-    confirmed: bool,
+    answered: Answered,
+    target: Option<String>,
     channel: Channel<Heard>,
 ) -> Result<u32, String> {
-    if let Some(refused) = refusal(&call, &input) {
+    let form = Form { answered, target };
+    if let Some(refused) = refusal(&call, &input, &form) {
         return Err(refused);
     }
     let calls = std::sync::Arc::clone(&calls);
     let handle = calls.next.fetch_add(1, Ordering::Relaxed);
     tauri::async_runtime::spawn_blocking(move || {
         let told = |heard: Heard| channel.send(heard).is_ok();
-        ask(&socket_path(), &call, &input, confirmed, &told, &|stream| calls.hold(handle, stream));
+        ask(&socket_path(), &call, &input, &form, &told, &|stream| calls.hold(handle, stream));
         calls.hang(handle);
     });
     Ok(handle)

@@ -2,7 +2,11 @@ import { api } from '@spwn/extension';
 import type { ListedPage, Navigation, PageRead } from '@spwn/extension';
 
 import type { Engine } from '../../../src/application/gateway/engine.ts';
-import type { Heard, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
+import type {
+    Form,
+    Heard,
+    Transport,
+} from '../../../src/infrastructure/outbound/engine/watched.ts';
 
 // value: the recording of the engine of this tree, written by `app/specs` from what the program answers on its wire:
 // each call the desktop asks, its input, and the line the engine wrote back.
@@ -11,7 +15,14 @@ const LOADED = import.meta.glob<unknown>('../../pages/engine.json', {
     import: 'default',
 });
 
-type Asking = { readonly call: string; readonly input: unknown; readonly told: unknown };
+type Asking = {
+    readonly call: string;
+    readonly confirmed?: boolean;
+    readonly input: unknown;
+    readonly target?: string;
+    readonly told: unknown;
+    readonly typed?: string;
+};
 
 function isAsking(value: unknown): value is Asking {
     return (
@@ -32,19 +43,35 @@ const UNKNOWN = {
     failure: { code: 'call.unknown', when: 'the recording holds no answer to this call' },
 };
 
-function told(call: string, input: unknown): unknown {
+// value: what an act carries on the wire beyond its input, as the recording holds it: the thing it was made on, a yes
+// value: as `confirmed`, a name as `typed`; a read carries none of them.
+function carried(form: Form | undefined): string {
+    const confirmed = form?.confirmed;
+    return JSON.stringify([
+        form?.target,
+        confirmed?.kind === 'yes' ? true : undefined,
+        confirmed?.kind === 'name' ? confirmed.name : undefined,
+    ]);
+}
+
+function told(call: string, input: unknown, form?: Form): unknown {
     const asked = JSON.stringify(input);
+    const wording = carried(form);
     return (
-        ASKINGS.find((asking) => asking.call === call && JSON.stringify(asking.input) === asked)
-            ?.told ?? UNKNOWN
+        ASKINGS.find(
+            (asking) =>
+                asking.call === call &&
+                JSON.stringify(asking.input) === asked &&
+                JSON.stringify([asking.target, asking.confirmed, asking.typed]) === wording,
+        )?.told ?? UNKNOWN
     );
 }
 
 // value: a socket that tells one thing of each call, on a turn of its own, unless the call was hung up first.
-function playing(tell: (call: string, input: unknown) => Heard): Transport {
-    return (call, input, heard) => {
+function playing(tell: (call: string, input: unknown, form?: Form) => Heard): Transport {
+    return (call, input, heard, form) => {
         let hung = false;
-        const said = tell(call, input);
+        const said = tell(call, input, form);
         queueMicrotask(() => {
             if (!hung) {
                 heard(said);
@@ -64,7 +91,9 @@ function written(line: unknown): Heard {
  * The socket of the engine of this tree, played back from its recording: each call is answered on a turn of its own
  * by the line the engine wrote for the same call and input, and a call it holds no line for is refused.
  */
-export const recordedTransport: Transport = playing((call, input) => written(told(call, input)));
+export const recordedTransport: Transport = playing((call, input, form) =>
+    written(told(call, input, form)),
+);
 
 /**
  * The socket of the recording, with the engine lost in the middle of every read of a page: it closes the connection
