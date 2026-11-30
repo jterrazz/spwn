@@ -1,4 +1,4 @@
-description: a fetch into a copy from a local file is refused, when only https and ssh are allowed
+description: a fetch from a local file is refused when only https and ssh are allowed
 env:
     - HOME=$WORKDIR
 runs:

@@ -1,4 +1,4 @@
-description: a clone into a folder that holds a file is refused before any address is reached, and the folder is kept
+description: a clone into a folder that holds a file is refused before any address is reached
 fixture: ./__fixtures__/held/
 env:
     - HOME=$WORKDIR

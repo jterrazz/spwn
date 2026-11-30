@@ -1,4 +1,4 @@
-description: a clone over a transport run as a program is refused before anything is written, when only https and ssh are allowed
+description: a clone over a transport run as a program is refused when only https and ssh are allowed
 env:
     - HOME=$WORKDIR
 runs:

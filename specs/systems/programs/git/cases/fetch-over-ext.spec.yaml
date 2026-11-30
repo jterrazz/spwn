@@ -1,4 +1,4 @@
-description: a fetch into a copy over a transport run as a program is refused, when only https and ssh are allowed
+description: a fetch over a transport run as a program is refused when only https and ssh are allowed
 env:
     - HOME=$WORKDIR
 runs:
