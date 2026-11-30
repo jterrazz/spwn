@@ -1,6 +1,8 @@
 package contract
 
 import (
+	"strings"
+
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
@@ -212,6 +214,14 @@ var Copy = call.Declaration[CopyInput, Copied]{
 	Example: "machines cp ./report.pdf build:~/Documents/",
 	Errors:  []failure.Mode{BadPath, BadName, NoMachine, NotRunning, Exists, Unpinned, Unreached, Released, HostFailed},
 	Far:     true,
+	Here:    func(in CopyInput) bool { return OfThisMac(in.Source) || OfThisMac(in.Destination) },
+}
+
+// value: whether an end of a copy is a path of this Mac rather than `<machine>:<path>`: it holds no colon, or a slash
+// comes before its first one.
+func OfThisMac(end string) bool {
+	machine, _, onMachine := strings.Cut(end, ":")
+	return !onMachine || strings.Contains(machine, "/")
 }
 
 // value: how the owner's ssh reaches a machine of this Mac: its name, the host it is written as in Spwn's own ssh
