@@ -87,7 +87,9 @@ type root struct {
 	held    map[string]bool
 	asked   [][]string
 	seen    []map[string][]byte
-	ran     []string
+	// value: what the shelf held as the first step ran as root, for a key whose rights were asked before its records.
+	first map[string][]byte
+	ran   []string
 	// value: what happens as root is asked, after the plan was read and before its first step runs.
 	authorizing func()
 }
@@ -151,8 +153,20 @@ func escalates(program string) bool {
 	return slices.Contains([]string{"sudo", "doas", "pkexec", "su", "osascript"}, path.Base(program))
 }
 
+// value: what apt's simulation of a removal of one name answers on dev: that name alone.
+func simulates(dev *extensiontest.Machine, name string) {
+	dev.Answer("Remv "+name+" [1.0]\n", 0, "apt-get", "-s", "remove", name)
+}
+
 // value: dev, an Ubuntu of the proofs that holds git, the owner's, and a shelf with nothing on it.
 func bench(t *testing.T) (*extensiontest.Machine, *shelf, *root) {
+	t.Helper()
+	dev, held, port, _ := benched(t)
+	return dev, held, port
+}
+
+// value: the same bench, with the brick it composed, whose key a Machinefile is handed.
+func benched(t *testing.T) (*extensiontest.Machine, *shelf, *root, extension.Extension) {
 	t.Helper()
 	held := &shelf{rows: map[string][]byte{}}
 	port := &root{shelf: held, library: maps.Clone(plugins), held: map[string]bool{}}
@@ -171,7 +185,7 @@ func bench(t *testing.T) (*extensiontest.Machine, *shelf, *root) {
 	port.hold("git", true)
 	port.hold("tool", false)
 	port.hold("tool-data", false)
-	return dev, held, port
+	return dev, held, port, part
 }
 
 // invariant: the record is written before the manager runs, begun from what the machine held: git was the owner's.
