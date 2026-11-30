@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -133,7 +132,7 @@ func (k Keeper) hello(ctx context.Context, shell gateway.Shell) (string, error) 
 	case err != nil:
 		return "", err
 	case said.Exit != 0:
-		return "", errors.New("the program in its place exited " + strconv.Itoa(said.Exit))
+		return "", exited{domain.ProgramPath, said}
 	case !domain.Answers(said.Output, k.Program.Version):
 		return "the program in its place says it is " + strings.TrimSpace(said.Output), nil
 	}
