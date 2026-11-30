@@ -60,6 +60,7 @@ fn main() {
             engine::engine_open,
             engine::engine_cancel,
             engine::engine_close,
+            notices::notices_allow,
             window::window_ready,
             window::window_asked
         ])

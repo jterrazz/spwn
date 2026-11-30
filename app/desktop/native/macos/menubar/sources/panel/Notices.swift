@@ -20,11 +20,14 @@ enum Notices {
         status == .authorized || status == .provisional
     }
 
+    static func bundled() -> Bool {
+        Bundle.main.bundleIdentifier != nil && Bundle.main.bundleURL.pathExtension == "app"
+    }
+
     // invariant: a notice is posted as the engine wrote it, only while macOS says the app may post, and only from the
-    // invariant: app itself: a process that is no app bundle posts nothing. Nothing here asks the permission: it is
-    // invariant: the owner's, given in System Settings.
+    // invariant: app itself: a process that is no app bundle posts nothing. Posting never asks the permission.
     static func post(title: String, body: String) {
-        guard Bundle.main.bundleIdentifier != nil, Bundle.main.bundleURL.pathExtension == "app" else { return }
+        guard bundled() else { return }
         let center = UNUserNotificationCenter.current()
         if presenter == nil {
             presenter = Presenter()
@@ -39,6 +42,21 @@ enum Notices {
             guard allowed(settings.authorizationStatus) else { return }
             try? await center.add(request)
         }
+    }
+
+    // invariant: the one place the app asks macOS to let it post, so macOS shows its prompt and lists Spwn Next under
+    // invariant: Notifications. It runs only when the owner presses Allow for Notifications in the window, through
+    // invariant: `notices_allow`; never at launch, never on its own (`footprint_test.rs`). The answer is the owner's.
+    static func ask() {
+        guard bundled() else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+}
+
+@_cdecl("spwn_notices_ask")
+public func spwnNoticesAsk() {
+    DispatchQueue.main.async {
+        Notices.ask()
     }
 }
 

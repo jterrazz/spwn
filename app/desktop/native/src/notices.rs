@@ -108,6 +108,11 @@ mod mac {
 
     extern "C" {
         fn spwn_notices_post(title: *const c_char, body: *const c_char);
+        fn spwn_notices_ask();
+    }
+
+    pub fn allow() {
+        unsafe { spwn_notices_ask() };
     }
 
     fn c_text(text: &str) -> CString {
@@ -135,6 +140,15 @@ mod mac {
 
 #[cfg(target_os = "macos")]
 pub use mac::start;
+
+// invariant: the window's one way to have macOS ask the owner whether the app may post: its Allow for Notifications
+// invariant: calls it, and nothing else of the process does, at launch or on its own (`footprint_test.rs`). Off macOS
+// invariant: there is nothing to ask.
+#[tauri::command]
+pub fn notices_allow() {
+    #[cfg(target_os = "macos")]
+    mac::allow();
+}
 
 #[cfg(test)]
 #[path = "notices_test.rs"]
