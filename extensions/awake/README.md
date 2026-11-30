@@ -39,7 +39,7 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 ## What is a seed here
 
-- The lid is not held: closing it ends a keep-awake, and `--lid` is refused by `awake.lid-needs-permission` before anything runs. Holding a Mac awake lid closed is `pmset -a disablesleep`, a run as root, which the rule "the engine never runs sudo" refuses; what a privileged helper must attest before it holds the lid is the pending case "A Mac kept awake with its lid closed stays awake" of `specs/acceptance/README.md`.
+- The lid is not held: closing it ends a keep-awake, and `--lid` is refused by `awake.lid-needs-permission` before anything runs. Holding a Mac awake lid closed is `pmset -a disablesleep`, a run as root, which an extension reaches only once the port of root (`RootPort`, ADR-011) is handed to it; what that hold must attest before it holds the lid is the pending case "A Mac kept awake with its lid closed stays awake" of `specs/acceptance/README.md`.
 - A Mac the engine reaches by `ssh` is held for its whole term when the engine is killed with no word: no process there can be watched, so only a shutdown lets it go. That the real `caffeinate -w` ends with an engine killed with SIGKILL waits, with the other cases of `caffeinate`, for the macOS run of `specs/systems`.
 - No moment is said: the page says the term and what is left, never the hour it began or ends.
 - A Mac kept awake by another program, or by Never sleeps in its settings, is not read: only what this program holds is.

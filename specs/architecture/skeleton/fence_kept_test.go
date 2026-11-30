@@ -12,8 +12,11 @@ var leftAlone = []struct {
 	keeps string
 	files map[string]string
 }{
-	{"the program never runs sudo", "a repair that tells the owner the line to type", map[string]string{
+	{"root is reached through one port", "a repair that tells the owner the line to type", map[string]string{
 		"primitives/board/internal/infrastructure/files/told.go": "package files\n\nvar told = failure.Mode{Repair: \"run `sudo reboot` yourself\"}\n",
+	}},
+	{"root is reached through one port", "an adapter of the port, which runs sudo", map[string]string{
+		"core/engine/system/internal/infrastructure/root/other.go": "package root\n\nconst other = \"/usr/bin/sudo\"\n",
 	}},
 	{"a lock is released by defer", "a lock whose release is deferred on the next line", map[string]string{
 		"primitives/board/internal/infrastructure/files/held.go": "package files\n\nfunc read() {\n\tmu.Lock()\n\tdefer mu.Unlock()\n}\n",
