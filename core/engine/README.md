@@ -10,7 +10,7 @@ It is the fourth part of the core, beside the kernel, the two APIs and the three
 | `permissions` | living  | the consents the system of a machine gives the program: listed, asked for, a finding if owed |
 | `navigation`  | living  | the tree of each space and machine, the read of one page, the pages Find lists               |
 | `findings`    | living  | what needs the owner: ranked, counted per scope, cleared only from this Mac                  |
-| `device`      | outline | who holds a key this Mac paired with: the book, its seal, pairing, forgetting                |
+| `device`      | living  | who holds a key this Mac paired with: the book, its seal, pairing, forgetting, the door      |
 | `link`        | outline | two engines talking: the door, the hello, the verdict per channel, the mirror                |
 | `vault`       | outline | the secrets this Mac keeps, and the grant of a name to a machine, never of a value           |
 | `memory`      | outline | what the engine remembers, in one embedded database file, each row a described document      |

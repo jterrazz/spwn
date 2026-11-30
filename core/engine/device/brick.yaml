@@ -1,9 +1,14 @@
 brick: device
 purpose: 'Who holds a key this Mac paired with: the book, its seal, pairing and forgetting.'
-status: outline
+status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+    - core/engine/memory
 publishes:
     calls:
         - devices.list
@@ -29,11 +34,22 @@ publishes:
         - device.book
     refuses:
         devices.list: []
-        devices.show: []
-        devices.pair: []
-        devices.forget: []
+        devices.show: [device.unknown]
+        devices.pair:
+            [
+                device.bad-name,
+                device.bad-key,
+                device.bad-channels,
+                device.duplicate,
+                device.own-key,
+                device.no-key,
+                device.presence-refused,
+                device.no-presence,
+                device.unchecked,
+            ]
+        devices.forget: [device.unknown, device.unchecked]
     questions:
         devices.forget:
-            title: 'Forget this Mac?'
-            detail: 'The pairing with the Mac is removed.'
+            title: 'Forget this device?'
+            detail: 'Its pairing with this Mac is removed; nothing is deleted on the device.'
             loses: 'Its access to this Mac, until it is paired again.'

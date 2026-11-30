@@ -1454,6 +1454,7 @@ flowchart BT
     end
 
     subgraph core_engine["core/engine"]
+        core_engine_device["device"]
         core_engine_engine["engine"]
         core_engine_findings["findings"]
         core_engine_memory["memory"]

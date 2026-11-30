@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"spwn.sh/core/engine/device"
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
@@ -59,6 +60,9 @@ type Core struct {
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers.
 	Recalled []string
+	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
+	// it is asked from afar.
+	Door func(handlers []call.Handler) []call.Handler
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -160,6 +164,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		return Core{}, err
 	}
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	var families []string
+	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
 	switches := &application.Switches{Fleet: fleet, Book: application.OpenSwitches(remembered.Shelf)}
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
@@ -314,13 +320,19 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	calls = append(calls, remembered.Calls...)
+	calls = append(calls, devices.Calls...)
+	for _, handler := range calls {
+		if family := handler.Meta().Brick(); !slices.Contains(families, family) {
+			families = append(families, family)
+		}
+	}
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Door: devices.Door}, nil
 }
 
 // value: the stores of the memory, each declared by the brick that keeps it.
-var stores = []record.Store{application.Store}
+var stores = []record.Store{application.Store, device.Store}
 
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
 // switch that cannot be read lists the page, since the tree never fails on what could not be read.

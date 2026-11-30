@@ -7,6 +7,7 @@ needs:
     - core/kernel/call
     - core/kernel/channel
     - core/kernel/command
+    - core/kernel/confirmation
     - core/kernel/configuration
     - core/kernel/effect
     - core/kernel/failure
@@ -18,6 +19,7 @@ needs:
     - core/engine/findings
     - core/engine/memory
     - core/engine/migrations
+    - core/engine/device
 publishes:
     calls:
         - engine.status
