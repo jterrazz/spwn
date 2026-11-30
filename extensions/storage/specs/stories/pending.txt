@@ -1,0 +1,20 @@
+command storage show
+option storage show --all
+refusal storage show not-open
+command storage free
+option storage free --plan
+option storage free --yes
+refusal storage free not-open
+refusal storage free needs-confirmation
+command storage erase
+option storage erase --plan
+option storage erase --confirm
+refusal storage erase not-open
+refusal storage erase needs-confirmation
+command storage move
+option storage move --plan
+refusal storage move not-open
+failure storage.not-freed
+failure storage.unreadable
+finding the disk of … could not be read
+finding … is nearly full: … MB free of …

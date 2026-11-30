@@ -1,26 +1,13 @@
 # Spwn: agent brief
 
-Spwn is three spaces (Machine, Agent and OS), defined once in [`README.md`](README.md). This repository holds the two that run: Agents at the root, which composes tools, skills, and identity into **agents** and runs them in isolated Docker **worlds**, and Machines under `machines/`. This file is a map, not the territory: it routes into the corpus and repeats none of it.
+Spwn is a strong core extended through one API. This file is a map, and the manual starts at [`docs/README.md`](docs/README.md): [`README.md`](README.md) says what each folder is, and [the architecture](docs/concepts/architecture.md) says why.
 
-## Mental model
-
-Three abstractions, each owning one concern:
-
-- **Runtime** (`packages/runtimes`): how an agent runs, `claude-code` or `codex`, both shipped.
-- **Backend** (`packages/container`): where worlds run (Docker; labels are the source of truth).
-- **Mind** (`packages/agent`): how an agent persists across worlds (`SOUL.md` + `playbooks/` + `journal/`).
-
-Knowledge is world-scoped, not held in the Mind. A Spwn project lives **in the repo**, its folders (`agents/`, `skills/`, `tools/`...) at the root beside `spwn.yaml`, not in `~/.spwn/`.
-
-## Where knowledge lives
-
-Everything this repository knows about itself is a chapter of [`docs/`](docs/), and the one address to start from is the map: [`docs/README.md`](docs/README.md). It carries one row per chapter: the architecture, how a change is made, what proves it, how a release ships, then the product's own subjects. Follow a row; do not expect it restated here.
-
-Beside it, [`README.md`](README.md) is the vitrine: the apps of the repository and how to reach each. The quickstart is [Getting started](docs/start/getting-started.md).
-
-## Working in this repo
-
-- **Single entry point is the `Makefile`.** `make` (no args) lists every target. CI is [`.github/workflows/check.yaml`](.github/workflows/check.yaml), one gesture per job.
-- **The gestures:** `make fix` · `make lint` · `make test` · `make check`. The loop and every suite are [Develop](docs/guides/develop.md) and [Test](docs/guides/test.md).
-- **Layers flow downward**, enforced by depguard in [`.golangci.yml`](.golangci.yml) (the mechanical source of truth); read [Architecture](docs/concepts/architecture.md) before moving code between packages.
-- **Spec-first:** the test suite is the specification. A discovery grows a guard (test / check / runtime error) in the same change.
+- **The entry point is the `Makefile`**: `make` lists every target; `make skeleton` is the proof of a change, `make skeleton-generate` rewrites what is generated.
+- **A feature is an extension**, in `extensions/<name>/`, written against `core/extension` and nothing else, and listed in `app/extensions.go`, the only file that names one. Copy `extensions/accounts/`.
+- **A thing a machine can have is a plugin**, in `store/plugins/<name>/`: a manifest of the plugin API, `core/plugin`, that may mix an app, settings and skills, never an extension. The store nests four sizes: image, plugin, kit, template. A setting that needs a procedure holds an `effect.go`, which imports `core/plugin` alone and is listed in `store/store.go`.
+- **Each of the two has one API, read as a page**: [`docs/reference/extension-api.md`](docs/reference/extension-api.md) and [`docs/reference/plugin-manifest.md`](docs/reference/plugin-manifest.md), generated from the code.
+- **Every unit is on the map**: [`docs/reference/map.md`](docs/reference/map.md), generated, living and outline alike.
+- **The core never names an extension**, in code, in a test or in a sentence: its proofs use `extensions/example`.
+- **Every unit says what it is** in a one-sentence README, with what it owns and what it never does; the rules of `specs/architecture/skeleton/` hold the borders, each with a fixture that proves it bites.
+- **How the program runs is its configuration**: a unit declares its section and is handed it; nothing reads the environment but the engine's one adapter. Reference: [`docs/reference/configuration.md`](docs/reference/configuration.md), generated.
+- **Comments**: none, except a detached `// value:` or `// invariant:` block.

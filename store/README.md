@@ -1,0 +1,55 @@
+# store
+
+The built-in source of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a kit, a template.
+
+It is one source of the Library, the one that ships with the program. An entry is a folder, `store/<kind>/<name>/`, and its document, `entry.yaml`. Adding one changes no code. Each size is read alone, and names only what is below it.
+
+| Size     | Folder       | An entry of it is                                                 | It names                | Shown here                                                                     |
+| -------- | ------------ | ----------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------ |
+| image    | `images/`    | what a machine starts from: a system, and what is cooked in it    | nothing                 | `ubuntu-24.04`, `macos`                                                        |
+| plugin   | `plugins/`   | ONE installable thing: an app, settings, skills, or a mix of them | the plugins it requires | `git`, `zed`, `agent-browser`, `git-signing`, `system`, `bun`, `homebrew`, `x` |
+| kit      | `kits/`      | a set of plugins for a use                                        | plugins                 | `agent-ready`                                                                  |
+| template | `templates/` | a whole machine to start from                                     | one image, and kits     | `agent-workspace`                                                              |
+
+Two more kinds belong to the Agent space, and are outlines: `agents/` and `teams/`.
+
+What an image is, and how a machine boots from one, is the concept of `core/machine/image`; `images/` holds the items. The Machinefile is no kind of the store: it is the own file of a project, and a template is what it starts from. An extension is no entry either: it adds a capability to the program, and lives in `extensions/`.
+
+## What a plugin holds
+
+A plugin is one document, and that document is a manifest of the plugin API, `core/plugin`: a closed list of contribution points, each a key; the document says its kind and no number. A key the API does not have is refused by a rule, and every key is written by at least one plugin here. The whole list, generated from the code, is [the manifest of a plugin](../docs/reference/plugin-manifest.md).
+
+Its contents are of three sorts. It holds zero or one `app`, with the methods that install it on each system; any number of `settings`, each a named value of a machine; any number of `skills`, each a file an agent reads.
+
+A plugin may also declare one `service`: a service of the host that an agent is shown as an ordinary command. The manifest says the command the host starts it with and which cookies of a browser session sign it in; the values of those cookies stay on the host and are never data of the store. The feature that relays the call is an extension, and so is the one that keeps the cookies.
+
+| Plugin          | App | Settings               | Skills          | Shows                                                   |
+| --------------- | --- | ---------------------- | --------------- | ------------------------------------------------------- |
+| `git`           | yes |                        |                 | an app alone                                            |
+| `zed`           | yes | `zed-dotfiles`         |                 | an app with its settings                                |
+| `agent-browser` | yes |                        | `agent-browser` | an app with a skill                                     |
+| `git-signing`   |     | `git-signing`          |                 | settings alone, with an effect in code                  |
+| `system`        |     | `hostname`, `timezone` |                 | settings alone, as data                                 |
+| `bun`           | yes |                        |                 | plumbing: `internal`, required by `agent-browser`       |
+| `homebrew`      | yes |                        |                 | plumbing: `internal`, what installs the others on macOS |
+| `x`             |     |                        |                 | illustrative: a `service` of the host, with its cookies |
+
+These are a handful, to show the shape. The kit and the template shown are illustrative too: their contents decide nothing. Every other one comes the same way, from the documents of the catalogue: [the map](../docs/reference/map.md) says where each family of them is before it moves.
+
+## A setting that needs code: its effect
+
+Most settings are data. A few need a procedure a manifest cannot say: `plugins/git-signing/` is the example. Its manifest says so, by `effect: true` on the setting, and its code is one file in the folder of the plugin, `effect.go`, which answers one value, a `plugin.Effect`: the steps a value takes and the steps that take it back. It imports `core/plugin` and the standard library and nothing else, runs nothing itself, is proved by a case of the manifest that claims `settings.effect effect`, which the gate runs through `effecttest.Run` on the fake systems of `specs/systems` (each value set then taken back leaves the machine as it was, a fresh one and one that already held the keys); `git-signing` writes its keys to a file of its own that git includes, and its undo removes the include and the file, so a key the user already had is never touched (`docs/decisions/001-an-effect-writes-a-file-of-its-own.md`), and is listed by one line of `store.go`, the only file that names a plugin in code. Delete the folder and the line, and the effect is gone with no other code changed; a kit that names the plugin drops its name.
+
+## Owns
+
+- The entries, by size: what each one is called, what it holds and what it names.
+- The list of kinds, in `zone.yaml`, and the list of effects, in `store.go`.
+
+## Never
+
+- A feature of the program: a page, a call, a key of a Machinefile is given by an extension, or by the core.
+- A name upward or sideways: a plugin names no kit, a kit no template; a plugin names only the plugins it requires.
+- An import but the plugin API, `core/plugin`, and the standard library, in an effect; never the kernel, never the API of extensions.
+- A key the plugin API does not have: what a plugin may declare is added there first, on its one description.
+- The way an entry is found, validated or applied: it goes to the unit that owns its kind.
+- A value that belongs to one machine or one project: it is kept by the brick that owns that noun.

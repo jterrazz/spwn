@@ -1,0 +1,4 @@
+unit: systems
+purpose: 'The systems a machine runs, as models that answer for their programs in proofs, each answer attested by a run on the real system.'
+status: living
+decided-by: chair, to confirm

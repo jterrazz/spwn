@@ -1,0 +1,84 @@
+brick: engine
+purpose: 'What holds the parts of the program: the refusals at composition, the handle scoped by grants, the configuration read once, the beat of the jobs.'
+status: living
+language: go
+composes: true
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/effect
+    - core/kernel/failure
+    - core/engine/permissions
+    - core/engine/navigation
+    - core/engine/findings
+publishes:
+    calls:
+        - extensions.list
+        - configuration.show
+        - engine.beat
+    owed:
+        - engine.status
+        - engine.quit
+        - engine.restart
+        - engine.upgrade
+        - engine.doctor
+        - engine.logs
+        - engine.uninstall
+        - extensions.show
+        - preferences.show
+    plans:
+        - engine.quit
+        - engine.restart
+        - engine.upgrade
+        - engine.uninstall
+    confirms:
+        - engine.quit
+    names:
+        - engine.uninstall
+    uncommanded:
+        engine.beat: 'the face that holds the engine, on its timer, to tell every job the time'
+    inputs:
+        extensions.list: []
+        configuration.show: []
+        engine.beat:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+        engine.status: []
+        engine.quit:
+            - { name: stop-machines, as: switch }
+        engine.restart: []
+        engine.upgrade:
+            - { name: check, as: switch }
+            - { name: channel, as: option, takes: text, grammar: name }
+        engine.doctor: []
+        engine.logs:
+            - { name: follow, as: switch }
+            - { name: lines, as: option, takes: number }
+            - { name: since, as: option, takes: duration }
+            - { name: extension, as: option, of: extensions }
+        engine.uninstall: []
+        extensions.show:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+        preferences.show: []
+    refuses:
+        extensions.list: []
+        configuration.show: []
+        engine.status: []
+        engine.quit: []
+        engine.restart: []
+        engine.upgrade: []
+        engine.doctor: []
+        engine.logs: []
+        engine.uninstall: []
+        extensions.show: []
+        preferences.show: []
+        engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
+    questions:
+        engine.quit:
+            title: 'Quit Spwn?'
+            detail: 'The program stops, and its machines stop with it only when that is asked.'
+            loses: 'What is running and was not saved.'
+        engine.uninstall:
+            title: 'Uninstall Spwn?'
+            detail: 'The program is removed from this Mac with what it keeps there.'
+            loses: 'What the program keeps on this Mac.'

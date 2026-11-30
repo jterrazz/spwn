@@ -1,0 +1,47 @@
+brick: workflow
+purpose: 'What runs with no person asking: a workflow, listed, shown, read, run by hand and stopped.'
+status: outline
+language: go
+needs:
+    - core/os/project
+publishes:
+    calls:
+        - workflows.list
+        - workflows.show
+        - workflows.logs
+        - workflows.run
+        - workflows.stop
+    far:
+        - workflows.list
+        - workflows.show
+        - workflows.logs
+        - workflows.run
+        - workflows.stop
+    plans:
+        - workflows.run
+        - workflows.stop
+    confirms:
+        - workflows.stop
+    inputs:
+        workflows.list: []
+        workflows.show:
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+        workflows.logs:
+            - { name: workflow, as: argument, of: workflows }
+            - { name: lines, as: option, takes: number }
+            - { name: follow, as: switch }
+        workflows.run:
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+        workflows.stop:
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+    refuses:
+        workflows.list: []
+        workflows.show: []
+        workflows.logs: []
+        workflows.run: []
+        workflows.stop: []
+    questions:
+        workflows.stop:
+            title: 'Stop this workflow?'
+            detail: 'The run of the workflow is stopped where it is.'
+            loses: 'The step it is in the middle of, and the steps after it.'

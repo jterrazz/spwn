@@ -1,0 +1,92 @@
+extension: ports
+summary: 'See what listens on a machine, and share a port beyond it.'
+api: 11
+status: outline
+space: machine
+grants:
+    - run-on-machine
+calls:
+    - ports.list
+    - ports.share
+    - ports.unshare
+    - ports.declare
+    - ports.undeclare
+    - ports.https
+commands:
+    - call: ports.list
+      on: machine
+      bare: true
+      far: true
+      inputs:
+          - name: all
+            as: switch
+      refuses: []
+    - call: ports.share
+      on: machine
+      far: true
+      plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
+          - name: to
+            as: option
+            takes: text
+            grammar: address
+      refuses: []
+    - call: ports.unshare
+      on: machine
+      far: true
+      plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
+      refuses: []
+    - call: ports.declare
+      on: machine
+      far: true
+      plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
+          - name: via
+            as: option
+            takes: text
+            grammar: free
+            required: true
+          - name: url
+            as: option
+            takes: url
+      refuses: []
+    - call: ports.undeclare
+      on: machine
+      far: true
+      plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
+      refuses: []
+    - call: ports.https
+      on: machine
+      far: true
+      plans: true
+      inputs:
+          - name: state
+            as: argument
+            among:
+                - 'on'
+                - 'off'
+            required: true
+      refuses: []
+pages:
+    - id: ports
+awaits:
+    - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'
+    - 'the ports declared for a machine, which are a key of its Machinefile and no record of this extension; what it reserved is a history of it, and a history that outlives a change of its shape is no concept yet'

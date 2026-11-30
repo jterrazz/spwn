@@ -1,0 +1,4 @@
+face: desktop
+purpose: 'The one desktop app of the program: its window, the Guide of its first launch and its menu bar, with one entry per system.'
+status: living
+language: typescript

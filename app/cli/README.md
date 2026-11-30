@@ -1,0 +1,96 @@
+# cli
+
+The command line of the program: one binary, every command derived from a call.
+
+Its commands are one list, [the commands](../../docs/reference/commands.md), generated. `spwn <noun> <verb>` is the call `<noun>.<verb>`, name for name: a command of the program is a line of `commands.yaml`, and the few whose call has another name are one table of exceptions in that file, each with its reason. A command of an extension is not written here at all: an extension declares a call under its own noun and says, in its manifest, how the call is commanded.
+
+## The shape it takes
+
+Only `main.go` and the two declarations exist. The folders below are the plan, each held by a rule the day it holds a file:
+
+| Folder                               | Is                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| application / gateway                | what the command line needs from outside, as types: the engine it asks, the terminal it prints on             |
+| application / command                | the parsing: the words typed become one call, its inputs and its options; it words nothing                    |
+| presentation / ui                    | the generic UI: rows, marks, a header, a question; it knows no noun and imports nothing of this tree          |
+| presentation / presenter             | one presenter per document: handed the answer of a call, it says what is drawn; it imports contracts alone    |
+| infrastructure / outbound / engine   | the connector: the socket of the engine, and the refusal when Spwn is not open                                |
+| infrastructure / outbound / terminal | who reads, detected once: a person or a pipe; it writes what a presenter said, and is the one place that does |
+| infrastructure / outbound / data     | `--json`: the document the call answered, written as it is; it imports nothing that draws                     |
+| infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                 |
+
+A command crosses them in one direction: the words are parsed, the call is asked through the gateway, its document is handed to its presenter, and an adapter writes. What parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in. The generic UI and the presenters answer values and do no input and no output.
+
+`--json` is drawn from the data, never from the drawing: the document a call answered is the contract a program reads, and what a person sees is not serialised. Three things the command line had before are taken back, and written with the first presenter.
+
+- **The tones of a row** are a closed list in `messages.yaml`, each with what it means. A presenter names a tone and never a colour: an escape of the terminal is written by `infrastructure/outbound/terminal` alone, and refused everywhere else in this folder.
+- **One output for a failure.** A person reads the sentence of the failure and its repair, word for word as the unit that declares it wrote them, and the command exits with the status of its type. A person never reads a code: the code is what a program matches, and `--json` alone carries it. A story that prints one without `--json` is refused.
+- **The citation under an answer** says where a person can look and see the same thing. It stays an outline with no rule. A citation is a command a person can run to read the same thing, which needs no page, or a page of the desktop app, named as its entry of the tree names it (`machine/dev/example`, from `navigation.read`). Its place on the wire is reserved: what `--json` prints is one envelope, `{data, citation}`, and `citation` is null until one is printed.
+
+## What an option is
+
+No command declares an option that is machinery. A call says what it does, in the `brick.yaml` of its brick or the manifest of its extension, and the option follows:
+
+| The call is marked | The command takes | And refuses with                           |
+| ------------------ | ----------------- | ------------------------------------------ |
+| `plans`            | `--plan`          |                                            |
+| `confirms`         | `--yes`           | `needs-confirmation`                       |
+| `names`            | `--confirm`       | `needs-confirmation`                       |
+| `fans`             | `--all-machines`  | `one-machine-or-all`                       |
+| `watches`          | `--watch`         |                                            |
+| `terminal`         |                   | `needs-terminal`                           |
+| `far`              |                   | nothing: every other call is local         |
+| nothing closed     |                   | `not-open`, unless the command is `closed` |
+
+`--json`, `--quiet`, `--on`, `--help` and `--version` are taken by every command.
+
+## What a command takes
+
+What a command takes beside those is what its call takes, and the unit that owns the call declares it once: a brick under `inputs` in its `brick.yaml`, one entry per call and an empty one for a call that takes nothing; an extension in the entry of its command; a command that is no call in `commands.yaml`. The options of the command and the fields the desktop app draws for the same call are both derived from that declaration, with what the call acts on, whether it asks before it runs and what it refuses with, which its marks say.
+
+| An input says | With                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `name`        | lowercase letters, digits and dashes; never an option a mark offers or every command takes |
+| `as`          | `argument`, `option` or `switch`                                                           |
+| what it holds | one of `of`, a noun whose list answers the name; `takes`, a closed kind of value; `among`  |
+| `required`    | the call is refused without it; a required argument never follows one that is not          |
+| `many`        | it is given once per thing named; only the last argument is                                |
+| `owed`        | a written call is declared with it and does not read it yet                                |
+| `subject`     | it names what the call acts on: one per call, a name of a noun                             |
+| `default`     | what it holds when nothing is given; never on what is required                             |
+| `without`     | the options of the same call it is never given with                                        |
+| `shape`       | the document a `json` value is, `<noun>.<document>`; a `json` value always names one       |
+
+A `secret` is a kind of value given as an option alone, asked for and never shown. A call marked `names` asks the name of its subject to be typed again. Beside its inputs a call lists the failures it refuses with, under `refuses`: a failure belongs to the call that gives it, and a typed action shows the ones of its own call. Every call writes the entry, and a call that refuses with nothing of its own writes it empty: a rule refuses a call that does not say.
+
+A call marked `confirms` or `names` declares its question, under `questions` in a `brick.yaml` and as `Question` in the entry of an extension's command: its `title`, which ends with a question mark, its `detail`, what the call does in one sentence, and what it `loses`. A call that asks nothing says none. The desktop app reads them from `app/desktop/src/composition/questions.generated.ts`, written from the declarations.
+
+A call that is written is held to all of it by a proof: it reads what its declaration says, name for name, it refuses with what its declaration lists, and what the declaration adds is marked `owed`.
+
+A value of kind `text` is still free: it says nothing of what the text is, and a field is drawn for it with no check.
+
+## Owns
+
+- `main.go`: it composes the program, hands its calls to the machinery of commands, and exits with the status of the call.
+- The refusal to start: a program that cannot be composed, or whose configuration is wrong, says why and runs nothing.
+- `commands.yaml`: every command no extension gives, with the group of the help it is listed in, and the table of exceptions. Beside its own call a command asks the calls of its noun under `also`; a call of another noun goes under `asks` with why, and that never makes the call commanded.
+- `messages.yaml`: the sentences the command line says by itself, when no call answered, its exit statuses and its tones. An entry holds the sentence word for word, or says it is owed.
+- The stories, under `specs/stories/`: documents of `@jterrazz/test`, one `*.spec.yaml` per story, each a list of runs of the built program with the exit status and the output it asserts. A story counts when it has that shape and asserts something. One is owed per command, per option its marks or its inputs give it, per refusal, per message, per exit status, per failure a call declares and per finding a check answers; what has none is a line of the pending list beside them, which only shrinks. A command is told by a run that asserts what it prints, never by a status alone.
+
+A sentence that is not in `messages.yaml` belongs to the unit whose call declares it, as a failure or a finding: it is written where it is declared, as a text a rule reads, and owes a story that asserts its words. The stories of an extension live in the folder of that extension.
+
+## Never
+
+- A command written by hand for an extension: its name, its help and its errors come from the declaration of a call.
+- A rule or a document: they belong to the unit that owns the noun.
+- A sentence formed in its code, anywhere in this folder: it comes from a call, or from `messages.yaml`.
+- A second detection of who reads: one place decides between a person and a program, and no option picks the colours.
+- A call named `internal`: what a program runs starts a process or carries a stream, and nothing reaches it through the engine.
+- A drawing serialised: `--json` is the document of the call.
+
+## What is a seed here
+
+- The machinery of the kernel still wants two words and a machine first: a bare noun, `--on`, `--plan`, `--confirm`, the exit status 3 and the header of `spwn use` are declared here and written nowhere.
+- No story is written: every command, option, refusal and sentence is a line of a pending list.
+- A written call still reads the machine it acts on as its first argument, where the command takes `--on`; an input it is declared with and does not read is marked `owed`.
+- The failure of a call is still printed with its code first: the sentence a story asserts is written with the first presenter.

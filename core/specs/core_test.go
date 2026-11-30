@@ -1,0 +1,284 @@
+package specs_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"spwn.sh/core"
+	"spwn.sh/core/engine/engine/specs/fake"
+	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/machine/machine/specs/standin"
+	"spwn.sh/extensions/example"
+)
+
+// value: where a proof runs the core: a project folder of its own, a configuration held in memory whose one
+// variable names the stand-in of the program that runs the machines, and a clock that starts at the first second and
+// moves on a minute each time it is read.
+type bench struct {
+	source fake.Configuration
+	clock  *fake.Clock
+	world  core.World
+}
+
+func run(t *testing.T, on bench, extensions []extension.Extension, args ...string) (int, string, string) {
+	t.Helper()
+	core, err := core.Over(on.source, on.clock, on.world, extensions...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	program := command.Program{Name: "spwn", Calls: core.Calls, Out: &stdout, Err: &stderr}
+	return int(program.Run(context.Background(), args)), stdout.String(), stderr.String()
+}
+
+func world(t *testing.T) bench {
+	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
+	return bench{
+		source: fake.Configuration{Variables: map[string]string{"SPWN_ENGINE_HYPERVISOR": hypervisor}},
+		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
+		world:  core.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
+	}
+}
+
+// value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
+var mode = effect.Effect{
+	Name:    "example-mode",
+	Summary: "Whether the machine says its word of welcome.",
+	Set: func(value string) ([]effect.Step, error) {
+		if value != "on" {
+			return nil, errors.New("it is `on`")
+		}
+		return []effect.Step{{Does: "say the word of welcome", Run: []string{"motd"}}}, nil
+	},
+	Undo: []effect.Step{{Does: "say it one last time", Run: []string{"motd"}}},
+}
+
+// invariant: the configuration is read once and whole: a value of another kind refuses the program before any call
+// runs, in a sentence that names the key and the variable.
+func TestAWrongConfigurationRefusesTheProgram(t *testing.T) {
+	on := world(t)
+	on.source.Sections = map[string]map[string]string{"engine": {"colour": "red"}}
+	if _, err := core.Over(on.source, on.clock, on.world); err == nil || err.Error() != "configuration.refused: the file sets `engine.colour`, a key its section does not declare" {
+		t.Errorf("a key nothing declares: got %v", err)
+	}
+	clash := example.Extension()
+	clash.Configuration.Keys[0].Name = "example"
+	want := "extension.refused: example: the configuration key example has the name of the key example given by example: how the program runs is not what a machine should be"
+	if _, err := core.Over(on.source, on.clock, on.world, clash); err == nil || err.Error() != want {
+		t.Errorf("a configuration key named like a key of a Machinefile: got %v", err)
+	}
+}
+
+// invariant: each unit is handed its own section and no other, a value crosses to a host through the contract, and
+// a secret never does: it says that it is set, and its value is in no stream.
+func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing.T) {
+	on := world(t)
+	on.source.Variables["SPWN_EXAMPLE_WORD"] = "bonjour"
+	on.source.Variables["SPWN_EXAMPLE_TOKEN"] = "s3cret-value"
+	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
+	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show", "--json")
+	want := `{"data":{"sections":[` +
+		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
+		`{"name":"example","summary":"How the specimen runs.","keys":[` +
+		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
+		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]},"citation":null}` + "\n"
+	if exit != 0 || stdout != want || stderr != "" {
+		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
+	}
+	exit, stdout, stderr = run(t, on, []extension.Extension{example.Extension()}, "example", "read", "dev")
+	if exit != 0 || stdout != "machine: dev\ngreeting: hello\nanswer: welcome\nword: bonjour\n" || strings.Contains(stdout+stderr, "s3cret-value") {
+		t.Errorf("the specimen read with its own section: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
+	}
+}
+
+// invariant: the core alone is whole: with no extension it composes, shows its own tab through the API, and lists
+// nothing.
+func TestTheCoreComposesWithNoExtension(t *testing.T) {
+	alone := world(t)
+	for _, step := range []struct {
+		args   []string
+		exit   int
+		stdout string
+	}{
+		{[]string{"machines", "show", "dev", "--json"}, 0, `{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"}]},"citation":null}` + "\n"},
+		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":11,"extensions":[]},"citation":null}` + "\n"},
+		{[]string{"overview", "read", "dev", "--json"}, 0, `{"data":{"machine":"dev","findings":[]},"citation":null}` + "\n"},
+		{[]string{"overview", "brief", "dev", "--json"}, 0, `{"data":{"machine":"dev","lines":[]},"citation":null}` + "\n"},
+		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"data":{"machine":"dev","jobs":[]},"citation":null}` + "\n"},
+	} {
+		if exit, stdout, stderr := run(t, alone, nil, step.args...); exit != step.exit || stdout != step.stdout || stderr != "" {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", step.args, exit, stdout, stderr)
+		}
+	}
+}
+
+// invariant: every concept of the API reaches the brick that owns it, proved with the specimen extension alone: its
+// tab on the machine, its call, its check in the overview, its key in a Machinefile, its entry; and the effect of a plugin reaches the brick of settings.
+func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
+	with := world(t)
+	specimen := []extension.Extension{example.Extension()}
+	for _, step := range []struct {
+		does   string
+		args   []string
+		exit   int
+		stdout string
+		stderr string
+	}{
+		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev", "--json"}, 0,
+			`{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","pattern":"table","call":"example.read"}]},"citation":null}` + "\n", ""},
+		{"what the build holds", []string{"extensions", "list", "--json"}, 0,
+			`{"data":{"api":11,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
+		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, "machine: dev\nexample  Example  never greeted\n", ""},
+		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
+		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
+		{"and a third time", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
+		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "dev", "--json"}, 0,
+			`{"data":{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]},"citation":null}` + "\n", ""},
+		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "",
+			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
+		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n", ""},
+		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, "machine: dev\n", ""},
+		{"the effect of a plugin of the store, set by the core", []string{"settings", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},
+		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "",
+			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
+		{"a machine that is stopped", []string{"example", "read", "lab"}, 1, "",
+			"the machine did not answer the specimen: lab: the machine could not be reached, so nothing was asked of it: lab: the machine is stopped, and only a running machine runs a command: lab\n  repair: check that the machine is running, then read again\n"},
+	} {
+		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != step.exit || stdout != step.stdout || stderr != step.stderr {
+			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", step.does, exit, step.exit, stdout, step.stdout, stderr, step.stderr)
+		}
+	}
+}
+
+// invariant: a page of blocks is read through the call its part declared, and the tree is built from what the parts
+// gave: the specimen's page is an entry of the place of each machine, named once, and reading that name asks the
+// machine, hands the answer to the presenter and answers the document; a machine that does not answer is the state
+// `unread`, with the code and the sentence of the part, and a page of code has no document. What needs the owner is
+// every check read on every machine, and the tree counts it beside the machine and in the inbox.
+func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
+	with := world(t)
+	specimen := []extension.Extension{example.Extension()}
+	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
+	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}`
+	for _, step := range []struct {
+		does   string
+		args   []string
+		stdout string
+	}{
+		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read", "--json"},
+			`{"data":{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/dev/example"}]}]},` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/lab/example"}]}]}],` +
+				`"waiting":{"inbox":2,"settings":0}},"citation":null}` + "\n"},
+		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list", "--json"},
+			`{"data":{"needs":[` +
+				`{"machine":"lab","check":"permissions","says":"this check could not be read: the machine did not answer whether a permission is given, or did not open the place to give it","repair":"list what needs you again, and report the check if it stays unread","unread":true},` +
+				`{"machine":"lab","check":"welcomed","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
+				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":2}]},"citation":null}` + "\n"},
+		{"the pages that can be read", []string{"pages", "list", "--json"},
+			`{"data":{"pages":[{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/example","title":"Example"}]},"citation":null}` + "\n"},
+		{"the page of the specimen, read on the machine and folded by its presenter", []string{"pages", "read", "machine/dev/example", "--json"},
+			`{"data":{"document":{"blocks":[{"kind":"notice","detail":"welcome","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"},"citation":null}` + "\n"},
+		{"the same page of a machine that is stopped", []string{"pages", "read", "machine/lab/example", "--json"},
+			`{"data":{"marked":"example.unanswered","why":"the machine did not answer the specimen","state":"unread"},"citation":null}` + "\n"},
+		{"a page of code, which has no document", []string{"pages", "read", "machine/dev/overview", "--json"},
+			`{"data":{"state":"absent"},"citation":null}` + "\n"},
+		{"a name this build did not write", []string{"pages", "read", "machine/dev/moon", "--json"},
+			`{"data":{"state":"absent"},"citation":null}` + "\n"},
+	} {
+		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != 0 || stdout != step.stdout || stderr != "" {
+			t.Errorf("%s:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.does, exit, stdout, step.stdout, stderr)
+		}
+	}
+}
+
+// invariant: a document that its pattern does not hold reaches no face: the read of the page fails by its declared
+// code, in a sentence, and answers nothing.
+func TestAPageItsPatternDoesNotHoldReachesNoFace(t *testing.T) {
+	astray := example.Extension()
+	astray.Pages[0].Blocks = func(json.RawMessage) (extension.Document, error) {
+		return extension.Document{Says: "It.", Blocks: []extension.Block{extension.Tiles{}}}, nil
+	}
+	exit, stdout, stderr := run(t, world(t), []extension.Extension{astray}, "pages", "read", "machine/dev/example", "--json")
+	if exit != 1 || !strings.Contains(stdout+stderr, "navigation.unsound") || strings.Contains(stdout, `"state"`) {
+		t.Errorf("a row of tiles on a page laid out as a table: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
+	}
+}
+
+// invariant: what the core cannot hold is refused when the program is composed, never when a person runs a call:
+// a grant not declared, a name taken, a call outside its extension's name.
+func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
+	ungranted := example.Extension()
+	ungranted.Grants = nil
+	twice := example.Extension()
+	twice.Name, twice.Calls, twice.Pages, twice.Kinds = "second", nil, nil, nil
+	drawn := func(json.RawMessage) (extension.Document, error) { return extension.Document{Says: "It."}, nil }
+	paged := func(page extension.Page) []extension.Extension {
+		shown := example.Extension()
+		page.ID, page.Title, page.Answers = "example", "Example", "example.read"
+		shown.Pages = []extension.Page{page}
+		return []extension.Extension{shown}
+	}
+	stranger := example.Extension()
+	stranger.Name = "stranger"
+	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []string{"example"}}}
+	doubled := example.Extension()
+	doubled.Pages = slices.Concat(doubled.Pages, doubled.Pages)
+	for _, refused := range []struct {
+		breaks     string
+		extensions []extension.Extension
+		says       string
+	}{
+		{"a key whose extension did not declare the grant its steps need", []extension.Extension{ungranted},
+			"extension.refused: example: the key example needs the grant run-on-machine: its steps run on the machine"},
+		{"a key two extensions give", []extension.Extension{example.Extension(), twice},
+			"extension.refused: second: the key example is already given by example"},
+		{"a page two parts give, which `pages.read` would find by its id alone", []extension.Extension{example.Extension(), echo},
+			"extension.refused: echo: the page example is already given by example"},
+		{"a page one part gives twice", []extension.Extension{doubled},
+			"extension.refused: example: the page example is already given by example"},
+		{"a call named outside its extension", []extension.Extension{stranger},
+			"extension.refused: stranger: the call example.read is not named stranger.<verb>"},
+		{"a page no call of its extension answers", []extension.Extension{{Name: "shadow", Summary: "It shows a place nothing answers.", Pages: []extension.Page{{ID: "shadow", Title: "Shadow", Pattern: extension.Listing, Answers: "", Blocks: drawn}}}},
+			"extension.refused: shadow: the page shadow is answered by \"\", which is no call of the extension"},
+		{"a page that is code and blocks together", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Code: "example"}),
+			"extension.refused: example: the page example is blocks and code together: its body has one author"},
+		{"a page that is neither", paged(extension.Page{Pattern: extension.Listing}),
+			"extension.refused: example: the page example is neither blocks nor code: nothing draws its body"},
+		{"a coded page whose code names no file", paged(extension.Page{Pattern: extension.Listing, Code: "../other"}),
+			"extension.refused: example: the page example is drawn by the code \"../other\", which is no name of a file of `display/`"},
+		{"a page laid out in no pattern", paged(extension.Page{Pattern: "wall", Blocks: drawn}),
+			"extension.refused: example: the page example is laid out in \"wall\", which is none of the six patterns"},
+		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes"}}}},
+			"extension.refused: hollow: the history \"notes\" has no name, or keeps nothing"},
+	} {
+		if _, err := core.Over(fake.Configuration{}, &fake.Clock{}, core.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
+			t.Errorf("%s: got %v, want %s", refused.breaks, err, refused.says)
+		}
+	}
+}
+
+// invariant: a handler reaches a machine only as far as its extension's grants: a command run without the grant is
+// refused by the handle, and the machine never hears of it.
+func TestAReachThatIsNotGrantedIsRefused(t *testing.T) {
+	reaching := example.Extension()
+	reaching.Grants, reaching.Keys = nil, nil
+	exit, _, stderr := run(t, world(t), []extension.Extension{reaching}, "example", "read", "dev")
+	if exit != 1 || !strings.Contains(stderr, "an extension reached for what its grants do not declare: example: run-on-machine") {
+		t.Errorf("exit %d, stderr %q", exit, stderr)
+	}
+	forgetful := example.Extension()
+	forgetful.Histories = nil
+	exit, _, stderr = run(t, world(t), []extension.Extension{forgetful}, "engine", "beat", "dev")
+	if exit != 1 || !strings.Contains(stderr, "every other job was run: example.greet: an extension reached for what its grants do not declare: example: the history greetings") {
+		t.Errorf("a history it did not declare: exit %d, stderr %q", exit, stderr)
+	}
+}

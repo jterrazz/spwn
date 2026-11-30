@@ -1,0 +1,62 @@
+product: spwn
+program: spwn
+zones:
+    - core/kernel
+    - core/extension
+    - core/plugin
+    - core/engine
+    - core/machine
+    - core/agent
+    - core/os
+    - primitives
+    - extensions
+    - ui
+    - store
+    - app
+laws: specs/architecture/skeleton
+leaf: spwn-next
+beside:
+    - specs
+    - scripts
+    - docs
+units:
+    - unit: docs/concepts
+      purpose: 'What the tree is, and why it is so.'
+      status: living
+    - unit: docs/guides
+      purpose: 'How a change is made, and what proves it.'
+      status: living
+    - unit: docs/reference
+      purpose: 'What is generated from the declarations, and never edited by hand.'
+      status: living
+    - unit: docs/decisions
+      purpose: 'The decisions the repository took alone, one record each.'
+      status: outline
+parts:
+    - name: Machines
+      space: machine
+      state: running
+      home:
+          - core/machine
+    - name: Agents
+      space: agent
+      state: running
+      home:
+          - core/agent
+    - name: Specs
+      space: os
+      state: being-made
+      home:
+          - primitives/spec
+    - name: Design
+      space: os
+      state: being-made
+      home:
+          - primitives/design-system
+          - ui/theme
+    - name: Workflows
+      space: os
+      state: being-made
+      home:
+          - primitives/board
+          - primitives/flow

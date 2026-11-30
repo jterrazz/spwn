@@ -1,105 +1,44 @@
-<h1 align="center">
-  <img src="docs/_assets/readme/mark.png" alt="" width="72"><br>
-  spwn
-</h1>
+# spwn
 
-<p align="center">
-  <a href="https://spwn.sh"><b>Website</b></a> ·
-  <a href="https://spwn.sh/docs"><b>Docs</b></a> ·
-  <a href="#the-three-spaces"><b>The three spaces</b></a>
-</p>
+A strong core, extended through one API.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/_assets/readme/hero-dark.png">
-  <img src="docs/_assets/readme/hero-light.png" alt="Spwn's home page: the line Stay you, at scale., the install command, and a tab for each of the six apps. The first tab is open and shows a file, qa.machine.yaml, becoming a running machine, qa-1, with 4 CPU, 8 GB, its system, apps, settings and accounts." width="830">
-</picture>
+| Folder        | Is                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `core/`       | what the product is with nothing added: the kernel, the two APIs, the engine, three spaces     |
+| `extensions/` | everything the product can lose, each a folder that gives the core one value                   |
+| `primitives/` | bricks that stand alone, needing the kernel and nothing else                                   |
+| `app/`        | the one program: its three faces, its list of extensions, the proofs of its assembly           |
+| `ui/`         | what every surface is drawn with                                                               |
+| `store/`      | everything installable by name, as data, one folder per kind; a plugin is a manifest           |
+| `specs/`      | the rules of the tree, the proofs that cross units, and the test-only code several units share |
+| `scripts/`    | what is shipped beside the program and is no part of it: the script that installs it           |
+| `docs/`       | the manual: [the architecture](docs/concepts/architecture.md)                                  |
 
-Spwn is a stack of apps and abstractions that lets one person build at the scale of a team, and still be the author of what gets built. It is three spaces: Machine, Agent and OS. Each takes one kind of work off your hands and leaves you the decision above it.
+The core is the kernel, the two API surfaces (`core/extension`, `core/plugin`), the engine (`core/engine`), which runs under the spaces and names none of their bricks, and the three spaces of the product: `core/machine`, `core/agent` and `core/os`.
 
-```sh
-curl -fsSL https://spwn.sh/install.sh | bash
-```
+Spwn is one program, hence one `app/`: its command line, its engine and its desktop app are three faces of it, each a folder inside; the window, the Guide of the first launch and the menu bar are parts of the desktop.
+The one thing shipped beside it is the script that installs it, in `scripts/install/`.
 
-One program, `spwn`, and one grammar for everything: `spwn <noun> [<verb>] [<name>...]`. [The CLI](docs/reference/cli.md) owns the grammar and [the glossary](machines/docs/concepts/glossary.md) owns every word in it, as [ADR-021](docs/decisions/021-one-program-spwn-one-command-for-everything.md) decided.
+Every unit is a folder, and [the map](docs/reference/map.md) lists them all: a `living` unit holds code that builds and is proved, an `outline` holds its README and its declaration, with the names of what it will give.
 
-> [!NOTE]
-> **Interim.** The one program is being built, command by command. Until it is, the install puts two programs on your path: `station` runs the Machine space, and today's `spwn` still holds every Agent command. The blocks below are what runs today; [the CLI](docs/reference/cli.md#interim-two-programs) says which command moves where.
+Start with [the map](docs/reference/map.md), then [`core/extension/extension.go`](core/extension/extension.go) and [`extensions/accounts/extension.go`](extensions/accounts/extension.go).
 
-> [!NOTE]
-> **Alpha.** Two apps run today, Machines and Agents. Wiki, Specs and Design, which live in the OS space, are being made: their rows say so, and nothing here claims more. Expect rough edges, and [open an issue](https://github.com/jterrazz/spwn/issues) where you hit one.
+What can be added is two closed lists, each a page generated from the code: [the API of extensions](docs/reference/extension-api.md), and [the manifest of a plugin](docs/reference/plugin-manifest.md).
 
-## The three spaces
+A file a person writes is described once, on [`core/kernel/schema`](core/kernel/schema/README.md): its reading, its refusals with their line and column, its page and its JSON Schema come from that one description, and [what each document supports](docs/reference/schema-coverage.md) lists every property with the proofs it owes. The manifest of a plugin is the first.
 
-| Space       | What it holds                                                                 |
-| ----------- | ----------------------------------------------------------------------------- |
-| **Machine** | The premises: the fleet of machines, access, security, documents              |
-| **Agent**   | The workforce: personalities, roles, focus, responsibilities                  |
-| **OS**      | The steering: flows, projects, vision, products, the system, the abstractions |
-
-Each space is made of apps. Wiki, Specs and Design live inside the OS space.
-
-| App                                | What it does                 | State        | Runs today as | Folder                        |
-| ---------------------------------- | ---------------------------- | ------------ | ------------- | ----------------------------- |
-| [**Machines**](machines/README.md) | Machines built from one file | **Running**  | `station`     | `machines/`                   |
-| [**Agents**](docs/README.md)       | One agent, any harness       | **Running**  | `spwn`        | `apps/cli/` (later `agents/`) |
-| **Wiki**                           | Each fact in one place       | _Being made_ | ·             | ·                             |
-| **Specs**                          | Proof it is as asked         | _Being made_ | ·             | ·                             |
-| **Design**                         | One family of shapes         | _Being made_ | ·             | ·                             |
-
-Every app ends up under the one command `spwn`, in the help group of its space: Machine, Agent, OS, then Spwn itself.
-
-In the app, the three spaces are distinct. A switch between them comes first, with Agent and OS greyed until they run.
-
-## Commands, by app, as they run today
-
-<details open>
-<summary><b>Machines</b> · <code>station</code> · machines built from one file</summary>
+## How it is proved
 
 ```sh
-station init                                        # make this machine known
-station machines                                    # all machines: every Mac, its VMs, what needs you
-station machines create web --from qa.machine.yaml  # a machine from its Machinefile
-station machinefile apply                           # carry out this machine's Machinefile
-station overview                                    # this machine at a glance
+make skeleton           # gofmt, vet, the rules, every test, the deletion of each living extension
+make skeleton-borders   # every border, its verdict, what it protects
+make skeleton-build     # .artifacts/go/spwn
 ```
 
-Every command: [Machines' command reference](machines/docs/reference/commands.md) · it runs on a Mac, and its VMs run on a hypervisor (`tart` today), see [the glossary](machines/docs/concepts/glossary.md).
+Nothing that exists only for tests sits unmarked among product code. In Go the mark is a folder named `specs`; a TypeScript member keeps `__tests__/`.
 
-</details>
+1. The test of a file is `x_test.go` beside it; the outcomes of a unit are in its `specs/` folder.
+2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root, and the fake systems are `specs/systems/`.
+3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of [the borders](specs/architecture/skeleton/borders.md) hold it.
 
-<details>
-<summary><b>Agents</b> · <code>spwn</code> · one agent, any harness</summary>
-
-```sh
-spwn auth            # check your agent runtime sign-in
-station project create site # a new folder ./site, a project and its first agent, neo
-spwn agent neo       # talk to neo, in a sandboxed world
-station project apply # render each agent into .spwn/agents/
-spwn up              # bring a world up; down tears it down
-station project plan # bad refs, missing files; `station project drift` for the lockfile
-```
-
-Every command, and where each goes in the one grammar: [the CLI](docs/reference/cli.md) · [Agents' command reference](docs/reference/commands.md) · runs on Claude Code or Codex · needs Docker · first steps in [Getting started](docs/start/getting-started.md).
-
-</details>
-
-## Repository map
-
-```text
-machines/     Machines: its code and its own manual, machines/docs/
-apps/         Agents' surfaces: cli (the command), gate
-packages/     Agents: the packages behind them
-catalog/      Agents: the blocks an agent is made of
-docs/         the manual of the repository and of Agents
-specs/        the suites that prove Agents
-```
-
-The Agents code sits at the root today, and `machines/` holds Machines. Next: Agents moves to `agents/`, and `app/` becomes a desktop app named spwn.
-
-## Contributing
-
-Build, test and release are the manual's: [Contributing](CONTRIBUTING.md), then [Develop](docs/guides/develop.md), [Test](docs/guides/test.md) and [Release](docs/guides/release.md). Machines keeps its own loop, [Develop](machines/docs/guides/develop.md). Why the two share one repository: [ADR-017](docs/decisions/017-one-repository-station-moves-in-under-machines.md).
-
-## License
-
-MIT, see [LICENSE](LICENSE).
+Go cannot take `__tests__`: its tools skip every folder whose name begins with `_` or `.` ([what `./...` matches](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)), so a test under it would never run.

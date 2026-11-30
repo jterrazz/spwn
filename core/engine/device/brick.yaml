@@ -1,0 +1,39 @@
+brick: device
+purpose: 'Who holds a key this Mac paired with: the book, its seal, pairing and forgetting.'
+status: outline
+language: go
+needs:
+    - core/kernel/call
+publishes:
+    calls:
+        - devices.list
+        - devices.show
+        - devices.pair
+        - devices.forget
+    plans:
+        - devices.pair
+        - devices.forget
+    names:
+        - devices.forget
+    inputs:
+        devices.list: []
+        devices.show:
+            - { name: device, as: argument, of: devices }
+        devices.pair:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: key, as: option, takes: text, grammar: free, required: true }
+            - { name: channels, as: option, takes: text, grammar: name, many: true }
+        devices.forget:
+            - { name: device, as: argument, of: devices, required: true, subject: true }
+    records:
+        - device.book
+    refuses:
+        devices.list: []
+        devices.show: []
+        devices.pair: []
+        devices.forget: []
+    questions:
+        devices.forget:
+            title: 'Forget this Mac?'
+            detail: 'The pairing with the Mac is removed.'
+            loses: 'Its access to this Mac, until it is paired again.'

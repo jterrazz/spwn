@@ -1,0 +1,10 @@
+description: a key set in the global configuration of a fresh machine is read back
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global commit.gpgsign true
+      exit: 0
+    - command: config --global --get commit.gpgsign
+      exit: 0
+      stdout: |
+          true

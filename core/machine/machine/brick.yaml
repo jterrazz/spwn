@@ -1,0 +1,161 @@
+brick: machine
+purpose: 'A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+publishes:
+    calls:
+        - machines.list
+        - machines.show
+        - machines.start
+        - machines.delete
+        - machines.watch
+    owed:
+        - machines.create
+        - machines.stop
+        - machines.restart
+        - machines.edit
+        - machines.cleanup
+        - machines.ssh
+        - machines.exec
+        - machines.cp
+        - machines.logs
+        - machines.unlock
+        - machines.wake
+    far:
+        - machines.list
+        - machines.show
+        - machines.start
+        - machines.delete
+        - machines.watch
+        - machines.create
+        - machines.stop
+        - machines.restart
+        - machines.edit
+        - machines.cleanup
+        - machines.ssh
+        - machines.exec
+        - machines.cp
+        - machines.logs
+        - machines.wake
+    plans:
+        - machines.start
+        - machines.delete
+        - machines.create
+        - machines.stop
+        - machines.restart
+        - machines.edit
+        - machines.cleanup
+        - machines.cp
+    confirms:
+        - machines.stop
+        - machines.restart
+        - machines.cleanup
+    names:
+        - machines.delete
+        - machines.stop
+        - machines.restart
+    watches:
+        - machines.watch
+    terminal:
+        - machines.ssh
+    inputs:
+        machines.list:
+            - { name: local, as: switch, owed: true }
+        machines.watch:
+            - { name: local, as: switch, owed: true }
+        machines.show:
+            - { name: name, as: argument, of: machines, required: true, subject: true }
+        machines.start:
+            - { name: name, as: argument, of: machines, required: true, subject: true }
+        machines.delete:
+            - { name: name, as: argument, of: machines, required: true, subject: true }
+        machines.create:
+            - { name: name, as: argument, takes: text, grammar: name }
+            - { name: from, as: option, of: library }
+            - { name: image, as: option, of: images }
+            - { name: ephemeral, as: switch }
+            - { name: for, as: option, takes: text, grammar: free }
+            - { name: cpus, as: option, takes: number }
+            - { name: memory, as: option, takes: size }
+            - { name: disk, as: option, takes: size }
+            - { name: network, as: option, takes: text, grammar: free }
+            - { name: no-start, as: switch }
+        machines.stop:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+        machines.restart:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+        machines.edit:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+            - { name: name, as: option, takes: text, grammar: name }
+            - { name: cpus, as: option, takes: number }
+            - { name: memory, as: option, takes: size }
+            - { name: disk, as: option, takes: size }
+        machines.cleanup:
+            - { name: machine, as: argument, of: machines, many: true }
+        machines.ssh:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+        machines.exec:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+            - {
+                  name: command,
+                  as: argument,
+                  takes: text,
+                  grammar: command,
+                  required: true,
+                  many: true,
+              }
+        machines.cp:
+            - { name: source, as: argument, takes: path, required: true }
+            - { name: destination, as: argument, takes: path, required: true }
+        machines.logs:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+            - { name: follow, as: switch }
+            - { name: lines, as: option, takes: number }
+        machines.unlock:
+            - { name: mac, as: argument, of: devices, required: true, subject: true }
+        machines.wake:
+            - { name: mac, as: argument, of: devices, required: true, subject: true }
+            - { name: tell, as: switch }
+            - { name: no-packet, as: switch }
+    records:
+        - machine.machines
+    refuses:
+        machines.create: []
+        machines.stop: []
+        machines.restart: []
+        machines.edit: []
+        machines.cleanup: []
+        machines.ssh: []
+        machines.exec: []
+        machines.cp: []
+        machines.logs: []
+        machines.unlock: []
+        machines.wake: []
+        machines.delete: [machine.bad-name, machine.no-machine, machine.host-failed]
+        machines.list: [machine.host-failed]
+        machines.show: [machine.bad-name, machine.no-machine, machine.host-failed]
+        machines.start:
+            [machine.bad-name, machine.no-machine, machine.already-running, machine.host-failed]
+        machines.watch: [machine.host-failed]
+    questions:
+        machines.delete:
+            title: 'Delete this machine?'
+            detail: 'The machine is stopped and removed.'
+            loses: 'Its disk, and everything on it that is nowhere else.'
+        machines.stop:
+            title: 'Stop this machine?'
+            detail: 'The machine is shut down.'
+            loses: 'What runs on it and was not saved.'
+        machines.restart:
+            title: 'Restart this machine?'
+            detail: 'The machine is shut down, then started again.'
+            loses: 'What runs on it and was not saved.'
+        machines.cleanup:
+            title: 'Clean up these machines?'
+            detail: 'What the machines no longer use is removed.'
+            loses: 'What is removed, which is kept nowhere else.'

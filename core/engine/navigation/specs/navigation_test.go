@@ -1,0 +1,135 @@
+package specs_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+
+	"spwn.sh/core/engine/navigation"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/page"
+)
+
+var asleep = failure.Mode{Code: "disk.asleep", Type: failure.Failed, When: "the machine is asleep", Repair: "wake it"}
+
+// value: what a proof hands the brick: a page of blocks of the Machine space, a page of code of the core, a page of
+// blocks of the Agent space, and two machines, one of which refuses.
+func given(machines func(context.Context) ([]string, error)) navigation.Given {
+	disk := func(_ context.Context, machine string) (page.Document, error) {
+		switch machine {
+		case "lab":
+			return page.Document{}, asleep.Of(machine)
+		case "odd":
+			return page.Document{}, errors.New("block 1 is a tiles, which the pattern table does not hold")
+		}
+		return page.Document{Says: "The disk of " + machine + "."}, nil
+	}
+	return navigation.Given{Machines: machines, Pages: []navigation.Page{
+		{ID: "disk", Title: "Disk", Space: "machine", Read: disk},
+		{ID: "overview", Title: "Overview"},
+		{ID: "team", Title: "Team", Space: "agent", Read: disk},
+	}}
+}
+
+func two(context.Context) ([]string, error) { return []string{"dev", "lab"}, nil }
+
+func asked(t *testing.T, handlers []call.Handler, name, input string) (string, error) {
+	t.Helper()
+	for _, handler := range handlers {
+		if handler.Meta().Name != name {
+			continue
+		}
+		answer, err := handler.Invoke(context.Background(), json.RawMessage(input), nil)
+		if err != nil {
+			return "", err
+		}
+		written, err := json.Marshal(answer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(written), nil
+	}
+	t.Fatalf("no call %s", name)
+	return "", nil
+}
+
+// invariant: the tree is built from what the parts gave: a machine is an entry of the Machine space and a place of
+// its own, whose groups are the pages given, the core's before the Machine space's and each other space under its
+// title, each named under the machine.
+func TestTheTreeIsBuiltFromWhatThePartsGave(t *testing.T) {
+	tree, err := asked(t, navigation.Compose(given(func(context.Context) ([]string, error) { return []string{"dev"}, nil })), "navigation.read", "")
+	want := `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}],"title":"Machines"}],"os":[],` +
+		`"places":[{"back":{"label":"Machines","page":"machine/overview"},"entry":{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"},"groups":[` +
+		`{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/dev/overview"},{"label":"Disk","mark":"page","nested":false,"page":"machine/dev/disk"}]},` +
+		`{"entries":[{"label":"Team","mark":"page","nested":false,"page":"machine/dev/team"}],"title":"Agent"}]}],"waiting":{"inbox":0,"settings":0}}`
+	if err != nil || tree != want {
+		t.Errorf("the tree is\n%s\nwant\n%s\n(%v)", tree, want, err)
+	}
+}
+
+// invariant: a machine that needs its owner says how many things beside its entry, urgent, in the Machine space and
+// in its place alike; it is an entry of the inbox, which opens its place; and what waits is the sum of what each
+// machine needs. A machine that needs nothing says no count and is no entry of the inbox.
+func TestAMachineThatNeedsItsOwnerSaysHowManyThings(t *testing.T) {
+	counted := given(two)
+	counted.Pages = counted.Pages[:1]
+	counted.Needs = func(_ context.Context, machine string) int {
+		if machine == "lab" {
+			return 2
+		}
+		return 0
+	}
+	tree, err := asked(t, navigation.Compose(counted), "navigation.read", "")
+	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}`
+	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
+	want := `{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
+		`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Disk","mark":"page","nested":false,"page":"machine/dev/disk"}]}]},` +
+		`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Disk","mark":"page","nested":false,"page":"machine/lab/disk"}]}]}],` +
+		`"waiting":{"inbox":2,"settings":0}}`
+	if err != nil || tree != want {
+		t.Errorf("the tree is\n%s\nwant\n%s\n(%v)", tree, want, err)
+	}
+}
+
+// invariant: the tree never waits on machines that could not be listed: their group says why and lists nothing, and
+// the list of the pages, which names none without them, fails by its declared code.
+func TestMachinesThatAreNotListedAreAGroupThatSaysWhy(t *testing.T) {
+	handlers := navigation.Compose(given(func(context.Context) ([]string, error) { return nil, asleep.Of("the host") }))
+	tree, err := asked(t, handlers, "navigation.read", "")
+	if want := `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}}],"os":[]}`; err != nil || tree != want {
+		t.Errorf("the tree is\n%s\nwant\n%s\n(%v)", tree, want, err)
+	}
+	if _, err := asked(t, handlers, "pages.list", ""); err == nil || failure.From(err).Mode.Code != "navigation.fleet-unread" {
+		t.Errorf("the list of the pages with no machine listed: it says %v", err)
+	}
+	if tree, err := asked(t, navigation.Compose(given(nil)), "navigation.read", ""); err != nil || tree != `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[],"title":"Machines"}],"os":[],"waiting":{"inbox":0,"settings":0}}` {
+		t.Errorf("the tree with no machine given: %s (%v)", tree, err)
+	}
+}
+
+// invariant: a page is listed when it can be read, under the name the tree gives it, and a read always answers a
+// state: the document; the code and the sentence of a part that refused; absent for a page of code and for a name
+// this build did not write. Only a document that is not sound fails the call.
+func TestAPageIsReadByTheNameItsEntryOpens(t *testing.T) {
+	handlers := navigation.Compose(given(two))
+	listed, err := asked(t, handlers, "pages.list", "")
+	if want := `{"pages":[{"page":"machine/dev/disk","title":"Disk"},{"page":"machine/dev/team","title":"Team"},{"page":"machine/lab/disk","title":"Disk"},{"page":"machine/lab/team","title":"Team"}]}`; err != nil || listed != want {
+		t.Errorf("the pages are\n%s\nwant\n%s\n(%v)", listed, want, err)
+	}
+	for name, want := range map[string]string{
+		"machine/dev/disk":     `{"document":{"blocks":[],"says":"The disk of dev."},"kept":false,"state":"read"}`,
+		"machine/lab/disk":     `{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}`,
+		"machine/dev/overview": `{"state":"absent"}`,
+		"machine/dev/moon":     `{"state":"absent"}`,
+		"agent/dev/disk":       `{"state":"absent"}`,
+	} {
+		if read, err := asked(t, handlers, "pages.read", `{"page":"`+name+`"}`); err != nil || read != want {
+			t.Errorf("%s is read as\n%s\nwant\n%s\n(%v)", name, read, want, err)
+		}
+	}
+	if _, err := asked(t, handlers, "pages.read", `{"page":"machine/odd/disk"}`); err == nil || failure.From(err).Mode.Code != "navigation.unsound" {
+		t.Errorf("a document that is not sound: it says %v", err)
+	}
+}

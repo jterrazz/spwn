@@ -1,0 +1,135 @@
+package systems
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+
+	"spwn.sh/specs/systems/program"
+	"spwn.sh/specs/systems/programs/git"
+	"spwn.sh/specs/systems/programs/rm"
+)
+
+// value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
+// line, and a model never names another.
+var models = []program.Model{
+	git.Model(),
+	rm.Model(),
+}
+
+// value: one system a machine runs, as a proof sees it: its name, said only in what it prints, the programs it has,
+// and the state a fresh machine of it starts from.
+type System struct {
+	Name         string
+	Capabilities []string
+	Ground       program.State
+}
+
+// value: the user every new machine has, on both systems.
+const user = "admin"
+
+func Ubuntu() System {
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"git", "rm"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
+}
+
+func MacOS() System {
+	return System{Name: "macos", Capabilities: []string{"git", "rm"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
+}
+
+// value: every system there is a fake of, in the order a proof runs them.
+func All() []System {
+	return []System{Ubuntu(), MacOS()}
+}
+
+// value: the models, for the checks that hold them to their cases.
+func Models() []program.Model {
+	return slices.Clone(models)
+}
+
+// value: whether the system has every program a case or a step needs.
+func (s System) Has(needs []string) bool {
+	return !slices.ContainsFunc(needs, func(need string) bool { return !slices.Contains(s.Capabilities, need) })
+}
+
+// value: one fake machine of a system: its state as runs leave it, and the claims they answered by.
+type Machine struct {
+	System System
+	State  program.State
+	Ran    []string
+}
+
+// value: a fresh machine of the system, with the files of a ground laid under the home of its user, each by its path
+// there.
+func (s System) Boot(ground map[string]string) *Machine {
+	state := s.Ground.Clone()
+	for name, content := range ground {
+		state.Files[s.Ground.Home+"/"+name] = content
+	}
+	return &Machine{System: s, State: state}
+}
+
+//go:embed all:programs
+var programsFolder embed.FS
+
+// value: every ground a case lays, named by its program and its folder under the `__fixtures__/` of the cases, as
+// `git/signed`: what a machine already holds, as the real run of that case finds it, each file by its path under the
+// home.
+func Grounds() (map[string]map[string]string, error) {
+	grounds := map[string]map[string]string{}
+	folders, _ := fs.Glob(programsFolder, "programs/*/cases/__fixtures__/*")
+	for _, folder := range folders {
+		cases := path.Dir(path.Dir(folder))
+		files, err := fixture(programsFolder, cases, "./__fixtures__/"+path.Base(folder)+"/")
+		if err != nil {
+			return nil, err
+		}
+		grounds[path.Base(path.Dir(cases))+"/"+path.Base(folder)] = files
+	}
+	return grounds, nil
+}
+
+// invariant: a run is answered by the one claim of its program's model that matches it. A program the system does not
+// have, or a run no claim covers, is an error that names it: nothing answers what no case has said.
+func (m *Machine) Run(argv []string, stdin string) (program.Answer, error) {
+	if len(argv) == 0 {
+		return program.Answer{}, fmt.Errorf("an empty run on %s", m.System.Name)
+	}
+	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == argv[0] })
+	switch {
+	case at < 0:
+		return program.Answer{}, unproven(argv, m.System.Name)
+	case !m.System.Has(argv[:1]):
+		return program.Answer{}, fmt.Errorf("%s has no %s: a step runs a program the system has", m.System.Name, argv[0])
+	}
+	model := models[at]
+	for _, claim := range model.Claims {
+		if words, ok := claim.Match(argv[1:]); ok {
+			answer, next := claim.Answer(m.State, words, stdin)
+			if answer.Unproven {
+				return program.Answer{}, unproven(argv, m.System.Name)
+			}
+			m.State = next
+			m.Ran = append(m.Ran, claim.Name(model.Program))
+			return answer, nil
+		}
+	}
+	return program.Answer{}, unproven(argv, m.System.Name)
+}
+
+func unproven(argv []string, system string) error {
+	return fmt.Errorf("nobody has proven what `%s` answers on %s: add a case", strings.Join(argv, " "), system)
+}
+
+// value: what each program of the system that reads the machine reads of its state, program by program.
+func (m *Machine) Observe() map[string][]string {
+	seen := map[string][]string{}
+	for _, model := range models {
+		if model.Observe != nil && m.System.Has([]string{model.Program}) {
+			seen[model.Program] = model.Observe(m.State)
+		}
+	}
+	return seen
+}

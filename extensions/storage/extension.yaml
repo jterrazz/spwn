@@ -1,0 +1,78 @@
+extension: storage
+summary: 'See what a machine keeps, and free what it can rebuild.'
+api: 11
+status: living
+space: machine
+grants:
+    - run-on-machine
+    - host-files
+calls:
+    - storage.show
+    - storage.free
+commands:
+    - call: storage.show
+      on: machine
+      bare: true
+      far: true
+      inputs:
+          - name: all
+            as: switch
+            owed: true
+      refuses:
+          - storage.unreadable
+    - call: storage.free
+      on: machine
+      far: true
+      plans: true
+      confirms: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            many: true
+            owed: true
+      refuses:
+          - storage.unreadable
+          - storage.not-freed
+      question:
+          title: 'Free this space?'
+          detail: 'What the machine can rebuild is deleted from its disk.'
+          loses: 'Caches and downloads, which are fetched or built again.'
+    - call: storage.erase
+      on: machine
+      plans: true
+      names: true
+      owed: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            required: true
+      refuses: []
+      question:
+          title: 'Erase the data of this plugin?'
+          detail: 'What the plugin keeps on the machine is deleted.'
+          loses: 'Its data, which nothing rebuilds.'
+    - call: storage.move
+      on: device
+      plans: true
+      owed: true
+      inputs:
+          - name: folder
+            as: argument
+            takes: path
+            required: true
+      refuses: []
+keys:
+    - storage
+pages:
+    - id: storage
+      title: 'Storage'
+      pattern: dashboard
+      call: storage.show
+      blocks: true
+checks:
+    - nearly-full
+configuration:
+    - images
+    - nearly-full

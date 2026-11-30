@@ -1,0 +1,55 @@
+package contract
+
+import (
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
+)
+
+type Setting struct {
+	Machine string `json:"machine"`
+	Name    string `json:"name"`
+	Value   string `json:"value"`
+}
+
+type Applied struct {
+	Machine string `json:"machine"`
+	Name    string `json:"name"`
+	Value   string `json:"value"`
+	Effect  string `json:"effect"`
+}
+
+type Cleared struct {
+	Machine string `json:"machine"`
+	Name    string `json:"name"`
+	Effect  string `json:"effect"`
+}
+
+type SetInput struct {
+	Name  string `json:"name" call:"argument" help:"the setting"`
+	Value string `json:"value" call:"argument" help:"the value it takes"`
+}
+
+type NameInput struct {
+	Name string `json:"name" call:"argument" help:"the setting"`
+}
+
+var Set = call.Declaration[SetInput, Applied]{
+	Name:    "settings.set",
+	Summary: "Set a setting on a machine, and say what it did.",
+	Example: "settings set dev timezone utc",
+	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, StoreFailed},
+}
+
+var Get = call.Declaration[NameInput, Setting]{
+	Name:    "settings.show",
+	Summary: "Read the value a setting has on a machine.",
+	Example: "settings show dev timezone",
+	Errors:  []failure.Mode{UnknownSetting, NotSet, StoreFailed},
+}
+
+var Unset = call.Declaration[NameInput, Cleared]{
+	Name:    "settings.unset",
+	Summary: "Take a setting back from a machine, and say what was undone.",
+	Example: "settings unset dev timezone",
+	Errors:  []failure.Mode{UnknownSetting, NotSet, NotApplied, StoreFailed},
+}

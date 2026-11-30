@@ -1,0 +1,50 @@
+brick: project
+purpose: 'The project an agent works in, its declaration at the root of a repository, read, checked and built.'
+status: outline
+language: go
+needs: []
+publishes:
+    calls:
+        - projects.list
+        - projects.show
+        - projects.create
+        - projects.plan
+        - projects.apply
+        - projects.diff
+    far:
+        - projects.list
+        - projects.show
+        - projects.plan
+        - projects.apply
+        - projects.diff
+    plans:
+        - projects.create
+        - projects.apply
+    confirms:
+        - projects.apply
+    kinds:
+        - project
+        - tool
+    inputs:
+        projects.list: []
+        projects.show:
+            - { name: project, as: argument, of: projects }
+        projects.create:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: from, as: option, of: projects }
+            - { name: harness, as: option, takes: text, grammar: name }
+        projects.plan: []
+        projects.apply: []
+        projects.diff: []
+    refuses:
+        projects.list: []
+        projects.show: []
+        projects.create: []
+        projects.plan: []
+        projects.apply: []
+        projects.diff: []
+    questions:
+        projects.apply:
+            title: 'Apply this project?'
+            detail: 'The steps of the plan are run for the project.'
+            loses: 'What the steps replace.'

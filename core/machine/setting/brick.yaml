@@ -1,0 +1,73 @@
+brick: setting
+purpose: 'The settings of a machine, each one a named value that is set, read and taken back.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/effect
+    - core/kernel/failure
+publishes:
+    calls:
+        - settings.set
+        - settings.show
+        - settings.unset
+    owed:
+        - settings.list
+        - settings.diff
+    far:
+        - settings.set
+        - settings.show
+        - settings.unset
+        - settings.list
+        - settings.diff
+    plans:
+        - settings.set
+        - settings.unset
+    fans:
+        - settings.list
+        - settings.set
+    terminal:
+        - settings.set
+    inputs:
+        settings.set:
+            - { name: name, as: argument, of: settings, required: true, subject: true }
+            - { name: value, as: argument, takes: text, grammar: free, required: true }
+        settings.show:
+            - { name: name, as: argument, of: settings, required: true, subject: true }
+        settings.unset:
+            - { name: name, as: argument, of: settings, required: true, subject: true }
+        settings.list:
+            - { name: all, as: switch }
+        settings.diff:
+            - { name: setting, as: argument, of: settings, required: true, subject: true }
+    records:
+        - setting.applied
+    refuses:
+        settings.list: []
+        settings.diff: []
+        settings.set:
+            [
+                settings.unknown-setting,
+                settings.bad-value,
+                settings.not-applied,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.show:
+            [
+                settings.unknown-setting,
+                settings.not-set,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.unset:
+            [
+                settings.unknown-setting,
+                settings.not-set,
+                settings.not-applied,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]

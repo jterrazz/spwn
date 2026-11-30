@@ -1,0 +1,41 @@
+# engine
+
+What holds the parts of the program: the refusals at composition, the handle scoped by grants, the configuration read once, the beat of the jobs.
+
+It is where the API is honoured: `Over` takes a list of `extension.Extension` it has never heard of, refuses what the core cannot hold, collects each concept once, and gives every handler a machine scoped by its grants. It names no brick of a space: the bricks that own a concept are handed to it as `Spaces`, by `core/core.go`, and with none handed it composes whole.
+
+```sh
+.artifacts/go/spwn extensions list --json
+```
+
+## Read it in five minutes
+
+1. `composition.go`: `Over`, top to bottom: the handle, the keys, checks and the lines of pages collected, the parts of the spaces listed first, the refusal, the pages handed to the space that shows them, the calls. `Spaces` is everything it asks of what stands on it.
+2. `contract/extensions.go`: the document of a build: every name in it is an open string.
+3. `internal/application/engine.go`: the listing, and `Handle`, the machine a part of the program is handed.
+4. `specs/engine_test.go`: the engine composed with no space. The core composed with its spaces, with nothing and with the specimen, is `core/specs/core_test.go`.
+
+## Owns
+
+- The configuration of the program: its one reading, from `configuration.yaml` and the environment, by `internal/infrastructure/process`, and the section each unit is handed. The call `configuration.show` is how a face reads it.
+- The order the parts are listed in: the ones of the spaces, its own, then the extensions.
+- The handle: what a part of the program can do to a machine, and the refusal of what it did not declare.
+- The call `extensions.list`.
+- The clock: its one reading, by `internal/infrastructure/process`, and the call `engine.beat`, which tells every `Job` the time on a machine. A part of the program never reads the time itself.
+- The histories: where the documents a part asked to remember are kept, by `internal/infrastructure/files`, under `.spwn/histories` of the project, each bounded as its `History` declares.
+
+## Never
+
+- The name of an extension: `app/extensions.go` lists them, and this brick is handed the list.
+- The name of a brick of a space: it is handed `Spaces`, and a rule refuses an import of one.
+- A rule about a setting, a file or a machine: the brick that owns the noun.
+- A way around the API for the core's own bricks: the parts of a space are held like any extension.
+- Loading anything while it runs: what is not compiled in and listed is not there.
+
+## What is a seed here
+
+- The section it declares still holds the key that says what runs the machines, which is a word of the Machine space.
+- The store's entries are read by `core/engine/host` from the project folder, until `primitives/library` opens.
+- The histories are files it writes itself, until `memory` and `system` are written.
+- Nothing beats by itself: the face that holds the engine while the program is open will call `engine.beat` on its timer; until then a person or a proof does.
+- The first run of the program on a Mac, and what removes every trace of it, are not written yet.

@@ -1,63 +1,36 @@
 # Test
 
-What proves a change, and how to run each proof. The test suite is the specification of what Spwn does: a test that fails says the code is wrong, never the test. Where every suite lives and how each is built is [Test architecture](../reference/test-architecture.md); the conventions every TypeScript test follows are `@jterrazz/test`'s, whose manual the toolchain carries into a session.
+What proves a change: the rules that read the tree, and the proofs that build the program and run it.
 
-## Running the suites
+## The rules
 
-The `Makefile` is the one entry point, and CI calls the same gestures ([`.github/workflows/check.yaml`](../../.github/workflows/check.yaml)):
+`specs/architecture/skeleton/rules.go` lists them, each with what it protects. Every rule has fixtures in `skeleton_test.go`: the smallest sound tree with one thing wrong, refused by that rule, in its words. A rule with no fixture fails the suite.
 
-```bash
-make lint               # golangci-lint over go.work, then every gate of the TypeScript toolchain
-make test               # builds the binary and spwn-test:latest, then every member's tests
-make mutation           # the mutation verdict over the change
-make check              # lint, test and mutation: everything CI runs
+## The proofs
+
+- **The specs of a unit** state every declared outcome of every call, once, with exact streams: `specs/` in each brick and each extension.
+- **The conformance suite**, `core/engine/specs/extensiontest`, is run by the specs of every extension: what passes it can be held by the core.
+- **The proofs of the assembly**, `app/specs/`, are the only ones no brick can hold: the three below.
+- **The deletion test**, `app/specs/deletion_test.go`, copies the tree, deletes each extension and its line, regenerates, builds, runs the proofs of the core, and compares every file written by hand.
+- **The coverage test**, `TestEveryConceptOfTheAPIIsUsedByALivingExtension`, fails when a concept of the API is used by no living extension; `TestEveryContributionPointIsUsedByAPluginOfTheStore` does the same for the keys of the manifest of a plugin. Both tables are `docs/reference/api-coverage.md`, generated.
+- **The cases of a document**, `<unit>/specs/schema/<name>.cases.yaml`: each is a small document, the exact refusals it is read with, and the proofs it claims. Four rules hold them: every proof a property owes is a case or a line of `pending.txt`; a case and a line name a proof the document owes; the pending list only shrinks; a case exercises what it claims. The table is `docs/reference/schema-coverage.md`, generated.
+- **The proofs on a system**: a case of a document claims the `effect` of a property with `proves: ['<path> effect']`, and the gate runs the case's document through the `Effects` of the document in `specs/architecture/skeleton/documents.go`, the one run on fake systems. It proves the effect only when `schema.Bites` sees it bite: green on the document, red with the property taken out, red again with each word or yes-or-no written there swapped. While no run is handed in, an `effect` claimed is refused. The fixtures of the rule "a case proves what it claims" show each refusal.
+- **The agreement test**, `TestTheGeneratedSchemaAgreesWithTheReading`, holds the generated JSON Schema of a document against a judge that knows nothing of the reading and was not written here, the JSON Schema 2020-12 validator `github.com/santhosh-tekuri/jsonschema/v6`, on every case and every manifest of the store; a generated schema that is no valid JSON Schema fails it.
+- **The wire test**, `app/specs/wire_test.go`, proves the documents of the core are the same bytes with no extension and with all.
+- **The story**, `app/specs/story_test.go`, crosses the program through the built binary.
+
+## Run them
+
+```sh
+make skeleton           # all of the above
+make skeleton-borders   # one line per rule and per proof, with its verdict
+make test               # the Go module, then each TypeScript member
 ```
 
-`make test` is one Turborepo graph over both toolchains: the Go unit tests of every module in `go.work`, the module tests of `apps/gate/sdk`, and the specification under `specs/`: `cli`, the compiled binary in Docker.
+A machine in a proof is a stand-in: `core/machine/machine/specs/standin` for the built binary, `extensiontest.NewMachine` for an extension.
 
-Three suites stay outside it, because each costs minutes and a Docker daemon of its own:
+## Where test-only code lives
 
-```bash
-make test-go-e2e        # the Go world suite, //go:build e2e
-make test-compile-e2e   # the Go image-build suite
-make test-smoke         # real image builds: the scaffold brought up, a tool probe (~10 minutes cold)
-make test-pkg PKG=agent # one Go module, verbose
-```
+In Go, under a folder named `specs`: the one of its owner, or the one of the root when several units share it. A TypeScript member keeps `__tests__/`. The three lines of the convention, and why Go cannot take `__tests__`, are in [the borders](../../specs/architecture/skeleton/borders.md), with the two rules that hold it: product code never imports test code, and a folder named exactly `fake` or `standin`, or a folder of Go named with a name that ends in `test` which proofs alone import, lives under a `specs`. A product folder called `latest` is left alone.
 
-## Prerequisites
-
-- **Docker**, for every suite that starts a world, the `cli` specification included.
-- **The test image**, `spwn-test:latest`, which `make test` builds from `docker/spwn-test/`: the base image with the mock Claude and Codex runtimes in place of the real ones.
-- **The binary**, `.artifacts/go/spwn`, which `make test` builds first.
-
-## Adding a test
-
-### A Go test
-
-A `*_test.go` beside the code it proves, named `TestSubject_Scenario`, table-driven where a rule has several cases. Every filesystem state lives in `t.TempDir()`, with `t.Setenv("SPWN_HOME", …)`: no test reads the operator's `~/.spwn`. A Docker test goes under `packages/world/tests/e2e/` behind `//go:build e2e`, spawning through `setup.NewSpawnBuilder(t)`.
-
-A golden (the runtime renderers' output under `packages/runtimes/__tests__/__fixtures__/`, the catalog bundles under `packages/catalog/`) is rewritten with `UPDATE_GOLDEN=1 go test ./...` in its module, and read before it is committed.
-
-### A CLI specification
-
-A `specs/cli/<domain>/<case>.spec.yaml` document by default: the ground it stands on, the commands of one terminal session, each exit code and both streams byte for byte, and what the run left on disk.
-
-1. State the ground (`fixture:`, `env:`) and the `runs:`, each with a `command:` and a guessed `exit:`.
-2. `TEST_UPDATE=1 pnpm -C specs exec vitest --run --project cli <path>` writes the exit codes and the streams.
-3. Read what it wrote, and turn into a token whatever stayed literal and varies: a temporary path, a random name, a clock.
-4. Run it again without the flag; it passes twice in a row.
-
-A chain, `<aspect>.spec.ts`, is for what a document cannot state: a container read back, a session that starts one (the chain scopes it with `await using`), JSON judged by its structure, a command run inside a world, two runs compared, a long-running process. It opens, below its imports, with that reason, written as a `// hazard: a document cannot …` comment: what a document would lose. Everything else, an exit code, both streams, a file on disk whole, is a document.
-
-### A module test
-
-A `__tests__/<module>.test.ts` beside a TypeScript module of `apps/gate/sdk`: the module called directly, its network stated at the HTTP boundary, never a stubbed `fetch`.
-
-## The manual passes
-
-Three scenario catalogs a person walks against a live runtime sit outside every gate: [Run a manual pass](run-a-manual-pass.md). What a pass finds lands as a fix and the automated guard that would have caught it.
-
-## Related
-
-- [Develop](develop.md): the loop these gates run in, and what a change owes.
-- [Test architecture](../reference/test-architecture.md): the layers, the runners, the simulators.
+The systems a machine runs are answered in proofs by `specs/systems`: two programs so far, `git config` and `rm -f`, on a fake Ubuntu and a fake macOS. A setting with an effect is proved by a case of `core/plugin/specs/schema/manifest.cases.yaml` that claims `settings.effect effect`: the gate runs its document through `effecttest.Run`, from `core/plugin/specs/effecttest`, where on each fake system each value set then taken back leaves what every program reads as it was, from a fresh machine and from each ground a case of `specs/systems` lays. A proof reaches no real machine and no network: `os/exec`, `net` and `net/http` are imported by the proofs that run the built program alone, each a line of one list in the rules. Every case waits in `specs/systems/pending.txt` until a real run attests it.

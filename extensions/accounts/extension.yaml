@@ -1,0 +1,57 @@
+extension: accounts
+summary: 'Sign a machine in to the services its tools need.'
+api: 11
+status: living
+space: machine
+grants:
+    - run-on-machine
+kinds:
+    - sign-in
+calls:
+    - accounts.list
+    - accounts.sign-in
+    - accounts.sign-out
+commands:
+    - call: accounts.list
+      on: machine
+      bare: true
+      far: true
+      refuses:
+          - accounts.machine-failed
+    - call: accounts.sign-in
+      on: machine
+      plans: true
+      terminal: true
+      inputs:
+          - name: provider
+            as: argument
+            takes: text
+            grammar: name
+            required: true
+      refuses:
+          - accounts.no-provider
+          - accounts.already-signed-in
+          - accounts.machine-failed
+    - call: accounts.sign-out
+      on: machine
+      plans: true
+      inputs:
+          - name: provider
+            as: argument
+            takes: text
+            grammar: name
+            required: true
+      refuses:
+          - accounts.no-provider
+          - accounts.not-signed-in
+          - accounts.machine-failed
+keys:
+    - signins
+pages:
+    - id: sign-ins
+      title: 'Sign-ins'
+      pattern: table
+      call: accounts.list
+      blocks: true
+checks:
+    - expired

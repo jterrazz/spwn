@@ -1,0 +1,270 @@
+package engine
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"spwn.sh/core/engine/engine/contract"
+	"spwn.sh/core/engine/engine/internal/application"
+	"spwn.sh/core/engine/engine/internal/application/gateway"
+	"spwn.sh/core/engine/engine/internal/infrastructure/files"
+	"spwn.sh/core/engine/engine/internal/infrastructure/process"
+	"spwn.sh/core/engine/findings"
+	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/navigation"
+	"spwn.sh/core/engine/permissions"
+	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/effect"
+)
+
+// value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
+// is its configuration.
+type World struct {
+	Project string
+	// value: the effects of the plugins of the store, as the list of the store gives them; the core names none.
+	Effects []effect.Effect
+}
+
+// value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
+// the ones of the spaces first, and every section of the configuration, the engine's own first.
+type Core struct {
+	Calls    []call.Handler
+	Peers    *call.Router
+	Parts    []extension.Extension
+	Sections []configuration.Section
+}
+
+// value: where the configuration and the time are read from, as whoever composes the engine hands them.
+type (
+	Configuration = gateway.Configuration
+	Clock         = gateway.Clock
+)
+
+// value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
+// whose body is blocks.
+type Page struct {
+	ID, Title, Pattern, Call, Code string
+}
+
+// value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
+// that are there, whether one is there, and a command run on one. An error it answers is already one a person can
+// read.
+type Fleet struct {
+	Calls []call.Handler
+	Names func(ctx context.Context) ([]string, error)
+	Find  func(ctx context.Context, machine string) error
+	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
+}
+
+// value: what every part gave, collected once, for the bricks of a space that own each concept.
+type Given struct {
+	Project string
+	Effects []effect.Effect
+	Keys    []extension.Key
+	Checks  []extension.Check
+	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
+	Briefs []extension.Page
+}
+
+// value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
+// give through the API, built from what every part gave, and the machines.
+// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, and
+// no machine.
+type Spaces struct {
+	Parts func(Given) []extension.Extension
+	Fleet func(hypervisor string, pages []Page) Fleet
+}
+
+// value: the section the engine declares for itself, like any unit.
+var section = configuration.Declare[contract.Settled]("engine", "How the Machine core runs.")
+
+// invariant: the one place the configuration of the program is read from the process: its file and its environment.
+func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Core, error) {
+	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
+}
+
+// value: the folder of the project that keeps the histories of the parts of the program.
+const histories = ".spwn/histories"
+
+// invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
+// alike. Each concept is collected once and handed to the space, whose bricks give through the same API and are
+// refused by the same rules. The configuration is resolved once, here: each part is handed its own section and no
+// other. A program that cannot be composed, or whose configuration is wrong, is refused here, before any call runs.
+// The time is read from the one clock it is handed, and told to every job.
+func Over(source Configuration, clock Clock, world World, spaces Spaces, extensions ...extension.Extension) (Core, error) {
+	project := world.Project
+	if project == "" {
+		project = "."
+	}
+	fleet := &reached{}
+	resolved := map[string]configuration.Values{}
+	kept := files.Histories{Root: filepath.Join(project, filepath.FromSlash(histories))}
+	open := func(part extension.Extension) host.Open {
+		return func(ctx context.Context, name string) (extension.Machine, error) {
+			if err := fleet.Find(ctx, name); err != nil {
+				return nil, err
+			}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept}
+			return host.Scoped(part, handle), nil
+		}
+	}
+	var (
+		keys    []extension.Key
+		checks  []extension.Check
+		scanned []findings.Check
+		briefs  []extension.Page
+		jobs    []application.Job
+	)
+	held := map[string]bool{}
+	for _, given := range world.Effects {
+		if err := given.Sound(); err != nil {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
+		}
+		if held[given.Name] {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": it is listed twice")
+		}
+		held[given.Name] = true
+	}
+	consents := permissions.Compose()
+	for _, given := range append([]extension.Extension{consents}, extensions...) {
+		for _, key := range given.Keys {
+			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+				own, err := open(given)(ctx, m.Name())
+				if err != nil {
+					return nil, err
+				}
+				return key.Plan(ctx, own, wanted)
+			}})
+		}
+		for _, check := range given.Checks {
+			checks = append(checks, extension.Check{Name: check.Name, Read: func(ctx context.Context, m extension.Machine) ([]extension.Finding, error) {
+				own, err := open(given)(ctx, m.Name())
+				if err != nil {
+					return nil, err
+				}
+				return check.Read(ctx, own)
+			}})
+			scanned = append(scanned, findings.Check{Name: check.Name, Read: func(ctx context.Context, name string) ([]findings.Found, error) {
+				own, err := open(given)(ctx, name)
+				if err != nil {
+					return nil, err
+				}
+				found, err := check.Read(ctx, own)
+				if err != nil {
+					return nil, err
+				}
+				read := make([]findings.Found, len(found))
+				for i, one := range found {
+					read[i] = findings.Found{Says: one.Says, Repair: one.Repair}
+				}
+				return read, nil
+			}})
+		}
+		for _, shown := range given.Pages {
+			if shown.Brief == nil {
+				continue
+			}
+			briefs = append(briefs, extension.Page{ID: shown.ID, Title: shown.Title, Brief: func(ctx context.Context, m extension.Machine) (string, error) {
+				own, err := open(given)(ctx, m.Name())
+				if err != nil {
+					return "", err
+				}
+				return shown.Brief(ctx, own)
+			}})
+		}
+		for _, job := range given.Jobs {
+			jobs = append(jobs, application.Job{Name: given.Name + "." + job.Name, Run: func(ctx context.Context, name string, at time.Time) error {
+				own, err := open(given)(ctx, name)
+				if err != nil {
+					return err
+				}
+				return job.Run(ctx, own, at)
+			}})
+		}
+	}
+	var above []extension.Extension
+	if spaces.Parts != nil {
+		above = spaces.Parts(Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs})
+	}
+	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
+	if err := host.Validate(parts...); err != nil {
+		return Core{}, err
+	}
+	var pages []Page
+	for _, part := range parts {
+		for _, shown := range part.Pages {
+			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
+		}
+	}
+	sections := []configuration.Section{section}
+	for _, part := range parts {
+		if len(part.Configuration.Keys) > 0 {
+			sections = append(sections, host.Section(part))
+		}
+	}
+	file, err := source.File()
+	if err != nil {
+		return Core{}, configuration.Refused.Because("the file", err)
+	}
+	read, err := configuration.Resolve(sections, configuration.Source{File: file, Variable: source.Variable})
+	if err != nil {
+		return Core{}, err
+	}
+	maps.Copy(resolved, read)
+	settled := configuration.Read[contract.Settled](resolved[section.Name])
+	if spaces.Fleet != nil {
+		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
+	}
+	engine := application.Engine{Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs}
+	calls := slices.Concat(fleet.given.Calls, []call.Handler{
+		call.Bind(contract.Extensions, engine.List),
+		call.Bind(contract.ConfigurationOf, engine.Configuration),
+		call.Bind(contract.BeatOf, engine.Beat),
+	})
+	var shown []navigation.Page
+	for _, part := range parts {
+		calls = append(calls, host.Calls(part, open(part))...)
+		for _, given := range part.Pages {
+			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Space: string(part.Space), Read: host.Reads(part, given, open(part))})
+		}
+	}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
+	calls = append(calls, needs.Calls...)
+	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
+	peers := &call.Router{}
+	peers.List(calls...)
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections}, nil
+}
+
+// value: the machines as a part of the program meets them: the ones a space gave, or none.
+type reached struct {
+	given Fleet
+}
+
+func (r *reached) Find(ctx context.Context, name string) error {
+	if r.given.Find == nil {
+		return host.NoMachine.Of(name)
+	}
+	return r.given.Find(ctx, name)
+}
+
+func (r *reached) Names(ctx context.Context) ([]string, error) {
+	if r.given.Names == nil {
+		return nil, nil
+	}
+	return r.given.Names(ctx)
+}
+
+func (r *reached) Run(ctx context.Context, name string, command []string) (string, int, error) {
+	if r.given.Run == nil {
+		return "", 0, host.NoMachine.Of(name)
+	}
+	return r.given.Run(ctx, name, command)
+}

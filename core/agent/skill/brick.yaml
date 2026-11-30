@@ -1,0 +1,39 @@
+brick: skill
+purpose: 'The skills an agent is given, listed and installed.'
+status: outline
+language: go
+needs: []
+publishes:
+    calls:
+        - skills.list
+        - skills.show
+        - skills.create
+        - skills.delete
+    far:
+        - skills.list
+        - skills.show
+    plans:
+        - skills.create
+        - skills.delete
+    names:
+        - skills.delete
+    kinds:
+        - skill
+    inputs:
+        skills.list: []
+        skills.show:
+            - { name: skill, as: argument, of: skills, required: true, subject: true }
+        skills.create:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+        skills.delete:
+            - { name: skill, as: argument, of: skills, required: true, subject: true }
+    refuses:
+        skills.list: []
+        skills.show: []
+        skills.create: []
+        skills.delete: []
+    questions:
+        skills.delete:
+            title: 'Delete this skill?'
+            detail: 'The skill is removed from the library.'
+            loses: 'The skill, for every agent that used it.'

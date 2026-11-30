@@ -1,0 +1,63 @@
+brick: sandbox
+purpose: 'The closed place an agent works in, made, entered, read and removed.'
+status: outline
+language: go
+needs:
+    - core/agent/agent
+publishes:
+    calls:
+        - sandboxes.list
+        - sandboxes.show
+        - sandboxes.create
+        - sandboxes.enter
+        - sandboxes.logs
+        - sandboxes.edit
+        - sandboxes.delete
+    far:
+        - sandboxes.list
+        - sandboxes.show
+        - sandboxes.create
+        - sandboxes.enter
+        - sandboxes.logs
+        - sandboxes.edit
+        - sandboxes.delete
+    plans:
+        - sandboxes.create
+        - sandboxes.edit
+        - sandboxes.delete
+    names:
+        - sandboxes.delete
+    terminal:
+        - sandboxes.enter
+    inputs:
+        sandboxes.list: []
+        sandboxes.show:
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
+        sandboxes.create:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: agent, as: option, of: agents, many: true }
+            - { name: workspace, as: option, takes: path, many: true }
+        sandboxes.enter:
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
+        sandboxes.logs:
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
+            - { name: lines, as: option, takes: number }
+            - { name: follow, as: switch }
+        sandboxes.edit:
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
+            - { name: name, as: option, takes: text, grammar: name, required: true }
+        sandboxes.delete:
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
+    refuses:
+        sandboxes.list: []
+        sandboxes.show: []
+        sandboxes.create: []
+        sandboxes.enter: []
+        sandboxes.logs: []
+        sandboxes.edit: []
+        sandboxes.delete: []
+    questions:
+        sandboxes.delete:
+            title: 'Delete this sandbox?'
+            detail: 'The sandbox is removed with everything inside it.'
+            loses: 'The files that exist only in it.'

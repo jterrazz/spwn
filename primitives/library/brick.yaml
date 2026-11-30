@@ -1,0 +1,69 @@
+brick: library
+purpose: 'Reads a source of documents as a tree: its one layout check, which source wins a name, and the report of what is shadowed.'
+status: outline
+language: go
+needs: []
+publishes:
+    calls:
+        - library.list
+        - library.show
+        - library.new
+        - library.copy
+        - library.edit
+        - library.validate
+        - sources.list
+        - sources.add
+        - sources.remove
+        - sources.update
+    plans:
+        - library.new
+        - library.copy
+        - sources.add
+        - sources.remove
+        - sources.update
+    confirms:
+        - sources.remove
+    terminal:
+        - library.edit
+    inputs:
+        library.list:
+            - { name: source, as: option, of: sources }
+            - { name: kind, as: option, takes: text, grammar: name }
+        library.show:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+            - { name: text, as: switch }
+        library.new:
+            - { name: kind, as: argument, takes: text, grammar: name, required: true }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+        library.copy:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+            - { name: new-name, as: argument, takes: text, grammar: name }
+        library.edit:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+        library.validate:
+            - { name: name, as: argument, of: library, many: true }
+        sources.list: []
+        sources.add:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: url, as: argument, takes: url, required: true }
+            - { name: folder, as: option, takes: path }
+        sources.remove:
+            - { name: name, as: argument, of: sources, required: true, subject: true }
+        sources.update:
+            - { name: name, as: argument, of: sources, many: true }
+    refuses:
+        library.list: []
+        library.show: []
+        library.new: []
+        library.copy: []
+        library.edit: []
+        library.validate: []
+        sources.list: []
+        sources.add: []
+        sources.remove: []
+        sources.update: []
+    questions:
+        sources.remove:
+            title: 'Remove this source?'
+            detail: 'The source is removed from the library.'
+            loses: 'The entries only it gave.'

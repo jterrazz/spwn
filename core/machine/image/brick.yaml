@@ -1,0 +1,50 @@
+brick: image
+purpose: 'The images a virtual machine is born from, built, kept and removed.'
+status: outline
+language: go
+needs:
+    - core/machine/hypervisor
+publishes:
+    calls:
+        - images.list
+        - images.show
+        - images.build
+        - images.update
+        - images.delete
+    far:
+        - images.list
+        - images.show
+        - images.build
+        - images.update
+        - images.delete
+    plans:
+        - images.build
+        - images.update
+        - images.delete
+    confirms:
+        - images.delete
+    pages:
+        - images
+    inputs:
+        images.list: []
+        images.show:
+            - { name: image, as: argument, of: images, required: true, subject: true }
+        images.build:
+            - { name: machinefile, as: argument, of: machinefile, many: true }
+        images.update:
+            - { name: image, as: argument, of: images, many: true }
+        images.delete:
+            - { name: image, as: argument, of: images, required: true, subject: true }
+    records:
+        - machine.images
+    refuses:
+        images.list: []
+        images.show: []
+        images.build: []
+        images.update: []
+        images.delete: []
+    questions:
+        images.delete:
+            title: 'Delete this image?'
+            detail: 'The image is removed from this Mac.'
+            loses: 'The image, until it is fetched or built again.'
