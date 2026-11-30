@@ -1,7 +1,7 @@
 extension: ports
 summary: 'See what listens on a machine, and share a port beyond it.'
 api: 23
-status: outline
+status: living
 space: machine
 grants:
     - run-on-machine
@@ -20,11 +20,13 @@ commands:
       inputs:
           - name: all
             as: switch
-      refuses: []
+      refuses:
+          - ports.unreadable
     - call: ports.share
       on: machine
       far: true
       plans: true
+      names: true
       inputs:
           - name: port
             as: argument
@@ -32,9 +34,26 @@ commands:
             required: true
           - name: to
             as: option
-            takes: text
-            grammar: address
-      refuses: []
+            among:
+                - 'local'
+                - 'private'
+                - 'public'
+            default: 'private'
+      refuses:
+          - ports.not-a-port
+          - ports.reserved
+          - ports.unknown-audience
+          - ports.no-tailscale
+          - ports.signed-out
+          - ports.taken
+          - ports.no-funnel-port
+          - ports.still-shared
+          - ports.refused
+          - ports.unreadable
+      question:
+          title: 'Share this port?'
+          detail: 'The port is reached by the audience named, the private network when none is.'
+          loses: 'Who could not reach the port can reach it once shared.'
     - call: ports.unshare
       on: machine
       far: true
@@ -44,7 +63,11 @@ commands:
             as: argument
             takes: number
             required: true
-      refuses: []
+      refuses:
+          - ports.not-a-port
+          - ports.not-shared
+          - ports.still-shared
+          - ports.unreadable
     - call: ports.declare
       on: machine
       far: true
@@ -56,13 +79,18 @@ commands:
             required: true
           - name: via
             as: option
-            takes: text
-            grammar: free
+            among:
+                - 'cloudflare-tunnel'
+                - 'tailscale-funnel'
+                - 'lan'
             required: true
           - name: url
             as: option
             takes: url
-      refuses: []
+      refuses:
+          - ports.not-a-port
+          - ports.unknown-route
+          - ports.unreadable
     - call: ports.undeclare
       on: machine
       far: true
@@ -72,7 +100,10 @@ commands:
             as: argument
             takes: number
             required: true
-      refuses: []
+      refuses:
+          - ports.not-a-port
+          - ports.not-declared
+          - ports.unreadable
     - call: ports.https
       on: machine
       far: true
@@ -84,12 +115,22 @@ commands:
                 - 'on'
                 - 'off'
             required: true
-      refuses: []
+      refuses:
+          - ports.unknown-scheme
+          - ports.no-tailscale
+          - ports.still-shared
+          - ports.refused
+          - ports.unreadable
 pages:
     - id: ports
       title: 'Ports'
       icon: arrows
       order: 3
-awaits:
-    - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'
-    - 'the ports declared for a machine, which are a key of its Machinefile and no record of this extension; what it reserved is a history of it, and a history that outlives a change of its shape is no concept yet'
+      pattern: table
+      call: ports.list
+      blocks: true
+      brief: true
+jobs:
+    - tailnet
+histories:
+    - ports
