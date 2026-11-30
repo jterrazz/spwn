@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"spwn.sh/core/engine/specs/extensiontest"
-	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/awake"
 	"spwn.sh/extensions/awake/contract"
@@ -226,30 +225,6 @@ func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 	}
 }
 
-// value: a port of root that gives its rights, and writes on the machine's line each plan it is asked, each command
-// it runs as root, and its end; a command answers the exit it is told, 0 by default.
-type admitting struct {
-	mac  *watched
-	exit int
-}
-
-func (p *admitting) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
-	for _, step := range steps {
-		p.mac.Ran = append(p.mac.Ran, "asked: "+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
-	}
-	return p, nil
-}
-
-func (p *admitting) Run(_ context.Context, command systemfiles.Command) (systemfiles.Ran, error) {
-	p.mac.Ran = append(p.mac.Ran, "root: "+strings.Join(append([]string{command.Program}, command.Args...), " "))
-	return systemfiles.Ran{Exit: p.exit}, nil
-}
-
-func (p *admitting) End(context.Context) error {
-	p.mac.Ran = append(p.mac.Ran, "ended")
-	return nil
-}
-
 // invariant: on a host whose port of root has no face to ask through, `--lid` is refused by the port, its named
 // refusal said whole, with the question that names both admin steps and their commands, before anything runs; the
 // keep-awake that held still holds.
@@ -279,7 +254,7 @@ func TestALidHeldClosedIsRefusedByThePortOfRootOfAHostThatCannotAsk(t *testing.T
 // the Mac by `caffeinate`, and however the keep-awake ends the lid sleeps again and the rights are given back.
 func TestALidHeldClosedIsOnePlanOfTwoAdminStepsGivenBackAtItsEnd(t *testing.T) {
 	a, mac := kept(), on(laptop(85, false, 0))
-	mac.Rooting(&admitting{mac: mac})
+	mac.Admitting(0)
 	shown, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"})
 	if err != nil || shown.Kept == nil || !shown.Kept.Lid {
 		t.Fatalf("got %+v, %v", shown, err)
@@ -297,7 +272,7 @@ func TestALidHeldClosedIsOnePlanOfTwoAdminStepsGivenBackAtItsEnd(t *testing.T) {
 // at once, and nothing holds the Mac.
 func TestALidTheMacDoesNotLetBeHeldGivesTheRightsBack(t *testing.T) {
 	a, mac := kept(), on(laptop(85, false, 0))
-	mac.Rooting(&admitting{mac: mac, exit: 1})
+	mac.Admitting(1)
 	if _, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"}); err == nil || err.Error() != "awake.lid-not-held: mac: `pmset -a disablesleep 1` answered exit 1" {
 		t.Errorf("got %v", err)
 	}

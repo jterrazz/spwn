@@ -64,11 +64,34 @@ func (m *Machine) Hosting(engine int) *Machine {
 
 func (m *Machine) Engine() int { return m.engine }
 
-// value: the one port of root the machine reaches; with none told, the port a host has while no face draws its
-// question, which refuses every plan.
-func (m *Machine) Rooting(port systemfiles.RootPort) *Machine {
-	m.port = port
+// value: the machine's one port of root gives its rights, and writes on its line each step it is asked (`asked: `),
+// each command it runs as root (`root: `) and its end (`ended`); a command answers the exit it is told. With none told,
+// the port is the one a host has while no face draws its question, which refuses every plan.
+func (m *Machine) Admitting(exit int) *Machine {
+	m.port = &admitting{machine: m, exit: exit}
 	return m
+}
+
+type admitting struct {
+	machine *Machine
+	exit    int
+}
+
+func (p *admitting) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	for _, step := range steps {
+		p.machine.Ran = append(p.machine.Ran, "asked: "+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
+	}
+	return p, nil
+}
+
+func (p *admitting) Run(_ context.Context, command systemfiles.Command) (systemfiles.Ran, error) {
+	p.machine.Ran = append(p.machine.Ran, "root: "+strings.Join(append([]string{command.Program}, command.Args...), " "))
+	return systemfiles.Ran{Exit: p.exit}, nil
+}
+
+func (p *admitting) End(context.Context) error {
+	p.machine.Ran = append(p.machine.Ran, "ended")
+	return nil
 }
 
 // invariant: the steps reach the port of the machine as the core hands them, scoped by what the extension declares:

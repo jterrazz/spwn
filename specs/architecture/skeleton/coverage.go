@@ -52,7 +52,7 @@ func Coverage(living []extension.Extension) []Covered {
 			continue
 		}
 		row := Covered{Concept: field.Name}
-		if field.Type.Kind() == reflect.Slice {
+		if field.Type.Kind() == reflect.Slice && field.Type.Elem().PkgPath() != "" {
 			row.Concept = field.Type.Elem().Name()
 		}
 		for _, e := range living {

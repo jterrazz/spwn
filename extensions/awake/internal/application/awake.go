@@ -242,14 +242,18 @@ func (a *Awake) put(machine string, held *session) {
 // invariant: a keep-awake ends whole before anything follows it: its hold is let go and, when it held the lid, the
 // lid sleeps again, so a new keep-awake never holds the lid while an older one still lets it go.
 func (a *Awake) end(machine string) {
-	a.mu.Lock()
-	held := a.held[machine]
-	delete(a.held, machine)
-	a.mu.Unlock()
-	if held != nil {
+	if held := a.take(machine); held != nil {
 		held.stop()
 		<-held.done
 	}
+}
+
+func (a *Awake) take(machine string) *session {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	held := a.held[machine]
+	delete(a.held, machine)
+	return held
 }
 
 func (a *Awake) remember(ctx context.Context, machine extension.Machine, why string) error {
