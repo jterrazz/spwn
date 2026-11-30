@@ -8,7 +8,18 @@ import (
 	"strings"
 )
 
-var ruleM05 = Rule{ID: "M-05", Name: "the engine of this tree names nothing the released engine owns", Protects: "the new engine lives beside the released one and shares nothing it owns, so a bug of the new one cannot reach the old: outside an adapter `replaced` and the bridges of one table, no file names a `station` folder, a `STATION_` variable, the bundle `com.jterrazz.station`, a label under `com.jterrazz.spwn.` but `next`, `TART_HOME`, a `.tart` folder, or the keychain service `\"station\"`", Check: Tree.unshared}
+var ruleM05 = Rule{ID: "M-05", Name: "the engine of this tree names nothing the released engine owns", Protects: "the new engine lives beside the released one and shares nothing it owns, so a bug of the new one cannot reach the old: outside an adapter `replaced` and the bridges of one table, no file names a `station` folder, a `STATION_` variable, the bundle `com.jterrazz.station`, a label under `com.jterrazz.spwn.` but `next`, a `.tart` folder, or the keychain service `\"station\"`; and `TART_HOME` is named by one file of product code, the one that sets it to the engine's own folder of guests on every run of `tart`, and by the proofs of its brick that pin it", Check: Tree.unshared}
+
+// value: the one file of product code that names `TART_HOME`, setting it on every run of `tart` to the engine's own
+// folder of guests, and the proofs that pin it.
+const (
+	tartHome   = "core/machine/hypervisor/internal/infrastructure/tart/home.go"
+	tartProofs = "core/machine/hypervisor/specs/"
+)
+
+func setsTartHome(file string) bool {
+	return file == tartHome || strings.HasPrefix(file, tartProofs)
+}
 
 // value: what names a thing the released engine owns: its folders, its variables, its bundle, its keychain service
 // and its hypervisor's home.
@@ -27,8 +38,12 @@ func (t Tree) unshared() []string {
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
 		said := ""
-		if found := releasedOwns.FindStringSubmatch(string(raw)); found != nil {
+		for _, found := range releasedOwns.FindAllStringSubmatch(string(raw), -1) {
+			if found[5] != "" && setsTartHome(file) {
+				continue
+			}
 			said = strings.Join(found[1:], "")
+			break
 		}
 		for _, label := range releasedLabel.FindAllStringSubmatch(string(raw), -1) {
 			if said == "" && label[1] != "next" {
