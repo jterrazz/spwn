@@ -2,10 +2,12 @@ package specs_test
 
 import (
 	"io"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
-	"spwn.sh/core/machine/machine/specs/standin"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
 type step struct {
@@ -18,18 +20,25 @@ type step struct {
 
 // value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
 // code; `gh` holds a sign-in that no longer works; the disk is nearly full; its four processors have eight things to
-// run.
+// run, and half of its memory is free; its kernel is Linux, which wrote and received a constant amount.
 var inside = map[string]string{
+	"uname": "echo Linux\n",
 	"npm": `signed="$(dirname "$0")/signed"
 case "$1" in
-whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
+whoami) [ -e "$signed" ] && echo ada@example.com || { echo 'npm error code ENEEDAUTH' >&2; exit 1; } ;;
 login) touch "$signed"; echo 1A2B-3C4D ;;
 esac
 `,
-	"gh":    "exit 4\n",
-	"git":   "exit 0\n",
-	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
-	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",
+	"gh":  "echo 'HTTP 401: Bad credentials (https://api.github.com/user)' >&2\nexit 1\n",
+	"git": "exit 0\n",
+	"df":  "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
+	"cat": `case "$1" in
+/proc/loadavg) echo '8.00 4.00 2.00 3/200 4242' ;;
+/proc/meminfo) printf 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n' ;;
+/proc/diskstats) echo '   8       0 vda 1 0 1 1 1 0 2048 1 0 1 1 0 0 0 0 0 0' ;;
+/proc/net/dev) printf 'Inter-|\n face |\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n' ;;
+esac
+`,
 	"nproc": "echo 4\n",
 }
 
@@ -38,14 +47,19 @@ const beat = `{"data":{"machine":"dev","jobs":["activity.sample"]},"citation":nu
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
-// each command asks it from a folder of its own. A machine is started, an agent placed on it, the machine signed in,
-// its pages and its overview read, a setting an extension gives set by the core, the machine deleted; then the stdin
-// is closed, and the engine ends cleanly.
+// each command asks it from a folder of its own. The machines are the released Spwn's, which the program lists and
+// logs into and never starts or deletes: an agent is placed on the one that runs, the machine signed in, its pages and
+// its overview read, a setting an extension gives set by the core; then the stdin is closed, and the engine ends
+// cleanly.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
 	home, project := homed(t), t.TempDir()
-	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "stopped"}, inside)
-	adds := []string{"SPWN_ENGINE_HYPERVISOR=" + hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0"}
+	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, inside)
+	hypervisor := filepath.Join(released, "tart-ran")
+	if err := os.WriteFile(filepath.Join(released, "tart"), []byte("#!/bin/sh\n: > '"+hypervisor+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH"), "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0"}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, project, home, stdin, []string{"internal", "engine"}, adds...)
 		return exit, stderr
@@ -58,16 +72,17 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		t.Fatal("the engine never opened")
 	}
 	story := []step{
-		{"the fleet holds one machine, stopped", []string{"machines", "list"}, 0, "dev\tstopped\n", ""},
-		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "dev"}, 2, "",
-			"the machine is not running, and an agent works only on a running machine: dev\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
-		{"the machine is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
+		{"the fleet holds the released Spwn's two machines, one running", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
+		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "lab"}, 2, "",
+			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
+		{"a machine the released Spwn runs is never started here", []string{"machines", "start", "lab"}, 2, "",
+			"this machine is still run by the released Spwn: lab\n  repair: start or delete it from the released Spwn, which runs it\n"},
 		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null}` + "\n", ""},
 		{"the machine says its pages, the core's own first, each one blocks or the code it names", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
-				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
 			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null}` + "\n", ""},
@@ -77,7 +92,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "dev"}, 0,
-			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy, 200% at its peak"}]},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy"}]},"citation":null}` + "\n", ""},
 		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
 			`{"data":{"machine":"dev","findings":[` +
 				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
@@ -89,7 +104,8 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --yes\n"},
-		{"with the word, it is deleted", []string{"machines", "delete", "dev", "--yes"}, 0, `{"data":{"name":"dev"},"citation":null}` + "\n", ""},
+		{"with the word, it is still the released Spwn's to delete", []string{"machines", "delete", "dev", "--yes"}, 2, "",
+			"this machine is still run by the released Spwn: dev\n  repair: start or delete it from the released Spwn, which runs it\n"},
 	}
 	for _, s := range story {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, s.args, adds...)
@@ -99,5 +115,8 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 	}
 	if exit, stderr := closed(); exit != 0 {
 		t.Errorf("the engine did not end cleanly at the end of its stdin: exit %d\n%s", exit, stderr)
+	}
+	if _, err := os.Stat(hypervisor); err == nil {
+		t.Error("the program ran the `tart` of its PATH: no program of this tree runs a hypervisor")
 	}
 }

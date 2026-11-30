@@ -1,6 +1,7 @@
 command activity show
-option activity show --history
+option activity show --span
 refusal activity show not-open
 failure activity.unreadable
+failure activity.unknown-span
 finding the samples of … could not be read
 finding … is overloaded: its last … samples keep more than …% of its processors busy

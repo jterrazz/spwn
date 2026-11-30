@@ -44,4 +44,7 @@ var fixturesC03 = []fixture{
 	{silent, "a page that says the old name of the program, in the plural", func(f map[string]string) {
 		f["core/agent/README.md"] += "\nTwo stations ran.\n"
 	}, ""},
+	{silent, "the adapter `replaced`, which says the old name it runs, and an old word after it", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\"}\n\nvar note = \"the legacy list\"\n"
+	}, ""},
 }

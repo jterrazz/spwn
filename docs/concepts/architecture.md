@@ -58,7 +58,7 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 | the whole API                             | `core/extension/extension.go`                       |
 | the whole manifest of a plugin            | `core/plugin/manifest.go`                           |
 | how a document is described and refused   | `core/kernel/schema/README.md`                      |
-| what the program asks of a machine        | `core/engine/permissions/composition.go`            |
+| what the program asks of its Mac          | `core/engine/permissions/composition.go`            |
 | what an extension looks like              | `extensions/accounts/extension.go`                  |
 | the same form on another shape            | `extensions/storage/extension.go`                   |
 | an extension on the clock, with a history | `extensions/activity/extension.go`                  |

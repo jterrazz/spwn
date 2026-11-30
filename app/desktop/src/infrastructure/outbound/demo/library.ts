@@ -20,7 +20,7 @@ function changed(held: Shelf): Block[] {
         {
             columns: ['File', 'Change', 'Reaches'],
             kind: 'table',
-            none: '',
+            none: 'Nothing changed since your last pull.',
             rows: [
                 [
                     marked(

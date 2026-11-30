@@ -26,7 +26,7 @@ func (t Tree) features() []string {
 		}
 	}
 	for _, brickPath := range t.extensions() {
-		if entryPath, isPackage := had[path.Base(brickPath)]; isPackage {
+		if entryPath, isPlugin := had[path.Base(brickPath)]; isPlugin {
 			v = append(v, fmt.Sprintf("%s: has the name of what the plugin %s gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store", brickPath, entryPath))
 		}
 	}

@@ -2,12 +2,15 @@ package application
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/machinefile/contract"
 	"spwn.sh/core/machine/machinefile/internal/application/gateway"
 	"spwn.sh/core/machine/machinefile/internal/domain"
@@ -67,13 +70,42 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	return applied, nil
 }
 
-func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]planned, error) {
-	declared, found, err := f.Files.Read(file)
+// invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a
+// machine that follows none declares nothing, and a file it follows that is not there or is no document of keys is
+// refused, as a plan of it is.
+func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, key string) (string, json.RawMessage, bool, error) {
+	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
+	if err != nil || len(followed) == 0 {
+		return "", nil, false, err
+	}
+	file := followed[len(followed)-1].File
+	declared, err := f.read(ctx, file)
+	if err != nil {
+		return file, nil, true, err
+	}
+	return file, declared[key], true, nil
+}
+
+// invariant: a file is read below the project's folder alone: one the folder does not give is refused with the
+// door's reason, never read some other way.
+func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+	declared, found, err := f.Files.Read(ctx, file)
+	var refused *failure.Error
 	switch {
 	case !found && err == nil:
 		return nil, contract.NoFile.Of(file)
+	case errors.As(err, &refused) && refused.Mode.Code == contract.Unreadable.Code:
+		return nil, err
 	case err != nil:
 		return nil, contract.BadFile.Because(file, err)
+	}
+	return declared, nil
+}
+
+func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]planned, error) {
+	declared, err := f.read(ctx, file)
+	if err != nil {
+		return nil, err
 	}
 	owners := map[string]extension.Key{}
 	for _, key := range f.Keys {

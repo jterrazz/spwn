@@ -18,7 +18,8 @@ func editor(set []plugin.Step, undo ...plugin.Step) plugin.Effect {
 			}
 			return set, nil
 		},
-		Undo: undo,
+		Undo:  undo,
+		Files: []string{".gitconfig"},
 	}
 }
 
@@ -64,6 +65,7 @@ func TestAnUndoThatTakesWhatTheMachineAlreadyHeldIsRefusedOnThatGround(t *testin
 			{Does: "sign as git does by default", Run: []string{"git", "config", "--global", "--unset-all", "commit.gpgsign"}},
 			{Does: "sign with the default format", Run: []string{"git", "config", "--global", "--unset-all", "gpg.format"}},
 		},
+		Files: []string{".gitconfig"},
 	}
 	got := check(signing, "on")
 	want := []string{
@@ -91,6 +93,7 @@ func TestAnUndoThatLeavesAFileGitNoLongerReadsIsRefused(t *testing.T) {
 		Undo: []plugin.Step{
 			{Does: "stop reading the signing", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", "include.path", ".config/git/spwn-signing"}},
 		},
+		Files: []string{".config/git/spwn-signing", ".gitconfig"},
 	}
 	got := check(signing, "on")
 	want := []string{
@@ -103,6 +106,40 @@ func TestAnUndoThatLeavesAFileGitNoLongerReadsIsRefused(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+// invariant: the files a value and its undo change are a part of those the effect declares: one that writes a file
+// of its own and declares another is refused for it, once per system and ground, though its undo takes everything
+// back; declared, it is proved.
+func TestAFileTheEffectDoesNotDeclareIsRefused(t *testing.T) {
+	own := ".config/git/spwn-editor"
+	writing := plugin.Effect{
+		Name:    "git-editor",
+		Summary: "The editor git opens.",
+		Set: func(string) ([]plugin.Step, error) {
+			return []plugin.Step{
+				{Does: "make its folder", Run: []string{"mkdir", "-p", ".config/git"}},
+				{Does: "open vi", Run: []string{"git", "config", "--file", own, "core.editor", "vi"}},
+			}, nil
+		},
+		Undo:  []plugin.Step{{Does: "remove its file", Run: []string{"rm", "-f", own}}},
+		Files: []string{".gitconfig"},
+	}
+	got := check(writing, "vi")
+	var want []string
+	for _, where := range []string{
+		"ubuntu-24.04", "ubuntu-24.04, on the ground git/included", "ubuntu-24.04, on the ground git/signed", "ubuntu-24.04, on the ground rm/held",
+		"macos", "macos, on the ground git/included", "macos, on the ground git/signed", "macos, on the ground rm/held",
+	} {
+		want = append(want, "git-editor on "+where+": set \"vi\" or its undo changes the file .config/git/spwn-editor, which the effect does not declare")
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+	writing.Files = append(writing.Files, own)
+	if got := check(writing, "vi"); len(got) > 0 {
+		t.Errorf("with the file declared: got %q", got)
 	}
 }
 

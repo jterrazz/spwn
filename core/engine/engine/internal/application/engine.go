@@ -3,12 +3,12 @@ package application
 import (
 	"context"
 	"encoding/json"
-	"io/fs"
 	"time"
 
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
 	"spwn.sh/core/engine/host"
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/configuration"
 )
@@ -25,6 +25,10 @@ type Engine struct {
 	PID    int
 	Since  time.Time
 	Socket string
+	// value: the process the program runs in, which the calls of its life ask to end, and the log the engine wrote,
+	// which `logs` reads.
+	Process gateway.Process
+	Log     gateway.Log
 }
 
 func (e Engine) Status(context.Context, contract.NoInput) (contract.Status, error) {
@@ -129,19 +133,25 @@ func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Confi
 }
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries of the
-// project's store, the one section of the configuration that part declared, and the histories it declared.
+// project's store, the one section of the configuration that part declared, the histories it declared, and whether it
+// is on there.
 type Handle struct {
-	Machine string
-	Fleet   gateway.Fleet
-	Of      extension.Extension
-	Project fs.FS
-	Values  configuration.Values
-	Kept    gateway.Histories
+	Machine  string
+	Fleet    gateway.Fleet
+	Of       extension.Extension
+	Project  system.Files
+	Values   configuration.Values
+	Kept     gateway.Histories
+	Switches Switches
 }
 
-// value: the name a history is kept under: the part, the machine, the history.
+func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
+	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)
+}
+
+// value: the name a history is kept under: the part, then the history.
 func (h Handle) kept(history string) string {
-	return h.Of.Name + "/" + h.Machine + "/" + history
+	return h.Of.Name + "." + history
 }
 
 func (h Handle) Remember(ctx context.Context, history string, document json.RawMessage) error {
@@ -149,14 +159,14 @@ func (h Handle) Remember(ctx context.Context, history string, document json.RawM
 	if err != nil {
 		return err
 	}
-	return h.Kept.Append(ctx, h.kept(history), document, keeps)
+	return h.Kept.Append(ctx, h.kept(history), h.Machine, document, keeps)
 }
 
 func (h Handle) History(ctx context.Context, history string) ([]json.RawMessage, error) {
 	if _, err := host.Keeps(h.Of, history); err != nil {
 		return nil, err
 	}
-	kept, err := h.Kept.Read(ctx, h.kept(history))
+	kept, err := h.Kept.Read(ctx, h.kept(history), h.Machine)
 	if err != nil {
 		return nil, err
 	}
@@ -179,10 +189,10 @@ func (h Handle) Run(ctx context.Context, command ...string) (extension.Ran, erro
 	return extension.Ran{Output: output, Exit: exit}, nil
 }
 
-func (h Handle) Entries(_ context.Context, kind string) ([]extension.Entry, error) {
+func (h Handle) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
 	for _, declared := range h.Of.Kinds {
 		if declared.Name == kind {
-			return host.Entries(declared, h.Project)
+			return host.Entries(ctx, declared, h.Project)
 		}
 	}
 	return nil, nil

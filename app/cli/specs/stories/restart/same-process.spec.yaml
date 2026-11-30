@@ -1,0 +1,10 @@
+description: restart answers with the pid of the engine, which starts again in the same process and answers again
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: restart
+      exit: 0
+      stdout: |
+          {"data":{"pid":{{int}}},"citation":null}
+      stderr: ''

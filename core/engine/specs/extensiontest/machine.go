@@ -52,6 +52,9 @@ func (m *Machine) Unplug() *Machine {
 	return m
 }
 
+// invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
+func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }
+
 // value: a key of the extension's configuration, set as the environment would set it; every other key is its default.
 func (m *Machine) Configure(key, value string) *Machine {
 	m.configured[key] = value
@@ -95,10 +98,10 @@ func (m *Machine) Run(_ context.Context, command ...string) (extension.Ran, erro
 	return extension.Ran{Exit: 127}, nil
 }
 
-func (m *Machine) Entries(_ context.Context, kind string) ([]extension.Entry, error) {
+func (m *Machine) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
 	for _, declared := range m.of.Kinds {
 		if declared.Name == kind {
-			return host.Entries(declared, nil)
+			return host.Entries(ctx, declared, nil)
 		}
 	}
 	return nil, nil

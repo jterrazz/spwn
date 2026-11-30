@@ -20,7 +20,13 @@ Beside its calls an extension says how each is commanded, as a `Command`: what t
 
 A page has one author for its body: `Blocks`, a presenter in Go under `page/` that folds the answer of its call into a document of the page's pattern, or `Code`, the name of a file of `display/` written with `definePage`. Both together, or neither, is refused when the program is composed. A page may also say one line of a machine, its `Brief`, which the overview reads by `overview.brief`. Every page, written or outlined, says where the tree lists it: its `Title`, its `Icon`, one of the closed list `core/kernel/page` draws (`arrows`, `checklist`, `database`, `grid`, `key`, `layers`, `link`, `plug`, `pulse`, `server`, `shapes`, `sun`), and its `Order`, a number from 1 no other page of its space says; a page with no title, an icon outside the list, a page with no order and two pages that tie are refused when the program is composed, and when the tree is judged. `page.go` gives a presenter the vocabulary of a document, by the names of `core/kernel/page`. A text input says the grammar it is held to: `name`, `address`, `command`, `words`, or `free`.
 
-Two things wait for a concept and are written nowhere: an extension switched on for some machines and not for others, as one read of this API and one fact the engine keeps; and a record only the owner can redo, which an extension does not keep.
+An extension is on for some machines and off for others, and the handle says which: `Machine.TurnedOn`. Off, it leaves that machine's navigation, and nothing it holds is deleted. What is on is read in one order:
+
+1. the line for the extension under the key `extensions:` of the Machinefile the machine follows, `on` or `off`, which Spwn reads and never writes;
+2. else the switch its owner turned by `spwn extensions on|off`, one record of the engine's memory, store `extensions.switches`;
+3. else the extension's default: on.
+
+One thing waits for a concept and is written nowhere: a record only the owner can redo, which an extension does not keep.
 
 ## Proposed
 

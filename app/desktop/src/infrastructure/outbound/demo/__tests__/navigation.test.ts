@@ -6,7 +6,7 @@ import { demoEngine } from '../demo.ts';
 import type { StandIns } from '../stand-in.ts';
 
 function contribution(name: string, title: string): Contribution {
-    return { checks: [], glances: [], histories: [], name, outline: true, space: 'machine', title };
+    return { checks: [], histories: [], name, outline: true, space: 'machine', title };
 }
 
 // value: two extensions of Machine as a program would list them, one on every machine and one off there.
@@ -64,23 +64,13 @@ describe('navigation', () => {
                 'Measures',
                 '1 sign-in needs you',
                 true,
-                [
-                    'extensions.off',
-                    'measures',
-                    { machine: 'linux-dev' },
-                    'Waits for the engine to turn an extension on or off.',
-                ],
+                ['extensions.off', 'measures', { machine: 'linux-dev' }, undefined],
             ],
             [
                 'Resting',
                 'off · starts with its Mac',
                 false,
-                [
-                    'extensions.on',
-                    'resting',
-                    { machine: 'linux-dev' },
-                    'Waits for the engine to turn an extension on or off.',
-                ],
+                ['extensions.on', 'resting', { machine: 'linux-dev' }, undefined],
             ],
         ]);
         expect(home?.title).toBe('Extensions');

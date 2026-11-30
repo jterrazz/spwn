@@ -68,14 +68,14 @@ var Start = call.Declaration[NameInput, Machine]{
 	Name:    "machines.start",
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
-	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, Released, HostFailed},
 }
 
 var Delete = call.Declaration[NameInput, Deleted]{
 	Name:    "machines.delete",
 	Summary: "Delete a machine and its disk, for good.",
 	Example: "machines delete dev --yes",
-	Errors:  []failure.Mode{BadName, NoMachine, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, Released, HostFailed},
 	Confirm: func(in NameInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine " + in.Name + ", its disk and everything on it"}
 	},

@@ -14,7 +14,7 @@ var ruleI10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces",
 // and what it is built on, are held by these rules alone: they judge the generated schemas with it. The calls of
 // the system on a descriptor are the engine's, which holds its folder by one, and its memory's, which is opened
 // in that folder. The driver of the database is imported by the adapter of the memory alone, and what the driver
-// is built on by nothing of the tree.
+// is built on by nothing of the tree. The framework of the code rules is the laws' alone: they are written for it.
 // invariant: the folder of these rules may import each of them too.
 var libraries = map[string][]string{
 	"modernc.org/sqlite":               {memoryAdapter},
@@ -31,10 +31,14 @@ var libraries = map[string][]string{
 		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
 		"app/cli/infrastructure/outbound/terminal", "app/specs",
 	},
-	"github.com/santhosh-tekuri/jsonschema/v6": {},
-	"golang.org/x/text":                        {},
-	"golang.org/x/sys":                         {},
-	"golang.org/x/sys/unix":                    {"app/engine/engine.go", memoryAdapter},
+	"github.com/santhosh-tekuri/jsonschema/v6":            {},
+	"golang.org/x/text":                                   {},
+	"golang.org/x/sys":                                    {},
+	"golang.org/x/sys/unix":                               {"app/engine/engine.go", "core/engine/system/internal/infrastructure/local", memoryAdapter},
+	"github.com/golangci/plugin-module-register":          {},
+	"github.com/golangci/plugin-module-register/register": {},
+	"golang.org/x/tools":                                  {},
+	"golang.org/x/tools/go/analysis":                      {},
 }
 
 // value: the one folder that imports the driver of the database.

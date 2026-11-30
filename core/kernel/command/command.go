@@ -48,14 +48,16 @@ var (
 // `each`, a watch once per change, and a failure is returned. What draws an answer, for a person, a pipe or as data,
 // is the face that asked.
 func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) error {
-	words, flags, complete := parse(args)
+	words, flags, complete := parse(args, p.switches())
 	if !complete {
 		return BadUsage.Of(strings.Join(args, " "))
 	}
 	_, help := flags["help"]
 	_, yes := flags["yes"]
+	_, plan := flags["plan"]
 	delete(flags, "help")
 	delete(flags, "yes")
+	delete(flags, "plan")
 	if len(words) == 0 {
 		each(Answer{Words: p.index()})
 		return nil
@@ -73,17 +75,42 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	if err != nil {
 		return err
 	}
+	if plan && !meta.Plans {
+		return BadUsage.Of(Usage(p.Name, meta))
+	}
 	if yes {
 		ctx = confirmation.Given(ctx)
+	}
+	if plan {
+		ctx = call.Planning(ctx)
 	}
 	out, err := handler.Invoke(ctx, in, func(document any) { each(Answer{Call: meta.Name, Document: document}) })
 	if err != nil {
 		return err
 	}
-	if !meta.Watch {
+	if plan || !meta.Watch && !meta.Follows {
 		each(Answer{Call: meta.Name, Document: out})
 	}
 	return nil
+}
+
+// value: the flags that hold no value: the three of the machinery, and every switch a call of the program takes, by
+// its name and by its letter, kept as `-<letter>`.
+// invariant: a name or a letter is a switch for every command once one call takes it as one, so the words are parsed
+// alike before the command they name is known.
+func (p Program) switches() map[string]bool {
+	switches := map[string]bool{"help": true, "yes": true, "plan": true}
+	for _, handler := range p.Calls {
+		for _, in := range handler.Meta().Inputs {
+			if in.Switch {
+				switches[in.Name] = true
+				if in.Short != "" {
+					switches["-"+in.Short] = true
+				}
+			}
+		}
+	}
+	return switches
 }
 
 // invariant: a proof with no face reads of a command what a face is handed, and no drawing: each answer, the words of
@@ -110,7 +137,7 @@ func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, an
 // value: the name of the call the words of a command reach, by the lookup an answer takes, and whether one does; it
 // reads no input and answers nothing.
 func (p Program) Named(args []string) (string, bool) {
-	words, _, _ := parse(args)
+	words, _, _ := parse(args, p.switches())
 	if len(words) == 0 {
 		return "", false
 	}
@@ -162,18 +189,23 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 	return nil, 0, false
 }
 
-// invariant: a word that opens with `--` is a flag; `--help` and `--yes` take no value, every other flag takes the
-// next word or what follows `=`, and is incomplete without one. `--json` is the face's, which takes it out first.
-func parse(args []string) (words []string, flags map[string]string, complete bool) {
+// invariant: a word that opens with `--` is a flag; a switch takes no value, every other flag takes the next word or
+// what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter, kept as
+// `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
+// out first.
+func parse(args []string, switches map[string]bool) (words []string, flags map[string]string, complete bool) {
 	flags, complete = map[string]string{}, true
 	for i := 0; i < len(args); i++ {
 		name, isFlag := strings.CutPrefix(args[i], "--")
+		if letter, isShort := strings.CutPrefix(args[i], "-"); !isFlag && isShort && len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' {
+			name, isFlag = args[i], true
+		}
 		if !isFlag {
 			words = append(words, args[i])
 			continue
 		}
 		name, value, inline := strings.Cut(name, "=")
-		if !inline && name != "help" && name != "yes" {
+		if !inline && !switches[name] {
 			if i+1 == len(args) {
 				complete = false
 				continue
@@ -190,8 +222,32 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 	document := map[string]string{}
 	for _, in := range meta.Inputs {
 		switch {
+		case in.Switch:
+			value, given := flags[in.Name]
+			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
+				if given {
+					return nil, BadUsage.Of(Usage(program, meta))
+				}
+				value, given = letter, true
+				delete(flags, "-"+in.Short)
+			}
+			if given {
+				if value != "" {
+					return nil, BadUsage.Of(Usage(program, meta))
+				}
+				document[in.Name] = "true"
+				delete(flags, in.Name)
+			}
 		case !in.Argument:
-			if value, given := flags[in.Name]; given {
+			value, given := flags[in.Name]
+			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
+				if given {
+					return nil, BadUsage.Of(Usage(program, meta))
+				}
+				value, given = letter, true
+				delete(flags, "-"+in.Short)
+			}
+			if given {
 				document[in.Name] = value
 				delete(flags, in.Name)
 			}
@@ -219,9 +275,19 @@ func Usage(program string, meta call.Meta) string {
 		}
 	}
 	for _, in := range meta.Inputs {
-		if !in.Argument {
+		switch {
+		case in.Switch && in.Short != "":
+			usage += " [--" + in.Name + "|-" + in.Short + "]"
+		case in.Switch:
+			usage += " [--" + in.Name + "]"
+		case !in.Argument && in.Short != "":
+			usage += " [--" + in.Name + "|-" + in.Short + " <" + in.Name + ">]"
+		case !in.Argument:
 			usage += " [--" + in.Name + " <" + in.Name + ">]"
 		}
+	}
+	if meta.Plans {
+		usage += " [--plan]"
 	}
 	if meta.Confirms {
 		usage += " [--yes]"
@@ -237,13 +303,22 @@ func Help(program string, meta call.Meta) string {
 		if !in.Argument {
 			name = "--" + in.Name
 		}
+		if in.Short != "" {
+			name += ", -" + in.Short
+		}
 		fmt.Fprintf(&b, "  %s: %s\n", name, in.Help)
+	}
+	if meta.Plans {
+		b.WriteString("  --plan: say the steps it would take and the files it would write, and change nothing\n")
 	}
 	if meta.Confirms {
 		b.WriteString("  --yes: confirm what the call destroys; without it the call lists the loss and stops\n")
 	}
 	if meta.Watch {
 		b.WriteString("\nIt keeps answering: the whole document again each time it changes, until it is interrupted.\n")
+	}
+	if meta.Follows {
+		b.WriteString("\nWhen it follows, it keeps answering: each new part as it comes, until it is interrupted.\n")
 	}
 	fmt.Fprintf(&b, "\nExample\n  %s %s\n\nErrors\n", program, meta.Example)
 	for _, mode := range meta.Errors {

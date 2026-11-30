@@ -321,6 +321,8 @@ type Input struct {
 	Subject bool `yaml:"subject"`
 	// value: what it holds when nothing is given, as it would be typed.
 	Default string `yaml:"default"`
+	// value: the one small letter an option is also written by, `-m` for `m`; none for most.
+	Short string `yaml:"short"`
 	// value: the options of the same call it is never given with.
 	Without []string `yaml:"without"`
 	// value: the document a `json` value is, by the name its unit describes it under.
@@ -360,6 +362,9 @@ type Tree struct {
 	// is judged on a tree written for the proof: it points at no run when the fixture hands none, and is nil for the
 	// repository, whose documents are judged by their own.
 	Effects *func(document []byte) error
+	// value: the commits a rule of the history judges, oldest last; none for the repository read as it stands, and the
+	// ones the gate hands from its range.
+	History []Commit
 }
 
 var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\| ([^|\n]*)\\|$")

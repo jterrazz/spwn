@@ -49,7 +49,9 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 // from each ground a case of one of those programs lays: each value is set, then taken back, and every step exits
 // 0. What each program reads of the machine after the taking back is what it read before the value was set, so an
 // undo that takes away what the machine already held is refused; and so are its files, so an undo that leaves a file
-// no program reads any more is refused too. Every finding is said, system by system, value by value, ground by ground.
+// no program reads any more is refused too. Every file the value or its undo changes on the way is one the effect
+// declares, so the files a setting changes are a part of those it says. Every finding is said, system by system,
+// value by value, ground by ground.
 func check(given plugin.Effect, values ...string) []string {
 	if err := given.Sound(); err != nil {
 		return []string{given.Name + ": " + err.Error()}
@@ -86,6 +88,7 @@ func check(given plugin.Effect, values ...string) []string {
 				machine := system.Boot(grounds[ground])
 				before, held := machine.Observe(), maps.Clone(machine.State.Files)
 				findings = append(findings, run(machine, where, value, "set", steps)...)
+				set := maps.Clone(machine.State.Files)
 				findings = append(findings, run(machine, where, value, "undo", given.Undo)...)
 				after := machine.Observe()
 				switch left := changed(held, machine.State.Files); {
@@ -94,6 +97,9 @@ func check(given plugin.Effect, values ...string) []string {
 					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s, where %s %s", where, value, said(after), had, said(before)))
 				case len(left) > 0:
 					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s", where, value, strings.Join(left, "; ")))
+				}
+				for _, file := range undeclared(given.Files, machine.State.Home, held, set, machine.State.Files) {
+					findings = append(findings, fmt.Sprintf("%s: set %q or its undo changes the file %s, which the effect does not declare", where, value, file))
 				}
 			}
 		}
@@ -166,6 +172,30 @@ func changed(before, after map[string]string) []string {
 	for _, file := range slices.Sorted(maps.Keys(before)) {
 		if _, kept := after[file]; !kept {
 			said = append(said, "no file "+file+", which was there")
+		}
+	}
+	return said
+}
+
+// invariant: the files that change from each state of the machine to the next and that the effect does not declare,
+// each once, by the path it declares a file by: from the home, or from the root outside it. A file that appears
+// empty where there was none is no change, as for the taking back.
+func undeclared(declared []string, home string, states ...map[string]string) []string {
+	var said []string
+	for i := 1; i < len(states); i++ {
+		was, is := states[i-1], states[i]
+		files := append(slices.Collect(maps.Keys(was)), slices.Collect(maps.Keys(is))...)
+		slices.Sort(files)
+		for _, file := range slices.Compact(files) {
+			before, held := was[file]
+			after, kept := is[file]
+			if held == kept && before == after || !held && after == "" {
+				continue
+			}
+			named := strings.TrimPrefix(file, home+"/")
+			if !slices.Contains(declared, named) && !slices.Contains(said, named) {
+				said = append(said, named)
+			}
 		}
 	}
 	return said

@@ -17,7 +17,7 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 	for _, meta := range calls {
 		fmt.Fprintf(&b, "\n## %s %s\n\n%s\n\n```sh\n%s %s\n```\n\n", meta.Brick(), meta.Verb(), meta.Summary, program, meta.Example)
 		fmt.Fprintf(&b, "Usage: `%s`\n", command.Usage(program, meta))
-		if len(meta.Inputs) > 0 || meta.Confirms {
+		if len(meta.Inputs) > 0 || meta.Confirms || meta.Plans {
 			b.WriteString("\n")
 		}
 		for _, in := range meta.Inputs {
@@ -25,13 +25,22 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 			if !in.Argument {
 				name = "--" + in.Name
 			}
+			if in.Short != "" {
+				name += "`, `-" + in.Short
+			}
 			fmt.Fprintf(&b, "- `%s`: %s\n", name, in.Help)
+		}
+		if meta.Plans {
+			b.WriteString("- `--plan`: say the steps it would take and the files it would write, and change nothing.\n")
 		}
 		if meta.Confirms {
 			b.WriteString("- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n")
 		}
 		if meta.Watch {
 			b.WriteString("\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n")
+		}
+		if meta.Follows {
+			b.WriteString("\nWhen it follows, it keeps answering, each new part as it comes, until it is interrupted.\n")
 		}
 		if len(meta.Errors) > 0 {
 			b.WriteString("\nWhen it fails:\n\n")

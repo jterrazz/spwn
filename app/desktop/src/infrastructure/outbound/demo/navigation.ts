@@ -129,11 +129,7 @@ export function extensions(
                           press: call(
                               domain.on ? 'Turn off' : 'Turn on',
                               domain.on ? 'extensions.off' : 'extensions.on',
-                              {
-                                  arguments: { machine: house.name },
-                                  target: domain.name,
-                                  waits: 'Waits for the engine to turn an extension on or off.',
-                              },
+                              { arguments: { machine: house.name }, target: domain.name },
                           ),
                       },
                   },

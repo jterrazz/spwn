@@ -26,9 +26,12 @@ const home = "HOME=$WORKDIR"
 
 // value: one behaviour of one program, as a spec document of the shared test framework: the ground it lays as the
 // home, and its runs, each the words after the program, with its exit and its streams byte for byte. The real run
-// writes what a run says; a model is held to it. The reader takes a subset of the grammar.
+// writes what a run says; a model is held to it. The reader takes a subset of the grammar, and reads one thing more
+// from the name: the kernel a case needs, for a behaviour only a system of that kernel has, as `data-on-darwin.spec.yaml`
+// says, none for every system.
 type Case struct {
 	Description string                         `yaml:"description"`
+	Kernel      string                         `yaml:"-"`
 	Fixture     string                         `yaml:"fixture"`
 	Env         []string                       `yaml:"env"`
 	Serve       []map[string]map[string]string `yaml:"serve"`
@@ -58,6 +61,11 @@ func Read(fsys fs.FS) (map[string]Case, error) {
 		var c Case
 		if err := decoder.Decode(&c); err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		for _, system := range All() {
+			if strings.HasSuffix(path.Base(name), "-on-"+strings.ToLower(system.Ground.Hardware.Kernel)+".spec.yaml") {
+				c.Kernel = system.Ground.Hardware.Kernel
+			}
 		}
 		cases[name] = c
 	}
@@ -91,9 +99,9 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 	for _, name := range slices.Sorted(maps.Keys(cases)) {
 		c := cases[name]
 		program := programOf(name)
-		runnable := slices.DeleteFunc(All(), func(s System) bool { return !s.Has([]string{program}) })
+		runnable := slices.DeleteFunc(All(), func(s System) bool { return !s.Runs(program, c) })
 		if len(runnable) == 0 {
-			findings = append(findings, fmt.Sprintf("%s: runs %s, which no system has: a case runs on a system that has its program", name, program))
+			findings = append(findings, fmt.Sprintf("%s: runs %s, which no system has: a case runs on a system that has its program and its kernel", name, program))
 			continue
 		}
 		if env := envOf(program); !slices.Equal(c.Env, env) {
@@ -121,10 +129,10 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 				if answer.Exit != r.Exit {
 					findings = append(findings, fmt.Sprintf("%s: exits %d, the case says %d", where, answer.Exit, r.Exit))
 				}
-				if !Same(r.Stdout, answer.Stdout) {
+				if !Same(homed(r.Stdout, system), answer.Stdout) {
 					findings = append(findings, fmt.Sprintf("%s: prints %q on stdout, the case says %q", where, answer.Stdout, r.Stdout))
 				}
-				if !Same(r.Stderr, answer.Stderr) {
+				if !Same(homed(r.Stderr, system), answer.Stderr) {
 					findings = append(findings, fmt.Sprintf("%s: prints %q on stderr, the case says %q", where, answer.Stderr, r.Stderr))
 				}
 			}
@@ -149,6 +157,14 @@ func serve(machine *Machine, program string, entries []map[string]map[string]str
 		}
 	}
 	return nil
+}
+
+// value: the word a stream of a case says the home by, as its environment does: the folder the run made its home,
+// which the guest writes back as this word and a fake system reads as the home of its user.
+const Workdir = "$WORKDIR"
+
+func homed(said string, system System) string {
+	return strings.ReplaceAll(said, Workdir, system.Ground.Home)
 }
 
 // value: the one token of the shared framework a case of a fake system may hold: a moment, as the program prints the

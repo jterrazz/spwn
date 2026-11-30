@@ -33,6 +33,7 @@ var Families = []quality.Family{
 	{Letter: "P", Name: "A page, in both languages"},
 	{Letter: "L", Name: "The command line"},
 	{Letter: "M", Name: "The migration"},
+	{Letter: "W", Name: "What the program never does"},
 }
 
 // value: every border of the skeleton, family by family, in the order of the catalogue.
@@ -56,6 +57,7 @@ var Rules = []Rule{
 	ruleV02,
 	ruleV03,
 	ruleV04,
+	ruleV05,
 	ruleA03,
 	ruleA04,
 	ruleA07,
@@ -65,8 +67,20 @@ var Rules = []Rule{
 	ruleF02,
 	ruleF05,
 	ruleF08,
+	ruleT01,
+	ruleT02,
 	ruleT03,
+	ruleT04,
+	ruleT05,
+	ruleT06,
+	ruleT07,
+	ruleE01,
+	ruleE02,
+	ruleE03,
+	ruleE04,
+	ruleE05,
 	ruleE06,
+	ruleE07,
 	ruleG04,
 	ruleC03,
 	ruleS01,
@@ -120,6 +134,9 @@ var Rules = []Rule{
 	ruleM03,
 	ruleM04,
 	ruleM05,
+	ruleW01,
+	ruleW02,
+	ruleW03,
 }
 
 var (
@@ -343,7 +360,7 @@ func (t Tree) scriptImports(file string) []string {
 	return imports
 }
 
-var writes = regexp.MustCompile(`\bos\.(WriteFile|Create|CreateTemp|OpenFile|Mkdir|MkdirAll|MkdirTemp|Remove|RemoveAll|Rename|Symlink|Chmod)\(`)
+var writes = regexp.MustCompile(`\bos\.(WriteFile|Create|CreateTemp|OpenFile|Mkdir|MkdirAll|MkdirTemp|Remove|RemoveAll|Rename|Symlink|Link|Chmod|Chown|Lchown|Chtimes|Truncate)\(`)
 
 // value: the packages a face draws with and the ones it reaches its shell with, and the libraries of a test.
 var (
@@ -351,8 +368,8 @@ var (
 )
 
 // value: whether an import is one of a list of packages, or a path inside one.
-func of(packages []string, spec string) bool {
-	return slices.ContainsFunc(packages, func(name string) bool { return spec == name || strings.HasPrefix(spec, name+"/") })
+func of(names []string, spec string) bool {
+	return slices.ContainsFunc(names, func(name string) bool { return spec == name || strings.HasPrefix(spec, name+"/") })
 }
 
 // invariant: a test file of any zone imports the libraries of a test, said once for every rule that reads imports.

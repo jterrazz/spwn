@@ -1,6 +1,7 @@
 kind: sign-in
 label: npm
-who: [npm, whoami]
-expired-exit: 0
+who: [npm, whoami, --logs-max=0]
+signed-out: { exit: 1, says: ENEEDAUTH }
+expired: { exit: 1, says: E401 }
 sign-in: [npm, login]
 sign-out: [npm, logout]

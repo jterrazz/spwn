@@ -78,6 +78,51 @@ func TestACallFailsOnlyByAModeItDeclares(t *testing.T) {
 	}
 }
 
+type lettered struct {
+	Machine string `json:"machine" call:"flag" short:"m" help:"where"`
+}
+
+type byLetter[In any] struct{ says string }
+
+func (b byLetter[In]) bound(t *testing.T) {
+	t.Helper()
+	defer func() {
+		if recover() == nil {
+			t.Errorf("%s was bound", b.says)
+		}
+	}()
+	call.Bind(call.Declaration[In, greeting]{Name: "specimen.turn"}, func(context.Context, In) (greeting, error) {
+		return greeting{}, nil
+	})
+}
+
+// invariant: a flag may be written by one small letter that no other input of the call and no command takes; any
+// other letter is refused when the program is composed.
+func TestALetterOfAFlagIsDerivedAndHeldAtComposition(t *testing.T) {
+	inputs := call.Bind(call.Declaration[lettered, greeting]{Name: "specimen.turn"}, func(context.Context, lettered) (greeting, error) {
+		return greeting{}, nil
+	}).Meta().Inputs
+	if want := []call.Input{{Name: "machine", Help: "where", Short: "m"}}; !reflect.DeepEqual(inputs, want) {
+		t.Errorf("got %+v, want %+v", inputs, want)
+	}
+	byLetter[struct {
+		Machine string `json:"machine" call:"argument" short:"m"`
+	}]{"an argument written by a letter"}.bound(t)
+	byLetter[struct {
+		Machine string `json:"machine" call:"flag" short:"mm"`
+	}]{"a flag written by two letters"}.bound(t)
+	byLetter[struct {
+		Machine string `json:"machine" call:"flag" short:"M"`
+	}]{"a flag written by a capital"}.bound(t)
+	byLetter[struct {
+		Machine string `json:"machine" call:"flag" short:"h"`
+	}]{"a flag written by the letter of the help"}.bound(t)
+	byLetter[struct {
+		Machine string `json:"machine" call:"flag" short:"m"`
+		Mode    string `json:"mode" call:"flag" short:"m"`
+	}]{"two flags written by one letter"}.bound(t)
+}
+
 func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T) {
 	type counted struct {
 		Times int `json:"times" call:"flag"`

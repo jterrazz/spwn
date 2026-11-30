@@ -12,12 +12,13 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: a call asked of a program that runs in another process, as one line: its name, its input, and whether the
-// word was given.
+// value: a call asked of a program that runs in another process, as one line: its name, its input, whether the
+// word was given, and whether its plan is asked instead.
 type asked struct {
 	Call      string          `json:"call"`
 	Input     json.RawMessage `json:"input,omitempty"`
 	Confirmed bool            `json:"confirmed,omitempty"`
+	Planned   bool            `json:"planned,omitempty"`
 }
 
 // value: one line of what that program answers: a document of a watch, or the last line, the answer or the failure.
@@ -107,7 +108,10 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 	if in.Confirmed {
 		ctx = confirmation.Given(ctx)
 	}
-	out, err := handler.Invoke(ctx, in.Input, func(document any) {
+	if in.Planned {
+		ctx = call.Planning(ctx)
+	}
+	out, err := invoke(ctx, handler, in.Input, func(document any) {
 		if raw, err := json.Marshal(document); err == nil {
 			_ = send(conn, answered{Each: raw})
 		}
@@ -120,6 +124,25 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 		return send(conn, answered{Failure: carry(failure.From(err))})
 	}
 	return send(conn, answered{Answer: raw})
+}
+
+var Broke = failure.Mode{
+	Code:   "command.call-broke",
+	Type:   failure.Failed,
+	When:   "Spwn broke while it answered the call, and stays open",
+	Repair: "run it again; the log of Spwn records each time it broke",
+}
+
+// invariant: the one place a call that panics is caught, for every call the engine serves: the panic is answered as
+// `Broke`, naming the call and never what the panic held, which may be a secret, and the process serves on. A
+// goroutine the call started itself is not caught here.
+func invoke(ctx context.Context, handler call.Handler, in json.RawMessage, each func(document any)) (out any, err error) {
+	defer func() {
+		if recover() != nil {
+			out, err = nil, Broke.Of(handler.Meta().Name)
+		}
+	}()
+	return handler.Invoke(ctx, in, each)
 }
 
 // value: one line of the wire, a document and its end.
@@ -160,7 +183,8 @@ func (r remote) Invoke(ctx context.Context, in json.RawMessage, each func(docume
 		case <-done:
 		}
 	}()
-	if err := send(conn, asked{Call: r.meta.Name, Input: in, Confirmed: confirmation.IsGiven(ctx)}); err != nil {
+	planned := call.IsPlanning(ctx)
+	if err := send(conn, asked{Call: r.meta.Name, Input: in, Confirmed: confirmation.IsGiven(ctx), Planned: planned}); err != nil {
 		return nil, Lost.Because(r.meta.Name, err)
 	}
 	decoder := json.NewDecoder(conn)
@@ -175,6 +199,12 @@ func (r remote) Invoke(ctx context.Context, in json.RawMessage, each func(docume
 		switch {
 		case line.Failure != nil:
 			return nil, line.Failure.failure()
+		case line.Answer != nil && planned:
+			var plan call.Plan
+			if err := json.Unmarshal(line.Answer, &plan); err != nil {
+				return nil, Lost.Because(r.meta.Name, err)
+			}
+			return plan, nil
 		case line.Answer != nil:
 			return r.typed(line.Answer)
 		case line.Each != nil && each != nil:

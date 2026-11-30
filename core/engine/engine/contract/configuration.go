@@ -2,11 +2,6 @@ package contract
 
 import "spwn.sh/core/kernel/call"
 
-// value: the section of the configuration the engine declares for itself: how the Machine core runs.
-type Settled struct {
-	Hypervisor string `json:"hypervisor" default:"tart" help:"the program that runs the machines, a name of the PATH or a path"`
-}
-
 // value: one key as anything outside the program may read it: a secret says that it is set, never what it is.
 type Key struct {
 	Name     string `json:"name"`

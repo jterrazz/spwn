@@ -16,9 +16,11 @@ needs:
     - core/kernel/page
     - core/agent/agent
     - core/engine/engine
+    - core/engine/system
     - core/machine/machine
     - core/machine/machinefile
     - primitives/board
+    - primitives/journal
     - primitives/library
 imports:
     - core/kernel

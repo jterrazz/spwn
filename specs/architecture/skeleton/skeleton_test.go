@@ -64,7 +64,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	composed, err := app.Compose()
+	composed, err := app.Compose(nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -482,7 +482,7 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 }
 
 // invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
-// checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
+// checks and the histories it declares, by their names, which an engine answers; its name; whether it is
 // an outline; the icon and the order of its first page, when it gives or outlines one; the space it adds to and the
 // title of its entry: the title of the first page an outline declares, or
 // its name with its first letter raised. A brick of the core says no space and contributes no entry.
@@ -499,7 +499,7 @@ func contributions(parts []extension.Extension) string {
 		if part.Space == "" {
 			continue
 		}
-		var checks, glances, histories []string
+		var checks, histories []string
 		for _, check := range part.Checks {
 			checks = append(checks, check.Name)
 		}
@@ -517,8 +517,8 @@ func contributions(parts []extension.Extension) string {
 		if pages := host.Listed(part); len(pages) > 0 {
 			listed = fmt.Sprintf("        listed: { icon: '%s', order: %d },\n", pages[0].Icon, pages[0].Order)
 		}
-		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n%s        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
-			quoted(checks), quoted(glances), quoted(histories), listed, part.Name, part.Outline != nil, part.Space, title))
+		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        histories: %s,\n%s        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
+			quoted(checks), quoted(histories), listed, part.Name, part.Outline != nil, part.Space, title))
 	}
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
 		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
@@ -576,6 +576,9 @@ func page(t *testing.T, tree skeleton.Tree) string {
 	b.WriteString("`make skeleton-borders` prints them, each with its verdict on the repository and the number of fixtures that prove it bites. Each is a rule of the engine of `primitives/quality`, one file named by its id, family by family; what it says of each of its fixtures is kept whole in `reports/<id>.txt`.\n")
 	counts := map[string]int{}
 	for _, fixture := range fixtures {
+		counts[idOf(fixture.rule)]++
+	}
+	for _, fixture := range historyFixtures {
 		counts[idOf(fixture.rule)]++
 	}
 	b.WriteString(quality.Page(skeleton.Families, skeleton.Rules, counts))
@@ -738,6 +741,9 @@ func sound() map[string]string {
 		"primitives/zone.yaml":                                         zone("primitives", "imports: [core/kernel]\n", "standalone: true\n"),
 		"primitives/flow/README.md":                                    outlined("flow", "It is flow."),
 		"primitives/flow/brick.yaml":                                   brick("flow", "outline"),
+		"primitives/journal/README.md":                                 bordered("journal", "It is journal."),
+		"primitives/journal/brick.yaml":                                brick("journal", "living", "needs: [core/kernel/call]\n"),
+		"primitives/journal/contract/journal.go":                       "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/board/README.md":                                   bordered("board", "It is board."),
 		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n    refuses: {board.post: []}\n    pages: [thread]\n"),
 		"primitives/board/contract/post.go":                            "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
@@ -1091,6 +1097,21 @@ var fixtures = slices.Concat(
 	fixturesM03,
 	fixturesM04,
 	fixturesM05,
+	fixturesV05,
+	fixturesT01,
+	fixturesT02,
+	fixturesT04,
+	fixturesT05,
+	fixturesT06,
+	fixturesE01,
+	fixturesE02,
+	fixturesE03,
+	fixturesE04,
+	fixturesE05,
+	fixturesE07,
+	fixturesW01,
+	fixturesW02,
+	fixturesW03,
 )
 
 // value: the sound tree where the one page of the extension is blocks: a presenter in Go, and no TypeScript.
@@ -1137,6 +1158,14 @@ func TestEveryRuleBites(t *testing.T) {
 			files := sound()
 			fixture.do(files)
 			return loaded(t, files, fixture.breaks)
+		}})
+	}
+	for _, crossing := range historyFixtures {
+		log := crossing.log
+		held = append(held, qualitytest.Fixture[skeleton.Tree]{Rule: idOf(crossing.rule), Breaks: crossing.breaks, Tree: func(t *testing.T) skeleton.Tree {
+			tree := loaded(t, sound(), "")
+			tree.History = history(log)
+			return tree
 		}})
 	}
 	qualitytest.Bites(t, skeleton.Families, skeleton.Rules, loaded(t, sound(), ""), held, "reports", *update)
@@ -1193,6 +1222,9 @@ var kept = []struct {
 		slotted(f, "Spwn is not open. Open it: spwn-next open")
 	}},
 	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
+	{silent, "the adapter `replaced`, which says the name of the program it runs", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
 	}},
 	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {
@@ -1344,7 +1376,19 @@ var kept = []struct {
 	{silent, "the bridge, the one place that says the old words", bridge},
 	{silent, "the records of the reference and the differences decided from them, which say the words the reference drew", func(f map[string]string) {
 		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
-		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+		f["app/desktop/specs/website/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+	}},
+	{held, "a record of the engine's memory, the description its store is declared with", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryRecord
+		f["core/machine/machinefile/internal/application/kept.go"] = memoryStore
+	}},
+	{held, "a record of the engine's memory, declared under another name of the record brick", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryRecord
+		f["core/machine/machinefile/internal/application/kept.go"] = "package application\n\nimport (\n\tkept \"spwn.sh/core/kernel/record\"\n\tdescribed \"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = kept.Declare(\"machinefile.kept\", kept.Kept, described.Kept)\n"
+	}},
+	{held, "a record of the engine's memory, made by the function its store is declared with", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryMade
+		f["core/machine/machinefile/internal/application/kept.go"] = memoryMadeStore
 	}},
 }
 

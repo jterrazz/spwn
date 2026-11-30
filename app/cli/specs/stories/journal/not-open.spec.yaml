@@ -1,0 +1,8 @@
+description: with Spwn Next closed, the journal is not shown and the terminal says so
+
+runs:
+    - command: journal show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
