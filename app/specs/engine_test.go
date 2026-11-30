@@ -724,8 +724,8 @@ var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"},
 // invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
 // nowhere else, and runs no hypervisor. A home seeded with the released tree, its socket answering and a recording
 // `tart` first on the PATH, sees the engine opened, asked every looking call, killed with no word, opened again over
-// the socket it left, asked, and closed by the end of its stdin; then every seeded path, the `station` and `tart`
-// of `~/.local/bin` among them, is the same bytes with the same time of change, the released socket is the same file
+// the socket it left, asked, and closed by the end of its stdin; then every seeded path, the released programs of
+// `~/.local/bin` among them, is the same bytes with the same time of change, the released socket is the same file
 // and still answers, every new path lies under one of the four `spwn-next` folders, and `tart` never ran.
 func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	binary := build(t, root)

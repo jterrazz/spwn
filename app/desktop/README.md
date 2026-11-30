@@ -88,7 +88,7 @@ Two rules hold every sentence of a page:
 - **What was not read says "Not read", and why.** A number the engine did not give is never a zero, and a word is never left alone where a figure was due.
 - **One fact is said once.** Over a document drawn as read, the window does not say the engine's line again: the sentence of the document is the engine's own.
 
-Under `--source replaced` the adapter of the replaced engine gives the line of the engine and the tree of its machines, and no page: every page, the Overview among them, is the engine of this tree's, and the bridge answers each one absent. A call a button would make is refused by that adapter, which says the call was not made, and the process lets through no other name than the two of `native.json`.
+Under `--source replaced` the adapter of the replaced engine gives the line of the engine and the tree of its machines, and no page: every page, the Overview among them, is the engine of this tree's, and that adapter answers each one absent. A call a button would make is refused by that adapter, which says the call was not made, and the process lets through no other name than the two of `native.json`.
 
 The desktop forms one thing of a document, in the window: the day, the minute and the zone of the moment the engine wrote, in English and this Mac's zone (`dated`, `page.tsx`).
 
@@ -117,8 +117,7 @@ Still false:
 - A switch of Awake is handed to the call that keeps a Mac as the argument `true`; how a switch is passed by the call of a button is decided by no command yet.
 - The switches of a machine's extensions call `extensions.on` and `extensions.off`, the command line's `spwn extensions on|off <extension> --machine <machine>`, and take a press: the demo acknowledges each and turns nothing, and the link of Spwn Next to the replaced engine refuses it, as it refuses every call.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
-- Under `--source engine`, Overview, Storage and Sign-ins (the Accounts of the demo) are the engine's: Overview over every machine, with each machine's needs; Storage and Sign-ins one machine at a time, under `machine/<machine>/`, where the demo draws one page of every machine (`machine/storage`, `machine/accounts`). Permissions is no page of the engine: under it, the page of the foot says it is not built.
-- The engine of Spwn Next lists the machines by running `station`, found on the PATH it was handed; an app opened from the Finder is handed the PATH of macOS, where the released `station` is not, so its machines are said not read.
+- Under `--source engine`, the Overview, the disk page and the page of sign-ins are the engine's: the Overview over every machine, with each machine's needs; the other two one machine at a time, under `machine/<machine>/`, where the demo draws one page over every machine. Permissions is no page of the engine: under it, the page of the foot says it is not built.
 - Find knows the pages by their names, and nothing inside them: no plugin, file or run is found, where its field says a plugin.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
