@@ -14,7 +14,7 @@ import { counted, machine, scope, scoped, shows } from './scoped.ts';
 const SIGN_INS: readonly {
     readonly cells: readonly Cell[];
     readonly on: string;
-    readonly provider: string;
+    readonly service: string;
 }[] = [
     {
         cells: [
@@ -23,14 +23,14 @@ const SIGN_INS: readonly {
             badge('warn', 'Needs you'),
             pressed(
                 call('Sign in again', 'accounts.sign-in', {
-                    arguments: { provider: 'github' },
+                    arguments: { service: 'github' },
                     target: 'linux-dev',
                     weight: 'primary',
                 }),
             ),
         ],
         on: 'linux-dev',
-        provider: 'GitHub',
+        service: 'GitHub',
     },
     {
         cells: [
@@ -39,13 +39,13 @@ const SIGN_INS: readonly {
             badge('ok', 'Signed in'),
             pressed(
                 call('Sign out', 'accounts.sign-out', {
-                    arguments: { provider: 'github' },
+                    arguments: { service: 'github' },
                     target: 'This Mac',
                 }),
             ),
         ],
         on: 'This Mac',
-        provider: 'GitHub',
+        service: 'GitHub',
     },
     {
         cells: [
@@ -54,13 +54,13 @@ const SIGN_INS: readonly {
             badge('ok', 'Signed in'),
             pressed(
                 call('Sign out', 'accounts.sign-out', {
-                    arguments: { provider: 'claude' },
+                    arguments: { service: 'claude' },
                     target: 'linux-dev',
                 }),
             ),
         ],
         on: 'linux-dev',
-        provider: 'Claude',
+        service: 'Claude',
     },
     {
         cells: [
@@ -69,20 +69,20 @@ const SIGN_INS: readonly {
             badge('plain', 'Signed out'),
             pressed(
                 call('Sign in', 'accounts.sign-in', {
-                    arguments: { provider: 'npm' },
+                    arguments: { service: 'npm' },
                     target: 'macos-dev',
                 }),
             ),
         ],
         on: 'macos-dev',
-        provider: 'npm',
+        service: 'npm',
     },
 ];
 
 // value: what the accepted Accounts page says above the rest while linux-dev is shown: its GitHub sign-in lapsed.
 const LAPSED: Block = {
     action: call('Sign in again', 'accounts.sign-in', {
-        arguments: { provider: 'github' },
+        arguments: { service: 'github' },
         target: 'linux-dev',
         weight: 'primary',
     }),
@@ -152,7 +152,7 @@ export function accounts(asked: Asked): PageDocument {
                 kind: 'table',
                 none: 'Nothing on this machine is signed in to a service.',
                 rows: rows.map((row) => [
-                    marked('key', row.provider),
+                    marked('key', row.service),
                     machine(row.on),
                     ...row.cells,
                 ]),
