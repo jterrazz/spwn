@@ -103,16 +103,16 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 			continue
 		}
 		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
-		fetched, body := "", ""
+		fetched, digest := "", ""
 		if way == "script" && one.method.Script.Run == "" {
-			fetched, body, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
+			fetched, digest, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
 			if err != nil {
 				return contract.Changed{}, err
 			}
 		}
 		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == one.name })
 		switch {
-		case at >= 0 && records[at].Source == source && records[at].Body == body:
+		case at >= 0 && records[at].Source == source && records[at].Body == digest:
 			continue
 		case at >= 0 && !slices.Contains(named, one.name):
 			return contract.Changed{}, contract.SourceChanged.Of(one.name)
@@ -123,7 +123,7 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 			acts = append(acts, act{plugin: one.name, step: s, fetched: fetched != ""})
 		}
 		if way == "script" {
-			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: body})
+			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: digest})
 		} else if names := domain.Names(one.method); len(names) > 0 {
 			held, err := p.held(ctx, machine, way)
 			if err != nil {
@@ -177,11 +177,11 @@ func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contr
 			return contract.Changed{}, contract.SourceChanged.Of(record.Plugin)
 		}
 		if record.Way == "script" && one.method.Script != nil && one.method.Script.Run == "" {
-			_, body, err := p.fetch(ctx, machine, record.Plugin, one.method.Script.URL)
+			_, digest, err := p.fetch(ctx, machine, record.Plugin, one.method.Script.URL)
 			switch {
 			case err != nil:
 				return contract.Changed{}, err
-			case body != record.Body:
+			case digest != record.Body:
 				return contract.Changed{}, contract.SourceChanged.Of(record.Plugin + ": the body of its script changed")
 			}
 		}
@@ -495,7 +495,8 @@ func finished(acts []act, changed contract.Changed) func(plugin string) bool {
 
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hashes those bytes and hands
 // the very same bytes to the step that runs them: nothing between the hash and the run is read again, from the address
-// or from a file. No file is written, since a machine's run takes words and no input.
+// or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
+// machine takes in one word refuses the plan here, before anything of it runs.
 func (p Plugins) fetch(ctx context.Context, machine extension.Machine, plugin, address string) (body, digest string, err error) {
 	got, err := machine.Run(ctx, "curl", "-fsSL", "--proto", "=https", address)
 	switch {
@@ -503,6 +504,8 @@ func (p Plugins) fetch(ctx context.Context, machine extension.Machine, plugin, a
 		return "", "", contract.StepFailed.Because(plugin+": curl "+address, err)
 	case got.Exit != 0:
 		return "", "", contract.StepFailed.Of(fmt.Sprintf("%s: curl %s (exit %d)", plugin, address, got.Exit))
+	case len(got.Output) > domain.MostBody:
+		return "", "", contract.ScriptTooLarge.Of(fmt.Sprintf("%s: %s serves %d bytes, past the %d (128 KiB) a machine takes in one word", plugin, address, len(got.Output), domain.MostBody))
 	}
 	sum := sha256.Sum256([]byte(got.Output))
 	return got.Output, "sha256:" + hex.EncodeToString(sum[:]), nil

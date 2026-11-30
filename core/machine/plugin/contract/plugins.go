@@ -101,7 +101,7 @@ type Changed struct {
 
 var reading = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable}
 
-var acting = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable, RecordUnwritten, RootRefused, RootKept, StepFailed, Widens, NotInstalled, UnknownWrites, Escalates, SourceChanged}
+var acting = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable, RecordUnwritten, RootRefused, RootKept, StepFailed, Widens, NotInstalled, UnknownWrites, Escalates, SourceChanged, ScriptTooLarge}
 
 var List = call.Declaration[ListInput, Carries]{
 	Name:    "plugins.list",

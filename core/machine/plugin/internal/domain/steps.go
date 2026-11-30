@@ -35,6 +35,9 @@ var writes = map[string][]string{
 	"bun":  {".bun"},
 }
 
+// value: the most bytes a fetched script's body may hold: Linux takes no word of a command longer than 128 KiB.
+const MostBody = 128 << 10
+
 // value: what a script install asked, which its record keeps as its one name: the address it fetches, or the words it
 // runs when it says them itself.
 func Asked(script plugin.Script) string {

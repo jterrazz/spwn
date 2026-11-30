@@ -88,6 +88,8 @@ type root struct {
 	asked   [][]string
 	seen    []map[string][]byte
 	ran     []string
+	// value: what happens as root is asked, after the plan was read and before its first step runs.
+	authorizing func()
 }
 
 func (r *root) port(context.Context, extension.Machine) (system.RootPort, error) { return r, nil }
@@ -103,6 +105,9 @@ func (r *root) Authorize(_ context.Context, admin []system.Admin) (system.Author
 		seen[key] = row
 	}
 	r.seen = append(r.seen, seen)
+	if r.authorizing != nil {
+		r.authorizing()
+	}
 	return r, nil
 }
 
@@ -412,6 +417,45 @@ func TestAFetchedScriptRunsTheBytesItHashedAndNothingReadAfter(t *testing.T) {
 	}
 	if record, _ := held.record(t, "fetched"); record.Body != bodyDigest(body) {
 		t.Errorf("the record keeps %q", record.Body)
+	}
+}
+
+// invariant: a body the address serves differently once the plan was read, here as root is asked before the first
+// step, never runs: the step runs the bytes fetched and hashed, the address is not fetched again, and the record keeps
+// the digest of what ran.
+func TestABodyServedDifferentlyAfterTheFetchNeverRuns(t *testing.T) {
+	dev, held, port := bench(t)
+	port.library["fetched"] = fetchedPlugin
+	first, swapped := "echo first\n", "echo swapped\n"
+	dev.Answer(first, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", first).Answer("", 0, "sh", "-c", swapped)
+	port.authorizing = func() { dev.Answer(swapped, 0, "curl", "-fsSL", "--proto", "=https", address) }
+	dev.Ran = nil
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "fetched", "--confirm", "tool fetched"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	fetches := slices.DeleteFunc(slices.Clone(dev.Ran), func(line string) bool { return !strings.HasPrefix(line, "curl ") })
+	if len(port.asked) != 1 || len(fetches) != 1 || !slices.Contains(dev.Ran, "sh -c "+first) || slices.Contains(dev.Ran, "sh -c "+swapped) {
+		t.Errorf("a body swapped after the fetch: root asked %d times; ran %q", len(port.asked), dev.Ran)
+	}
+	if record, _ := held.record(t, "fetched"); record.Body != bodyDigest(first) {
+		t.Errorf("the record keeps %q", record.Body)
+	}
+}
+
+// invariant: a body past the most a machine takes in one word refuses the plan before anything of it runs, in a
+// sentence that names the limit.
+func TestABodyPastTheLimitIsRefusedBeforeAnythingRuns(t *testing.T) {
+	dev, held, port := bench(t)
+	port.library["fetched"] = fetchedPlugin
+	body := strings.Repeat("#", 128<<10+1)
+	dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
+	dev.Ran = nil
+	_, _, refused := dev.Command("plugins", "install", "dev", "tool", "fetched", "--confirm", "tool fetched")
+	if !strings.Contains(refused, "plugins.script-too-large") || !strings.Contains(refused, "131073 bytes, past the 131072 (128 KiB)") || len(port.asked) != 0 || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.HasPrefix(line, "sh ") }) {
+		t.Errorf("a body past the limit: %q; root asked %d times; ran %d commands", refused, len(port.asked), len(dev.Ran))
+	}
+	if _, found := held.record(t, "fetched"); found {
+		t.Errorf("a refused body was recorded")
 	}
 }
 
