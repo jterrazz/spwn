@@ -277,14 +277,10 @@ func (r refusingTwice) Write(ctx context.Context, name string, data []byte, mode
 func TestAChangeAndTheRecordBothRefusedAreBothSaid(t *testing.T) {
 	files := ground(site)
 	calls := project.Compose(refusingTwice{refusing{files, ".spwn/agents/rev/"}, ".spwn/applied.json"})
-	exit, _, stderr := command.Program{Name: "spwn", Calls: calls}.Told(context.Background(), []string{"projects", "apply", "--yes"})
-	if exit != 1 {
-		t.Fatalf("exit %d", exit)
-	}
-	for _, said := range []string{".spwn/agents/rev/AGENTS.md", "the record .spwn/applied.json was not kept either"} {
-		if !strings.Contains(stderr, said) {
-			t.Errorf("stderr %q does not say %q", stderr, said)
-		}
+	exit, _, refused := command.Program{Name: "spwn", Calls: calls}.Told(context.Background(), []string{"projects", "apply", "--yes"})
+	want := "project.not-written: .spwn/agents/rev/AGENTS.md, and the record .spwn/applied.json was not kept either: system.not-owner: .spwn/agents/rev/AGENTS.md"
+	if exit != 1 || refused != want {
+		t.Errorf("exit %d, refused:\n %q\nwant %q", exit, refused, want)
 	}
 }
 
