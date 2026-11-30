@@ -38,7 +38,7 @@ type (
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
 var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store},
+	Stores:   []record.Store{machine.Store, setup.Store},
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
@@ -51,7 +51,7 @@ var spaces = engine.Spaces{
 		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
 	},
 	Calls: func(given engine.Given) []call.Handler {
-		return append(project.Compose(given.Files), setup.Compose(setup.Given{Preferences: given.Preferences, Home: given.Home, Data: given.Data, Open: system.Folder})...)
+		return append(project.Compose(given.Files), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
 	},
 	Fleet: func(reach engine.Reach) engine.Fleet {
 		shown := make([]machines.Page, len(reach.Pages))

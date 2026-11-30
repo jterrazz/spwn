@@ -3,12 +3,6 @@ description: init with no name on a Mac that has none, or with a name that is no
 fixture: ../__fixtures__/open/
 
 runs:
-    - command: init
-      exit: 2
-      stdout: ''
-      stderr: |
-          this Mac has no name yet, and none was given
-            repair: give it one with spwn init --name <name>
     - command: init --name Mac_Book
       exit: 2
       stdout: ''
@@ -19,8 +13,9 @@ runs:
       exit: 2
       stdout: |
           {"error":{"code":"setup.bad-name","type":"refused","subject":"Mac_Book","when":"a name is lowercase letters, digits and dashes, a letter first and no dash last, at most 63 of them","repair":"give a name like macbook or mac-mini with --name"}}
-    - command: preferences show
-      exit: 0
-      stdout: |
-          {"data":{"file":"","keys":[{"name":"name","value":"","from":"default","summary":"the name of this Mac, as other devices see it; spwn init gives it"}],"unread":[]},"citation":null}
-      stderr: ''
+    - command: init
+      exit: 2
+      stdout: ''
+      stderr: |
+          this Mac has no name yet, and none was given
+            repair: give it one with spwn init --name <name>

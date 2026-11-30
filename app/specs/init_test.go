@@ -36,9 +36,9 @@ func TestInitWritesNothingOfTheReleasedTree(t *testing.T) {
 		args   []string
 		answer string
 	}{
-		{[]string{"init", "--name", "macbook", "--json"}, `{"data":{"name":"macbook","from":"memory","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]}`},
-		{[]string{"init", "--json"}, `{"data":{"name":"macbook","from":"memory",`},
-		{[]string{"preferences", "show", "--json"}, `{"data":{"file":"","keys":[{"name":"name","value":"macbook","from":"memory",`},
+		{[]string{"init", "--name", "macbook", "--json"}, `{"data":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]}`},
+		{[]string{"init", "--json"}, `{"data":{"name":"macbook",`},
+		{[]string{"preferences", "show", "--json"}, `{"data":{"file":"~/.config/spwn-next/preferences.yaml","found":false,"unread":[]}`},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, c.args, adds...)
 		if exit != 0 || !strings.HasPrefix(stdout, c.answer) {

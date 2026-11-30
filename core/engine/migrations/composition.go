@@ -56,8 +56,8 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 8,
-		Says:   "the preferences of this Mac its owner gave are kept, one row per preference, and start empty",
-		Shapes: map[string]string{"preferences.kept": "00a20907ad7ac3cd"},
+		Says:   "the name of this Mac spwn init gave is kept, one record, and starts empty",
+		Shapes: map[string]string{"setup.name": "a745579dd5ffe8f3"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 }

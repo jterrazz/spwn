@@ -410,7 +410,7 @@ failure engine.bad-preferences
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
-failure engine.preference-declared
+failure engine.unreadable-preferences
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted
@@ -492,7 +492,6 @@ failure settings.not-applied
 failure settings.not-set
 failure settings.store-failed
 failure settings.unknown-setting
-failure setup.declared
 failure setup.no-home
 failure system.archive-too-large
 failure system.changed

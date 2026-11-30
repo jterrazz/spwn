@@ -2,11 +2,10 @@ package gateway
 
 import "context"
 
-// value: the preferences of this Mac as the engine keeps them: one read in its order, Machinefile, memory, default,
-// with where its value came from; and one kept in the memory.
-type Preferences interface {
-	Get(ctx context.Context, name string) (value, from string, err error)
-	Keep(ctx context.Context, name, value string) error
+// value: the name of this Mac as Spwn keeps it in the memory of its engine: its state, never a file of the owner.
+type Name interface {
+	Get(ctx context.Context) (name string, found bool, err error)
+	Keep(ctx context.Context, name string) error
 }
 
 // value: the folders of the program's data, made below the home through the one door, each with every folder on its

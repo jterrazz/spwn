@@ -28,6 +28,12 @@ func Data(variable func(name string) (string, bool)) string {
 	return placed(variable, "share")
 }
 
+// value: the preferences file of the owner, said from his home: under the leaf of `.config`, his file, which the
+// program reads and never writes.
+func Preferences() string {
+	return filepath.Join(".config", Leaf, "preferences.yaml")
+}
+
 func placed(variable func(name string) (string, bool), root string) string {
 	if home, set := variable("HOME"); set && filepath.IsAbs(home) && filepath.Clean(home) == home {
 		return filepath.Join(home, ".local", root, Leaf)

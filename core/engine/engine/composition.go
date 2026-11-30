@@ -192,14 +192,12 @@ type Given struct {
 	Open func(part extension.Extension) host.Open
 	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
 	Made func(ctx context.Context, machine string) (bool, error)
-	// value: the preferences of this Mac, read in their order and kept in the memory, for the calls of a space alone;
-	// the home of the owner and the folder of the program's data under it, empty when the home gives none.
-	Preferences Preferences
-	Home, Data  string
+	// value: the shelf of the memory, for the calls of a space alone, which refuses every read and write until the
+	// engine opened it; the home of the owner and the folder of the program's data under it, empty when the home
+	// gives none.
+	Shelf      record.Shelf
+	Home, Data string
 }
-
-// value: the preferences of this Mac, as a call of a space reads and keeps one.
-type Preferences = application.Preferences
 
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
@@ -327,8 +325,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		effects = append(effects, given)
 	}
-	preferences := &application.Preferences{}
-	keys = append(keys, switches.Key(), preferences.Key())
+	keys = append(keys, switches.Key())
 	for _, given := range extensions {
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
@@ -403,7 +400,6 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
-		preferences.Declared = switches.Declared
 	}
 	parts := slices.Concat(above, extensions)
 	if err := host.Validate(parts...); err != nil {
@@ -427,7 +423,6 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
 	shelf = remembered.Shelf
 	switches.Book = application.OpenSwitches(remembered.Shelf)
-	preferences.Book = application.OpenPreferences(remembered.Shelf)
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
@@ -492,9 +487,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindFollow(contract.LogsOf, engine.Logs),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
-		call.Bind(contract.PreferencesOf, preferences.Show),
+		call.Bind(contract.PreferencesOf, preferences(home).Show),
 	})
-	handed.Preferences, handed.Home, handed.Data = *preferences, home, data
+	handed.Shelf, handed.Home, handed.Data = remembered.Shelf, home, data
 	if spaces.Calls != nil {
 		calls = append(calls, spaces.Calls(handed)...)
 	}
@@ -555,7 +550,17 @@ func Reporting(linked link.Link) []findings.Reporter {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, application.PreferencesStore}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store}
+
+// invariant: the preferences file is read through a door opened on the home at each read, so a file written after
+// the engine opened is read as it is now; with no home there is no file to read.
+func preferences(home string) application.Preferences {
+	file := configuration.Preferences()
+	if home == "" {
+		return application.Preferences{File: "~/" + file}
+	}
+	return application.Preferences{File: "~/" + file, Names: process.Preferences{Path: file, Home: func() (systemfiles.Files, error) { return system.Folder(home) }}.Names}
+}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

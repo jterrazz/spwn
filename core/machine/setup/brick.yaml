@@ -8,6 +8,8 @@ needs:
     - core/kernel/call
     - core/kernel/command
     - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
 publishes:
     calls:
         - setup.init
@@ -17,4 +19,4 @@ publishes:
         setup.init:
             - { name: name, as: option, takes: text, grammar: name }
     refuses:
-        setup.init: [setup.unnamed, setup.bad-name, setup.declared, setup.no-home]
+        setup.init: [setup.unnamed, setup.bad-name, setup.no-home]
