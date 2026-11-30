@@ -46,19 +46,8 @@ command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
-command devices list
-refusal devices list not-open
-command devices show
-refusal devices show not-open
-command devices pair
 option devices pair --plan
-option devices pair --key
-option devices pair --channels
-refusal devices pair not-open
-command devices forget
 option devices forget --plan
-option devices forget --confirm
-refusal devices forget not-open
 refusal devices forget needs-confirmation
 command library list
 option library list --source
@@ -435,6 +424,15 @@ failure call.unknown
 failure command.call-broke
 failure command.unknown
 failure configuration.refused
+failure device.channel-off
+failure device.duplicate
+failure device.here-only
+failure device.no-presence
+failure device.own-key
+failure device.presence-refused
+failure device.rolled-back
+failure device.unchecked
+failure device.unpaired
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
@@ -443,7 +441,10 @@ failure extension.no-machine
 failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
+failure findings.by-hand
+failure findings.far
 failure findings.fleet-unread
+failure findings.no-need
 failure journal.unread
 failure machine.already-running
 failure machine.bad-name
@@ -499,4 +500,3 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 finding a socket is left at the place of the engine, and no engine answers on it: …
-finding this check could not be read: …

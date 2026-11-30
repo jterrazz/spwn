@@ -130,9 +130,9 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		exit   int
 		stdout string
 	}{
-		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]}` + "\n"},
+		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"}]}` + "\n"},
 		{[]string{"extensions", "list"}, 0, `{"api":18,"extensions":[]}` + "\n"},
-		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
+		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","needs":[],"lines":[]}` + "\n"},
 		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
 	} {
@@ -158,8 +158,8 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		stdout string
 		stderr string
 	}{
-		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev"}, 0,
-			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
+		{"a page of blocks, after the core's own", []string{"machines", "show", "dev"}, 0,
+			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
 			`{"api":18,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
@@ -176,7 +176,8 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"and turned on again", []string{"extensions", "on", "example", "--machine", "dev"}, 0, `{"extension":"example","machine":"dev","on":true}` + "\n", ""},
 		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "", "extension.no-machine: ghost"},
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, `{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}` + "\n", ""},
-		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n", ""},
+		{"a check, read by the needs brick for the overview, beside the line of its page", []string{"overview", "read", "dev"}, 0,
+			`{"machine":"dev","needs":[],"lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
 		{"the effect of a plugin of the store, set by the core", []string{"settings", "set", "dev", "example-mode", "on"}, 0,
 			`{"machine":"dev","name":"example-mode","value":"on","effect":"say the word of welcome"}` + "\n", ""},
 		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "", "extension.no-machine: ghost"},
@@ -197,8 +198,8 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 // invariant: a page of blocks is read through the call its part declared, and the tree is built from what the parts
 // gave: the specimen's page is an entry of the place of each machine, named once, and reading that name asks the
 // machine, hands the answer to the presenter and answers the document; a machine that does not answer is the state
-// `unread`, with the code and the sentence of the part, and a page of code has no document. What needs the owner is
-// every check read on every machine, and the tree counts it beside the machine and in the inbox.
+// `unread`, with the code and the sentence of the part. What needs the owner is every check read on every machine,
+// the tree counts it beside the machine and in the inbox, and the core's own page of that machine says it.
 func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	with := world(t)
 	specimen := []extension.Extension{example.Extension()}
@@ -216,16 +217,19 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
 		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list"},
 			`{"needs":[` +
-				`{"machine":"lab","check":"welcomed","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
+				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
-			`{"pages":[{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+			`{"pages":[{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+		{"the core's own page of the stopped machine, which says the need its check could not be read", []string{"pages", "read", "machine/lab/overview"},
+			`{"document":{"blocks":[` +
+				`{"kind":"notice","detail":"list what needs you again, and report the check if it stays unread","title":"this check could not be read: the machine could not be reached, so nothing was asked of it","tone":"warn"},` +
+				`{"kind":"briefs","briefs":[{"says":"never greeted","title":"Example"}],"none":"No page says anything of lab yet."}],` +
+				`"says":"lab · 1 thing needs you"},"kept":false,"state":"read"}` + "\n"},
 		{"the page of the specimen, read on the machine and folded by its presenter", []string{"pages", "read", "machine/dev/example"},
 			`{"document":{"blocks":[{"kind":"notice","detail":"welcome","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"}` + "\n"},
 		{"the same page of a machine that is stopped", []string{"pages", "read", "machine/lab/example"},
 			`{"marked":"example.unanswered","why":"the machine did not answer the specimen","state":"unread"}` + "\n"},
-		{"a page of code, which has no document", []string{"pages", "read", "machine/dev/overview"},
-			`{"state":"absent"}` + "\n"},
 		{"a name this build did not write", []string{"pages", "read", "machine/dev/moon"},
 			`{"state":"absent"}` + "\n"},
 	} {

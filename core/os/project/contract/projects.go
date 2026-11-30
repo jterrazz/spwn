@@ -86,7 +86,7 @@ type Drift struct {
 type None struct{}
 
 type Named struct {
-	Project string `json:"project" call:"optional" help:"a name of projects list; this folder's when absent"`
+	Project string `json:"project" call:"argument,optional" help:"a name of projects list; this folder's when absent"`
 }
 
 type New struct {
