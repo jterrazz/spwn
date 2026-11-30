@@ -72,7 +72,7 @@ var spaces = engine.Spaces{
 		for i, given := range reach.Pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
+		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, machine.OnAMac(reach.Values[machine.Section.Name])), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
 			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown)

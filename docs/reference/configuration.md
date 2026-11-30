@@ -29,6 +29,7 @@ How Spwn learns of a newer version of itself.
 What runs the machines of this Mac.
 
 - `machines.hypervisor` (text, default `released`), set by `SPWN_MACHINES_HYPERVISOR`: what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names.
+- `machines.this-mac` (yes-or-no, no default), set by `SPWN_MACHINES_THIS_MAC`: whether this computer is a Mac, listed first among its machines as This Mac; empty, it is one where the program runs on macOS.
 
 ## cli
 
@@ -49,6 +50,7 @@ This list is every variable the program reads, and it reads no other.
 - `SPWN_STORAGE_NEARLY_FULL`
 - `SPWN_UPGRADE_ASK`
 - `SPWN_MACHINES_HYPERVISOR`
+- `SPWN_MACHINES_THIS_MAC`
 - `SPWN_CLI_TERMINAL`
 - `SPWN_CLI_SESSION`
 - `SPWN_CLI_DESKTOP`

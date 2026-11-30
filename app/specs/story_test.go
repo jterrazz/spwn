@@ -20,9 +20,11 @@ type step struct {
 
 // value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
 // code; `gh` holds a sign-in that no longer works; the disk is nearly full; its four processors have eight things to
-// run, and half of its memory is free; its kernel is Linux, which wrote and received a constant amount.
+// run, and half of its memory is free; its kernel is Linux, which wrote and received a constant amount, and it has no
+// `pmset`, as no Linux has, whatever system the proof runs on.
 var inside = map[string]string{
 	"uname": "echo Linux\n",
+	"pmset": "echo 'sh: pmset: not found' >&2\nexit 127\n",
 	"npm": `signed="$(dirname "$0")/signed"
 case "$1" in
 whoami) [ -e "$signed" ] && echo ada@example.com || { echo 'npm error code ENEEDAUTH' >&2; exit 1; } ;;

@@ -10,6 +10,7 @@ export const { cleanup, cli } = await specification.cli(OPENED, {
         PATH: `$WORKDIR/bin:${process.env.PATH ?? ''}`,
         SPWN_CLI_DESKTOP: '$WORKDIR/desktop/open',
         SPWN_HOME: null,
+        SPWN_MACHINES_THIS_MAC: 'false',
         SSH_AGENT_PID: null,
         SSH_AUTH_SOCK: null,
         XDG_CACHE_HOME: '$WORKDIR/.home/cache',
