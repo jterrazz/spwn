@@ -95,7 +95,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 			}
 			fresh(t, brickPath+"/extension.yaml", host.Manifest(value))
 			metas = nil
-			for _, handler := range host.Calls(value, nil) {
+			for _, handler := range host.Calls(value, nil, nil) {
 				metas = append(metas, handler.Meta())
 			}
 			asks = func(name string) bool {
@@ -383,7 +383,7 @@ func TestAConceptNoLivingExtensionUsesIsSeen(t *testing.T) {
 			unused = append(unused, concept.Concept)
 		}
 	}
-	if !slices.Equal(unused, []string{"Opt", "Grant `host-files`", "Grant `run-as-root`", "Grant `home-files`", "AdminPlan", "Home", "Opens", "Ends"}) {
+	if !slices.Equal(unused, []string{"Opt", "Grant `host-files`", "Grant `run-as-root`", "Grant `home-files`", "Grant `start-machine`", "AdminPlan", "Home", "Opens", "Ends"}) {
 		t.Errorf("the specimen alone leaves %q unused", unused)
 	}
 	outline := extension.Extension{Name: "soon", Outline: &extension.Outline{Calls: []string{"soon.read"}}}

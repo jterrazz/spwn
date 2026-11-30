@@ -65,10 +65,16 @@ type World struct {
 	// that reads none.
 	Process Process
 	Log     Log
+	// value: the ticks of the clock while the engine is open, each one a beat of every machine, and what stops them;
+	// none ticks every `Beats` on the Mac's clock.
+	Ticks func() (ticks <-chan time.Time, stop func())
 	// value: where the program is installed and the page of its releases, as its face found them; none for a program
 	// composed for its declarations alone.
 	Install Installed
 }
+
+// value: how far apart two beats of the clock are, while the engine is open, when the world gives no ticks.
+const Beats = 30 * time.Second
 
 // value: what `upgrade` replaces and asks: the version the program was built as, `dev` for a build of the sources;
 // the page of its releases; the folder that holds its app, by its door and its path, none when it runs from no app;
@@ -248,6 +254,8 @@ type Fleet struct {
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
 	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
+	// value: one started when it does not run, true once it runs; one that runs is left as it is.
+	Start func(ctx context.Context, machine string) (started bool, err error)
 	// value: whether the engine of this Mac made the machine, as its own memory keeps it; nil says none was.
 	Made func(ctx context.Context, machine string) (bool, error)
 }
@@ -639,7 +647,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var shown []navigation.Page
 	for _, part := range parts {
-		calls = append(calls, host.Calls(part, open(part))...)
+		calls = append(calls, host.Calls(part, open(part), fleet.Names)...)
 		on := switched(*switches, part)
 		for _, given := range part.Pages {
 			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), On: on})
@@ -669,7 +677,23 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Named: devices.Named, Own: devices.Own, Sign: devices.Sign, Proves: devices.Proves, Tried: needs.Tried})
 		return *linked
 	}
+	ticking := world.Ticks
+	if ticking == nil {
+		ticking = func() (<-chan time.Time, func()) {
+			ticker := time.NewTicker(Beats)
+			return ticker.C, ticker.Stop
+		}
+	}
+	var beating sync.WaitGroup
+	stop := func() {}
 	opens := func(ctx context.Context) error {
+		clock, cancel := context.WithCancel(ctx)
+		ticks, halt := ticking()
+		stop = func() {
+			cancel()
+			halt()
+		}
+		beating.Go(func() { engine.Beats(clock, ticks) })
 		var failed error
 		for _, part := range parts {
 			if part.Opens == nil {
@@ -686,6 +710,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		return failed
 	}
 	ends := func(ctx context.Context) {
+		stop()
+		beating.Wait()
 		for _, part := range parts {
 			if part.Ends != nil {
 				part.Ends(ctx)
@@ -816,4 +842,11 @@ func (r *reached) Stop(ctx context.Context, name string) (bool, error) {
 		return false, host.NoMachine.Of(name)
 	}
 	return r.given.Stop(ctx, name)
+}
+
+func (r *reached) Start(ctx context.Context, name string) (bool, error) {
+	if r.given.Start == nil {
+		return false, host.NoMachine.Of(name)
+	}
+	return r.given.Start(ctx, name)
 }

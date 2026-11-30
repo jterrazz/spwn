@@ -45,6 +45,13 @@ func (p *probe) TurnedOn(context.Context) (bool, error) { return true, nil }
 
 func (p *probe) Turn(context.Context, bool) (string, error) { return "", nil }
 
+func (p *probe) Wanted(context.Context, string) (string, json.RawMessage, error) { return "", nil, nil }
+
+func (p *probe) Start(context.Context) (bool, error) {
+	p.reached = append(p.reached, extension.StartMachine)
+	return false, errors.New("the probe starts nothing")
+}
+
 func (p *probe) Read(context.Context, string, string) ([]byte, error) {
 	p.reached = append(p.reached, extension.HomeFiles)
 	return nil, errors.New("the probe holds no file")

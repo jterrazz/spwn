@@ -4,19 +4,19 @@ The one API everything that extends the core is written against, the core's own 
 
 An extension is one value, `extension.Extension{...}`, and each field of it is a concept of the core. An absent field is an absent contribution. Everything that crosses is a document; an extension reaches a machine through the handle and nothing else.
 
-| Concept         | What an extension gives                                                                       | Who in the core owns it        |
-| --------------- | --------------------------------------------------------------------------------------------- | ------------------------------ |
-| `Call`          | one declared act on a machine; its command, wire and skill are derived                        | `engine`, through `host.Calls` |
-| `Page`          | a place on every machine: a pattern, the call that answers it, blocks or code                 | `machine`                      |
-| `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it                    | `machinefile`                  |
-| `Check`         | a read that says what is wrong on a machine, with the repair                                  | `overview`                     |
-| `Job`           | what the core does again for a machine at every beat of its clock, told the time              | `engine`, by `engine.beat`     |
-| `History`       | documents the core keeps for it, one history per machine, bounded, described                  | `engine`, through the handle   |
-| `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one                | `host.Entries`                 |
-| `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret                  | `engine`, resolved once        |
-| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`, `run-as-root`, `home-files` | `host.Scoped`, and the rules   |
-| `Home`          | the folders of the home it reads and removes plain files of, through the door                 | `host.Scoped`, This Mac alone  |
-| `Opens`, `Ends` | what it sets right as the engine opens, and lets go as it ends, waited for                    | the engine's process           |
+| Concept         | What an extension gives                                                                                        | Who in the core owns it                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `Call`          | one declared act on a machine; its command, wire and skill are derived                                         | `engine`, through `host.Calls`                       |
+| `Page`          | a place on every machine: a pattern, the call that answers it, blocks or code                                  | `machine`                                            |
+| `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it                                     | `machinefile`                                        |
+| `Check`         | a read that says what is wrong on a machine, with the repair                                                   | `overview`                                           |
+| `Job`           | what the core does again for a machine at every beat of its clock, told the time                               | `engine`, by its clock while open, and `engine.beat` |
+| `History`       | documents the core keeps for it, one history per machine, bounded, described                                   | `engine`, through the handle                         |
+| `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one                                 | `host.Entries`                                       |
+| `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret                                   | `engine`, resolved once                              |
+| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`, `run-as-root`, `home-files`, `start-machine` | `host.Scoped`, and the rules                         |
+| `Home`          | the folders of the home it reads and removes plain files of, through the door                                  | `host.Scoped`, This Mac alone                        |
+| `Opens`, `Ends` | what it sets right as the engine opens, and lets go as it ends, waited for                                     | the engine's process                                 |
 
 Beside its calls an extension says how each is commanded, as a `Command`: what the call acts on, the marks its options and its refusals are derived from, and what it takes, input by input. The command line and the desktop app both read that one entry.
 

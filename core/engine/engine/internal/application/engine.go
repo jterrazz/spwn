@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"time"
 
 	"spwn.sh/core/engine/engine/contract"
@@ -119,6 +120,29 @@ func (e Engine) Beat(ctx context.Context, in contract.OnMachine) (contract.Beat,
 	return beat, failed
 }
 
+// invariant: while the engine is open, the clock beats every machine the fleet lists, one after another, at each tick;
+// a beat that fails stops no other, and the clock ends with the engine:
+// nothing beats while it is closed, so no daemon keeps a machine.
+func (e Engine) Beats(ctx context.Context, ticks <-chan time.Time) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticks:
+		}
+		names, err := e.Fleet.Names(ctx)
+		if err != nil {
+			continue
+		}
+		for _, name := range names {
+			if ctx.Err() != nil {
+				return
+			}
+			_, _ = e.Beat(ctx, contract.OnMachine{Machine: name})
+		}
+	}
+}
+
 // invariant: the configuration is answered as it was resolved when the program started, every section in the order
 // its unit was listed; a secret says that it is set, never what it is.
 func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Configuration, error) {
@@ -222,6 +246,28 @@ func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 
 func (h Handle) Turn(ctx context.Context, on bool) (string, error) {
 	return h.Switches.Own(ctx, h.Machine, h.Of.Name, on)
+}
+
+// invariant: a key the part declares is read from the file the machine follows, as the switches are, and never
+// written; a file that says nothing under it, and a machine that follows none, answer none.
+func (h Handle) Wanted(ctx context.Context, key string) (string, json.RawMessage, error) {
+	if !slices.ContainsFunc(h.Of.Keys, func(declared extension.Key) bool { return declared.Name == key }) {
+		return "", nil, host.NotGranted.Of(h.Of.Name + ": the key " + key)
+	}
+	if h.Switches.Declared == nil {
+		return "", nil, nil
+	}
+	file, wanted, follows, err := h.Switches.Declared(ctx, h.Machine, key)
+	if err != nil || !follows || len(wanted) == 0 || string(wanted) == "null" {
+		return "", nil, err
+	}
+	return file, wanted, nil
+}
+
+// invariant: the machine is started by the fleet that runs it, which leaves one that runs as it is; the released
+// Spwn's machines are read only, so the fleet refuses to start one.
+func (h Handle) Start(ctx context.Context) (bool, error) {
+	return h.Fleet.Start(ctx, h.Machine)
 }
 
 // value: the name a history is kept under: the part, then the history.

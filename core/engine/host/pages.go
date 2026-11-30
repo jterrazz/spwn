@@ -17,7 +17,7 @@ func Reads(e extension.Extension, shown extension.Page, open Open) func(ctx cont
 		return nil
 	}
 	return func(ctx context.Context, machine string) (extension.Document, error) {
-		for _, handler := range Calls(e, open) {
+		for _, handler := range Calls(e, open, nil) {
 			if handler.Meta().Name != shown.Answers {
 				continue
 			}

@@ -7,13 +7,15 @@ import (
 	"testing"
 
 	"spwn.sh/app"
+	"spwn.sh/core/engine/host"
 	"spwn.sh/specs/architecture/skeleton"
 )
 
 // invariant: a call that is written reads what its declaration says it takes, name for name, place for place and
 // letter for letter:
 // what the declaration adds is marked as owed, and nothing the call reads is left unsaid. The machine a call is
-// answered for is no input: it is what the call acts on, read before the call hears of it.
+// answered for is no input: it is what the call acts on, read before the call hears of it; nor is `--all-machines`,
+// which the mark `fans` offers.
 // value: the prefix of the failures the holder of an extension gives every call it binds: they are no call's own.
 const given = "extension."
 
@@ -47,7 +49,7 @@ func TestAWrittenCallReadsWhatItIsDeclaredToTake(t *testing.T) {
 			case in.Switch:
 				place = "switch"
 			}
-			if in.Name != "machine" || machine {
+			if (in.Name != "machine" || machine) && in.Name != host.All {
 				read = append(read, strings.TrimSpace(place+" "+in.Name+" "+in.Short))
 			}
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -51,7 +52,7 @@ var (
 )
 
 // value: every grant the API knows.
-var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles, extension.RunAsRoot, extension.HomeFiles}
+var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles, extension.RunAsRoot, extension.HomeFiles, extension.StartMachine}
 
 // invariant: the program is composed only of extensions the core can hold: every refusal is made here, once, before
 // any call runs, and names the extension and the declaration at fault.
@@ -223,6 +224,12 @@ func refusal(e extension.Extension) string {
 		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" || in.On }) {
 			return fmt.Sprintf("the call %s reads an input named machine, or the machine it acts on, which the core reads first", meta.Name)
 		}
+		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == All }) {
+			return fmt.Sprintf("the call %s reads an input named %s, which the core gives a call that answers for every machine", meta.Name, All)
+		}
+		if _, one := List(meta); !one && slices.ContainsFunc(e.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Fans }) {
+			return fmt.Sprintf("the call %s answers for every machine and its document is not one list, which the answers of the machines are joined in", meta.Name)
+		}
 	}
 	for _, kind := range e.Kinds {
 		if !noun.MatchString(kind.Name) || kind.Accepts == nil {
@@ -305,6 +312,20 @@ func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, erro
 		return extension.Ran{}, NotGranted.Of(s.of.Name + ": " + string(extension.RunOnMachine))
 	}
 	return s.Machine.Run(ctx, command...)
+}
+
+func (s scoped) Start(ctx context.Context) (bool, error) {
+	if !slices.Contains(s.of.Grants, extension.StartMachine) {
+		return false, NotGranted.Of(s.of.Name + ": " + string(extension.StartMachine))
+	}
+	return s.Machine.Start(ctx)
+}
+
+func (s scoped) Wanted(ctx context.Context, key string) (string, json.RawMessage, error) {
+	if !slices.ContainsFunc(s.of.Keys, func(declared extension.Key) bool { return declared.Name == key }) {
+		return "", nil, NotGranted.Of(s.of.Name + ": the key " + key)
+	}
+	return s.Machine.Wanted(ctx, key)
 }
 
 func (s scoped) Home(ctx context.Context) (extension.Home, error) {
@@ -394,24 +415,49 @@ func Keeps(e extension.Extension, history string) (int, error) {
 
 // value: the calls of an extension as the program hears them: each reads the machine `--on` names first, This Mac
 // when none is named, opens it, and hands the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
-func Calls(e extension.Extension, open Open) []call.Handler {
+// A call whose command fans out takes `--all-machines` too, and is asked of every machine names lists.
+func Calls(e extension.Extension, open Open, names Names) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
-		handlers[i] = onMachine{of: e, bound: bound, open: open}
+		handlers[i] = onMachine{of: e, bound: bound, open: open, names: names}
 	}
 	return handlers
+}
+
+// value: the names of the machines of this Mac, in the order they are listed: the machines a call that fans out is
+// asked of.
+type Names func(ctx context.Context) ([]string, error)
+
+// value: the switch a call that fans out takes, which asks it of every machine.
+const All = "all-machines"
+
+var OneOrAll = failure.Mode{
+	Code:   "extension.one-machine-or-all",
+	Type:   failure.Refused,
+	When:   "the command was given a machine and every machine at once, so nothing was asked",
+	Repair: "give `--on` with one machine, or `--all-machines` alone",
 }
 
 type onMachine struct {
 	of    extension.Extension
 	bound extension.Call
 	open  Open
+	names Names
+}
+
+// value: whether the command of the call answers for every machine at once.
+func (h onMachine) fans(name string) bool {
+	return slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == name && c.Fans })
 }
 
 func (h onMachine) Meta() call.Meta {
 	meta := h.bound(nil).Meta()
 	meta.Inputs = append([]call.Input{{Name: "machine", On: true, Help: "the machine it acts on; This Mac, or the one spwn use chose, when it is left out"}}, meta.Inputs...)
 	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
+	if h.fans(meta.Name) {
+		meta.Inputs = append(meta.Inputs, call.Input{Name: All, Switch: true, Help: "answer for every machine of this Mac at once"})
+		meta.Errors = append(meta.Errors, OneOrAll)
+	}
 	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
 	if h.namesMachine(meta) {
 		meta.Names = Machine
@@ -437,16 +483,31 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 		}
 	}
 	machine := extension.ThisMac
-	if given, named := fields["machine"]; named {
+	given, named := fields["machine"]
+	if named {
 		if err := json.Unmarshal(given, &machine); err != nil {
 			return nil, call.BadInput.Because(name, err)
 		}
 	}
+	_, all := fields[All]
 	delete(fields, "machine")
+	delete(fields, All)
 	rest, err := json.Marshal(fields)
 	if err != nil {
 		return nil, call.BadInput.Because(name, err)
 	}
+	switch {
+	case all && named:
+		return nil, OneOrAll.Of(machine)
+	case all && h.fans(name):
+		return h.everywhere(ctx, name, rest, each)
+	case all:
+		return nil, call.BadInput.Of(name + ": --" + All)
+	}
+	return h.one(ctx, machine, rest, each)
+}
+
+func (h onMachine) one(ctx context.Context, machine string, rest json.RawMessage, each func(any)) (any, error) {
 	opened, err := h.open(ctx, machine)
 	if err != nil {
 		return nil, err
@@ -456,4 +517,56 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 		return nil, confirmation.NameNeeded.Of(e.Subject)
 	}
 	return out, err
+}
+
+// invariant: a call asked of every machine is asked of each in the order they are listed, and answers one document of
+// one list, the lists of the machines joined in that order. A machine that is gone or does not answer is left out,
+// as it is from every list of machines; any other failure is the call's. A document that is not one list is refused.
+func (h onMachine) everywhere(ctx context.Context, name string, rest json.RawMessage, each func(any)) (any, error) {
+	key, one := List(h.bound(nil).Meta())
+	if !one {
+		return nil, Refused.Of(name + ": a call that answers for every machine answers a document of one list")
+	}
+	var listed []string
+	if h.names != nil {
+		var err error
+		if listed, err = h.names(ctx); err != nil {
+			return nil, err
+		}
+	}
+	joined := []json.RawMessage{}
+	for _, machine := range listed {
+		out, err := h.one(ctx, machine, rest, each)
+		if code := failure.From(err).Mode.Code; err != nil && (code == NoMachine.Code || code == Unreachable.Code) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		written, err := json.Marshal(out)
+		if err != nil {
+			return nil, err
+		}
+		document := map[string][]json.RawMessage{}
+		if err := json.Unmarshal(written, &document); err != nil {
+			return nil, err
+		}
+		joined = append(joined, document[key]...)
+	}
+	return map[string][]json.RawMessage{key: joined}, nil
+}
+
+// value: the name of the one list the document a call answers is, and whether it is one: a document of one field,
+// a list.
+func List(meta call.Meta) (string, bool) {
+	t := meta.Answers
+	if t == nil || t.Kind() != reflect.Struct || t.NumField() != 1 || t.Field(0).Type.Kind() != reflect.Slice {
+		return "", false
+	}
+	field := t.Field(0)
+	key, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+	if key == "" {
+		key = field.Name
+	}
+	return key, field.IsExported()
 }

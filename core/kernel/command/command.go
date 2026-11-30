@@ -49,7 +49,7 @@ var (
 // `each`, a watch once per change, and a failure is returned. What draws an answer, for a person, a pipe or as data,
 // is the face that asked.
 func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) error {
-	words, flags, complete := parse(args, p.switches())
+	words, flags, complete := p.parsed(args)
 	if !complete {
 		return BadUsage.Of(strings.Join(args, " "))
 	}
@@ -101,13 +101,11 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	return nil
 }
 
-// value: the flags that hold no value: the three of the machinery, and every switch a call of the program takes, by
-// its name and by its letter, kept as `-<letter>`.
-// invariant: a name or a letter is a switch for every command once one call takes it as one, so the words are parsed
-// alike before the command they name is known.
-func (p Program) switches() map[string]bool {
+// value: the flags that hold no value: the three of the machinery, and every switch the calls given take, by its name
+// and by its letter, kept as `-<letter>`.
+func switches(calls ...call.Handler) map[string]bool {
 	switches := map[string]bool{"help": true, "yes": true, "plan": true}
-	for _, handler := range p.Calls {
+	for _, handler := range calls {
 		for _, in := range handler.Meta().Inputs {
 			if in.Switch {
 				switches[in.Name] = true
@@ -118,6 +116,20 @@ func (p Program) switches() map[string]bool {
 		}
 	}
 	return switches
+}
+
+// invariant: the words are parsed twice: first with every switch of the program, to find the command they name, then
+// with the switches of that command alone, so a name one call takes as a switch is an option that holds a value for a
+// command that takes it so. Words that name no command keep the first reading.
+func (p Program) parsed(args []string) (words []string, flags map[string][]string, complete bool) {
+	words, flags, complete = parse(args, switches(p.Calls...))
+	if len(words) == 0 {
+		return words, flags, complete
+	}
+	if handler, _, found := p.lookup(words); found {
+		return parse(args, switches(handler))
+	}
+	return words, flags, complete
 }
 
 // invariant: a proof with no face reads of a command what a face is handed, and no drawing: each answer, the words of
@@ -144,7 +156,7 @@ func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, an
 // value: the name of the call the words of a command reach, by the lookup an answer takes, and whether one does; it
 // reads no input and answers nothing.
 func (p Program) Named(args []string) (string, bool) {
-	words, _, _ := parse(args, p.switches())
+	words, _, _ := p.parsed(args)
 	if len(words) == 0 {
 		return "", false
 	}
@@ -157,7 +169,7 @@ func (p Program) Named(args []string) (string, bool) {
 
 // value: whether the words name a call that acts on a machine, so reads `--on`, and whether they already give it.
 func (p Program) On(args []string) (acts, given bool) {
-	words, flags, _ := parse(args, p.switches())
+	words, flags, _ := p.parsed(args)
 	if len(words) == 0 {
 		return false, false
 	}

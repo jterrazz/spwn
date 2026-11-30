@@ -87,6 +87,10 @@ var spaces = engine.Spaces{
 				stopped, err := fleet.Stop(ctx, name)
 				return stopped, said(name, err)
 			},
+			Start: func(ctx context.Context, name string) (bool, error) {
+				started, err := fleet.Start(ctx, name)
+				return started, said(name, err)
+			},
 			Made: fleet.Made,
 		}
 	},

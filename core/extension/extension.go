@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 24
+const API = 25
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -108,6 +108,9 @@ const (
 	// value: read and remove plain files of the folders of the home the extension names in `Home`, and say whether a
 	// program is installed at a path, through the handle and the one door of files of the machine.
 	HomeFiles Grant = "home-files"
+	// value: start the machine through the handle when it does not run, as `machines start` does; never stop, delete
+	// or change one.
+	StartMachine Grant = "start-machine"
 )
 
 // value: the machine a handler is called for, and the only way an extension reaches one.
@@ -134,6 +137,14 @@ type Machine interface {
 	// `extensions:`, the file wins: nothing is written, and the file's name is answered, for the extension to refuse
 	// in its own words.
 	Turn(ctx context.Context, on bool) (file string, err error)
+	// invariant: the document the file the machine follows writes under a key this extension declares, with the
+	// file's name; none, and no name, when the machine follows no file or the file says nothing under that key. A key
+	// the extension does not declare is refused.
+	Wanted(ctx context.Context, key string) (file string, wanted json.RawMessage, err error)
+	// invariant: a machine that does not run is started, its disk as it was, and answers true; one that runs is left
+	// as it is and answers false. Only a machine the engine runs itself is started: any other is an error, and nothing
+	// is asked of it.
+	Start(ctx context.Context) (started bool, err error)
 	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
 	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
 	Engine() int
@@ -239,7 +250,8 @@ type Command struct {
 	// value: it asks a name typed before it runs: the one its declaration names, or the machine's, typed as `--on`
 	// gives it, for a call whose declaration names none.
 	Names bool
-	// value: it answers for every machine at once, the ones of the paired Macs too.
+	// value: it answers for every machine of this Mac at once, each one's answer in the order the machines are listed.
+	// invariant: its call answers a document of one list, which the answers of the machines are joined in.
 	Fans bool
 	// value: it answers again at each change, and changes nothing.
 	Watches bool

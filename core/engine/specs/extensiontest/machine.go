@@ -40,6 +40,72 @@ type Machine struct {
 	turned     *bool
 	declared   *bool
 	follows    string
+	stopped    bool
+	starting   error
+	wanted     map[string]json.RawMessage
+}
+
+// value: the machine is stopped: it runs nothing until it is started, and a start makes it run again.
+func (m *Machine) Stop() *Machine {
+	m.stopped = true
+	return m
+}
+
+// value: a start of the machine fails with why, and leaves it stopped.
+func (m *Machine) StartFails(why error) *Machine {
+	m.starting = why
+	return m
+}
+
+// invariant: a stopped machine starts and answers true, written on its line as `start`; one that runs answers false
+// and nothing is written; a start told to fail is an error, written all the same. A start reaches the machine as the
+// core hands it, scoped by the grants the extension declares.
+func (m *Machine) Start(ctx context.Context) (bool, error) {
+	return host.Scoped(m.of, starter{machine: m}).Start(ctx)
+}
+
+type starter struct {
+	extension.Machine
+	machine *Machine
+}
+
+func (s starter) Start(context.Context) (bool, error) {
+	m := s.machine
+	if !m.stopped {
+		return false, nil
+	}
+	m.Ran = append(m.Ran, "start")
+	if m.starting != nil {
+		return false, m.starting
+	}
+	m.stopped = false
+	return true, nil
+}
+
+// value: the file the machine follows writes the document under a key of the extension.
+func (m *Machine) Wants(file, key string, document string) *Machine {
+	if m.wanted == nil {
+		m.wanted = map[string]json.RawMessage{}
+	}
+	m.follows, m.wanted[key] = file, json.RawMessage(document)
+	return m
+}
+
+func (m *Machine) Wanted(ctx context.Context, key string) (string, json.RawMessage, error) {
+	return host.Scoped(m.of, wanter{machine: m}).Wanted(ctx, key)
+}
+
+type wanter struct {
+	extension.Machine
+	machine *Machine
+}
+
+func (w wanter) Wanted(_ context.Context, key string) (string, json.RawMessage, error) {
+	wanted, said := w.machine.wanted[key]
+	if !said {
+		return "", nil, nil
+	}
+	return w.machine.follows, wanted, nil
 }
 
 func NewMachine(name string, of extension.Extension) *Machine {
@@ -315,7 +381,7 @@ func (m *Machine) Configuration() extension.Values {
 func (m *Machine) Name() string { return m.name }
 
 func (m *Machine) Run(_ context.Context, command ...string) (extension.Ran, error) {
-	if m.unplugged {
+	if m.unplugged || m.stopped {
 		return extension.Ran{}, errors.New("the machine does not answer")
 	}
 	line := strings.Join(command, " ")
@@ -373,6 +439,7 @@ func (m *Machine) Command(args ...string) (exit int, answered, refused string) {
 		}
 		return m, nil
 	}
-	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open)}.Told(context.Background(), args)
+	names := func(context.Context) ([]string, error) { return []string{m.name}, nil }
+	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open, names)}.Told(context.Background(), args)
 	return int(told), answered, refused
 }

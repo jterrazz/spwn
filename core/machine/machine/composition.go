@@ -7,6 +7,7 @@ import (
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	hypervisor "spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/machine/contract"
@@ -128,4 +129,14 @@ func (f Fleet) Run(ctx context.Context, name string, command []string) (contract
 // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
 func (f Fleet) Stop(ctx context.Context, name string) (bool, error) {
 	return f.machines.Stop(ctx, name)
+}
+
+// value: whether the machine did not run and runs now, started as `machines start` starts it; one that runs is left
+// as it is. A machine of the released Spwn is never started: its host refuses it.
+func (f Fleet) Start(ctx context.Context, name string) (bool, error) {
+	_, err := f.machines.Start(ctx, contract.NameInput{Name: name})
+	if failure.From(err).Mode.Code == contract.AlreadyRunning.Code {
+		return false, nil
+	}
+	return err == nil, err
 }
