@@ -331,7 +331,7 @@ func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 	relinked := hello("0.43.0", buildA())
 	relinked.Link = "sha256:another"
 	reformatted := hello("0.43.0", buildA())
-	reformatted.Spwn = 2
+	reformatted.Spwn = channel.Format + 1
 	for does, c := range map[string]struct {
 		there   channel.Hello
 		refused string
@@ -436,9 +436,9 @@ func TestTheHelloIsReadFormatFirst(t *testing.T) {
 		t.Fatalf("a hello does not read back: %v", err)
 	}
 	for written, says := range map[string]string{
-		`{"spwn":2,"link":"sha256:x","whatever":[1]}`: "its hello is format 2, and this build reads format 1",
+		`{"spwn":1,"link":"sha256:x","whatever":[1]}`: "its hello is format 1, and this build reads format 2",
 		`{"link":"sha256:x"}`:                         "it is no hello of spwn: its first word is not `spwn`",
-		`{"spwn":1,"link":"sha256:x","extra":true}`:   `its hello is format 1 and does not read as one: json: unknown field "extra"`,
+		`{"spwn":2,"link":"sha256:x","extra":true}`:   `its hello is format 2 and does not read as one: json: unknown field "extra"`,
 	} {
 		if _, err := channel.ReadHello([]byte(written)); err == nil || err.Error() != says {
 			t.Errorf("%s: got %v, want %q", written, err, says)
@@ -449,7 +449,7 @@ func TestTheHelloIsReadFormatFirst(t *testing.T) {
 // invariant: the hello's bytes are pinned: a change to its shape moves the mark of the link, which this golden holds.
 func TestTheHelloIsTheBytesItsGoldenHolds(t *testing.T) {
 	h := channel.Greet(channel.Build{Version: "0.42.0", Commit: "52bcdb61d"}, described(buildA()[:1]))
-	want := `{"spwn":1,"link":"` + channel.LinkMark() + `","build":{"version":"0.42.0","commit":"52bcdb61d"},"channels":{"example":"` + channel.Mark(described(buildA()[:1])[0]) + `"},"guards":[],"needs":{}}`
+	want := `{"spwn":2,"link":"` + channel.LinkMark() + `","build":{"version":"0.42.0","commit":"52bcdb61d"},"channels":{"example":"` + channel.Mark(described(buildA()[:1])[0]) + `"},"guards":[],"needs":{}}`
 	if string(h.Written()) != want {
 		t.Errorf("got:\n%s\nwant:\n%s", h.Written(), want)
 	}
@@ -464,7 +464,7 @@ func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
 	descriptions := described(buildA())
 	page := channel.Page("demo", descriptions)
 	for _, line := range []string{
-		"The hello is format 1, and its link mark is `" + channel.LinkMark() + "`.",
+		"The hello is format 2, and its link mark is `" + channel.LinkMark() + "`.",
 		"- `example`: a channel of 1 call, marked `" + channel.Mark(descriptions[0]) + "`\n",
 		"- `shelves`: a channel of 1 call, needs `example`, `notes`, marked `" + channel.Mark(descriptions[2]) + "`\n",
 		"- `vault`: a guard of 1 call, marked `" + channel.Mark(descriptions[3]) + "`\n",
@@ -480,17 +480,48 @@ func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
 	if err := channel.Raised(moved); err == nil || !strings.Contains(err.Error(), "raise `channel.Format`") {
 		t.Errorf("a hello changed in place is not refused: %v", err)
 	}
-	older := strings.Replace(moved, "format 1,", "format 0,", 1)
+	older := strings.Replace(moved, "format 2,", "format 1,", 1)
 	if err := channel.Raised(older); err != nil {
 		t.Errorf("a page of an older format is refused: %v", err)
 	}
-	newer := strings.Replace(page, "format 1,", "format 2,", 1)
+	newer := strings.Replace(page, "format 2,", "format 3,", 1)
 	if err := channel.Raised(newer); err == nil {
 		t.Error("a format lowered is not refused")
 	}
 }
 
-const linkPin = "2cfc95d2d5d4974670a6204d7a9c3003fec182359ff6249114ff2de6e73b3d45"
+const linkPin = "6ddb9e701cc2135d021d2930305bebb51cdcfef8d4a15ddb857a5fd008de1315"
+
+// invariant: a frame is a call and its input and nothing else: one that says which device or which place it comes
+// from is refused whole, so the transport alone says who asks; an answer holds a document or a failure.
+func TestAFrameIsACallAndItsInputAlone(t *testing.T) {
+	f := channel.Frame{Call: "example.read", Input: json.RawMessage(`{"machine":"dev"}`)}
+	if read, err := channel.ReadFrame(f.Written()); err != nil || read.Call != f.Call || string(read.Input) != string(f.Input) {
+		t.Fatalf("a frame does not read back: %+v, %v", read, err)
+	}
+	for _, written := range []string{
+		`{"call":"example.read","input":{},"far":false}`,
+		`{"call":"example.read","input":{},"from":"SHA256:x"}`,
+		`{"call":"example.read","input":{},"device":"mini"}`,
+		`{"input":{}}`,
+		`{"call":"example.read","input":{}}{"call":"devices.forget"}`,
+	} {
+		if _, err := channel.ReadFrame([]byte(written)); err == nil {
+			t.Errorf("a frame is read: %s", written)
+		}
+	}
+	for written, reads := range map[string]bool{
+		`{"document":{"a":1}}`:                   true,
+		`{"failure":{"code":"x.y","says":"no"}}`: true,
+		`{}`:                                     false,
+		`{"document":{},"failure":{"code":"x.y","says":"no"}}`: false,
+		`{"document":{},"local":true}`:                         false,
+	} {
+		if _, err := channel.ReadAnswer([]byte(written)); (err == nil) != reads {
+			t.Errorf("%s: read %v, %v", written, err == nil, err)
+		}
+	}
+}
 
 func exchanged(metas ...[]call.Meta) []map[string]channel.Description {
 	var sides []map[string]channel.Description
