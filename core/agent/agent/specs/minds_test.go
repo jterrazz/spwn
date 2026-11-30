@@ -66,7 +66,7 @@ func (p project) calls() []call.Handler {
 
 // value: the Library as the brick is handed it, the fake of its one read of an entry: `@spwn/scout` an agent with
 // its folder, `@spwn/agent-ready` an entry of another kind, and no other name.
-func shelf(_ context.Context, name string) (map[string][]byte, error) {
+func shelf(_ context.Context, name string) (map[string][]byte, bool, error) {
 	switch name {
 	case "@spwn/scout":
 		return map[string][]byte{
@@ -74,11 +74,11 @@ func shelf(_ context.Context, name string) (map[string][]byte, error) {
 			"agents/scout/SOUL.md":           []byte("# scout\n"),
 			"agents/scout/playbooks/look.md": []byte("when: looking\n"),
 			"agents/scout/journal/day.md":    []byte("a day\n"),
-		}, nil
+		}, true, nil
 	case "@spwn/agent-ready":
-		return map[string][]byte{"packs/agent-ready.yaml": []byte("kind: pack\n")}, nil
+		return map[string][]byte{"packs/agent-ready.yaml": []byte("kind: pack\n")}, true, nil
 	}
-	return nil, failure.Mode{Code: "library.no-file"}.Of(name)
+	return nil, false, nil
 }
 
 // value: what a name holds, as the test reads it from outside the door: nothing when absent.

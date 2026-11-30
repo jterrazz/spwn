@@ -11,8 +11,9 @@ import (
 )
 
 // value: the Library's one read of an entry as a tree, by a Library name, which the program hands: the entry's file
-// and every file of the folder beside it, by their paths in its source.
-type Library func(ctx context.Context, name string) (map[string][]byte, error)
+// and every file of the folder beside it, by their paths in its source; not found when its source holds no file of
+// that name, or is no source.
+type Library func(ctx context.Context, name string) (entry map[string][]byte, found bool, err error)
 
 // value: the calls of the agents of the project at the folder project, an absolute path, whose files are read and
 // written through the door open hands for a folder; an agent made from another is read through the Library; and the

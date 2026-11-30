@@ -30,8 +30,9 @@ type Minds struct {
 	// value: how an agent's file is read and written.
 	Manifests gateway.Manifests
 	// value: the Library's one read of an entry as a tree, by a Library name: its file and every file of the folder
-	// beside it, by their paths in its source, which an agent made from another is read through.
-	Library func(ctx context.Context, name string) (map[string][]byte, error)
+	// beside it, by their paths in its source, which an agent made from another is read through; not found when its
+	// source holds no file of that name, or is no source.
+	Library func(ctx context.Context, name string) (entry map[string][]byte, found bool, err error)
 }
 
 func (m Minds) project() (system.Files, error) {
@@ -286,12 +287,12 @@ func (m Minds) offered(ctx context.Context, from string) (domain.Said, []domain.
 	if !named {
 		return domain.Said{}, nil, nil, contract.BadName.Of(from)
 	}
-	entry, err := m.Library(ctx, from)
+	entry, found, err := m.Library(ctx, from)
 	switch {
-	case code(err, "library.no-file"), code(err, "library.no-source"):
-		return domain.Said{}, nil, nil, contract.NotOffered.Of(from)
 	case err != nil:
 		return domain.Said{}, nil, nil, said(from, err)
+	case !found:
+		return domain.Said{}, nil, nil, contract.NotOffered.Of(from)
 	}
 	raw, copied, kept, isAgent := domain.Offered(entry, base)
 	if !isAgent {
@@ -302,11 +303,6 @@ func (m Minds) offered(ctx context.Context, from string) (domain.Said, []domain.
 		return domain.Said{}, nil, nil, contract.FilesFailed.Because(from, err)
 	}
 	return agent, copied, kept, nil
-}
-
-func code(err error, code string) bool {
-	var known *failure.Error
-	return errors.As(err, &known) && string(known.Mode.Code) == code
 }
 
 func (m Minds) Edit(ctx context.Context, in contract.EditInput) (contract.Agent, error) {

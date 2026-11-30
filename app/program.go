@@ -95,7 +95,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed, read.Files))
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed, offered(read.Files)))
 	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
@@ -205,6 +205,18 @@ func Shelve(at Shelf) (Shelved, error) {
 		Copies:  shelved.Copies{At: copies, Open: open},
 	}
 	return Shelved{Calls: library.Compose(given), Files: library.Files(given)}, nil
+}
+
+// invariant: a name whose source holds no file of it, or that names no source this Mac follows, is an entry not found,
+// which the brick that asked says in its own words; any other refusal of the Library is its failure.
+func offered(files func(ctx context.Context, name string) (map[string][]byte, error)) func(ctx context.Context, name string) (map[string][]byte, bool, error) {
+	return func(ctx context.Context, name string) (map[string][]byte, bool, error) {
+		entry, err := files(ctx, name)
+		if is(err, shelved.NoFile) || is(err, shelved.NoSource) {
+			return nil, false, nil
+		}
+		return entry, err == nil, err
+	}
 }
 
 func open(path string) (shelved.Folder, error) {
