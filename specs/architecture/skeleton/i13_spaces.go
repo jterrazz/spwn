@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var ruleI13 = Rule{ID: "I-13", Name: "the three spaces lean one way", Protects: "the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them", Check: Tree.spaces}
+var ruleI13 = Rule{ID: "I-13", Name: "the three spaces lean one way", Protects: "the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them; the project, which the agents ask where they work, never asks for agents", Check: Tree.spaces}
 
 // invariant: the three spaces are zones of the core, one each, each in the folder of its name, and they lean one
 // way: a space imports the spaces before it alone. What a space stands on, the kernel, an API or any zone a space
@@ -50,6 +50,32 @@ func (t Tree) spaces() []string {
 	for _, space := range threeSpaces {
 		if held[space] == "" {
 			v = append(v, fmt.Sprintf("product.yaml: the space %s is no zone: the core is the kernel, the two APIs and the three spaces, core/%s among them", space, space))
+		}
+	}
+	return append(v, t.unasked()...)
+}
+
+// value: the brick of the OS space an agent asks where it works, and the space it never leans on in return.
+const (
+	askedProject = "core/os/project"
+	agentSpace   = "core/agent"
+)
+
+// invariant: the project is asked by the agents and never asks back: it needs no brick of the Agent space and no
+// file of it imports one, though its zone may, so an agent has one declaration, its own file, and one way to a
+// project's agents, `agents.list`.
+func (t Tree) unasked() []string {
+	var v []string
+	for _, need := range t.Bricks[askedProject].Needs {
+		if t.zoneOf(need) == agentSpace {
+			v = append(v, fmt.Sprintf("%s: needs %s: the agents ask the project where they work, and the project never asks for agents", askedProject, need))
+		}
+	}
+	for _, file := range t.files(askedProject, isGo) {
+		for _, imported := range t.imports(file) {
+			if inside, isLocal := local(imported); isLocal && t.zoneOf(inside) == agentSpace {
+				v = append(v, fmt.Sprintf("%s: imports %s: the agents ask the project where they work, and the project never asks for agents", file, inside))
+			}
 		}
 	}
 	return v
