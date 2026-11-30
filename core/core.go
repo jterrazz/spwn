@@ -63,7 +63,8 @@ var spaces = engine.Spaces{
 			},
 		}
 	},
-	Mac: system.Programs(),
+	Mac:  system.Programs(),
+	Root: root,
 }
 
 // invariant: root is reached through the one port of `core/engine/system`. This Mac is a host: no face draws its

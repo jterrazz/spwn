@@ -49,7 +49,7 @@ var (
 )
 
 // value: every grant the API knows.
-var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles}
+var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles, extension.RunAsRoot}
 
 // invariant: the program is composed only of extensions the core can hold: every refusal is made here, once, before
 // any call runs, and names the extension and the declaration at fault.
@@ -193,6 +193,9 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the grant %q is unknown, or declared twice", grant)
 		}
 	}
+	if wrong := admin(e); wrong != "" {
+		return wrong
+	}
 	if e.Outline != nil {
 		return outlined(e)
 	}
@@ -289,6 +292,20 @@ func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, erro
 		return extension.Ran{}, NotGranted.Of(s.of.Name + ": " + string(extension.RunOnMachine))
 	}
 	return s.Machine.Run(ctx, command...)
+}
+
+// invariant: every admin step is checked before the port is asked: an extension without the grant, a step not
+// marked `Root`, or a program it does not name in `Admin` is refused, and the owner is asked nothing.
+func (s scoped) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
+	if !slices.Contains(s.of.Grants, extension.RunAsRoot) {
+		return nil, NotGranted.Of(s.of.Name + ": " + string(extension.RunAsRoot))
+	}
+	for _, step := range steps {
+		if !step.Root || len(step.Run) == 0 || !slices.Contains(s.of.Admin, step.Run[0]) {
+			return nil, NotGranted.Of(s.of.Name + ": the admin step " + step.Does)
+		}
+	}
+	return s.Machine.Root(ctx, steps)
 }
 
 func (s scoped) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {

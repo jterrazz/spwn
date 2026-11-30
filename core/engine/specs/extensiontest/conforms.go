@@ -3,6 +3,7 @@ package extensiontest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -36,6 +37,11 @@ func (p *probe) Remember(context.Context, string, json.RawMessage) error { retur
 func (p *probe) History(context.Context, string) ([]json.RawMessage, error) { return nil, nil }
 
 func (p *probe) TurnedOn(context.Context) (bool, error) { return true, nil }
+
+func (p *probe) Root(context.Context, []extension.Step) (extension.Rooted, error) {
+	p.reached = append(p.reached, extension.RunAsRoot)
+	return nil, errors.New("the probe runs nothing as root")
+}
 
 // invariant: one suite per concept of the API, which the specs of every extension run: what passes it can be held
 // by the core, whoever wrote it.

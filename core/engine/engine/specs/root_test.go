@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,7 +12,9 @@ import (
 	"spwn.sh/core/engine/engine/specs/fake"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/specs/extensiontest"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/effect"
 )
 
@@ -133,5 +136,99 @@ func TestAnEffectThatClaimsRootIsRefused(t *testing.T) {
 	claimed.Undo = []effect.Step{{Does: "take it back as root", Run: []string{"rm", "/etc/climbing"}, Root: true}}
 	if _, err := handed(t, claimed); err == nil || !strings.Contains(err.Error(), "system.not-admin: take it back as root") {
 		t.Errorf("an undo that claims root: %v", err)
+	}
+}
+
+// value: a port of root that writes what it was asked: each plan's steps, each command run, each end.
+type port struct {
+	said []string
+}
+
+func (p *port) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	for _, step := range steps {
+		p.said = append(p.said, "asked: "+step.Does+" ("+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " ")+")")
+	}
+	return p, nil
+}
+
+func (p *port) Run(_ context.Context, command systemfiles.Command) (systemfiles.Ran, error) {
+	p.said = append(p.said, "root: "+strings.Join(append([]string{command.Program}, command.Args...), " "))
+	return systemfiles.Ran{}, nil
+}
+
+func (p *port) End(context.Context) error {
+	p.said = append(p.said, "ended")
+	return nil
+}
+
+var lifted = extension.Declaration[struct {
+	Program string `json:"program" call:"argument"`
+}, struct{}]{Name: "lifter.lift", Summary: "Run one program as root.", Example: "lifter lift dev pmset"}
+
+// value: a part of the proofs that runs as root the program it is told, when it may.
+func lifter(grants []extension.Grant, admin []string) extension.Extension {
+	return extension.Extension{
+		Name:    "lifter",
+		Summary: "A part of the proofs that runs a program as root.",
+		Space:   extension.MachineSpace,
+		Grants:  grants,
+		Admin:   admin,
+		Calls: []extension.Call{extension.Bind(lifted, func(ctx context.Context, machine extension.Machine, in struct {
+			Program string `json:"program" call:"argument"`
+		}) (struct{}, error) {
+			step := extension.Step{Does: "lift " + in.Program, Run: []string{in.Program, "-a"}, Root: true}
+			rooted, err := machine.Root(ctx, []extension.Step{step})
+			if err != nil {
+				return struct{}{}, err
+			}
+			defer func() { _ = rooted.End(ctx) }()
+			_, err = rooted.Run(ctx, step)
+			return struct{}{}, err
+		})},
+		Commands: []extension.Command{{Call: lifted.Name, On: extension.OnMachine, Refuses: []string{}, Inputs: []extension.Input{{Name: "program", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true}}}},
+	}
+}
+
+func lift(t *testing.T, root func(context.Context, extension.Machine) (systemfiles.RootPort, error), part extension.Extension, program string) (string, error) {
+	t.Helper()
+	spaces := engine.Spaces{Root: root, Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		return engine.Fleet{Find: func(context.Context, string) error { return nil }}
+	}}
+	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, part)
+	if err != nil {
+		return "", err
+	}
+	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", program})
+	return refused, nil
+}
+
+// invariant: an extension runs as root only a program it names in `Admin`, under the grant `run-as-root`, through
+// the one port of root of the machine: the port is asked once with the step and its exact command, runs it, and is
+// ended. A program it does not name asks nothing; a machine with no port refuses the plan in the port's words; and
+// what it names without the grant, or a program that reaches root by itself, is refused before the program runs.
+func TestAnExtensionRunsAsRootOnlyTheProgramsItNames(t *testing.T) {
+	asked := &port{}
+	reach := func(context.Context, extension.Machine) (systemfiles.RootPort, error) { return asked, nil }
+	granted := []extension.Grant{extension.RunAsRoot}
+	if refused, err := lift(t, reach, lifter(granted, []string{"pmset"}), "pmset"); err != nil || refused != "" {
+		t.Fatalf("a named program: %v, refused %q", err, refused)
+	}
+	if want := []string{"asked: lift pmset (pmset -a)", "root: pmset -a", "ended"}; !slices.Equal(asked.said, want) {
+		t.Errorf("the port heard %q, want %q", asked.said, want)
+	}
+	asked.said = nil
+	if refused, _ := lift(t, reach, lifter(granted, []string{"pmset"}), "rm"); !strings.HasSuffix(refused, "extension.not-granted: lifter: the admin step lift rm") || len(asked.said) != 0 {
+		t.Errorf("a program it does not name: refused %q, the port heard %q", refused, asked.said)
+	}
+	if refused, _ := lift(t, nil, lifter(granted, []string{"pmset"}), "pmset"); !strings.HasSuffix(refused, "system.root-refused: dev") {
+		t.Errorf("no port: refused %q", refused)
+	}
+	if refused, _ := lift(t, reach, lifter(nil, nil), "pmset"); !strings.HasSuffix(refused, "extension.not-granted: lifter: run-as-root") || len(asked.said) != 0 {
+		t.Errorf("no grant: refused %q", refused)
+	}
+	for _, wrong := range []extension.Extension{lifter(nil, []string{"pmset"}), lifter(granted, nil), lifter(granted, []string{"sudo"}), lifter(granted, []string{"/usr/bin/pmset"})} {
+		if _, err := lift(t, reach, wrong, "pmset"); err == nil || !strings.HasPrefix(err.Error(), "extension.refused: lifter: ") {
+			t.Errorf("grants %v, admin %v: composed, %v", wrong.Grants, wrong.Admin, err)
+		}
 	}
 }

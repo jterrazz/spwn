@@ -32,7 +32,9 @@ type session struct {
 	until   time.Time
 	asked   time.Duration
 	battery bool
+	lid     bool
 	stop    context.CancelFunc
+	done    chan struct{}
 }
 
 // value: the keep-awakes held while the program runs, by machine: a keep-awake lasts while the program that asked it
@@ -60,17 +62,15 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 	return a.answer(machine.Name(), power, now), nil
 }
 
-// invariant: a keep-awake is refused before anything runs when it asks to hold the lid closed, which needs a
-// permission the program does not have, or when the Mac is powered so that it would not hold; a new one replaces the
-// one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is reached, the
-// keep-awake ends, or the context of the call ends, which the engine ends as it shuts down.
+// invariant: a keep-awake is refused before anything runs when the Mac is powered so that it would not hold; a new
+// one replaces the one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is
+// reached, the keep-awake ends, or the context of the call ends, which the engine ends as it shuts down. One asked
+// with the lid closed is one plan of two admin steps through the one port of root, asked once before the one that
+// held is let go: a refusal is the port's, in its words, and leaves the one that held as it was.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
 	asked, err := domain.Ask(in.For)
 	if err != nil {
 		return contract.Awake{}, contract.OutOfBounds.Of(in.For)
-	}
-	if in.Lid == "true" {
-		return contract.Awake{}, contract.LidNeedsPermission.Of(machine.Name())
 	}
 	stays := in.Battery == "true"
 	power, err := a.power(ctx, machine)
@@ -93,13 +93,57 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 	if err != nil {
 		return contract.Awake{}, err
 	}
+	var lid extension.Rooted
+	if in.Lid == "true" {
+		if lid, err = machine.Root(ctx, []extension.Step{closed, open}); err != nil {
+			return contract.Awake{}, contract.LidRefused.Because(machine.Name(), err)
+		}
+	}
 	a.end(machine.Name())
+	if lid != nil {
+		if err := a.holdLid(ctx, machine, lid); err != nil {
+			return contract.Awake{}, err
+		}
+	}
 	held, stop := context.WithCancel(ctx)
-	a.put(machine.Name(), &session{until: now.Add(term), asked: term, battery: stays, stop: stop})
+	done := make(chan struct{})
+	a.put(machine.Name(), &session{until: now.Add(term), asked: term, battery: stays, lid: lid != nil, stop: stop, done: done})
 	a.Start(func() {
+		defer close(done)
 		_, _ = machine.Run(held, hold(machine.Engine(), term)...)
+		if lid != nil {
+			letLid(context.WithoutCancel(held), lid)
+		}
 	})
 	return a.answer(machine.Name(), power, now), nil
+}
+
+// value: the two admin steps of a keep-awake with the lid closed: the one that holds the lid, and the one that lets
+// it sleep again, both named before either runs.
+var (
+	closed = extension.Step{Does: "keep the Mac awake with its lid closed", Run: []string{"pmset", "-a", "disablesleep", "1"}, Root: true}
+	open   = extension.Step{Does: "let the Mac sleep again when its lid closes", Run: []string{"pmset", "-a", "disablesleep", "0"}, Root: true}
+)
+
+// invariant: the lid is held by its admin step, or the authorization is given back and the keep-awake refused,
+// nothing held.
+func (a *Awake) holdLid(ctx context.Context, machine extension.Machine, lid extension.Rooted) error {
+	ran, err := lid.Run(ctx, closed)
+	switch {
+	case err != nil:
+		_ = lid.End(ctx)
+		return contract.LidNotHeld.Because(machine.Name(), err)
+	case ran.Exit != 0:
+		_ = lid.End(ctx)
+		return contract.LidNotHeld.Of(fmt.Sprintf("%s: `%s` answered exit %d", machine.Name(), strings.Join(closed.Run, " "), ran.Exit))
+	}
+	return nil
+}
+
+// invariant: however the hold ends, the lid sleeps again and the authorization is given back, in that order.
+func letLid(ctx context.Context, lid extension.Rooted) {
+	_, _ = lid.Run(ctx, open)
+	_ = lid.End(ctx)
 }
 
 // invariant: on the Mac the engine runs on, `caffeinate` watches the engine's process, so the Mac lets the hold go
@@ -168,7 +212,7 @@ func (a *Awake) Brief(ctx context.Context, machine extension.Machine) (string, e
 func (a *Awake) answer(machine string, power domain.Power, now time.Time) contract.Awake {
 	shown := contract.Awake{Machine: machine, Battery: power.Battery, Percent: power.Percent, OnBattery: power.OnBattery}
 	if held := a.holding(machine, now); held != nil {
-		shown.Kept = &contract.Kept{For: int(held.asked / time.Second), Left: int(held.until.Sub(now) / time.Second), Battery: held.battery}
+		shown.Kept = &contract.Kept{For: int(held.asked / time.Second), Left: int(held.until.Sub(now) / time.Second), Battery: held.battery, Lid: held.lid}
 	}
 	return shown
 }
@@ -195,12 +239,16 @@ func (a *Awake) put(machine string, held *session) {
 	a.held[machine] = held
 }
 
+// invariant: a keep-awake ends whole before anything follows it: its hold is let go and, when it held the lid, the
+// lid sleeps again, so a new keep-awake never holds the lid while an older one still lets it go.
 func (a *Awake) end(machine string) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	if held := a.held[machine]; held != nil {
+	held := a.held[machine]
+	delete(a.held, machine)
+	a.mu.Unlock()
+	if held != nil {
 		held.stop()
-		delete(a.held, machine)
+		<-held.done
 	}
 }
 

@@ -196,6 +196,9 @@ type Spaces struct {
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
+	// value: the one port of root of a machine, which the admin steps a part declares run through; with none, every
+	// plan of admin steps is refused before anything runs.
+	Root func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -248,7 +251,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: spaces.Root}
 			if name == extension.ThisMac {
 				handle.Process = world.PID
 			}
@@ -473,10 +476,11 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store, application.Followed}
 
-// invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
-// manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
-// claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
-// port of root. Either refuses its whole plan before anything runs.
+// invariant: every step a key of an extension or an effect plans runs as the user. A step is an admin step only where
+// the manifest of its plugin says `needs: sudo`, or where an extension runs a program it names in `Admin` through
+// its handle, never in a plan of a key; so a step a key or an effect plans that claims root is refused; so is a step
+// that reaches root by itself, which only an admin step may do, through the one port of root. Either refuses its
+// whole plan before anything runs.
 func asUser(steps []effect.Step) error {
 	for _, step := range steps {
 		switch {

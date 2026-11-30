@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 19
+const API = 20
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -29,8 +29,11 @@ type Extension struct {
 	Summary string
 	// invariant: the space the extension adds a capability to, one of the three. A brick of the core that gives
 	// through this value says none: its folder is its space.
-	Space     Space
-	Grants    []Grant
+	Space  Space
+	Grants []Grant
+	// value: the programs an admin step of the extension runs as root, each by its bare name, under the grant
+	// `run-as-root`: what it declares is the whole of what it may ever run as root, through the one port of root.
+	Admin     []string
 	Kinds     []Kind
 	Calls     []Call
 	Commands  []Command
@@ -88,6 +91,9 @@ const (
 	RunOnMachine Grant = "run-on-machine"
 	// value: read and write files of the host, in its adapters alone.
 	HostFiles Grant = "host-files"
+	// value: run an admin step as root on the machine, through the handle and the one port of root, which asks the
+	// owner once for every step of its plan: only a program the extension names in `Admin`.
+	RunAsRoot Grant = "run-as-root"
 )
 
 // value: the machine a handler is called for, and the only way an extension reaches one.
@@ -111,6 +117,20 @@ type Machine interface {
 	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
 	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
 	Engine() int
+	// invariant: the admin steps of one plan, every one named before any runs, each marked `Root` and running a program
+	// the extension names in `Admin`: one authorization of the one port of root is asked for them all, once. A refusal
+	// is an error, and nothing ran as root.
+	Root(ctx context.Context, steps []Step) (Rooted, error)
+}
+
+// value: an authorization of the one port of root, held for the admin steps of one plan.
+type Rooted interface {
+	// invariant: the step runs as root when it is one of the plan's, word for word; any other is refused, and nothing
+	// runs.
+	Run(ctx context.Context, step Step) (Ran, error)
+	// invariant: it gives the authorization back, whatever ran; once ended, nothing runs as root by it, and ending it
+	// again does nothing.
+	End(ctx context.Context) error
 }
 
 type Ran struct {

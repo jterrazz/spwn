@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/system"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -25,6 +27,7 @@ type Machine struct {
 
 	unplugged  bool
 	engine     int
+	port       systemfiles.RootPort
 	configured map[string]string
 	remembered map[string][]json.RawMessage
 }
@@ -60,6 +63,33 @@ func (m *Machine) Hosting(engine int) *Machine {
 }
 
 func (m *Machine) Engine() int { return m.engine }
+
+// value: the one port of root the machine reaches; with none told, the port a host has while no face draws its
+// question, which refuses every plan.
+func (m *Machine) Rooting(port systemfiles.RootPort) *Machine {
+	m.port = port
+	return m
+}
+
+// invariant: the steps reach the port of the machine as the core hands them, scoped by what the extension declares:
+// an extension that runs a program as root without saying so is refused here as it is in the program.
+func (m *Machine) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
+	port := m.port
+	if port == nil {
+		port = system.Host("")
+	}
+	return host.Scoped(m.of, rootOnly{port: port}).Root(ctx, steps)
+}
+
+// value: a handle that reaches root alone, so the scope the core puts on it is the one that checks the steps.
+type rootOnly struct {
+	extension.Machine
+	port systemfiles.RootPort
+}
+
+func (r rootOnly) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
+	return host.Root(ctx, r.port, steps)
+}
 
 // invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
 func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }

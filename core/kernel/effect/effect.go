@@ -12,7 +12,8 @@ type Step struct {
 	// value: the command the core runs on the machine once approved, word by word.
 	Run []string `json:"run"`
 	// value: the step's claim to be an admin step, which runs as root. A claim alone grants nothing: it holds only
-	// where the manifest of its plugin says `needs: sudo`, and is refused everywhere else. A plan names each admin
+	// where the manifest of its plugin says `needs: sudo`, or where an extension runs through its handle a program it
+	// names in `Admin`, and is refused everywhere else. A plan names each admin
 	// step and its command before any step runs, and asks for the rights once.
 	Root bool `json:"root,omitempty"`
 }

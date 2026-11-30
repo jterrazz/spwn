@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/awake"
 	"spwn.sh/extensions/awake/contract"
@@ -216,7 +218,7 @@ func TestTheGuardEndsWhatThePowerNoLongerLetsHold(t *testing.T) {
 func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
 	exit, answered, refused := mac.Command("awake", "keep", "mac", "until", "18:00", "--battery")
-	if want := `{"machine":"mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14280,"left":14280,"battery":true}}` + "\n"; exit != 0 || answered != want || refused != "" {
+	if want := `{"machine":"mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14280,"left":14280,"battery":true,"lid":false}}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
 	if !slices.Contains(mac.Ran, "date +%z") {
@@ -224,16 +226,83 @@ func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 	}
 }
 
-// invariant: `--lid` is refused before anything runs, in its own words: holding a Mac awake with its lid closed needs
-// a permission the program does not have yet, so the switch is never taken in silence.
-func TestALidHeldClosedIsRefusedBeforeAnythingRuns(t *testing.T) {
+// value: a port of root that gives its rights, and writes on the machine's line each plan it is asked, each command
+// it runs as root, and its end; a command answers the exit it is told, 0 by default.
+type admitting struct {
+	mac  *watched
+	exit int
+}
+
+func (p *admitting) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	for _, step := range steps {
+		p.mac.Ran = append(p.mac.Ran, "asked: "+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
+	}
+	return p, nil
+}
+
+func (p *admitting) Run(_ context.Context, command systemfiles.Command) (systemfiles.Ran, error) {
+	p.mac.Ran = append(p.mac.Ran, "root: "+strings.Join(append([]string{command.Program}, command.Args...), " "))
+	return systemfiles.Ran{Exit: p.exit}, nil
+}
+
+func (p *admitting) End(context.Context) error {
+	p.mac.Ran = append(p.mac.Ran, "ended")
+	return nil
+}
+
+// invariant: on a host whose port of root has no face to ask through, `--lid` is refused by the port, its named
+// refusal said whole, with the question that names both admin steps and their commands, before anything runs; the
+// keep-awake that held still holds.
+func TestALidHeldClosedIsRefusedByThePortOfRootOfAHostThatCannotAsk(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
 	exit, answered, refused := mac.Command("awake", "keep", "mac", "4h", "--lid")
-	if exit != 2 || answered != "" || refused != "awake.lid-needs-permission: mac" {
-		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
+	want := "awake.lid-refused: mac: system.root-refused: Spwn asks the rights of an administrator for this plan alone, to run keep the Mac awake with its lid closed (pmset -a disablesleep 1); let the Mac sleep again when its lid closes (pmset -a disablesleep 0)"
+	if exit != 2 || answered != "" || !strings.HasPrefix(refused, want) {
+		t.Errorf("exit %d\n answered %q\n refused %q\n    want %q", exit, answered, refused, want)
 	}
-	if len(mac.Ran) != 0 {
-		t.Errorf("a refused lid ran %q", mac.Ran)
+	if slices.ContainsFunc(mac.Ran, func(ran string) bool { return strings.HasPrefix(ran, "caffeinate") }) {
+		t.Errorf("a refused lid held the Mac: %q", mac.Ran)
+	}
+	a, held := kept(), on(laptop(85, false, 0))
+	if _, err := a.Keep(context.Background(), held, contract.KeepInput{For: "1h"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Keep(context.Background(), held, contract.KeepInput{For: "4h", Lid: "true"}); err == nil || !strings.HasPrefix(err.Error(), "awake.lid-refused: mac: system.root-refused: ") {
+		t.Errorf("got %v", err)
+	}
+	if shown, _ := a.Show(context.Background(), held, contract.NoInput{}); shown.Kept == nil || shown.Kept.For != 3600 || held.holds[0].Err() != nil {
+		t.Errorf("a refused lid let the keep-awake that held go: %+v", shown.Kept)
+	}
+}
+
+// invariant: with the rights given, the lid is one plan of two admin steps, asked once: the lid is held as root, then
+// the Mac by `caffeinate`, and however the keep-awake ends the lid sleeps again and the rights are given back.
+func TestALidHeldClosedIsOnePlanOfTwoAdminStepsGivenBackAtItsEnd(t *testing.T) {
+	a, mac := kept(), on(laptop(85, false, 0))
+	mac.Rooting(&admitting{mac: mac})
+	shown, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"})
+	if err != nil || shown.Kept == nil || !shown.Kept.Lid {
+		t.Fatalf("got %+v, %v", shown, err)
+	}
+	if _, err := a.Off(context.Background(), mac, contract.NoInput{}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{batt, clock, "asked: pmset -a disablesleep 1", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 1", "caffeinate -i -t 14400", "root: pmset -a disablesleep 0", "ended", batt, clock}
+	if !slices.Equal(mac.Ran, want) {
+		t.Errorf("ran %q\nwant %q", mac.Ran, want)
+	}
+}
+
+// invariant: a lid the Mac does not let be held, its rights given, fails in its own words: the rights are given back
+// at once, and nothing holds the Mac.
+func TestALidTheMacDoesNotLetBeHeldGivesTheRightsBack(t *testing.T) {
+	a, mac := kept(), on(laptop(85, false, 0))
+	mac.Rooting(&admitting{mac: mac, exit: 1})
+	if _, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"}); err == nil || err.Error() != "awake.lid-not-held: mac: `pmset -a disablesleep 1` answered exit 1" {
+		t.Errorf("got %v", err)
+	}
+	if want := []string{batt, clock, "asked: pmset -a disablesleep 1", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 1", "ended"}; !slices.Equal(mac.Ran, want) {
+		t.Errorf("ran %q\nwant %q", mac.Ran, want)
 	}
 }
 

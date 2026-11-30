@@ -1,4 +1,4 @@
-api: 19
+api: 20
 
 const (
 	AsArgument	Place	= "argument"
@@ -92,6 +92,8 @@ const (
 	RunOnMachine	Grant	= "run-on-machine"
 
 	HostFiles	Grant	= "host-files"
+
+	RunAsRoot	Grant	= "run-as-root"
 )
 
 const (
@@ -107,7 +109,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 19
+const API = 20
 
 const ThisMac = "This Mac"
 
@@ -264,8 +266,10 @@ type Extension struct {
 
 	Summary	string
 
-	Space		Space
-	Grants		[]Grant
+	Space	Space
+	Grants	[]Grant
+
+	Admin		[]string
 	Kinds		[]Kind
 	Calls		[]Call
 	Commands	[]Command
@@ -351,6 +355,8 @@ type Machine interface {
 	TurnedOn(ctx context.Context) (bool, error)
 
 	Engine() int
+
+	Root(ctx context.Context, steps []Step) (Rooted, error)
 }
 
 type Outline struct {
@@ -400,6 +406,12 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
+}
+
+type Rooted interface {
+	Run(ctx context.Context, step Step) (Ran, error)
+
+	End(ctx context.Context) error
 }
 
 type Space string
