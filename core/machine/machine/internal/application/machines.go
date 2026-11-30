@@ -183,7 +183,7 @@ func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Ma
 	}
 	fleet, err := m.Host.Machines(ctx)
 	if err != nil {
-		return contract.Machine{}, contract.HostFailed.Because(name, err)
+		return contract.Machine{}, hosted(name, err)
 	}
 	machine, err := domain.Find(fleet, name)
 	if err != nil {
@@ -314,7 +314,7 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 }
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
-var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount, contract.Unlocked, contract.Unpinned, contract.Unreached}
+var said = []failure.Mode{contract.Released, contract.ReleasedAnswers, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount, contract.Unlocked, contract.Unpinned, contract.Unreached}
 
 // invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
 // says so in its own words; any other failure of the host is the host's.

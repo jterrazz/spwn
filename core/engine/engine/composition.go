@@ -400,10 +400,11 @@ type Declared = application.Declared
 // was given it, read by name, what every part shows on a machine, what the file a machine follows declares, and the
 // calls of a space that answer on no machine, over the files of the project.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
-// machine, no machine that follows a file, and no call of a space.
+// machine, no machine that follows a file, and no call of a space. Machines a space refuses to compose refuse the
+// engine, in the space's own words.
 type Spaces struct {
 	Parts    func(Given) []extension.Extension
-	Fleet    func(Reach) Fleet
+	Fleet    func(Reach) (Fleet, error)
 	Declared func(Given) Declared
 	Calls    func(Given) []call.Handler
 	// value: the stores the bricks of the spaces keep in the memory, and the sections of the configuration they read,
@@ -810,7 +811,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				told.Tell(contract.Notice{Kind: contract.MacAnswers, Title: title, Body: body})
 			}
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell})
+		fleet.given, err = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell})
+		if err != nil {
+			return Core{}, err
+		}
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

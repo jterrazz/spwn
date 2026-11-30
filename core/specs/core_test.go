@@ -116,7 +116,7 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 		`{"name":"upgrade","summary":"How Spwn learns of a newer version of itself.","keys":[` +
 		`{"name":"ask","kind":"yes-or-no","value":"true","variable":"SPWN_UPGRADE_ASK","secret":false,"summary":"whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking"}]},` +
 		`{"name":"machines","summary":"What runs the machines of this Mac.","keys":[` +
-		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"}]}]}` + "\n"
+		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in an account whose owner made ~/.config/spwn-next/own-machines"}]}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
 	}

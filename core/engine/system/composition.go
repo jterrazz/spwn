@@ -44,6 +44,12 @@ func Account() string {
 	return local.Account()
 }
 
+// value: whether something answers on the local socket at path, asked through the one door, which writes nothing to
+// it and never waits.
+func Answers(path string) bool {
+	return local.Answers(path)
+}
+
 // value: the user the peer of a local socket runs as, as the kernel says it through the one door; an error when the
 // kernel says none.
 func Peer(raw syscall.RawConn) (int, error) {

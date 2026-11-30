@@ -263,6 +263,7 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(p.machines, "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	marked(t, p.home)
 	seeded := replaced.Tree(t, p.home)
 	before := inventory(t, p.home)
 	adds := []string{"SPWN_MACHINES_HYPERVISOR=tart"}
@@ -298,6 +299,50 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	for name := range after {
 		if _, seen := before[name]; !seen && replaced.Of(name) {
 			t.Errorf("%s: written in the tree of the released Spwn", name)
+		}
+	}
+}
+
+// value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
+// proofs.
+func marked(t *testing.T, home string) {
+	t.Helper()
+	folder := filepath.Join(home, ".config", "spwn-next")
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "own-machines"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// invariant: an engine configured for its own `tart` refuses to start in a home that holds no marker, and in a marked
+// home while the released Spwn's engine answers: each says its code and what it names, and nothing of the hypervisor
+// is placed, no machine folder made and nothing written in the owner's ssh files.
+func TestTheEnginesOwnHypervisorIsRefusedWithoutTheMarkerOrBesideTheReleasedEngine(t *testing.T) {
+	binary := build(t, root)
+	adds := []string{"SPWN_MACHINES_HYPERVISOR=tart"}
+	unmarked := placed(t)
+	answered := placed(t)
+	marked(t, answered.home)
+	replaced.Answering(t, filepath.Join(answered.home, "state"))
+	for _, c := range []struct {
+		does    string
+		at      place
+		code    string
+		subject string
+	}{
+		{"no marker", unmarked, "machine.unmarked", "~/.config/spwn-next/own-machines"},
+		{"the released engine answers", answered, "machine.released-answers", filepath.Join(answered.home, "state")},
+	} {
+		exit, _, stderr := told(t, binary, t.TempDir(), c.at.home, nil, engine, adds...)
+		if exit == 0 || !strings.Contains(stderr, c.code) || !strings.Contains(stderr, c.subject) {
+			t.Errorf("%s: exit %d, stderr %q; want a refusal saying %s and %s", c.does, exit, stderr, c.code, c.subject)
+		}
+		for _, left := range []string{filepath.Join(c.at.data, "tart"), c.at.machines, filepath.Join(c.at.home, ".ssh")} {
+			if _, err := os.Lstat(left); err == nil {
+				t.Errorf("%s: %s was made by an engine refused its hypervisor", c.does, left)
+			}
 		}
 	}
 }

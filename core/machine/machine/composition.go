@@ -46,7 +46,7 @@ func Replaced(runner system.Runner, installs system.Installs, home func(ctx cont
 // value: how the program runs its machines: `released`, the machines the released Spwn runs, read only, or `tart`,
 // the machines this engine makes itself, in its own folder, through `core/machine/hypervisor`.
 type Configured struct {
-	Hypervisor string `json:"hypervisor" default:"released" help:"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"`
+	Hypervisor string `json:"hypervisor" default:"released" help:"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in an account whose owner made ~/.config/spwn-next/own-machines"`
 }
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
@@ -58,6 +58,63 @@ const BuiltForAMac = replaced.OnAMac
 // value, the default included, composes the released Spwn's machines, read only.
 func Composes(values configuration.Values) bool {
 	return configuration.Read[Configured](values).Hypervisor == "tart"
+}
+
+// value: the file the owner makes, in the folder of the program's settings in his home, in the one account whose
+// engine may run machines of its own; nothing in the program ever writes it.
+const Marker = ".config/" + configuration.Leaf + "/own-machines"
+
+// value: the released Spwn's engine as the machines of this engine ask after it: whether something answers at a place
+// of its socket, the place that answered named, and nothing when none does.
+type Released func() (place string, answers bool)
+
+// value: the released engine asked at the places of its socket the owner's environment names, read from variable,
+// each asked through answers.
+func ReleasedEngine(variable func(name string) (string, bool), answers func(path string) bool) Released {
+	places := replaced.Sockets(variable)
+	return func() (string, bool) {
+		for _, place := range places {
+			if answers(place) {
+				return place, true
+			}
+		}
+		return "", false
+	}
+}
+
+// invariant: the machines of the engine's own are composed only in a home that holds the marker, a plain file read
+// through the door of the home with no link followed, and only while the released Spwn's engine answers nowhere: a
+// home that cannot be opened, a marker not there or not read, and an engine that answers each refuse, in a sentence
+// that names what to do, before anything of the hypervisor is composed.
+func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), released Released) error {
+	if home == nil {
+		return contract.Unmarked.Of("~/" + Marker)
+	}
+	opened, err := home(ctx)
+	if err != nil {
+		return contract.Unmarked.Because("~/"+Marker, err)
+	}
+	if _, err := opened.Files.Read(ctx, Marker, markerMost); err != nil {
+		return contract.Unmarked.Because("~/"+Marker, err)
+	}
+	if place, answers := released(); answers {
+		return contract.ReleasedAnswers.Of(place)
+	}
+	return nil
+}
+
+// value: the most the marker may hold; what it holds is never read.
+const markerMost = 1 << 10
+
+// invariant: the engine's own hypervisor is opened only while the released Spwn's engine answers nowhere, asked again
+// before every opening, so nothing of the hypervisor runs, no machine is made, started or adopted, once it answers.
+func Beside(open func(ctx context.Context) (hypervisor.Hypervisor, error), released Released) func(ctx context.Context) (hypervisor.Hypervisor, error) {
+	return func(ctx context.Context) (hypervisor.Hypervisor, error) {
+		if place, answers := released(); answers {
+			return nil, contract.ReleasedAnswers.Of(place)
+		}
+		return open(ctx)
+	}
 }
 
 // value: the store of the machines the engine made, kept in its memory: each record is the fact that Spwn made the

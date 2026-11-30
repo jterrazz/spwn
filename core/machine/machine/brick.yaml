@@ -142,6 +142,7 @@ publishes:
                 machine.taken,
                 machine.no-image,
                 machine.released,
+                machine.released-answers,
                 machine.host-failed,
             ]
         machines.stop: [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
@@ -228,6 +229,7 @@ publishes:
                 machine.unpinned,
                 machine.unreached,
                 machine.released,
+                machine.released-answers,
                 machine.host-failed,
             ]
         machines.watch: [machine.host-failed]

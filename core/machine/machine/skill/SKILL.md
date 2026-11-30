@@ -68,6 +68,7 @@ When it fails:
 - `machine.taken` (refused, exit 2): a machine of that name is there already, so none is made over it. Repair: name the new machine another way, or delete the one there first.
 - `machine.no-image` (not-found, exit 2): this Mac has no image of that name to make the machine from. Repair: name an image of this Mac.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
+- `machine.released-answers` (refused, exit 2): the released Spwn's engine answers on this Mac, and the engine never makes, starts or adopts a machine of its own while it does. Repair: quit the released Spwn and stop its engine first, or do it from the released Spwn.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
 ## machines start
@@ -92,6 +93,7 @@ When it fails:
 - `machine.unpinned` (refused, exit 2): no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there. Repair: start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again.
 - `machine.unreached` (failed, exit 1): this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine. Repair: start the machine again with `machines start <machine>`; when it fails again, the words after its name say why.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
+- `machine.released-answers` (refused, exit 2): the released Spwn's engine answers on this Mac, and the engine never makes, starts or adopts a machine of its own while it does. Repair: quit the released Spwn and stop its engine first, or do it from the released Spwn.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
 ## machines stop

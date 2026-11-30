@@ -72,7 +72,7 @@ func TestTheHomeIsThisMacsAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	spaces := engine.Spaces{
-		Fleet: func(engine.Reach) engine.Fleet {
+		Fleet: func(engine.Reach) (engine.Fleet, error) {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return []string{extension.ThisMac, "dev"}, nil },
 				Find: func(_ context.Context, name string) error {
@@ -81,7 +81,7 @@ func TestTheHomeIsThisMacsAlone(t *testing.T) {
 					}
 					return nil
 				},
-			}
+			}, nil
 		},
 	}
 	core, err := engine.Over(fake.Configuration{Variables: map[string]string{"HOME": root}}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, homing(root))

@@ -85,7 +85,7 @@ func composed(t *testing.T, on *ground) (run func(args ...string) (int, string, 
 			keys = given.Keys
 			return nil
 		},
-		Fleet: func(engine.Reach) engine.Fleet {
+		Fleet: func(engine.Reach) (engine.Fleet, error) {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return []string{"dev"}, nil },
 				Find: func(_ context.Context, name string) error {
@@ -94,7 +94,7 @@ func composed(t *testing.T, on *ground) (run func(args ...string) (int, string, 
 					}
 					return nil
 				},
-			}
+			}, nil
 		},
 		Declared: func(engine.Given) engine.Declared {
 			return func(_ context.Context, _ string, key string) (string, json.RawMessage, bool, error) {

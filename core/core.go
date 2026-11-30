@@ -69,7 +69,9 @@ const (
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
-// the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
+// the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`,
+// composed only in a home that holds the owner's marker and while the released Spwn's engine answers nowhere, and
+// opened only while it still answers nowhere.
 // An image is built from a file of the project or of the Library, its image phase carried out by the Machinefile's own apply, composed
 // with the parts, on a build guest the fleet writes down as Spwn's: the parts are composed before the fleet, so a
 // build reaches them once both stand.
@@ -108,14 +110,18 @@ func spaced() engine.Spaces {
 		Calls: func(given engine.Given) []call.Handler {
 			return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
 		},
-		Fleet: func(reach engine.Reach) engine.Fleet {
+		Fleet: func(reach engine.Reach) (engine.Fleet, error) {
 			shown := make([]machines.Page, len(reach.Pages))
 			for i, given := range reach.Pages {
 				shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 			}
 			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
-				open := opener(reach.Data)
+				released := machine.ReleasedEngine(reach.Variable, system.Answers)
+				if err := machine.Allowed(context.Background(), homed(reach.Home), released); err != nil {
+					return engine.Fleet{}, err
+				}
+				open := machine.Beside(opener(reach.Data), released)
 				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests), spelled(reach)).Carrying(Carried(reach)).Following(reach.Renamed).Reaching(reach.Project)
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
@@ -146,7 +152,7 @@ func spaced() engine.Spaces {
 				Pinned: fleet.Pinned,
 				Spell:  fleet.Spell,
 				Unled:  fleet.Unled,
-			}
+			}, nil
 		},
 		Mac:  system.Programs(),
 		Root: rooted,

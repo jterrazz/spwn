@@ -152,8 +152,8 @@ func TestAnUninstallPlanNamesTheSshConfigurationItEdits(t *testing.T) {
 	world := engine.World{Project: t.TempDir(), Process: closed{}, Install: engine.Installed{
 		Version: "1.0.0", At: "/Applications", App: "Spwn Next.app", Program: program, Apps: apps, Local: local, Keychain: kept(t),
 	}}
-	spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
-		return engine.Fleet{Unled: func(context.Context) error { return nil }}
+	spaces := engine.Spaces{Fleet: func(engine.Reach) (engine.Fleet, error) {
+		return engine.Fleet{Unled: func(context.Context) error { return nil }}, nil
 	}}
 	composed, err := engine.Over(fake.Configuration{Variables: map[string]string{"HOME": home}}, &fake.Clock{}, world, spaces)
 	if err != nil {
