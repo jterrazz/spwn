@@ -3,8 +3,11 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"spwn.sh/core/agent/agent"
+	"spwn.sh/core/agent/skill"
+	"spwn.sh/core/agent/team"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/system"
@@ -70,9 +73,12 @@ func Over(source engine.Configuration, clock engine.Clock, world World, extensio
 }
 
 // value: the calls of the Agent space, which asks the Machine space through the calls the core answers, and keeps
-// the agents of the project as files, through the door.
+// the agents, the skills and the teams of the project as files, through the door. The agents' calls join the peers,
+// since the teams ask them who belongs to each.
 func Agents(composed Core) []call.Handler {
-	return agent.Compose(composed.Peers, composed.Project, system.Folder)
+	agents := agent.Compose(composed.Peers, composed.Project, system.Folder)
+	composed.Peers.List(agents...)
+	return slices.Concat(agents, skill.Compose(composed.Project, system.Folder), team.Compose(composed.Peers, composed.Project, system.Folder))
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick

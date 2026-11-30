@@ -1,10 +1,35 @@
 # skill
 
-The skills an agent is given, listed and installed.
+The skills of a project, each a file an agent is given.
 
-## Contract
+A skill is a file of the project's `skills/`, `<name>.md`, whose front matter names it. Every read and write of it goes through the door, `core/engine/system`.
 
-- Owns: a skill of a project, its file, and the kind `skill` of the store.
-- Imports: `core/kernel` and `core/extension`; never the project, which is a brick of the OS space above.
-- Imported by: a program, which composes it.
-- For an extension: nothing; the skill of a call is generated from its declaration, and an extension writes none.
+```sh
+.artifacts/go/spwn skills create paper-reading
+.artifacts/go/spwn skills show paper-reading
+```
+
+## Read it in five minutes
+
+1. `contract/skills.go`: the four calls and every way they fail.
+2. `internal/domain/skill.go`: the rules with nothing running: what a name is, which file of the folder is a skill, and the text a new one starts from.
+3. `internal/application/skills.go`: the skills kept as files through the door: a skill is written where no name is, never over one, and removed only as it was read.
+4. `composition.go`: `Compose` receives the project's folder and the door.
+5. `specs/`: every declared outcome on a project of its own through the real door, and the attacks: a name that is not one name, a link at a skill or at its folder.
+
+## Owns
+
+- A skill of a project, its file, and the kind `skill` of the store.
+- The calls `skills.list`, `show`, `create`, `delete`, and every error code that starts with `skill.`.
+- What a name is: lowercase ASCII letters, digits and dashes, starting with a letter, at most 63, and no verb of `skills`, read by its letters before any file is opened.
+
+## Never
+
+- A file reached outside the door: no link is followed, a folder of another owner or open to others is refused.
+- A file written over: `create` lands where no name is, and `delete` removes the file it read, never one swapped in since.
+- A file that is no skill: a `.md` with no front matter that names it, a hidden file and a README are not listed and not reached.
+- The project, which is a brick of the OS space above; an extension writes no skill, since the skill of a call is generated from its declaration.
+
+## What is a seed here
+
+- The project is the folder the engine was composed in; the user's own skills, those of no project, are not reached yet.

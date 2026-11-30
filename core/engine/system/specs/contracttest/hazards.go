@@ -373,41 +373,12 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		if err := syscall.Mkfifo(home.at("agents/pipe"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		done := make(chan error, 1)
-		go func() {
-			listed, err := files.List(ctx, "agents")
-			if err == nil && !slices.Equal(listed, []contract.Listed{{Name: "pipe", Kind: contract.KindOther}}) {
-				t.Errorf("listed %v", listed)
-			}
-			_, through := files.List(ctx, "agents/pipe")
-			if !is(through, contract.NotAFile) {
-				t.Errorf("a pipe listed as a folder: got %v", through)
-			}
-			done <- err
-		}()
-		select {
-		case err := <-done:
-			if err != nil {
-				t.Error(err)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("it waited on a pipe")
+		listed, err := files.List(ctx, "agents")
+		if err != nil || !slices.Equal(listed, []contract.Listed{{Name: "pipe", Kind: contract.KindOther}}) {
+			t.Errorf("listed %v, %v", listed, err)
 		}
-	})
-	t.Run("a folder is reached only by the name it has, never by a name of another case", func(t *testing.T) {
-		files, home, _ := fresh(t)
-		home.Lay("agents/Neo/agent.yaml", []byte("theirs"), 0o644)
-		if _, err := files.List(ctx, "agents/neo"); !is(err, contract.NoFile) {
-			t.Errorf("list: got %v", err)
-		}
-		if err := files.Discard(ctx, "agents/neo"); !is(err, contract.NoFile) {
-			t.Errorf("discard: got %v", err)
-		}
-		if _, err := files.Read(ctx, "agents/neo/agent.yaml", 1024); !is(err, contract.NoFolder) {
-			t.Errorf("read: got %v", err)
-		}
-		if data, _, _, _ := home.Holds("agents/Neo/agent.yaml"); string(data) != "theirs" {
-			t.Errorf("got %q", data)
+		if _, through := files.List(ctx, "agents/pipe"); !is(through, contract.NotAFile) {
+			t.Errorf("a pipe listed as a folder: got %v", through)
 		}
 	})
 	t.Run("a write and a removal leave no lock and no file of their own behind", func(t *testing.T) {

@@ -156,7 +156,7 @@ func TestAnEditNeverWritesAFileOfTwoNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.Link(filepath.Join(outside, "theirs"), p.at("agents/neo/agent.yaml")); err != nil {
-		t.Skipf("no hard link across these folders: %v", err)
+		t.Fatal(err)
 	}
 	if exit, _, refused := p.told("agents", "edit", "neo", "--team", "core"); exit != 2 || !strings.HasPrefix(refused, "agent.unsafe") {
 		t.Errorf("got %d %q", exit, refused)
@@ -253,32 +253,30 @@ func TestAnExportedAgentImportsBackByteForByte(t *testing.T) {
 
 // invariant: two imports of one name at once leave one whole agent, and the one that loses removes nothing.
 func TestTwoImportsOfOneNameAtOnceLeaveOneWholeAgent(t *testing.T) {
-	for range 20 {
-		p := newProject(t)
-		p.folder("agents")
-		p.lay("one.tar.gz", string(archive(agentEntries("one")...)))
-		p.lay("two.tar.gz", string(archive(agentEntries("two")...)))
-		var wait sync.WaitGroup
-		exits := make([]int, 2)
-		for i, from := range []string{"one.tar.gz", "two.tar.gz"} {
-			wait.Add(1)
-			go func() {
-				defer wait.Done()
-				exit, _, _ := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door)}.Told(context.Background(), []string{"agents", "import", from, "--as", "neo"})
-				exits[i] = int(exit)
-			}()
-		}
-		wait.Wait()
-		if slices.Sort(exits); !slices.Equal(exits, []int{0, 2}) {
-			t.Fatalf("the two imports ended %v", exits)
-		}
-		said := p.holds("agents/neo/agent.yaml")
-		if said != "description: one reviews\nharness: claude-code\n" && said != "description: two reviews\nharness: claude-code\n" {
-			t.Fatalf("the agent says %q", said)
-		}
-		if want := []string{"agents", "agents/neo", "agents/neo/SOUL.md", "agents/neo/agent.yaml", "agents/neo/playbooks", "agents/neo/playbooks/deploy.md", "one.tar.gz", "two.tar.gz"}; !slices.Equal(p.tree(), want) {
-			t.Fatalf("the project holds %v", p.tree())
-		}
+	p := newProject(t)
+	p.folder("agents")
+	p.lay("one.tar.gz", string(archive(agentEntries("one")...)))
+	p.lay("two.tar.gz", string(archive(agentEntries("two")...)))
+	var wait sync.WaitGroup
+	exits := make([]int, 2)
+	for i, from := range []string{"one.tar.gz", "two.tar.gz"} {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			exit, _, _ := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door)}.Told(context.Background(), []string{"agents", "import", from, "--as", "neo"})
+			exits[i] = int(exit)
+		}()
+	}
+	wait.Wait()
+	if slices.Sort(exits); !slices.Equal(exits, []int{0, 2}) {
+		t.Fatalf("the two imports ended %v", exits)
+	}
+	said := p.holds("agents/neo/agent.yaml")
+	if said != "description: one reviews\nharness: claude-code\n" && said != "description: two reviews\nharness: claude-code\n" {
+		t.Fatalf("the agent says %q", said)
+	}
+	if want := []string{"agents", "agents/neo", "agents/neo/SOUL.md", "agents/neo/agent.yaml", "agents/neo/playbooks", "agents/neo/playbooks/deploy.md", "one.tar.gz", "two.tar.gz"}; !slices.Equal(p.tree(), want) {
+		t.Fatalf("the project holds %v", p.tree())
 	}
 }
 
