@@ -52,10 +52,11 @@ type Host struct {
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
 	// value: how long a guest that booted is given to print its host key; zero is two minutes.
 	Boot time.Duration
-	// value: the shelf the record is kept on, and the other stores keyed by the name of a machine, which a rename
-	// moves with its record in one step; with no shelf, nothing is renamed.
+	// value: the shelf the record is kept on, and the carry of every other store whose keys or documents name a
+	// machine, each handed by the brick that keeps it, which a rename runs with its record in one step; with no
+	// shelf, nothing is renamed.
 	Shelf   record.Shelf
-	Carries []string
+	Carries []record.Carry
 	// value: what follows a rename done outside the memory, told the old name and the new once the machine is whole
 	// under the new; nothing it does undoes the rename.
 	Follow func(ctx context.Context, from, to string)
@@ -730,25 +731,28 @@ func (h *Host) Rename(ctx context.Context, from, to string) error {
 	if err := opened.Rename(ctx, from, to); err != nil {
 		return errors.Join(renamed(from, to, err), h.settled(ctx, opened, from, to))
 	}
-	err = h.Shelf.Rekey(ctx, from, to, append([]string{Store.Name}, h.Carries...), func(store string, current []byte) ([]byte, error) {
-		if store != Store.Name {
-			return current, nil
+	moves := []record.Move{{Store: Store.Name, Row: func(key string, current []byte) (string, []byte, bool, error) {
+		if key != from {
+			return key, current, false, nil
 		}
 		var kept Record
 		if err := json.Unmarshal(current, &kept); err != nil {
-			return nil, err
+			return "", nil, false, err
 		}
 		kept.Name, kept.Renaming = to, ""
 		next, err := Written(kept)
 		if err != nil {
-			return nil, err
+			return "", nil, false, err
 		}
 		if _, refusals := Document.Judge(Store.Name+"/"+to, next); len(refusals) > 0 {
-			return nil, record.Unfit.Because(Store.Name+"/"+to, refusals)
+			return "", nil, false, record.Unfit.Because(Store.Name+"/"+to, refusals)
 		}
-		return next, nil
-	})
-	if err != nil {
+		return to, next, true, nil
+	}}}
+	for _, carry := range h.Carries {
+		moves = append(moves, carry(from, to))
+	}
+	if err := h.Shelf.Rekey(ctx, moves); err != nil {
 		if is(err, record.Held) {
 			err = contract.Taken.Because(to, err)
 		}

@@ -108,6 +108,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"machine.machines": "f8d2ddedcfa4f2cb"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 17,
+		Says:   "a clear may name the Mac, the machine and the check of its need, which a rename of the machine carries it by; a clear kept before names none, and reads as it was",
+		Shapes: map[string]string{"findings.cleared": "a967e38637c2147a"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

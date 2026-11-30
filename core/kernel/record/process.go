@@ -95,27 +95,25 @@ func (s *Process) Empty(_ context.Context, stores ...string) error {
 	return nil
 }
 
-func (s *Process) Rekey(_ context.Context, from, to string, stores []string, change func(string, []byte) ([]byte, error)) error {
+func (s *Process) Rekey(_ context.Context, moves []Move) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	moved := map[string][]byte{}
-	for _, store := range stores {
-		current, found := s.rows[store][from]
-		if !found {
-			continue
+	gone, written, err := Planned(moves, func(store string) ([]Row, error) {
+		rows := []Row{}
+		for key, document := range s.rows[store] {
+			rows = append(rows, Row{Store: store, Key: key, Document: bytes.Clone(document)})
 		}
-		if _, held := s.rows[store][to]; held {
-			return Held.Of(store + "/" + to)
-		}
-		next, err := change(store, bytes.Clone(current))
-		if err != nil {
-			return err
-		}
-		moved[store] = next
+		slices.SortFunc(rows, func(a, b Row) int { return strings.Compare(a.Key, b.Key) })
+		return rows, nil
+	})
+	if err != nil {
+		return err
 	}
-	for store, next := range moved {
-		delete(s.rows[store], from)
-		s.put(store, to, next)
+	for _, row := range gone {
+		delete(s.rows[row.Store], row.Key)
+	}
+	for _, row := range written {
+		s.put(row.Store, row.Key, row.Document)
 	}
 	return nil
 }

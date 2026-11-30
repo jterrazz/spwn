@@ -321,32 +321,20 @@ func (s *Shelf) Amend(ctx context.Context, store, key string, change func([]byte
 	})
 }
 
-func (s *Shelf) Rekey(ctx context.Context, from, to string, stores []string, change func(string, []byte) ([]byte, error)) error {
+func (s *Shelf) Rekey(ctx context.Context, moves []record.Move) error {
 	return s.step(ctx, func(tx *sql.Tx) error {
-		for _, store := range stores {
-			var current []byte
-			err := tx.QueryRowContext(ctx, "SELECT document FROM row WHERE store = ? AND key = ?", store, from).Scan(&current)
-			if errors.Is(err, sql.ErrNoRows) {
-				continue
-			}
-			if err != nil {
+		within := rows{tx: tx}
+		gone, written, err := record.Planned(moves, func(store string) ([]record.Row, error) { return within.List(ctx, store) })
+		if err != nil {
+			return err
+		}
+		for _, row := range gone {
+			if err := within.Delete(ctx, row.Store, row.Key); err != nil {
 				return err
 			}
-			var held int
-			if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM row WHERE store = ? AND key = ?", store, to).Scan(&held); err != nil {
-				return err
-			}
-			if held > 0 {
-				return record.Held.Of(store + "/" + to)
-			}
-			next, err := change(store, current)
-			if err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, "DELETE FROM row WHERE store = ? AND key = ?", store, from); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, upsert, store, to, next); err != nil {
+		}
+		for _, row := range written {
+			if err := within.Put(ctx, row.Store, row.Key, row.Document); err != nil {
 				return err
 			}
 		}

@@ -63,7 +63,7 @@ func (s *shelf) Amend(context.Context, string, string, func([]byte, bool) ([]byt
 
 func (s *shelf) Empty(context.Context, ...string) error { return nil }
 
-func (s *shelf) Rekey(context.Context, string, string, []string, func(string, []byte) ([]byte, error)) error {
+func (s *shelf) Rekey(context.Context, []record.Move) error {
 	return errors.New("no rekey in these proofs")
 }
 

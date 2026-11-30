@@ -61,6 +61,13 @@ const (
 // An image is built from a file of the project or of the Library, its image phase carried out by the Machinefile's own apply, composed
 // with the parts, on a build guest the fleet writes down as Spwn's: the parts are composed before the fleet, so a
 // build reaches them once both stand.
+// invariant: a machine renamed takes every row of the memory that names it: the engine's stores, by the carries the
+// engine reaches the fleet with, then the stores of the spaces, by their own: the plugins' installs. The images and
+// the name of this Mac name no machine, and a machine's own record the fleet moves itself.
+func Carried(reach engine.Reach) []record.Carry {
+	return append(slices.Clone(reach.Carries), plugin.Carried)
+}
+
 func spaced() engine.Spaces {
 	var builds struct {
 		bake    func(ctx context.Context, machine, file string) error
@@ -97,7 +104,7 @@ func spaced() engine.Spaces {
 			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				open := opener(reach.Data)
-				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests)).Carrying(reach.Histories).Following(reach.Renamed).Reaching(reach.Project)
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests)).Carrying(Carried(reach)).Following(reach.Renamed).Reaching(reach.Project)
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
 			return engine.Fleet{

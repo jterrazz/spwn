@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -31,8 +32,8 @@ func Run(t *testing.T, open Opened) {
 		{"an amend whose change fails writes nothing", failedAmend},
 		{"a delete removes one record, and a delete of nothing is no error", deleted},
 		{"emptying stores leaves every other store whole", emptied},
-		{"a rekey moves the row of each store named, its document changed, and no other", rekeyed},
-		{"a rekey onto a key held, or whose change fails, moves nothing", rekeyRefused},
+		{"a rekey moves every row each move moves, its key and its document, and no other", rekeyed},
+		{"a rekey onto a key that stays, two rows onto one key, or a move that fails, moves nothing", rekeyRefused},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { c.run(t, context.Background(), open(t)) })
@@ -197,44 +198,69 @@ func emptied(t *testing.T, ctx context.Context, shelf record.Shelf) {
 	same(t, listed(t, ctx, shelf, "probe.kept"), []string{"c=c"})
 }
 
+// value: a move of the probes: each row whose key ends in the name from takes the name to in its key, and its document
+// says it moved; any other row is left.
+func suffixed(store, from, to string) record.Move {
+	return record.Move{Store: store, Row: func(key string, document []byte) (string, []byte, bool, error) {
+		stem, found := strings.CutSuffix(key, from)
+		return stem + to, append(document, []byte("@"+to)...), found, nil
+	}}
+}
+
 func rekeyed(t *testing.T, ctx context.Context, shelf record.Shelf) {
 	put(t, ctx, shelf, "probe.one", "old", "one")
-	put(t, ctx, shelf, "probe.two", "old", "two")
-	put(t, ctx, shelf, "probe.kept", "old", "kept")
 	put(t, ctx, shelf, "probe.one", "other", "other")
-	err := shelf.Rekey(ctx, "old", "new", []string{"probe.one", "probe.two", "probe.none"}, func(store string, current []byte) ([]byte, error) {
-		return append(current, []byte("@"+store)...), nil
-	})
+	put(t, ctx, shelf, "probe.two", "a on old", "a")
+	put(t, ctx, shelf, "probe.two", "b on old", "b")
+	put(t, ctx, shelf, "probe.two", "a on other", "kept")
+	put(t, ctx, shelf, "probe.book", "book", "granted old")
+	put(t, ctx, shelf, "probe.kept", "old", "kept")
+	granted := record.Move{Store: "probe.book", Row: func(key string, document []byte) (string, []byte, bool, error) {
+		next := strings.ReplaceAll(string(document), "old", "new")
+		return key, []byte(next), next != string(document), nil
+	}}
+	err := shelf.Rekey(ctx, []record.Move{record.Keyed("probe.one")("old", "new"), suffixed("probe.two", " on old", " on new"), granted, record.Keyed("probe.none")("old", "new")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	same(t, listed(t, ctx, shelf, "probe.one"), []string{"new=one@probe.one", "other=other"})
-	same(t, listed(t, ctx, shelf, "probe.two"), []string{"new=two@probe.two"})
+	same(t, listed(t, ctx, shelf, "probe.one"), []string{"new=one", "other=other"})
+	same(t, listed(t, ctx, shelf, "probe.two"), []string{"a on new=a@ on new", "a on other=kept", "b on new=b@ on new"})
+	same(t, listed(t, ctx, shelf, "probe.book"), []string{"book=granted new"})
 	same(t, listed(t, ctx, shelf, "probe.kept"), []string{"old=kept"})
 	same(t, listed(t, ctx, shelf, "probe.none"), []string{})
+	put(t, ctx, shelf, "probe.chain", "x", "x")
+	put(t, ctx, shelf, "probe.chain", "xx", "xx")
+	if err := shelf.Rekey(ctx, []record.Move{suffixed("probe.chain", "x", "xx")}); err != nil {
+		t.Fatalf("a row that lands on a key another row leaves was refused: %v", err)
+	}
+	same(t, listed(t, ctx, shelf, "probe.chain"), []string{"xx=x@xx", "xxx=xx@xx"})
 }
 
 func rekeyRefused(t *testing.T, ctx context.Context, shelf record.Shelf) {
 	put(t, ctx, shelf, "probe.one", "old", "one")
-	put(t, ctx, shelf, "probe.two", "old", "two")
-	put(t, ctx, shelf, "probe.two", "new", "held")
-	unchanged := func(string, []byte) ([]byte, error) { return []byte("moved"), nil }
+	put(t, ctx, shelf, "probe.two", "a on old", "two")
+	put(t, ctx, shelf, "probe.two", "a on new", "held")
 	var held *failure.Error
-	if err := shelf.Rekey(ctx, "old", "new", []string{"probe.one", "probe.two"}, unchanged); !errors.As(err, &held) || held.Mode.Code != record.Held.Code {
+	if err := shelf.Rekey(ctx, []record.Move{record.Keyed("probe.one")("old", "new"), suffixed("probe.two", " on old", " on new")}); !errors.As(err, &held) || held.Mode.Code != record.Held.Code {
 		t.Fatalf("a rekey onto a key held was not refused as held: %v", err)
 	}
 	same(t, listed(t, ctx, shelf, "probe.one"), []string{"old=one"})
-	same(t, listed(t, ctx, shelf, "probe.two"), []string{"new=held", "old=two"})
-	refused := errors.New("refused")
-	failing := func(store string, current []byte) ([]byte, error) {
-		if store == "probe.two" {
-			return nil, refused
-		}
-		return current, nil
-	}
-	if err := shelf.Rekey(ctx, "old", "fresh", []string{"probe.one", "probe.two"}, failing); !errors.Is(err, refused) {
-		t.Fatalf("the change's own error was not answered: %v", err)
+	same(t, listed(t, ctx, shelf, "probe.two"), []string{"a on new=held", "a on old=two"})
+	put(t, ctx, shelf, "probe.three", "p", "p")
+	put(t, ctx, shelf, "probe.three", "q", "q")
+	both := record.Move{Store: "probe.three", Row: func(_ string, document []byte) (string, []byte, bool, error) {
+		return "r", document, true, nil
+	}}
+	if err := shelf.Rekey(ctx, []record.Move{record.Keyed("probe.one")("old", "new"), both}); !errors.As(err, &held) || held.Mode.Code != record.Held.Code {
+		t.Fatalf("two rows moved onto one key were not refused as held: %v", err)
 	}
 	same(t, listed(t, ctx, shelf, "probe.one"), []string{"old=one"})
-	same(t, listed(t, ctx, shelf, "probe.two"), []string{"new=held", "old=two"})
+	same(t, listed(t, ctx, shelf, "probe.three"), []string{"p=p", "q=q"})
+	refused := errors.New("refused")
+	failing := record.Move{Store: "probe.two", Row: func(string, []byte) (string, []byte, bool, error) { return "", nil, false, refused }}
+	if err := shelf.Rekey(ctx, []record.Move{record.Keyed("probe.one")("old", "fresh"), failing}); !errors.Is(err, refused) {
+		t.Fatalf("the move's own error was not answered: %v", err)
+	}
+	same(t, listed(t, ctx, shelf, "probe.one"), []string{"old=one"})
+	same(t, listed(t, ctx, shelf, "probe.two"), []string{"a on new=held", "a on old=two"})
 }

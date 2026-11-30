@@ -39,9 +39,8 @@ type Row struct {
 // not at all. A list is sorted by key, and every row of every store by store, then key, the bytes of each name
 // compared. An amend reads and writes one row in one step, so two amends never interleave; a change that fails
 // writes nothing. Emptying several stores is one step too, and so is a rekey.
-// invariant: a rekey moves, in one step, the row kept at from in each store named to the key to, its document what
-// change answers for it; a store with no row at from is left as it is. A store that keeps a row at to already refuses
-// the whole step, `Held`, and a change that fails refuses it too: either every row moved, or none did.
+// invariant: a rekey runs the plan `Planned` draws from its moves, in one step: every row each move moves, to its key
+// and its document, or none when the plan is refused; a row no move moves is left as it is.
 type Shelf interface {
 	Put(ctx context.Context, store, key string, document []byte) error
 	Get(ctx context.Context, store, key string) (document []byte, found bool, err error)
@@ -50,7 +49,7 @@ type Shelf interface {
 	Delete(ctx context.Context, store, key string) error
 	Amend(ctx context.Context, store, key string, change func(current []byte, found bool) ([]byte, error)) error
 	Empty(ctx context.Context, stores ...string) error
-	Rekey(ctx context.Context, from, to string, stores []string, change func(store string, current []byte) ([]byte, error)) error
+	Rekey(ctx context.Context, moves []Move) error
 }
 
 var (

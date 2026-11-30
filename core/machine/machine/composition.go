@@ -117,11 +117,12 @@ func kept(machines application.Machines, made func(ctx context.Context, name str
 	}
 }
 
-// value: the same fleet, whose machines each carry the rows of these stores, keyed by their names, when they are
-// renamed: the histories of every part, which the engine names. A fleet the engine did not make renames nothing.
-func (f Fleet) Carrying(stores []string) Fleet {
+// value: the same fleet, whose machines each carry, when they are renamed, every row these carries move: each store
+// whose keys or documents name a machine, carried by the brick that keeps it. A fleet the engine did not make renames
+// nothing.
+func (f Fleet) Carrying(carries []record.Carry) Fleet {
 	if f.host != nil {
-		f.host.Carries = slices.Clone(stores)
+		f.host.Carries = slices.Clone(carries)
 	}
 	return f
 }

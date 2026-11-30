@@ -38,7 +38,7 @@ func renamable(t *testing.T) (*hypervisorfake.Technology, *record.Process, *own.
 	shelf.Plant(history, "dev", []byte(`{"documents":["follows dev.yaml"]}`))
 	shelf.Plant(history, "lab", []byte(`{"documents":["follows lab.yaml"]}`))
 	host := owned(technology, shelf)
-	host.Carries = []string{history}
+	host.Carries = []record.Carry{record.Keyed(history)}
 	return technology, shelf, host
 }
 
@@ -217,7 +217,7 @@ func TestAnEngineThatEndsInARenameLeavesTheOldNameWhole(t *testing.T) {
 		t.Fatalf("guests = %v; want the guest renamed before the engine ended", got)
 	}
 	next := owned(technology, shelf)
-	next.Carries = []string{history}
+	next.Carries = []record.Carry{record.Keyed(history)}
 	fleet, err := next.Machines(ctx)
 	if err != nil || len(fleet) != 2 || fleet[0].Name != "dev" {
 		t.Fatalf("the fleet of the next engine = %+v, %v; want dev back, then lab", fleet, err)

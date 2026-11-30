@@ -5,7 +5,7 @@ The secrets this Mac keeps, and the grant of a name to a machine, never of a val
 ## Owns
 
 - The custody of every secret of this Mac: its value in the login keychain, under the program's own service and an item `vault.<name>`, and its entry in the book, the store `vault.book` of the memory, which keeps the name, the kind, when it was kept and the machines it is granted to, never a value.
-- The grant that lets a machine of this Mac use a secret by its name, given only by the owner at this Mac, asked every time, and the revoking of one.
+- The grant that lets a machine of this Mac use a secret by its name, given only by the owner at this Mac, asked every time, and the revoking of one. A machine renamed takes its grants to the new name, by `Carried`, in the step that renames it, so a machine that takes the old name later is granted nothing.
 - The delivery of a secret to a machine of this Mac, which the engine asks when it starts the machine: the composed vault hands it as `Deliver`, never as a call.
 - The forgetting of every item of the program's service in the keychain, which the engine's uninstall asks: the composed vault hands it as `Forget`, never as a call, and it reaches no item of another service. The vault holds the one door to the keychain; no other part runs `security`.
 - The adapters of a real Mac: the keychain in one file, `KeychainFile`, which the engine opens on the login keychain, and the sheet that asks the owner, `Sheet`, each run through the one door to the programs of this Mac.

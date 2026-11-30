@@ -345,9 +345,10 @@ type Reach struct {
 	Sign func(ctx context.Context, message []byte) (string, []byte, error)
 	// value: the guest's own program the build ships, as the world handed it.
 	Guests []GuestProgram
-	// value: the stores of the histories every part keeps, each keyed by the name of its machine, which a machine
-	// renamed carries with it in one step.
-	Histories []string
+	// value: the carry of every store of the engine whose keys or documents name a machine, which a machine renamed
+	// runs with its own record in one step: the histories of every part, the switches, the needs cleared, and the
+	// grants of the vault.
+	Carries []record.Carry
 	// value: the folder of the project as the process was composed in it, which a path on this Mac that is not
 	// absolute is read from; empty when none was handed.
 	Project string
@@ -717,12 +718,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for i, store := range shelved {
 			histories[i] = store.Name
 		}
+		carries := Carried(histories)
 		chosen := uses.Folder{State: state, Home: func() (string, systemfiles.Files, error) {
 			home, err := theHome()
 			return home.Path, home.Files, err
 		}}
 		followed := func(ctx context.Context, from, to string) { _ = chosen.Follow(ctx, from, to) }
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Histories: histories, Project: world.Project, Renamed: followed})
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
@@ -886,6 +888,17 @@ type opened struct {
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
+
+// invariant: of the stores the engine declares, those whose keys or documents name a machine are carried by a rename,
+// each by the carry of the brick that keeps it: the switches, the clears and the vault's grants, then each history by
+// its key. The devices, the sources followed and what each device tried name no machine.
+func Carried(histories []string) []record.Carry {
+	carries := []record.Carry{application.CarriedSwitches, findings.Carried, vault.Carried}
+	for _, history := range histories {
+		carries = append(carries, record.Keyed(history))
+	}
+	return carries
+}
 
 // invariant: the folder of the preferences file is made by the home's one owner, closed to others, with every folder
 // on its way that is not there, and a folder there already is kept as it is; the file is never made.
