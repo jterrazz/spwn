@@ -102,7 +102,8 @@ func building(t *testing.T, machinefiles map[string]string) *builds {
 	}
 	opened := hypervisorfake.Hypervisor{Technology: b.technology}
 	open := func(context.Context) (guests.Hypervisor, error) { return opened, nil }
-	fleet := machine.Own(open, b.shelf, time.Now, nil, system.Guest, nil, image.Locks(b.shelf))
+	clock := func() time.Time { return time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC) }
+	fleet := machine.Own(open, b.shelf, clock, nil, system.Guest, nil, image.Locks(b.shelf))
 	root := func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
 		made, err := fleet.Made(ctx, machine.Name())
 		return guestRoot{machine: machine, made: made}, err
@@ -131,7 +132,7 @@ func building(t *testing.T, machinefiles map[string]string) *builds {
 		raw, held := machinefiles[name]
 		return []byte(raw), held && strings.HasPrefix(raw, "kind: machinefile\n"), nil
 	}
-	b.router.List(image.Own(open, b.shelf, time.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: machinefile.Baked(project, library, keys, root, handle), Seal: fleet.Seal}, machinefile.Resolved(project, library))...)
+	b.router.List(image.Own(open, b.shelf, clock, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: machinefile.Baked(project, library, keys, root, handle), Seal: fleet.Seal}, machinefile.Resolved(project, library))...)
 	return b
 }
 
