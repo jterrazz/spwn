@@ -211,3 +211,51 @@ func TestAPageOfEveryMachineIsReadOverItsScope(t *testing.T) {
 		t.Errorf("a page of every machine with no machine listed is read as %s (%v)", read, err)
 	}
 }
+
+// value: the pages of the Agent and OS spaces a proof hands the brick: two lists of Agent in one group, given out of
+// their order, one of which its brick refuses; a list of OS its brick does not answer yet; and an outline of Agent.
+func spaces(machines func(context.Context) ([]string, error)) navigation.Given {
+	crew := func(context.Context) (page.Document, error) { return page.Document{Says: "2 crew"}, nil }
+	desks := func(context.Context) (page.Document, error) { return page.Document{}, asleep.Of("the desks") }
+	return navigation.Given{Machines: machines, Pages: []navigation.Page{
+		{ID: "desks", Title: "Desks", Icon: "box", Order: 2, Space: "agent", Group: "Crew", Whole: desks},
+		{ID: "crew", Title: "Crew", Icon: "agent", Order: 1, Space: "agent", Group: "Crew", Whole: crew},
+		{ID: "runs", Title: "Runs", Icon: "flow", Order: 1, Space: "os", Group: "Work"},
+		{ID: "atlas", Title: "Atlas", Icon: "shapes", Order: 3, Space: "agent", Outline: true},
+	}}
+}
+
+// invariant: a page of a space is an entry of the tree of its space once, under the group its brick named and before
+// Extensions, whether the machines were listed or not, and of no machine's place; it is listed once, read once for its
+// whole space, a refusal of its brick read `unread`, and one its brick does not answer yet is listed by no list and
+// read absent.
+func TestAPageOfASpaceIsReadOnceUnderItsGroup(t *testing.T) {
+	handlers := navigation.Compose(spaces(func(context.Context) ([]string, error) { return []string{"dev"}, nil }))
+	tree, err := asked(t, handlers, "navigation.read", "")
+	agent := `"agent":[{"entries":[{"label":"Crew","mark":"agent","nested":false,"page":"agent/crew"},{"label":"Desks","mark":"box","nested":false,"page":"agent/desks"}],"title":"Crew"},` +
+		`{"entries":[{"label":"Atlas","mark":"shapes","nested":false,"page":"agent/atlas"}],"title":"Extensions"}]`
+	os := `"os":[{"entries":[{"label":"Runs","mark":"flow","nested":false,"page":"os/runs"}],"title":"Work"}]`
+	if err != nil || !strings.HasPrefix(tree, "{"+agent+",") || !strings.Contains(tree, os) || strings.Contains(tree, "machine/dev/crew") {
+		t.Errorf("the tree is\n%s\nwant\n%s\nand\n%s\n(%v)", tree, agent, os, err)
+	}
+	unlisted, err := asked(t, navigation.Compose(spaces(func(context.Context) ([]string, error) { return nil, asleep.Of("the host") })), "navigation.read", "")
+	if err != nil || !strings.HasPrefix(unlisted, "{"+agent+",") || !strings.Contains(unlisted, os) {
+		t.Errorf("the tree with no machine listed is\n%s\n(%v)", unlisted, err)
+	}
+	listed, err := asked(t, handlers, "pages.list", "")
+	if want := `{"pages":[{"page":"agent/desks","title":"Desks"},{"page":"agent/crew","title":"Crew"}]}`; err != nil || listed != want {
+		t.Errorf("the pages are\n%s\nwant\n%s\n(%v)", listed, want, err)
+	}
+	for name, want := range map[string]string{
+		"agent/crew":       `{"document":{"blocks":[],"says":"2 crew"},"kept":false,"state":"read"}`,
+		"agent/desks":      `{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}`,
+		"os/runs":          `{"state":"absent"}`,
+		"os/crew":          `{"state":"absent"}`,
+		"machine/dev/crew": `{"state":"absent"}`,
+		"agent/atlas":      `{"state":"absent"}`,
+	} {
+		if read, err := asked(t, handlers, "pages.read", `{"page":"`+name+`"}`); err != nil || read != want {
+			t.Errorf("%s is read as\n%s\nwant\n%s\n(%v)", name, read, want, err)
+		}
+	}
+}

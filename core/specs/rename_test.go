@@ -58,7 +58,7 @@ func TestARenameLeavesNoRowOfTheOldName(t *testing.T) {
 		return hypervisorfake.Hypervisor{Technology: technology}, nil
 	}
 	clock := func() time.Time { return time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC) }
-	fleet := machine.Own(open, shelf, clock, nil, nil, nil, nil, nil, nil, nil).Carrying(core.Carried(engine.Reach{Carries: engine.Carried([]string{history})}))
+	fleet := machine.Own(open, shelf, clock, nil, nil, nil, nil, nil, nil, nil, nil).Carrying(core.Carried(engine.Reach{Carries: engine.Carried([]string{history})}))
 	router := &call.Router{}
 	router.List(fleet.Calls...)
 	if _, err := call.Ask(ctx, router, machines.Edit, machines.EditInput{Machine: "dev", Name: "box"}); err != nil {

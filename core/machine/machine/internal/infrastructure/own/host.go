@@ -63,6 +63,8 @@ type Host struct {
 	// value: the names a rename of this engine is moving now, which no read puts back.
 	mu     sync.Mutex
 	moving map[string]bool
+	// value: the files Spwn keeps for the owner's own ssh; none keeps none.
+	SSH *SSH
 }
 
 // value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or

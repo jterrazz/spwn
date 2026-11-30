@@ -26,10 +26,9 @@ publishes:
         - machines.cleanup
         - machines.watch
         - machines.logs
-        - machines.cp
-    owed:
         - machines.ssh
         - machines.exec
+        - machines.cp
         - machines.unlock
         - machines.wake
     far:
@@ -69,6 +68,7 @@ publishes:
         - machines.watch
     terminal:
         - machines.ssh
+        - machines.unlock
     inputs:
         machines.list:
             - { name: local, as: switch, owed: true }
@@ -165,8 +165,27 @@ publishes:
                 machine.host-failed,
             ]
         machines.cleanup: [machine.bad-name, machine.no-machine, machine.kept, machine.host-failed]
-        machines.ssh: []
-        machines.exec: []
+        machines.ssh:
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.elsewhere,
+                machine.not-running,
+                machine.unpinned,
+                machine.released,
+                machine.host-failed,
+            ]
+        machines.exec:
+            [
+                machine.bad-name,
+                machine.bad-command,
+                machine.no-machine,
+                machine.elsewhere,
+                machine.not-running,
+                machine.unpinned,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.cp:
             [
                 machine.bad-path,
@@ -187,8 +206,8 @@ publishes:
                 machine.released,
                 machine.host-failed,
             ]
-        machines.unlock: []
-        machines.wake: []
+        machines.unlock: [machine.no-mac, machine.unaddressed, machine.host-failed]
+        machines.wake: [machine.bad-wake, machine.no-mac, machine.unaddressed, machine.host-failed]
         machines.delete:
             [
                 machine.bad-name,

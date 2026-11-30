@@ -26,6 +26,8 @@ type Machines struct {
 	// value: the guest's own program brought to this build's in a machine that just started, by the name and system
 	// of the machine; none on a host whose machines Spwn did not make.
 	Keep func(ctx context.Context, name, system string) error
+	// value: how the owner's ssh reaches a machine; none on a host whose machines Spwn did not make.
+	Reaching *Reaching
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -304,6 +306,9 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 	}
 	if err := m.Host.Delete(ctx, machine.Name); err != nil {
 		return contract.Deleted{}, hosted(machine.Name, err)
+	}
+	if m.Reaching != nil {
+		_ = m.Reaching.Spell(ctx)
 	}
 	return contract.Deleted{Name: machine.Name}, nil
 }

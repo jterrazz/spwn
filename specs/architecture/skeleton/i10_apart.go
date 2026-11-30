@@ -44,8 +44,12 @@ var libraries = map[string][]string{
 	"golang.org/x/tools":                                  {},
 	"golang.org/x/tools/go/analysis":                      {},
 	"golang.org/x/crypto":                                 {},
-	"golang.org/x/crypto/ssh":                             {sshAdapter},
+	"golang.org/x/crypto/ssh":                             {sshAdapter, linkProofs},
+	"golang.org/x/crypto/ssh/agent":                       {sshAdapter, linkProofs},
 }
+
+// value: the proofs of the link, which speak ssh and an ssh agent to the link's door as a client of each.
+const linkProofs = linkDoor + "/specs"
 
 // value: the one folder that speaks ssh: the link's door and its dial.
 const sshAdapter = linkDoor + "/internal/infrastructure/door"

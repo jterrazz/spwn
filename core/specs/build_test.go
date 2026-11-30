@@ -106,7 +106,7 @@ func building(t *testing.T, machinefiles map[string]string) *builds {
 	opened := hypervisorfake.Hypervisor{Technology: b.technology}
 	open := func(context.Context) (guests.Hypervisor, error) { return opened, nil }
 	clock := func() time.Time { return time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC) }
-	fleet := machine.Own(open, b.shelf, clock, nil, system.Guest, nil, image.Locks(b.shelf), nil, nil, nil)
+	fleet := machine.Own(open, b.shelf, clock, nil, system.Guest, nil, image.Locks(b.shelf), nil, nil, nil, nil)
 	root := func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
 		made, err := fleet.Made(ctx, machine.Name())
 		return guestRoot{machine: machine, made: made}, err

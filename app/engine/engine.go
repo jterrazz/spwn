@@ -78,6 +78,12 @@ type Process struct {
 	Open func(ctx context.Context) error
 	// value: what the parts let go as the engine ends, which it waits for before it exits; none lets go nothing.
 	End func(ctx context.Context)
+	// value: the ssh agent served on `agent.sock` beside the engine's socket, over each connection of its own user;
+	// none serves no agent.
+	Agent func(ctx context.Context, conn io.ReadWriter) error
+	// value: the user the peer of a connection to the agent runs as, as the kernel says it; none reads no peer, so the
+	// agent answers none.
+	Peer func(raw syscall.RawConn) (int, error)
 }
 
 // value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
@@ -184,6 +190,12 @@ func (p Process) Run(ctx context.Context) error {
 		end()
 	}()
 	write(log, "engine", "opened, pid "+strconv.Itoa(os.Getpid()))
+	unagent, err := p.agent(ctx, folder)
+	if err != nil {
+		write(log, "engine", "the agent of ssh has no socket: "+err.Error())
+	} else {
+		defer unagent()
+	}
 	if p.Open != nil {
 		if err := p.Open(ctx); err != nil {
 			write(log, "engine", err.Error())
@@ -598,6 +610,78 @@ func (p Process) stale(folder int) *failure.Error {
 		return Unplaced.Because(p.socket(), err)
 	}
 	return nil
+}
+
+// value: the agent's socket, by its bare name in the folder the engine works in, beside the engine's own.
+const agentSocket = "agent.sock"
+
+// invariant: the agent's socket is bound on its bare name in the folder the engine moved into by its descriptor, made
+// 0600 in that folder closed to others, while the engine holds its lock, and a socket left at that name by an engine
+// killed before is its own and is removed first. Beside that mode, a connection is answered only when the kernel says
+// its peer runs as the engine's own user: a peer of another user, one whose user cannot be read, or any peer when no
+// reader of a peer is handed, is closed unanswered. Each connection is served on its own and ends when the engine
+// does; the socket is removed when the engine ends.
+func (p Process) agent(ctx context.Context, folder int) (func(), error) {
+	if p.Agent == nil {
+		return func() {}, nil
+	}
+	var st unix.Stat_t
+	if unix.Fstatat(folder, agentSocket, &st, unix.AT_SYMLINK_NOFOLLOW) == nil && st.Mode&unix.S_IFMT == unix.S_IFSOCK {
+		_ = unix.Unlinkat(folder, agentSocket, 0)
+	}
+	before := unix.Umask(0o177)
+	listener, err := net.Listen("unix", agentSocket)
+	unix.Umask(before)
+	if err != nil {
+		return nil, err
+	}
+	listener.(*net.UnixListener).SetUnlinkOnClose(false)
+	var served sync.WaitGroup
+	served.Add(1)
+	go func() {
+		defer served.Done()
+		var each sync.WaitGroup
+		defer each.Wait()
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			if !p.owned(conn) {
+				_ = conn.Close()
+				continue
+			}
+			each.Add(1)
+			go func() {
+				defer each.Done()
+				stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+				defer stop()
+				defer conn.Close()
+				_ = p.Agent(ctx, conn)
+			}()
+		}
+	}()
+	stop := context.AfterFunc(ctx, func() { _ = listener.Close() })
+	return func() {
+		stop()
+		_ = listener.Close()
+		served.Wait()
+		_ = unix.Unlinkat(folder, agentSocket, 0)
+	}, nil
+}
+
+// value: whether the kernel says the peer of a connection runs as the user the engine runs as.
+func (p Process) owned(conn net.Conn) bool {
+	unixConn, ok := conn.(*net.UnixConn)
+	if !ok || p.Peer == nil {
+		return false
+	}
+	raw, err := unixConn.SyscallConn()
+	if err != nil {
+		return false
+	}
+	uid, err := p.Peer(raw)
+	return err == nil && uid == os.Getuid()
 }
 
 // invariant: the pid is written in the lock once the socket is bound and kept, so a refused engine leaves none; a pid

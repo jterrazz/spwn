@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"spwn.sh/core/engine/device"
+	devicecontract "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
@@ -35,6 +38,7 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
@@ -77,6 +81,9 @@ type World struct {
 	// value: the guest's own program the build ships, one per system and architecture of a guest; none for a build
 	// of the sources, whose machines keep whatever program they hold.
 	Guests []GuestProgram
+	// value: the path of the program that runs, which the owner's ssh starts to carry a session to a machine; none for
+	// a program that carries none.
+	Self string
 }
 
 // value: the guest's own program of this build for guests of one system and one architecture, as Go names them
@@ -216,6 +223,10 @@ type Core struct {
 	// value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
 	// it ran, and what it ended on; the engine judges which one to tell the owner of, through `engine.notices`.
 	Ended func(name string, took time.Duration, err error)
+	// value: the ssh agent the owner's own ssh signs a login to a machine of this Mac through, over one connection the
+	// engine took on its socket: this Mac's device key alone, for a session bound to a host key pinned for a machine
+	// of this Mac, and nothing else.
+	Agent func(ctx context.Context, conn io.ReadWriter) error
 }
 
 // value: the notice the engine tells of an act that ended, and whether it tells one: what `engine.notices` sends.
@@ -295,6 +306,12 @@ type Fleet struct {
 	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 	// value: whether the engine of this Mac made the machine, as its own memory keeps it; nil says none was.
 	Made func(ctx context.Context, machine string) (bool, error)
+	// value: whether a host key, its line `ssh-ed25519` then its key, is pinned for a machine of this Mac, which the
+	// agent of the owner's ssh asks before it signs; nil says none is. The owner's ssh files written again as the
+	// engine opens, and its block taken back from his configuration as Spwn is uninstalled; nil writes nothing.
+	Pinned func(ctx context.Context, hostKey string) bool
+	Spell  func(ctx context.Context) error
+	Unled  func(ctx context.Context) error
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -354,6 +371,13 @@ type Reach struct {
 	Project string
 	// value: what follows a machine renamed outside the memory: the machine each terminal chose with `use`.
 	Renamed func(ctx context.Context, from, to string)
+	// value: the folder of the program's state, which the engine's socket lies in, empty when the home gives none, and
+	// the path of the program that runs, as the world handed it.
+	State, Self string
+	// value: whether this Mac's book holds a paired Mac under the name, and the owner told of something, in the words a
+	// notification of the Mac shows: its title and one line, to every watch of `engine.notices`.
+	Paired func(ctx context.Context, name string) (bool, error)
+	Tell   func(title, body string)
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -392,6 +416,52 @@ type Spaces struct {
 	// value: the name This Mac has, read from the shelf of the memory, which a call that erases on This Mac is
 	// confirmed by; with none, This Mac is named This Mac.
 	Here func(shelf record.Shelf) host.Here
+	// value: the pages that list what a brick of a space keeps, each read once for its whole space.
+	Lists []List
+}
+
+// value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
+// id, its title, the mark of its entry, its place in its group, the space and the group of its tree that list it, the
+// pattern it is laid out in, the call that answers it, asked as any brick asks another, and the presenter that folds
+// that answer into its document. A list whose brick does not answer it yet says no call: its entry is listed and
+// nothing reads it.
+type List struct {
+	ID, Title, Mark, Group string
+	Order                  int
+	Space                  extension.Space
+	Pattern                extension.Pattern
+	Answer                 func(ctx context.Context, peers *call.Router) (any, error)
+	Blocks                 func(answer json.RawMessage) (extension.Document, error)
+}
+
+// invariant: a list is read as a page of a part is: its call is asked, its answer is written as the wire writes it,
+// and its presenter is handed those bytes alone; a document that is not sound, or that its pattern does not hold, is
+// refused here and reaches no face.
+func (l List) whole(peers *call.Router) func(ctx context.Context) (extension.Document, error) {
+	if l.Answer == nil {
+		return nil
+	}
+	return func(ctx context.Context) (extension.Document, error) {
+		answer, err := l.Answer(ctx, peers)
+		if err != nil {
+			return extension.Document{}, err
+		}
+		written, err := json.Marshal(answer)
+		if err != nil {
+			return extension.Document{}, err
+		}
+		document, err := l.Blocks(written)
+		if err != nil {
+			return extension.Document{}, fmt.Errorf("the presenter of the page %s: %w", l.ID, err)
+		}
+		if err := document.Sound(); err != nil {
+			return extension.Document{}, fmt.Errorf("the page %s: %w", l.ID, err)
+		}
+		if err := document.Fits(l.Pattern); err != nil {
+			return extension.Document{}, fmt.Errorf("the page %s: %w", l.ID, err)
+		}
+		return document, nil
+	}
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -709,6 +779,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	maps.Copy(resolved, read)
 	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
+	var told *application.Notices
 	if spaces.Fleet != nil {
 		valued := map[string]configuration.Values{}
 		for _, section := range spaces.Sections {
@@ -724,7 +795,19 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			return home.Path, home.Files, err
 		}}
 		followed := func(ctx context.Context, from, to string) { _ = chosen.Follow(ctx, from, to) }
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed})
+		pairedMac := func(ctx context.Context, name string) (bool, error) {
+			_, err := devices.Named(ctx, name)
+			if err != nil && failure.From(err).Mode.Code == devicecontract.Unknown.Code {
+				return false, nil
+			}
+			return err == nil, err
+		}
+		tell := func(title, body string) {
+			if told != nil {
+				told.Tell(contract.Notice{Kind: contract.MacAnswers, Title: title, Body: body})
+			}
+		}
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
@@ -749,7 +832,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
-		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Forget: secrets.Forget, Asking: make(chan struct{}, 1),
+		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Forget: secrets.Forget, Unled: fleet.given.Unled, Asking: make(chan struct{}, 1),
+	}
+	if filepath.IsAbs(home) {
+		install.His = filepath.Join(home, ".ssh", "config")
 	}
 	if state != "" {
 		install.Home = filepath.Dir(filepath.Dir(state))
@@ -766,6 +852,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		listed, err := call.Ask(ctx, peers, needing.List, needing.ListInput{})
 		return listed.Needs, err
 	}}
+	told = notices
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.JudgeOf, engine.Judge),
@@ -806,6 +893,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
+	for _, list := range spaces.Lists {
+		shown = append(shown, navigation.Page{ID: list.ID, Title: list.Title, Icon: list.Mark, Order: list.Order, Space: string(list.Space), Group: list.Group, Whole: list.whole(peers)})
+	}
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	calls = append(calls, remembered.Calls...)
@@ -832,6 +922,11 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	opens := func(ctx context.Context) error {
 		var failed error
+		if fleet.given.Spell != nil {
+			if err := fleet.given.Spell(ctx); err != nil {
+				failed = host.Refused.Because("the owner's ssh files, as the engine opens", err)
+			}
+		}
 		for _, part := range parts {
 			if part.Opens == nil {
 				continue
@@ -846,6 +941,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		return failed
 	}
+	agented := func(ctx context.Context, conn io.ReadWriter) error {
+		pinned := fleet.given.Pinned
+		if pinned == nil {
+			pinned = func(context.Context, string) bool { return false }
+		}
+		return link.Compose(link.Given{Own: devices.Own, Sign: devices.Sign}).Agent(ctx, conn, pinned)
+	}
 	ends := func(ctx context.Context) {
 		for _, part := range parts {
 			if part.Ends != nil {
@@ -853,7 +955,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Prepare: prepared(homed), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends, Ended: notices.Ended}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Prepare: prepared(homed), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends, Ended: notices.Ended, Agent: agented}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs

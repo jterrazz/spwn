@@ -42,6 +42,14 @@ type Given struct {
 	Broke     func(err error)
 }
 
+// value: the words of a command as one line a POSIX shell reads back into the same words, each quoted whole; a word
+// holding a NUL, or no word, is refused.
+var Quoted = door.Quoted
+
+// value: a session carried between two streams and a machine's port 22 at an address, as bytes: what `internal pipe`
+// does for the owner's ssh.
+var Carry = door.Carry
+
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each
 // of its frames, and the dial to a far Mac, its peers and the calls asked of one. `Answer` and `Through` are the door
 // and the dial over one connection, `Open` and `Reach` the same over the network. `Guest` dials a guest's own sshd
@@ -61,6 +69,11 @@ type Link struct {
 
 	Guest      func(ctx context.Context, conn io.ReadWriteCloser, user, fingerprint string) (*Shell, error)
 	ReachGuest func(ctx context.Context, address, user, fingerprint string) (*Shell, error)
+
+	// value: the ssh agent the owner's own ssh signs a login to a machine of this Mac through, over one connection:
+	// it holds this Mac's device key alone and signs a login only to a session bound to a host key `pinned` says is
+	// the one pinned for a machine of this Mac, its line `ssh-ed25519` then its key.
+	Agent func(ctx context.Context, conn io.ReadWriter, pinned func(ctx context.Context, hostKey string) bool) error
 }
 
 // invariant: the link is composed from the program's own channels: its hello is theirs and nothing else, so two
@@ -96,6 +109,9 @@ func Compose(given Given) Link {
 				return nil, err
 			}
 			return door.Guest(ctx, conn, key, user, fingerprint)
+		},
+		Agent: func(ctx context.Context, conn io.ReadWriter, pinned func(ctx context.Context, hostKey string) bool) error {
+			return door.Agent(ctx, conn, key, pinned)
 		},
 	}
 }

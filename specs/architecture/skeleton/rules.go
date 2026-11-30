@@ -138,6 +138,7 @@ var Rules = []Rule{
 	ruleW01,
 	ruleW02,
 	ruleW03,
+	ruleW04,
 }
 
 var (

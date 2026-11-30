@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"os"
+	"syscall"
 
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/internal/application"
@@ -41,6 +42,12 @@ func Folder(root string) (contract.Files, error) {
 // empty when the directory names none.
 func Account() string {
 	return local.Account()
+}
+
+// value: the user the peer of a local socket runs as, as the kernel says it through the one door; an error when the
+// kernel says none.
+func Peer(raw syscall.RawConn) (int, error) {
+	return local.Peer(raw)
 }
 
 // value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the

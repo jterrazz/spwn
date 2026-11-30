@@ -5,6 +5,33 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
+type ListInput struct{}
+
+// value: a workflow of the project, as its file says it: the agent it starts, the machine that agent works on and
+// the trigger it stands for; a file no command reaches is listed by its name alone, with why.
+type Workflow struct {
+	Name      string `json:"name"`
+	Agent     string `json:"agent,omitempty"`
+	Machine   string `json:"machine,omitempty"`
+	Trigger   string `json:"trigger,omitempty"`
+	Unreached string `json:"unreached,omitempty"`
+}
+
+// value: the workflows of the folder, and the project they are kept in; outside a project there is none, and they
+// are your own Library's.
+type Workflows struct {
+	Workflows []Workflow `json:"workflows"`
+	Project   string     `json:"project,omitempty"`
+}
+
+var List = call.Declaration[ListInput, Workflows]{
+	Name:    "workflows.list",
+	Summary: "List what this project runs without you: each workflow, its agent, its machine and its trigger, a clock or a watched folder.",
+	Example: "workflows list",
+	Errors:  []failure.Mode{Unsafe, FilesFailed},
+	Far:     true,
+}
+
 type RunInput struct {
 	Workflow string `json:"workflow" call:"argument" help:"the workflow, by its name"`
 }
