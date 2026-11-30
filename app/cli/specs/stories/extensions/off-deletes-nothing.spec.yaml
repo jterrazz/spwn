@@ -1,0 +1,15 @@
+description: off deletes nothing the extension holds, its history row and its file kept byte for byte
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/activity-holds/]
+
+runs:
+    - command: extensions off activity --machine dev --json
+      exit: 0
+      stdout: |
+          {"data":{"extension":"activity","machine":"dev","on":false},"citation":null}
+    - command: 'extensions show activity >/dev/null; /bin/cat .spwn/histories/activity/dev/samples.jsonl .spwn/histories/activity/lab/samples.jsonl'
+      exit: 0
+      stdout: |
+          {"at":"2026-11-30T04:00:00Z","cpu":12}
+          {"at":"2026-11-30T03:00:00Z","cpu":40}
+          {"at":"2026-11-30T03:30:00Z","cpu":41}

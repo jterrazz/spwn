@@ -13,6 +13,7 @@ needs:
     - core/kernel/failure
     - core/kernel/page
     - core/kernel/record
+    - core/kernel/schema
     - core/engine/permissions
     - core/engine/navigation
     - core/engine/findings
@@ -29,6 +30,8 @@ publishes:
         - engine.restart
         - engine.doctor
         - engine.logs
+        - extensions.on
+        - extensions.off
     owed:
         - engine.upgrade
         - engine.uninstall
@@ -59,13 +62,19 @@ publishes:
         engine.doctor:
             - { name: path, as: option, takes: text, grammar: free }
         engine.logs:
-            - { name: follow, as: switch }
-            - { name: lines, as: option, takes: number }
+            - { name: follow, as: switch, short: f }
+            - { name: lines, as: option, takes: number, short: n }
             - { name: since, as: option, takes: duration }
             - { name: extension, as: option, of: extensions }
         engine.uninstall: []
         extensions.show:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
+        extensions.on:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+            - { name: machine, as: option, of: machines, short: m }
+        extensions.off:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+            - { name: machine, as: option, of: machines, short: m }
         preferences.show: []
     refuses:
         extensions.list: []
@@ -84,6 +93,24 @@ publishes:
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
         engine.uninstall: []
         extensions.show: [engine.no-extension]
+        extensions.on:
+            [
+                engine.no-extension,
+                engine.no-machine-named,
+                engine.declared,
+                engine.bad-switches,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        extensions.off:
+            [
+                engine.no-extension,
+                engine.no-machine-named,
+                engine.declared,
+                engine.bad-switches,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
         preferences.show: []
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
     questions:

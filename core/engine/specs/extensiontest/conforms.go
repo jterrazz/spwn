@@ -33,6 +33,8 @@ func (p *probe) Remember(context.Context, string, json.RawMessage) error { retur
 
 func (p *probe) History(context.Context, string) ([]json.RawMessage, error) { return nil, nil }
 
+func (p *probe) TurnedOn(context.Context) (bool, error) { return true, nil }
+
 // invariant: one suite per concept of the API, which the specs of every extension run: what passes it can be held
 // by the core, whoever wrote it.
 func Conforms(t *testing.T, e extension.Extension) {

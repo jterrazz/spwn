@@ -37,6 +37,9 @@ var spaces = engine.Spaces{
 			machinefile.Compose(given.Project, given.Keys),
 		}
 	},
+	Declared: func(given engine.Given) engine.Declared {
+		return machinefile.Declared(given.Project, given.Open(machinefile.Compose(given.Project, nil)))
+	},
 	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
 		for i, given := range pages {

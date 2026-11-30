@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -31,13 +30,13 @@ type Declaration[In, Out any] struct {
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
 // command, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given.
+// A flag or a switch may also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
 type Input struct {
 	Name     string
 	Argument bool
 	Switch   bool
 	Help     string
-	// value: the one letter a flag is also typed by, after a single `-`: `-f` for `--follow`; empty when it has none.
-	Short string
+	Short    string
 }
 
 // value: what a call that changes something would do, said before anything changes: its steps in their order, and
@@ -56,6 +55,10 @@ func IsPlanning(ctx context.Context) bool {
 	asked, _ := ctx.Value(planning{}).(bool)
 	return asked
 }
+
+// value: the letters every command already takes for itself, the help, the answer yes and the quiet form, which
+// no input may be written by.
+var reserved = []string{"h", "y", "q"}
 
 type Meta struct {
 	Name    string
@@ -154,9 +157,6 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
-// value: a short name: one lowercase letter.
-var shortened = regexp.MustCompile(`^[a-z]$`)
-
 func inputsOf(in reflect.Type) ([]Input, error) {
 	if in.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("its input %s is not a struct", in)
@@ -165,7 +165,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 	for i := range in.NumField() {
 		field := in.Field(i)
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-		how := field.Tag.Get("call")
+		how, short := field.Tag.Get("call"), field.Tag.Get("short")
 		switch {
 		case field.Type.Kind() != reflect.String:
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
@@ -173,10 +173,16 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
 		case how != "argument" && how != "flag" && how != "switch":
 			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
-		case field.Tag.Get("short") != "" && (how == "argument" || !shortened.MatchString(field.Tag.Get("short"))):
-			return nil, fmt.Errorf("input %s has a short name that is not one letter of a flag", field.Name)
+		case short != "" && how == "argument":
+			return nil, fmt.Errorf("input %s is written by a letter and is no flag", field.Name)
+		case short != "" && (len(short) != 1 || short[0] < 'a' || short[0] > 'z'):
+			return nil, fmt.Errorf("input %s is written by %q, which is not one small letter", field.Name, short)
+		case slices.Contains(reserved, short):
+			return nil, fmt.Errorf("input %s is written by -%s, which every command takes for itself", field.Name, short)
+		case short != "" && slices.ContainsFunc(inputs, func(in Input) bool { return in.Short == short }):
+			return nil, fmt.Errorf("input %s is written by -%s, as another input of the call is", field.Name, short)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help"), Short: field.Tag.Get("short")})
+		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }

@@ -48,7 +48,6 @@ var (
 // `each`, a watch once per change, and a failure is returned. What draws an answer, for a person, a pipe or as data,
 // is the face that asked.
 func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) error {
-	args = p.long(args)
 	words, flags, complete := parse(args, p.switches())
 	if !complete {
 		return BadUsage.Of(strings.Join(args, " "))
@@ -95,46 +94,23 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	return nil
 }
 
-// value: the flags that hold no value: the three of the machinery, and every switch a call of the program takes.
-// invariant: a name is a switch for every command once one call takes it as one, so the words are parsed alike
-// before the command they name is known.
+// value: the flags that hold no value: the three of the machinery, and every switch a call of the program takes, by
+// its name and by its letter, kept as `-<letter>`.
+// invariant: a name or a letter is a switch for every command once one call takes it as one, so the words are parsed
+// alike before the command they name is known.
 func (p Program) switches() map[string]bool {
 	switches := map[string]bool{"help": true, "yes": true, "plan": true}
 	for _, handler := range p.Calls {
 		for _, in := range handler.Meta().Inputs {
 			if in.Switch {
 				switches[in.Name] = true
+				if in.Short != "" {
+					switches["-"+in.Short] = true
+				}
 			}
 		}
 	}
 	return switches
-}
-
-// value: the flag each short name is, for the command the words name: `-f` is `--follow` where the call that answers
-// takes it so, and a word for any other.
-func (p Program) long(args []string) []string {
-	words, _, _ := parse(args, p.switches())
-	if len(words) == 0 {
-		return args
-	}
-	handler, _, found := p.lookup(words)
-	if !found {
-		return args
-	}
-	shorts := map[string]string{}
-	for _, in := range handler.Meta().Inputs {
-		if in.Short != "" {
-			shorts["-"+in.Short] = "--" + in.Name
-		}
-	}
-	long := make([]string, len(args))
-	for i, word := range args {
-		long[i] = word
-		if flag, short := shorts[word]; short {
-			long[i] = flag
-		}
-	}
-	return long
 }
 
 // invariant: a proof with no face reads of a command what a face is handed, and no drawing: each answer, the words of
@@ -214,11 +190,16 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 }
 
 // invariant: a word that opens with `--` is a flag; a switch takes no value, every other flag takes the next word or
-// what follows `=`, and is incomplete without one. `--json` is the face's, which takes it out first.
+// what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter, kept as
+// `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
+// out first.
 func parse(args []string, switches map[string]bool) (words []string, flags map[string]string, complete bool) {
 	flags, complete = map[string]string{}, true
 	for i := 0; i < len(args); i++ {
 		name, isFlag := strings.CutPrefix(args[i], "--")
+		if letter, isShort := strings.CutPrefix(args[i], "-"); !isFlag && isShort && len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' {
+			name, isFlag = args[i], true
+		}
 		if !isFlag {
 			words = append(words, args[i])
 			continue
@@ -242,7 +223,15 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 	for _, in := range meta.Inputs {
 		switch {
 		case in.Switch:
-			if value, given := flags[in.Name]; given {
+			value, given := flags[in.Name]
+			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
+				if given {
+					return nil, BadUsage.Of(Usage(program, meta))
+				}
+				value, given = letter, true
+				delete(flags, "-"+in.Short)
+			}
+			if given {
 				if value != "" {
 					return nil, BadUsage.Of(Usage(program, meta))
 				}
@@ -250,7 +239,15 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 				delete(flags, in.Name)
 			}
 		case !in.Argument:
-			if value, given := flags[in.Name]; given {
+			value, given := flags[in.Name]
+			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
+				if given {
+					return nil, BadUsage.Of(Usage(program, meta))
+				}
+				value, given = letter, true
+				delete(flags, "-"+in.Short)
+			}
+			if given {
 				document[in.Name] = value
 				delete(flags, in.Name)
 			}
@@ -275,8 +272,12 @@ func Usage(program string, meta call.Meta) string {
 	}
 	for _, in := range meta.Inputs {
 		switch {
+		case in.Switch && in.Short != "":
+			usage += " [--" + in.Name + "|-" + in.Short + "]"
 		case in.Switch:
 			usage += " [--" + in.Name + "]"
+		case !in.Argument && in.Short != "":
+			usage += " [--" + in.Name + "|-" + in.Short + " <" + in.Name + ">]"
 		case !in.Argument:
 			usage += " [--" + in.Name + " <" + in.Name + ">]"
 		}
@@ -295,11 +296,11 @@ func Help(program string, meta call.Meta) string {
 	fmt.Fprintf(&b, "%s\n\n%s\n\nInputs\n", Usage(program, meta), meta.Summary)
 	for _, in := range meta.Inputs {
 		name := "<" + in.Name + ">"
-		switch {
-		case in.Short != "":
-			name = "-" + in.Short + ", --" + in.Name
-		case !in.Argument:
+		if !in.Argument {
 			name = "--" + in.Name
+		}
+		if in.Short != "" {
+			name += ", -" + in.Short
 		}
 		fmt.Fprintf(&b, "  %s: %s\n", name, in.Help)
 	}

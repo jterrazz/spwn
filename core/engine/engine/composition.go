@@ -148,16 +148,22 @@ type Given struct {
 	Checks  []extension.Check
 	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
 	Briefs []extension.Page
+	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
+	Open func(part extension.Extension) host.Open
 }
 
+// value: what the file a machine follows declares under one key, read by the space that owns the file.
+type Declared = application.Declared
+
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
-// give through the API, built from what every part gave, and the machines, handed the owner's environment as the
-// engine was given it, read by name, and what every part shows on a machine.
-// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, and
-// no machine.
+// give through the API, built from what every part gave, the machines, handed the owner's environment as the engine
+// was given it, read by name, and what every part shows on a machine, and what the file a machine follows declares.
+// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
+// machine, and no machine that follows a file.
 type Spaces struct {
-	Parts func(Given) []extension.Extension
-	Fleet func(variable func(name string) (string, bool), pages []Page) Fleet
+	Parts    func(Given) []extension.Extension
+	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
+	Declared func(Given) Declared
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -191,12 +197,20 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
 	kept := files.Histories{Root: filepath.Join(project, filepath.FromSlash(histories))}
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	switches := &application.Switches{Fleet: fleet, Book: application.OpenSwitches(remembered.Shelf)}
+	for _, given := range extensions {
+		switches.Names = append(switches.Names, given.Name)
+	}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept, Switches: *switches}
 			return host.Scoped(part, handle), nil
 		}
 	}
@@ -218,6 +232,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		held[given.Name] = true
 	}
 	consents := permissions.Compose()
+	keys = append(keys, switches.Key())
 	for _, given := range append([]extension.Extension{consents}, extensions...) {
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
@@ -274,9 +289,13 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			}})
 		}
 	}
+	handed := Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
-		above = spaces.Parts(Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs})
+		above = spaces.Parts(handed)
+	}
+	if spaces.Declared != nil {
+		switches.Declared = spaces.Declared(handed)
 	}
 	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
 	if err := host.Validate(parts...); err != nil {
@@ -334,21 +353,20 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
 		call.Bind(contract.DoctorOf, engine.Doctor),
 		call.BindFollow(contract.LogsOf, engine.Logs),
+		call.Bind(contract.On, switches.Turn(true)),
+		call.Bind(contract.Off, switches.Turn(false)),
 	})
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
+		on := switched(*switches, part)
 		for _, given := range part.Pages {
-			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part))})
+			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), On: on})
 		}
 	}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
-	if err := migrations.Check(stores); err != nil {
-		return Core{}, err
-	}
-	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
 	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
@@ -360,8 +378,20 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
 }
 
-// value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.
-var stores []record.Store
+// value: the stores of the memory, each declared by the brick that keeps it.
+var stores = []record.Store{application.Store}
+
+// invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
+// switch that cannot be read lists the page, since the tree never fails on what could not be read.
+func switched(switches application.Switches, part extension.Extension) func(ctx context.Context, machine string) bool {
+	if !slices.Contains(switches.Names, part.Name) {
+		return nil
+	}
+	return func(ctx context.Context, machine string) bool {
+		on, err := switches.TurnedOn(ctx, machine, part.Name)
+		return on || err != nil
+	}
+}
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.
 type reached struct {

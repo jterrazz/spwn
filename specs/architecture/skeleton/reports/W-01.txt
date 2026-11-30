@@ -1,0 +1,4 @@
+-- a command that runs as root --
+primitives/board/internal/infrastructure/files/root.go:5: spells sudo outside the words that tell the owner the line to type: the program never runs as root; it names the line, in a `Repair` or a `Summary`
+-- a script line that asks for root --
+primitives/board/internal/infrastructure/files/script.go:3: spells sudo outside the words that tell the owner the line to type: the program never runs as root; it names the line, in a `Repair` or a `Summary`

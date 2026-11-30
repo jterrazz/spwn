@@ -133,14 +133,20 @@ func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Confi
 }
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries of the
-// project's store, the one section of the configuration that part declared, and the histories it declared.
+// project's store, the one section of the configuration that part declared, the histories it declared, and whether it
+// is on there.
 type Handle struct {
-	Machine string
-	Fleet   gateway.Fleet
-	Of      extension.Extension
-	Project fs.FS
-	Values  configuration.Values
-	Kept    gateway.Histories
+	Machine  string
+	Fleet    gateway.Fleet
+	Of       extension.Extension
+	Project  fs.FS
+	Values   configuration.Values
+	Kept     gateway.Histories
+	Switches Switches
+}
+
+func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
+	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)
 }
 
 // value: the name a history is kept under: the part, the machine, the history.

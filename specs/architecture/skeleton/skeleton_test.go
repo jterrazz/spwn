@@ -574,6 +574,9 @@ func page(t *testing.T, tree skeleton.Tree) string {
 	for _, fixture := range fixtures {
 		counts[idOf(fixture.rule)]++
 	}
+	for _, fixture := range historyFixtures {
+		counts[idOf(fixture.rule)]++
+	}
 	b.WriteString(quality.Page(skeleton.Families, skeleton.Rules, counts))
 	b.WriteString("\n## The proofs that run the program\n\nA rule reads the tree; these build it and run it. `make skeleton-borders` runs each and prints its verdict.\n\n")
 	for _, proof := range skeleton.Proofs {
@@ -1087,6 +1090,21 @@ var fixtures = slices.Concat(
 	fixturesM03,
 	fixturesM04,
 	fixturesM05,
+	fixturesV05,
+	fixturesT01,
+	fixturesT02,
+	fixturesT04,
+	fixturesT05,
+	fixturesT06,
+	fixturesE01,
+	fixturesE02,
+	fixturesE03,
+	fixturesE04,
+	fixturesE05,
+	fixturesE07,
+	fixturesW01,
+	fixturesW02,
+	fixturesW03,
 )
 
 // value: the sound tree where the one page of the extension is blocks: a presenter in Go, and no TypeScript.
@@ -1133,6 +1151,14 @@ func TestEveryRuleBites(t *testing.T) {
 			files := sound()
 			fixture.do(files)
 			return loaded(t, files, fixture.breaks)
+		}})
+	}
+	for _, crossing := range historyFixtures {
+		log := crossing.log
+		held = append(held, qualitytest.Fixture[skeleton.Tree]{Rule: idOf(crossing.rule), Breaks: crossing.breaks, Tree: func(t *testing.T) skeleton.Tree {
+			tree := loaded(t, sound(), "")
+			tree.History = history(log)
+			return tree
 		}})
 	}
 	qualitytest.Bites(t, skeleton.Families, skeleton.Rules, loaded(t, sound(), ""), held, "reports", *update)
@@ -1344,6 +1370,14 @@ var kept = []struct {
 	{silent, "the records of the reference and the differences decided from them, which say the words the reference drew", func(f map[string]string) {
 		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
 		f["app/desktop/specs/website/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+	}},
+	{held, "a record of the engine's memory, the description its store is declared with", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryRecord
+		f["core/machine/machinefile/internal/application/kept.go"] = memoryStore
+	}},
+	{held, "a record of the engine's memory, declared under another name of the record brick", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryRecord
+		f["core/machine/machinefile/internal/application/kept.go"] = "package application\n\nimport (\n\tkept \"spwn.sh/core/kernel/record\"\n\tdescribed \"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = kept.Declare(\"machinefile.kept\", kept.Kept, described.Kept)\n"
 	}},
 }
 

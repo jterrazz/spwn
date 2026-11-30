@@ -126,10 +126,10 @@ Print what Spwn itself wrote while it ran, newest last, read from its own folder
 spwn-next logs --since 1h --lines 20 --follow
 ```
 
-Usage: `spwn-next engine logs [--follow] [--lines <lines>] [--since <since>] [--extension <extension>] [--json]`
+Usage: `spwn-next engine logs [--follow|-f] [--lines|-n <lines>] [--since <since>] [--extension <extension>] [--json]`
 
-- `--follow`: keep printing new lines until Ctrl-C
-- `--lines`: how many lines from the end, 50 when not given; 0 is every line
+- `--follow`, `-f`: keep printing new lines until Ctrl-C
+- `--lines`, `-n`: how many lines from the end, 50 when not given; 0 is every line
 - `--since`: only the lines newer than that: a number then m, h or d, as 30m, 2h or 7d
 - `--extension`: only the lines one extension wrote, by its name
 
@@ -140,3 +140,47 @@ When it fails:
 - `engine.bad-lines` (refused, exit 2): the number of lines is not a whole number from 0. Repair: give --lines a whole number, 0 for every line.
 - `engine.bad-since` (refused, exit 2): how far back is not a number followed by m, h or d. Repair: give --since a duration such as 30m, 2h or 7d.
 - `engine.logs-unread` (failed, exit 1): the log Spwn writes could not be read from a folder of its own. Repair: run doctor, which says what stands at the place of Spwn's state and how to repair it.
+
+## extensions on
+
+Turn an extension on for one machine: its pages come back in that machine's navigation.
+
+```sh
+spwn-next extensions on example --machine linux-dev
+```
+
+Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--json]`
+
+- `<extension>`: the name of an extension of this build, as extensions list says it
+- `--machine`, `-m`: the machine to turn it for
+
+When it fails:
+
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## extensions off
+
+Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
+
+```sh
+spwn-next extensions off example --machine linux-dev
+```
+
+Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--json]`
+
+- `<extension>`: the name of an extension of this build, as extensions list says it
+- `--machine`, `-m`: the machine to turn it for
+
+When it fails:
+
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

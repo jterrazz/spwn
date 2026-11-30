@@ -14,12 +14,12 @@ func TestTheStateIsPlacedByTheHomeAlone(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
-		{"a home", map[string]string{"HOME": "/Users/ada"}, "/Users/ada/.local/state/spwn-next"},
-		{"a root of state beside the home", map[string]string{"HOME": "/Users/ada", "XDG_STATE_HOME": "/elsewhere"}, "/Users/ada/.local/state/spwn-next"},
+		{"a home", map[string]string{"HOME": "/homes/ada"}, "/homes/ada/.local/state/spwn-next"},
+		{"a root of state beside the home", map[string]string{"HOME": "/homes/ada", "XDG_STATE_HOME": "/elsewhere"}, "/homes/ada/.local/state/spwn-next"},
 		{"a relative home", map[string]string{"HOME": "ada"}, ""},
-		{"a home with a step back", map[string]string{"HOME": "/Users/ada/../bob"}, ""},
-		{"a home with a slash at its end", map[string]string{"HOME": "/Users/ada/"}, ""},
-		{"a home with a step in place", map[string]string{"HOME": "/Users/./ada"}, ""},
+		{"a home with a step back", map[string]string{"HOME": "/homes/ada/../bob"}, ""},
+		{"a home with a slash at its end", map[string]string{"HOME": "/homes/ada/"}, ""},
+		{"a home with a step in place", map[string]string{"HOME": "/homes/./ada"}, ""},
 		{"no home", map[string]string{"XDG_STATE_HOME": "/elsewhere"}, ""},
 	} {
 		variable := func(name string) (string, bool) {
@@ -41,10 +41,10 @@ func TestTheDataIsPlacedByTheHomeAlone(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
-		{"a home", map[string]string{"HOME": "/Users/ada"}, "/Users/ada/.local/share/spwn-next"},
-		{"a root of data beside the home", map[string]string{"HOME": "/Users/ada", "XDG_DATA_HOME": "/elsewhere"}, "/Users/ada/.local/share/spwn-next"},
+		{"a home", map[string]string{"HOME": "/homes/ada"}, "/homes/ada/.local/share/spwn-next"},
+		{"a root of data beside the home", map[string]string{"HOME": "/homes/ada", "XDG_DATA_HOME": "/elsewhere"}, "/homes/ada/.local/share/spwn-next"},
 		{"a relative home", map[string]string{"HOME": "ada"}, ""},
-		{"a home with a step back", map[string]string{"HOME": "/Users/ada/../bob"}, ""},
+		{"a home with a step back", map[string]string{"HOME": "/homes/ada/../bob"}, ""},
 		{"no home", map[string]string{"XDG_DATA_HOME": "/elsewhere"}, ""},
 	} {
 		variable := func(name string) (string, bool) {
