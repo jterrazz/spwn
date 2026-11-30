@@ -7,14 +7,14 @@ A file a person writes is described in one place, with the combinators of this b
 ```go
 var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/reference/plugin-manifest.md", Root: schema.Object("a plugin", "…",
     func(m *Manifest, f *schema.Fields) {
-        schema.Required(f, "name", &m.Name, name, "The name of its folder.", schema.Label)
+        schema.Required(f, "summary", &m.Summary, filled, "One sentence, which the store shows.", schema.Label)
     },
 )}
 ```
 
 ```text
-zed/entry.yaml:4:1: `sumary` is no key of a plugin; the nearest is `summary`
-zed/entry.yaml:9:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]
+zed.yaml:3:1: `sumary` is no key of a plugin; the nearest is `summary`
+zed.yaml:8:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]
 every key it reads: docs/reference/plugin-manifest.md
 ```
 

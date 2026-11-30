@@ -219,7 +219,7 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
 		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list"},
 			`{"needs":[` +
-				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
+				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
 			`{"pages":[{"page":"machine/example","title":"Example"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},

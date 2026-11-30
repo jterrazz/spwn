@@ -99,7 +99,7 @@ func Split() string {
 		{"How it is removed", "its folder and its line", "its folder; with an effect, its folder and its line"},
 		{"What holds the border", "an extension never has the name of a plugin, and imports the API of extensions alone", "a plugin never imports the API of extensions, the kernel, an extension or a brick, and its manifest holds no key its API does not have"},
 	}))
-	b.WriteString("\nThe store holds four sizes that nest, each read alone: an image, what a machine starts from; a plugin; a kit, a set of plugins for a use; a template, an image and kits. A name goes downward only: a template names an image and kits, a kit names plugins, a plugin names the plugins it requires.\n")
+	b.WriteString("\nThe store holds four sizes that nest, each read alone and each one file, `<kind>/<name>.yaml`: an image, what a machine starts from; a plugin; a plugin pack, a set of plugins grouped by what they are for; a template, an image and packs. A name goes downward only: a template names an image and packs, a pack names plugins, a plugin names the plugins it requires, each as `'@spwn/<name>'`, since a bare name is always a file of the owner.\n")
 	return b.String()
 }
 

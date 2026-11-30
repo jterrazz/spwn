@@ -59,6 +59,17 @@ func TestACallAnswersItsOutput(t *testing.T) {
 	}
 }
 
+func TestACallIsLocalUnlessItsDeclarationMarksItFar(t *testing.T) {
+	if greeter(nil).Meta().Far {
+		t.Error("a call no declaration marks is reached from afar")
+	}
+	far := greet
+	far.Far = true
+	if !call.Bind(far, func(context.Context, greetInput) (greeting, error) { return greeting{}, nil }).Meta().Far {
+		t.Error("a call its declaration marks far is answered at this Mac alone")
+	}
+}
+
 func TestACallFailsOnlyByAModeItDeclares(t *testing.T) {
 	cases := map[string]struct {
 		in   string
@@ -123,6 +134,30 @@ func TestALetterOfAFlagIsDerivedAndHeldAtComposition(t *testing.T) {
 	}]{"two flags written by one letter"}.bound(t)
 }
 
+// invariant: a switch is a flag that holds no word, and the words are the last argument, which takes every word left;
+// words with an argument after them are refused when the program is composed.
+func TestASwitchAndTheWordsAreDerivedAndHeldAtComposition(t *testing.T) {
+	inputs := call.Bind(call.Declaration[struct {
+		Part string `json:"part" call:"argument"`
+		For  string `json:"for" call:"words"`
+		Lid  string `json:"lid" call:"switch"`
+	}, greeting]{Name: "specimen.hold"}, func(context.Context, struct {
+		Part string `json:"part" call:"argument"`
+		For  string `json:"for" call:"words"`
+		Lid  string `json:"lid" call:"switch"`
+	}) (greeting, error) {
+		return greeting{}, nil
+	}).Meta().Inputs
+	want := []call.Input{{Name: "part", Argument: true}, {Name: "for", Argument: true, Rest: true}, {Name: "lid", Switch: true}}
+	if !reflect.DeepEqual(inputs, want) {
+		t.Errorf("got %+v, want %+v", inputs, want)
+	}
+	byLetter[struct {
+		For  string `json:"for" call:"words"`
+		Part string `json:"part" call:"argument"`
+	}]{"an argument after the words"}.bound(t)
+}
+
 // invariant: a plan that reads what is asks a call that has no plan and is answered; asked while planning, the
 // same call is refused, since it has no plan to say.
 func TestAPlanReadsWhatIsThroughACallWithNoPlan(t *testing.T) {
@@ -148,6 +183,34 @@ func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T)
 		}
 	}()
 	call.Bind(call.Declaration[counted, greeting]{Name: "specimen.count"}, func(context.Context, counted) (greeting, error) {
+		return greeting{}, nil
+	})
+}
+
+// invariant: an argument may be left out only at the end: one that is required after one that may be left out is
+// refused at composition, so a command never reads the second word as the first.
+func TestOnlyTheLastArgumentsMayBeLeftOut(t *testing.T) {
+	type copied struct {
+		From string `json:"from" call:"argument"`
+		To   string `json:"to" call:"argument,optional"`
+	}
+	meta := call.Bind(call.Declaration[copied, greeting]{Name: "specimen.copy"}, func(context.Context, copied) (greeting, error) {
+		return greeting{}, nil
+	}).Meta()
+	want := []call.Input{{Name: "from", Argument: true}, {Name: "to", Argument: true, Optional: true}}
+	if !reflect.DeepEqual(meta.Inputs, want) {
+		t.Errorf("got %+v, want %+v", meta.Inputs, want)
+	}
+	type misplaced struct {
+		From string `json:"from" call:"argument,optional"`
+		To   string `json:"to" call:"argument"`
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("a required argument after one that may be left out was bound")
+		}
+	}()
+	call.Bind(call.Declaration[misplaced, greeting]{Name: "specimen.misplaced"}, func(context.Context, misplaced) (greeting, error) {
 		return greeting{}, nil
 	})
 }

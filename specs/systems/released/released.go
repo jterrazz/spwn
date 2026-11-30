@@ -3,6 +3,9 @@ package released
 // value: the name the released Spwn keeps its files under in each root the system gives it.
 const Leaf = "station"
 
+// value: the name of the released Spwn's command line on the PATH, which lists the machines it runs.
+const Program = "station"
+
 // value: the released Spwn's tree in a home whose roots are the system's defaults, rows 1 to 10 of ENGINE-BESIDE's
 // table: its state, its stores, its keys, its logs, its machines, its settings, the owner's files it writes, and its
 // binary.

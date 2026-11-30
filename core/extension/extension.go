@@ -108,6 +108,9 @@ type Machine interface {
 	// invariant: whether this extension is on for this machine, read in one order: the line the file the machine
 	// follows writes for it, then the switch its owner turned, then on.
 	TurnedOn(ctx context.Context) (bool, error)
+	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
+	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
+	Engine() int
 }
 
 type Ran struct {

@@ -1,7 +1,7 @@
 extension: awake
 summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
 api: 19
-status: outline
+status: living
 space: machine
 grants:
     - run-on-machine
@@ -13,9 +13,13 @@ commands:
     - call: awake.show
       on: machine
       bare: true
-      refuses: []
+      far: true
+      refuses:
+          - awake.not-a-mac
+          - awake.unreadable
     - call: awake.keep
       on: machine
+      far: true
       plans: true
       inputs:
           - name: for
@@ -26,13 +30,32 @@ commands:
             as: switch
           - name: battery
             as: switch
-      refuses: []
+      refuses:
+          - awake.out-of-bounds
+          - awake.lid-needs-permission
+          - awake.no-battery
+          - awake.unplugged
+          - awake.battery-low
+          - awake.not-a-mac
+          - awake.unreadable
     - call: awake.off
       on: machine
+      far: true
       plans: true
-      refuses: []
+      refuses:
+          - awake.not-kept
+          - awake.not-a-mac
+          - awake.unreadable
 pages:
     - id: awake
       title: 'Awake'
       icon: sun
       order: 5
+      pattern: dashboard
+      call: awake.show
+      blocks: true
+      brief: true
+jobs:
+    - guard
+histories:
+    - ends

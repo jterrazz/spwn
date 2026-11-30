@@ -15,7 +15,7 @@ It is the specimen of an extension: everything it adds to the program is the one
 
 1. `extension.go`: the declaration, and the one file a stranger reads: its name, its grant, its kind, its three calls, its key, its page, its check.
 2. `contract/signins.go`: the calls, their documents, each way they fail and its repair. `contract/provider.go`: what an entry of its kind declares.
-3. `store/sign-in/gh/entry.yaml`: a provider, as data. Adding one is a folder and a file, here or in a project.
+3. `store/sign-in/gh.yaml`: a provider, as data. Adding one is a file, here or in a project, under a name the extension does not ship.
 4. `internal/domain/signin.go`: the rules, pure: what the provider's own program says of who is signed in; an address never shown whole.
 5. `internal/application/signins.go`: one use case per call, the plan of the key, the check. The machine is reached through the handle alone.
 6. `page/signins.go`: the presenter, which folds what `accounts.list` answered into the blocks of the page; it asks for nothing.

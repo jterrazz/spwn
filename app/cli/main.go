@@ -47,7 +47,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	excepted, closed, err := terminal.Commands(commands)
+	excepted, closed, err := terminal.Commands(commands, composed.Bare)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)

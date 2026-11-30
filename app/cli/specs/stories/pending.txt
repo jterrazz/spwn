@@ -22,16 +22,13 @@ option init --name
 refusal init not-open
 command use
 command completion
-command configuration show
 refusal configuration show not-open
 command preferences show
 refusal preferences show not-open
 command preferences edit
 refusal preferences edit needs-terminal
-command extensions list
 refusal extensions list not-open
 refusal extensions show not-open
-command needs list
 option needs list --all
 refusal needs list not-open
 command needs show
@@ -42,7 +39,6 @@ refusal needs fix not-open
 command needs clear
 option needs clear --plan
 refusal needs clear not-open
-command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
@@ -353,23 +349,13 @@ option sandboxes delete --plan
 option sandboxes delete --confirm
 refusal sandboxes delete not-open
 refusal sandboxes delete needs-confirmation
-command projects list
 refusal projects list not-open
-command projects show
 refusal projects show not-open
-command projects create
-option projects create --plan
 option projects create --from
-option projects create --harness
 refusal projects create not-open
-command projects plan
 refusal projects plan not-open
-command projects apply
-option projects apply --plan
-option projects apply --yes
 refusal projects apply not-open
 refusal projects apply needs-confirmation
-command projects diff
 refusal projects diff not-open
 command workflows list
 refusal workflows list not-open
@@ -433,7 +419,6 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.call-broke
-failure command.unknown
 failure configuration.refused
 failure device.channel-off
 failure device.duplicate
@@ -468,6 +453,21 @@ failure hypervisor.unguarded
 failure hypervisor.unlocked
 failure hypervisor.unstopped
 failure journal.unread
+failure library.bad-kind
+failure library.bad-name
+failure library.exists
+failure library.invalid
+failure library.no-file
+failure library.no-source
+failure library.not-yours
+failure library.unreadable
+failure link.answered
+failure link.bad-frame
+failure link.local
+failure link.off
+failure link.refused
+failure link.undescribed
+failure link.unopened
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
@@ -494,6 +494,9 @@ failure navigation.unsound
 failure permissions.already-granted
 failure permissions.no-permission
 failure permissions.not-opened
+failure project.not-recorded
+failure project.not-written
+failure project.unreadable
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
@@ -526,3 +529,10 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 finding a socket is left at the place of the engine, and no engine answers on it: …
+failure library.bad-address
+failure library.not-followed
+failure library.reserved
+failure library.signed-address
+failure library.taken
+failure library.unkept
+failure library.unreachable

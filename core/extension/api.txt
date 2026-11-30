@@ -351,6 +351,8 @@ type Machine interface {
 	History(ctx context.Context, history string) ([]json.RawMessage, error)
 
 	TurnedOn(ctx context.Context) (bool, error)
+
+	Engine() int
 }
 
 type Missed struct {

@@ -21,10 +21,10 @@ What makes a name a setting comes from outside, from a plugin of the store: its 
 
 ## A setting is held by a plugin of the store
 
-| What it is      | Where                                              | What it takes to add one                       |
-| --------------- | -------------------------------------------------- | ---------------------------------------------- |
-| data            | `settings:` in `store/plugins/<plugin>/entry.yaml` | a few lines of a document: no code, no rebuild |
-| data, an effect | `effect.go` in the folder of the plugin            | its one file, and its line in `store/store.go` |
+| What it is      | Where                                         | What it takes to add one                       |
+| --------------- | --------------------------------------------- | ---------------------------------------------- |
+| data            | `settings:` in `store/plugins/<plugin>.yaml`  | a few lines of a document: no code, no rebuild |
+| data, an effect | `effect.go` in the folder beside its manifest | its one file, and its line in `store/store.go` |
 
 Adding either leaves this brick untouched.
 

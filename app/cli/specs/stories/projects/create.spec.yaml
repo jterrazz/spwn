@@ -1,0 +1,36 @@
+description: a new project is a new folder, planned first; a bad name, a strange harness, a taken name refused
+
+fixture: [../__fixtures__/open/, ./__fixtures__/site/]
+
+runs:
+    - command: projects create web --harness codex --plan --json
+      exit: 0
+      stdout: |
+          {"data":{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/agents/neo/SOUL.md","web/spwn.yaml"]},"citation":null}
+    - command: projects create web --harness codex --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"web","folder":"web","file":"web/spwn.yaml","agents":[{"name":"neo","harness":"codex","prompt":"web/agents/neo/SOUL.md"}]},"citation":null}
+    - command: projects list --json
+      exit: 0
+      stdout: |
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false},{"name":"web","folder":"web","agents":1,"applied":false}]},"citation":null}
+    - command: projects create web
+      exit: 2
+      stderr: |
+          this folder already holds a name of the new project's, and nothing was written: web
+            repair: name the project otherwise, or remove what is there
+    - command: projects create Web
+      exit: 2
+      stderr: |
+          a project's name is lowercase letters, digits and dashes, a letter or a digit first: Web
+            repair: name it like `site` or `my-app`
+    - command: projects create app --harness vim
+      exit: 2
+      stderr: |
+          this build renders no agent for that harness: vim
+            repair: name claude-code or codex
+    - command: projects create app --harness vim --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"project.unknown-harness","type":"refused","subject":"vim","when":"this build renders no agent for that harness","repair":"name claude-code or codex"}}

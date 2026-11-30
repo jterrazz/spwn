@@ -17,10 +17,12 @@ needs:
     - core/agent/agent
     - core/engine/engine
     - core/engine/system
+    - core/engine/link
     - core/machine/machine
     - core/machine/machinefile
     - primitives/board
     - primitives/journal
+    - primitives/library
 imports:
     - core/kernel
     - core/extension

@@ -152,8 +152,8 @@ func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Confi
 }
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries of the
-// project's store, the one section of the configuration that part declared, the histories it declared, and whether it
-// is on there.
+// project's store, the one section of the configuration that part declared, the histories it declared, whether it
+// is on there, and the process the engine runs as when it runs on that machine.
 type Handle struct {
 	Machine  string
 	Fleet    gateway.Fleet
@@ -162,7 +162,10 @@ type Handle struct {
 	Values   configuration.Values
 	Kept     gateway.Histories
 	Switches Switches
+	Process  int
 }
+
+func (h Handle) Engine() int { return h.Process }
 
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)

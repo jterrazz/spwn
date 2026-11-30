@@ -1,6 +1,5 @@
 - does: 'a whole plugin: an app, a setting with its files, a skill taken from a repository'
   proves:
-      - 'name accepted'
       - 'summary accepted'
       - 'internal accepted'
       - 'provides accepted'
@@ -45,7 +44,6 @@
       - 'service absent'
   given: |
       kind: plugin
-      name: editor
       summary: 'An editor.'
       internal: true
       provides: [editor]
@@ -89,7 +87,6 @@
       - 'permissions absent'
   given: |
       kind: plugin
-      name: notes
       summary: 'The notes of a team.'
       provides: [notes]
       service:
@@ -120,7 +117,6 @@
       - 'provides absent'
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods:
@@ -135,7 +131,6 @@
 - does: 'no kind'
   proves: ['. no-kind']
   given: |
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
@@ -144,7 +139,6 @@
   proves: ['. other-kind']
   given: |
       kind: kit
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
@@ -153,18 +147,16 @@
   proves: ['. unknown-key']
   given: |
       kind: plugin
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
       colour: blue
-  says: ['6:1: `colour` is no key of a plugin']
+  says: ['5:1: `colour` is no key of a plugin']
 - does: 'the number a manifest carried once'
   proves: ['. retired.manifest']
   given: |
       manifest: 2
       kind: plugin
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
@@ -172,172 +164,140 @@
       [
           '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line',
       ]
-- does: 'no name'
-  proves: ['name missing']
-  given: |
-      kind: plugin
-      summary: 'The clock.'
-      settings:
-          - {name: zone, summary: 'The zone.'}
-  says: ['1:1: it has no `name`']
-- does: 'a name with a capital'
-  proves: ['name does-not-fit']
-  given: |
-      kind: plugin
-      name: Clock
-      summary: 'The clock.'
-      settings:
-          - {name: zone, summary: 'The zone.'}
-  says: ['2:7: its name is not lowercase letters, digits and dashes']
 - does: 'an empty summary'
   proves: ['summary empty-text']
   given: |
       kind: plugin
-      name: clock
       summary: ''
       settings:
           - {name: zone, summary: 'The zone.'}
-  says: ['3:10: it has no summary']
+  says: ['2:10: it has no summary']
 - does: 'a plugin that holds nothing'
   proves: ['. rule.holds-something']
   given: |
       kind: plugin
-      name: clock
       summary: 'The clock.'
   says: ['1:1: it holds nothing: a plugin is an app, settings, skills, a service, or a mix of them']
 - does: 'a service shown as no command'
   proves: ['. rule.service-provides']
   given: |
       kind: plugin
-      name: notes
       summary: 'The notes.'
       service:
           entry: [node]
-  says: ['4:1: its service is shown as no command: it provides the command a machine has for it']
+  says: ['3:1: its service is shown as no command: it provides the command a machine has for it']
 - does: 'an app with no method'
   proves: ['app.methods too-few']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods: []
-  says: ['5:14: its app has no method']
+  says: ['4:14: its app has no method']
 - does: 'a method with two ways'
   proves: ['app.methods two.way']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods:
               - {os: macos, cask: tool, bun: tool}
   says:
       [
-          '6:35: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]',
+          '5:35: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]',
       ]
 - does: 'a method with no way'
   proves: ['app.methods none.way']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods:
               - {os: macos}
   says:
       [
-          '6:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask bun script path]',
+          '5:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask bun script path]',
       ]
 - does: 'a method for two systems'
   proves: ['app.methods two.system']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods:
               - {os: macos, family: linux, cask: tool}
-  says: ['6:23: the method 1 of its app names one system, by `os` or by `family`']
+  says: ['5:23: the method 1 of its app names one system, by `os` or by `family`']
 - does: 'a method for no system'
   proves: ['app.methods none.system']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods:
               - {cask: tool}
-  says: ['6:11: the method 1 of its app names one system, by `os` or by `family`']
+  says: ['5:11: the method 1 of its app names one system, by `os` or by `family`']
 - does: 'an app that installs a way no method has'
   proves: ['app.installs no-word']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           installs: [snap]
           methods:
               - {os: macos, cask: tool}
-  says: ['5:16: its app installs "snap", which is no way of a method: [apt cask bun script path]']
+  says: ['4:16: its app installs "snap", which is no way of a method: [apt cask bun script path]']
 - does: 'a permission the machine does not have'
   proves: ['permissions no-word']
   given: |
       kind: plugin
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
       permissions: [microphone]
   says:
       [
-          '6:15: `permissions[0]` is `microphone`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`',
+          '5:15: `permissions[0]` is `microphone`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`',
       ]
 - does: 'a permission asked twice'
   proves: ['permissions twice']
   given: |
       kind: plugin
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
       permissions: [accessibility, accessibility]
-  says: ['6:30: `permissions` holds `accessibility` twice']
+  says: ['5:30: `permissions` holds `accessibility` twice']
 - does: 'one plugin required as a word, where a list is read'
   proves: ['requires wrong-type']
   given: |
       kind: plugin
-      name: clock
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
       requires: git
-  says: ['6:11: `requires` is text, where a list is expected']
+  says: ['5:11: `requires` is text, where a list is expected']
 - does: 'a key an app does not have'
   proves: ['app unknown-key']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           colour: blue
           methods:
               - {os: macos, cask: tool}
-  says: ['5:5: `app.colour` is no key of an app']
+  says: ['4:5: `app.colour` is no key of an app']
 - does: 'a setting with no name'
   proves: ['settings.name missing']
   given: |
       kind: plugin
-      name: clock
       summary: 'The clock.'
       settings:
           - {summary: 'The zone.'}
-  says: ['5:7: `settings[0]` has no `name`']
+  says: ['4:7: `settings[0]` has no `name`']
 - does: 'a script both fetched and written'
   proves: ['app.methods.script two.source']
   given: |
       kind: plugin
-      name: tool
       summary: 'A tool.'
       app:
           methods:
@@ -345,13 +305,12 @@
                 script: {url: 'https://tool.example/install', run: make}
   says:
       [
-          '7:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
+          '6:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
       ]
 - does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was, fresh or holding keys of its own'
   proves: ['settings.effect effect']
   given: |
       kind: plugin
-      name: git-signing
       summary: 'Sign every commit, with the own key of the machine.'
       requires: [git]
       settings:
@@ -359,3 +318,15 @@
             summary: 'Whether the machine signs its commits.'
             values: ['on', 'off']
             effect: true
+- does: 'a name, which its file says'
+  proves: ['. retired.name']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says:
+      [
+          '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line',
+      ]

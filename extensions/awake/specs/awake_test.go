@@ -1,0 +1,273 @@
+package specs_test
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"testing"
+	"time"
+
+	"spwn.sh/core/engine/specs/extensiontest"
+	"spwn.sh/core/extension"
+	"spwn.sh/extensions/awake"
+	"spwn.sh/extensions/awake/contract"
+	"spwn.sh/extensions/awake/internal/application"
+	"spwn.sh/specs/systems"
+	"spwn.sh/specs/systems/program"
+)
+
+const (
+	batt  = "pmset -g batt"
+	clock = "date -u +%Y-%m-%dT%H:%M:%SZ"
+)
+
+// value: a Mac with a battery at that charge, drawing from it or from its adapter, its clock that many minutes past
+// the moment of every ground.
+func laptop(percent int, unplugged bool, later time.Duration) systems.System {
+	mac := systems.MacOS()
+	mac.Ground.Power = program.Power{Battery: true, Percent: percent, OnBattery: unplugged}
+	mac.Ground.Moment = mac.Ground.Moment.Add(later)
+	return mac
+}
+
+// value: a machine whose holds are watched: the context each `caffeinate` was run with, so a proof sees it let go.
+type watched struct {
+	*extensiontest.Machine
+	holds []context.Context
+}
+
+func (w *watched) Run(ctx context.Context, command ...string) (extension.Ran, error) {
+	if command[0] == "caffeinate" {
+		w.holds = append(w.holds, ctx)
+	}
+	return w.Machine.Run(ctx, command...)
+}
+
+func on(system systems.System) *watched {
+	return &watched{Machine: extensiontest.NewMachine("mac", awake.Extension()).On(system)}
+}
+
+// value: the use cases with each hold run in the call that asked it, so a proof reads them in order.
+func kept() *application.Awake {
+	a := application.New()
+	a.Start = func(hold func()) { hold() }
+	return a
+}
+
+func TestTheExtensionConformsToTheAPI(t *testing.T) {
+	extensiontest.Conforms(t, awake.Extension())
+}
+
+// invariant: a keep-awake reads the power and the clock, then holds the Mac by `caffeinate` for its whole term; what
+// is left of it is read from the Mac's clock, which a later read finds moved on.
+func TestAKeepAwakeHoldsTheMacForItsTermAndSaysWhatIsLeft(t *testing.T) {
+	a, mac := kept(), on(laptop(85, false, 0))
+	shown, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h"})
+	want := contract.Awake{Machine: "mac", Battery: true, Percent: 85, Kept: &contract.Kept{For: 14400, Left: 14400}}
+	if err != nil || !same(shown, want) {
+		t.Fatalf("got %+v, %v", shown, err)
+	}
+	if ran := []string{batt, clock, "caffeinate -i -t 14400"}; !slices.Equal(mac.Ran, ran) {
+		t.Errorf("ran %q, want %q", mac.Ran, ran)
+	}
+	later := on(laptop(85, false, 48*time.Minute))
+	shown, err = a.Show(context.Background(), later, contract.NoInput{})
+	if want.Kept.Left = 11520; err != nil || !same(shown, want) {
+		t.Errorf("48 minutes later: got %+v, %v", shown, err)
+	}
+	brief, err := a.Brief(context.Background(), later)
+	if err != nil || brief != "Awake · 3 h 12 min left" {
+		t.Errorf("the brief: got %q, %v", brief, err)
+	}
+	gone := on(laptop(85, false, 4*time.Hour))
+	if shown, err := a.Show(context.Background(), gone, contract.NoInput{}); err != nil || shown.Kept != nil {
+		t.Errorf("at its term: got %+v, %v", shown, err)
+	}
+}
+
+// invariant: on the Mac the engine runs on, the hold watches the engine's process, so an engine killed with SIGKILL,
+// which runs nothing as it dies, still lets the Mac go: `caffeinate -w` ends with the process it watches, as its
+// model says; a machine the engine does not run on is held for its term alone.
+func TestAKeepAwakeWatchesTheEngineOnTheMacItRunsOn(t *testing.T) {
+	mac := on(laptop(85, false, 0))
+	mac.Hosting(4242)
+	if _, err := kept().Keep(context.Background(), mac, contract.KeepInput{For: "4h"}); err != nil {
+		t.Fatal(err)
+	}
+	if ran := []string{batt, clock, "caffeinate -i -w 4242 -t 14400"}; !slices.Equal(mac.Ran, ran) {
+		t.Errorf("ran %q, want %q", mac.Ran, ran)
+	}
+}
+
+// invariant: a keep-awake the Mac's power would end is refused before anything holds it, each in its own words; a
+// machine with no power manager of a Mac is no Mac.
+func TestAKeepAwakeThatWouldNotHoldIsRefusedBeforeItStarts(t *testing.T) {
+	cases := []struct {
+		system systems.System
+		in     contract.KeepInput
+		want   string
+	}{
+		{systems.MacOS(), contract.KeepInput{For: "25h"}, "awake.out-of-bounds: 25h"},
+		{systems.MacOS(), contract.KeepInput{For: "4h", Battery: "true"}, "awake.no-battery: mac"},
+		{laptop(60, true, 0), contract.KeepInput{For: "4h"}, "awake.unplugged: mac"},
+		{laptop(20, true, 0), contract.KeepInput{For: "4h", Battery: "true"}, "awake.battery-low: mac"},
+		{systems.Ubuntu(), contract.KeepInput{For: "4h"}, "awake.not-a-mac: mac: ubuntu-24.04 has no pmset: a step runs a program the system has"},
+	}
+	for _, c := range cases {
+		mac := on(c.system)
+		_, err := kept().Keep(context.Background(), mac, c.in)
+		if err == nil || err.Error() != c.want {
+			t.Errorf("%s %+v: got %v, want %q", c.system.Name, c.in, err, c.want)
+		}
+		if len(mac.holds) != 0 {
+			t.Errorf("%s %+v: a refused keep-awake held the Mac", c.system.Name, c.in)
+		}
+	}
+}
+
+// invariant: a machine whose shell has no `pmset` is no Mac: it is refused, and its line says it follows its Mac.
+func TestAMachineWithNoPowerManagerFollowsItsMac(t *testing.T) {
+	machine := extensiontest.NewMachine("box", awake.Extension())
+	a := kept()
+	if _, err := a.Show(context.Background(), machine, contract.NoInput{}); err == nil || err.Error() != "awake.not-a-mac: box" {
+		t.Errorf("got %v, want awake.not-a-mac: box", err)
+	}
+	if line, err := a.Brief(context.Background(), machine); err != nil || line != "Follows its Mac" {
+		t.Errorf("got %q, %v", line, err)
+	}
+}
+
+// invariant: off ends the keep-awake that holds and lets the Mac go; with none, it is refused and holds nothing.
+func TestOffLetsTheMacGoAndIsRefusedWhenNothingHolds(t *testing.T) {
+	a, mac := kept(), on(laptop(85, false, 0))
+	if _, err := a.Off(context.Background(), mac, contract.NoInput{}); err == nil || err.Error() != "awake.not-kept: mac" {
+		t.Errorf("nothing held: got %v", err)
+	}
+	if _, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "30m"}); err != nil {
+		t.Fatal(err)
+	}
+	shown, err := a.Off(context.Background(), mac, contract.NoInput{})
+	if err != nil || shown.Kept != nil {
+		t.Errorf("got %+v, %v", shown, err)
+	}
+	if len(mac.holds) != 1 || mac.holds[0].Err() == nil {
+		t.Errorf("the hold was not let go: %d holds", len(mac.holds))
+	}
+}
+
+// invariant: the hold ends with the context of the call that asked it, which the engine ends as it shuts down, so
+// an engine that ends lets the Mac go before it exits.
+func TestAnEngineThatShutsDownLetsTheMacGo(t *testing.T) {
+	ctx, shutdown := context.WithCancel(context.Background())
+	defer shutdown()
+	mac := on(laptop(85, false, 0))
+	if _, err := kept().Keep(ctx, mac, contract.KeepInput{For: "4h"}); err != nil {
+		t.Fatal(err)
+	}
+	shutdown()
+	if len(mac.holds) != 1 || mac.holds[0].Err() == nil {
+		t.Errorf("the hold outlived the shutdown of the engine: %d holds", len(mac.holds))
+	}
+}
+
+// invariant: at each beat, a keep-awake the power no longer lets hold ends and its reason is remembered, one whose
+// term is reached is forgotten, and a Mac nothing holds is asked nothing.
+func TestTheGuardEndsWhatThePowerNoLongerLetsHold(t *testing.T) {
+	ctx, a := context.Background(), kept()
+	idle := on(laptop(85, false, 0))
+	if err := a.Guard(ctx, idle, systems.MacOS().Ground.Moment); err != nil || len(idle.Ran) != 0 {
+		t.Errorf("nothing held: ran %q, %v", idle.Ran, err)
+	}
+	mac := on(laptop(85, false, 0))
+	if _, err := a.Keep(ctx, mac, contract.KeepInput{For: "4h"}); err != nil {
+		t.Fatal(err)
+	}
+	unplugged := on(laptop(70, true, time.Minute))
+	if err := a.Guard(ctx, unplugged, systems.MacOS().Ground.Moment.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	ends, err := unplugged.History(ctx, application.Ends)
+	if err != nil || len(ends) != 1 || string(ends[0]) != `{"why":"unplugged"}` {
+		t.Errorf("the end remembered: %q, %v", ends, err)
+	}
+	if mac.holds[0].Err() == nil {
+		t.Error("an unplugged keep-awake still holds the Mac")
+	}
+	if _, err := a.Keep(ctx, mac, contract.KeepInput{For: "1h", Battery: "true"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Guard(ctx, unplugged, systems.MacOS().Ground.Moment.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if shown, _ := a.Show(ctx, mac, contract.NoInput{}); shown.Kept == nil {
+		t.Error("a keep-awake asked to stay on battery ended when unplugged")
+	}
+	late := on(laptop(85, false, time.Hour))
+	if err := a.Guard(ctx, late, systems.MacOS().Ground.Moment.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if ends, _ := late.History(ctx, application.Ends); len(ends) != 1 || string(ends[0]) != `{"why":"term"}` {
+		t.Errorf("at its term: %q", ends)
+	}
+}
+
+// invariant: through the command the core derives, `until 18:00` is the words of the term and `--battery` a switch:
+// the Mac is kept until that hour of its own day, read in its time zone.
+func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
+	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
+	exit, answered, refused := mac.Command("awake", "keep", "mac", "until", "18:00", "--battery")
+	if want := `{"machine":"mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14280,"left":14280,"battery":true}}` + "\n"; exit != 0 || answered != want || refused != "" {
+		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
+	}
+	if !slices.Contains(mac.Ran, "date +%z") {
+		t.Errorf("the time zone was not read: %q", mac.Ran)
+	}
+}
+
+// invariant: `--lid` is refused before anything runs, in its own words: holding a Mac awake with its lid closed needs
+// a permission the program does not have yet, so the switch is never taken in silence.
+func TestALidHeldClosedIsRefusedBeforeAnythingRuns(t *testing.T) {
+	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
+	exit, answered, refused := mac.Command("awake", "keep", "mac", "4h", "--lid")
+	if exit != 2 || answered != "" || refused != "awake.lid-needs-permission: mac" {
+		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
+	}
+	if len(mac.Ran) != 0 {
+		t.Errorf("a refused lid ran %q", mac.Ran)
+	}
+}
+
+// invariant: through the command the core derives, `awake show` answers the read of a Mac that nothing holds.
+func TestAwakeShowAnswersThroughItsCommand(t *testing.T) {
+	mac := extensiontest.NewMachine("mac", awake.Extension()).On(systems.MacOS())
+	exit, answered, refused := mac.Command("awake", "show", "mac")
+	if want := `{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null}` + "\n"; exit != 0 || answered != want || refused != "" {
+		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
+	}
+}
+
+// invariant: the page is the desktop's Awake page of one Mac: the terms with the one that holds picked, the battery
+// switch where there is a battery, what holds now beside it, and End now while something holds.
+func TestThePageIsTheDesktopsAwakePage(t *testing.T) {
+	e := awake.Extension()
+	cases := map[string]string{
+		`{"machine":"This Mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14400,"left":11520,"battery":false}}`: `{"actions":[{"kind":"call","asks":{"kind":"none"},"call":"awake.off","label":"End now","target":"This Mac","weight":"danger"}],"blocks":[{"kind":"split","main":[{"kind":"form","aside":{"kind":"badge","text":"Awake · 3 h 12 min left","tone":"ok"},"rows":[{"control":{"kind":"choice","options":[{"action":{"kind":"call","asks":{"kind":"none"},"call":"awake.off","label":"Off","target":"This Mac","weight":"plain"},"picked":false},{"action":{"kind":"call","arguments":{"for":"30m"},"asks":{"kind":"none"},"call":"awake.keep","label":"30 min","target":"This Mac","weight":"plain"},"picked":false},{"action":{"kind":"call","arguments":{"for":"1h"},"asks":{"kind":"none"},"call":"awake.keep","label":"1 h","target":"This Mac","weight":"plain"},"picked":false},{"action":{"kind":"call","arguments":{"for":"4h"},"asks":{"kind":"none"},"call":"awake.keep","label":"4 h","target":"This Mac","weight":"plain"},"picked":true},{"action":{"kind":"call","arguments":{"for":"24h"},"asks":{"kind":"none"},"call":"awake.keep","label":"24 h","target":"This Mac","weight":"plain"},"picked":false}]},"detail":"From 1 minute to 24 hours, then it ends by itself","label":"Keep awake"},{"control":{"kind":"switch","on":false,"press":{"kind":"call","arguments":{"battery":"true","for":"4h"},"asks":{"kind":"none"},"call":"awake.keep","label":"Also on battery","target":"This Mac","weight":"plain"}},"detail":"Otherwise unplugging ends it","label":"Also on battery"}],"title":"This Mac"}],"side":[{"kind":"facts","facts":[{"label":"Kept for","value":{"kind":"text","quiet":true,"text":"4 h"}},{"label":"Ends","value":{"kind":"text","quiet":true,"text":"in 3 h 12 min"}},{"label":"Lid closed","value":{"kind":"text","quiet":true,"text":"ends it"}},{"label":"Unplugged","value":{"kind":"text","quiet":true,"text":"ends it"}}],"title":"Now on This Mac"}]}],"says":"Keeps a Mac from sleeping while Spwn is open. A machine follows its Mac."}`,
+		`{"machine":"Mac mini","battery":false,"percent":0,"on-battery":false,"kept":null}`:                                       `{"blocks":[{"kind":"split","main":[{"kind":"form","aside":{"kind":"badge","text":"Sleeps normally","tone":"plain"},"rows":[{"control":{"kind":"choice","options":[{"action":{"kind":"call","asks":{"kind":"none"},"call":"awake.off","label":"Off","target":"Mac mini","weight":"plain"},"picked":true},{"action":{"kind":"call","arguments":{"for":"30m"},"asks":{"kind":"none"},"call":"awake.keep","label":"30 min","target":"Mac mini","weight":"plain"},"picked":false},{"action":{"kind":"call","arguments":{"for":"1h"},"asks":{"kind":"none"},"call":"awake.keep","label":"1 h","target":"Mac mini","weight":"plain"},"picked":false},{"action":{"kind":"call","arguments":{"for":"4h"},"asks":{"kind":"none"},"call":"awake.keep","label":"4 h","target":"Mac mini","weight":"plain"},"picked":false},{"action":{"kind":"call","arguments":{"for":"24h"},"asks":{"kind":"none"},"call":"awake.keep","label":"24 h","target":"Mac mini","weight":"plain"},"picked":false}]},"detail":"Mac mini has no battery: it is kept on its power adapter alone","label":"Keep awake"}],"title":"Mac mini"}],"side":[]}],"says":"Keeps a Mac from sleeping while Spwn is open. A machine follows its Mac."}`,
+	}
+	for answer, want := range cases {
+		document, err := e.Pages[0].Blocks(json.RawMessage(answer))
+		if err != nil {
+			t.Fatal(err)
+		}
+		drawn, _ := json.Marshal(document)
+		if string(drawn) != want {
+			t.Errorf("the page of %s:\n got %s\nwant %s", answer, drawn, want)
+		}
+	}
+}
+
+func same(got, want contract.Awake) bool {
+	a, _ := json.Marshal(got)
+	b, _ := json.Marshal(want)
+	return string(a) == string(b)
+}
