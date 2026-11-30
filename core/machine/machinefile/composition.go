@@ -40,17 +40,22 @@ func Compose(project system.Files, keys []extension.Key, root func(ctx context.C
 	}
 }
 
-// value: each key a file of the project declares, its chain resolved, read with no machine in mind: what a brick that
-// reads a key of the file, and owns it, is handed. This brick names none.
-func Resolved(project system.Files) func(ctx context.Context, file string) (map[string]json.RawMessage, error) {
-	return application.Machinefiles{Files: files.Project{Files: project}}.Resolved
+// value: each key a file declares, its chain resolved, read with no machine in mind: what a brick that reads a key of
+// the file, and owns it, is handed. This brick names none. A file is named by a path of the project or by a Library
+// name, which library reads.
+func Resolved(project system.Files, library Library) func(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+	return application.Machinefiles{Files: files.Sourced{Project: files.Project{Files: project}, Library: library}}.Resolved
 }
+
+// value: a Machinefile of the Library by its name, `@<source>/<name>` or a bare name of the owner's, as the program
+// reads it: its bytes, and whether its source holds it.
+type Library = files.Library
 
 // value: the image phase of a file carried out on a machine, through the handle of this brick there, which `open`
 // answers, with the keys and the port of root of an apply: its plan read and run at once, its admin steps authorized
-// once, as an apply's are.
-func Baked(project system.Files, keys []extension.Key, root func(ctx context.Context, machine extension.Machine) (system.RootPort, error), open func(ctx context.Context, machine string) (extension.Machine, error)) func(ctx context.Context, machine, file string) error {
-	machinefiles := application.Machinefiles{Files: files.Project{Files: project}, Keys: keys, Root: root}
+// once, as an apply's are. The file is named as `Resolved` reads it.
+func Baked(project system.Files, library Library, keys []extension.Key, root func(ctx context.Context, machine extension.Machine) (system.RootPort, error), open func(ctx context.Context, machine string) (extension.Machine, error)) func(ctx context.Context, machine, file string) error {
+	machinefiles := application.Machinefiles{Files: files.Sourced{Project: files.Project{Files: project}, Library: library}, Keys: keys, Root: root}
 	return func(ctx context.Context, machine, file string) error {
 		handle, err := open(ctx, machine)
 		if err != nil {

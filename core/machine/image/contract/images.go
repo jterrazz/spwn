@@ -44,7 +44,7 @@ type Updated struct {
 }
 
 type BuildInput struct {
-	Machinefiles string `json:"machinefile" call:"words" help:"the Machinefiles to build the images of, by their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out"`
+	Machinefiles string `json:"machinefile" call:"words" help:"the Machinefiles to build the images of, by their Library names or their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out"`
 }
 
 type Built struct {

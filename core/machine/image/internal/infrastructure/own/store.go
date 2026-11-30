@@ -34,7 +34,7 @@ var Document = schema.Document[Record]{
 		schema.Required(f, "name", &r.Name, schema.String(schema.Pattern(`^[a-z0-9][a-z0-9-]{0,62}$`, "small letters, digits and dashes")), "the name of the image, the key of its record", schema.Label)
 		schema.Required(f, "source", &r.Source, schema.String(schema.NonEmpty()), "where it was fetched from, or the base it was built from, pinned by its digest", schema.Label)
 		schema.Required(f, "fetched", &r.Fetched, schema.String(), "when it was fetched or built, in UTC; empty while its fetch or its build runs", schema.Label)
-		schema.Optional(f, "machinefile", &r.Machinefile, schema.String(schema.NonEmpty()), "the Machinefile it was built from, by its path in the project; none for an image fetched", schema.Label)
+		schema.Optional(f, "machinefile", &r.Machinefile, schema.String(schema.NonEmpty()), "the Machinefile it was built from, by its Library name or its path in the project; none for an image fetched", schema.Label)
 		schema.Optional(f, "recipe", &r.Recipe, schema.String(schema.Pattern(`^sha256:[0-9a-f]{64}$`, "sha256: then sixty-four small hex")), "the digest of that Machinefile, its chain resolved, as the build read it", schema.Label)
 		schema.Optional(f, "system", &r.System, schema.Enum(schema.Word[string]{Value: "macos", Says: "macOS"}, schema.Word[string]{Value: "linux", Says: "Linux"}), "the system its guest runs, as the hypervisor wrote it; none for an image fetched, whose system this build names", schema.Label)
 	}),

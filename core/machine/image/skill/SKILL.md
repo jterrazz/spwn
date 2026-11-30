@@ -71,11 +71,11 @@ spwn-next images build machines/development-linux.yaml
 
 Usage: `spwn-next images build <machinefile...> [--json]`
 
-- `<machinefile...>`: the Machinefiles to build the images of, by their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out
+- `<machinefile...>`: the Machinefiles to build the images of, by their Library names or their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out
 
 When it fails:
 
-- `image.no-recipe` (refused, exit 2): the Machinefile makes no image: it says no `vm.image.from`, or its name is no image's. Repair: name a Machinefile whose `vm.image.from` names the base its image starts from.
+- `image.no-recipe` (refused, exit 2): the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's. Repair: name a Machinefile whose `vm.image.from` names the base its image starts from.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
 - `image.build-failed` (failed, exit 1): a step of the build did not end, and it left no image, no build guest and no record of either. Repair: read the cause, then build again.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.

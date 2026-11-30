@@ -24,7 +24,7 @@ var (
 	NoRecipe = failure.Mode{
 		Code:   "image.no-recipe",
 		Type:   failure.Refused,
-		When:   "the Machinefile makes no image: it says no `vm.image.from`, or its name is no image's",
+		When:   "the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's",
 		Repair: "name a Machinefile whose `vm.image.from` names the base its image starts from",
 	}
 	Unpinned = failure.Mode{

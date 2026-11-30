@@ -73,7 +73,8 @@ func (guestRoot) End(context.Context) error { return nil }
 // holding git, the key `vm` handed that brick's key, the Machinefile's own apply on the build guest, an Ubuntu of the
 // proofs; the machine brick, whose record says Spwn made the build guest and whose port of root, `core/engine/system`'s
 // own, locks the login its base gave; and a fake hypervisor whose registry holds both bases, which says each line run
-// in a guest, as root behind `sudo -n --`, and answers it 0.
+// in a guest, as root behind `sudo -n --`, and answers it 0. A Machinefile named by a path ending `.yaml` is a file of
+// the project; one named otherwise is a file of the Library, read as the program reads it.
 type builds struct {
 	shelf      *record.Process
 	guest      *extensiontest.Machine
@@ -119,12 +120,18 @@ func building(t *testing.T, machinefiles map[string]string) *builds {
 	keys := append(slices.Clone(part.Keys), image.KeyOf(part.Keys[0]))
 	project := systemfake.NewFiles()
 	for name, content := range machinefiles {
-		project.Lay(name, []byte(content), 0o644)
+		if strings.HasSuffix(name, ".yaml") {
+			project.Lay(name, []byte(content), 0o644)
+		}
 	}
 	b.guest = extensiontest.NewMachine("build-dev", machinefile.Compose(project, keys, root)).On(fresh())
 	handle := func(context.Context, string) (extension.Machine, error) { return b.guest, nil }
 	b.router.List(fleet.Calls...)
-	b.router.List(image.Own(open, b.shelf, time.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: machinefile.Baked(project, keys, root, handle), Seal: fleet.Seal}, machinefile.Resolved(project))...)
+	library := func(_ context.Context, name string) ([]byte, bool, error) {
+		raw, held := machinefiles[name]
+		return []byte(raw), held && strings.HasPrefix(raw, "kind: machinefile\n"), nil
+	}
+	b.router.List(image.Own(open, b.shelf, time.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: machinefile.Baked(project, library, keys, root, handle), Seal: fleet.Seal}, machinefile.Resolved(project, library))...)
 	return b
 }
 
@@ -144,6 +151,31 @@ func TestAnImageBuiltFromAMachinefileThatBakesGitHoldsGitRecorded(t *testing.T) 
 	kept, found, err := record.Open(plugins.Store, installs.InstallDocument, b.shelf).Get(ctx, "git on build-dev")
 	if err != nil || !found || !slices.Contains(kept.Names, "git") || !strings.HasPrefix(kept.Source, "sha256:") {
 		t.Fatalf("the record of git on the build guest = %+v (found %v), %v; want git held, with the digest of its app", kept, found, err)
+	}
+}
+
+// invariant: a build takes a Library name where it takes a path, as the words say: the Machinefile of a shared source,
+// `@studio/dev`, and one of the owner's own Library, a bare name, are read from the Library, named after the file, and
+// read from it again by a bare build, which finds them current.
+func TestAnImageIsBuiltFromAMachinefileOfTheLibraryByItsName(t *testing.T) {
+	ctx := context.Background()
+	b := building(t, map[string]string{
+		"@studio/dev": "kind: machinefile\nsummary: 'A Linux machine of the studio.'\nvm:\n    image:\n        from: " + ubuntuBase + "\n        bake: [git]\n",
+		"web":         "kind: machinefile\nsummary: 'Mine.'\nvm:\n    image:\n        from: " + ubuntuBase + "\n",
+	})
+	built, err := call.Ask(ctx, b.router, images.Build, images.BuildInput{Machinefiles: "@studio/dev web"})
+	if err != nil || !slices.Equal(built.Built, []string{"dev", "web"}) {
+		t.Fatalf("Build of two Library names = %+v, %v; want dev and web built", built, err)
+	}
+	if _, found, _ := record.Open(plugins.Store, installs.InstallDocument, b.shelf).Get(ctx, "git on build-dev"); !found {
+		t.Error("what @studio/dev bakes was not installed through the plugins key")
+	}
+	again, err := call.Ask(ctx, b.router, images.Build, images.BuildInput{})
+	if err != nil || len(again.Built) != 0 || !slices.Equal(again.Current, []string{"dev", "web"}) {
+		t.Fatalf("a bare build = %+v, %v; want both current, read from the Library again", again, err)
+	}
+	if _, err := call.Ask(ctx, b.router, images.Build, images.BuildInput{Machinefiles: "@studio/none"}); err == nil || !strings.HasPrefix(err.Error(), "image.no-recipe") {
+		t.Errorf("a Library name its source does not hold = %v; want image.no-recipe", err)
 	}
 }
 

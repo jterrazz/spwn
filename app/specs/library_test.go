@@ -69,6 +69,28 @@ func TestALinkInsideASourceIsRefusedAndWhatItPointsAtIsNeverRead(t *testing.T) {
 	}
 }
 
+// invariant: a Machinefile of the Library is the one file of its entry under `machinefiles/`, read by its name: a bare
+// name is the owner's own, and a name the Library does not hold, or holds as another kind, is no Machinefile.
+func TestAMachinefileOfTheLibraryIsReadByItsName(t *testing.T) {
+	ctx := context.Background()
+	project := t.TempDir()
+	lay(t, filepath.Join(project, "machinefiles", "dev.yaml"), "kind: machinefile\nsummary: 'Mine.'\nplugins: [git]\n")
+	lay(t, filepath.Join(project, "plugins", "lint.yaml"), "kind: plugin\nsummary: 'Lint.'\n")
+	read, err := app.Shelve(app.Shelf{Project: project})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, found, err := read.Machinefile(ctx, "dev")
+	if err != nil || !found || !strings.Contains(string(raw), "plugins: [git]") {
+		t.Fatalf("Machinefile(dev) = %q, %v, %v; want the owner's file", raw, found, err)
+	}
+	for _, name := range []string{"lint", "none"} {
+		if raw, found, err := read.Machinefile(ctx, name); found || err != nil {
+			t.Errorf("Machinefile(%s) = %q, %v, %v; want none", name, raw, found, err)
+		}
+	}
+}
+
 // invariant: a file of the owner is never written over: `library new` on a path that holds a file, a link or a
 // second name of a file outside is refused, and both are left byte for byte.
 func TestAFileOfYoursIsNeverWrittenOver(t *testing.T) {

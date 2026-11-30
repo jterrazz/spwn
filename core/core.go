@@ -55,7 +55,7 @@ const (
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
-// An image is built from a file of the project, its image phase carried out by the Machinefile's own apply, composed
+// An image is built from a file of the project or of the Library, its image phase carried out by the Machinefile's own apply, composed
 // with the parts, on a build guest the fleet writes down as Spwn's: the parts are composed before the fleet, so a
 // build reaches them once both stand.
 func spaced() engine.Spaces {
@@ -72,7 +72,7 @@ func spaced() engine.Spaces {
 			plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
 			keys := slices.Concat(given.Keys, plugins.Keys, settings.Keys, []extension.Key{image.KeyOf(installer(plugins.Keys))})
 			files := machinefile.Compose(given.Files, keys, root)
-			builds.bake, builds.recipes = machinefile.Baked(given.Files, keys, root, given.Open(files)), machinefile.Resolved(given.Files)
+			builds.bake, builds.recipes = machinefile.Baked(given.Files, given.Machinefile, keys, root, given.Open(files)), machinefile.Resolved(given.Files, given.Machinefile)
 			return []extension.Extension{
 				overview.Compose(given.Needs, given.Briefs),
 				settings,
