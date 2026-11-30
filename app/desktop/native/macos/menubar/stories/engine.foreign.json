@@ -1,7 +1,15 @@
 {
     "says": "An engine of another version answers with a word this panel does not read: it is said by that verdict, never as stopped.",
     "heard": {
-        "engine.status": { "answer": { "open": true, "pid": 4120, "since": "2026-11-30T09:12:31Z", "socket": "/Users/owner/.local/state/spwn-next/engine.sock", "version": "0.2.0" } },
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock",
+                "version": "0.2.0"
+            }
+        },
         "needs.list": { "answer": { "needs": [], "counts": [] } }
     }
 }

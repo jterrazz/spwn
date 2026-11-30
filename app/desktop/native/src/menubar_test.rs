@@ -192,7 +192,7 @@ fn a_story_answers_by_the_call_and_its_machine_and_makes_nothing_up() {
     let web = told(raw, "overview.read", &json!({ "machine": "web" }));
 
     // Then - each answer is the story's own line, and a missing one is lost
-    assert!(matches!(&dev, Heard::Line(line) if line.contains("Activity")));
+    assert!(matches!(&dev, Heard::Line(line) if line.contains("Load")));
     assert_eq!(
         web,
         Heard::Lost(String::from(

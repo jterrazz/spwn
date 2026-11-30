@@ -1,10 +1,42 @@
 {
     "says": "Two machines unfolded: one draws the line each of its pages says, the other the words its overview failed with.",
     "heard": {
-        "engine.status": { "answer": { "open": true, "pid": 4120, "since": "2026-11-30T09:12:31Z", "socket": "/Users/owner/.local/state/spwn-next/engine.sock" } },
-        "needs.list": { "answer": { "needs": [], "counts": [ { "machine": "dev", "needs": 0 }, { "machine": "build", "needs": 0 }, { "machine": "web", "needs": 2 } ] } },
-        "overview.read dev": { "answer": { "machine": "dev", "needs": null, "lines": [ { "page": "activity", "title": "Activity", "says": "CPU 12 %, memory 3.1 GB" }, { "page": "ports", "title": "Ports", "says": "2 listening, 1 shared" } ] } },
-        "overview.read build": { "failure": { "code": "extension.machine-unreachable", "type": "failed", "when": "the machine does not answer", "repair": "start it, then read it again" } }
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [],
+                "counts": [
+                    { "machine": "dev", "needs": 0 },
+                    { "machine": "build", "needs": 0 },
+                    { "machine": "web", "needs": 2 }
+                ]
+            }
+        },
+        "overview.read dev": {
+            "answer": {
+                "machine": "dev",
+                "needs": null,
+                "lines": [
+                    { "page": "load", "title": "Load", "says": "CPU 12 %, memory 3.1 GB" },
+                    { "page": "network", "title": "Network", "says": "2 listening, 1 shared" }
+                ]
+            }
+        },
+        "overview.read build": {
+            "failure": {
+                "code": "extension.machine-unreachable",
+                "type": "failed",
+                "when": "the machine does not answer",
+                "repair": "start it, then read it again"
+            }
+        }
     },
-    "unfolded": [ "dev", "build" ]
+    "unfolded": ["dev", "build"]
 }

@@ -1,6 +1,14 @@
 {
     "says": "The engine refuses the status call: its own words are drawn, its repair under them.",
     "heard": {
-        "engine.status": { "failure": { "code": "command.call-broke", "type": "failed", "when": "Spwn broke while it answered the call, and stays open", "repair": "run it again; the log of Spwn records each time it broke", "subject": "engine.status" } }
+        "engine.status": {
+            "failure": {
+                "code": "command.call-broke",
+                "type": "failed",
+                "when": "Spwn broke while it answered the call, and stays open",
+                "repair": "run it again; the log of Spwn records each time it broke",
+                "subject": "engine.status"
+            }
+        }
     }
 }

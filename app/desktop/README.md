@@ -4,25 +4,25 @@ The one desktop app of the program: its window, the Guide of its first launch an
 
 The window, the Guide and the menu bar are parts of one app and one process, so they are one folder. Its layers carry the names of an application: `application` with its `gateway`, what it needs from outside, as in every brick of this tree; `infrastructure` split in `inbound`, what drives the app, and `outbound`, what it reaches, `composition`, and one entry per system at the root of `src/`. It has no `domain/`: a face holds no rule, and every rule is the core's.
 
-| Part                                           | Status  | Is                                                                                         |
-| ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `src/macos.ts`                                 | living  | the entry on macOS: the composition, handed the shell of macOS, and its window opened      |
-| `src/linux.ts`                                 | outline | the entry on Linux: the same composition, handed a shell that does nothing yet             |
-| `src/composition/`                             | living  | what an entry is handed, and the generated list of the displays this build draws           |
-| `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine           |
-| `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions   |
-| `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                        |
-| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine page by page |
-| `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                               |
-| `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
-| `src/infrastructure/outbound/demo/`            | living  | the content of the approved reference, as typed documents, behind the same gateway         |
-| the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo's       |
+| Part                                           | Status  | Is                                                                                              |
+| ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `src/macos.ts`                                 | living  | the entry on macOS: the composition, handed the shell of macOS, and its window opened           |
+| `src/linux.ts`                                 | outline | the entry on Linux: the same composition, handed a shell that does nothing yet                  |
+| `src/composition/`                             | living  | what an entry is handed, and the generated list of the displays this build draws                |
+| `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine                |
+| `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions        |
+| `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                             |
+| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine page by page      |
+| `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                                    |
+| `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers      |
+| `src/infrastructure/outbound/demo/`            | living  | the content of the approved reference, as typed documents, behind the same gateway              |
+| the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo's            |
 | `native/`                                      | living  | the process the system runs: a window, the menu bar, their links to the engine, nothing started |
-| the menu bar                                   | living  | the status item of macOS and its panel, in Swift, under `native/macos/menubar/`             |
+| the menu bar                                   | living  | the status item of macOS and its panel, in Swift, under `native/macos/menubar/`                 |
 
 ## The build named Spwn Next
 
-`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, and its own code writes its log alone. On macOS it shows its own menu bar item, beside the one today's Spwn shows until the swap; closing its window hides it, and the process lives until Quit. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it built on a throwaway macOS VM once (2026-11-29, 4.67 MiB, signed ad hoc and not notarised), and nothing installs what it builds.
+`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, and its own code writes its log alone. On macOS it shows its own menu bar item, beside the one Spwn shows until the swap; closing its window hides it, and the process lives until Quit. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it built on a throwaway macOS VM once (2026-11-29, 4.67 MiB, signed ad hoc and not notarised), and nothing installs what it builds.
 
 It opens one dark window, the frame of the desktop:
 

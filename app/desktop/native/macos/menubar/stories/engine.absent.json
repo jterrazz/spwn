@@ -1,7 +1,11 @@
 {
     "says": "No engine answers at its socket: the item says so with its slashed symbol, and nothing else is drawn.",
     "heard": {
-        "engine.status": { "absent": "no engine answers at /Users/owner/.local/state/spwn-next/engine.sock" },
-        "needs.list": { "absent": "no engine answers at /Users/owner/.local/state/spwn-next/engine.sock" }
+        "engine.status": {
+            "absent": "no engine answers at /Users/owner/.local/state/spwn-next/engine.sock"
+        },
+        "needs.list": {
+            "absent": "no engine answers at /Users/owner/.local/state/spwn-next/engine.sock"
+        }
     }
 }

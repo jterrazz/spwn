@@ -8,19 +8,19 @@ WebKit, which draws the page, writes too, under the same identifier: `~/Library/
 
 `src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
-| File                         | Is                                                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/main.rs`                | the entry: the window, the commands of the relay, the supervisor of the link, and the menu bar started                   |
-| `src/relay.rs`               | one exchange per request of the page, checked as the engine checks it, its secrets never logged                          |
-| `src/engine.rs`              | the link: a hello to the engine, said again when its socket changes, and never an engine started                         |
-| `src/socket_watch.rs`        | the folder of the socket watched, so an engine that replaces another is heard at once                                    |
-| `src/link_log.rs`            | the log of the link, the one file the process writes                                                                     |
-| `src/window.rs`              | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                   |
-| `src/menubar.rs`             | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite         |
-| `macos/menubar/`             | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                             |
-| `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                   |
-| `build.rs`                   | the calls let through and the place of the socket, read from the adapter of the engine in `../src/`; the panel built     |
-| `tauri.conf.json`            | the name, the identifier and the window of the application                                                               |
+| File                     | Is                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `src/main.rs`            | the entry: the window, the commands of the relay, the supervisor of the link, and the menu bar started               |
+| `src/relay.rs`           | one exchange per request of the page, checked as the engine checks it, its secrets never logged                      |
+| `src/engine.rs`          | the link: a hello to the engine, said again when its socket changes, and never an engine started                     |
+| `src/socket_watch.rs`    | the folder of the socket watched, so an engine that replaces another is heard at once                                |
+| `src/link_log.rs`        | the log of the link, the one file the process writes                                                                 |
+| `src/window.rs`          | the window shown once its page has drawn, or after a cap, and hidden when it is closed                               |
+| `src/menubar.rs`         | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite     |
+| `macos/menubar/`         | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                         |
+| `macos/menubar/stories/` | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it               |
+| `build.rs`               | the calls let through and the place of the socket, read from the adapter of the engine in `../src/`; the panel built |
+| `tauri.conf.json`        | the name, the identifier and the window of the application                                                           |
 
 ## The menu bar
 

@@ -1,14 +1,59 @@
 {
     "says": "Three needs in the engine's order: one of this Mac with its fix, one another Mac read that carries a call all the same, and one whose check could not be read. Only the first offers a fix; no call is drawn.",
     "heard": {
-        "engine.status": { "answer": { "open": true, "pid": 4120, "since": "2026-11-30T09:12:31Z", "socket": "/Users/owner/.local/state/spwn-next/engine.sock" } },
-        "needs.list": { "answer": {
-            "needs": [
-                { "id": "3f2a9c1e", "from": "This Mac", "machine": "dev", "check": "disk", "tone": "bad", "says": "The disk of dev is full", "repair": "free space on dev", "fix": { "call": "storage.free", "arguments": { "machine": "dev" } }, "unread": false, "cleared": false },
-                { "id": "77b0d4aa", "from": "Mac mini", "machine": "build", "check": "hypervisor", "tone": "warn", "says": "The hypervisor of the Mac mini does not answer", "repair": "install it on the Mac mini", "fix": { "call": "hypervisor.install", "arguments": {} }, "unread": false, "cleared": false },
-                { "id": "c41e0b9d", "from": "This Mac", "machine": "This Mac", "check": "permissions", "tone": "warn", "says": "Local Network is not read", "repair": "", "unread": true, "cleared": false }
-            ],
-            "counts": [ { "machine": "This Mac", "needs": 1 }, { "machine": "dev", "needs": 1 }, { "machine": "build", "needs": 1 } ]
-        } }
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [
+                    {
+                        "id": "3f2a9c1e",
+                        "from": "This Mac",
+                        "machine": "dev",
+                        "check": "disk",
+                        "tone": "bad",
+                        "says": "The disk of dev is full",
+                        "repair": "free space on dev",
+                        "fix": { "call": "disk.free", "arguments": { "machine": "dev" } },
+                        "unread": false,
+                        "cleared": false
+                    },
+                    {
+                        "id": "77b0d4aa",
+                        "from": "Mac mini",
+                        "machine": "build",
+                        "check": "hypervisor",
+                        "tone": "warn",
+                        "says": "The hypervisor of the Mac mini does not answer",
+                        "repair": "install it on the Mac mini",
+                        "fix": { "call": "hypervisor.install", "arguments": {} },
+                        "unread": false,
+                        "cleared": false
+                    },
+                    {
+                        "id": "c41e0b9d",
+                        "from": "This Mac",
+                        "machine": "This Mac",
+                        "check": "permissions",
+                        "tone": "warn",
+                        "says": "Local Network is not read",
+                        "repair": "",
+                        "unread": true,
+                        "cleared": false
+                    }
+                ],
+                "counts": [
+                    { "machine": "This Mac", "needs": 1 },
+                    { "machine": "dev", "needs": 1 },
+                    { "machine": "build", "needs": 1 }
+                ]
+            }
+        }
     }
 }
