@@ -105,8 +105,8 @@ type Meta struct {
 	// value: a paired Mac may ask the call; one not marked is answered at this Mac alone.
 	Far bool
 	// value: whether the input, as it is sent, names a path of the Mac that answers; an input that does not read as
-	// the call's document is said to. Nil for a call that never names one.
-	Here func(in json.RawMessage) bool
+	// the call's document is said to. Nil for a call that never names one; it is no document, so it never crosses a wire.
+	Here func(in json.RawMessage) bool `json:"-"`
 	// value: the call answers many times, each answer the whole document so far.
 	Watch bool
 	// value: the call answers through each, once when its input does not ask it to follow, then each new part as it
