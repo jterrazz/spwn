@@ -39,6 +39,9 @@ type Hypervisor interface {
 	Start(ctx context.Context, name string, network Network, lockdown Lockdown) error
 	// invariant: a guest is said stopped once its hypervisor says it no longer runs, and never on a stop that failed.
 	Stop(ctx context.Context, name string) error
+	// invariant: a create makes a stopped guest from another, its image, under a name no guest holds, and says the
+	// system it runs as the hypervisor wrote it; a name a guest holds is `Taken`, and nothing is made over it.
+	Create(ctx context.Context, name, from string) (Made, error)
 	// invariant: a delete removes a stopped guest and its disk; a guest that runs is refused, never stopped for it.
 	Delete(ctx context.Context, name string) error
 	// invariant: a command that ran in the guest and failed is an answer, with its exit status; an error is a command
@@ -53,6 +56,19 @@ type Hypervisor interface {
 type Ran struct {
 	Output string
 	Exit   int
+}
+
+// value: the system a guest runs: macOS or Linux.
+type System string
+
+const (
+	MacOS System = "macos"
+	Linux System = "linux"
+)
+
+// value: what a create made: a guest, stopped, of this system.
+type Made struct {
+	System System
 }
 
 // value: a guest an engine stopped as it opened, and why.

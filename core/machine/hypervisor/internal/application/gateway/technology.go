@@ -22,6 +22,9 @@ type Technology interface {
 	Address(ctx context.Context, name string, network contract.Network, wait time.Duration) (string, error)
 	// invariant: Stop asks the run to end; whether it ended is what Guests says after it.
 	Stop(ctx context.Context, name string) error
+	// invariant: Create makes a stopped guest from another under a name no guest holds, and reads the system the new
+	// guest runs; a name a guest holds is `contract.Taken`, a source that is not there `contract.Missing`.
+	Create(ctx context.Context, name, from string) (contract.Made, error)
 	// invariant: Delete removes a stopped guest; one that runs is refused. A guest that is not there is `contract.Missing`.
 	Delete(ctx context.Context, name string) error
 	// invariant: Exec runs a command in a running guest; a guest that is not there is `contract.Missing`.

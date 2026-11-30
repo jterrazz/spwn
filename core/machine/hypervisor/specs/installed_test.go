@@ -1,9 +1,15 @@
 package specs_test
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -60,13 +66,16 @@ func TestTartIsNeverLookedForOnAPath(t *testing.T) {
 	runner := &systemfake.Runner{Programs: map[string]systemfake.Program{shim: {Says: "[]"}, homebrew: {Says: "[]"}, binary: {Says: "[]"}}}
 	installed := ownTart()
 	installed.Path = homebrew
-	if _, err := hypervisor.Tart(context.Background(), runner, systemfake.Installs{homebrew: installed}, data); codeOf(err) != string(contract.TartMissing.Code) {
-		t.Fatalf("Tart with only a tart of Homebrew = %v; want %s", err, string(contract.TartMissing.Code))
+	if _, err := hypervisor.Tart(context.Background(), runner, systemfake.Installs{homebrew: installed}, systemfake.NewFiles(), data); codeOf(err) != string(contract.Unplaced.Code) {
+		t.Fatalf("Tart with only a tart of Homebrew, and no release fetched = %v; want %s", err, string(contract.Unplaced.Code))
 	}
-	if asked := runner.Asked(); len(asked) != 0 {
-		t.Fatalf("asked %v with no tart of the engine's own; want nothing run", asked)
+	for _, command := range runner.Asked() {
+		if command.Program != "/usr/bin/curl" {
+			t.Fatalf("ran %s with no tart of the engine's own; want only the fetch of its release", command.Program)
+		}
 	}
-	technology, err := hypervisor.Tart(context.Background(), runner, owned(), data)
+	runner = &systemfake.Runner{Programs: runner.Programs}
+	technology, err := hypervisor.Tart(context.Background(), runner, owned(), systemfake.NewFiles(), data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,6 +89,102 @@ func TestTartIsNeverLookedForOnAPath(t *testing.T) {
 	}
 	if _, err := tart.New(runner, data, "tart"); codeOf(err) != string(contract.TartUntrusted.Code) {
 		t.Fatalf("New with a bare name = %v; want %s", err, string(contract.TartUntrusted.Code))
+	}
+}
+
+func archived(t *testing.T, program []byte) []byte {
+	t.Helper()
+	var packed bytes.Buffer
+	zipped := gzip.NewWriter(&packed)
+	written := tar.NewWriter(zipped)
+	for _, folder := range []string{"tart.app/", "tart.app/Contents/", "tart.app/Contents/MacOS/"} {
+		if err := written.WriteHeader(&tar.Header{Name: folder, Typeflag: tar.TypeDir, Mode: 0o755}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := written.WriteHeader(&tar.Header{Name: "tart.app/Contents/MacOS/tart", Typeflag: tar.TypeReg, Mode: 0o755, Size: int64(len(program))}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := written.Write(program); err != nil {
+		t.Fatal(err)
+	}
+	if err := written.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := zipped.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return packed.Bytes()
+}
+
+// invariant: the engine's own `tart` is placed from the release this build pins alone: fetched by the system's own
+// `curl` over https alone, handed the PATH of the system's folders and nothing else, its bytes held to the pinned sum,
+// and unpacked into the folder `tart` of the engine's folder of data. Bytes of another sum, or a fetch that fails,
+// place nothing.
+func TestTheEnginesOwnTartIsPlacedFromItsPinnedReleaseAlone(t *testing.T) {
+	if tart.Pinned.Sum != "a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf" || !strings.HasSuffix(tart.Pinned.URL, "/2.42.0/tart.tar.gz") {
+		t.Fatalf("the pinned release is %v; want 2.42.0, the release the model of tart answers as", tart.Pinned)
+	}
+	archive := archived(t, macho)
+	summed := sha256.Sum256(archive)
+	release := tart.Release{URL: "https://example.test/tart.tar.gz", Sum: hex.EncodeToString(summed[:])}
+	for _, c := range []struct {
+		name    string
+		fetched systemfake.Program
+		release tart.Release
+		want    string
+	}{
+		{"the pinned bytes", systemfake.Program{Says: string(archive)}, release, ""},
+		{"bytes of another sum", systemfake.Program{Says: string(archive) + "\n"}, release, string(contract.Unplaced.Code)},
+		{"a fetch that fails", systemfake.Program{Exits: 22, Fails: "curl: (22) The requested URL returned error: 404"}, release, string(contract.Unplaced.Code)},
+	} {
+		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{"/usr/bin/curl": c.fetched}}
+		files := systemfake.NewFiles()
+		err := tart.Install(context.Background(), runner, files, c.release)
+		if codeOf(err) != c.want || (c.want == "" && err != nil) {
+			t.Errorf("%s: Install = %v; want %q", c.name, err, c.want)
+		}
+		_, mode, there, _ := files.Holds("tart/tart.app/Contents/MacOS/tart")
+		if there != (c.want == "") || (there && mode&0o111 == 0) {
+			t.Errorf("%s: the program placed = %v, mode %o; want it placed and runnable only from the pinned bytes", c.name, there, mode)
+		}
+		for _, asked := range runner.Asked() {
+			if !slices.Equal(asked.Env, []string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin"}) || !slices.Contains(asked.Args, "=https") || asked.Args[len(asked.Args)-1] != release.URL {
+				t.Errorf("%s: fetched with %v handed %v; want https alone, the release's address, and no variable of the engine", c.name, asked.Args, asked.Env)
+			}
+		}
+	}
+}
+
+// invariant: a guest made is said of the system `tart` wrote in its configuration, in the engine's own folder of
+// guests; a system this build does not run, or none written, is a failure and never a guess.
+func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
+	for _, c := range []struct {
+		written string
+		want    contract.System
+	}{
+		{`{"os":"darwin"}`, contract.MacOS},
+		{`{"os":"linux"}`, contract.Linux},
+		{`{"os":"windows"}`, ""},
+		{``, ""},
+	} {
+		files := systemfake.NewFiles()
+		files.Folder("vms/dev")
+		if c.written != "" {
+			files.Lay("vms/dev/config.json", []byte(c.written), 0o644)
+		}
+		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {}}}
+		technology, err := tart.New(runner, data, binary)
+		if err != nil {
+			t.Fatal(err)
+		}
+		made, err := technology.Reads(files).Create(context.Background(), "dev", "base")
+		if made.System != c.want || (c.want == "") != (err != nil) {
+			t.Errorf("Create with %q written = %v, %v; want %q", c.written, made, err, c.want)
+		}
+		if asked := runner.Asked(); len(asked) != 1 || !slices.Equal(asked[0].Args, []string{"clone", "base", "dev"}) {
+			t.Errorf("Create ran %v; want tart clone base dev alone", asked)
+		}
 	}
 }
 
@@ -146,7 +251,7 @@ func TestEveryRunOfTheEnginesOwnTartIsOfTheFileItRead(t *testing.T) {
 	} {
 		installs := owned()
 		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Says: "[]"}}}
-		technology, err := tart.Own(context.Background(), runner, installs, data)
+		technology, err := tart.Own(context.Background(), runner, installs, systemfake.NewFiles(), data)
 		if err != nil {
 			t.Fatal(err)
 		}

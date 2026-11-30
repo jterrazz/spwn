@@ -198,14 +198,14 @@ func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) 
 		"/proof/someone/" + tartmodel.Home,
 	} {
 		runner := &systemfake.Runner{}
-		if _, err := hypervisor.Tart(context.Background(), runner, owned(), folder); err == nil {
+		if _, err := hypervisor.Tart(context.Background(), runner, owned(), systemfake.NewFiles(), folder); err == nil {
 			t.Errorf("Tart(%q) is composed; want it refused", folder)
 		}
 		if len(runner.Asked()) != 0 {
 			t.Errorf("Tart(%q) ran %v; want nothing run", folder, runner.Asked())
 		}
 	}
-	if _, err := hypervisor.Tart(context.Background(), &systemfake.Runner{}, owned(), data); err != nil {
+	if _, err := hypervisor.Tart(context.Background(), &systemfake.Runner{}, owned(), systemfake.NewFiles(), data); err != nil {
 		t.Fatalf("Tart(%q) = %v; want it composed", data, err)
 	}
 }

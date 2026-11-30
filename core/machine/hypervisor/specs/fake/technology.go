@@ -16,6 +16,7 @@ import (
 type guest struct {
 	running bool
 	onto    string
+	system  contract.System
 }
 
 // value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
@@ -34,8 +35,16 @@ type Technology struct {
 func New(guests ...contract.Guest) *Technology {
 	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}, answers: map[string]contract.Ran{}}
 	for _, g := range guests {
-		t.guests[g.Name] = &guest{running: g.Running}
+		t.guests[g.Name] = &guest{running: g.Running, system: contract.Linux}
 	}
+	return t
+}
+
+// value: a guest that runs macOS, and every guest made from it.
+func (t *Technology) Mac(name string) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.guests[name].system = contract.MacOS
 	return t
 }
 
@@ -140,6 +149,21 @@ func (t *Technology) Stop(_ context.Context, name string) error {
 	}
 	g.running, g.onto = false, ""
 	return nil
+}
+
+func (t *Technology) Create(_ context.Context, name, from string) (contract.Made, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note("create " + name + " " + from)
+	source, there := t.guests[from]
+	switch {
+	case !there:
+		return contract.Made{}, contract.Missing.Of(from)
+	case t.guests[name] != nil:
+		return contract.Made{}, contract.Taken.Of(name)
+	}
+	t.guests[name] = &guest{system: source.system}
+	return contract.Made{System: source.system}, nil
 }
 
 func (t *Technology) Delete(_ context.Context, name string) error {
