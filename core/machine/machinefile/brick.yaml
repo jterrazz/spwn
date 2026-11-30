@@ -15,9 +15,9 @@ publishes:
         - machinefile.follow
         - machinefile.unfollow
         - machinefile.validate
+        - machinefile.explain
     owed:
         - machinefile.list
-        - machinefile.explain
     far:
         - machinefile.plan
         - machinefile.apply
@@ -56,7 +56,15 @@ publishes:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
     refuses:
         machinefile.list: []
-        machinefile.explain: []
+        machinefile.explain:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.follows-none,
+                machinefile.bad-extends,
+                machinefile.no-key,
+            ]
         machinefile.validate: []
         machinefile.apply:
             [

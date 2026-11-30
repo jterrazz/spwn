@@ -439,6 +439,7 @@ failure machinefile.follows-another
 failure machinefile.follows-none
 failure machinefile.key-refused
 failure machinefile.night-refused
+failure machinefile.no-key
 failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused

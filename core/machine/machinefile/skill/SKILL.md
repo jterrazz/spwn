@@ -163,3 +163,28 @@ When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## machinefile explain
+
+Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
+
+```sh
+spwn-next machinefile explain greeting --on dev
+```
+
+Usage: `spwn-next machinefile explain [<key>] [--on <machine>] [--file <file>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<key>`: one key of the file; every key when left out
+- `--file`: a file of the project to explain; the one the machine follows when left out
+
+When it fails:
+
+- `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
+- `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
+- `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
+- `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
+- `machinefile.bad-extends` (refused, exit 2): the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently. Repair: read the files named, then break the loop, shorten the chain, or say the key in the file that extends both.
+- `machinefile.no-key` (not-found, exit 2): the file, and the files it extends, declare nothing under that key. Repair: run `spwn machinefile explain` with no key to read every key the file declares.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

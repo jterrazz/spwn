@@ -78,6 +78,24 @@ type FollowInput struct {
 
 type UnfollowInput struct{}
 
+type ExplainInput struct {
+	Key  string `json:"key" call:"argument,optional" help:"one key of the file; every key when left out"`
+	File string `json:"file" call:"flag" help:"a file of the project to explain; the one the machine follows when left out"`
+}
+
+// value: one value a file ends up with, and the file it comes from: the one named, or one it extends.
+type Value struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+	From  string          `json:"from"`
+}
+
+type Explained struct {
+	Machine string  `json:"machine"`
+	File    string  `json:"file"`
+	Values  []Value `json:"values"`
+}
+
 type ValidateInput struct {
 	Machinefiles string `json:"machinefile" call:"words" help:"the files of the project to read, by their paths, separated by spaces"`
 }
@@ -221,6 +239,13 @@ var Unfollow = call.Declaration[UnfollowInput, Following]{
 	},
 }
 
+var Explain = call.Declaration[ExplainInput, Explained]{
+	Name:    "machinefile.explain",
+	Summary: "Say each value a Machinefile ends up with, and the file it comes from, and change nothing.",
+	Example: "machinefile explain greeting --on dev",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, FollowsNone, BadExtends, NoKey},
+}
+
 var Validate = call.Declaration[ValidateInput, Validation]{
 	Name:    "machinefile.validate",
 	Summary: "Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.",
@@ -276,6 +301,12 @@ var (
 		Type:   failure.Refused,
 		When:   "the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently",
 		Repair: "read the files named, then break the loop, shorten the chain, or say the key in the file that extends both",
+	}
+	NoKey = failure.Mode{
+		Code:   "machinefile.no-key",
+		Type:   failure.NotFound,
+		When:   "the file, and the files it extends, declare nothing under that key",
+		Repair: "run `spwn machinefile explain` with no key to read every key the file declares",
 	}
 	WaitsOnItself = failure.Mode{
 		Code:   "machinefile.waits-on-itself",

@@ -83,6 +83,7 @@ var files = map[string]string{
 	"left.yaml":     "greeting: left\n",
 	"right.yaml":    "greeting: right\n",
 	"split.yaml":    "extends: [left.yaml, right.yaml]\n",
+	"child.yaml":    "extends: Machinefile\nadmin: git\n",
 }
 
 const split = "machinefile.bad-extends: left.yaml and right.yaml give greeting differently, and neither extends the other"
@@ -168,6 +169,17 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.apply", "machinefile.bad-extends", []string{"machinefile", "apply", "--on", "dev", "split.yaml", "--yes"}, 2, "", split},
 		{"machinefile.diff", "machinefile.bad-extends", []string{"machinefile", "diff", "--on", "dev", "split.yaml"}, 2, "", split},
 		{"machinefile.follow", "machinefile.bad-extends", []string{"machinefile", "follow", "--on", "fen", "split.yaml"}, 2, "", split},
+
+		{"machinefile.explain", "done", []string{"machinefile", "explain", "--on", "dev", "--file", "child.yaml"}, 0,
+			`{"machine":"dev","file":"child.yaml","values":[{"key":"admin","value":"git","from":"child.yaml"},{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
+		{"machinefile.explain", "done, one key of the file followed", []string{"machinefile", "explain", "--on", "lab", "greeting"}, 0,
+			`{"machine":"lab","file":"Machinefile","values":[{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
+		{"machinefile.explain", "machinefile.no-key", []string{"machinefile", "explain", "--on", "lab", "moat"}, 2, "", "machinefile.no-key: moat"},
+		{"machinefile.explain", "machinefile.follows-none", []string{"machinefile", "explain", "--on", "dev"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.explain", "machinefile.no-file", []string{"machinefile", "explain", "--on", "dev", "--file", "absent.yaml"}, 2, "", noFile},
+		{"machinefile.explain", "machinefile.bad-file", []string{"machinefile", "explain", "--on", "dev", "--file", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.explain", "machinefile.unreadable", []string{"machinefile", "explain", "--on", "dev", "--file", "../Machinefile"}, 2, "", unreadable},
+		{"machinefile.explain", "machinefile.bad-extends", []string{"machinefile", "explain", "--on", "dev", "--file", "split.yaml"}, 2, "", split},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--seen", seen}, 2, "",
 			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},

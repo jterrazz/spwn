@@ -293,6 +293,30 @@ func (f Machinefiles) Validate(ctx context.Context, _ extension.Machine, in cont
 	return validation, nil
 }
 
+// invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs. Each key is
+// said with its document and the file that gives it, in the order of the names; a key named that the chain does not
+// declare is `machinefile.no-key`.
+func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in contract.ExplainInput) (contract.Explained, error) {
+	file, err := f.resolve(ctx, machine, in.File)
+	if err != nil {
+		return contract.Explained{}, err
+	}
+	resolved, err := f.chain(ctx, file)
+	if err != nil {
+		return contract.Explained{}, err
+	}
+	explained := contract.Explained{Machine: machine.Name(), File: file, Values: []contract.Value{}}
+	for _, key := range slices.Sorted(maps.Keys(resolved)) {
+		if in.Key == "" || in.Key == key {
+			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		}
+	}
+	if in.Key != "" && len(explained.Values) == 0 {
+		return contract.Explained{}, contract.NoKey.Of(in.Key)
+	}
+	return explained, nil
+}
+
 // invariant: a machine that stops following its file keeps everything it holds: nothing runs on it, nothing is
 // removed, and the file is not read.
 func (f Machinefiles) Unfollow(ctx context.Context, machine extension.Machine, _ contract.UnfollowInput) (contract.Following, error) {
