@@ -8,12 +8,14 @@ import (
 	"slices"
 	"testing"
 
+	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
 	"spwn.sh/app/cli/application/gateway"
 	"spwn.sh/app/cli/infrastructure/outbound/data"
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
+	"spwn.sh/core"
 	"spwn.sh/core/kernel/call"
 )
 
@@ -32,7 +34,11 @@ func declared(t *testing.T) (map[string]string, []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	excepted, closed, err := terminal.Commands(raw)
+	composed, err := app.Over(core.World{}, app.Extensions...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	excepted, closed, err := terminal.Commands(raw, composed.Bare)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +58,30 @@ func TestTheListOfCommandsIsWhatTheCommandLineReads(t *testing.T) {
 	}
 	if !slices.Contains(closed, "memory dump") || slices.Contains(closed, "machines list") {
 		t.Errorf("the closed commands are %v", closed)
+	}
+}
+
+// invariant: each of the twenty-two commands declared `bare`, and the eight extensions that declare one, give their
+// noun the call of their verb, every noun that `COMMANDS.md` writes with a verb in brackets.
+func TestEveryBareNounIsTheCallOfItsCommand(t *testing.T) {
+	excepted, _ := declared(t)
+	bare := map[string]string{
+		"configuration": "configuration.show", "preferences": "preferences.show", "extensions": "extensions.list",
+		"needs": "needs.list", "permissions": "permissions.list", "journal": "journal.show", "devices": "devices.list",
+		"library": "library.list", "sources": "sources.list", "machines": "machines.list", "machinefile": "machinefile.list",
+		"plugins": "plugins.list", "settings": "settings.list", "images": "images.list", "vault": "vault.list",
+		"agents": "agents.list", "skills": "skills.list", "teams": "teams.list", "sandboxes": "sandboxes.list",
+		"projects": "projects.list", "workflows": "workflows.list", "studio": "studio.show",
+		"storage": "storage.show", "ports": "ports.list", "accounts": "accounts.list", "activity": "activity.show",
+		"awake": "awake.show", "automations": "automations.list", "servers": "servers.list", "bridge": "bridge.list",
+	}
+	if len(bare) != 30 {
+		t.Fatalf("%d bare nouns are written here, 30 are declared", len(bare))
+	}
+	for noun, name := range bare {
+		if excepted[noun] != name {
+			t.Errorf("%s reaches %q, want %q", noun, excepted[noun], name)
+		}
 	}
 }
 

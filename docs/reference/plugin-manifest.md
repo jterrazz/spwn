@@ -12,14 +12,15 @@ A file opens with `kind: plugin`, and carries no number: one shape is read, and 
 
 ### The keys of a plugin
 
-The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.
+The document of a plugin, its `entry.yaml`: everything a plugin may hold and declare.
 
 | Key           | Holds                                                                             | Presence                      | What it is                                                                                                            |
 | ------------- | --------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `name`        | text, lowercase letters, digits and dashes                                        | required                      | The name of its folder.                                                                                               |
 | `summary`     | text, never empty                                                                 | required                      | One sentence, which the store shows.                                                                                  |
 | `internal`    | `true` or `false`                                                                 | optional, `false` when absent | Plumbing: a plugin the others require, which nobody picks from the store.                                             |
 | `provides`    | list of text, each once, lowercase letters, digits and dashes                     | optional                      | The commands a machine has once the plugin is on it.                                                                  |
-| `requires`    | list of text, each once, a Library name, bare or `@<source>/<name>`               | optional                      | The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn. |
+| `requires`    | list of text, each once, lowercase letters, digits and dashes                     | optional                      | The plugins put on the machine before this one, each by its name.                                                     |
 | `permissions` | list of one of `accessibility`, `screen-recording`, `full-disk-access`, each once | optional                      | What the plugin needs granted in the machine, asked for when it is installed.                                         |
 | `app`         | an app                                                                            | optional                      | The one app it installs, with the method that installs it on each system.                                             |
 | `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                 |
@@ -130,7 +131,6 @@ Which cookies of a browser session sign a service in.
 Each is refused with these words, and nothing under it is read.
 
 - `manifest`: a plugin says its kind and no number, so remove the line.
-- `name`: a plugin is named by its file, `<name>.yaml`, so remove the line.
 
 ## The other types
 
@@ -158,13 +158,24 @@ One thing to do on a machine, as a document: the words a person approves, and th
 type Step = effect.Step
 ```
 
-| Name   | Type       | What it is                                                            |
-| ------ | ---------- | --------------------------------------------------------------------- |
-| `does` | `string`   | The words a person approves before anything runs.                     |
-| `run`  | `[]string` | The command the core runs on the machine once approved, word by word. |
+| Name   | Type       | What it is                                                                                                                                                                                                                                                                                  |
+| ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `does` | `string`   | The words a person approves before anything runs.                                                                                                                                                                                                                                           |
+| `run`  | `[]string` | The command the core runs on the machine once approved, word by word.                                                                                                                                                                                                                       |
+| `root` | `bool`     | The step's claim to be an admin step, which runs as root. A claim alone grants nothing: it holds only where the manifest of its plugin says `needs: sudo`, and is refused everywhere else. A plan names each admin step and its command before any step runs, and asks for the rights once. |
 
 ## The constants
 
 | Constant | Value | What it is                                                                                                                                                                                    |
 | -------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `API`    | `5`   | The number of the exported surface of this API, which rises each time that surface changes. No document carries it: a manifest says its kind, and is read by the one description, `Document`. |
+
+## The functions
+
+### App.Root
+
+A method installs as root when the app or the method itself says `needs: sudo`; its steps are then admin steps, run through the one port of root.
+
+```go
+func (a App) Root(method Method) bool
+```

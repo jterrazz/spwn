@@ -89,7 +89,9 @@ var (
 		word("script", "a script, fetched or written here"),
 		word("path", "the folders the system already holds the command in"),
 	)
-	need	= schema.Enum(word("sudo", "the rights of an administrator"))
+
+	sudo	= word("sudo", "the rights of an administrator")
+	need	= schema.Enum(sudo)
 
 	permission	= schema.Enum(
 		word("accessibility", "drive the interface of the other apps"),

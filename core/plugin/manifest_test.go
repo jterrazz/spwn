@@ -136,3 +136,22 @@ func TestAManifestSaysThePermissionsItNeeds(t *testing.T) {
 		t.Errorf("a refusal names its file, and ends on the page of the manifest: %q", refusals.Error())
 	}
 }
+
+// invariant: a method's steps are admin steps when the app or that method says `needs: sudo`, and no other's are.
+func TestAMethodRunsAsRootWhereItsManifestNeedsSudo(t *testing.T) {
+	document := with(with(whole, "          cask: editor\n", "          cask: editor\n          needs: [sudo]\n        - os: any\n          apt: [editor]\n"), "    installs: [cask]\n", "    installs: [cask, apt]\n")
+	read, _, refusals := plugin.Document.Parse("entry.yaml", []byte(document))
+	if len(refusals) > 0 {
+		t.Fatal(refusals)
+	}
+	if !read.App.Root(read.App.Methods[0]) || read.App.Root(read.App.Methods[1]) {
+		t.Errorf("by its method: got %v and %v, want true and false", read.App.Root(read.App.Methods[0]), read.App.Root(read.App.Methods[1]))
+	}
+	everywhere, _, refusals := plugin.Document.Parse("entry.yaml", []byte(with(document, "    installs: [cask, apt]\n", "    installs: [cask, apt]\n    needs: [sudo]\n")))
+	if len(refusals) > 0 {
+		t.Fatal(refusals)
+	}
+	if !everywhere.App.Root(everywhere.App.Methods[1]) {
+		t.Error("an app that needs sudo installs as root by every method")
+	}
+}
