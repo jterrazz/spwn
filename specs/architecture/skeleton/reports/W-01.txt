@@ -1,10 +1,10 @@
 -- a command that runs as root --
-primitives/board/internal/infrastructure/files/root.go:5: spells a way to root outside the one port: a run as root goes through `Root` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
+primitives/board/internal/infrastructure/files/root.go:5: spells a way to root outside the one port: a run as root goes through `RootPort` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
 -- a script line that asks for root --
-primitives/board/internal/infrastructure/files/script.go:3: spells a way to root outside the one port: a run as root goes through `Root` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
+primitives/board/internal/infrastructure/files/script.go:3: spells a way to root outside the one port: a run as root goes through `RootPort` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
 -- a run as root beside the port, in the door of this computer --
-core/engine/system/internal/infrastructure/local/root.go:3: spells a way to root outside the one port: a run as root goes through `Root` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
+core/engine/system/internal/infrastructure/local/root.go:3: spells a way to root outside the one port: a run as root goes through `RootPort` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
 -- a folder below the port's, which is not the port --
-core/engine/system/internal/infrastructure/root/more/more.go:3: spells a way to root outside the one port: a run as root goes through `Root` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
+core/engine/system/internal/infrastructure/root/more/more.go:3: spells a way to root outside the one port: a run as root goes through `RootPort` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
 -- root asked of osascript --
-primitives/board/internal/infrastructure/files/ask.go:3: spells a way to root outside the one port: a run as root goes through `Root` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
+primitives/board/internal/infrastructure/files/ask.go:3: spells a way to root outside the one port: a run as root goes through `RootPort` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`
