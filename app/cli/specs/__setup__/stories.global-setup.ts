@@ -15,12 +15,17 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 
 // invariant: the program is built once a run, before any story runs, and never by a worker: two story files never
 // build it at once. It is built under a name of its own and renamed onto its place, as the stand-in and the lost
-// engine are placed, so two runs side by side each hand their stories a whole program.
+// engine are placed, so two runs side by side each hand their stories a whole program. It is told this computer is
+// no Mac, whatever system the stories run on, so what it lists is the same on Linux and on macOS.
 export default function setup(): void {
-    execFileSync('go', ['build', '-o', `${BINARY}.${process.pid}`, '.'], {
-        cwd: MEMBER,
-        stdio: 'inherit',
-    });
+    execFileSync(
+        'go',
+        ['build', '-ldflags=-X spwn.sh/app.computer=no-mac', '-o', `${BINARY}.${process.pid}`, '.'],
+        {
+            cwd: MEMBER,
+            stdio: 'inherit',
+        },
+    );
     renameSync(`${BINARY}.${process.pid}`, BINARY);
     placed(LOST, LOST_ENGINE);
     placed(OPENED, standIn(BINARY, process.execPath, LOST), 0o755);
