@@ -75,12 +75,13 @@ export const lostTransport: Transport = playing((call, input) =>
 );
 
 /**
- * The socket of an engine a revision older than the desktop: it answers the API before this one, and a page in a
- * state this desktop does not know; its status and its tree are answered as recorded.
+ * The socket of an engine one extension API older than the desktop: its verdict is the one the engine of this tree
+ * recorded for a desktop that speaks the API after its own, and it answers a page in a state this desktop does not
+ * know; its status and its tree are answered as recorded.
  */
 export const olderTransport: Transport = playing((call, input) => {
-    if (call === 'extensions.list') {
-        return written({ answer: { api: api - 1, extensions: [] } });
+    if (call === 'engine.judge') {
+        return written(told(call, { api: String(api + 1) }));
     }
     return call === 'pages.read'
         ? written({ answer: { blocks: [], state: 'drawn' } })

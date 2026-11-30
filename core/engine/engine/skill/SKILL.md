@@ -19,6 +19,22 @@ spwn-next status
 
 Usage: `spwn-next engine status [--json]`
 
+## engine judge
+
+Judge whether a face that speaks an extension API can read this engine, and say what to do when it cannot.
+
+```sh
+spwn-next engine judge --api 19
+```
+
+Usage: `spwn-next engine judge [--api <api>] [--json]`
+
+- `--api`: the extension API the face speaks, a whole number
+
+When it fails:
+
+- `engine.bad-api` (refused, exit 2): the extension API given is not a whole number. Repair: give the number of the extension API the face speaks, as `extensions list` says it under api.
+
 ## extensions list
 
 List the extensions this build holds, and what each one adds.

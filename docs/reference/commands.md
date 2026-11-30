@@ -220,6 +220,7 @@ Every other command is its call, name for name.
 | Call                   | Of                          | Asked by                                                                                                       |
 | ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `engine.beat`          | `core/engine/engine`        | the face that holds the engine, on its timer, to tell every job the time                                       |
+| `engine.judge`         | `core/engine/engine`        | the desktop, in its first call, with the extension API it speaks                                               |
 | `navigation.read`      | `core/engine/navigation`    | the desktop app, which draws its trees from it                                                                 |
 | `pages.list`           | `core/engine/navigation`    | the desktop app, which lists in Find the pages it can open                                                     |
 | `pages.read`           | `core/engine/navigation`    | the desktop app, which reads a page by the name its entry opens                                                |
@@ -336,6 +337,7 @@ Every other sentence a person reads is a failure a call declares, with what happ
 | `device.unchecked`              | the login keychain could not be read, so the book is not checked and nothing is written to it                                                             | 1    | `core/engine/device`        | pending |
 | `device.unknown`                | this Mac paired no device of that name                                                                                                                    | 2    | `core/engine/device`        | told    |
 | `device.unpaired`               | the key that asks is held by no device this Mac trusts, so nothing is answered                                                                            | 2    | `core/engine/device`        | pending |
+| `engine.bad-api`                | the extension API given is not a whole number                                                                                                             | 2    | `core/engine/engine`        | none    |
 | `engine.bad-lines`              | the number of lines is not a whole number from 0                                                                                                          | 2    | `core/engine/engine`        | told    |
 | `engine.bad-since`              | how far back is not a number followed by m, h or d                                                                                                        | 2    | `core/engine/engine`        | told    |
 | `engine.bad-switches`           | what the key `extensions` holds is not each extension of this build by its name, `on` or `off`                                                            | 2    | `core/engine/engine`        | pending |

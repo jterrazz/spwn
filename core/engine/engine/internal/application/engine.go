@@ -3,6 +3,8 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strconv"
 	"time"
 
 	"spwn.sh/core/engine/engine/contract"
@@ -33,6 +35,23 @@ type Engine struct {
 
 func (e Engine) Status(context.Context, contract.NoInput) (contract.Status, error) {
 	return contract.Status{Open: true, PID: e.PID, Since: e.Since.UTC().Format(time.RFC3339), Socket: e.Socket}, nil
+}
+
+// invariant: a face reads this engine only when it speaks the extension API the engine speaks; under another, the
+// invariant: engine says in its own sentence which side is older, and that the older one is the one to update.
+func (e Engine) Judge(_ context.Context, in contract.Speaks) (contract.Verdict, error) {
+	speaks, err := strconv.Atoi(in.API)
+	if err != nil || speaks < 0 {
+		return contract.Verdict{}, contract.BadAPI.Of(in.API)
+	}
+	switch {
+	case speaks == extension.API:
+		return contract.Verdict{Compatible: true}, nil
+	case speaks < extension.API:
+		return contract.Verdict{Says: fmt.Sprintf("This app speaks extension API %d, older than the %d the engine speaks. Nothing is read until they match: update the app.", speaks, extension.API)}, nil
+	default:
+		return contract.Verdict{Says: fmt.Sprintf("The engine speaks extension API %d, older than the %d this app speaks. Nothing is read until they match: update Spwn.", extension.API, speaks)}, nil
+	}
 }
 
 // invariant: one extension is shown as the listing shows it, found by the name it gives itself.

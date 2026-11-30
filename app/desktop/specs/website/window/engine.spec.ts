@@ -64,15 +64,15 @@ describe('engine', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('an engine of another revision says it does not match, and draws nothing of what it answers', async () => {
-        // Given - an engine a revision older than the desktop, which answers a page in a shape of its own
-        const older = `The engine answers, and speaks an older revision of its state than revision ${String(api)}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn.`;
+    test('an engine that judges the desktop of a newer extension API says so in its own words, and draws nothing of what it answers', async () => {
+        // Given - an engine's verdict on a desktop one extension API newer, and a page in a shape of its own
+        const older = `The engine speaks extension API ${String(api)}, older than the ${String(api + 1)} this app speaks. Nothing is read until they match: update Spwn.`;
         const result = await website.visit(`${ENGINE}&older`, async (visitor) => {
             // When - the page is opened
             await visitor.see(content(older));
         });
 
-        // Then - the page says the engine does not match, older than what Spwn Next reads, and what to update
+        // Then - the page says the engine does not match, in the engine's sentence: which side is older, what to update
         expect(result.content.text).toContain('Engine does not match');
         expect(result.content.text).toContain(older);
         expect(result.content.text).toContain('Machine · not read');

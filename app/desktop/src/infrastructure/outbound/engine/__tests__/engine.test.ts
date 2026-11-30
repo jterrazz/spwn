@@ -54,8 +54,8 @@ function line(value: unknown): Heard {
 const DOCUMENT = { blocks: [], says: 'Every machine · last 6 min' };
 
 describe('nextEngine', () => {
-    test('its status is the line of the engine: judged by its API, running with no version, absent by its socket, unread in its words', () => {
-        // Given - an engine followed, answering its status, then its API, then gone, then refusing
+    test('its status is the line of the engine: judging until its verdict, running with no version, absent by its socket, unread in its words', () => {
+        // Given - an engine followed, answering its status, then its verdict, then gone, then refusing
         const on = bench();
         const lines: EngineLine[] = [];
         nextEngine(on.transport, on.timer).follow((said) => {
@@ -67,8 +67,8 @@ describe('nextEngine', () => {
             line({ answer: { open: true, pid: 42, since: '2026-11-30T06:00:00Z', socket: '/s' } }),
         );
         on.asked
-            .find((each) => each.call === 'extensions.list')
-            ?.tell(line({ answer: { api, extensions: [] } }));
+            .find((each) => each.call === 'engine.judge')
+            ?.tell(line({ answer: { compatible: true } }));
         on.move(2000);
         status()?.tell({
             at: '/Users/you/.local/state/spwn-next/engine.sock',
@@ -97,28 +97,38 @@ describe('nextEngine', () => {
         ]);
     });
 
-    test('an engine that answers another API than the desktop is incompatible, by which side is older', () => {
-        // Given - two engines that run, one a revision behind the desktop, one a revision ahead
-        const lines = [api - 1, api + 1].map((speaks) => {
+    test('the engine is told first the extension API the desktop speaks, and its verdict is drawn as it gave it', () => {
+        // Given - three engines that run: one judges it incompatible, one refuses, one answers no verdict it knows
+        const verdicts = [
+            { answer: { compatible: false, says: 'The engine speaks an older API: update Spwn.' } },
+            { failure: { code: 'engine.bad-api', repair: '', type: 'refused', when: 'no number' } },
+            { answer: { api } },
+        ];
+        const followed = verdicts.map((verdict) => {
             const on = bench();
             const heard: EngineLine[] = [];
             nextEngine(on.transport, on.timer).follow((said) => {
                 heard.push(said);
             });
+            const first = on.asked[0];
             for (const held of on.asked) {
                 held.tell(
                     held.call === 'engine.status'
                         ? line({ answer: { open: true, pid: 7, since: '', socket: '/s' } })
-                        : line({ answer: { api: speaks, extensions: [] } }),
+                        : line(verdict),
                 );
             }
-            return heard.at(-1);
+            return { first, line: heard.at(-1) };
         });
 
-        // Then - each is said incompatible, with the revision this desktop reads
-        expect(lines).toStrictEqual([
-            { older: 'engine', reads: api, state: 'incompatible' },
-            { older: 'desktop', reads: api, state: 'incompatible' },
+        // Then - each asked the verdict first, under the API it speaks, and says the engine's words, nothing judged
+        expect(followed.map(({ first }) => [first?.call, first?.input])).toStrictEqual(
+            verdicts.map(() => ['engine.judge', { api: String(api) }]),
+        );
+        expect(followed.map((each) => each.line)).toStrictEqual([
+            { said: 'The engine speaks an older API: update Spwn.', state: 'incompatible' },
+            { said: 'no number', state: 'unread' },
+            { said: 'the engine answered a verdict this desktop cannot read', state: 'unread' },
         ]);
     });
 

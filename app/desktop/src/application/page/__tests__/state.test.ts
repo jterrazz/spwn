@@ -29,7 +29,7 @@ const ANSWERING: readonly EngineLine[] = [
 
 const SILENT: readonly EngineLine[] = [
     { at: '/Users/you/engine.sock', state: 'absent' },
-    { older: 'desktop', reads: 2, state: 'incompatible' },
+    { said: 'This app speaks an older extension API: update the app.', state: 'incompatible' },
     { state: 'judging' },
     { said: 'refused', state: 'unread' },
 ];

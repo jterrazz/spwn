@@ -25,6 +25,7 @@ needs:
 publishes:
     calls:
         - engine.status
+        - engine.judge
         - extensions.list
         - extensions.show
         - configuration.show
@@ -50,12 +51,15 @@ publishes:
         - engine.uninstall
     uncommanded:
         engine.beat: 'the face that holds the engine, on its timer, to tell every job the time'
+        engine.judge: 'the desktop, in its first call, with the extension API it speaks'
     inputs:
         extensions.list: []
         configuration.show: []
         engine.beat:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         engine.status: []
+        engine.judge:
+            - { name: api, as: option, takes: number, required: true }
         engine.quit:
             - { name: stop-machines, as: switch }
         engine.restart: []
@@ -83,6 +87,7 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.status: []
+        engine.judge: [engine.bad-api]
         engine.quit:
             [
                 engine.machines-unread,

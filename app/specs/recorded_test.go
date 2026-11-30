@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"spwn.sh/app"
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine/specs/fake"
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
@@ -36,11 +38,13 @@ type asking struct {
 	Told  json.RawMessage `json:"told"`
 }
 
-// value: what the desktop asks of the engine to draw its line and judge its API, its tree and the page of Activity:
-// over every machine, then over the one its scope names.
+// value: what the desktop asks of the engine to draw its line and be judged by it, its tree and the page of
+// value: Activity: over every machine, then over the one its scope names. The engine judges the extension API this
+// value: tree speaks, and the next one, which a desktop newer than the engine would speak.
 var askings = []struct{ call, input string }{
+	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API)},
+	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
 	{"engine.status", `{}`},
-	{"extensions.list", `{}`},
 	{"navigation.read", `{}`},
 	{"pages.list", `{}`},
 	{"pages.read", `{"page":"machine/activity"}`},

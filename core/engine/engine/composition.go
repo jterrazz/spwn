@@ -420,6 +420,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
+		call.Bind(contract.JudgeOf, engine.Judge),
 		call.Bind(contract.Extensions, engine.List),
 		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),

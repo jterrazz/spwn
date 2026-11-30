@@ -36,23 +36,23 @@ function lineOf(told: Told): EngineLine {
     }
 }
 
-// invariant: an engine that runs is read only under the API this desktop is written for, the one it answers
-// invariant: `extensions.list` under: until it said it, it is judged; under another, it is incompatible, the older side
-// invariant: named; a refusal of the list is said in the engine's words.
-function judged(status: EngineLine, speaks: number | string | undefined): EngineLine {
+// value: what the engine said of this desktop when it was told the extension API the desktop speaks: compatible;
+// value: incompatible, in the engine's own sentence; or why its verdict could not be read.
+type Verdict =
+    | { readonly said: string; readonly state: 'incompatible' }
+    | { readonly said: string; readonly state: 'unread' }
+    | { readonly state: 'compatible' };
+
+// invariant: an engine that runs is read only once it judged this desktop compatible: until it gave its verdict, it
+// invariant: is judging; an incompatible verdict is drawn as the engine gave it. The desktop judges nothing.
+function judged(status: EngineLine, verdict: undefined | Verdict): EngineLine {
     if (status.state !== 'running') {
         return status;
     }
-    if (speaks === undefined) {
+    if (verdict === undefined) {
         return { state: 'judging' };
     }
-    if (typeof speaks === 'string') {
-        return { said: speaks, state: 'unread' };
-    }
-    if (speaks === api) {
-        return status;
-    }
-    return { older: speaks < api ? 'engine' : 'desktop', reads: api, state: 'incompatible' };
+    return verdict.state === 'compatible' ? status : verdict;
 }
 
 function why(told: Told, what: string): string {
@@ -103,28 +103,32 @@ function input(page: string, asked: Asked): Readonly<Record<string, unknown>> {
     };
 }
 
-// value: what the engine says of the API it is written for, as `extensions.list` answers it: its number, or why it
-// value: could not be read.
-function spoken(told: Told): number | string | undefined {
-    const given = told.kind === 'answer' && isObject(told.answer) ? told.answer.api : undefined;
-    if (typeof given === 'number') {
-        return given;
-    }
+// value: the verdict `engine.judge` answers, as a shape: the engine's words carried as they are; a refusal in the
+// value: engine's words; nothing while the engine cannot be reached, the last verdict kept.
+function verdictOf(told: Told): undefined | Verdict {
     if (told.kind === 'failure') {
-        return told.failure.when;
+        return { said: told.failure.when, state: 'unread' };
     }
-    return told.kind === 'answer'
-        ? 'the engine answered a list of its extensions this desktop cannot read'
-        : undefined;
+    if (told.kind !== 'answer') {
+        return undefined;
+    }
+    const answer = isObject(told.answer) ? told.answer : {};
+    if (answer.compatible === true) {
+        return { state: 'compatible' };
+    }
+    return answer.compatible === false && typeof answer.says === 'string'
+        ? { said: answer.says, state: 'incompatible' }
+        : { said: 'the engine answered a verdict this desktop cannot read', state: 'unread' };
 }
 
-// value: the line of the engine, said once each time it changes: its status, judged by the API it speaks.
+// value: the line of the engine, said once each time it changes: its status, and the engine's verdict on the
+// value: extension API this desktop speaks, which it is told first.
 function following(link: Link, heard: (line: EngineLine) => void): () => void {
     let status: EngineLine = { state: 'connecting' };
-    let speaks: number | string | undefined;
+    let verdict: undefined | Verdict;
     let said = '';
     const say = (): void => {
-        const line = judged(status, speaks);
+        const line = judged(status, verdict);
         const written = JSON.stringify(line);
         if (written !== said) {
             said = written;
@@ -133,12 +137,12 @@ function following(link: Link, heard: (line: EngineLine) => void): () => void {
     };
     say();
     const stops = [
-        watched(link, 'engine.status', {}, (told) => {
-            status = lineOf(told);
+        watched(link, 'engine.judge', { api: String(api) }, (told) => {
+            verdict = verdictOf(told) ?? verdict;
             say();
         }),
-        watched(link, 'extensions.list', {}, (told) => {
-            speaks = spoken(told) ?? speaks;
+        watched(link, 'engine.status', {}, (told) => {
+            status = lineOf(told);
             say();
         }),
     ];
@@ -177,8 +181,8 @@ function reading(
 }
 
 /**
- * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`,
- * judged by the API `extensions.list` answers, and the gateway's other reads are `navigation.read`, `pages.list` and
+ * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
+ * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
  * a page never read is unread, with why. A call a document declares is not made.
  */

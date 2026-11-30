@@ -18,7 +18,8 @@ import { lostTransport, olderTransport, recordedTransport, recordingEngine } fro
 // invariant: a proof draws the demo, as a launch does, unless its page asks for a recording, played back in place of
 // invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket
 // invariant: and no adapter; `?source=engine` is that engine through its adapter, over the socket its recording plays,
-// invariant: lost in the middle of every read of a page with `?lost`, a revision older than the desktop with `?older`;
+// invariant: lost in the middle of every read of a page with `?lost`, one that judges the desktop of a newer extension
+// invariant: API than its own with `?older`;
 // invariant: any other source is a recording of the replaced engine: `?source=none` is no engine answering, `?unlisted`
 // invariant: an engine that has not read its machines, `?unsummed` one that has not read what it says of this Mac,
 // invariant: `?dropped` one that stops answering after a second and a half, `?fit=` the verdict its engine opens
