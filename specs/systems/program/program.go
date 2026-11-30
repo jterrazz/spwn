@@ -16,7 +16,8 @@ import (
 // those of them its archive holds a newer version of; and
 // the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
 // for one that asks; the casks Homebrew holds; and what the tailnet is served, each target by the port it is served
-// on. Two programs meet here and nowhere else.
+// on; and, of the services a program signs in to over the network, the account each token is taken as, a token they
+// do not name being one they refuse. Two programs meet here and nowhere else.
 type State struct {
 	LoginUser  string
 	Home       string
@@ -31,6 +32,7 @@ type State struct {
 	Services   map[string]Service
 	Casks      []string
 	Shares     map[Port]Target
+	Signed     map[string]string
 }
 
 // value: one service a system's service manager knows: whether it runs now, and whether it starts with the system.
@@ -110,6 +112,7 @@ func (s State) Clone() State {
 		LoginUser: s.LoginUser, Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
 		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),
+		Signed: maps.Clone(s.Signed),
 	}
 }
 

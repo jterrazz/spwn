@@ -14,8 +14,10 @@ import (
 	"spwn.sh/specs/systems/programs/defaults"
 	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
 	"spwn.sh/specs/systems/programs/getent"
+	"spwn.sh/specs/systems/programs/gh"
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/mkdir"
+	"spwn.sh/specs/systems/programs/npm"
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
 	"spwn.sh/specs/systems/programs/systemctl"
@@ -31,8 +33,10 @@ var models = []program.Model{
 	defaults.Model(),
 	dpkgquery.Model(),
 	getent.Model(),
+	gh.Model(),
 	git.Model(),
 	mkdir.Model(),
+	npm.Model(),
 	rm.Model(),
 	stat.Model(),
 	systemctl.Model(),
@@ -88,7 +92,7 @@ const user = "admin"
 // before Tailscale was installed, holds a newer git; its ssh server runs, started by its socket, and the Tailscale daemon
 // runs and starts with the system.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "git", "mkdir", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "gh", "git", "mkdir", "npm", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
 		Home:       "/home/" + user,
 		Files:      map[string]string{},
 		Users:      []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
@@ -105,7 +109,7 @@ func Ubuntu() System {
 
 // value: macOS, which logs its user in at its start, with Homebrew and Tailscale, which serves its tailnet nothing.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "git", "mkdir", "rm", "tailscale", "tart"}, Ground: program.State{LoginUser: user, Home: "/Users/" + user, Files: map[string]string{}}}
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "gh", "git", "mkdir", "npm", "rm", "tailscale", "tart"}, Ground: program.State{LoginUser: user, Home: "/Users/" + user, Files: map[string]string{}}}
 }
 
 // value: every system there is a fake of, in the order a proof runs them.
