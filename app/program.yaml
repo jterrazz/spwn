@@ -24,6 +24,7 @@ needs:
     - core/machine/machinefile
     - primitives/board
     - primitives/journal
+    - primitives/library
 imports:
     - core/kernel
     - core/extension

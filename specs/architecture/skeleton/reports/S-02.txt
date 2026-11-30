@@ -1,4 +1,6 @@
--- a plugin that names a kit --
-store/plugins/timezone: names tools under `kits`, which an entry of plugins never does: a template names an image and kits, a kit names plugins, a plugin names the plugins it requires
+-- a plugin that names a plugin pack --
+store/plugins/timezone: names @spwn/tools under `packs`, which an entry of plugins never does: a template names an image and packs, a pack names plugins, a plugin names the plugins it requires
 -- a plugin that requires a plugin the store does not hold --
-store/plugins/timezone: names ghost under `requires`, which is no entry of store/plugins
+store/plugins/timezone: names @spwn/ghost under `requires`, which is no entry of store/plugins
+-- a shipped plugin that names a file of the owner --
+store/plugins/timezone: names clock under `requires`, which is a file of the owner: what ships names what ships, `'@spwn/clock'`

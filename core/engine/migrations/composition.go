@@ -32,6 +32,12 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 4,
+		Says:   "the shared sources this Mac follows are kept, one row per source, and start empty",
+		Shapes: map[string]string{"sources.followed": "121dd8e067edb0e9"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 5,
 		Says:   "the book of the vault is kept: the name, the kind and the grants of each secret, never its value",
 		Shapes: map[string]string{"vault.book": "30f99555e48e447d"},
 		Change: func(context.Context, memory.Rows) error { return nil },
