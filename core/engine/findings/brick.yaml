@@ -12,7 +12,6 @@ publishes:
         - needs.list
         - needs.show
         - needs.fix
-    owed:
         - needs.clear
     far:
         - needs.list
@@ -22,7 +21,7 @@ publishes:
         - needs.clear
     inputs:
         needs.list:
-            - { name: all, as: switch, owed: true }
+            - { name: all, as: switch }
         needs.show:
             - { name: id, as: argument, of: needs, required: true, subject: true }
         needs.fix:
@@ -33,4 +32,4 @@ publishes:
         needs.list: [findings.fleet-unread]
         needs.show: [findings.fleet-unread, findings.no-need]
         needs.fix: [findings.fleet-unread, findings.no-need, findings.far, findings.by-hand]
-        needs.clear: []
+        needs.clear: [findings.fleet-unread, findings.no-need]

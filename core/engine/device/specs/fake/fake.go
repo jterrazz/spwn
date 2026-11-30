@@ -9,10 +9,27 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"sync"
+	"time"
 
 	"spwn.sh/core/engine/device"
 	"spwn.sh/core/engine/device/contract"
+	"spwn.sh/core/kernel/record"
 )
+
+type clock struct{}
+
+func (clock) Now() time.Time { return time.Date(2026, 11, 30, 6, 0, 0, 0, time.UTC) }
+
+// value: the device brick of one Mac composed whole on fakes, for a proof of a neighbour: a key of its own, a book on
+// a shelf of its own, an owner who accepts every ask, and its key's public line.
+func Composed(families func() []string) (device.Device, string) {
+	key := NewKey()
+	line, err := key.Public(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	return device.Compose(device.Given{Shelf: record.InProcess(), Clock: clock{}, Families: families, Key: key, Presence: &Presence{Answer: device.Accepted}, Anchor: &Anchor{}}), line
+}
 
 // value: a device key held in the memory of the process, in place of a Secure Enclave: its public line, and a
 // signature of what it is handed. Taken is false for a Mac with no enclave.

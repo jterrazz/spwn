@@ -485,10 +485,11 @@ func TestAForgottenDeviceReachesNothing(t *testing.T) {
 
 type probe struct {
 	name  string
+	far   bool
 	asked *[]contract.Row
 }
 
-func (p probe) Meta() call.Meta { return call.Meta{Name: p.name} }
+func (p probe) Meta() call.Meta { return call.Meta{Name: p.name, Far: p.far} }
 
 func (p probe) Invoke(ctx context.Context, _ json.RawMessage, _ func(any)) (any, error) {
 	device, _ := contract.AdmittedFor(ctx)
@@ -546,7 +547,7 @@ func TestAKeyThisMacDidNotPairIsRefusedOnEveryCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	var asked []contract.Row
-	behind := m.brick.Door(append([]call.Handler{probe{name: "machines.list", asked: &asked}, probe{name: "needs.list", asked: &asked}}, m.brick.Calls...))
+	behind := m.brick.Door(append([]call.Handler{probe{name: "machines.list", far: true, asked: &asked}, probe{name: "needs.list", far: true, asked: &asked}, probe{name: "machines.reset", asked: &asked}}, m.brick.Calls...))
 	ctx := context.Background()
 	for _, handler := range behind {
 		name := handler.Meta().Name
@@ -562,6 +563,9 @@ func TestAKeyThisMacDidNotPairIsRefusedOnEveryCall(t *testing.T) {
 	}
 	if _, err := ask(t, behind, contract.Presenting(ctx, phone), "needs.list", struct{}{}); code(err) != contract.ChannelOff.Code {
 		t.Errorf("a channel the device was not paired for: %v", err)
+	}
+	if _, err := ask(t, behind, contract.Presenting(ctx, phone), "machines.reset", struct{}{}); code(err) != contract.HereOnly.Code {
+		t.Errorf("a call not marked far, of a channel the device was paired for: %v", err)
 	}
 	if len(asked) != 0 {
 		t.Fatalf("a refused call reached its handler %d times", len(asked))

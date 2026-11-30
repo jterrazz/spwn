@@ -461,6 +461,13 @@ failure library.no-file
 failure library.no-source
 failure library.not-yours
 failure library.unreadable
+failure link.answered
+failure link.bad-frame
+failure link.local
+failure link.off
+failure link.refused
+failure link.undescribed
+failure link.unopened
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed

@@ -141,7 +141,7 @@ func TestAPlainQuitListsNoMachine(t *testing.T) {
 }
 
 func listed[Out any](name string) call.Handler {
-	return call.Bind(call.Declaration[struct{}, Out]{Name: name, Summary: "List.", Example: strings.ReplaceAll(name, ".", " ")},
+	return call.Bind(call.Declaration[struct{}, Out]{Name: name, Summary: "List.", Example: strings.ReplaceAll(name, ".", " "), Far: true},
 		func(context.Context, struct{}) (Out, error) {
 			var out Out
 			return out, nil
