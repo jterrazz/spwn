@@ -1,4 +1,4 @@
-# ADR-005: A server keeps its data on a disk that its rebuild does not touch
+# ADR-007: A server keeps its data on a disk that its rebuild does not touch
 
 **Status:** Proposed
 **Date:** 2026-11-30

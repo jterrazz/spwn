@@ -1,4 +1,4 @@
-# ADR-004: A move of the owner's files is planned whole, asks first, and refuses onto data
+# ADR-006: A move of the owner's files is planned whole, asks first, and refuses onto data
 
 **Status:** Proposed
 **Date:** 2026-11-30

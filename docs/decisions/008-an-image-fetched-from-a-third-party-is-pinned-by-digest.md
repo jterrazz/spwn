@@ -1,4 +1,4 @@
-# ADR-006: An image fetched from a third party is pinned by digest
+# ADR-008: An image fetched from a third party is pinned by digest
 
 **Status:** Proposed
 **Date:** 2026-11-30
