@@ -343,15 +343,19 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
-	homed := sync.OnceValues(func() (host.Held, error) {
+	door := sync.OnceValues(func() (systemfiles.Files, error) {
 		home, set := source.Variable("HOME")
 		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
 			return nil, errors.New("the home is no whole path")
 		}
-		files, err := system.Folder(home)
+		return system.Folder(home)
+	})
+	homed := sync.OnceValues(func() (host.Held, error) {
+		files, err := door()
 		if err != nil {
 			return nil, err
 		}
+		home, _ := source.Variable("HOME")
 		return host.Home(home, files), nil
 	})
 	var home string
@@ -591,7 +595,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindPlan(contract.UninstallOf, engine.Uninstall, engine.UninstallPlan),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
-		call.Bind(contract.PreferencesOf, preferences(home).Show),
+		call.Bind(contract.PreferencesOf, preferences(home, door).Show),
 	})
 	handed.Home, handed.Data = home, data
 	if spaces.Calls != nil {
@@ -689,14 +693,14 @@ type opened struct {
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
 
-// invariant: the preferences file is read through a door opened on the home at each read, so a file written after
-// the engine opened is read as it is now; with no home there is no file to read.
-func preferences(home string) application.Preferences {
+// invariant: the preferences file is read through the one door on the home the engine holds, by its name at each
+// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
+func preferences(home string, door func() (systemfiles.Files, error)) application.Preferences {
 	file := configuration.Preferences()
 	if home == "" {
 		return application.Preferences{File: "~/" + file}
 	}
-	return application.Preferences{File: "~/" + file, Names: process.Preferences{Path: file, Home: func() (systemfiles.Files, error) { return system.Folder(home) }}.Names}
+	return application.Preferences{File: "~/" + file, Names: process.Preferences{Path: file, Home: door}.Names}
 }
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
