@@ -59,7 +59,7 @@ func TestAMemoryAtTheLastReleasedStepIsUpgradedWithNothingLost(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, row := range []record.Row{
-		{Store: "extensions.switches", Key: "dev/activity", Document: []byte(`{"kind":"extension-switch","on":false}`)},
+		{Store: "extensions.switches", Key: "dev/example", Document: []byte(`{"kind":"extension-switch","on":false}`)},
 		{Store: "journal.lines", Key: "0000000001", Document: []byte(`{"kind":"journal-line","says":"the engine started"}`)},
 	} {
 		if err := shelf.Put(ctx, row.Store, row.Key, row.Document); err != nil {
