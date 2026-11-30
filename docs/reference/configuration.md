@@ -24,6 +24,13 @@ How storage runs on this host.
 - `storage.images` (text, default `.spwn/images`), set by `SPWN_STORAGE_IMAGES`: the folder of this host that keeps the images of its machines.
 - `storage.nearly-full` (number, default `10`), set by `SPWN_STORAGE_NEARLY_FULL`: the percentage of a disk that must stay free before it is said nearly full.
 
+## cli
+
+How the command line knows who it runs for.
+
+- `cli.terminal` (text, no default), set by `SPWN_CLI_TERMINAL`: this terminal's id, under which spwn use keeps its machine.
+- `cli.session` (text, no default), set by `SPWN_CLI_SESSION`: the session of an agent a command is run for; while it is set, every stream is read as a pipe.
+
 ## The variables of the environment
 
 This list is every variable the program reads, and it reads no other.
@@ -33,3 +40,5 @@ This list is every variable the program reads, and it reads no other.
 - `SPWN_ACTIVITY_OVERLOADED`
 - `SPWN_STORAGE_IMAGES`
 - `SPWN_STORAGE_NEARLY_FULL`
+- `SPWN_CLI_TERMINAL`
+- `SPWN_CLI_SESSION`

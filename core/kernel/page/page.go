@@ -213,6 +213,13 @@ type Document struct {
 	Tabs    *Pick    `json:"tabs,omitempty"`
 }
 
+// value: whether a page, or a block that lists, holds nothing, so that its words for none are said: the page says
+// it, and a face asks it rather than count.
+func (d Document) Empty() bool { return len(d.Blocks) == 0 }
+func (b Briefs) Empty() bool   { return len(b.Briefs) == 0 }
+func (b Table) Empty() bool    { return len(b.Rows) == 0 }
+func (b Browser) Empty() bool  { return len(b.Rows) == 0 }
+
 func (Ask) action() string  { return "call" }
 func (Open) action() string { return "open" }
 

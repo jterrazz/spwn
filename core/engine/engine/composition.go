@@ -30,6 +30,9 @@ type World struct {
 	Project string
 	// value: the effects of the plugins of the store, as the list of the store gives them; the core names none.
 	Effects []effect.Effect
+	// value: the sections of the configuration the faces of the program declare, resolved beside the engine's and
+	// listed by it; the core reads none of them.
+	Faces []configuration.Section
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
@@ -210,6 +213,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			sections = append(sections, host.Section(part))
 		}
 	}
+	sections = append(sections, world.Faces...)
 	file, err := source.File()
 	if err != nil {
 		return Core{}, configuration.Refused.Because("the file", err)

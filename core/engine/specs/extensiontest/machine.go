@@ -1,7 +1,6 @@
 package extensiontest
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -106,17 +105,15 @@ func (m *Machine) History(_ context.Context, history string) ([]json.RawMessage,
 	return slices.Clone(m.remembered[history]), nil
 }
 
-// value: one command of the program an extension would be linked in, run on this machine: its exit status and its
-// two streams, exactly as a person reads them.
-func (m *Machine) Command(args ...string) (exit int, stdout, stderr string) {
-	var out, err bytes.Buffer
+// value: one command of the program an extension would be linked in, run on this machine, as a face is handed it:
+// its exit status, each document it answered as JSON, one a line, and its failure by code, subject and cause.
+func (m *Machine) Command(args ...string) (exit int, answered, refused string) {
 	open := func(_ context.Context, name string) (extension.Machine, error) {
 		if name != m.name {
 			return nil, host.NoMachine.Of(name)
 		}
 		return m, nil
 	}
-	program := command.Program{Name: "spwn", Calls: host.Calls(m.of, open), Out: &out, Err: &err}
-	exit = int(program.Run(context.Background(), args))
-	return exit, out.String(), err.String()
+	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open)}.Told(context.Background(), args)
+	return int(told), answered, refused
 }

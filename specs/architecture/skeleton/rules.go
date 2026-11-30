@@ -96,11 +96,15 @@ var Rules = []Rule{
 	{"every command, option, refusal and sentence has a story", "what a person types and what a person reads is told by a document of the test framework that crosses the built program and asserts something, or waits on a list that only shrinks: each command, told by a run that asserts what it prints, each option and refusal its marks and its inputs give it, each message and exit status, and each failure and finding, told by the sentence a person reads and never by a code, which no run prints without `--json`", Tree.storied},
 	{"a failure and a finding are written where they are declared", "every sentence of the engine is read from its declaration, so a story is held to its words: a failure is one literal with its code, its type, its sentence and its repair under their names, each a text, and no function builds one; the sentence of a finding is written where the finding is", Tree.readable},
 	{"a row is given a tone, never a colour", "what a person sees is said the same to a pipe: the tones are one closed list of the command line, each with what it means, a presenter names one, and the one adapter that knows who reads writes the escape of the terminal", Tree.toned},
-	{"a presenter imports no call", "the command line is drawn apart from what it asks: a presenter is handed the documents of a contract and nothing else of a brick, and the generic UI knows no noun", Tree.presented},
+	{"a presenter imports no call", "the command line is drawn apart from what it asks: a presenter is handed the documents of a contract, or the blocks of a page every face draws, and nothing else of a brick, and the generic UI knows no noun", Tree.presented},
+	{"the generic UI names no noun", "what draws a heading, fields, a table, lines and a refusal is the same for every call: no identifier or literal of it names a noun of the command line, in either number, so a feature never reaches it", Tree.nounless},
+	{"a presenter decides nothing", "the three outputs of one document say the same thing: a presenter draws what it is handed in its order, and a sort, a count, a comparison or a time is the engine's to answer", Tree.undecided},
+	{"every call of the core is drawn, or waits", "each call a brick of the core declares has its presenter, or one line of a list that only shrinks, never both, and the list names only calls that exist; a page and every call of an extension are drawn by the one generic presenter", Tree.drawn},
+	{"who reads a stream is read from a closed list", "the terminal adapter reads the few variables other tools and Spwn set to say who reads, each by its name, and never the whole environment", Tree.readers},
 	{"a command crosses its face one way", "parsed, asked through a port, handed to a presenter, drawn by an adapter: what parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in", Tree.flow},
 	{"what draws does no input and no output", "the generic UI and the presenters answer values an adapter writes, so one document is said the same to a person, to a pipe and as data", Tree.mute},
 	{"`--json` is the data, never the drawing", "the one output that is a contract is the document a call answered, written as it is: its adapter imports nothing that draws, and a drawing is never serialised", Tree.data},
-	{"`--json` answers one envelope", "the wire of `--json` is reserved before any presenter is written: an answer is `data`, the document the call answered, then `citation`, where a person reads the same thing, null until one is printed; the command line declares the two keys and the one brick that writes an answer says both, so a citation breaks no reader the day it comes", Tree.enveloped},
+	{"`--json` answers one envelope", "the wire of `--json` is reserved before any presenter is written: an answer is `data`, the document the call answered, then `citation`, where a person reads the same thing, null until one is printed; the command line declares the two keys and the one adapter that writes `--json` says both, so a citation breaks no reader the day it comes", Tree.enveloped},
 	{"no code of the command line forms a sentence", "a sentence a person reads has one owner: the unit whose call declares the failure or the finding, or the one list of messages of the command line, where an entry holds the sentence word for word or says it is owed", Tree.sentences},
 	{"the program keeps its files under one leaf", "this tree runs beside the release it replaces and shares no path with it: the product names one folder name, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives", Tree.beside},
 	{"a kept record has one owner", "what only the owner can redo is kept in the memory of the engine under a name one brick declares, so the day the old memory is read each of its documents has one place to go: a brick of the engine or of a space keeps a record, a primitive keeps none, and an extension keeps a history", Tree.recorded},
@@ -136,6 +140,7 @@ var (
 		"go.yaml.in/yaml/v3": {
 			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
 			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
+			"app/cli/infrastructure/outbound/terminal", "app/specs",
 		},
 		"github.com/santhosh-tekuri/jsonschema/v6": {},
 		"golang.org/x/text":                        {},
@@ -893,7 +898,7 @@ func (t Tree) attested() []string {
 // value: the proofs that run the built program, or the toolchain that builds it, and why each must; a line leaves
 // when its proof no longer does.
 var runsTheProgram = map[string]string{
-	"app/specs/story_test.go":                     "it builds the program and runs it, as a person does",
+	"app/specs/home_test.go":                      "it builds the program and runs it, as a person does, in a home made for the run",
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
 }
@@ -1409,9 +1414,11 @@ func (t Tree) under() []string {
 	return v
 }
 
-// invariant: from outside the spaces, a brick of a space is named by one file, and by the proofs.
+// invariant: from outside the spaces, a brick of a space is named by one file, and by the proofs. A presenter of the
+// command line reads the documents of a contract, which names no brick it could ask.
 func (t Tree) handed() []string {
 	var v []string
+	presenters := path.Join(t.face(), "presentation/presenter") + "/"
 	for _, file := range t.zoneFiles(isGo) {
 		if t.Zones[t.zoneOf(file)].Space != "" || t.proof(file) {
 			continue
@@ -1420,6 +1427,9 @@ func (t Tree) handed() []string {
 			inside, isLocal := local(imported)
 			if isLocal && inside == path.Dir(coreFile) && !t.Zones[t.zoneOf(file)].Program {
 				v = append(v, fmt.Sprintf("%s: imports %s: the composed core is a program's to import, and no unit below it", file, inside))
+			}
+			if strings.HasPrefix(file, presenters) && strings.HasSuffix(inside, "/contract") {
+				continue
 			}
 			if space := t.Zones[t.zoneOf(inside)].Space; isLocal && space != "" {
 				v = append(v, fmt.Sprintf("%s: imports %s, a brick of the space %s: only `%s` names the bricks of the spaces", file, inside, space, coreFile))

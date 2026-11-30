@@ -38,6 +38,7 @@ A brick proves itself in its own `specs/`. What is proved here exists only once 
 | File               | Proves                                                                                                    |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
 | `deletion_test.go` | with the folder of an extension and its line gone, the program builds and nothing written by hand changed |
+| `home_test.go`     | the built program is run by `told` alone, in a home made for the run that leads nowhere outside it        |
 | `story_test.go`    | one journey through the built binary, from a machine started to the same machine deleted                  |
 | `wire_test.go`     | the documents of the core are the same bytes with no extension and with all of them                       |
 

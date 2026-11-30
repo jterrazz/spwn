@@ -70,6 +70,14 @@ type Message struct {
 	Owed string `yaml:"owed"`
 }
 
+// value: one word the command line draws inside what it says, at whatever status it exits with: the word, and what
+// it leads.
+type Word struct {
+	ID    string `yaml:"id"`
+	Says  string `yaml:"says"`
+	Leads string `yaml:"leads"`
+}
+
 type Exit struct {
 	Code  int    `yaml:"code"`
 	Means string `yaml:"means"`
@@ -89,6 +97,7 @@ type Tone struct {
 
 type sayings struct {
 	Messages []Message `yaml:"messages"`
+	Words    []Word    `yaml:"words"`
 	Exits    []Exit    `yaml:"exits"`
 	Tones    []Tone    `yaml:"tones"`
 	// value: the keys of the envelope `--json` answers in, in their order.
@@ -787,6 +796,11 @@ func (t Tree) owes() map[string][]owing {
 	for _, message := range said.Messages {
 		owed[own] = append(owed[own], owing{"message " + message.ID, func(r run) bool { return r.says(message) }})
 	}
+	for _, word := range said.Words {
+		owed[own] = append(owed[own], owing{"word " + word.ID, func(r run) bool {
+			return word.Says != "" && !r.takes("--json") && strings.Contains(r.output, word.Says)
+		}})
+	}
 	for _, exit := range said.Exits {
 		owed[own] = append(owed[own], owing{"exit " + strconv.Itoa(exit.Code), func(r run) bool { return r.exits && r.exit == exit.Code }})
 	}
@@ -910,6 +924,12 @@ func (t Tree) storied() []string {
 			v = append(v, fmt.Sprintf("%s: the message %s exits with %d, which is no status the command line declares", file, message.ID, message.Exit))
 		}
 	}
+	for _, word := range sayings.Words {
+		if ids[word.ID] {
+			v = append(v, fmt.Sprintf("%s: declares the word %s twice, or as a message too: a word has one owner", file, word.ID))
+		}
+		ids[word.ID] = true
+	}
 	missing := map[string]bool{}
 	for _, o := range t.offers() {
 		for _, id := range o.refusals() {
@@ -967,8 +987,8 @@ var tonePicked = regexp.MustCompile(`Tone:\s*"([^"]*)"`)
 var escape = regexp.MustCompile(`\\x1[bB]|\\033|\\u001[bB]|\\e\[|\x1b`)
 
 // invariant: the command line is drawn apart from what it asks. A presenter imports no call and no command: it is
-// handed the documents of a contract, and nothing else of a brick or an extension. The generic UI imports nothing
-// of this tree at all, and so knows no noun.
+// handed the documents of a contract, or a page of the kernel, the blocks every face draws, and nothing else of a
+// brick or an extension. The generic UI imports nothing of this tree at all, and so knows no noun.
 func (t Tree) presented() []string {
 	var v []string
 	face := t.face()
@@ -986,6 +1006,7 @@ func (t Tree) presented() []string {
 			case inside == kernel+"/call" || inside == kernel+"/command":
 				v = append(v, fmt.Sprintf("%s: imports %s: a presenter imports no call; it is handed a document and answers what is drawn", file, inside))
 			case strings.HasPrefix(inside+"/", face+"/"):
+			case inside == pageBrick:
 			case !strings.Contains("/"+inside+"/", "/contract/"):
 				v = append(v, fmt.Sprintf("%s: imports %s: a presenter is handed the documents of a contract, and nothing else of a brick or an extension", file, inside))
 			}
@@ -1133,6 +1154,11 @@ func (t Tree) sentences() []string {
 			v = append(v, fmt.Sprintf("%s: the message %s holds its sentence and says it is owed", file, message.ID))
 		}
 	}
+	for _, word := range t.sayings().Words {
+		if strings.TrimSpace(word.Says) == "" || strings.TrimSpace(word.Leads) == "" {
+			v = append(v, fmt.Sprintf("%s: the word %s does not hold the word it draws and what it leads", file, word.ID))
+		}
+	}
 	return v
 }
 
@@ -1278,6 +1304,14 @@ func Commands(t Tree) string {
 		rows = append(rows, []string{"`" + message.ID + "`", strconv.Itoa(message.Exit), says, told(own, "message "+message.ID)})
 	}
 	page.WriteString(table([]string{"Message", "Exit", "Says", "Story"}, rows))
+	if len(sayings.Words) > 0 {
+		page.WriteString("\n## The words of the command line\n\nWhat the command line draws inside what it says, at whatever status it exits with: the word, and what it leads.\n\n")
+		rows = nil
+		for _, word := range sayings.Words {
+			rows = append(rows, []string{"`" + word.ID + "`", word.Says, word.Leads, told(own, "word "+word.ID)})
+		}
+		page.WriteString(table([]string{"Word", "Says", "Leads", "Story"}, rows))
+	}
 	page.WriteString("\n## The exit statuses\n\n")
 	rows = nil
 	for _, exit := range sayings.Exits {

@@ -27,11 +27,17 @@ importers:
         specifier: ^5.0.5
         version: 5.0.5(@types/node@26.6.5)(msw@3.0.3(@types/node@26.6.5)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))
 
+  app/cli:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+
   app/desktop:
     dependencies:
       '@spwn/extension':
         specifier: workspace:*
-        version: link:../../../core/extension/package
+        version: link:../../core/extension/package
     devDependencies:
       '@types/node':
         specifier: ^26.6.5

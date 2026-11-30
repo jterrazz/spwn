@@ -13,11 +13,9 @@ import (
 )
 
 const (
-	half   = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
-	full   = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 9728000   757760      93% /\n"
-	sweep  = `rm -rf "$HOME"/.cache/*`
-	unread = "the disk of the machine, or the folder of its images, could not be read: "
-	retry  = "\n  repair: check that the machine is running, then run it again\n"
+	half  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
+	full  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 9728000   757760      93% /\n"
+	sweep = `rm -rf "$HOME"/.cache/*`
 )
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
@@ -40,31 +38,28 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 	lab := extensiontest.NewMachine("lab", e).Answer(half, 0, "df", "-Pk", "/")
 	off := extensiontest.NewMachine("off", e)
 	outcomes := []struct {
-		call    string
-		outcome string
-		on      *extensiontest.Machine
-		args    []string
-		exit    int
-		stdout  string
-		stderr  string
+		call     string
+		outcome  string
+		on       *extensiontest.Machine
+		args     []string
+		exit     int
+		answered string
+		refused  string
 	}{
-		{"storage.show", "done", dev, []string{"storage", "show", "dev"}, 0, "machine: dev\nused: 5120\nfree: 5120\nimages: 2\n", ""},
-		{"storage.show", "done, as a document", dev, []string{"storage", "show", "dev", "--json"}, 0, `{"data":{"machine":"dev","used":5120,"free":5120,"images":2},"citation":null}` + "\n", ""},
-		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", unread + "off: `df` answered exit 127" + retry},
+		{"storage.show", "done", dev, []string{"storage", "show", "dev"}, 0, `{"machine":"dev","used":5120,"free":5120,"images":2}` + "\n", ""},
+		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", "storage.unreadable: off: `df` answered exit 127"},
 
-		{"storage.free", "confirmation.needed", dev, []string{"storage", "free", "dev"}, 2, "",
-			"the call destroys what is named above, and nothing confirmed it: the caches of the machine, which its tools rebuild at their next run\n  repair: read what is lost, then run it again with --yes\n"},
-		{"storage.free", "done", dev, []string{"storage", "free", "dev", "--yes"}, 0, "machine: dev\nfree: 5120\n", ""},
-		{"storage.free", "storage.not-freed", off, []string{"storage", "free", "off", "--yes"}, 1, "",
-			"the machine did not let its caches go: off: exit 127\n  repair: check what holds them on the machine, then run it again\n"},
+		{"storage.free", "confirmation.needed", dev, []string{"storage", "free", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
+		{"storage.free", "done", dev, []string{"storage", "free", "dev", "--yes"}, 0, `{"machine":"dev","free":5120}` + "\n", ""},
+		{"storage.free", "storage.not-freed", off, []string{"storage", "free", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
 		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "mute", "--yes"}, 1, "",
-			unread + "mute: `df` answered exit 127" + retry},
+			"storage.unreadable: mute: `df` answered exit 127"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, stdout, stderr := o.on.Command(o.args...)
-		if exit != o.exit || stdout != o.stdout || stderr != o.stderr {
-			t.Errorf("%s, %s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.call, o.outcome, exit, o.exit, stdout, o.stdout, stderr, o.stderr)
+		exit, answered, refused := o.on.Command(o.args...)
+		if exit != o.exit || answered != o.answered || refused != o.refused {
+			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.call+" "+o.outcome] = true
 	}

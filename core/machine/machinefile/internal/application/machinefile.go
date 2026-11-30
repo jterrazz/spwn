@@ -38,8 +38,17 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 }
 
 // invariant: what is applied is what the plan says now, in its order; the first step that does not succeed stops
-// the rest.
+// the rest. A machine that follows a file is given that file alone, and nothing is read of another.
 func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Applied, error) {
+	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	for _, last := range followed {
+		if last.File != in.Named() {
+			return contract.Applied{}, contract.FollowsAnother.Of(last.File)
+		}
+	}
 	steps, err := f.plan(ctx, machine, in.Named())
 	if err != nil {
 		return contract.Applied{}, err

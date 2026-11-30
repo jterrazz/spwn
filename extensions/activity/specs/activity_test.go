@@ -46,28 +46,25 @@ func TestEveryDeclaredOutcomeOfActivity(t *testing.T) {
 		t.Fatal(err)
 	}
 	outcomes := []struct {
-		call    string
-		outcome string
-		on      *extensiontest.Machine
-		args    []string
-		exit    int
-		stdout  string
-		stderr  string
+		call     string
+		outcome  string
+		on       *extensiontest.Machine
+		args     []string
+		exit     int
+		answered string
+		refused  string
 	}{
 		{"activity.show", "done", dev, []string{"activity", "show", "dev"}, 0,
-			"machine: dev\nnow: 80\npeak: 80\nmean: 65\n2026-11-29T12:00:00Z  50\n2026-11-29T12:01:00Z  80\n", ""},
-		{"activity.show", "done, as a document", dev, []string{"activity", "show", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","now":80,"peak":80,"mean":65,"samples":[{"at":"2026-11-29T12:00:00Z","busy":50},{"at":"2026-11-29T12:01:00Z","busy":80}]},"citation":null}` + "\n", ""},
-		{"activity.show", "done, before any sample", idle, []string{"activity", "show", "idle", "--json"}, 0,
-			`{"data":{"machine":"idle","now":0,"peak":0,"mean":0,"samples":[]},"citation":null}` + "\n", ""},
-		{"activity.show", "activity.unreadable", torn, []string{"activity", "show", "torn"}, 1, "",
-			"the samples kept of the machine could not be read: torn: samples: json: unknown field \"load\"\n  repair: run it again, and report it if it stays unread: what was kept is not what this build keeps\n"},
+			`{"machine":"dev","now":80,"peak":80,"mean":65,"samples":[{"at":"2026-11-29T12:00:00Z","busy":50},{"at":"2026-11-29T12:01:00Z","busy":80}]}` + "\n", ""},
+		{"activity.show", "done, before any sample", idle, []string{"activity", "show", "idle"}, 0,
+			`{"machine":"idle","now":0,"peak":0,"mean":0,"samples":[]}` + "\n", ""},
+		{"activity.show", "activity.unreadable", torn, []string{"activity", "show", "torn"}, 1, "", `activity.unreadable: torn: samples: json: unknown field "load"`},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, stdout, stderr := o.on.Command(o.args...)
-		if exit != o.exit || stdout != o.stdout || stderr != o.stderr {
-			t.Errorf("%s, %s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.call, o.outcome, exit, o.exit, stdout, o.stdout, stderr, o.stderr)
+		exit, answered, refused := o.on.Command(o.args...)
+		if exit != o.exit || answered != o.answered || refused != o.refused {
+			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
