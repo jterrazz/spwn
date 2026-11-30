@@ -19,6 +19,7 @@ The word is sandbox. It replaces two words the product no longer says for the sa
 
 - A container or an image: the machine is the wall around the agents, and a sandbox is the place they share on it.
 - A file written over: a new sandbox and a new name land where no name is, and a delete asks its name typed again.
+- A folder of this Mac shared for a paired Mac: a `create` asked over the link that shares a folder with no `--on` names a path of the Mac that answers, and is refused before it runs (`link.local`); on a machine it names, it is answered.
 
 ## What is a seed here
 
