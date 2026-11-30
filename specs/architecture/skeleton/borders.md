@@ -1486,7 +1486,7 @@ flowchart BT
     end
 
     subgraph core_os["core/os"]
-        core_os_itself[" "]
+        core_os_project["project"]
     end
 
     subgraph primitives["primitives"]
@@ -1500,6 +1500,7 @@ flowchart BT
     subgraph extensions["extensions"]
         extensions_accounts["accounts"]
         extensions_activity["activity"]
+        extensions_awake["awake"]
         extensions_example["example"]
         extensions_storage["storage"]
     end
