@@ -725,7 +725,7 @@ func judged(fd int, device uint64, name string) error {
 		case int(stat.Uid) != os.Geteuid():
 			return contract.NotOwner.Of(name + "/" + each.name)
 		case uint64(stat.Dev) != device:
-			return contract.Failed.Because(name+"/"+each.name, errors.New("another file system is there"))
+			return contract.OtherDisk.Of(name + "/" + each.name)
 		case !each.folder:
 			continue
 		}

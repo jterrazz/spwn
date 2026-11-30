@@ -18,7 +18,7 @@ import (
 
 const openFolder = unix.O_RDONLY | unix.O_DIRECTORY | unix.O_NOFOLLOW | unix.O_NONBLOCK | unix.O_CLOEXEC
 
-// value: one name under a folder an erase or a move walked: its path from that folder, whether it is a folder, and
+// value: one name under a folder a move walked: its path from that folder, whether it is a folder, and
 // its nine bits of permission.
 type walked struct {
 	name   string
@@ -43,8 +43,8 @@ func (f Files) top(name string) (int, string, int, error) {
 }
 
 // invariant: every name under a folder, each folder before what it holds, is read with no link followed; a folder on
-// another disk is refused, and so is, when strict, a link, a file of a second name, or anything no plain file or folder.
-func survey(fd int, under string, device uint64, strict bool, name string) ([]walked, error) {
+// another disk is refused, and so is a link, a file of a second name, or anything no plain file or folder.
+func survey(fd int, under string, device uint64, name string) ([]walked, error) {
 	dupe, err := unix.Dup(fd)
 	if err != nil {
 		return nil, contract.Failed.Because(name, err)
@@ -75,54 +75,29 @@ func survey(fd int, under string, device uint64, strict bool, name string) ([]wa
 				return nil, refusal(fd, child, said, err, contract.NoFolder)
 			}
 			found = append(found, walked{name: at, folder: true, mode: mode})
-			deeper, err := survey(next, at, device, strict, name)
+			deeper, err := survey(next, at, device, name)
 			_ = unix.Close(next)
 			if err != nil {
 				return nil, err
 			}
 			found = append(found, deeper...)
 		case unix.S_IFREG:
-			if strict && stat.Nlink > 1 {
+			if stat.Nlink > 1 {
 				return nil, contract.TwoNames.Of(said)
 			}
 			found = append(found, walked{name: at, mode: mode})
 		case unix.S_IFLNK:
-			if strict {
-				return nil, contract.Link.Of(said)
-			}
-			found = append(found, walked{name: at})
+			return nil, contract.Link.Of(said)
 		default:
-			if strict {
-				return nil, contract.NotAFile.Of(said)
-			}
-			found = append(found, walked{name: at})
+			return nil, contract.NotAFile.Of(said)
 		}
 	}
 	return found, nil
 }
 
-func (f Files) Erase(_ context.Context, name string) error {
-	dir, base, fd, err := f.top(name)
-	if err != nil {
-		return err
-	}
-	defer unix.Close(dir)
-	var stat unix.Stat_t
-	err = unix.Fstat(fd, &stat)
-	if err == nil {
-		_, err = survey(fd, ".", uint64(stat.Dev), false, name)
-	} else {
-		err = contract.Failed.Because(name, err)
-	}
-	_ = unix.Close(fd)
-	if err != nil {
-		return err
-	}
-	if err := removeAt(dir, base); err != nil {
-		return contract.Failed.Because(name, err)
-	}
-	_ = unix.Fsync(dir)
-	return nil
+// invariant: an erase is a discard, so a folder goes by one path under one rule.
+func (f Files) Erase(ctx context.Context, name string) error {
+	return f.Discard(ctx, name)
 }
 
 func (f Files) Move(ctx context.Context, from, to string) error {
@@ -136,7 +111,7 @@ func (f Files) Move(ctx context.Context, from, to string) error {
 	if err := unix.Fstat(source, &stat); err != nil {
 		return contract.Failed.Because(from, err)
 	}
-	entries, err := survey(source, ".", uint64(stat.Dev), true, from)
+	entries, err := survey(source, ".", uint64(stat.Dev), from)
 	if err != nil {
 		return err
 	}

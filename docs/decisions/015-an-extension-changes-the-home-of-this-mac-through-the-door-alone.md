@@ -11,7 +11,7 @@ Storage erases what a plugin keeps and moves a folder a tool left at the root of
 
 The door gains two acts on a folder and one read of where a name lies, and an extension reaches them through one new concept of the API, `Machine.Home`, which also reads a small file of the home and a whole path below it.
 
-- `Erase` takes a folder whole or nothing: it surveys the folder first, refuses a folder on another disk, and removes a link as a name, never what it leads to.
+- `Erase` takes a folder whole or nothing, and it is the door's `Discard`, so a folder goes by one path under one rule: it judges the folder first through the descriptor it holds, refuses a folder on another disk or a file of another account, renames the folder away from its name, then empties it through that descriptor, and removes a link as a name, never what it leads to. A failure midway leaves nothing at the folder's name.
 - `Move` loses no file. It surveys the source and refuses a link, a file of two names, anything but a file or a folder, and another disk, before any copy. It copies into a temporary folder beside the destination, holds each copy to the sum of its source, lands by an exclusive rename, and only then removes the source, each file only if its sum is still the one copied. A move interrupted before it lands leaves the source whole.
 - `Machine.Home` answers the home of This Mac through that door, for an extension granted `host-files`; every other machine answers `extension.no-home`.
 - What an extension may erase is its own table, typed by a plugin's name and never by a path, and that table names none of the released Spwn's folders and none of the roots the system gives a program: rules K-05 and M-05 refuse a file that does.

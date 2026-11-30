@@ -138,9 +138,8 @@ type Files interface {
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
-	// invariant: the folder goes with everything under it, or nothing goes: it and every folder on its way are opened
-	// with no link followed, a link under it is removed as a name and never followed, and a folder under it on another
-	// disk refuses the erase before anything is removed.
+	// invariant: an erase is Discard, so a folder goes by one path under one rule: a folder under it on another disk,
+	// or another owner's, refuses it before anything is removed.
 	Erase(ctx context.Context, folder string) error
 	// invariant: no file is lost. Every file under from is copied to a folder of its own beside to, read back and held
 	// to the sum of the bytes read from from, then landed at to in one rename that never replaces anything; until then
@@ -157,7 +156,8 @@ type Files interface {
 	Unlink(ctx context.Context, name, target string) error
 	// invariant: a folder is removed whole, or nothing of it is: it is reached as List reaches it, the owner's in a
 	// folder closed to others, and everything under it is the owner's and on its file system, judged before anything
-	// goes. A link under it is removed and never followed; nothing outside it is ever removed.
+	// goes. It leaves its name in one rename before the first file goes, so a failure after that leaves nothing at its
+	// name, never a part of it. A link under it is removed and never followed; nothing outside it is ever removed.
 	Discard(ctx context.Context, folder string) error
 	// invariant: a name is under one of the folders when the deepest folder of its way that is there, opened one name
 	// at a time with no link followed, or any folder above it up to the system's root, is one of them, each known by

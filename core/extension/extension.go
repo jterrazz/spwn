@@ -125,8 +125,9 @@ type Home interface {
 	Holds(ctx context.Context, folder string) (bool, error)
 	// invariant: a folder is made with every folder on its way that is not there; one there is kept as it is.
 	Make(ctx context.Context, folder string) error
-	// invariant: the folder goes with everything under it, or nothing goes; a link under it goes as a name and what it
-	// names is never reached, and a folder on another disk refuses it before anything goes.
+	// invariant: the folder goes with everything under it, or nothing goes, and a failure midway leaves nothing at its
+	// name; a link under it goes as a name and what it names is never reached, and a folder on another disk or a file
+	// of another account under it refuses it before anything goes.
 	Erase(ctx context.Context, folder string) error
 	// invariant: no file is lost: each is copied, held to the sum of its source, and landed at to where nothing is, in
 	// one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the

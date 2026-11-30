@@ -2,7 +2,9 @@ package contracttest
 
 import (
 	"context"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -218,6 +220,32 @@ func TreeHazards(t *testing.T, open func(t *testing.T, root string) contract.Fil
 		}
 		untouched(t, outside)
 		whole(t, home)
+	})
+	t.Run("an erase that fails halfway leaves the folder whole or gone, never a part of it at its name", func(t *testing.T) {
+		files, home, _ := fresh(t)
+		home.Lay(".npm/_logs/kept/a.log", []byte("log"), 0o644)
+		t.Cleanup(func() {
+			_ = filepath.WalkDir(string(home), func(at string, entry fs.DirEntry, err error) error {
+				if err == nil && entry.IsDir() {
+					_ = os.Chmod(at, 0o700)
+				}
+				return nil
+			})
+		})
+		if err := os.Chmod(home.at(".npm/_logs"), 0o500); err != nil {
+			t.Fatal(err)
+		}
+		erased := files.Erase(ctx, ".npm")
+		if _, err := os.Lstat(home.at(".npm")); os.IsNotExist(err) {
+			return
+		}
+		if erased == nil {
+			t.Fatal("the erase answered no failure and left the folder at its name")
+		}
+		whole(t, home)
+		if data, _, _, _ := home.Holds(".npm/_logs/kept/a.log"); string(data) != "log" {
+			t.Errorf("the folder is half erased: its log is now %q", data)
+		}
 	})
 	t.Run("a folder is known by what it is: a name under it is under a link to it, and never under a folder it only names", func(t *testing.T) {
 		files, home, outside := fresh(t)

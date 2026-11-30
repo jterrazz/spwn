@@ -337,18 +337,8 @@ func (f *Files) Make(_ context.Context, folder string) error {
 	return nil
 }
 
-func (f *Files) Erase(_ context.Context, folder string) error {
-	clean, err := f.folder(folder)
-	if err != nil {
-		return err
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	for _, name := range f.below(clean) {
-		delete(f.files, name)
-		delete(f.folders, name)
-	}
-	return nil
+func (f *Files) Erase(ctx context.Context, folder string) error {
+	return f.Discard(ctx, folder)
 }
 
 // invariant: the move of the fake lands whole or not at all, as the real one does: a context done before it lands
