@@ -57,8 +57,9 @@ describe('engine', () => {
         // Then - the page is said not read, with why, and nothing of it is drawn or still read
         expect(result.content.text).toContain('Machine · not read');
         expect(result.content.text).toContain(
-            'The engine said: the engine ended the call before it answered',
+            'Not read: the engine ended the call before it answered',
         );
+        expect(result.content.text).not.toContain('The engine said');
         expect(result.content.text).not.toMatch(/Reading Activity|By machine/v);
         expect(result.errors.text).toBe('');
     });

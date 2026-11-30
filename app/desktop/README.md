@@ -119,7 +119,7 @@ What the navigation answers for the recording of two Macs is `specs/navigation/n
 
 Under `--source engine` the adapter of the engine of this tree reads every page through `pages.read`, Activity included, with no mapper: the document is the engine's. A proof replays it with `?source=engine`, from `specs/pages/engine.json`, which `app/specs` writes from what the program answers on its wire (`go test ./app/specs -run TestTheRecordingTheDesktopReplays -record`) and holds to it; `?source=recording` draws that file as it is, with no socket and no adapter, and the stories of `window/engine.spec.ts` hold the two pages to be the same text.
 
-The engine is judged by the API it answers `extensions.list` under: while it has not answered it, it is said not read yet; under the API of `@spwn/extension` it runs, with no version, since its status names none; under another it does not match, and the side that is older is the one to update. A page not read yet that the engine breaks on, or answers in a shape this desktop does not know, is unread with why, never still being read.
+The engine is judged by the API it answers `extensions.list` under: while it has not answered it, it is said not read yet; under the API of `@spwn/extension` it runs, with no version, since its status names none; under another it does not match, and the side that is older is the one to update. A page not read yet that the engine breaks on, or answers in a shape this desktop does not know, is unread with why, never still being read; "The engine said:" stands only before the words of a refusal the engine sent.
 
 What the desktop keeps between two launches (the bar, the space, the page, the last page of each space) is one text its own webview holds; nothing of it reaches the engine.
 
@@ -144,7 +144,6 @@ Still false:
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 - The watch of the engine's socket, `native/src/socket_watch.rs`, is proved on a Mac alone: its tests that watch a socket are `cfg(target_os = "macos")`, so the Linux benches run only the one that says a watch is refused off a Mac.
-- A refusal of a page is said as "The engine said:" even when the desktop could not read the answer, and the reason is then the desktop's own words.
 
 `pnpm run build:proof` builds the same desktop into `.artifacts/desktop/proof/`, at the root of the repository and out of the tree the rules read, for a browser that has no engine. `proof.html` draws the demo, and reads the words of a launch from its address: `?page=<id>`, `&variant=<name>`, `&collapsed`. `pnpm run test:stories` drives it as a user, in a real browser, and `make check` runs it as `make stories`. `specs/website/window/` holds the stories, written with `@jterrazz/test`: what is said, what can be pressed, what a press becomes.
 
