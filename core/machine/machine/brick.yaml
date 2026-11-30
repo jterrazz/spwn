@@ -98,7 +98,7 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.edit:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
-            - { name: name, as: option, takes: text, grammar: name, owed: true }
+            - { name: name, as: option, takes: text, grammar: name }
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
@@ -158,6 +158,7 @@ publishes:
                 machine.no-machine,
                 machine.bad-size,
                 machine.small-disk,
+                machine.taken,
                 machine.running,
                 machine.released,
                 machine.host-failed,

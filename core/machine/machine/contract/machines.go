@@ -110,6 +110,7 @@ var Create = call.Declaration[CreateInput, Machine]{
 
 type EditInput struct {
 	Machine string `json:"machine" call:"argument" help:"the machine"`
+	Name    string `json:"name" call:"flag" help:"its new name, which no machine holds; unchanged when left out"`
 	CPUs    string `json:"cpus" call:"flag" help:"processors; unchanged when left out"`
 	Memory  string `json:"memory" call:"flag" help:"memory, like 16G; unchanged when left out"`
 	Disk    string `json:"disk" call:"flag" help:"disk, like 300G; it only grows"`
@@ -117,9 +118,9 @@ type EditInput struct {
 
 var Edit = call.Declaration[EditInput, Machine]{
 	Name:    "machines.edit",
-	Summary: "Resize a stopped machine: its processors, its memory, its disk, which only grows.",
+	Summary: "Rename or resize a stopped machine: its name, its processors, its memory, its disk, which only grows.",
 	Example: "machines edit dev --memory 16G",
-	Errors:  []failure.Mode{BadName, NoMachine, BadSize, SmallDisk, Running, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, BadSize, SmallDisk, Taken, Running, Released, HostFailed},
 }
 
 var Restart = call.Declaration[MachineInput, Machine]{

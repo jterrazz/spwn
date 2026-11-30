@@ -24,6 +24,7 @@ func (unplugged) Start(context.Context, string) error                { return er
 func (unplugged) Delete(context.Context, string) error               { return errUnplugged }
 func (unplugged) Create(context.Context, domain.Order) error         { return errUnplugged }
 func (unplugged) Resize(context.Context, string, domain.Size) error  { return errUnplugged }
+func (unplugged) Rename(context.Context, string, string) error       { return errUnplugged }
 func (unplugged) Stop(context.Context, string) error                 { return errUnplugged }
 func (unplugged) Watch(context.Context, func()) error                { return errUnplugged }
 func (unplugged) Run(context.Context, string, []string) (string, int, error) {
@@ -141,6 +142,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 
 		{"machines.edit", "done", onHost, []string{"machines", "edit", "dev", "--disk", "60G"}, 0, `{"name":"dev","state":"stopped","disk":60}` + "\n", ""},
 		{"machines.edit", "machine.small-disk", onHost, []string{"machines", "edit", "dev", "--disk", "55G"}, 2, "", "machine.small-disk: dev: 55G asked, 60G at least"},
+		{"machines.edit", "machine.taken", onHost, []string{"machines", "edit", "dev", "--name", "new"}, 2, "", "machine.taken: new"},
 		{"machines.edit", "machine.bad-size", onHost, []string{"machines", "edit", "dev", "--cpus", "zero"}, 2, "", "machine.bad-size: zero"},
 		{"machines.edit", "machine.no-machine", onHost, []string{"machines", "edit", "ghost", "--memory", "8G"}, 2, "", noMachine},
 		{"machines.edit", "machine.bad-name", onHost, []string{"machines", "edit", "Dev", "--memory", "8G"}, 2, "", badName},

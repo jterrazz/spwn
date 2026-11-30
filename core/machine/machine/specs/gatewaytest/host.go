@@ -85,6 +85,22 @@ func Host(t *testing.T, open func(t *testing.T, fleet ...domain.Machine) gateway
 			t.Errorf("got %+v; want dev of %dG", fleet, ImageDisk+10)
 		}
 	})
+	t.Run("a stopped machine renamed is in the fleet by its new name alone; a running one, or a name taken, is refused", func(t *testing.T) {
+		host := open(t, dev, lab, domain.Machine{Name: "old", State: domain.Stopped})
+		if err := host.Rename(ctx, "lab", "build"); !is(err, contract.Running) {
+			t.Fatalf("Rename of a running machine = %v; want %s", err, contract.Running.Code)
+		}
+		if err := host.Rename(ctx, "dev", "old"); !is(err, contract.Taken) {
+			t.Fatalf("Rename onto old = %v; want %s", err, contract.Taken.Code)
+		}
+		if err := host.Rename(ctx, "dev", "build"); err != nil {
+			t.Fatal(err)
+		}
+		want := []domain.Machine{{Name: "build", State: domain.Stopped}, lab, {Name: "old", State: domain.Stopped}}
+		if fleet, _ := host.Machines(ctx); !slices.Equal(seen(fleet), want) {
+			t.Errorf("got %+v; want %+v", fleet, want)
+		}
+	})
 }
 
 // value: the disk of the image of the suite, in gigabytes, and of every machine the suite lays.

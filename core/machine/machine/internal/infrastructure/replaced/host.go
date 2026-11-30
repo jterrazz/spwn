@@ -139,6 +139,11 @@ func (h *Host) Resize(_ context.Context, name string, _ domain.Size) error {
 	return contract.Released.Of(name)
 }
 
+// invariant: a machine the released Spwn runs is never renamed here, and nothing is run to refuse it.
+func (h *Host) Rename(_ context.Context, from, _ string) error {
+	return contract.Released.Of(from)
+}
+
 // invariant: the console of a machine the released Spwn runs is the released Spwn's to read.
 func (h *Host) Console(_ context.Context, name string, _ int) ([]string, error) {
 	return nil, contract.Released.Of(name)

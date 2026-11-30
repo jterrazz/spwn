@@ -137,15 +137,16 @@ When it fails:
 
 ## machines edit
 
-Resize a stopped machine: its processors, its memory, its disk, which only grows.
+Rename or resize a stopped machine: its name, its processors, its memory, its disk, which only grows.
 
 ```sh
 spwn-next machines edit dev --memory 16G
 ```
 
-Usage: `spwn-next machines edit <machine> [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
+Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
 
 - `<machine>`: the machine
+- `--name`: its new name, which no machine holds; unchanged when left out
 - `--cpus`: processors; unchanged when left out
 - `--memory`: memory, like 16G; unchanged when left out
 - `--disk`: disk, like 300G; it only grows
@@ -156,6 +157,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
+- `machine.taken` (refused, exit 2): a machine of that name is there already, so none is made over it. Repair: name the new machine another way, or delete the one there first.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.

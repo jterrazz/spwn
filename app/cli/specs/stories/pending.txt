@@ -494,6 +494,7 @@ failure project.not-recorded
 failure project.not-written
 failure project.unreadable
 failure record.damaged
+failure record.held
 failure record.unfit
 failure sandbox.bad-lines
 failure sandbox.bad-name

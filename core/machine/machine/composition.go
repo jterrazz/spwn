@@ -78,7 +78,7 @@ type Home = own.Home
 // value: with programs, the guest's own program this build ships for each system a machine runs, kept in a machine
 // at each of its starts; a system it ships none for keeps whatever program its machines hold.
 func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(ctx context.Context, image string) (bool, error), key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks, Shelf: shelf}
 	if key != nil && reach != nil {
 		host.Keys, host.Reach = own.Keyed{Own: key, Reach: reach}, reach
 	}
@@ -100,6 +100,15 @@ func kept(machines application.Machines, made func(ctx context.Context, name str
 		_, err := application.Keeper{Machines: machines, Made: made, Guests: guests, Program: program}.Keep(ctx, name)
 		return err
 	}
+}
+
+// value: the same fleet, whose machines each carry the rows of these stores, keyed by their names, when they are
+// renamed: the histories of every part, which the engine names. A fleet the engine did not make renames nothing.
+func (f Fleet) Carrying(stores []string) Fleet {
+	if f.host != nil {
+		f.host.Carries = slices.Clone(stores)
+	}
+	return f
 }
 
 // value: the way into the machines of this Mac under the pins their records hold; none pinned on a fleet the engine

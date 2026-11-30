@@ -344,6 +344,12 @@ type Reach struct {
 	Sign func(ctx context.Context, message []byte) (string, []byte, error)
 	// value: the guest's own program the build ships, as the world handed it.
 	Guests []GuestProgram
+	// value: the stores of the histories every part keeps, each keyed by the name of its machine, which a machine
+	// renamed carries with it in one step.
+	Histories []string
+	// value: the folder of the project as the process was composed in it, which a path on this Mac that is not
+	// absolute is read from; empty when none was handed.
+	Project string
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -704,7 +710,11 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests})
+		histories := make([]string, len(shelved))
+		for i, store := range shelved {
+			histories[i] = store.Name
+		}
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Histories: histories, Project: world.Project})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
