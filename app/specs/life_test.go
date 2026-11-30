@@ -130,13 +130,17 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 		exit           int
 		stdout, stderr string
 	}
+	probe := filepath.Join(released, "now")
 	if !soon(10*time.Second, func() bool {
-		_, err := os.Stat(asked)
-		return err == nil
+		opening, err := os.Stat(asked)
+		if err != nil || os.WriteFile(probe, nil, 0o600) != nil {
+			return false
+		}
+		now, err := os.Stat(probe)
+		return err == nil && now.ModTime().Sub(opening.ModTime()) > takes+mac.Fresh
 	}) {
-		t.Fatal("the engine never listed the fleet at its opening")
+		t.Fatal("the list the engine took at its opening never went stale")
 	}
-	<-time.After(takes + mac.Fresh)
 	listing := filepath.Join(released, "listing")
 	_ = os.Remove(listing)
 	starting := make(chan said, 1)
