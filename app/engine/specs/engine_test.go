@@ -43,7 +43,7 @@ func TestMain(m *testing.M) {
 }
 
 // invariant: the stand-in for Spwn Next: it starts the engine as its child, holds the write end of its stdin, says
-// the child's pid, and waits to be killed. Nothing else holds that pipe.
+// the child's pid, and waits to be killed, half a minute at most. Nothing else holds that pipe.
 func parent() {
 	child := exec.Command(os.Getenv("SPWN_PROOF_PARENT"), "internal", "engine")
 	child.Stdout, child.Stderr = os.Stderr, os.Stderr
@@ -55,7 +55,7 @@ func parent() {
 		os.Exit(1)
 	}
 	os.Stdout.WriteString(strconv.Itoa(child.Process.Pid) + "\n")
-	time.Sleep(10 * time.Minute)
+	time.Sleep(30 * time.Second)
 	_ = held.Close()
 }
 
@@ -162,6 +162,10 @@ func TestTheEngineDiesWithItsParent(t *testing.T) {
 	if err := parent.Start(); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		_ = parent.Process.Kill()
+		_ = parent.Wait()
+	})
 	line, err := bufio.NewReader(out).ReadString('\n')
 	if err != nil {
 		t.Fatal(err)
@@ -170,6 +174,11 @@ func TestTheEngineDiesWithItsParent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if t.Failed() {
+			_ = syscall.Kill(child, syscall.SIGKILL)
+		}
+	})
 	s.awaitOpen(t)
 	if err := parent.Process.Signal(syscall.SIGKILL); err != nil {
 		t.Fatal(err)
