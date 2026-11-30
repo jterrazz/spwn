@@ -1,0 +1,15 @@
+#!/bin/sh
+here="$(dirname "$0")"
+case "$*" in
+"list --format json")
+	printf '[{"Name":"dev","State":"%s"}]\n' "$(cat "$here/machines/dev")"
+	;;
+"stop dev")
+	echo "the machine dev is busy" >&2
+	exit 1
+	;;
+*)
+	echo "the tart of a host whose machine dev refuses to stop: unexpected invocation: $*" >&2
+	exit 64
+	;;
+esac

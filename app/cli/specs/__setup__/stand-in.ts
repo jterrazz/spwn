@@ -50,6 +50,16 @@ trap 'rm -rf "$short"' EXIT
 `;
 }
 
+// invariant: in a ground that holds `spwn-next-log` that file is laid as the engine's log in its folder of state, each
+// folder at 0700 and the file at 0600, once, before the first run of the story; a log already laid is left as it is.
+const LOGGED = `if [ -e spwn-next-log ] && [ ! -e "$HOME/.local/state/spwn-next/logs/engine.log" ]; then
+    mkdir -p "$HOME/.local/state/spwn-next/logs"
+    chmod 700 "$HOME/.local/state/spwn-next" "$HOME/.local/state/spwn-next/logs"
+    cp spwn-next-log "$HOME/.local/state/spwn-next/logs/engine.log"
+    chmod 600 "$HOME/.local/state/spwn-next/logs/engine.log"
+fi
+`;
+
 // invariant: in a ground that holds `spwn-next-lost` the socket at the engine's place is held by an engine that stops
 // answering once a call is asked.
 function lost(node: string, engine: string): string {
@@ -103,5 +113,5 @@ exit "$said"
 
 // value: the stand-in of Spwn Next a story runs through, for the program, the node and the lost engine it is handed.
 export function standIn(program: string, node: string, engine: string): string {
-    return homed(program, node) + lost(node, engine) + OPENED;
+    return homed(program, node) + LOGGED + lost(node, engine) + OPENED;
 }

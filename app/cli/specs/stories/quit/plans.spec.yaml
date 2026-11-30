@@ -1,0 +1,17 @@
+description: quit --plan says each step of a quit in its order, and quits nothing
+
+fixture: ./__fixtures__/open-two-machines/
+
+runs:
+    - command: quit --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["leave every machine as it is: the ones that run keep running","take no new call, and wait for every call already taken to answer","end every watch","release the socket and the lock, and end the engine"],"writes":["{{any}}"]},"citation":null}
+      stderr: ''
+    - command: quit --stop-machines --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["stop each machine that runs, its disk kept; one that refuses to stop refuses the quit, and Spwn stays open","take no new call, and wait for every call already taken to answer","end every watch","release the socket and the lock, and end the engine"],"writes":["{{any}}"]},"citation":null}
+      stderr: ''
+      files:
+          hypervisor/machines/dev: { contains: running }

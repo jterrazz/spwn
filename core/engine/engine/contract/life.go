@@ -7,6 +7,18 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
+type OpenInput struct {
+	Background string `json:"background" call:"switch" help:"open without showing the window, the menu bar only"`
+}
+
+// value: the declaration of `open`, which no engine answers, since no engine runs before it: the command line binds
+// it to the start of the desktop app, and reads its words, its switch and its help by it, as it reads every command.
+var OpenOf = call.Declaration[OpenInput, NoInput]{
+	Name:    "engine.open",
+	Summary: "Open Spwn: the app starts, and with it everything the command line needs.",
+	Example: "open --background",
+}
+
 type QuitInput struct {
 	StopMachines string `json:"stop-machines" call:"switch" help:"stop every running machine first, its disk kept"`
 }
@@ -18,11 +30,18 @@ type Quit struct {
 	Stopped []string `json:"stopped"`
 }
 
+var MachinesUnread = failure.Mode{
+	Code:   "engine.machines-unread",
+	Type:   failure.Failed,
+	When:   "the machines could not be listed, so none was stopped and Spwn stays open",
+	Repair: "run doctor, which says whether the program that runs the machines answers, then quit again",
+}
+
 var QuitOf = call.Declaration[QuitInput, Quit]{
 	Name:    "engine.quit",
 	Summary: "Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.",
 	Example: "quit --stop-machines --yes",
-	Errors:  []failure.Mode{host.NoMachine, host.Unreachable},
+	Errors:  []failure.Mode{MachinesUnread, host.NoMachine, host.Unreachable},
 	Confirm: func(in QuitInput) confirmation.Action {
 		if in.StopMachines != "" {
 			return confirmation.Action{Consequence: "every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it"}
@@ -45,8 +64,8 @@ var RestartOf = call.Declaration[NoInput, Restart]{
 // value: what the log of the engine is read for: how many lines from its end, how far back, and the part that wrote
 // them.
 type LogsInput struct {
-	Follow    string `json:"follow" call:"switch" help:"keep printing new lines until Ctrl-C"`
-	Lines     string `json:"lines" call:"flag" help:"how many lines from the end, 50 when not given; 0 is every line"`
+	Follow    string `json:"follow" call:"switch" short:"f" help:"keep printing new lines until Ctrl-C"`
+	Lines     string `json:"lines" call:"flag" short:"n" help:"how many lines from the end, 50 when not given; 0 is every line"`
 	Since     string `json:"since" call:"flag" help:"only the lines newer than that: a number then m, h or d, as 30m, 2h or 7d"`
 	Extension string `json:"extension" call:"flag" help:"only the lines one extension wrote, by its name"`
 }

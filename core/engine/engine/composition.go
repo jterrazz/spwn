@@ -346,7 +346,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
-		call.Bind(contract.QuitOf, engine.Quit),
+		call.BindPlan(contract.QuitOf, engine.Quit, engine.QuitPlan),
 		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
 		call.Bind(contract.DoctorOf, engine.Doctor),
 		call.BindFollow(contract.LogsOf, engine.Logs),

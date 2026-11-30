@@ -153,15 +153,15 @@ func (p *printed) String() string {
 }
 
 // invariant: a run that keeps answering is started as told starts one, and what it prints is read as it comes; it
-// is interrupted as told interrupts one, by SIGTERM, when interrupt is called or the proof ends, and interrupt
-// returns once it has ended.
-func following(t *testing.T, program, project, home string, args []string, adds ...string) (out *printed, interrupt func()) {
+// is interrupted as a person interrupts it, by SIGINT, Ctrl-C, when interrupt is called or the proof ends, killed two
+// seconds later, and interrupt returns its status once it has ended, -1 when a signal ended it.
+func following(t *testing.T, program, project, home string, args []string, adds ...string) (out *printed, interrupt func() int) {
 	t.Helper()
 	out = &printed{}
 	ctx, cancel := context.WithCancel(t.Context())
 	run := exec.CommandContext(ctx, program, args...)
 	run.Dir, run.Stdout, run.Env = project, out, apart(home, adds...)
-	run.Cancel = func() error { return run.Process.Signal(syscall.SIGTERM) }
+	run.Cancel = func() error { return run.Process.Signal(syscall.SIGINT) }
 	run.WaitDelay = 2 * time.Second
 	if err := homeless(run.Env); err != nil {
 		cancel()
@@ -172,13 +172,14 @@ func following(t *testing.T, program, project, home string, args []string, adds 
 		t.Fatal(err)
 	}
 	var once sync.Once
-	interrupt = func() {
+	interrupt = func() int {
 		once.Do(func() {
 			cancel()
 			_ = run.Wait()
 		})
+		return run.ProcessState.ExitCode()
 	}
-	t.Cleanup(interrupt)
+	t.Cleanup(func() { interrupt() })
 	return out, interrupt
 }
 

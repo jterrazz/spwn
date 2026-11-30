@@ -81,13 +81,15 @@ Close Spwn: its engine ends once every call it took has answered, and the machin
 spwn-next quit --stop-machines --yes
 ```
 
-Usage: `spwn-next engine quit [--stop-machines] [--yes] [--json]`
+Usage: `spwn-next engine quit [--stop-machines] [--plan] [--yes] [--json]`
 
 - `--stop-machines`: stop every running machine first, its disk kept
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 
+- `engine.machines-unread` (failed, exit 1): the machines could not be listed, so none was stopped and Spwn stays open. Repair: run doctor, which says whether the program that runs the machines answers, then quit again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 

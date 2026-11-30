@@ -17,7 +17,7 @@ The command line owes `quit`, `restart`, `logs` and `doctor`. The engine is a ch
 - `logs` reads through one port, `Log`, whose adapter reads the engine's own log. With `--follow` it answers what is written after, as it comes, until it is interrupted. A follow, like a watch, never holds the engine open. The journal can take the port's place with no change to the call.
 - `doctor` says when another program named like Spwn comes first on the terminal's PATH. It reads PATH through the engine's one adapter of the environment, and runs nothing.
 - `--stop-machines` stops each machine that runs before the quit, its disk kept. The fleet gains a stop for it. A machine that refuses to stop refuses the quit, and Spwn stays open.
-- `--plan` is machinery of the kernel: a call bound with a plan answers it and changes nothing. `restart` has one. A call with no plan refuses `--plan`.
+- `--plan` is machinery of the kernel: a call bound with a plan answers it and changes nothing. `restart` and `quit` have one. A call with no plan refuses `--plan`.
 - `open` is a command of the command line, never a call: it asks macOS to start Spwn Next, through the program the `cli` section names, and Spwn Next starts the engine.
 
 ## Consequences
@@ -26,6 +26,6 @@ The command line owes `quit`, `restart`, `logs` and `doctor`. The engine is a ch
 - The desktop app still has to quit itself when its engine ends on a quit. Until it does, Spwn Next stays open with no engine.
 - With Spwn open, `doctor` reads the PATH of Spwn Next: a program that shadows Spwn on a terminal's PATH alone is said only while Spwn is closed.
 - The links to paired Macs still wait for a door that may read them.
-- `quit` is marked to plan, and has no plan yet, so it refuses `--plan`.
+- A quit that cannot list the machines refuses, `engine.machines-unread`, so Spwn does not close on a Mac whose program that runs the machines does not answer.
 - The adapter that starts the desktop app runs a program outside `core/engine/system`, named in the rule that holds that door until the brick is written.
 - HYPOTHESIS (2026-11-30): `open --background` (`open -g -j`) starts Spwn Next with no window. One `spwn-next open --background` on a Mac with Spwn Next installed settles it.

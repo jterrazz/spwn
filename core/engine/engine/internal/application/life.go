@@ -21,7 +21,7 @@ import (
 func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit, error) {
 	names, err := e.Fleet.Names(ctx)
 	if err != nil {
-		return contract.Quit{}, err
+		return contract.Quit{}, contract.MachinesUnread.Because("machines", err)
 	}
 	names = slices.Sorted(slices.Values(names))
 	quit := contract.Quit{Kept: []string{}, Stopped: []string{}}
@@ -40,6 +40,25 @@ func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit,
 	}
 	e.Process.End(false)
 	return quit, nil
+}
+
+// invariant: the plan of a quit is the quit said in its order, the machines stopped first only when it is asked to,
+// with the one file it writes, the log of the engine; nothing is stopped or ended to say it.
+func (e Engine) QuitPlan(_ context.Context, in contract.QuitInput) (call.Plan, error) {
+	machines := "leave every machine as it is: the ones that run keep running"
+	if in.StopMachines != "" {
+		machines = "stop each machine that runs, its disk kept; one that refuses to stop refuses the quit, and Spwn stays open"
+	}
+	plan := call.Plan{Steps: []string{
+		machines,
+		"take no new call, and wait for every call already taken to answer",
+		"end every watch",
+		"release the socket and the lock, and end the engine",
+	}, Writes: []string{}}
+	if file := e.Log.File(); file != "" {
+		plan.Writes = append(plan.Writes, file)
+	}
+	return plan, nil
 }
 
 func (e Engine) Restart(context.Context, contract.NoInput) (contract.Restart, error) {

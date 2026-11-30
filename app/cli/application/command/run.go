@@ -7,12 +7,17 @@ import (
 	"strings"
 
 	"spwn.sh/app/cli/application/gateway"
+	life "spwn.sh/core/engine/engine/contract"
+	"spwn.sh/core/kernel/call"
+	kernel "spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
 )
 
 // value: the one use case of the command line: the words typed are asked of the engine, and each answer is handed
 // to the output its reader takes; `--json` picks the data, and the rest is drawn.
 type Run struct {
+	// value: the name the program answers to, as its usage says it.
+	Name    string
 	Engine  gateway.Engine
 	Desktop gateway.Desktop
 	Drawn   gateway.Output
@@ -25,31 +30,32 @@ type Run struct {
 	Closed []string
 }
 
-// value: the option every command takes that picks the output, and no call reads; the command that is no call, which
-// starts the desktop app, and its one switch.
-const (
-	asData     = "--json"
-	open       = "open"
-	background = "--background"
-)
+// value: the option every command takes that picks the output, and no call reads.
+const asData = "--json"
+
+// value: the status of a command interrupted, as `messages.yaml` lists it: nothing more is printed.
+const interrupted = 130
 
 // invariant: a command answers through one output, and exits with the status of what refused it: the status of the
 // type of a failure, or the one of the message the command line says by itself. With the engine not there, a command
-// declared `closed` is asked of what answers alone, and any other says that Spwn is not open.
+// declared `closed` is asked of what answers alone, and any other says that Spwn is not open. A command interrupted
+// prints nothing more and exits 130.
 func (r Run) Do(ctx context.Context, args []string) int {
 	out := r.Drawn
 	if slices.Contains(args, asData) {
 		out = r.Data
 		args = slices.DeleteFunc(slices.Clone(args), func(word string) bool { return word == asData })
 	}
-	if slices.Equal(args, []string{open}) || slices.Equal(args, []string{open, background}) {
-		return r.open(ctx, out, len(args) > 1)
+	if exit, asked := r.open(ctx, out, args); asked {
+		return exit
 	}
 	err := r.Engine.Ask(ctx, args, out.Answer)
 	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
 		err = r.Alone.Ask(ctx, args, out.Answer)
 	}
 	switch {
+	case ctx.Err() != nil:
+		return interrupted
 	case err == nil:
 		return int(failure.ExitOK)
 	case errors.Is(err, gateway.Closed):
@@ -59,15 +65,36 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	return refuse(out, err)
 }
 
-// invariant: `open` asks the desktop app to start, open or not, and asks no engine: the app starts the engine. It says
-// so once the app was asked, and what refused it when it could not be started.
-func (r Run) open(ctx context.Context, out gateway.Output, hidden bool) int {
-	if err := r.Desktop.Open(ctx, hidden); err != nil {
-		out.Refuse(gateway.Refusal{Code: r.NotOpened.ID, Type: r.NotOpened.ID, When: r.NotOpened.Says, Cause: err.Error(), Exit: r.NotOpened.Exit})
-		return r.NotOpened.Exit
+// invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
+// app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it
+// when it could not be started. Words that name no `open` are not asked here.
+func (r Run) open(ctx context.Context, out gateway.Output, args []string) (int, bool) {
+	var refused error
+	program := kernel.Program{Name: r.Name, Calls: []call.Handler{call.Bind(life.OpenOf, func(ctx context.Context, in life.OpenInput) (life.NoInput, error) {
+		refused = r.Desktop.Open(ctx, in.Background != "")
+		return life.NoInput{}, nil
+	})}}
+	if named, found := program.Named(args); !found || named != life.OpenOf.Name {
+		return 0, false
+	}
+	helped := false
+	err := program.Answer(ctx, args, func(a kernel.Answer) {
+		if a.Call == "" {
+			helped = true
+			out.Answer(gateway.Answer{Words: a.Words})
+		}
+	})
+	switch {
+	case err != nil:
+		return refuse(out, err), true
+	case helped:
+		return int(failure.ExitOK), true
+	case refused != nil:
+		out.Refuse(gateway.Refusal{Code: r.NotOpened.ID, Type: string(failure.Failed), When: r.NotOpened.Says, Cause: refused.Error(), Exit: r.NotOpened.Exit})
+		return r.NotOpened.Exit, true
 	}
 	out.Answer(gateway.Answer{Words: r.Opening.Says + "\n"})
-	return r.Opening.Exit
+	return r.Opening.Exit, true
 }
 
 // value: whether the words typed, before any flag, open with a command declared `closed`.

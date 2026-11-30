@@ -70,7 +70,7 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.status: []
-        engine.quit: [extension.no-machine, extension.machine-unreachable]
+        engine.quit: [engine.machines-unread, extension.no-machine, extension.machine-unreachable]
         engine.restart: []
         engine.upgrade: []
         engine.doctor: []

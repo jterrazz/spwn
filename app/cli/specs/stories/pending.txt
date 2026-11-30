@@ -1,7 +1,6 @@
 command overview
 option overview --all
 refusal overview not-open
-option quit --plan
 refusal quit needs-confirmation
 command upgrade
 option upgrade --plan
@@ -436,7 +435,6 @@ message working-on
 exit 130
 option --quiet
 option --on
-option --help
 option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
@@ -449,12 +447,10 @@ failure board.store-failed
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
-failure command.bad-usage
 failure command.call-broke
 failure command.unknown
 failure configuration.refused
 failure engine.job-failed
-failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted
 failure extension.refused

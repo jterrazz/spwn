@@ -152,7 +152,7 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 
 // invariant: logs --follow answers the lines the engine wrote, then each line it writes after, as it comes, read by
 // the command line from the engine's log while the engine answers: the opening first, then a quit it refused while
-// the follow ran, and the follow ends when it is interrupted.
+// the follow ran, and the follow ends when it is interrupted by Ctrl-C, with the status 130.
 func TestLogsFollowsTheLinesAsTheEngineWritesThem(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -177,7 +177,9 @@ func TestLogsFollowsTheLinesAsTheEngineWritesThem(t *testing.T) {
 	if first, _, _ := strings.Cut(out.String(), "\n"); strings.Contains(first, refused) {
 		t.Fatalf("the refused quit came in the first answer, written before the follow began:\n%s", out.String())
 	}
-	interrupt()
+	if exit := interrupt(); exit != 130 {
+		t.Fatalf("logs --follow interrupted by Ctrl-C: exit %d, want 130", exit)
+	}
 	if exit, stderr := ended(t, pid, closed); exit != 0 {
 		t.Fatalf("the engine did not end cleanly at the end of its stdin: exit %d\n%s", exit, stderr)
 	}

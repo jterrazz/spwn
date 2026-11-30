@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"slices"
 
 	"spwn.sh/app"
@@ -46,6 +47,7 @@ func main() {
 	}
 	asData := data.JSON{Out: os.Stdout}
 	run := command.Run{
+		Name:      app.Program,
 		Engine:    engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}, Path: composed.Socket},
 		Desktop:   desktop.Opener{Program: composed.CLI.Desktop, App: composed.CLI.App},
 		Drawn:     &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
@@ -67,5 +69,8 @@ func main() {
 		}
 		os.Exit(run.Tell(ended))
 	}
-	os.Exit(run.Do(context.Background(), args))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	exit := run.Do(ctx, args)
+	stop()
+	os.Exit(exit)
 }
