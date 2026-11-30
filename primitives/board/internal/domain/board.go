@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strconv"
 	"strings"
 
 	"spwn.sh/primitives/board/contract"
@@ -28,6 +29,29 @@ func Text(raw string) (string, error) {
 		return "", contract.EmptyText.Of("")
 	}
 	return text, nil
+}
+
+// value: how many messages are read from the end of a channel when no count is said.
+const lastLines = 50
+
+// invariant: a count of messages is a whole number from 0, 0 for every message; none said is the last 50.
+func Lines(raw string) (int, error) {
+	if raw == "" {
+		return lastLines, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		return 0, contract.BadLines.Of(raw)
+	}
+	return n, nil
+}
+
+// invariant: the last count messages, every one for 0, in their order.
+func Last(messages []contract.Message, count int) []contract.Message {
+	if count > 0 && len(messages) > count {
+		return messages[len(messages)-count:]
+	}
+	return messages
 }
 
 // invariant: a message's number is its place in its channel, from 1.

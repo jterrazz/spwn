@@ -38,6 +38,7 @@ make skeleton-build
 ## What is a seed here
 
 - A message is a text and its place in the channel: no author, no date, no thread.
+- A read that follows reads its channel's file again every quarter of a second: a project's folder tells no one it changed.
 - A post replaces its channel's file whole, held to what it read: of two posts at the same instant one lands, and the other is refused as changed and is posted again. A channel holds at most 32 MiB.
 - The text a terminal prints is a generic rendering of the answer, until a page vocabulary exists.
 - No screen of the program draws a channel yet: its display comes with the screen that asks for it.

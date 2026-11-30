@@ -79,6 +79,45 @@ func TestOneDeclarationGivesTheCommandAndItsHelp(t *testing.T) {
 	}
 }
 
+type gatherInput struct {
+	Name   string   `json:"name" call:"argument" help:"what is gathered"`
+	Agents []string `json:"agents" call:"flag" short:"a" help:"one who joins"`
+	Voice  string   `json:"voice" call:"flag" help:"how it is said"`
+}
+
+var gather = call.Bind(call.Declaration[gatherInput, gatherInput]{
+	Name:    "specimen.gather",
+	Summary: "Gather some in one place.",
+	Example: "specimen gather lab --agents neo --agents ada",
+}, func(_ context.Context, in gatherInput) (gatherInput, error) {
+	return in, nil
+})
+
+// invariant: a flag held by a list is given once per value, by its name or its letter, never both, and holds each value
+// in the order typed; any other flag given again holds the last; its usage says it repeats.
+func TestAFlagOfManyValuesIsGivenOncePerValue(t *testing.T) {
+	usage := "command.bad-usage: demo specimen gather <name> [--agents|-a <agents>]... [--voice <voice>] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"each value in its order":  {[]string{"specimen", "gather", "lab", "--agents", "neo", "--agents=ada"}, 0, `{"name":"lab","agents":["neo","ada"],"voice":""}` + "\n", ""},
+		"by its letter":            {[]string{"specimen", "gather", "lab", "-a", "neo", "-a", "ada"}, 0, `{"name":"lab","agents":["neo","ada"],"voice":""}` + "\n", ""},
+		"a comma is a letter":      {[]string{"specimen", "gather", "lab", "--agents", "neo,ada"}, 0, `{"name":"lab","agents":["neo,ada"],"voice":""}` + "\n", ""},
+		"none":                     {[]string{"specimen", "gather", "lab"}, 0, `{"name":"lab","agents":null,"voice":""}` + "\n", ""},
+		"another flag given again": {[]string{"specimen", "gather", "lab", "--voice", "low", "--voice", "loud"}, 0, `{"name":"lab","agents":null,"voice":"loud"}` + "\n", ""},
+		"its name and its letter":  {[]string{"specimen", "gather", "lab", "--agents", "neo", "-a", "ada"}, 2, "", usage},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{gather}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+}
+
 type turnInput struct {
 	Part    string `json:"part" call:"argument" help:"what is turned"`
 	Machine string `json:"machine" call:"flag" short:"m" help:"where it is turned"`

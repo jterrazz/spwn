@@ -1512,12 +1512,14 @@ flowchart BT
 
     subgraph core_agent["core/agent"]
         core_agent_agent["agent"]
+        core_agent_sandbox["sandbox"]
         core_agent_skill["skill"]
         core_agent_team["team"]
     end
 
     subgraph core_os["core/os"]
         core_os_project["project"]
+        core_os_workflow["workflow"]
     end
 
     subgraph primitives["primitives"]
