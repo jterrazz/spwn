@@ -15,6 +15,7 @@ import (
 
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/engine/specs/fake"
+	"spwn.sh/core/engine/engine/specs/replaced"
 	doors "spwn.sh/core/engine/system"
 	system "spwn.sh/core/engine/system/contract"
 	systems "spwn.sh/core/engine/system/specs/fake"
@@ -245,43 +246,14 @@ func held(t *testing.T, home string) map[string]string {
 	return seen
 }
 
-// value: the name the released program, the one Spwn Next lives beside until the swap, gives its command and its
-// folders in a home.
-const theirs = "station"
-
-// value: a home of a Mac as it is today, beside Spwn Next: the released program's state, data, configuration and
-// cache under both shapes of their folders, its two commands as the scripts they are, Spwn Next's app, link, state
-// and disks, and another app.
+// value: a home of a Mac as it is today, the released program's as `replaced` lays it, with Spwn Next's app, link,
+// state and disks beside it.
 func today(t *testing.T) string {
 	t.Helper()
-	home, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	lay := func(name, data string, mode os.FileMode) {
-		if err := os.MkdirAll(filepath.Join(home, filepath.Dir(name)), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(home, name), []byte(data), mode); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Chmod(filepath.Join(home, name), mode); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, folder := range []string{".local/state", ".local/share", ".config", ".cache", ".local/data", ".local/config", ".local/cache"} {
-		lay(folder+"/"+theirs+"/kept.json", `{"of":"`+folder+`"}`, 0o600)
-	}
-	lay(".local/state/"+theirs+"/logs/engine.log", "a line of the released engine\n", 0o600)
-	lay(".local/share/"+theirs+"/vms/dev/disk.img", "the disk of a machine", 0o600)
-	lay(".config/"+theirs+"/config.yaml", "machines: {}\n", 0o644)
-	lay(".cache/"+theirs+"/releases.json", "[]\n", 0o644)
-	lay(".local/bin/"+theirs, "#!/bin/sh\nexec \"$HOME/.local/share/"+theirs+"/bin/"+theirs+"\" \"$@\"\n", 0o755)
-	lay(".local/bin/tart", "#!/bin/sh\nexec /opt/homebrew/bin/tart \"$@\"\n", 0o755)
-	lay("Applications/Spwn Next.app/"+program, "1.0.0", 0o755)
-	lay("Applications/Other.app/Contents/Info.plist", "theirs", 0o644)
-	lay(".local/state/spwn-next/logs/engine.log", "line", 0o600)
-	lay(".local/share/spwn-next/vms/dev/disk.img", "disk", 0o600)
+	home := replaced.Home(t)
+	replaced.Lay(t, home, "Applications/Spwn Next.app/"+program, "1.0.0", 0o755)
+	replaced.Lay(t, home, ".local/state/spwn-next/logs/engine.log", "line", 0o600)
+	replaced.Lay(t, home, ".local/share/spwn-next/vms/dev/disk.img", "disk", 0o600)
 	if err := os.Symlink(filepath.Join(home, "Applications/Spwn Next.app", program), filepath.Join(home, ".local/bin/spwn-next")); err != nil {
 		t.Fatal(err)
 	}

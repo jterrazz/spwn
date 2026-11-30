@@ -107,7 +107,7 @@ func installed(t *testing.T, says string) (*systems.Files, *page, *systems.Runne
 	releases := &page{release: engine.Release{Version: "v1.1.0", Archive: "spwn-next.tar.gz", Sum: hex.EncodeToString(sum[:])}, archive: archive}
 	mac := &systems.Runner{Programs: map[string]systems.Program{
 		"/Applications/Spwn Next.app/" + program: {Says: says + "\n"},
-		systems.Codesign: systems.Signed(map[string]string{"/Applications/Spwn Next.app": team, "/Applications/.Spwn Next.app.next": team}),
+		systems.Codesign:                         systems.Signed(map[string]string{"/Applications/Spwn Next.app": team, "/Applications/.Spwn Next.app.next": team}),
 	}}
 	return apps, releases, mac
 }
