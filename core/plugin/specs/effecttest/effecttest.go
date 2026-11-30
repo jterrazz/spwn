@@ -103,6 +103,36 @@ func check(given plugin.Effect, values ...string) []string {
 	return findings
 }
 
+// value: what each program reads of a machine of each system that has the programs of the steps, booted on a ground
+// a case lays, as `git/included`, and brought to a value by the effect, by the name of the system; a value refused, a
+// ground no case lays and a step that does not exit 0 are an error.
+func Reads(given plugin.Effect, value, ground string) (map[string]map[string][]string, error) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		return nil, err
+	}
+	laid, found := grounds[ground]
+	if !found {
+		return nil, errors.New("no case lays the ground " + ground)
+	}
+	steps, err := given.Set(value)
+	if err != nil {
+		return nil, err
+	}
+	read := map[string]map[string][]string{}
+	for _, system := range systems.All() {
+		if !system.Has(programs(steps)) {
+			continue
+		}
+		machine := system.Boot(laid)
+		if failed := run(machine, given.Name+" on "+system.Name, value, "set", steps); len(failed) > 0 {
+			return nil, errors.New(strings.Join(failed, "; "))
+		}
+		read[system.Name] = machine.Observe()
+	}
+	return read, nil
+}
+
 func run(machine *systems.Machine, where, value, phase string, steps []plugin.Step) []string {
 	var findings []string
 	for i, step := range steps {

@@ -11,8 +11,9 @@ import (
 // value: the file the global configuration of git is, under the home of the user.
 const global = ".gitconfig"
 
-// value: `git config`, as far as a case has said what it answers: a key of the global file is set, added, read back,
-// listed with or without the files it includes, and unset, by its name or by its name and value; a key is set in a
+// value: `git config`, as far as a case has said what it answers: a key of the global file, of a section or of a
+// subsection, is set, added, read back, listed with or without the files it includes outside a repository, and unset,
+// by its name or by its name and value; a key is set in a
 // file named by its path from the working directory, which is the home. A key git refuses, a key read or unset that
 // the file does not hold and a list with no file are answered by a silent or a fatal exit no case has said yet, so
 // each is unproven.
@@ -33,11 +34,22 @@ func Model() program.Model {
 	}
 }
 
-// value: one line of a file: a section opened, or a key of the section above it.
+// value: one line of a file: a section opened, with its header as it is written, or a key of the section above it. A
+// section is known by its name in lowercase, then a dot and its subsection as written, as `includeif.gitdir:/`.
 type line struct {
 	section string
+	header  string
 	key     string
 	value   string
+}
+
+// value: the section a header names, as `includeIf "gitdir:/"` names `includeif.gitdir:/`.
+func named(header string) string {
+	name, sub, found := strings.Cut(header, " ")
+	if !found {
+		return strings.ToLower(header)
+	}
+	return strings.ToLower(name) + "." + strings.Trim(strings.TrimSpace(sub), `"`)
 }
 
 // value: where a file is in the state: a path from the home, the one working directory a case and a step run in.
@@ -54,8 +66,9 @@ func read(state program.State, file string) []line {
 		switch {
 		case text == "":
 		case strings.HasPrefix(text, "[") && strings.HasSuffix(text, "]"):
-			section = strings.ToLower(strings.Trim(text, "[]"))
-			lines = append(lines, line{section: section})
+			header := strings.Trim(text, "[]")
+			section = named(header)
+			lines = append(lines, line{section: section, header: header})
 		default:
 			key, value, _ := strings.Cut(text, "=")
 			lines = append(lines, line{section: section, key: strings.ToLower(strings.TrimSpace(key)), value: strings.TrimSpace(value)})
@@ -73,7 +86,7 @@ func write(state program.State, file string, lines []line) program.State {
 	var text strings.Builder
 	for _, l := range lines {
 		if l.key == "" {
-			text.WriteString("[" + l.section + "]\n")
+			text.WriteString("[" + l.header + "]\n")
 			continue
 		}
 		text.WriteString("\t" + l.key + " = " + l.value + "\n")
@@ -82,19 +95,25 @@ func write(state program.State, file string, lines []line) program.State {
 	return next
 }
 
-// value: a key is a section, a dot and a name.
-func split(name string) (section, key string, ok bool) {
-	dot := strings.LastIndex(name, ".")
-	if dot < 1 || dot == len(name)-1 {
-		return "", "", false
+// value: a key is a section, a dot and a name, or a section, a dot, a subsection, a dot and a name: the section is said
+// as a line knows it, and its header as git writes it when it opens one, as `includeIf.gitdir:/.path` is the key
+// `path` of `[includeIf "gitdir:/"]`.
+func split(name string) (section, header, key string, ok bool) {
+	first, last := strings.Index(name, "."), strings.LastIndex(name, ".")
+	if first < 1 || last == len(name)-1 {
+		return "", "", "", false
 	}
-	return strings.ToLower(name[:dot]), strings.ToLower(name[dot+1:]), true
+	header = name[:first]
+	if first < last {
+		header += ` "` + name[first+1:last] + `"`
+	}
+	return named(header), header, strings.ToLower(name[last+1:]), true
 }
 
 var unproven = program.Answer{Unproven: true}
 
 func get(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
-	section, key, ok := split(words["key"])
+	section, _, key, ok := split(words["key"])
 	if !ok {
 		return unproven, state
 	}
@@ -111,11 +130,7 @@ func get(state program.State, words map[string]string, _ string) (program.Answer
 }
 
 func list(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
-	return listed(state, keys(state, global, false))
-}
-
-func listIncluded(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
-	return listed(state, observe(state))
+	return listed(state, keys(state, global))
 }
 
 func listed(state program.State, keys []string) (program.Answer, program.State) {
@@ -140,7 +155,7 @@ func unsetValue(state program.State, words map[string]string, _ string) (program
 // invariant: the global file with every line of a key whose value is picked taken out, and the header of each section
 // that loses its last key so; unproven when no line is. Git 2.43 does so, on a bench run of 2026-11-30.
 func removed(state program.State, name string, picked func(value string) bool) (program.Answer, program.State) {
-	section, key, ok := split(name)
+	section, _, key, ok := split(name)
 	if !ok {
 		return unproven, state
 	}
@@ -186,7 +201,7 @@ func setIn(state program.State, words map[string]string, _ string) (program.Answ
 // value: a file with a key written: in place of its last line when it replaces, else as a new line at the end of the
 // last section of its name, or of a section opened at the end of the file.
 func placed(state program.State, file, name, value string, replaces bool) (program.Answer, program.State) {
-	section, key, ok := split(name)
+	section, header, key, ok := split(name)
 	if !ok {
 		return unproven, state
 	}
@@ -207,29 +222,41 @@ func placed(state program.State, file, name, value string, replaces bool) (progr
 	}
 	added := line{section: section, key: key, value: value}
 	if last < 0 {
-		return program.Answer{}, write(state, file, append(lines, line{section: section}, added))
+		return program.Answer{}, write(state, file, append(lines, line{section: section, header: header}, added))
 	}
 	return program.Answer{}, write(state, file, append(lines[:last+1], append([]line{added}, lines[last+1:]...)...))
 }
 
-// value: each key a file holds, as `git config --list` says one: its section, a dot, its name, `=`, its value; with
-// includes, each `include.path` is followed by the keys of the file it names, a path from the directory of the file
+// value: each key a file holds, as `git config --list` says one: its section, a dot, its name, `=`, its value; the
+// `path` of each section followed is followed by the keys of the file it names, a path from the directory of the file
 // that names it.
-func keys(state program.State, file string, includes bool) []string {
+func keys(state program.State, file string, follows ...string) []string {
 	var said []string
 	for _, l := range read(state, file) {
 		if l.key == "" {
 			continue
 		}
 		said = append(said, l.section+"."+l.key+"="+l.value)
-		if includes && l.section == "include" && l.key == "path" {
-			said = append(said, keys(state, path.Join(path.Dir(file), l.value), false)...)
+		if slices.Contains(follows, l.section) && l.key == "path" {
+			said = append(said, keys(state, path.Join(path.Dir(file), l.value))...)
 		}
 	}
 	return said
 }
 
-// value: what git reads of the machine: the keys of the global file, and of each file it includes.
+// value: the section whose path git follows wherever it runs, and the one it follows in every repository and outside
+// none, as git 2.43 did on a bench run of 2026-11-30.
+const (
+	include    = "include"
+	everywhere = "includeif.gitdir:/"
+)
+
+func listIncluded(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
+	return listed(state, keys(state, global, include))
+}
+
+// value: what git reads of the machine in a repository, where a commit is signed: the keys of the global file, and of
+// each file it includes there.
 func observe(state program.State) []string {
-	return keys(state, global, true)
+	return keys(state, global, include, everywhere)
 }

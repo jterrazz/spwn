@@ -1,0 +1,22 @@
+description: a key of a subsection no file holds opens its section at the end, and the section leaves with its last key
+fixture: ./__fixtures__/included/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global --add includeIf.gitdir:/.path .config/git/spwn-signing
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          include.path=.gitconfig.local
+          gpg.format=openpgp
+          commit.gpgsign=false
+          includeif.gitdir:/.path=.config/git/spwn-signing
+    - command: config --global --fixed-value --unset-all includeIf.gitdir:/.path .config/git/spwn-signing
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          include.path=.gitconfig.local
+          gpg.format=openpgp
+          commit.gpgsign=false
