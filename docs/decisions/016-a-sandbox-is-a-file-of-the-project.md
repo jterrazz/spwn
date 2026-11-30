@@ -16,5 +16,5 @@ A sandbox is one file of the project, `sandboxes/<name>.yaml`, `kind: sandbox`, 
 ## Consequences
 
 - A sandbox is read, diffed and shared as any file of the project, and the Library can carry one as it carries a skill.
-- The command line keeps the last value of a flag given twice, so `--agent` and `--workspace` take comma separated values until the kernel repeats a flag.
+- `--agent` and `--workspace` are given once per agent and once per folder, as the target command line says; the kernel holds a flag of many values in the order typed.
 - What "runs" means, and what `enter` opens, is decided by the lot that writes `agents start`.

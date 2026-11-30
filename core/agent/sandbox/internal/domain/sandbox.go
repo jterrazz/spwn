@@ -76,18 +76,6 @@ func (s Said) Lead() string {
 	return s.Agents[0]
 }
 
-// invariant: a list given as one value is its comma separated parts, each trimmed, none empty; an empty value is
-// no part.
-func Parts(raw string) []string {
-	parts := []string{}
-	for _, part := range strings.Split(raw, ",") {
-		if part = strings.TrimSpace(part); part != "" {
-			parts = append(parts, part)
-		}
-	}
-	return parts
-}
-
 // invariant: a shared folder is written `path`, `name=path` or `name=path:ro`; its path is absolute and clean, so it
 // names one folder of the machine and never climbs; its name, given or taken from the path's last part, is one a
 // sandbox takes, or `workspace-<n>` when the last part is none.

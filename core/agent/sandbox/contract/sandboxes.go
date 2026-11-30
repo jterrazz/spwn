@@ -66,9 +66,9 @@ type SandboxInput struct {
 }
 
 type CreateInput struct {
-	Name      string `json:"name" call:"argument" help:"the new sandbox's name: lowercase letters, digits and dashes"`
-	Agent     string `json:"agent" call:"flag" help:"the agents to put in it, comma separated; the first one leads"`
-	Workspace string `json:"workspace" call:"flag" help:"the folders of the machine it shares, comma separated, each path, name=path or name=path:ro"`
+	Name      string   `json:"name" call:"argument" help:"the new sandbox's name: lowercase letters, digits and dashes"`
+	Agent     []string `json:"agent" call:"flag" help:"an agent to put in it, once per agent; the first one leads"`
+	Workspace []string `json:"workspace" call:"flag" help:"a folder of the machine it shares, once per folder: path, name=path or name=path:ro"`
 }
 
 type LogsInput struct {

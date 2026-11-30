@@ -34,8 +34,8 @@ publishes:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
         sandboxes.create:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
-            - { name: agent, as: option, takes: text, grammar: free }
-            - { name: workspace, as: option, takes: text, grammar: free }
+            - { name: agent, as: option, takes: text, grammar: name, many: true }
+            - { name: workspace, as: option, takes: text, grammar: free, many: true }
         sandboxes.enter:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
         sandboxes.logs:

@@ -51,11 +51,11 @@ Make a sandbox's file, with the agents it holds and the folders it shares, and p
 spwn-next sandboxes create lab --agent neo,trinity --workspace data=/srv/data:ro
 ```
 
-Usage: `spwn-next sandboxes create <name> [--agent <agent>] [--workspace <workspace>] [--json]`
+Usage: `spwn-next sandboxes create <name> [--agent <agent>]... [--workspace <workspace>]... [--json]`
 
 - `<name>`: the new sandbox's name: lowercase letters, digits and dashes
-- `--agent`: the agents to put in it, comma separated; the first one leads
-- `--workspace`: the folders of the machine it shares, comma separated, each path, name=path or name=path:ro
+- `--agent`: an agent to put in it, once per agent; the first one leads
+- `--workspace`: a folder of the machine it shares, once per folder: path, name=path or name=path:ro
 
 When it fails:
 

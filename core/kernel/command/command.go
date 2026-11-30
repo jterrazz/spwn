@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"spwn.sh/core/kernel/call"
@@ -55,7 +56,8 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	_, help := flags["help"]
 	_, yes := flags["yes"]
 	_, plan := flags["plan"]
-	typed, named := flags["confirm"]
+	confirmed, named := flags["confirm"]
+	typed := last(confirmed)
 	delete(flags, "help")
 	delete(flags, "yes")
 	delete(flags, "plan")
@@ -197,9 +199,9 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 // invariant: a word that opens with `--` is a flag; a switch takes no value, every other flag takes the next word or
 // what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter, kept as
 // `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
-// out first.
-func parse(args []string, switches map[string]bool) (words []string, flags map[string]string, complete bool) {
-	flags, complete = map[string]string{}, true
+// out first. A flag given again adds its value after the ones before.
+func parse(args []string, switches map[string]bool) (words []string, flags map[string][]string, complete bool) {
+	flags, complete = map[string][]string{}, true
 	for i := 0; i < len(args); i++ {
 		name, isFlag := strings.CutPrefix(args[i], "--")
 		if letter, isShort := strings.CutPrefix(args[i], "-"); !isFlag && isShort && len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' {
@@ -218,53 +220,58 @@ func parse(args []string, switches map[string]bool) (words []string, flags map[s
 			i++
 			value = args[i]
 		}
-		flags[name] = value
+		flags[name] = append(flags[name], value)
 	}
 	return words, flags, complete
 }
 
+// value: the value a flag given once holds: the last one typed when it was given again.
+func last(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[len(values)-1]
+}
+
 // invariant: the words left after the command are its arguments in their order; one that may be left out is left out
-// only once every word is taken.
-func input(program string, meta call.Meta, arguments []string, flags map[string]string) (json.RawMessage, map[string]string, error) {
-	document := map[string]string{}
+// only once every word is taken. A flag that holds many values holds each one typed, in its order; any other flag
+// given again holds the last.
+func input(program string, meta call.Meta, arguments []string, flags map[string][]string) (json.RawMessage, map[string]any, error) {
+	document := map[string]any{}
 	for _, in := range meta.Inputs {
+		if in.Argument {
+			switch {
+			case in.Rest && len(arguments) > 0:
+				document[in.Name], arguments = strings.Join(arguments, " "), nil
+			case len(arguments) > 0:
+				document[in.Name], arguments = arguments[0], arguments[1:]
+			case in.Optional:
+			default:
+				return nil, nil, BadUsage.Of(Usage(program, meta))
+			}
+			continue
+		}
+		values, given := flags[in.Name]
+		if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
+			if given {
+				return nil, nil, BadUsage.Of(Usage(program, meta))
+			}
+			values, given = letter, true
+			delete(flags, "-"+in.Short)
+		}
+		if !given {
+			continue
+		}
+		delete(flags, in.Name)
 		switch {
-		case in.Switch:
-			value, given := flags[in.Name]
-			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
-				if given {
-					return nil, nil, BadUsage.Of(Usage(program, meta))
-				}
-				value, given = letter, true
-				delete(flags, "-"+in.Short)
-			}
-			if given {
-				if value != "" {
-					return nil, nil, BadUsage.Of(Usage(program, meta))
-				}
-				document[in.Name] = "true"
-				delete(flags, in.Name)
-			}
-		case !in.Argument:
-			value, given := flags[in.Name]
-			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
-				if given {
-					return nil, nil, BadUsage.Of(Usage(program, meta))
-				}
-				value, given = letter, true
-				delete(flags, "-"+in.Short)
-			}
-			if given {
-				document[in.Name] = value
-				delete(flags, in.Name)
-			}
-		case in.Rest && len(arguments) > 0:
-			document[in.Name], arguments = strings.Join(arguments, " "), nil
-		case len(arguments) > 0:
-			document[in.Name], arguments = arguments[0], arguments[1:]
-		case in.Optional:
-		default:
+		case in.Switch && slices.ContainsFunc(values, func(value string) bool { return value != "" }):
 			return nil, nil, BadUsage.Of(Usage(program, meta))
+		case in.Switch:
+			document[in.Name] = "true"
+		case in.Many:
+			document[in.Name] = values
+		default:
+			document[in.Name] = last(values)
 		}
 	}
 	if len(arguments) > 0 || len(flags) > 0 {
@@ -306,6 +313,9 @@ func Usage(program string, meta call.Meta) string {
 			usage += " [--" + in.Name + "|-" + in.Short + " <" + in.Name + ">]"
 		case !in.Argument:
 			usage += " [--" + in.Name + " <" + in.Name + ">]"
+		}
+		if in.Many {
+			usage += "..."
 		}
 	}
 	if meta.Plans {

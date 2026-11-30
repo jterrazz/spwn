@@ -153,14 +153,14 @@ func (s Sandboxes) Create(ctx context.Context, in contract.CreateInput) (contrac
 		return contract.Shown{}, contract.BadName.Of(in.Name)
 	}
 	sandbox := domain.Said{Kind: domain.Word}
-	for i, raw := range domain.Parts(in.Workspace) {
+	for i, raw := range in.Workspace {
 		shared, ok := domain.Shared(raw, i+1)
 		if !ok {
 			return contract.Shown{}, contract.BadWorkspace.Of(raw)
 		}
 		sandbox.Workspaces = append(sandbox.Workspaces, shared)
 	}
-	for _, agent := range domain.Parts(in.Agent) {
+	for _, agent := range in.Agent {
 		known, err := s.Known(ctx, agent)
 		if err != nil {
 			return contract.Shown{}, contract.FilesFailed.Because(agent, err)

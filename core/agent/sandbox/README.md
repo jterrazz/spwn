@@ -23,4 +23,3 @@ The word is sandbox. It replaces two words the product no longer says for the sa
 ## What is a seed here
 
 - Nothing starts an agent in a sandbox yet: that is `agents start --sandbox`, which is the agent brick's and lands with the run half of the agents (`agents start`, `stop`, `talk`, `logs`), not with these commands. So no sandbox runs, `runs` is false, and `enter` and `logs` refuse a sandbox that is there with `sandbox.not-running`.
-- `--agent` and `--workspace` take their values comma separated, since the command line keeps the last value of a flag given twice.
