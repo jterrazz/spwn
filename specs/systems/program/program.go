@@ -1,6 +1,7 @@
 package program
 
 import (
+	"io/fs"
 	"maps"
 	"path"
 	"slices"
@@ -9,18 +10,60 @@ import (
 
 // value: what a system holds that a program reads and writes: its files, each by its absolute path, the folders made
 // that hold no file, the home of the one user a machine has, and the files whose lock a process that lives holds, each
-// by its path. Two programs meet here and nowhere else.
+// by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
+// user's or not laid as that user lays it. Two programs meet here and nowhere else.
 type State struct {
 	Home    string
 	Files   map[string]string
 	Folders map[string]bool
 	Held    []string
+	Users   []User
+	Owners  map[string]string
+	Modes   map[string]fs.FileMode
 }
 
-// value: the state, with files, folders and locks of its own, so that what one run writes is never seen by the state
-// it started from.
+// value: one account of a system: its name, its number, its login shell and its home.
+type User struct {
+	Name  string
+	UID   int
+	Shell string
+	Home  string
+}
+
+// value: the state, with files, folders, locks, accounts, owners and modes of its own, so that what one run writes is
+// never seen by the state it started from.
 func (s State) Clone() State {
-	return State{Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held)}
+	return State{
+		Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
+		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes),
+	}
+}
+
+// invariant: a path the state names no owner of is the machine's user's, whose name no case says, since a real run's
+// guest names its user after the account that made it: the owner is then empty.
+func (s State) Owner(at string) string {
+	return s.Owners[path.Clean(at)]
+}
+
+// invariant: a path the state names no mode of has the mode the machine's user lays it with, the umask 0002 a guest's
+// account runs with: 0664 for a file, 0775 for a folder.
+func (s State) Mode(at string) fs.FileMode {
+	at = path.Clean(at)
+	if mode, named := s.Modes[at]; named {
+		return mode
+	}
+	if _, file := s.Files[at]; file {
+		return 0o664
+	}
+	return fs.ModeDir | 0o775
+}
+
+// invariant: a path is there when it is a file, a folder the state holds, or a path whose owner the state names.
+func (s State) Exists(at string) bool {
+	at = path.Clean(at)
+	_, file := s.Files[at]
+	_, owned := s.Owners[at]
+	return file || owned || s.Holds(at)
 }
 
 // invariant: a folder is there when it is the home or holds it, when it was made, or when a file is under it.

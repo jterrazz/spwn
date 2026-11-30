@@ -33,7 +33,9 @@ specs/systems/
                                          the ground the footprint story of `app/specs/engine_test.go` lays
 ```
 
-Four programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; and `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
+Six programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there; and on Ubuntu, `getent passwd`, an account the state knows, and GNU `stat -c`, the mode of a path and the owner of one the state names.
+
+The state holds, besides files, folders and locks, the accounts a system knows (name, number, shell, home) and the owner and mode of each path that is not laid as the machine's user lays it: a path no owner is named for is that user's, whose name no case says, since a guest names its user after the account that made it; and a path no mode is named for has the mode that user's umask 0002 leaves, 0664 for a file and 0775 for a folder. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
 
 ## What holds in it
 

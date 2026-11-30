@@ -9,18 +9,22 @@ import (
 	"strings"
 
 	"spwn.sh/specs/systems/program"
+	"spwn.sh/specs/systems/programs/getent"
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/rm"
+	"spwn.sh/specs/systems/programs/stat"
 	"spwn.sh/specs/systems/programs/tart"
 )
 
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
 // line, and a model never names another.
 var models = []program.Model{
+	getent.Model(),
 	git.Model(),
 	mkdir.Model(),
 	rm.Model(),
+	stat.Model(),
 	tart.Model(),
 }
 
@@ -35,8 +39,15 @@ type System struct {
 // value: the user every new machine has, on both systems.
 const user = "admin"
 
+// value: Ubuntu, whose `getent` and `stat` are GNU's; besides its user it knows root, and the accounts file is root's.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"git", "mkdir", "rm"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"getent", "git", "mkdir", "rm", "stat"}, Ground: program.State{
+		Home:   "/home/" + user,
+		Files:  map[string]string{},
+		Users:  []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
+		Owners: map[string]string{"/etc/passwd": "root"},
+		Modes:  map[string]fs.FileMode{"/etc/passwd": 0o644},
+	}}
 }
 
 func MacOS() System {

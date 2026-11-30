@@ -41,6 +41,8 @@ func TestARunNoClaimCoversIsAnErrorThatNamesIt(t *testing.T) {
 		"git config --global --unset-all user.email": "nobody has proven what `git config --global --unset-all user.email` answers on ubuntu-24.04: add a case",
 		"git config --global --add sectionless true": "nobody has proven what `git config --global --add sectionless true` answers on ubuntu-24.04: add a case",
 		"apt-get install -y git":                     "nobody has proven what `apt-get install -y git` answers on ubuntu-24.04: add a case",
+		"getent passwd admin":                        "nobody has proven what `getent passwd admin` answers on ubuntu-24.04: add a case",
+		"stat -c %U:%a /home/admin":                  "nobody has proven what `stat -c %U:%a /home/admin` answers on ubuntu-24.04: add a case",
 	} {
 		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
 			t.Errorf("%s: got %v, want %q", argv, err, want)
@@ -253,6 +255,7 @@ func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
 	want := []string{
+		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
 		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --fixed-value --unset-all <key> <value>`: add a case that runs it",
@@ -262,6 +265,8 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
+		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
+		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",
 		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart delete <name>`: add a case that runs it",
