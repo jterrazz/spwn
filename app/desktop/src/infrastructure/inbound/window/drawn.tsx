@@ -1,11 +1,33 @@
-import type { Aside, Card, Part, Preview, Tile, Twig } from '@spwn/extension';
+import type { Aside, Block, Card, Part, Preview, Tile, Toggle, Twig } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
-import { Badge, Chip, Well } from '../../../../../../ui/components/package/src/index.ts';
-import type { Cards, Files, Tiles } from '../../../../../../ui/components/package/src/index.ts';
+import {
+    Badge,
+    Chip,
+    Code,
+    Section,
+    Switch,
+    Well,
+} from '../../../../../../ui/components/package/src/index.ts';
+import type {
+    Cards,
+    Files,
+    Shares,
+    Tiles,
+} from '../../../../../../ui/components/package/src/index.ts';
 import { marked } from './cells.tsx';
 import type { Hands } from './cells.tsx';
-import { amounted, barred, coloured, figured, previewed, reading, united } from './formed.ts';
+import {
+    amounted,
+    barred,
+    called,
+    coloured,
+    figured,
+    keyed,
+    previewed,
+    reading,
+    united,
+} from './formed.ts';
 import { Icon } from './icons.tsx';
 
 /** What a body is drawn with: the hands of its page, and the instant it was read at, which every age is counted from. */
@@ -103,7 +125,61 @@ export function carded(
                   })),
               }),
         ...(card.preview === undefined ? {} : { preview: welled(card.preview, at) }),
+        ...(card.toggle === undefined ? {} : { toggle: toggled(card.label, card.toggle, hands) }),
         ...(card.trailing === undefined ? {} : { trailing: card.trailing }),
+    };
+}
+
+function toggled(
+    label: string,
+    toggle: Toggle,
+    hands: Hands,
+): { readonly on: boolean; readonly switch: ReactElement } {
+    return {
+        on: toggle.on,
+        switch: (
+            <Switch
+                busy={hands.pending.includes(called(toggle.action))}
+                label={label}
+                on={toggle.on}
+                press={() => {
+                    hands.act(toggle.action);
+                }}
+            />
+        ),
+    };
+}
+
+/** A file as it is written, under its title. */
+export function Coded({
+    block,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'code' }>;
+}): ReactElement {
+    return (
+        <Section aside={beside(block.aside)} title={block.title}>
+            <Code lines={block.lines.map((line) => keyed(line))} />
+        </Section>
+    );
+}
+
+// invariant: each share is drawn in the colour of its place, counted from one, and what is left says its label
+// invariant: before its amount.
+/** A whole cut in its shares, as its component takes it. */
+export function apportioned(
+    block: Extract<Block, { readonly kind: 'shares' }>,
+): Parameters<typeof Shares>[0] {
+    return {
+        parts: block.parts.map((part, at) => ({
+            colour: coloured(at + 1),
+            label: part.label,
+            text: amounted(part.amount),
+            weight: part.amount.value,
+        })),
+        rest: {
+            text: `${block.rest.label} ${amounted(block.rest.amount)}`,
+            weight: block.rest.amount.value,
+        },
     };
 }
 

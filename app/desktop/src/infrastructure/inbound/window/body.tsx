@@ -5,7 +5,6 @@ import {
     Badge,
     Briefs,
     Cards,
-    Code,
     Facts,
     Field,
     Files,
@@ -13,16 +12,17 @@ import {
     Holds,
     Notice,
     Section,
+    Shares,
     Split,
     Table,
     Tiles,
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
 import { celled, Pressed, rowed } from './cells.tsx';
-import { across, beside, carded, parted, tiled, twigged } from './drawn.tsx';
+import { across, apportioned, beside, carded, Coded, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
 import { Formed } from './form.tsx';
-import { aged, called, ended, keyed } from './formed.ts';
+import { aged, called, ended } from './formed.ts';
 import { Icon } from './icons.tsx';
 import { Walked } from './over.tsx';
 
@@ -237,11 +237,7 @@ function Drawn({
             return <Carded block={block} drawing={drawing} />;
         }
         case 'code': {
-            return (
-                <Titled block={block}>
-                    <Code lines={block.lines.map((line) => keyed(line))} />
-                </Titled>
-            );
+            return <Coded block={block} />;
         }
         case 'facts': {
             return <Stated block={block} drawing={drawing} />;
@@ -254,6 +250,9 @@ function Drawn({
         }
         case 'notice': {
             return <Noticed block={block} drawing={drawing} />;
+        }
+        case 'shares': {
+            return <Shares {...apportioned(block)} />;
         }
         case 'split': {
             return <Parted block={block} drawing={drawing} />;

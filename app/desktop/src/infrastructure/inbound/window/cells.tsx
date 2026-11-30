@@ -73,7 +73,7 @@ function measured(cell: Extract<Cell, { readonly kind: 'meter' | 'spark' }>): Re
         <Meter
             colour={coloured(cell.measure)}
             share={shared(cell.amount)}
-            text={amounted(cell.amount)}
+            text={cell.whole === true ? parted(cell.amount) : amounted(cell.amount)}
         />
     ) : (
         <Spark
