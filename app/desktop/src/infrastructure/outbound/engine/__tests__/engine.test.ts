@@ -348,12 +348,12 @@ describe('nextEngine', () => {
         const engine = nextEngine(on.transport, on.timer);
         const moved = engine.act({
             arguments: { machine: 'dev', plugin: 'npm' },
-            call: 'storage.move',
+            call: 'shelf.move',
             confirmed: { kind: 'name', name: 'npm' },
         });
         const signed = engine.act({
             arguments: { service: 'gh' },
-            call: 'accounts.sign-in',
+            call: 'shelf.sign-in',
             confirmed: { kind: 'none' },
             target: 'dev',
         });
@@ -365,12 +365,12 @@ describe('nextEngine', () => {
 
         // Then - the move carried the name typed as its word, for the engine to hold, and the sign-in says it whole
         expect(on.asked.map(({ call, word }) => ({ call, word }))).toStrictEqual([
-            { call: 'storage.move', word: { typed: 'npm' } },
-            { call: 'accounts.sign-in', word: { target: 'dev' } },
+            { call: 'shelf.move', word: { typed: 'npm' } },
+            { call: 'shelf.sign-in', word: { target: 'dev' } },
         ]);
         await expect(Promise.all([moved, signed])).resolves.toStrictEqual([
-            { says: 'storage.move: done', state: 'done' },
-            { says: `accounts.sign-in on dev: ${printed}`, state: 'done' },
+            { says: 'shelf.move: done', state: 'done' },
+            { says: `shelf.sign-in on dev: ${printed}`, state: 'done' },
         ]);
     });
 
