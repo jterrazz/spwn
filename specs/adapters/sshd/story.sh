@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # value: the story of `main.go` against a real sshd of a current OpenSSH, in a throwaway container on a Linux bench:
-# an image of Ubuntu with openssh-server, an ed25519 host key and a P-256 device key made for the run alone, the user
+# an image of Ubuntu pinned by digest, with openssh-server fetched by apt at the run, an ed25519 host key and a P-256 device key made for the run alone, the user
 # `guest` trusting that key alone, its port on the loopback alone. The container, its image and the keys are removed
 # pass or fail; nothing reaches an ssh agent, a configuration of ssh, or a host of the network.
 set -euo pipefail
@@ -25,7 +25,7 @@ ssh-keygen -q -t ecdsa -b 256 -m PEM -N '' -C story-device -f "$scratch/device"
 pin="$(ssh-keygen -l -E sha256 -f "$scratch/host.pub" | awk '{print $2}')"
 
 cat >"$scratch/Dockerfile" <<'EOF'
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openssh-server >/dev/null \
 	&& rm -rf /var/lib/apt/lists/* && mkdir -p /run/sshd && useradd -m -s /bin/sh guest && rm -f /etc/ssh/ssh_host_*
 COPY host /etc/ssh/ssh_host_ed25519_key

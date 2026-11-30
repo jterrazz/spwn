@@ -24,4 +24,4 @@ specs/adapters/
                   ssh agent; `make sshd-story`
 ```
 
-The sshd program refuses an address off the loopback, a Mac and an ssh agent in its environment before it dials.
+The sshd program refuses an address off the loopback, a Mac and an ssh agent in its environment before it dials. Its container starts from Ubuntu 24.04 pinned by the digest of its image index, but `openssh-server` and what it needs are fetched by `apt-get` at each run, from Ubuntu's archive as it is that day: the OpenSSH proved is the current one of 24.04, not one pinned.
