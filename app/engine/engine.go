@@ -68,8 +68,8 @@ func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.
 // descriptor before anything else runs, and stays there; its lock, its socket and their removal are reached through
 // that descriptor or by a bare name in it, never through a path. It takes the lock before it binds, and a second engine is
 // refused that lock with the pid that holds it. A socket that still answers at its place is another's and refuses
-// it, and so does anything there that is no socket: it removes only a socket that answers nobody. It writes its pid
-// in the lock once nothing refused it, binds the socket 0600, answers one connection per call, and removes its socket
+// it, and so does anything there that is no socket: it removes only a socket that answers nobody. It binds the
+// socket 0600, writes its pid in the lock once the socket is bound and nothing refused it, answers one connection per call, and removes its socket
 // when it ends. What refused it is returned, for its face to tell.
 func (p Process) Run(ctx context.Context) error {
 	if p.State == "" {
@@ -283,14 +283,22 @@ func (p Process) stale(folder int) *failure.Error {
 	return nil
 }
 
+// invariant: the pid is written in the lock once the socket is bound and kept, so a refused engine leaves none; a pid
+// that cannot be written unbinds the socket.
 func (p Process) opened(folder int, lock *os.File) (net.Listener, identity, *failure.Error) {
+	listener, made, refused := p.bound(folder)
+	if refused != nil {
+		return nil, identity{}, refused
+	}
 	if err := lock.Truncate(0); err != nil {
+		p.unbound(folder, listener, made)
 		return nil, identity{}, Unplaced.Because(p.State, err)
 	}
 	if _, err := lock.WriteAt([]byte(strconv.Itoa(os.Getpid())+"\n"), 0); err != nil {
+		p.unbound(folder, listener, made)
 		return nil, identity{}, Unplaced.Because(p.State, err)
 	}
-	return p.bound(folder)
+	return listener, made, nil
 }
 
 // invariant: the socket is bound on its bare name in the folder the engine works in, the trusted folder it moved into

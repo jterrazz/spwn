@@ -124,3 +124,29 @@ func TestALinkSwappedInBeforeTheBindLandsNothingInAnothersFolder(t *testing.T) {
 	}
 	g.refusedAndLeft(t, refused)
 }
+
+func TestARefusedBindLeavesNoPidInTheLock(t *testing.T) {
+	g := grounded(t)
+	t.Chdir(filepath.Dir(g.p.State))
+	if err := syscall.Fchdir(g.folder); err != nil {
+		t.Fatal(err)
+	}
+	lock, err := os.OpenFile("engine.lock", os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = lock.Close() })
+	g.swapped(t)
+
+	listener, _, refused := g.p.opened(g.folder, lock)
+
+	if listener != nil {
+		_ = listener.Close()
+	}
+	if refused == nil {
+		t.Fatal("an engine whose socket is refused at its bind is refused")
+	}
+	if got, err := os.ReadFile(filepath.Join(g.aside, "engine.lock")); err != nil || len(got) != 0 {
+		t.Errorf("a refused engine writes no pid in the lock, got %q, %v", got, err)
+	}
+}
