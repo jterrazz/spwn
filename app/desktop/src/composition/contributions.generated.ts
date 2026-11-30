@@ -67,9 +67,9 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        histories: [],
+        histories: ['check'],
         name: 'servers',
-        outline: true,
+        outline: false,
         space: 'machine',
         title: 'Servers',
     },

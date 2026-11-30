@@ -11,6 +11,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
 
@@ -407,7 +408,19 @@ func (h onMachine) Meta() call.Meta {
 	meta.Inputs = append([]call.Input{{Name: "machine", On: true, Help: "the machine it acts on; This Mac, or the one spwn use chose, when it is left out"}}, meta.Inputs...)
 	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
 	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
+	if h.namesMachine(meta) {
+		meta.Names = Machine
+	}
 	return meta
+}
+
+// value: the input every call of an extension reads first, the machine it acts on.
+const Machine = "machine"
+
+// invariant: a call whose command asks a name typed and whose declaration names none, though it asks before it runs,
+// asks the machine's: what it changes is the machine itself, and the name typed again is the one `--on` gives.
+func (h onMachine) namesMachine(meta call.Meta) bool {
+	return meta.Confirms && meta.Names == "" && slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Names })
 }
 
 func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(any)) (any, error) {
@@ -433,5 +446,9 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 	if err != nil {
 		return nil, err
 	}
-	return h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)
+	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)
+	if e := failure.From(err); err != nil && e.Mode.Code == confirmation.Needed.Code && h.namesMachine(h.bound(nil).Meta()) {
+		return nil, confirmation.NameNeeded.Of(e.Subject)
+	}
+	return out, err
 }

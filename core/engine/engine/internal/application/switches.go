@@ -23,7 +23,9 @@ type Declared func(ctx context.Context, machine, key string) (file string, wante
 
 type Switches struct {
 	// invariant: the extensions are the ones the program listed; none is known here by name.
-	Names    []string
+	Names []string
+	// value: the extensions off for a machine until its owner turns them on there, each marked `Opt`.
+	Opted    []string
 	Fleet    gateway.Fleet
 	Book     record.Book[contract.Switch]
 	Declared Declared
@@ -71,7 +73,8 @@ func (s Switches) read(wanted json.RawMessage) (map[string]bool, error) {
 }
 
 // invariant: what is on for a machine is read in one order: the line the file the machine follows writes for the
-// extension, which Spwn reads and never writes; then the switch its owner turned in the memory; then on, the default.
+// extension, which Spwn reads and never writes; then the switch its owner turned in the memory; then the default:
+// on, or off for an extension marked `Opt`.
 func (s Switches) TurnedOn(ctx context.Context, machine, name string) (bool, error) {
 	_, declared, _, err := s.declared(ctx, machine)
 	if err != nil {
@@ -82,9 +85,17 @@ func (s Switches) TurnedOn(ctx context.Context, machine, name string) (bool, err
 	}
 	switched, found, err := s.Book.Get(ctx, kept(machine, name))
 	if err != nil || !found {
-		return true, err
+		return !slices.Contains(s.Opted, name), err
 	}
 	return switched.On, nil
+}
+
+// invariant: the extension turns its own switch for the machine it is handed, as its owner would by `extensions on`
+// or `off`, and through the same one write; a file the machine follows that names it is answered by its name, and
+// nothing is written.
+func (s Switches) Own(ctx context.Context, machine, name string, on bool) (string, error) {
+	file, _, err := s.write(ctx, machine, name, on)
+	return file, err
 }
 
 // invariant: a switch writes one row of the memory and nothing else: what the extension holds on the machine, its
@@ -102,22 +113,32 @@ func (s Switches) Turn(on bool) func(ctx context.Context, in contract.Turned) (c
 		if err := s.Fleet.Find(ctx, in.Machine); err != nil {
 			return contract.Switched{}, err
 		}
-		file, declared, _, err := s.declared(ctx, in.Machine)
+		file, written, err := s.write(ctx, in.Machine, in.Extension, on)
 		if err != nil {
 			return contract.Switched{}, err
 		}
-		if _, named := declared[in.Extension]; named {
+		if !written {
 			return contract.Switched{}, contract.Declared.Of(file + ": " + in.Extension + ": " + word(on))
-		}
-		document, err := json.Marshal(map[string]any{"kind": contract.SwitchDocument.Kind, "on": on})
-		if err != nil {
-			return contract.Switched{}, err
-		}
-		if err := s.Book.Put(ctx, kept(in.Machine, in.Extension), document); err != nil {
-			return contract.Switched{}, err
 		}
 		return contract.Switched{Extension: in.Extension, Machine: in.Machine, On: on}, nil
 	}
+}
+
+// invariant: the one write of a switch: the file the machine follows, when it names the extension, is answered by its
+// name and nothing is written.
+func (s Switches) write(ctx context.Context, machine, name string, on bool) (file string, written bool, err error) {
+	file, declared, _, err := s.declared(ctx, machine)
+	if err != nil {
+		return "", false, err
+	}
+	if _, named := declared[name]; named {
+		return file, false, nil
+	}
+	document, err := json.Marshal(map[string]any{"kind": contract.SwitchDocument.Kind, "on": on})
+	if err != nil {
+		return "", false, err
+	}
+	return "", true, s.Book.Put(ctx, kept(machine, name), document)
 }
 
 func word(on bool) string {

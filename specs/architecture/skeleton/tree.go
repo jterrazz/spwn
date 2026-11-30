@@ -237,6 +237,8 @@ type Manifest struct {
 	Status  string `yaml:"status"`
 	// value: the space the extension adds a capability to.
 	Space string `yaml:"space"`
+	// value: the extension is off for a machine until it is turned on there.
+	Opt bool `yaml:"opt"`
 	// value: what an outline will give that no concept of the API holds yet, each in a few words.
 	Awaits []string `yaml:"awaits"`
 	Grants []string `yaml:"grants"`
