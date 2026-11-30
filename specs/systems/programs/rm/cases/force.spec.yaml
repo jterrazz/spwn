@@ -3,5 +3,5 @@ fixture: ./__fixtures__/held/
 env:
     - HOME=$WORKDIR
 runs:
-    - command: -f .config/git/spwn-signing
+    - command: -f notes.txt
       exit: 0

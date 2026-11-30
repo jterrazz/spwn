@@ -48,8 +48,8 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 // invariant: an effect is proved on every fake system that has the programs its steps run, from a fresh machine and
 // from each ground a case of one of those programs lays: each value is set, then taken back, and every step exits
 // 0. What each program reads of the machine after the taking back is what it read before the value was set, so an
-// undo that takes away what the machine already held is refused. Every finding is said, system by system, value by
-// value, ground by ground.
+// undo that takes away what the machine already held is refused; and so are its files, so an undo that leaves a file
+// no program reads any more is refused too. Every finding is said, system by system, value by value, ground by ground.
 func check(given plugin.Effect, values ...string) []string {
 	if err := given.Sound(); err != nil {
 		return []string{given.Name + ": " + err.Error()}
@@ -84,11 +84,15 @@ func check(given plugin.Effect, values ...string) []string {
 					where, had = where+", on the ground "+ground, "it had"
 				}
 				machine := system.Boot(grounds[ground])
-				before := machine.Observe()
+				before, held := machine.Observe(), maps.Clone(machine.State.Files)
 				findings = append(findings, run(machine, where, value, "set", steps)...)
 				findings = append(findings, run(machine, where, value, "undo", given.Undo)...)
-				if after := machine.Observe(); !maps.EqualFunc(before, after, slices.Equal) {
+				after := machine.Observe()
+				switch left := changed(held, machine.State.Files); {
+				case !maps.EqualFunc(before, after, slices.Equal):
 					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s, where %s %s", where, value, said(after), had, said(before)))
+				case len(left) > 0:
+					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s", where, value, strings.Join(left, "; ")))
 				}
 			}
 		}
@@ -111,6 +115,28 @@ func run(machine *systems.Machine, where, value, phase string, steps []plugin.St
 		}
 	}
 	return findings
+}
+
+// invariant: each file the machine holds after the taking back that it did not hold before, holds no more, or holds
+// otherwise, by its path. An empty file where there was none is no change: git leaves its global file so once its last
+// key is unset, and an empty file is read as none.
+func changed(before, after map[string]string) []string {
+	var said []string
+	for _, file := range slices.Sorted(maps.Keys(after)) {
+		was, held := before[file]
+		switch {
+		case !held && after[file] != "":
+			said = append(said, "the file "+file+", which was not there")
+		case held && was != after[file]:
+			said = append(said, "the file "+file+" changed")
+		}
+	}
+	for _, file := range slices.Sorted(maps.Keys(before)) {
+		if _, kept := after[file]; !kept {
+			said = append(said, "no file "+file+", which was there")
+		}
+	}
+	return said
 }
 
 func programs(steps []plugin.Step) []string {

@@ -73,6 +73,32 @@ func TestAnUndoThatTakesWhatTheMachineAlreadyHeldIsRefusedOnThatGround(t *testin
 	}
 }
 
+func TestAnUndoThatLeavesAFileGitNoLongerReadsIsRefused(t *testing.T) {
+	signing := plugin.Effect{
+		Name:    "git-signing",
+		Summary: "Whether the machine signs its commits.",
+		Set: func(string) ([]plugin.Step, error) {
+			return []plugin.Step{
+				{Does: "sign every commit", Run: []string{"git", "config", "--file", ".config/git/spwn-signing", "commit.gpgsign", "true"}},
+				{Does: "read the signing", Run: []string{"git", "config", "--global", "--add", "include.path", ".config/git/spwn-signing"}},
+			}, nil
+		},
+		Undo: []plugin.Step{
+			{Does: "stop reading the signing", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", "include.path", ".config/git/spwn-signing"}},
+		},
+	}
+	got := check(signing, "on")
+	want := []string{
+		"git-signing on ubuntu-24.04: set \"on\" then undo leaves the file /home/admin/.config/git/spwn-signing, which was not there",
+		"git-signing on ubuntu-24.04, on the ground git/signed: set \"on\" then undo leaves the file /home/admin/.config/git/spwn-signing, which was not there",
+		"git-signing on macos: set \"on\" then undo leaves the file /Users/admin/.config/git/spwn-signing, which was not there",
+		"git-signing on macos, on the ground git/signed: set \"on\" then undo leaves the file /Users/admin/.config/git/spwn-signing, which was not there",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
 func TestAStepThatFailsAndAValueRefusedAreSaid(t *testing.T) {
 	got := check(editor([]plugin.Step{setEditor}, unsetEditor, unsetPager), "vi", "emacs")
 	want := []string{

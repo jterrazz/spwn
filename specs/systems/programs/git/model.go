@@ -2,6 +2,7 @@ package git
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	"spwn.sh/specs/systems/program"
@@ -63,8 +64,7 @@ func read(state program.State, file string) []line {
 	return lines
 }
 
-// invariant: git writes a section as its name in brackets and each key under it indented by a tab; it keeps the
-// header of a section whose last key was unset.
+// invariant: git writes a section as its name in brackets and each key under it indented by a tab.
 func write(state program.State, file string, lines []line) program.State {
 	next := state.Clone()
 	if next.Files == nil {
@@ -137,20 +137,35 @@ func unsetValue(state program.State, words map[string]string, _ string) (program
 	return removed(state, words["key"], func(value string) bool { return value == words["value"] })
 }
 
-// value: the global file with every line of a key whose value is picked taken out; unproven when none is.
+// invariant: the global file with every line of a key whose value is picked taken out, and the header of each section
+// that loses its last key so; unproven when no line is. Git 2.43 does so, on a bench run of 2026-11-30.
 func removed(state program.State, name string, picked func(value string) bool) (program.Answer, program.State) {
 	section, key, ok := split(name)
 	if !ok {
 		return unproven, state
 	}
 	lines := read(state, global)
-	kept := lines[:0:0]
-	for _, l := range lines {
-		if l.section != section || l.key != key || !picked(l.value) {
-			kept = append(kept, l)
+	var kept, block []line
+	removed, emptied := 0, false
+	flush := func() {
+		if !emptied || slices.ContainsFunc(block, func(l line) bool { return l.key != "" }) {
+			kept = append(kept, block...)
 		}
+		block, emptied = nil, false
 	}
-	if len(kept) == len(lines) {
+	for _, l := range lines {
+		if l.key == "" {
+			flush()
+		}
+		if l.key != "" && l.section == section && l.key == key && picked(l.value) {
+			removed++
+			emptied = true
+			continue
+		}
+		block = append(block, l)
+	}
+	flush()
+	if removed == 0 {
 		return unproven, state
 	}
 	return program.Answer{}, write(state, global, kept)
