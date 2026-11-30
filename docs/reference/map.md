@@ -21,9 +21,9 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `store`          | 2      | 5       |
 | `app`            | 4      | 0       |
 | `specs`          | 3      | 1       |
-| `scripts`        | 0      | 1       |
+| `scripts`        | 1      | 0       |
 | `docs`           | 3      | 1       |
-| all              | 47     | 34      |
+| all              | 48     | 33      |
 
 ## Extension or plugin
 
@@ -193,9 +193,9 @@ The space `os`, one of the three: machine <- agent <- os.
 
 ## scripts
 
-| Unit              | Kind    | Status  | Purpose                                                                                                         | Contributes | Code today                      |
-| ----------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------- |
-| `scripts/install` | scripts | outline | The script that puts the program on a machine, and checks the release it fetched before it runs anything of it. |             | `__legacy__/scripts/install.sh` |
+| Unit              | Kind    | Status | Purpose                                                                                                     | Contributes | Code today                      |
+| ----------------- | ------- | ------ | ----------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------- |
+| `scripts/install` | scripts | living | The script that puts the program on a Mac, and checks the release it fetched before it runs anything of it. |             | `__legacy__/scripts/install.sh` |
 
 ## docs
 
