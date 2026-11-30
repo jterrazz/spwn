@@ -378,7 +378,9 @@ failure engine.unreadable-preferences
 failure engine.unremoved
 failure engine.unsigned
 failure engine.unverified
+failure extension.claimed
 failure extension.machine-unreachable
+failure extension.no-home
 failure extension.no-machine
 failure extension.not-granted
 failure extension.refused
@@ -472,8 +474,12 @@ failure project.unreadable
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
+failure settings.damaged-block
+failure settings.no-home
 failure settings.not-applied
+failure settings.not-here-yet
 failure settings.not-set
+failure settings.owners-block
 failure settings.store-failed
 failure settings.unknown-setting
 failure setup.no-home
@@ -493,6 +499,7 @@ failure system.no-file
 failure system.no-folder
 failure system.no-program
 failure system.not-a-file
+failure system.other-disk
 failure system.not-admin
 failure system.not-made
 failure system.not-owner

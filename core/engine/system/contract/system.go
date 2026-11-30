@@ -154,6 +154,15 @@ type Files interface {
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
+	// invariant: an erase is Discard, so a folder goes by one path under one rule: a folder under it on another disk,
+	// or another owner's, refuses it before anything is removed.
+	Erase(ctx context.Context, folder string) error
+	// invariant: no file is lost. Every file under from is copied to a folder of its own beside to, read back and held
+	// to the sum of the bytes read from from, then landed at to in one rename that never replaces anything; until then
+	// from is whole, an interruption included. Only then is from removed, each file only while its bytes still sum to
+	// what landed: one changed since is kept, and named. A link, a file of a second name, anything that is no plain file
+	// or folder, or a folder on another disk under from refuses the move before anything is copied.
+	Move(ctx context.Context, from, to string) error
 	// invariant: two names of one folder, each a file or a folder and neither a link, trade places in one step, so
 	// whoever reads either name sees what was there or what came, never nothing; exchanging them again puts each back.
 	Exchange(ctx context.Context, one, other string) error
@@ -163,6 +172,12 @@ type Files interface {
 	Unlink(ctx context.Context, name, target string) error
 	// invariant: a folder is removed whole, or nothing of it is: it is reached as List reaches it, the owner's in a
 	// folder closed to others, and everything under it is the owner's and on its file system, judged before anything
-	// goes. A link under it is removed and never followed; nothing outside it is ever removed.
+	// goes. It leaves its name in one rename before the first file goes, so a failure after that leaves nothing at its
+	// name, never a part of it. A link under it is removed and never followed; nothing outside it is ever removed.
 	Discard(ctx context.Context, folder string) error
+	// invariant: a name is under one of the folders when the deepest folder of its way that is there, opened one name
+	// at a time with no link followed, or any folder above it up to the system's root, is one of them, each known by
+	// its device and its number, never by its name; a folder named that is not there, or no folder, is none. Nothing
+	// is written to answer.
+	Under(ctx context.Context, name string, folders []string) (bool, error)
 }

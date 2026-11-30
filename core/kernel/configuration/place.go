@@ -16,6 +16,11 @@ const (
 	Keychain = "sh.spwn.next"
 )
 
+// value: the roots the system gives a program in a home, by their path from it: the root of its state first, then of
+// its data, its settings and its caches. A folder beside the leaf in the root of state is another program's, and so is
+// the folder of its name in each root.
+var Roots = []string{".local/state", ".local/share", ".config", ".cache"}
+
 // value: the version the program was built as, which a release sets as it links it; `dev` is a build of the sources.
 var Version = "dev"
 

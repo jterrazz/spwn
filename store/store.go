@@ -4,6 +4,8 @@ import (
 	"embed"
 
 	"spwn.sh/core/plugin"
+	authorizedkey "spwn.sh/store/plugins/authorized-key"
+	gitidentity "spwn.sh/store/plugins/git-identity"
 	gitsigning "spwn.sh/store/plugins/git-signing"
 )
 
@@ -11,6 +13,8 @@ import (
 // setting of one that needs more than a manifest has an effect in the folder of the plugin, and its line here. The
 // effect is gone when its folder and its line are, and nothing else of the repository changes.
 var Effects = []plugin.Effect{
+	authorizedkey.Effect(),
+	gitidentity.Effect(),
 	gitsigning.Effect(),
 }
 

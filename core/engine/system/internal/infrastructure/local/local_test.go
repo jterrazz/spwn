@@ -86,6 +86,16 @@ func TestTheDoorHoldsWhatOnlyARealFolderHolds(t *testing.T) {
 	})
 }
 
+func TestTheDoorErasesAndMovesAFolderAsOnlyARealFolderHoldsIt(t *testing.T) {
+	contracttest.TreeHazards(t, func(t *testing.T, root string) contract.Files {
+		files, err := local.Open(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return files
+	})
+}
+
 // value: a child a program starts, and the four pipes the test reads it by: `life` is held open by the child alone, so
 // reading it to its end is waiting for everything the child started to be gone; `ready` and `armed` order the
 // program, the child and the test, and `go` lets the child begin only once the test is armed.

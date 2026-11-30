@@ -197,7 +197,7 @@ func refusal(e extension.Extension) string {
 	if wrong := admin(e); wrong != "" {
 		return wrong
 	}
-	if wrong := home(e); wrong != "" {
+	if wrong := homeFolders(e); wrong != "" {
 		return wrong
 	}
 	if e.Outline != nil && (e.Opens != nil || e.Ends != nil) {
@@ -299,6 +299,13 @@ func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, erro
 		return extension.Ran{}, NotGranted.Of(s.of.Name + ": " + string(extension.RunOnMachine))
 	}
 	return s.Machine.Run(ctx, command...)
+}
+
+func (s scoped) Home(ctx context.Context) (extension.Home, error) {
+	if !slices.Contains(s.of.Grants, extension.HostFiles) {
+		return nil, NotGranted.Of(s.of.Name + ": " + string(extension.HostFiles))
+	}
+	return s.Machine.Home(ctx)
 }
 
 // invariant: a plan is checked before the port is asked: an extension without the grant, or a plan it does not

@@ -1034,6 +1034,7 @@ var fixtures = slices.Concat(
 	fixturesI14,
 	fixturesI15,
 	fixturesI16,
+	fixturesI17,
 	fixturesV01,
 	fixturesV02,
 	fixturesV03,
