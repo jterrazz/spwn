@@ -54,14 +54,14 @@ var (
 	TartMissing = failure.Mode{
 		Code:   "hypervisor.tart-missing",
 		Type:   failure.NotFound,
-		When:   "no tart is installed where Homebrew installs it, so no machine of its own is run or listed",
-		Repair: "install tart with Homebrew, then open Spwn again",
+		When:   "the engine's own tart is not in its folder of data, so no machine of its own is run or listed",
+		Repair: "install Spwn again, which places its own tart, then open it again",
 	}
 	TartUntrusted = failure.Mode{
 		Code:   "hypervisor.tart-untrusted",
 		Type:   failure.Refused,
-		When:   "the tart installed where Homebrew installs it is not a program of this system that only its owner can change, so it is never run",
-		Repair: "install tart again with Homebrew, then open Spwn again",
+		When:   "the engine's own tart is not a program of this system that only the engine's account can change, or not the file the engine read, so it is never run",
+		Repair: "install Spwn again, which places its own tart, then open it again",
 	}
 	Unbooted = failure.Mode{
 		Code:   "hypervisor.unbooted",

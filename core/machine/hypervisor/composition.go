@@ -10,15 +10,11 @@ import (
 	"spwn.sh/core/machine/hypervisor/internal/infrastructure/tart"
 )
 
-// value: the guests of the engine, run through the door runner by the `tart` Homebrew installed, read once through
-// the door of installs and never found by its name on a PATH, and kept in the folder of machines of the engine's own
-// folder of data.
+// value: the guests of the engine, run through the door runner by the engine's own `tart`, kept in its own folder of
+// data, read through the door of installs before it is composed and again before each run, never found by its name on
+// a PATH, and kept in the folder of machines of that same folder of data.
 func Tart(ctx context.Context, runner system.Runner, installs system.Installs, data string) (contract.Hypervisor, error) {
-	binary, err := tart.Installed(ctx, installs)
-	if err != nil {
-		return nil, err
-	}
-	technology, err := tart.New(runner, data, binary)
+	technology, err := tart.Own(ctx, runner, installs, data)
 	if err != nil {
 		return nil, err
 	}

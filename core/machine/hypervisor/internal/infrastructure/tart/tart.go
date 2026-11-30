@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,6 +23,10 @@ type Tart struct {
 	runner system.Runner
 	folder string
 	binary string
+	// value: the door the engine's own `tart` was read through, and the file as it was read, which each run is held
+	// to; none when a proof names the program itself.
+	installs  system.Installs
+	installed system.Installed
 	// value: how often a boot looks whether its guest runs yet; zero is a tenth of a second.
 	Poll time.Duration
 }
@@ -34,7 +39,7 @@ const (
 )
 
 // value: the guests kept in the folder of machines of the engine's folder of data, run by the `tart` at binary, an
-// absolute path `Installed` answered.
+// absolute path a proof names.
 func New(runner system.Runner, data, binary string) (*Tart, error) {
 	folder, err := home(data)
 	if err != nil {
@@ -46,8 +51,37 @@ func New(runner system.Runner, data, binary string) (*Tart, error) {
 	return &Tart{runner: runner, folder: folder, binary: binary}, nil
 }
 
+// value: the guests kept in the folder of machines of the engine's folder of data, run by the engine's own `tart`,
+// read through installs at its place in that folder, and read again before each run.
+func Own(ctx context.Context, runner system.Runner, installs system.Installs, data string) (*Tart, error) {
+	if _, err := home(data); err != nil {
+		return nil, err
+	}
+	place := Place(data)
+	installed, err := Find(ctx, installs, runtime.GOOS, place)
+	if err != nil {
+		return nil, err
+	}
+	technology, err := New(runner, data, place)
+	if err != nil {
+		return nil, err
+	}
+	technology.installs, technology.installed = installs, installed
+	return technology, nil
+}
+
 func (t *Tart) command(args ...string) system.Command {
 	return system.Command{Program: t.binary, Args: args, Env: environment(t.folder)}
+}
+
+// invariant: a run of `tart` is made only once its file was read again and is still the one the engine read.
+func (t *Tart) run(ctx context.Context, command system.Command) (system.Ran, error) {
+	if t.installs != nil {
+		if err := held(ctx, t.installs, t.binary, t.installed); err != nil {
+			return system.Ran{}, err
+		}
+	}
+	return t.runner.Run(ctx, command)
 }
 
 // invariant: a guest is a local machine of the folder; an image `tart` cached from a registry is no guest.
@@ -93,7 +127,7 @@ func (t *Tart) start(ctx context.Context, name string, run system.Command) error
 	run.Most = runBound
 	ended := make(chan error, 1)
 	go func() {
-		ran, err := t.runner.Run(context.WithoutCancel(ctx), run)
+		ran, err := t.run(context.WithoutCancel(ctx), run)
 		switch {
 		case err != nil:
 			ended <- err
@@ -128,7 +162,7 @@ func (t *Tart) Address(ctx context.Context, name string, network contract.Networ
 	if network == contract.Bridged {
 		args = append(args, "--resolver", "arp")
 	}
-	ran, err := t.runner.Run(ctx, t.command(args...))
+	ran, err := t.run(ctx, t.command(args...))
 	switch {
 	case err != nil:
 		return "", err
@@ -153,7 +187,7 @@ func (t *Tart) Delete(ctx context.Context, name string) error {
 // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there is
 // a refusal; any other end is the command's answer.
 func (t *Tart) Exec(ctx context.Context, name string, command []string) (contract.Ran, error) {
-	ran, err := t.runner.Run(ctx, t.command(append([]string{"exec", name}, command...)...))
+	ran, err := t.run(ctx, t.command(append([]string{"exec", name}, command...)...))
 	switch {
 	case err != nil:
 		return contract.Ran{}, err
@@ -180,7 +214,7 @@ func (t *Tart) Interface(ctx context.Context) (string, error) {
 }
 
 func (t *Tart) ask(ctx context.Context, name string, args ...string) (system.Ran, error) {
-	ran, err := t.runner.Run(ctx, t.command(args...))
+	ran, err := t.run(ctx, t.command(args...))
 	if err != nil {
 		return ran, err
 	}

@@ -31,12 +31,21 @@ type Runner interface {
 }
 
 // value: a program installed on this computer as the door reads it, never running it: the file its links lead to,
-// who owns that file, its nine bits of permission, and its first bytes, at most four.
+// who owns that file, its nine bits of permission, its first bytes, at most four, and which file and which folder it
+// is, so a later read says whether either was replaced.
 type Installed struct {
 	Path        string
 	Owner       Owner
 	Permissions Permissions
 	Head        []byte
+	File        Identity
+	Folder      Identity
+}
+
+// value: which file or folder of the computer a path led to when it was read: its device and its inode.
+type Identity struct {
+	Device uint64
+	Inode  uint64
 }
 
 // value: who owns a file: the system's root, the account the engine runs as, or another account.

@@ -20,11 +20,12 @@ import (
 	tartmodel "spwn.sh/specs/systems/programs/tart"
 )
 
-// value: the engine's own folder of data in a home no proof reaches, and the folder of its machines inside it.
+// value: the engine's own folder of data in a home no proof reaches, the folder of its machines inside it, and its own
+// `tart`.
 const (
 	data   = "/proof/someone/.local/share/spwn-next"
 	guests = data + "/vms"
-	binary = "/opt/homebrew/bin/tart"
+	binary = data + "/tart/tart.app/Contents/MacOS/tart"
 )
 
 // value: a door whose `tart` is the model of `specs/systems`, on a Mac of its fakes: a run is answered by the model
@@ -197,14 +198,14 @@ func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) 
 		"/proof/someone/" + tartmodel.Home,
 	} {
 		runner := &systemfake.Runner{}
-		if _, err := hypervisor.Tart(context.Background(), runner, homebrewed(), folder); err == nil {
+		if _, err := hypervisor.Tart(context.Background(), runner, owned(), folder); err == nil {
 			t.Errorf("Tart(%q) is composed; want it refused", folder)
 		}
 		if len(runner.Asked()) != 0 {
 			t.Errorf("Tart(%q) ran %v; want nothing run", folder, runner.Asked())
 		}
 	}
-	if _, err := hypervisor.Tart(context.Background(), &systemfake.Runner{}, homebrewed(), data); err != nil {
+	if _, err := hypervisor.Tart(context.Background(), &systemfake.Runner{}, owned(), data); err != nil {
 		t.Fatalf("Tart(%q) = %v; want it composed", data, err)
 	}
 }

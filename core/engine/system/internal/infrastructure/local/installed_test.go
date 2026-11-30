@@ -8,13 +8,25 @@ import (
 	"path/filepath"
 	"testing"
 
+	"golang.org/x/sys/unix"
+
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/internal/infrastructure/local"
 	"spwn.sh/core/kernel/failure"
 )
 
-// invariant: a program installed is read through its links to the one file they lead to, and that file's owner, mode
-// and first four bytes are said whatever the umask; nothing at the path, or a link to nothing, is not there; a folder
+// value: the device and inode of what is at path, as the system says them.
+func identified(t *testing.T, path string) contract.Identity {
+	t.Helper()
+	var stat unix.Stat_t
+	if err := unix.Stat(path, &stat); err != nil {
+		t.Fatal(err)
+	}
+	return contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}
+}
+
+// invariant: a program installed is read through its links to the one file they lead to, and that file's owner, mode,
+// first four bytes, device and inode, and its folder's, are said whatever the umask; nothing at the path, or a link to nothing, is not there; a folder
 // is no file, and a path that is not absolute and clean is refused; nothing read is ever run.
 func TestAProgramInstalledIsReadThroughItsLinksAndNeverRun(t *testing.T) {
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -43,6 +55,9 @@ func TestAProgramInstalledIsReadThroughItsLinksAndNeverRun(t *testing.T) {
 	}
 	if installed.Path != cellar || installed.Owner != contract.Self || installed.Permissions != 0o775 || !bytes.Equal(installed.Head, []byte("#!/b")) {
 		t.Errorf("Installed(%s) = %+v; want %s, self, 0775, its first four bytes", place, installed, cellar)
+	}
+	if file, folder := identified(t, cellar), identified(t, filepath.Dir(cellar)); installed.File != file || installed.Folder != folder || file == folder {
+		t.Errorf("Installed(%s) is file %+v in folder %+v; want file %+v in folder %+v", place, installed.File, installed.Folder, file, folder)
 	}
 	if _, err := os.Stat(ran); err == nil {
 		t.Error("the program read was run")

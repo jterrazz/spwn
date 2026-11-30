@@ -20,7 +20,7 @@ A program is run, and a file read or written, through the interfaces of this bri
 - How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
-- How a program installed at an absolute path is read before anything runs it: `Installs`, its links followed to one file, which says its owner, its nine bits of permission and its first four bytes, so the brick that runs it judges what it is; the door itself never runs it.
+- How a program installed at an absolute path is read before anything runs it: `Installs`, its links followed to one file, which says its owner, its nine bits of permission, its first four bytes, and the device and inode of that file and of its folder, so the brick that runs it judges what it is; the door itself never runs it.
 
 ## Never
 
