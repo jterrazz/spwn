@@ -1,4 +1,3 @@
-plugin name wrong-type
 plugin summary wrong-type
 plugin summary missing
 plugin internal wrong-type

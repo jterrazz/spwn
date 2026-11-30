@@ -1,8 +1,12 @@
 brick: library
-purpose: 'Reads a source of documents as a tree: its one layout check, which source wins a name, and the report of what is shadowed.'
-status: outline
+purpose: "Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows."
+status: living
 language: go
-needs: []
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
 publishes:
     calls:
         - library.list
@@ -31,7 +35,7 @@ publishes:
             - { name: kind, as: option, takes: text, grammar: name }
         library.show:
             - { name: name, as: argument, of: library, required: true, subject: true }
-            - { name: text, as: switch }
+            - { name: text, as: switch, owed: true }
         library.new:
             - { name: kind, as: argument, takes: text, grammar: name, required: true }
             - { name: name, as: argument, takes: text, grammar: name, required: true }
@@ -41,7 +45,7 @@ publishes:
         library.edit:
             - { name: name, as: argument, of: library, required: true, subject: true }
         library.validate:
-            - { name: name, as: argument, of: library, many: true }
+            - { name: name, as: argument, of: library }
         sources.list: []
         sources.add:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
@@ -50,20 +54,44 @@ publishes:
         sources.remove:
             - { name: name, as: argument, of: sources, required: true, subject: true }
         sources.update:
-            - { name: name, as: argument, of: sources, many: true }
+            - { name: name, as: argument, of: sources }
     refuses:
-        library.list: []
-        library.show: []
-        library.new: []
-        library.copy: []
-        library.edit: []
-        library.validate: []
-        sources.list: []
-        sources.add: []
-        sources.remove: []
-        sources.update: []
+        library.list: [library.bad-kind, library.no-source, library.unreadable]
+        library.show: [library.bad-name, library.no-file, library.no-source, library.unreadable]
+        library.new: [library.bad-kind, library.bad-name, library.exists, library.unreadable]
+        library.copy:
+            [
+                library.bad-name,
+                library.no-file,
+                library.no-source,
+                library.exists,
+                library.unreadable,
+            ]
+        library.edit: [library.bad-name, library.not-yours, library.no-file]
+        library.validate:
+            [
+                library.bad-name,
+                library.no-file,
+                library.no-source,
+                library.invalid,
+                library.unreadable,
+            ]
+        sources.list: [library.unkept]
+        sources.add:
+            [
+                library.bad-name,
+                library.reserved,
+                library.bad-address,
+                library.signed-address,
+                library.taken,
+                library.unreachable,
+                library.invalid,
+                library.unkept,
+            ]
+        sources.remove: [library.not-followed, library.unkept]
+        sources.update: [library.not-followed, library.unreachable, library.unkept]
     questions:
         sources.remove:
-            title: 'Remove this source?'
-            detail: 'The source is removed from the library.'
-            loses: 'The entries only it gave.'
+            title: 'Stop following this source?'
+            detail: 'This Mac no longer follows the source; nothing is deleted, and every file of yours that names it is said.'
+            loses: 'The files the source alone gives.'

@@ -1,0 +1,5 @@
+kind: template
+summary: 'A Linux machine an agent can work on from its first minute; illustrative, to show the shape of a template.'
+image: '@spwn/ubuntu-24.04'
+packs:
+    - '@spwn/agent-ready'

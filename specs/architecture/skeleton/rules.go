@@ -266,22 +266,30 @@ func word(key string) *regexp.Regexp {
 	return regexp.MustCompile(`(^|[^a-z0-9-])` + regexp.QuoteMeta(key) + `($|[^a-z0-9-])`)
 }
 
-// value: every entry of a source: the store's, and the ones an extension ships for a kind it owns.
-func (t Tree) entryPaths() []string {
-	var entries []string
+// value: every folder of a kind of a source: the store's, and the ones an extension ships for a kind it owns.
+func (t Tree) kindPaths() []string {
+	var kinds []string
 	for _, zonePath := range t.zonePaths() {
 		for _, kind := range t.Zones[zonePath].Kinds {
-			for _, entry := range t.entries(zonePath + "/" + kind.Name) {
-				if entry.Name() != "README.md" {
-					entries = append(entries, zonePath+"/"+kind.Name+"/"+entry.Name())
-				}
-			}
+			kinds = append(kinds, zonePath+"/"+kind.Name)
 		}
 	}
 	for _, brickPath := range t.extensions() {
 		for _, kind := range t.entries(brickPath + "/store") {
-			for _, entry := range t.entries(brickPath + "/store/" + kind.Name()) {
-				entries = append(entries, brickPath+"/store/"+kind.Name()+"/"+entry.Name())
+			kinds = append(kinds, brickPath+"/store/"+kind.Name())
+		}
+	}
+	return kinds
+}
+
+// value: every entry of a source, each by its path without `.yaml`: its document is that path and `.yaml`, and the
+// folder of that path, when there is one, carries its files.
+func (t Tree) entryPaths() []string {
+	var entries []string
+	for _, kindPath := range t.kindPaths() {
+		for _, entry := range t.entries(kindPath) {
+			if name, isDocument := strings.CutSuffix(entry.Name(), ".yaml"); isDocument && !entry.IsDir() {
+				entries = append(entries, kindPath+"/"+name)
 			}
 		}
 	}
@@ -291,7 +299,7 @@ func (t Tree) entryPaths() []string {
 // value: what the document of an entry of the store names: the sizes it is made of, and what it holds.
 type document struct {
 	Image    string   `yaml:"image"`
-	Kits     []string `yaml:"kits"`
+	Packs    []string `yaml:"packs"`
 	Plugins  []string `yaml:"plugins"`
 	Requires []string `yaml:"requires"`
 	Provides []string `yaml:"provides"`
@@ -302,7 +310,7 @@ type document struct {
 
 func (t Tree) document(entryPath string) document {
 	var d document
-	raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+	raw, _ := fs.ReadFile(t.FS, entryPath+".yaml")
 	_ = decodeLoose(raw, &d)
 	return d
 }
@@ -319,11 +327,11 @@ func (t Tree) pluginPaths() []string {
 
 // value: the manifest of a plugin, read as the API declares it: a key the API does not have is an error.
 func (t Tree) manifest(pluginPath string) (plugin.Manifest, *schema.Node, error) {
-	raw, err := fs.ReadFile(t.FS, pluginPath+"/entry.yaml")
+	raw, err := fs.ReadFile(t.FS, pluginPath+".yaml")
 	if err != nil {
-		return plugin.Manifest{}, nil, errors.New("it has no entry.yaml")
+		return plugin.Manifest{}, nil, errors.New("it has no document")
 	}
-	m, root, refusals := plugin.Document.Parse(pluginPath+"/entry.yaml", raw)
+	m, root, refusals := plugin.Document.Parse(pluginPath+".yaml", raw)
 	if len(refusals) > 0 {
 		return m, root, refusals
 	}
