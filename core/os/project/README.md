@@ -45,4 +45,6 @@ It is a brick of the OS space, shown under Studio: a project puts machines, agen
 ## What is a seed here
 
 - Two harnesses are rendered by the brick itself, `claude-code` into `CLAUDE.md` and `codex` into `AGENTS.md`; an extension gives one when the API holds the concept.
-- `projects create --from` waits on the Library's projects; `projects show` says no workflow until `core/os/workflow` lives.
+- `projects create --from` waits on the Library's projects.
+- `projects show` promises "its workflows" and shows none: owned by `core/os/workflow`, which does not live yet.
+- `projects apply` promises "Asks before overwriting a file you edited by hand", yet asks before every apply: a declaration's confirmation reads its input alone, never the plan, so asking only on a hand edit is owned by `core/kernel/confirmation`.
