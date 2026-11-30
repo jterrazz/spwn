@@ -6,15 +6,15 @@ runs:
     - command: projects create web --harness codex --plan --json
       exit: 0
       stdout: |
-          {"data":{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/agents/neo.yaml","web/agents/neo/SOUL.md","web/spwn.yaml"]},"citation":null}
+          {"data":{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/agents/neo.yaml","web/agents/neo/SOUL.md","web/spwn.yaml"]},"citation":null,"machine":null}
     - command: projects create web --harness codex --json
       exit: 0
       stdout: |
-          {"data":{"name":"web","folder":"web","file":"web/spwn.yaml","harness":"codex"},"citation":null}
+          {"data":{"name":"web","folder":"web","file":"web/spwn.yaml","harness":"codex"},"citation":null,"machine":null}
     - command: projects list --json
       exit: 0
       stdout: |
-          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false},{"name":"web","folder":"web","agents":1,"applied":false}]},"citation":null}
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false},{"name":"web","folder":"web","agents":1,"applied":false}]},"citation":null,"machine":null}
     - command: projects create web
       exit: 2
       stderr: |

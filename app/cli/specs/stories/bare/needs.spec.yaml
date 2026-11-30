@@ -6,8 +6,8 @@ runs:
     - command: needs list --json
       exit: 0
       stdout: |
-          {"data":{"needs":[],"counts":[]},"citation":null}
+          {"data":{"needs":[],"counts":[]},"citation":null,"machine":null}
     - command: needs --json
       exit: 0
       stdout: |
-          {"data":{"needs":[],"counts":[]},"citation":null}
+          {"data":{"needs":[],"counts":[]},"citation":null,"machine":null}

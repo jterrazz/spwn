@@ -98,7 +98,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		t.Run(escape.does+" is refused, and nothing outside is read", func(t *testing.T) {
 			on, outside := beside(t)
 			file := escape.lay(t, on.world.Project, outside)
-			exit, answered, said := composed(t, on)("machinefile", "plan", "dev", file)
+			exit, answered, said := composed(t, on)("machinefile", "plan", "--on", "dev", file)
 			if exit != 2 || answered != "" || said != refused+escape.says+": "+file {
 				t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 			}
@@ -131,7 +131,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		}()
 		through := 0
 		for range 500 {
-			if _, answered, said := told("machinefile", "plan", "dev", "conf/Machinefile"); strings.Contains(answered+said, "stolen") {
+			if _, answered, said := told("machinefile", "plan", "--on", "dev", "conf/Machinefile"); strings.Contains(answered+said, "stolen") {
 				through++
 			}
 		}
@@ -154,7 +154,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		if err := os.Symlink(outside, project); err != nil {
 			t.Fatal(err)
 		}
-		exit, answered, said := told("machinefile", "plan", "dev", "Machinefile")
+		exit, answered, said := told("machinefile", "plan", "--on", "dev", "Machinefile")
 		if exit != 0 || !strings.HasPrefix(answered, ours) || said != "" {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 		}
@@ -162,7 +162,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 	})
 	t.Run("a file of the project is still read by its name below the folder", func(t *testing.T) {
 		on, _ := beside(t)
-		exit, answered, said := composed(t, on)("machinefile", "plan", "dev", "Machinefile")
+		exit, answered, said := composed(t, on)("machinefile", "plan", "--on", "dev", "Machinefile")
 		if exit != 0 || !strings.HasPrefix(answered, ours) || said != "" {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 		}

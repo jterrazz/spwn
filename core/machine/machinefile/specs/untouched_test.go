@@ -29,7 +29,7 @@ func TestAnApplyRunsOnlyThePlanThatWasRead(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", machinefile.Compose(project, []extension.Key{greeting, admin}, root.port)).On(systems.Ubuntu().With(say()))
 	read := func() string {
 		t.Helper()
-		exit, answered, refused := dev.Command("machinefile", "plan", "dev", "Machinefile")
+		exit, answered, refused := dev.Command("machinefile", "plan", "--on", "dev", "Machinefile")
 		var plan contract.Plan
 		if exit != 0 || json.Unmarshal([]byte(answered), &plan) != nil {
 			t.Fatalf("the plan: exit %d: %s", exit, refused)
@@ -38,7 +38,7 @@ func TestAnApplyRunsOnlyThePlanThatWasRead(t *testing.T) {
 	}
 	shown := read()
 	project.Lay("Machinefile", []byte("greeting: hello\nadmin: git\n"), 0o644)
-	exit, _, refused := dev.Command("machinefile", "apply", "dev", "Machinefile", "--seen", shown, "--yes")
+	exit, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "Machinefile", "--seen", shown, "--yes")
 	if exit != 2 || refused != "machinefile.plan-changed: "+shown || len(dev.Ran) > 0 || len(root.asked) > 0 {
 		t.Errorf("an apply of a plan that changed since it was read: exit %d: %s; ran %q, asked %q", exit, refused, dev.Ran, root.asked)
 	}
@@ -46,7 +46,7 @@ func TestAnApplyRunsOnlyThePlanThatWasRead(t *testing.T) {
 	if again == shown {
 		t.Fatalf("a plan with two more steps has the digest it had: %s", again)
 	}
-	if exit, _, refused := dev.Command("machinefile", "apply", "dev", "Machinefile", "--seen", again, "--yes"); exit != 0 || len(root.asked) != 1 {
+	if exit, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "Machinefile", "--seen", again, "--yes"); exit != 0 || len(root.asked) != 1 {
 		t.Errorf("the plan read again: exit %d: %s; asked %q", exit, refused, root.asked)
 	}
 }
@@ -75,11 +75,11 @@ func TestTheOwnersFileAndTheReleasedTreeAreTheSameBytesAfterEveryCall(t *testing
 	}
 	mac := extensiontest.NewMachine(extension.ThisMac, machinefile.Compose(door, []extension.Key{greeting}, nil)).On(systems.Ubuntu().With(say()))
 	for _, args := range [][]string{
-		{"follow", extension.ThisMac, "Machinefile"},
-		{"plan", extension.ThisMac},
-		{"diff", extension.ThisMac, "--files"},
-		{"apply", extension.ThisMac, "--seen", digest(extension.ThisMac, "Machinefile", contract.Step{Key: "greeting", Does: "say hello to " + extension.ThisMac, Run: "say hello"}), "--yes"},
-		{"unfollow", extension.ThisMac, "--yes"},
+		{"follow", "--on", extension.ThisMac, "Machinefile"},
+		{"plan", "--on", extension.ThisMac},
+		{"diff", "--on", extension.ThisMac, "--files"},
+		{"apply", "--on", extension.ThisMac, "--seen", digest(extension.ThisMac, "Machinefile", contract.Step{Key: "greeting", Does: "say hello to " + extension.ThisMac, Run: "say hello"}), "--yes"},
+		{"unfollow", "--on", extension.ThisMac, "--yes"},
 	} {
 		if exit, _, refused := mac.Command(append([]string{"machinefile"}, args...)...); exit != 0 {
 			t.Errorf("machinefile %s: exit %d: %s", args[0], exit, refused)

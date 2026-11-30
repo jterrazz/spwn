@@ -17,9 +17,9 @@ Set a setting on a machine, and say what it did.
 spwn-next settings set dev timezone utc
 ```
 
-Usage: `spwn-next settings set <machine> <name> <value> [--json]`
+Usage: `spwn-next settings set <name> <value> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
 - `<value>`: the value it takes
 
@@ -44,9 +44,9 @@ Read the value a setting has on a machine.
 spwn-next settings show dev timezone
 ```
 
-Usage: `spwn-next settings show <machine> <name> [--json]`
+Usage: `spwn-next settings show <name> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
 
 When it fails:
@@ -65,9 +65,9 @@ Take a setting back from a machine, and say what was undone.
 spwn-next settings unset dev timezone
 ```
 
-Usage: `spwn-next settings unset <machine> <name> [--json]`
+Usage: `spwn-next settings unset <name> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
 
 When it fails:

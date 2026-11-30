@@ -14,12 +14,12 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Say what would bring a machine to what its file declares, and change nothing.
 
 ```sh
-spwn-next machinefile plan dev
+spwn-next machinefile plan --on dev
 ```
 
-Usage: `spwn-next machinefile plan <machine> [<machinefile>] [--json]`
+Usage: `spwn-next machinefile plan [<machinefile>] [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
 
 When it fails:
@@ -38,12 +38,12 @@ When it fails:
 Run the plan of a file on a machine, step by step, and stop at the first that fails.
 
 ```sh
-spwn-next machinefile apply dev --seen 6f5fd6b874e3a3ad --yes
+spwn-next machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes
 ```
 
-Usage: `spwn-next machinefile apply <machine> [<machinefile>] [--seen <seen>] [--yes] [--json]`
+Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--seen <seen>] [--yes] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
 - `--seen`: the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
@@ -70,12 +70,12 @@ When it fails:
 Say where a machine differs from its file, one row per key, and never act.
 
 ```sh
-spwn-next machinefile diff dev --files
+spwn-next machinefile diff --on dev --files
 ```
 
-Usage: `spwn-next machinefile diff <machine> [<machinefile>] [--files] [--json]`
+Usage: `spwn-next machinefile diff [<machinefile>] [--on <machine>] [--files] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
 - `--files`: show each file an apply would write
 
@@ -95,12 +95,12 @@ When it fails:
 Make a machine follow a file from now on, and apply nothing.
 
 ```sh
-spwn-next machinefile follow dev machines/dev.yaml
+spwn-next machinefile follow --on dev machines/dev.yaml
 ```
 
-Usage: `spwn-next machinefile follow <machine> <machinefile> [--json]`
+Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project, remembered by its path and never copied
 
 When it fails:
@@ -117,12 +117,12 @@ When it fails:
 Make a machine follow no file, and remove nothing it holds.
 
 ```sh
-spwn-next machinefile unfollow dev --yes
+spwn-next machinefile unfollow --on dev --yes
 ```
 
-Usage: `spwn-next machinefile unfollow <machine> [--yes] [--json]`
+Usage: `spwn-next machinefile unfollow [--on <machine>] [--yes] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:

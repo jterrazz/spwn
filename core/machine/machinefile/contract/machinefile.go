@@ -108,7 +108,7 @@ type Followed struct {
 var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
-	Example: "machinefile plan dev",
+	Example: "machinefile plan --on dev",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone},
 	Far:     true,
 }
@@ -116,7 +116,7 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 var Apply = call.Declaration[ApplyInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
-	Example: "machinefile apply dev --seen 6f5fd6b874e3a3ad --yes",
+	Example: "machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept},
 	Far:     true,
 	Confirm: func(in ApplyInput) confirmation.Action {
@@ -130,7 +130,7 @@ var Apply = call.Declaration[ApplyInput, Applied]{
 var DiffOf = call.Declaration[DiffInput, Diff]{
 	Name:    "machinefile.diff",
 	Summary: "Say where a machine differs from its file, one row per key, and never act.",
-	Example: "machinefile diff dev --files",
+	Example: "machinefile diff --on dev --files",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone},
 	Far:     true,
 }
@@ -138,7 +138,7 @@ var DiffOf = call.Declaration[DiffInput, Diff]{
 var Follow = call.Declaration[FollowInput, Following]{
 	Name:    "machinefile.follow",
 	Summary: "Make a machine follow a file from now on, and apply nothing.",
-	Example: "machinefile follow dev machines/dev.yaml",
+	Example: "machinefile follow --on dev machines/dev.yaml",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey},
 	Far:     true,
 }
@@ -146,7 +146,7 @@ var Follow = call.Declaration[FollowInput, Following]{
 var Unfollow = call.Declaration[UnfollowInput, Following]{
 	Name:    "machinefile.unfollow",
 	Summary: "Make a machine follow no file, and remove nothing it holds.",
-	Example: "machinefile unfollow dev --yes",
+	Example: "machinefile unfollow --on dev --yes",
 	Far:     true,
 	Confirm: func(UnfollowInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is no longer brought to what its file says; nothing installed is removed"}

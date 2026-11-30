@@ -5,11 +5,12 @@ The file that declares a machine, read key by key, planned, compared, followed a
 It is the example of a core concept whose every word comes from outside: the file is a document of top-level keys, each key is given by a part of the program through `core/extension`, and this brick knows none by name. A file that uses a key nothing owns is refused whole, by the name of that key. The file is the owner's: no call of this brick writes it, and a machine follows it by its path.
 
 ```sh
-.artifacts/go/spwn machinefile follow dev machines/dev.yaml   # dev reads that file from now on; nothing runs
-.artifacts/go/spwn machinefile plan dev                       # what would change, and its digest; nothing changes
-.artifacts/go/spwn machinefile diff dev --files               # one row per key, and the files a step would write
-.artifacts/go/spwn machinefile apply dev --seen <digest> --yes  # runs that plan, or nothing if it changed
-.artifacts/go/spwn machinefile unfollow dev --yes             # follows nothing; nothing installed is removed
+.artifacts/go/spwn machinefile follow --on dev machines/dev.yaml     # dev reads that file from now on; nothing runs
+.artifacts/go/spwn machinefile plan --on dev                         # what would change, and its digest; nothing changes
+.artifacts/go/spwn machinefile diff --on dev --files                 # one row per key, and the files a step would write
+.artifacts/go/spwn machinefile apply --on dev --yes                  # runs nothing: shows the plan and its digest
+.artifacts/go/spwn machinefile apply --on dev --seen <digest> --yes  # runs that plan, or nothing if it changed
+.artifacts/go/spwn machinefile unfollow --on dev --yes               # follows nothing; nothing installed is removed
 ```
 
 ## Read it in five minutes
