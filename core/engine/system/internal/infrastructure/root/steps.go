@@ -21,6 +21,27 @@ func Escalates(name string) bool {
 	return slices.Contains(escalating, path.Base(name))
 }
 
+// value: macOS's own sandbox, at the path macOS ships it, never one found on a path.
+const sandbox = "/usr/bin/sandbox-exec"
+
+// value: the profile a step that is no admin step runs under on a Mac. Everything is allowed but four ways to root or
+// to a password dialog: starting a program that reaches root by itself, by any path whose last name is one of them;
+// asking the authorization daemon of macOS for a right, which is what draws its dialog, from any program; and handing
+// work to a program outside the sandbox, by an Apple event or through Launch Services.
+var profile = `(version 1)
+(allow default)
+(deny process-exec* (regex #"/(` + strings.Join(escalating, "|") + `)$"))
+(deny mach-lookup (global-name "com.apple.authd"))
+(deny appleevent-send)
+(deny lsopen)`
+
+// invariant: a command confined runs its own words under the sandbox of macOS with that profile, and every program it
+// starts inherits it: a script that calls osascript or sudo by itself, at any depth, is refused by the kernel, which
+// no reading of its words can be.
+func Confined(argv []string) []string {
+	return slices.Concat([]string{sandbox, "-p", profile}, argv)
+}
+
 // invariant: the program an admin step runs is a name by ADR-003's one rule: never empty, never opening with `-`,
 // never holding a NUL; and the words of sudo end their options with `--` before it, so whatever it says is read as
 // the program and its words, never as an option of sudo.
