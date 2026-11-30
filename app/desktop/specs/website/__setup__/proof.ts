@@ -34,13 +34,9 @@ async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     }
     if (source === 'engine') {
         if (asked.has('lost')) {
-            return nextEngine(lostTransport, windowTimer, shell.allow);
+            return nextEngine(lostTransport, windowTimer);
         }
-        return nextEngine(
-            asked.has('older') ? olderTransport : recordedTransport,
-            windowTimer,
-            shell.allow,
-        );
+        return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
     }
     if (source === 'none') {
         return unansweredEngine('/Users/you/engine.sock');

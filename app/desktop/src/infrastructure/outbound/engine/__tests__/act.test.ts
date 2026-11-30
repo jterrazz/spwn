@@ -27,7 +27,7 @@ describe('nextEngine act', () => {
     test('a name typed for a call made on nothing named is its argument and its word, and a sign-in says the link and the code it printed', async () => {
         // Given - a move whose plugin's name was typed in its sheet, and a sign-in on a machine
         const on = bench();
-        const engine = nextEngine(on.transport, on.timer, () => undefined);
+        const engine = nextEngine(on.transport, on.timer);
         const moved = engine.act({
             arguments: { machine: 'dev', plugin: 'npm' },
             call: 'storage.move',
@@ -53,39 +53,6 @@ describe('nextEngine act', () => {
         await expect(Promise.all([moved, signed])).resolves.toStrictEqual([
             { says: 'storage.move: done', state: 'done' },
             { says: `accounts.sign-in on dev: ${printed}`, state: 'done' },
-        ]);
-    });
-
-    test('allow for the notifications reaches the ask of the process and never the engine; another permission is the engine asked', async () => {
-        // Given - the engine of this tree, and the ask of the process counted
-        const on = bench();
-        let asks = 0;
-        const engine = nextEngine(on.transport, on.timer, () => {
-            asks += 1;
-        });
-
-        // When - Allow is pressed for the notifications, then Open System Settings for the local network
-        const allowed = await engine.act({
-            arguments: {},
-            call: 'permissions.ask',
-            confirmed: { kind: 'none' },
-            target: 'Notifications',
-        });
-        void engine.act({
-            arguments: {},
-            call: 'permissions.ask',
-            confirmed: { kind: 'none' },
-            target: 'Local Network',
-        });
-
-        // Then - the process asked macOS once, and the engine was asked only for the other permission
-        expect(asks).toBe(1);
-        expect(allowed).toStrictEqual({
-            says: 'macOS asks you now whether Spwn Next may post notifications',
-            state: 'done',
-        });
-        expect(on.asked.map((each) => [each.call, each.word?.target])).toStrictEqual([
-            ['permissions.ask', 'Local Network'],
         ]);
     });
 });

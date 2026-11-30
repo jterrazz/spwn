@@ -5,10 +5,6 @@ import type { Call, Engine, EngineLine } from '../../../application/gateway/engi
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
-// value: the call and the permission of the Allow the owner presses for the notifications: macOS asks it of the app
-// value: that posts them, so the process asks it, and never the engine.
-const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
-
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
 }
@@ -227,22 +223,13 @@ function outcomeOf(call: Call, told: Told): Outcome {
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
  * a page never read is unread, with why. A call a document declares is asked once, with its target and the word the
- * owner gave, and what it became is the engine's. Allow for the notifications is handed to `allow`, the process's ask
- * of macOS, and never to the engine.
+ * owner gave, and what it became is the engine's.
  */
-export function nextEngine(transport: Transport, timer: Timer, allow: () => void): Engine {
+export function nextEngine(transport: Transport, timer: Timer): Engine {
     const link = { timer, transport };
     return {
-        act: async (call) => {
-            if (call.call === ALLOWED.call && call.target === ALLOWED.target) {
-                allow();
-                return {
-                    says: 'macOS asks you now whether Spwn Next may post notifications',
-                    state: 'done',
-                };
-            }
-            return outcomeOf(call, await once(transport, call.call, call.arguments, wordOf(call)));
-        },
+        act: async (call) =>
+            outcomeOf(call, await once(transport, call.call, call.arguments, wordOf(call))),
         follow: (heard) => following(link, heard),
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {
