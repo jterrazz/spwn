@@ -19,4 +19,7 @@ var fixturesI09 = []fixture{
 	{imports, "code of an extension that is no proof and imports the suite", func(f map[string]string) {
 		f["extensions/accounts/extension.go"] = "package accounts\n\nimport _ \"spwn.sh/core/engine/specs/extensiontest\"\n\nfunc Extension() {}\n"
 	}, ""},
+	{imports, "code of an extension that is no proof and imports the fake systems", func(f map[string]string) {
+		f["extensions/accounts/extension.go"] = "package accounts\n\nimport _ \"spwn.sh/specs/systems/program\"\n\nfunc Extension() {}\n"
+	}, ""},
 }

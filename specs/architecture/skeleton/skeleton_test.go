@@ -1124,6 +1124,9 @@ var kept = []struct {
 	{unshared, "this tree's own id, and a folder that only ends in the word", func(f map[string]string) {
 		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.spwn.next\", \"place\": \"workstation/engine.sock\", \"file\": \"a.tart.d\"}\n"
 	}},
+	{imports, "a proof of an extension that makes up a program and runs on the fake systems", func(f map[string]string) {
+		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/core/engine/specs/extensiontest\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n\t_ \"spwn.sh/specs/systems/program\"\n)\n"
+	}},
 	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
 		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
 	}},

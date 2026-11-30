@@ -7,15 +7,20 @@ import (
 	"go/token"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 )
 
-var ruleF08 = Rule{ID: "F-08", Name: "no test types what a system answers", Protects: "what a program prints in a proof is what its model in `specs/systems` answers from the state a case attested, never a text a test wrote: a machine of the kit of extensions is put `On` a fake system, and the proofs that still hand it an `Answer` are each a line of `specs/systems/typed.txt`, a list that only shrinks", Check: Tree.typed}
+var ruleF08 = Rule{ID: "F-08", Name: "no test types what a system answers", Protects: "what a program prints in a proof is what its model in `specs/systems` answers from the state a case attested, never a text a test wrote: a machine of the kit of extensions is put `On` a fake system, a program a proof makes up is a model it declares beside it, and the proofs that still hand it an `Answer` are each a line of `specs/systems/typed.txt` with the lot that owes their models, a list that only shrinks", Check: Tree.typed}
 
-// value: the list of the proofs that still type what a program answers, each a line `<file>: <the programs whose
-// models it waits for>`; a line leaves when its proof runs on a system.
+// value: the list of the proofs that still type what a real program answers, each a line `<file>: <the lot that owes
+// its models>: <the programs it waits for>`; a line leaves when its proof runs on a system. A program a proof makes up
+// is no line: the proof declares its model beside it.
 const typedList = "specs/systems/typed.txt"
+
+// value: how a lot of the programme is named, as `S3-09` or `S3-14a`.
+var owingLot = regexp.MustCompile(`^S\d-\d{2}[a-z]?$`)
 
 func (t Tree) typed() []string {
 	var v []string
@@ -25,10 +30,11 @@ func (t Tree) typed() []string {
 		if line == "" {
 			continue
 		}
-		file, waits, ok := strings.Cut(line, ": ")
+		file, rest, _ := strings.Cut(line, ": ")
+		lot, waits, _ := strings.Cut(rest, ": ")
 		switch {
-		case !ok || waits == "":
-			v = append(v, fmt.Sprintf("%s:%d: a line is `<file>: <the programs whose models it waits for>`", typedList, at+1))
+		case !owingLot.MatchString(lot) || waits == "":
+			v = append(v, fmt.Sprintf("%s:%d: a line is `<file>: <the lot that owes its models>: <the programs it waits for>`", typedList, at+1))
 		case listed[file]:
 			v = append(v, fmt.Sprintf("%s:%d: %s is listed twice", typedList, at+1, file))
 		}

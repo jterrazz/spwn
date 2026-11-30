@@ -10,3 +10,5 @@ extensions/accounts/extension.go: imports spwn.sh/core/engine/host: an extension
 extensions/accounts/internal/domain/signin.go: imports go.yaml.in/yaml/v3: an extension imports the API (core/extension), the standard library and itself
 -- code of an extension that is no proof and imports the suite --
 extensions/accounts/extension.go: imports spwn.sh/core/engine/specs/extensiontest: an extension imports the API (core/extension), the standard library and itself
+-- code of an extension that is no proof and imports the fake systems --
+extensions/accounts/extension.go: imports spwn.sh/specs/systems/program: an extension imports the API (core/extension), the standard library and itself
