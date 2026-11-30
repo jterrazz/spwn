@@ -1,25 +1,35 @@
 package awake
 
-import "spwn.sh/core/extension"
+import (
+	"spwn.sh/core/extension"
+	"spwn.sh/extensions/awake/contract"
+	"spwn.sh/extensions/awake/internal/application"
+	"spwn.sh/extensions/awake/page"
+)
 
 func Extension() extension.Extension {
+	awake := application.New()
 	return extension.Extension{
 		Name:    "awake",
 		Summary: "Keep a machine from sleeping while work runs on it, and say when it is kept.",
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
+		Calls: []extension.Call{
+			extension.Bind(contract.Show, awake.Show),
+			extension.Bind(contract.Keep, awake.Keep),
+			extension.Bind(contract.Off, awake.Off),
+		},
 		Commands: []extension.Command{
-			{Call: "awake.show", On: extension.OnMachine, Refuses: []string{}, Bare: true},
-			{Call: "awake.keep", On: extension.OnMachine, Refuses: []string{}, Plans: true, Inputs: []extension.Input{
+			{Call: contract.Show.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"awake.not-a-mac", "awake.unreadable"}},
+			{Call: contract.Keep.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.out-of-bounds", "awake.no-battery", "awake.unplugged", "awake.battery-low", "awake.not-a-mac", "awake.unreadable"}, Inputs: []extension.Input{
 				{Name: "for", As: extension.AsArgument, Takes: extension.TakesDuration, Required: true},
-				{Name: "lid", As: extension.AsSwitch},
-				{Name: "battery", As: extension.AsSwitch},
+				{Name: "lid", As: extension.AsSwitch, Owed: true},
+				{Name: "battery", As: extension.AsOption, Among: []string{"true", "false"}},
 			}},
-			{Call: "awake.off", On: extension.OnMachine, Refuses: []string{}, Plans: true},
+			{Call: contract.Off.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.not-kept", "awake.not-a-mac", "awake.unreadable"}},
 		},
-		Outline: &extension.Outline{
-			Calls: []string{"awake.show", "awake.keep", "awake.off"},
-			Pages: []extension.Outlined{{ID: "awake", Title: "Awake", Icon: extension.SunIcon, Order: 5}},
-		},
+		Pages:     []extension.Page{{ID: "awake", Title: "Awake", Icon: extension.SunIcon, Order: 5, Pattern: extension.Dashboard, Answers: contract.Show.Name, Blocks: page.Awake, Brief: awake.Brief}},
+		Jobs:      []extension.Job{{Name: "guard", Run: awake.Guard}},
+		Histories: []extension.History{{Name: application.Ends, Description: "Why each keep-awake of the machine ended.", Keeps: 50}},
 	}
 }

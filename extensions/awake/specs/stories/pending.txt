@@ -1,0 +1,17 @@
+command awake show
+refusal awake show not-open
+command awake keep
+option awake keep --plan
+option awake keep --lid
+option awake keep --battery
+refusal awake keep not-open
+command awake off
+option awake off --plan
+refusal awake off not-open
+failure awake.battery-low
+failure awake.no-battery
+failure awake.not-a-mac
+failure awake.not-kept
+failure awake.out-of-bounds
+failure awake.unplugged
+failure awake.unreadable

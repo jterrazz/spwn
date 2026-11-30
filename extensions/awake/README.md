@@ -2,10 +2,43 @@
 
 Keep a machine from sleeping while work runs on it, and say when it is kept.
 
-## Contract
+A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a day, while the program that asked it is open; a machine that is no Mac sleeps and wakes with the Mac it runs on, so it is refused.
 
-- Owns: whether a machine is kept from sleeping, until when, and for whom.
-- Imports: `core/extension`, the standard library, itself.
-- Imported by: nothing; one line of `app/extensions.go` lists it.
+```sh
+.artifacts/go/spwn awake show this-mac
+.artifacts/go/spwn awake keep this-mac 4h
+.artifacts/go/spwn awake keep this-mac 4h --battery true   # stays once the Mac is unplugged
+.artifacts/go/spwn awake off this-mac
+```
 
-What it will give is `extension.go`, by name.
+## Read it in five minutes
+
+1. `extension.go`: the declaration: three calls, the page, the job `guard` and the history `ends`.
+2. `contract/awake.go`: the calls, their documents, each way they fail and its repair.
+3. `internal/domain/awake.go`: the rules, pure: a term, the power read from `pmset -g batt`, and the one rule that refuses a start and ends a keep-awake.
+4. `internal/application/awake.go`: one use case per call, the guard at each beat, the line of the overview. The Mac's clock is read by `date -u`, never the host's.
+5. `page/awake.go`: the presenter, which folds what `awake.show` answered into the desktop's Awake page of one Mac; it asks for nothing.
+6. `specs/awake_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `specs/systems`.
+
+`extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
+
+## Owns
+
+- Whether a Mac is kept from sleeping, for which term, what is left of it, and whether it stays on battery.
+- The rule of the power: a keep-awake that stays on battery needs one; unplugged, one not asked to stay does not hold; at 20 % or less on battery none holds. It refuses a start and, at each beat, ends what holds, remembering why.
+- The calls `awake.show`, `awake.keep`, `awake.off`, and every error code that starts with `awake.`.
+- The page `awake`, the job `guard`, the history `ends`.
+
+## Never
+
+- Running a command by itself: the handle is its only way to a Mac.
+- Reading the host's clock: a term is counted on the Mac's own clock.
+- Keeping a keep-awake past the program: it is held in memory, and a program that closes lets the Mac go.
+- Holding a machine that is no Mac.
+
+## What is a seed here
+
+- The lid is not held: closing it ends a keep-awake, since keeping a Mac awake lid closed is `pmset -a disablesleep`, a run as root the system port gives no Mac yet; `--lid` is declared and owed.
+- No moment is said: the page says the term and what is left, never the hour it began or ends.
+- A Mac kept awake by another program, or by Never sleeps in its settings, is not read: only what this program holds is.
+- Heavy thermal pressure and Low Power Mode are not read, so neither ends a keep-awake.

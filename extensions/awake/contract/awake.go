@@ -1,0 +1,111 @@
+package contract
+
+import (
+	"strconv"
+
+	"spwn.sh/core/extension"
+)
+
+// invariant: a length of seconds is said in hours and minutes, the hours first and none of a count of zero: "30 min",
+// "4 h", "3 h 12 min". A part of a minute is not said.
+func Say(seconds int) string {
+	hours, minutes := seconds/3600, seconds%3600/60
+	switch {
+	case hours == 0:
+		return strconv.Itoa(minutes) + " min"
+	case minutes == 0:
+		return strconv.Itoa(hours) + " h"
+	}
+	return strconv.Itoa(hours) + " h " + strconv.Itoa(minutes) + " min"
+}
+
+// value: whether a Mac is kept from sleeping, and how it is powered, as it was read: whether it has a battery, its
+// charge in percent, none without one, and whether it draws from it now.
+type Awake struct {
+	Machine   string `json:"machine"`
+	Battery   bool   `json:"battery"`
+	Percent   int    `json:"percent"`
+	OnBattery bool   `json:"on-battery"`
+	Kept      *Kept  `json:"kept"`
+}
+
+// value: a keep-awake that holds: the term it was asked for and what is left of it, in seconds, and whether it stays
+// once the Mac is unplugged.
+type Kept struct {
+	For     int  `json:"for"`
+	Left    int  `json:"left"`
+	Battery bool `json:"battery"`
+}
+
+type NoInput struct{}
+
+type KeepInput struct {
+	For     string `json:"for" call:"argument" help:"how long, from 1m to 24h, as 30m or 4h"`
+	Battery string `json:"battery" call:"flag" help:"true to stay awake once the Mac is unplugged"`
+}
+
+var Show = extension.Declaration[NoInput, Awake]{
+	Name:    "awake.show",
+	Summary: "Say whether a Mac is kept from sleeping, until when, and how it is powered.",
+	Example: "awake show this-mac",
+	Errors:  []extension.Mode{NotAMac, Unreadable},
+}
+
+var Keep = extension.Declaration[KeepInput, Awake]{
+	Name:    "awake.keep",
+	Summary: "Keep a Mac from sleeping when idle, for a term from one minute to a day.",
+	Example: "awake keep this-mac 4h",
+	Errors:  []extension.Mode{OutOfBounds, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
+}
+
+var Off = extension.Declaration[NoInput, Awake]{
+	Name:    "awake.off",
+	Summary: "End the keep-awake of a Mac now, so it sleeps as it is set to.",
+	Example: "awake off this-mac",
+	Errors:  []extension.Mode{NotKept, NotAMac, Unreadable},
+}
+
+var (
+	OutOfBounds = extension.Mode{
+		Code:   "awake.out-of-bounds",
+		Type:   extension.Refused,
+		When:   "the term is not a length from 1 minute to 24 hours",
+		Repair: "ask a term such as 30m, 4h or 24h",
+	}
+	NoBattery = extension.Mode{
+		Code:   "awake.no-battery",
+		Type:   extension.Refused,
+		When:   "the Mac has no battery, so it cannot be kept awake on one",
+		Repair: "ask the keep-awake without --battery",
+	}
+	Unplugged = extension.Mode{
+		Code:   "awake.unplugged",
+		Type:   extension.Refused,
+		When:   "the Mac draws from its battery, and unplugging ends a keep-awake not asked to stay on battery",
+		Repair: "plug the Mac in, or ask it with --battery true",
+	}
+	BatteryLow = extension.Mode{
+		Code:   "awake.battery-low",
+		Type:   extension.Refused,
+		When:   "the Mac draws from a battery at 20 % or less, which ends every keep-awake",
+		Repair: "plug the Mac in, then ask it again",
+	}
+	NotKept = extension.Mode{
+		Code:   "awake.not-kept",
+		Type:   extension.Refused,
+		When:   "no keep-awake holds the Mac",
+		Repair: "nothing to do: `awake show <machine>` says it sleeps normally",
+	}
+	NotAMac = extension.Mode{
+		Code:   "awake.not-a-mac",
+		Type:   extension.Refused,
+		When:   "the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on",
+		Repair: "keep the Mac it runs on awake: `awake keep <mac> <term>`",
+	}
+	Unreadable = extension.Mode{
+		Code:   "awake.unreadable",
+		Type:   extension.Failed,
+		When:   "the Mac did not say how it is powered, or what its clock says, as a Mac says it",
+		Repair: "check that the Mac is running, then run it again",
+	}
+)

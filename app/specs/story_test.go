@@ -36,7 +36,7 @@ esac
 }
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
-const beat = `{"data":{"machine":"dev","jobs":["activity.sample"]},"citation":null}` + "\n"
+const beat = `{"data":{"machine":"dev","jobs":["activity.sample","awake.guard"]},"citation":null}` + "\n"
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
@@ -76,6 +76,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
 				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
 			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null}` + "\n", ""},
@@ -85,7 +86,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "dev"}, 0,
-			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy, 200% at its peak"}]},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy, 200% at its peak"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
 		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
 			`{"data":{"machine":"dev","findings":[` +
 				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
