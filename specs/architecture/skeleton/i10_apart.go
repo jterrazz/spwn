@@ -34,7 +34,7 @@ var libraries = map[string][]string{
 	"github.com/santhosh-tekuri/jsonschema/v6": {},
 	"golang.org/x/text":                        {},
 	"golang.org/x/sys":                         {},
-	"golang.org/x/sys/unix":                    {"app/engine/engine.go", memoryAdapter},
+	"golang.org/x/sys/unix":                    {"app/engine/engine.go", "core/engine/system/internal/infrastructure/local", memoryAdapter},
 }
 
 // value: the one folder that imports the driver of the database.

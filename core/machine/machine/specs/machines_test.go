@@ -12,6 +12,7 @@ import (
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/specs/fake"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
 type unplugged struct{}
@@ -50,6 +51,8 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	host.Changes = []domain.Machine{{Name: "dev", State: domain.Stopped}}
 	pages := []contract.Page{{ID: "notes", Title: "Notes", Icon: "layers", Order: 1, Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Icon: "pulse", Order: 2, Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
+	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "stopped"}}}
+	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages).Calls
 	outcomes := []outcome{
 		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]}` + "\n", ""},
@@ -66,6 +69,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.start", "machine.no-machine", onHost, []string{"machines", "start", "ghost"}, 2, "", noMachine},
 		{"machines.start", "machine.bad-name", onHost, []string{"machines", "start", "Dev"}, 2, "", badName},
 		{"machines.start", "machine.host-failed", offHost, []string{"machines", "start", "dev"}, 1, "", hostFailedDev},
+		{"machines.start", "machine.released", onReleased, []string{"machines", "start", "dev"}, 2, "", "machine.released: dev"},
 
 		{"machines.watch", "done", onHost, []string{"machines", "watch"}, 0,
 			`{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"running"}]}` + "\n" + `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
@@ -77,6 +81,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.delete", "machine.no-machine", onHost, []string{"machines", "delete", "ghost", "--yes"}, 2, "", noMachine},
 		{"machines.delete", "machine.bad-name", onHost, []string{"machines", "delete", "Dev", "--yes"}, 2, "", badName},
 		{"machines.delete", "machine.host-failed", offHost, []string{"machines", "delete", "dev", "--yes"}, 1, "", hostFailedDev},
+		{"machines.delete", "machine.released", onReleased, []string{"machines", "delete", "dev", "--yes"}, 2, "", "machine.released: dev"},
 		{"machines.list", "the fleet at the end", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"}]}` + "\n", ""},
 	}
 	proven := map[string]bool{}

@@ -11,7 +11,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `core/kernel`    | 11     | 1       |
 | `core/extension` | 1      | 0       |
 | `core/plugin`    | 1      | 0       |
-| `core/engine`    | 6      | 4       |
+| `core/engine`    | 7      | 3       |
 | `core/machine`   | 4      | 5       |
 | `core/agent`     | 1      | 3       |
 | `core/os`        | 0      | 4       |
@@ -23,7 +23,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `specs`          | 2      | 2       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 43     | 38      |
+| all              | 44     | 37      |
 
 ## Extension or plugin
 
@@ -85,7 +85,7 @@ The store holds four sizes that nest, each read alone: an image, what a machine 
 | `core/engine/migrations`  | core | living, to confirm | The numbered steps that bring the memory of the engine from one shape to the next, forward only, each proved on a captured file.                  |                                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `core/engine/navigation`  | core | living             | The tree of each space and of each machine, and the read of one page, built from what every part gave.                                            | calls: navigation.read, pages.list, pages.read                                          |                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `core/engine/permissions` | core | living             | The consents the system of a machine gives Spwn, each one checked and asked for.                                                                  | calls: permissions.list, permissions.ask; checks: permissions                           | `__legacy__/machines/apps/engine/approvals`<br>`__legacy__/machines/apps/engine/pages/approvals`<br>`__legacy__/machines/apps/engine/surface/cli/approvals`<br>`__legacy__/machines/specs/usecases/approvals`                                                                                                                                                                                   |
-| `core/engine/system`      | core | outline            | The one door to the programs and the files of a computer, and the record of each write.                                                           |                                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `core/engine/system`      | core | living             | The one door to the programs and the files of a computer.                                                                                         |                                                                                         |                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `core/engine/vault`       | core | outline            | The secrets this Mac keeps, and the grant of a name to a machine, never of a value.                                                               | calls: vault.list, vault.add, vault.remove, vault.grant, vault.revoke                   |                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## core/machine
