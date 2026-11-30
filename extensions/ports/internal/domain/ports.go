@@ -10,9 +10,11 @@ import (
 	"strings"
 )
 
-// value: what Spwn keeps of the ports of one machine, as one document: the shares, the ports declared public from
-// outside, and the entries of the private network it stopped sharing that the network did not take back yet.
+// value: what Spwn keeps of the ports of one machine, as one document: whether its private shares are served over
+// plain http, the shares, the ports declared public from outside, and the entries of the private network it stopped
+// sharing that the network did not take back yet.
 type Table struct {
+	Plain    bool       `json:"plain,omitempty"`
 	Shares   []Share    `json:"shares"`
 	Declared []Declared `json:"declared"`
 	Owed     []Entry    `json:"owed"`
@@ -27,12 +29,14 @@ type Share struct {
 	Entry *Entry `json:"entry,omitempty"`
 }
 
-// value: one entry of the private network: the port it is served on there, whether the internet reaches it too, and
-// the target it proxies to, which is the port of the machine it serves; and that port.
+// value: one entry of the private network: the port it is served on there, whether the internet reaches it too,
+// whether it is served over plain http rather than https, and the target it proxies to, which is the port of the
+// machine it serves; and that port.
 type Entry struct {
 	Port   int    `json:"port"`
 	Served int    `json:"served"`
 	Funnel bool   `json:"funnel"`
+	Plain  bool   `json:"plain,omitempty"`
 	Target string `json:"target"`
 }
 
@@ -90,6 +94,9 @@ type Tailnet struct {
 }
 
 type served struct {
+	TCP map[string]struct {
+		HTTP bool `json:"HTTP"`
+	} `json:"TCP"`
 	Web map[string]struct {
 		Handlers map[string]struct {
 			Proxy string `json:"Proxy"`
@@ -99,8 +106,9 @@ type served struct {
 }
 
 // invariant: each handler at the root of a listener is one entry, served on the listener's port, reached by the
-// internet when Funnel is allowed on that listener; a handler on a path below the root is an entry too, which holds its
-// port, and no share of Spwn serves one. What is no JSON object is an error, never an empty network.
+// internet when Funnel is allowed on that listener, and over plain http when its port says HTTP; a handler on a path
+// below the root is an entry too, which holds its port, and no share of Spwn serves one. What is no JSON object is an
+// error, never an empty network.
 func Read(output string) (Tailnet, error) {
 	var said served
 	if err := json.Unmarshal([]byte(output), &said); err != nil {
@@ -118,17 +126,17 @@ func Read(output string) (Tailnet, error) {
 			if path != "/" {
 				target = path + " " + target
 			}
-			net.Entries = append(net.Entries, Entry{Served: port, Funnel: said.AllowFunnel[at], Target: target})
+			net.Entries = append(net.Entries, Entry{Served: port, Funnel: said.AllowFunnel[at], Plain: said.TCP[word].HTTP, Target: target})
 		}
 	}
 	return net, nil
 }
 
-// invariant: an entry is the one Spwn set only when it is served on the same port, to the same audience, and proxies
-// to the same target: an entry that differs in any is someone else's, and Spwn never takes it back.
+// invariant: an entry is the one Spwn set only when it is served on the same port, to the same audience, by the same
+// scheme, and proxies to the same target: an entry that differs in any is someone else's, and Spwn never takes it back.
 func (t Tailnet) Has(entry Entry) bool {
 	return slices.ContainsFunc(t.Entries, func(on Entry) bool {
-		return on.Served == entry.Served && on.Funnel == entry.Funnel && on.Target == entry.Target
+		return on.Served == entry.Served && on.Funnel == entry.Funnel && on.Plain == entry.Plain && on.Target == entry.Target
 	})
 }
 
@@ -297,10 +305,15 @@ func Listeners(kernel, output string) ([]Listener, error) {
 	return listeners, nil
 }
 
-// value: the line a person reads of a link the network printed as it served: the first that opens with `https://`.
-func Link(printed string) string {
+// value: the line a person reads of a link the network printed as it served: the first that opens with `https://`,
+// or `http://` for an entry served plain.
+func Link(printed string, plain bool) string {
+	scheme := "https://"
+	if plain {
+		scheme = "http://"
+	}
 	for line := range strings.Lines(printed) {
-		if link := strings.TrimSpace(line); strings.HasPrefix(link, "https://") {
+		if link := strings.TrimSpace(line); strings.HasPrefix(link, scheme) {
 			return link
 		}
 	}

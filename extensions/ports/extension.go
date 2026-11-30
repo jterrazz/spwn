@@ -21,6 +21,7 @@ func Extension() extension.Extension {
 			extension.Bind(contract.Unshare, ports.Unshare),
 			extension.Bind(contract.Declare, ports.Declare),
 			extension.Bind(contract.Undeclare, ports.Undeclare),
+			extension.Bind(contract.HTTPS, ports.HTTPS),
 		},
 		Commands: []extension.Command{
 			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"ports.unreadable"}, Inputs: []extension.Input{
@@ -40,8 +41,8 @@ func Extension() extension.Extension {
 				{Name: "url", As: extension.AsOption, Takes: extension.TakesURL},
 			}},
 			{Call: contract.Undeclare.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.not-a-port", "ports.not-declared", "ports.unreadable"}, Inputs: []extension.Input{port}},
-			{Call: "ports.https", On: extension.OnMachine, Far: true, Plans: true, Owed: true, Refuses: []string{}, Inputs: []extension.Input{
-				{Name: "state", As: extension.AsArgument, Among: []string{"on", "off"}, Required: true},
+			{Call: contract.HTTPS.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.unknown-scheme", "ports.no-tailscale", "ports.still-shared", "ports.refused", "ports.unreadable"}, Inputs: []extension.Input{
+				{Name: "state", As: extension.AsArgument, Among: contract.Schemes, Required: true},
 			}},
 		},
 		Pages:     []extension.Page{{ID: "ports", Title: "Ports", Icon: extension.ArrowsIcon, Order: 3, Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.Ports, Brief: ports.Brief}},

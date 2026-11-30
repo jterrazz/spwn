@@ -50,6 +50,7 @@ programs/sysctl/cases/hardware.spec.yaml
 programs/tailscale/cases/logged-out.spec.yaml
 programs/tailscale/cases/nothing-served.spec.yaml
 programs/tailscale/cases/signed-in-funnel.spec.yaml
+programs/tailscale/cases/signed-in-serve-http.spec.yaml
 programs/tailscale/cases/signed-in-serve.spec.yaml
 programs/tart/cases/clone-of-none.spec.yaml
 programs/tart/cases/clone-onto-a-taken-name.spec.yaml

@@ -11,8 +11,9 @@ import (
 	"spwn.sh/specs/systems/program"
 )
 
-// value: `tailscale status`, `serve status` and `funnel status`, the reads a share of a port starts from, and the four
-// runs that set a share and take it back, each to the tailnet alone (`serve`) or to the internet too (`funnel`), as
+// value: `tailscale status`, `serve status` and `funnel status`, the reads a share of a port starts from, and the six
+// runs that set a share and take it back, each to the tailnet alone (`serve`), over https or plain http, or to the
+// internet too (`funnel`), over https alone, as
 // far as a case has said what they answer. A node signed in to no tailnet says it is logged out, exiting 1, and a
 // tailnet served nothing is an empty JSON object: a real run attested both. A node signed in, which a case starts by
 // `signed-in`, and what it answers once signed in, are a HYPOTHESIS of 2026-11-30 written from Tailscale's own words:
@@ -25,10 +26,12 @@ func Model() program.Model {
 			{Shape: "status", Answer: status},
 			{Shape: "serve status --json", Answer: served},
 			{Shape: "funnel status --json", Answer: served},
-			{Shape: "serve --bg --https <port> <target>", Answer: set(false)},
-			{Shape: "funnel --bg --https <port> <target>", Answer: set(true)},
-			{Shape: "serve --https <port> off", Answer: off(false)},
-			{Shape: "funnel --https <port> off", Answer: off(true)},
+			{Shape: "serve --bg --https <port> <target>", Answer: set(false, false)},
+			{Shape: "serve --bg --http <port> <target>", Answer: set(false, true)},
+			{Shape: "funnel --bg --https <port> <target>", Answer: set(true, false)},
+			{Shape: "serve --https <port> off", Answer: off(false, false)},
+			{Shape: "serve --http <port> off", Answer: off(false, true)},
+			{Shape: "funnel --https <port> off", Answer: off(true, false)},
 		},
 		Observe: observe,
 		Serves:  map[string]program.Process{"signed-in": signIn},
@@ -66,7 +69,8 @@ type web struct {
 }
 
 type tcp struct {
-	HTTPS bool `json:"HTTPS"`
+	HTTPS bool `json:"HTTPS,omitempty"`
+	HTTP  bool `json:"HTTP,omitempty"`
 }
 
 type config struct {
@@ -88,7 +92,7 @@ func served(state program.State, _ map[string]string, _ string) (program.Answer,
 	said := config{TCP: map[string]tcp{}, Web: map[string]web{}}
 	for port, target := range state.Shares {
 		at := state.Node + ":" + strconv.Itoa(int(port))
-		said.TCP[strconv.Itoa(int(port))] = tcp{HTTPS: true}
+		said.TCP[strconv.Itoa(int(port))] = tcp{HTTPS: !target.Plain, HTTP: target.Plain}
 		said.Web[at] = web{Handlers: map[string]handler{"/": {Proxy: target.String()}}}
 		if target.Funnel {
 			if said.AllowFunnel == nil {
@@ -102,9 +106,10 @@ func served(state program.State, _ map[string]string, _ string) (program.Answer,
 }
 
 // invariant: a node signed in serves a target of its own loopback on a port nothing serves yet, to the internet only
-// on a port the tailnet funnels on, and prints the link it is reached at; a port served already, a target that is not
-// its loopback, and a node signed in to nothing are no runs a case has said.
-func set(funnel bool) func(program.State, map[string]string, string) (program.Answer, program.State) {
+// on a port the tailnet funnels on, over https or, to the tailnet alone, plain http, and prints the link it is reached
+// at; a port served already, a target that is not its loopback, and a node signed in to nothing are no runs a case has
+// said.
+func set(funnel, plain bool) func(program.State, map[string]string, string) (program.Answer, program.State) {
 	return func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
 		port, held := portOf(words["port"])
 		target, loopback := loopbackOf(words["target"])
@@ -115,28 +120,32 @@ func set(funnel bool) func(program.State, map[string]string, string) (program.An
 		if next.Shares == nil {
 			next.Shares = map[program.Port]program.Target{}
 		}
-		next.Shares[port] = program.Target{Port: target, Funnel: funnel}
+		next.Shares[port] = program.Target{Port: target, Funnel: funnel, Plain: plain}
 		reach, verb := "within your tailnet", "Serve"
 		if funnel {
 			reach, verb = "on the internet", "Funnel"
 		}
-		link := "https://" + state.Node + "/"
-		if port != 443 {
-			link = fmt.Sprintf("https://%s:%d/", state.Node, port)
+		scheme, standard := "https", 443
+		if plain {
+			scheme, standard = "http", 80
 		}
-		said := fmt.Sprintf("Available %s:\n\n%s\n|-- proxy %s\n\n%s started and running in the background.\nTo disable the proxy, run: tailscale %s --https=%d off\n",
-			reach, link, program.Target{Port: target}, verb, strings.ToLower(verb), port)
+		link := scheme + "://" + state.Node + "/"
+		if int(port) != standard {
+			link = fmt.Sprintf("%s://%s:%d/", scheme, state.Node, port)
+		}
+		said := fmt.Sprintf("Available %s:\n\n%s\n|-- proxy %s\n\n%s started and running in the background.\nTo disable the proxy, run: tailscale %s --%s=%d off\n",
+			reach, link, program.Target{Port: target}, verb, strings.ToLower(verb), scheme, port)
 		return program.Answer{Stdout: said}, next
 	}
 }
 
-// invariant: a port served is taken back by the verb it was served by, and prints nothing; a port served by the
-// other verb, or not served, is no run a case has said.
-func off(funnel bool) func(program.State, map[string]string, string) (program.Answer, program.State) {
+// invariant: a port served is taken back by the verb and the scheme it was served by, and prints nothing; a port
+// served by the other verb or scheme, or not served, is no run a case has said.
+func off(funnel, plain bool) func(program.State, map[string]string, string) (program.Answer, program.State) {
 	return func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
 		port, held := portOf(words["port"])
 		target, served := state.Shares[port]
-		if state.Node == "" || !held || !served || target.Funnel != funnel {
+		if state.Node == "" || !held || !served || target.Funnel != funnel || target.Plain != plain {
 			return program.Answer{Unproven: true}, state
 		}
 		next := state.Clone()
@@ -164,6 +173,9 @@ func observe(state program.State) []string {
 		line := fmt.Sprintf("%d %s", port, state.Shares[port])
 		if state.Shares[port].Funnel {
 			line += " funnel"
+		}
+		if state.Shares[port].Plain {
+			line += " http"
 		}
 		seen = append(seen, line)
 	}

@@ -123,3 +123,26 @@ When it fails:
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## ports https
+
+Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.
+
+```sh
+spwn-next ports https mini off
+```
+
+Usage: `spwn-next ports https <machine> <state> [--json]`
+
+- `<machine>`: the machine
+- `<state>`: on or off
+
+When it fails:
+
+- `ports.unknown-scheme` (refused, exit 2): the word is neither on nor off. Repair: say on for https:// links, or off for plain http://.
+- `ports.no-tailscale` (refused, exit 2): sharing beyond the machine goes through Tailscale, which the machine does not have. Repair: add the plugin tailscale to the machine, sign it in, then share the port again.
+- `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list <machine>` says when the entry is gone.
+- `ports.refused` (failed, exit 1): Tailscale refused to serve the port, in the words that follow, so nothing was shared. Repair: do what Tailscale's words ask, such as making the machine's user its operator on Linux, then share the port again.
+- `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

@@ -50,8 +50,8 @@ func signedIn(served map[program.Port]program.Target) *flaky {
 	return &flaky{Machine: extensiontest.NewMachine("box", ports.Extension()).On(mac), down: map[string]bool{}}
 }
 
-// value: what the tailnet of the machine serves, one line an entry: its port, its target, and `funnel` when the
-// internet reaches it, read through the model's own `serve status`.
+// value: what the tailnet of the machine serves, one line an entry: its port, its target, `funnel` when the internet
+// reaches it, and `http` when it is served over plain http, read through the model's own `serve status`.
 func tailnet(t *testing.T, machine extension.Machine) []string {
 	t.Helper()
 	ran, err := machine.Run(context.Background(), "tailscale", "serve", "status", "--json")
@@ -59,6 +59,7 @@ func tailnet(t *testing.T, machine extension.Machine) []string {
 		t.Fatalf("the tailnet was not read: %+v, %v", ran, err)
 	}
 	var said struct {
+		TCP map[string]struct{ HTTP bool } `json:"TCP"`
 		Web map[string]struct {
 			Handlers map[string]struct{ Proxy string } `json:"Handlers"`
 		} `json:"Web"`
@@ -73,6 +74,9 @@ func tailnet(t *testing.T, machine extension.Machine) []string {
 		line := port + " " + said.Web[at].Handlers["/"].Proxy
 		if said.AllowFunnel[at] {
 			line += " funnel"
+		}
+		if said.TCP[port].HTTP {
+			line += " http"
 		}
 		lines = append(lines, line)
 	}
@@ -482,6 +486,59 @@ func TestAMachineWhoseListenersCannotBeReadListsNothing(t *testing.T) {
 				t.Errorf("unread: %v", err)
 			}
 		})
+	}
+}
+
+// invariant: `ports https off` serves every private share of the machine, those made after it included, over plain
+// http with an `http://` link, each old entry taken back first by the scheme it was served in; a public share stays
+// https, the one scheme Funnel takes; `on` serves them over https again. A switch to the scheme in force changes
+// nothing, and a word other than on and off is refused before anything runs.
+func TestHTTPSOffServesThePrivateSharesPlainAndOnServesThemBack(t *testing.T) {
+	ctx, p, machine := context.Background(), application.New(), signedIn(nil)
+	share(t, p, machine, "3000", contract.Private)
+	share(t, p, machine, "4000", contract.Public)
+	answered, err := p.HTTPS(ctx, machine, contract.HTTPSInput{State: "off"})
+	if err != nil || answered.HTTPS || !slices.Equal(shared(answered), []string{"3000 private http://box.tail0.ts.net:3000/", "4000 public https://box.tail0.ts.net/"}) {
+		t.Fatalf("off: %q, https %v, %v", shared(answered), answered.HTTPS, err)
+	}
+	if got := tailnet(t, machine); !slices.Equal(got, []string{"3000 http://127.0.0.1:3000 http", "443 http://127.0.0.1:4000 funnel"}) {
+		t.Errorf("the tailnet serves %q", got)
+	}
+	if got := shared(share(t, p, machine, "5000", contract.Private)); !slices.Contains(got, "5000 private http://box.tail0.ts.net:5000/") {
+		t.Errorf("a share made while off: %q", got)
+	}
+	ran := len(machine.Ran)
+	if _, err := p.HTTPS(ctx, machine, contract.HTTPSInput{State: "off"}); err != nil || len(machine.Ran) != ran {
+		t.Errorf("off again ran %q, %v", machine.Ran[ran:], err)
+	}
+	if _, err := p.Unshare(ctx, machine, contract.PortInput{Port: "5000"}); err != nil {
+		t.Fatal(err)
+	}
+	answered, err = p.HTTPS(ctx, machine, contract.HTTPSInput{State: "on"})
+	if err != nil || !answered.HTTPS || !slices.Equal(shared(answered), []string{"3000 private https://box.tail0.ts.net:3000/", "4000 public https://box.tail0.ts.net/"}) {
+		t.Errorf("on: %q, %v", shared(answered), err)
+	}
+	if got := tailnet(t, machine); !slices.Equal(got, []string{"3000 http://127.0.0.1:3000", "443 http://127.0.0.1:4000 funnel"}) {
+		t.Errorf("the tailnet serves %q", got)
+	}
+	if _, err := p.HTTPS(ctx, machine, contract.HTTPSInput{State: "maybe"}); err == nil || err.Error() != "ports.unknown-scheme: maybe" {
+		t.Errorf("a word of no scheme: %v", err)
+	}
+}
+
+// invariant: a private share whose old entry the tailnet does not take back keeps its scheme, and the switch says so.
+func TestHTTPSOffKeepsAShareWhoseEntryCannotBeTakenBack(t *testing.T) {
+	ctx, p, machine := context.Background(), application.New(), signedIn(nil)
+	share(t, p, machine, "3000", contract.Private)
+	machine.down["tailscale serve --https 3000 off"] = true
+	if _, err := p.HTTPS(ctx, machine, contract.HTTPSInput{State: "off"}); err == nil || err.Error() != "ports.still-shared: box: 3000, still reached by private" {
+		t.Errorf("got %v", err)
+	}
+	if got := tailnet(t, machine); !slices.Equal(got, []string{"3000 http://127.0.0.1:3000"}) {
+		t.Errorf("the tailnet serves %q", got)
+	}
+	if listed, _ := p.List(ctx, machine, contract.ListInput{}); !slices.Equal(shared(listed), []string{"3000 private https://box.tail0.ts.net:3000/"}) {
+		t.Errorf("listed %q", shared(listed))
 	}
 }
 

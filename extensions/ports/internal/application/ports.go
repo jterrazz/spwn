@@ -168,18 +168,78 @@ func (p *Ports) Share(ctx context.Context, machine extension.Machine, in contrac
 		entry.Served = free
 	case net.Holds(port):
 		return contract.Ports{}, contract.Taken.Of(fmt.Sprintf("%s: %d", name, port))
+	default:
+		entry.Plain = table.Plain
 	}
+	link, err := p.serve(ctx, machine, entry)
+	if err != nil {
+		return contract.Ports{}, err
+	}
+	table = table.With(domain.Share{Port: port, To: to, Link: link, Entry: &entry})
+	return answer(name, table), p.save(ctx, machine, table)
+}
+
+// invariant: `off` serves every private share of the machine, those made after it included, over plain http, and `on`
+// over https; a public share stays https, the one scheme Funnel takes. A share served by the other scheme is taken
+// back first by the scheme it was served in, then served by the new one: when the network does not take it back, it
+// is still what it was and the switch stops there and says so. The scheme is kept before any share moves, so a share
+// made after a switch that stopped is served by it.
+func (p *Ports) HTTPS(ctx context.Context, machine extension.Machine, in contract.HTTPSInput) (contract.Ports, error) {
+	name := machine.Name()
+	if !slices.Contains(contract.Schemes, in.State) {
+		return contract.Ports{}, contract.UnknownScheme.Of(in.State)
+	}
+	plain := in.State == "off"
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	table, err := p.table(ctx, machine)
+	if err != nil {
+		return contract.Ports{}, err
+	}
+	if table.Plain != plain {
+		table.Plain = plain
+		if err := p.save(ctx, machine, table); err != nil {
+			return contract.Ports{}, err
+		}
+	}
+	for _, share := range table.Shares {
+		if share.Entry == nil || share.Entry.Funnel || share.Entry.Plain == plain {
+			continue
+		}
+		if !p.remove(ctx, machine, *share.Entry) {
+			return contract.Ports{}, contract.StillShared.Of(fmt.Sprintf("%s: %d, still reached by %s", name, share.Port, share.To))
+		}
+		table = table.Without(share.Port)
+		if err := p.save(ctx, machine, table); err != nil {
+			return contract.Ports{}, err
+		}
+		entry := *share.Entry
+		entry.Plain = plain
+		link, err := p.serve(ctx, machine, entry)
+		if err != nil {
+			return contract.Ports{}, err
+		}
+		table = table.With(domain.Share{Port: share.Port, To: share.To, Link: link, Entry: &entry})
+		if err := p.save(ctx, machine, table); err != nil {
+			return contract.Ports{}, err
+		}
+	}
+	return answer(name, table), nil
+}
+
+// value: the link the network printed once it serves the entry, or why it does not.
+func (p *Ports) serve(ctx context.Context, machine extension.Machine, entry domain.Entry) (string, error) {
+	name := machine.Name()
 	ran, err := machine.Run(ctx, set(entry)...)
 	switch {
 	case err != nil:
-		return contract.Ports{}, contract.Unreadable.Because(name, err)
+		return "", contract.Unreadable.Because(name, err)
 	case ran.Exit == noProgram:
-		return contract.Ports{}, contract.NoTailscale.Of(name)
+		return "", contract.NoTailscale.Of(name)
 	case ran.Exit != 0:
-		return contract.Ports{}, contract.Refused.Of(fmt.Sprintf("%s: %s", name, firstLine(ran.Output, ran.Exit)))
+		return "", contract.Refused.Of(fmt.Sprintf("%s: %s", name, firstLine(ran.Output, ran.Exit)))
 	}
-	table = table.With(domain.Share{Port: port, To: to, Link: domain.Link(ran.Output), Entry: &entry})
-	return answer(name, table), p.save(ctx, machine, table)
+	return domain.Link(ran.Output, entry.Plain), nil
 }
 
 // invariant: unsharing forgets the share at once, so it is never shared again until asked; its entry is taken back
@@ -279,7 +339,7 @@ func (p *Ports) Tick(ctx context.Context, machine extension.Machine, _ time.Time
 			return err
 		}
 	}
-	next := domain.Table{Shares: []domain.Share{}, Declared: table.Declared, Owed: slices.DeleteFunc(owed, func(e domain.Entry) bool { return !net.Has(e) })}
+	next := domain.Table{Plain: table.Plain, Shares: []domain.Share{}, Declared: table.Declared, Owed: slices.DeleteFunc(owed, func(e domain.Entry) bool { return !net.Has(e) })}
 	for _, share := range table.Shares {
 		if share.Entry == nil || net.Has(*share.Entry) {
 			next.Shares = append(next.Shares, share)
@@ -333,12 +393,19 @@ func verb(entry domain.Entry) string {
 	return "serve"
 }
 
+func scheme(entry domain.Entry) string {
+	if entry.Plain {
+		return "--http"
+	}
+	return "--https"
+}
+
 func set(entry domain.Entry) []string {
-	return []string{"tailscale", verb(entry), "--bg", "--https", strconv.Itoa(entry.Served), entry.Target}
+	return []string{"tailscale", verb(entry), "--bg", scheme(entry), strconv.Itoa(entry.Served), entry.Target}
 }
 
 func off(entry domain.Entry) []string {
-	return []string{"tailscale", verb(entry), "--https", strconv.Itoa(entry.Served), "off"}
+	return []string{"tailscale", verb(entry), scheme(entry), strconv.Itoa(entry.Served), "off"}
 }
 
 // invariant: a machine whose Tailscale says it is logged out shares nothing beyond itself, and one with no Tailscale
@@ -400,7 +467,7 @@ func (p *Ports) save(ctx context.Context, machine extension.Machine, table domai
 }
 
 func answer(machine string, table domain.Table) contract.Ports {
-	ports := contract.Ports{Machine: machine, Shares: []contract.Shared{}, Declared: []contract.Declared{}, Owed: []contract.Owed{}, Listening: []contract.Listening{}}
+	ports := contract.Ports{Machine: machine, HTTPS: !table.Plain, Shares: []contract.Shared{}, Declared: []contract.Declared{}, Owed: []contract.Owed{}, Listening: []contract.Listening{}}
 	for _, share := range table.Shares {
 		ports.Shares = append(ports.Shares, contract.Shared{Port: share.Port, To: share.To, Link: share.Link})
 	}

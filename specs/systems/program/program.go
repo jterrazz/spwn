@@ -144,11 +144,13 @@ const (
 // value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine.
 type Port uint16
 
-// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP; and whether
-// the internet reaches it too, by Funnel, or the tailnet alone.
+// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP; whether the
+// internet reaches it too, by Funnel, or the tailnet alone; and whether the tailnet is served it over plain http
+// rather than https.
 type Target struct {
 	Port   Port
 	Funnel bool
+	Plain  bool
 }
 
 // value: the target as `tailscale serve` names it.

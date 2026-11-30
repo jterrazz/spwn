@@ -21,12 +21,13 @@ const Unnamed = Private
 // value: what exposes a port a machine declares public, from outside Spwn, as `--via` takes it.
 var Routes = []string{"cloudflare-tunnel", "tailscale-funnel", "lan"}
 
-// value: the ports of a machine: the shares, each with its audience and its link; the ports declared public by
+// value: the ports of a machine: whether its private shares are served over https or plain http; the shares, each with its audience and its link; the ports declared public by
 // something outside Spwn; each entry of the private network the network did not take back yet, which Spwn asks it to
 // remove again at every beat; and every other port a program listens on, by who reaches it, which `ports.list` alone
 // reads and every other call answers empty.
 type Ports struct {
 	Machine   string      `json:"machine"`
+	HTTPS     bool        `json:"https"`
 	Shares    []Shared    `json:"shares"`
 	Declared  []Declared  `json:"declared"`
 	Owed      []Owed      `json:"owed"`
@@ -115,6 +116,20 @@ var Reach = map[string]string{
 	Public:  "anyone on the internet",
 }
 
+type HTTPSInput struct {
+	State string `json:"state" call:"argument" help:"on or off"`
+}
+
+// value: the words `ports https` takes: https with a certificate, or plain http.
+var Schemes = []string{"on", "off"}
+
+var HTTPS = extension.Declaration[HTTPSInput, Ports]{
+	Name:    "ports.https",
+	Summary: "Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.",
+	Example: "ports https mini off",
+	Errors:  []extension.Mode{UnknownScheme, NoTailscale, StillShared, Refused, Unreadable},
+}
+
 var Unshare = extension.Declaration[PortInput, Ports]{
 	Name:    "ports.unshare",
 	Summary: "Stop sharing a port, and do not share it again until asked.",
@@ -154,6 +169,12 @@ var (
 		Type:   extension.Refused,
 		When:   "the audience is none of local, private and public",
 		Repair: "name one of local, private or public after --to",
+	}
+	UnknownScheme = extension.Mode{
+		Code:   "ports.unknown-scheme",
+		Type:   extension.Refused,
+		When:   "the word is neither on nor off",
+		Repair: "say on for https:// links, or off for plain http://",
 	}
 	UnknownRoute = extension.Mode{
 		Code:   "ports.unknown-route",
