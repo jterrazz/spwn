@@ -24,13 +24,17 @@ func Escalates(name string) bool {
 // value: macOS's own sandbox, at the path macOS ships it, never one found on a path.
 const sandbox = "/usr/bin/sandbox-exec"
 
-// value: the profile a step that is no admin step runs under on a Mac. Everything is allowed but four ways to root or
-// to a password dialog: starting a program that reaches root by itself, by any path whose last name is one of them;
-// asking the authorization daemon of macOS for a right, which is what draws its dialog, from any program; and handing
-// work to a program outside the sandbox, by an Apple event or through Launch Services.
+// value: the programs that hand work to one started outside the sandbox, by launchd or by Launch Services, which a
+// confined script never starts.
+var handing = []string{"launchctl", "open"}
+
+// value: the profile a script runs under on a Mac. Everything is allowed but the ways to root or to a password dialog:
+// starting a program that reaches root by itself, by any path whose last name is one of them; asking the authorization
+// daemon of macOS for a right, which is what draws its dialog, from any program; and handing work to a program outside
+// the sandbox, by starting launchctl or open, by an Apple event or through Launch Services.
 var profile = `(version 1)
 (allow default)
-(deny process-exec* (regex #"/(` + strings.Join(escalating, "|") + `)$"))
+(deny process-exec* (regex #"/(` + strings.Join(slices.Concat(escalating, handing), "|") + `)$"))
 (deny mach-lookup (global-name "com.apple.authd"))
 (deny appleevent-send)
 (deny lsopen)`

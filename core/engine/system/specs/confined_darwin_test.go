@@ -10,7 +10,8 @@ import (
 )
 
 // invariant: on a real Mac, a command confined runs, and a script it runs that calls osascript or sudo by itself,
-// through `sh -c`, is refused by the kernel before either starts, so neither draws a dialog nor asks a password.
+// through `sh -c`, is refused by the kernel before either starts, so neither draws a dialog nor asks a password; so is
+// one that would hand work to a program outside the sandbox through launchctl or open.
 func TestAConfinedScriptCannotStartOsascriptNorSudo(t *testing.T) {
 	ctx := context.Background()
 	env := []string{"PATH=/usr/bin:/bin"}
@@ -26,7 +27,7 @@ func TestAConfinedScriptCannotStartOsascriptNorSudo(t *testing.T) {
 	if ran := run("echo confined"); ran.Exit != 0 || ran.Output != "confined\n" {
 		t.Errorf("a plain script confined: %+v", ran)
 	}
-	for _, script := range []string{"osascript -e 'return 1'", "/usr/bin/sudo -n true", "sh -c \"osascript -e 'return 1'\""} {
+	for _, script := range []string{"osascript -e 'return 1'", "/usr/bin/sudo -n true", "sh -c \"osascript -e 'return 1'\"", "launchctl list", "/usr/bin/open"} {
 		if ran := run(script); ran.Exit == 0 || !strings.Contains(ran.Errors, "Operation not permitted") {
 			t.Errorf("%s confined: %+v", script, ran)
 		}
