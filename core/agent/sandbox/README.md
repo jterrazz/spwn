@@ -2,9 +2,13 @@
 
 The closed place agents work in together, kept as a file of the project: made, renamed, read and removed.
 
+## Owns
+
+- A sandbox, its name, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-025](../../../docs/decisions/025-a-sandbox-is-a-file-of-the-project.md)).
+- The calls `sandboxes.list`, `show`, `create`, `enter`, `logs`, `edit`, `delete`, and every error code that starts with `sandbox.`.
+
 ## Contract
 
-- Owns: a sandbox, its name, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-025](../../../docs/decisions/025-a-sandbox-is-a-file-of-the-project.md)).
 - Imports: `core/kernel` and the contract of `core/engine/system`. Whether an agent is one of the project is asked of the agent brick by the program, which hands the answer.
 - Imported by: a program, which composes it; the command line says `sandboxes`.
 - For an extension: what crosses into a sandbox from the host is an extension, one per crossing.

@@ -72,8 +72,10 @@ func refusing(mode failure.Mode) func(string) (system.Files, error) {
 }
 
 func unsafe(p *project) { p.open = refusing(system.Link) }
-func broken(p *project) { p.open = func(string) (system.Files, error) { return nil, errors.New("the disk is gone") } }
-func nothing(*project)  {}
+func broken(p *project) {
+	p.open = func(string) (system.Files, error) { return nil, errors.New("the disk is gone") }
+}
+func nothing(*project) {}
 
 // invariant: every declared outcome of every call of the sandboxes, once, through the command derived from its
 // declaration, over the folder of a project and the real door. `enter` and `logs` have no success: nothing starts

@@ -458,7 +458,6 @@ failure sandbox.bad-lines
 failure sandbox.bad-name
 failure sandbox.bad-workspace
 failure sandbox.exists
-failure sandbox.files-failed
 failure sandbox.no-agent
 failure sandbox.not-found
 failure sandbox.not-running
