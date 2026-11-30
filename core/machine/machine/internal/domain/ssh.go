@@ -17,14 +17,13 @@ type Places struct {
 	Program, Agent, Device, Known string
 }
 
-// invariant: each machine pinned gets one block, by its bare name, which the owner's ssh reaches only through the
+// invariant: each machine pinned of those handed gets one block, by its bare name, which ssh reaches only through the
 // program's `internal pipe`, offering the device key through Spwn's agent alone, no password and no forwarding, and
-// holding the host key to the pin: Spwn's own known hosts and no other, the key checked strictly, never updated. A
-// machine whose name the owner's own file declares gets none. The file ends with `Host *`, so the lines after the
-// `Include` of the owner's file read as they did before it.
-func Config(machines []Reachable, his []string, at Places) string {
+// holding the host key to the pin: Spwn's own known hosts and no other, the key checked strictly, never updated. The
+// file ends with `Host *`, so the lines after the `Include` of the owner's file read as they did before it.
+func Config(machines []Reachable, at Places) string {
 	var b strings.Builder
-	for _, m := range Kept(machines, his) {
+	for _, m := range Pinned(machines) {
 		b.WriteString("Host " + m.Name + "\n")
 		for _, line := range [][2]string{
 			{"HostName", m.Name},
@@ -51,24 +50,36 @@ func Config(machines []Reachable, his []string, at Places) string {
 	return b.String()
 }
 
-// value: the line of Spwn's known hosts for each machine its configuration holds a block of.
-func KnownHosts(machines []Reachable, his []string) string {
+// value: the line of Spwn's known hosts for each machine pinned.
+func KnownHosts(machines []Reachable) string {
 	var b strings.Builder
-	for _, m := range Kept(machines, his) {
+	for _, m := range Pinned(machines) {
 		b.WriteString(m.Name + " " + m.HostKey + "\n")
 	}
 	return b.String()
 }
 
-// value: the machines pinned whose name the owner's file does not declare, by their names.
-func Kept(machines []Reachable, his []string) []Reachable {
+// value: the machines pinned, by their names.
+func Pinned(machines []Reachable) []Reachable {
+	var pinned []Reachable
+	for _, m := range machines {
+		if m.HostKey != "" {
+			pinned = append(pinned, m)
+		}
+	}
+	slices.SortFunc(pinned, func(a, b Reachable) int { return strings.Compare(a.Name, b.Name) })
+	return pinned
+}
+
+// value: the machines whose name the owner's file does not declare: those the file his `Include` reads holds a block
+// of, so a name he declares keeps his settings for his own ssh.
+func Undeclared(machines []Reachable, his []string) []Reachable {
 	var kept []Reachable
 	for _, m := range machines {
-		if m.HostKey != "" && !slices.Contains(his, m.Name) {
+		if !slices.Contains(his, m.Name) {
 			kept = append(kept, m)
 		}
 	}
-	slices.SortFunc(kept, func(a, b Reachable) int { return strings.Compare(a.Name, b.Name) })
 	return kept
 }
 
@@ -88,7 +99,7 @@ func Declared(his string) []string {
 	return names
 }
 
-// value: the one line of the block led in the owner's file: the `Include` of Spwn's own configuration.
+// value: the one line of the block led in the owner's file: the `Include` of the file Spwn writes for it.
 func Include(config string) string {
 	return "Include " + quoted(config)
 }
