@@ -26,7 +26,6 @@ export const STATES: readonly State[] = [
     { id: 'os-overview', number: '05', query: '?page=os/overview' },
     { id: 'mac', number: '06', query: '?page=machine/at:This%20Mac' },
     { id: 'mac-remote', number: '07', query: '?page=machine/at:Mac%20mini' },
-    { id: 'machine-home', number: '08', query: '?page=machine/at:linux-dev' },
     { id: 'machine-plugins', number: '09', query: '?page=machine/at:linux-dev/plugins' },
     { id: 'machine-machinefile', number: '10', query: '?page=machine/at:macos-dev/machinefile' },
     { id: 'activity-all', number: '11', query: '?page=machine/activity' },
@@ -212,13 +211,6 @@ export const ACCEPTED: readonly Accepted[] = [
         ],
     },
     {
-        parts: ['tile-title', 'card-name'],
-        reorders: true,
-        states: ['08'],
-        why: 'The sections of a machine are its own pages then the extensions the program lists, in its order: the same cards as the reference, each the same size, in another order.',
-        words: [],
-    },
-    {
         parts: ['head-button'],
         states: ['13', '14', '16', '18', '19', '20'],
         why: 'The owner removed Publish and Reveal in Finder from the Library (2026-11-29): publishing waits for the Store, and revealing has no command. A file of yours is headed by its other buttons, moved over to the right edge.',
@@ -229,28 +221,6 @@ export const ACCEPTED: readonly Accepted[] = [
         states: ['22'],
         why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',
         words: [],
-    },
-    {
-        parts: [
-            'tile',
-            'card-mark',
-            'section-title',
-            'section-aside',
-            'fact',
-            'fact-value',
-            'switch',
-        ],
-        reorders: true,
-        states: ['08'],
-        why: "The page of a machine the owner accepted on 2026-11-30, state 31, supersedes the reference's: its sections become its extensions, each with its switch, Servers among them off, its own pages left to its tiles and its tree, and the notice says why the sign-in matters.",
-        words: [
-            ['GitHub · sign in again.', 'GitHub · sign in again so its pushes keep working.'],
-            [
-                'SectionsPlugins4 carried · 1 not in its fileMachinefileweb-workstation · 2 lines drifted',
-                'Extensions5 of 6 on · off leaves its navigation',
-            ],
-            ['by itselfFacts', 'by itselfServersoff · starts with its MacFacts'],
-        ],
     },
     {
         parts: ['tile-title', 'card-name'],
