@@ -39,10 +39,11 @@ import (
 )
 
 type (
-	World   = engine.World
-	Core    = engine.Core
-	Process = engine.Process
-	Log     = engine.Log
+	World        = engine.World
+	GuestProgram = engine.GuestProgram
+	Core         = engine.Core
+	Process      = engine.Process
+	Log          = engine.Log
 )
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
@@ -75,7 +76,7 @@ var spaces = engine.Spaces{
 		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign))
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
 			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
@@ -145,6 +146,26 @@ func dialed(own func(ctx context.Context) (string, error), sign func(ctx context
 		}
 		return shell{reached}, nil
 	}
+}
+
+// value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of
+// this Mac runs: the hypervisor runs a guest of the Mac's own, Apple silicon.
+var (
+	systems   = map[string]string{"darwin": "macos", "linux": "linux"}
+	guestArch = "arm64"
+)
+
+// invariant: a machine is kept at the program this build ships for its system and the architecture of a guest, and
+// that program answers this build's version; a program for another architecture, or a system no machine runs, is
+// never written into one.
+func shipped(guests []GuestProgram) map[string]machine.Program {
+	programs := map[string]machine.Program{}
+	for _, guest := range guests {
+		if name, known := systems[guest.OS]; known && guest.Arch == guestArch {
+			programs[name] = machine.Program{Bytes: guest.Bytes, Version: configuration.Version}
+		}
+	}
+	return programs
 }
 
 // value: the most a command run in a machine through its sshd is kept of, on each stream.

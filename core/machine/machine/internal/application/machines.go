@@ -23,6 +23,9 @@ type Machines struct {
 	Pages []contract.Page
 	// value: the folders of a home no machine shares, nor one above them.
 	Unshared []string
+	// value: the guest's own program brought to this build's in a machine that just started, by the name and system
+	// of the machine; none on a host whose machines Spwn did not make.
+	Keep func(ctx context.Context, name, system string) error
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -174,6 +177,11 @@ func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Ma
 	}
 	if err := m.Host.Start(ctx, started.Name); err != nil {
 		return contract.Machine{}, hosted(started.Name, err)
+	}
+	if m.Keep != nil {
+		if err := m.Keep(ctx, started.Name, started.System); err != nil {
+			return contract.Machine{}, err
+		}
 	}
 	return contract.Machine{Name: started.Name, State: string(started.State)}, nil
 }

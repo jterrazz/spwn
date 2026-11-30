@@ -68,6 +68,16 @@ type World struct {
 	// value: where the program is installed and the page of its releases, as its face found them; none for a program
 	// composed for its declarations alone.
 	Install Installed
+	// value: the guest's own program the build ships, one per system and architecture of a guest; none for a build
+	// of the sources, whose machines keep whatever program they hold.
+	Guests []GuestProgram
+}
+
+// value: the guest's own program of this build for guests of one system and one architecture, as Go names them
+// (`darwin`, `linux`; `arm64`): its bytes, already held to the sum the build recorded beside them.
+type GuestProgram struct {
+	OS, Arch string
+	Bytes    []byte
 }
 
 // value: what `upgrade` replaces and asks: the version the program was built as, `dev` for a build of the sources;
@@ -314,6 +324,8 @@ type Reach struct {
 	// message, the SHA-256 of it in ASN.1, beside the line it signed with; `device.no-key` on a Mac that holds none.
 	Own  func(ctx context.Context) (string, error)
 	Sign func(ctx context.Context, message []byte) (string, []byte, error)
+	// value: the guest's own program the build ships, as the world handed it.
+	Guests []GuestProgram
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -666,7 +678,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign})
+		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

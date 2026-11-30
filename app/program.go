@@ -122,7 +122,7 @@ func Compose(process core.Process, log core.Log, at, app string) (Composed, erro
 		}
 		install.Apps, install.At, install.App, install.Program = apps, at, app, Inside
 	}
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install}, Extensions...)
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install, Guests: Shipped()}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or

@@ -11,7 +11,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/record"
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
@@ -20,6 +22,7 @@ import (
 	"spwn.sh/core/machine/machine/internal/application/gateway"
 	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/internal/infrastructure/own"
+	"spwn.sh/core/machine/machine/specs/fake"
 )
 
 // value: the public line a device key of the proofs answers, as a Secure Enclave's P-256 key is written, its comment
@@ -222,6 +225,47 @@ func TestAMachineNeverLockedDownIsPinnedAtItsFirstBootOverTheHypervisorsChannel(
 		}
 		if print, _ := host.Pinned(ctx, "dev"); print != want {
 			t.Fatalf("the pin became %q; want it kept, %q", print, want)
+		}
+	}
+}
+
+// invariant: a start of a machine the engine made answers only once the guest runs the program this build ships for
+// its system, written through the pin its first boot wrote; a machine of a system the build ships none for is
+// started and left as it is.
+func TestAStartKeepsTheProgramThisBuildShipsForTheMachinesSystem(t *testing.T) {
+	ctx := context.Background()
+	print, _ := own.Fingerprint(hypervisorfake.HostKey)
+	for _, ships := range []bool{true, false} {
+		technology := hypervisorfake.New(guests.Guest{Name: "base", Disk: 20}).Leases("dev", guests.Behind, "192.168.64.7")
+		guest := fake.NewGuest(print).Lay(domain.ProgramPath, fake.Built("0.1.0"))
+		reach := func(_ context.Context, _, fingerprint string) (machine.Shell, error) {
+			if fingerprint != guest.Print {
+				return nil, errors.New("the guest answered with another host key")
+			}
+			return guest, nil
+		}
+		programs := map[string]machine.Program{}
+		if ships {
+			programs["linux"] = machine.Program{Bytes: fake.Built("0.2.0"), Version: "0.2.0"}
+		}
+		open := func(context.Context) (guests.Hypervisor, error) {
+			return hypervisorfake.Hypervisor{Technology: technology}, nil
+		}
+		fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, nil, nil, nil, lined{}.Own, reach, programs)
+		router := &call.Router{}
+		router.List(fleet.Calls...)
+		if _, err := call.Ask(ctx, router, contract.Create, contract.CreateInput{Name: "dev", Image: "base"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := call.Ask(ctx, router, contract.Start, contract.NameInput{Name: "dev"}); err != nil {
+			t.Fatalf("start, shipping %v = %v", ships, err)
+		}
+		want := fake.Built("0.1.0")
+		if ships {
+			want = fake.Built("0.2.0")
+		}
+		if got := guest.Files()[domain.ProgramPath]; !slices.Equal(got, want) {
+			t.Errorf("shipping %v, the program in its place is %q; want %q", ships, got, want)
 		}
 	}
 }

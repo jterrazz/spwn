@@ -70,15 +70,32 @@ type Home = own.Home
 // value: with key, the public line of this Mac's device key, the one key that identifies this Mac, which a lockdown
 // puts in for `admin`, and reach, the dial of a guest's sshd at an address under a print, signing with that same
 // device key; with either none, a lockdown refuses and nothing is dialed.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool, key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error)) Fleet {
+// value: with programs, the guest's own program this build ships for each system a machine runs, kept in a machine
+// at each of its starts; a system it ships none for keeps whatever program its machines hold.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool, key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program) Fleet {
 	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
 	if key != nil && reach != nil {
 		host.Keys, host.Reach = own.Keyed{Own: key, Reach: reach}, reach
 	}
-	fleet := Over(host, pages)
+	guests := Guests{Pinned: host.Pinned, Dial: host.Dial}
+	fleet := over(host, pages, kept(application.Machines{Host: host, Pages: pages, Unshared: Unshared}, host.Made, guests, programs))
 	fleet.made = host.Made
-	fleet.guests = Guests{Pinned: host.Pinned, Dial: host.Dial}
+	fleet.guests = guests
 	return fleet
+}
+
+// invariant: a machine that just started is brought to the program this build ships for its system, through the
+// pin its record holds, so a start answers only once the guest runs this build's program; a system this build ships
+// no program for is left as it is.
+func kept(machines application.Machines, made func(ctx context.Context, name string) (bool, error), guests Guests, programs map[string]Program) func(ctx context.Context, name, system string) error {
+	return func(ctx context.Context, name, system string) error {
+		program, ships := programs[system]
+		if !ships {
+			return nil
+		}
+		_, err := application.Keeper{Machines: machines, Made: made, Guests: guests, Program: program}.Keep(ctx, name)
+		return err
+	}
 }
 
 // value: the way into the machines of this Mac under the pins their records hold; none pinned on a fleet the engine
@@ -98,7 +115,11 @@ func undialed(context.Context, string, string) (Shell, error) {
 var Unshared = slices.Clone(domain.Unshared)
 
 func Over(host gateway.Host, pages []contract.Page) Fleet {
-	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared}
+	return over(host, pages, nil)
+}
+
+func over(host gateway.Host, pages []contract.Page, keep func(ctx context.Context, name, system string) error) Fleet {
+	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared, Keep: keep}
 	return Fleet{machines: machines, made: unmade, guests: Guests{Pinned: unpinned, Dial: undialed}, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),

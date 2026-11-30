@@ -37,6 +37,12 @@ Thumbs.db
 /specs/commands/
 /specs/profiles/
 
+# The guest's own programs `make guests` builds for the engine to embed: a
+# build's output, never a source. The placeholder keeps the folder there for
+# a build of the sources, which ships none.
+/app/guests/*
+!/app/guests/.gitkeep
+
 # Archives (agent exports etc.)
 *.tar.gz
 *.tar

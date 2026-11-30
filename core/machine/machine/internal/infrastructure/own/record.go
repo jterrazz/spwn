@@ -38,7 +38,7 @@ var Document = schema.Document[Record]{
 		schema.Required(f, "made", &r.Made, schema.String(schema.NonEmpty()), "when it was made, in UTC", schema.Label)
 		schema.Optional(f, "ephemeral", &r.Ephemeral, schema.Bool(), "a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out", schema.Label)
 		schema.Optional(f, "mounts", &r.Mounts, schema.List(schema.String(schema.NonEmpty()), schema.Unique()), "the folders of the owner's home it shares at each start, each by its path from the home; none when left out", schema.Label)
-		schema.Optional(f, "host_key", &r.HostKey, schema.String(schema.Pattern(`^ssh-ed25519 [A-Za-z0-9+/]{68}$`, "the type ssh-ed25519, a space, then the key in base64")), "the host key its first boot printed over the hypervisor's channel, at its first lockdown or its first start behind the Mac, pinned; none before its first boot", schema.Label)
+		schema.Optional(f, "host_key", &r.HostKey, schema.String(schema.Pattern(`^ssh-ed25519 [A-Za-z0-9+/]{68}$`, "the type ssh-ed25519, a space, then the key in base64")), "the host key its first lockdown printed, pinned; none before its first lockdown", schema.Label)
 	}),
 }
 
