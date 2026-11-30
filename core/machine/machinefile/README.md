@@ -57,6 +57,6 @@ It is the example of a core concept whose every word comes from outside: the fil
 - `diff --files` names the files each step would write, not their lines against what is there.
 - No key moves anything yet: no owner gives `Key.Update`, the `plugins` key included, so `machinefile update` moves nothing on a real machine until that key reads a version range; the shared source it should update first does not exist either, since the chain reads the project's folder alone.
 - The night runs the plan of the file, not `machinefile update`.
-- `extends` reads the project's folder alone: a Library name or a shared source is not read, and `explain` tells no value given by Spwn or by the machine itself apart from the files; its key input still declares the grammar `name`, though a path below a key holds dots (no grammar of a path exists).
+- `extends` reads the project's folder alone: a Library name or a shared source is not read, and `explain` tells no value given by Spwn or by the machine itself apart from the files. Its key input, a key or a path below one with its dots, is held to the grammar `free`, since no grammar of a path exists.
 - `extensions list` names the keys of extensions alone, so the refusal of a key nothing owns sends the owner to a list that leaves out `plugins` and `settings`, which bricks of the core give.
 - A step of a key that carries out its own steps, once the plan was approved, is the owner's to run as shown: the core holds its admin steps to the plan, and holds the owner's other steps to nothing but the owner's code.

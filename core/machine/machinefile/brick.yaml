@@ -56,7 +56,7 @@ publishes:
         machinefile.unfollow: []
         machinefile.list: []
         machinefile.explain:
-            - { name: key, as: argument, takes: text, grammar: name }
+            - { name: key, as: argument, takes: text, grammar: free }
             - { name: file, as: option, of: machinefile }
         machinefile.validate:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
