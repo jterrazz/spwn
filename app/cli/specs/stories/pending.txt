@@ -450,6 +450,7 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.bad-usage
+failure command.call-broke
 failure command.unknown
 failure configuration.refused
 failure engine.job-failed

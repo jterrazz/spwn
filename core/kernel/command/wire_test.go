@@ -121,6 +121,29 @@ func TestACallAnswersTheSameAcrossTheSocket(t *testing.T) {
 	}
 }
 
+var broken = call.Bind(call.Declaration[greetInput, greeting]{
+	Name:    "specimen.break",
+	Summary: "Break the well.",
+	Example: "specimen break ada",
+}, func(_ context.Context, in greetInput) (greeting, error) {
+	var well map[string]int
+	well[in.Name]++
+	return greeting{}, nil
+})
+
+// invariant: a call that panics is answered as the failure `command.call-broke`, naming the call and never what the
+// panic held, and the program that serves it serves the next call as before: the panic never reaches the process.
+func TestACallThatPanicsIsAnsweredAndTheEngineStaysUp(t *testing.T) {
+	handlers := across([]call.Handler{broken, status})
+	exit, answered, refused := command.Program{Name: "demo", Calls: handlers}.Told(context.Background(), []string{"specimen", "break", "ada"})
+	if exit != 1 || answered != "" || refused != "command.call-broke: specimen.break" {
+		t.Errorf("a call that panics: exit %d, answered %q, refused %q", exit, answered, refused)
+	}
+	if got, want := handed(handlers, []string{"status"}), `0 "{\"text\":\"open\",\"heard\":null}\n" "" []`; got != want {
+		t.Errorf("the call after a panic:\n got  %s\n want %s", got, want)
+	}
+}
+
 // invariant: an engine that stops answering in the middle of a call is said as such, never as an answer.
 func TestALostEngineIsSaid(t *testing.T) {
 	lost := command.Remote(greet.Meta(), func() (io.ReadWriteCloser, error) {
