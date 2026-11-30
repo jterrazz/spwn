@@ -109,6 +109,17 @@ describe('demo', () => {
         expect(existsSync(WRITTEN)).toBe(true);
     });
 
+    test('the file of the documents is what the demo answers now', () => {
+        // Given - the file of the documents, as committed
+        const kept: unknown = JSON.parse(readFileSync(WRITTEN, 'utf8'));
+
+        // When - every page a press reaches is read again
+        const pages = crawled();
+
+        // Then - the file holds each document the demo answers, and no other
+        expect(kept).toStrictEqual(structuredClone(pages));
+    });
+
     test('every page a press reaches is written by the demo, or said not built', () => {
         // Given - every page a press reaches
         const pages = crawled();
