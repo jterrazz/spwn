@@ -156,6 +156,8 @@ type Fleet struct {
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
 	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
+	// value: whether the engine of this Mac made the machine, as its own memory keeps it; nil says none was.
+	Made func(ctx context.Context, machine string) (bool, error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -172,6 +174,8 @@ type Given struct {
 	Needs func(ctx context.Context, machine string) []needing.Need
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
+	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
+	Made func(ctx context.Context, machine string) (bool, error)
 }
 
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
@@ -270,6 +274,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		jobs    []application.Job
 	)
 	held := map[string]bool{}
+	effects := make([]effect.Effect, 0, len(world.Effects))
 	for _, given := range world.Effects {
 		if err := given.Sound(); err != nil {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
@@ -277,7 +282,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		if held[given.Name] {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": it is listed twice")
 		}
+		if err := asUser(given.Undo); err != nil {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
+		}
 		held[given.Name] = true
+		set := given.Set
+		given.Set = func(value string) ([]effect.Step, error) {
+			steps, err := set(value)
+			if err == nil {
+				err = asUser(steps)
+			}
+			if err != nil {
+				return nil, err
+			}
+			return steps, nil
+		}
+		effects = append(effects, given)
 	}
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
@@ -287,7 +307,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				if err != nil {
 					return nil, err
 				}
-				return key.Plan(ctx, own, wanted)
+				steps, err := key.Plan(ctx, own, wanted)
+				if err == nil {
+					err = asUser(steps)
+				}
+				if err != nil {
+					return nil, err
+				}
+				return steps, nil
 			}})
 		}
 		for _, check := range given.Checks {
@@ -338,7 +365,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
-	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Made: fleet.Made}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -461,6 +488,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store}
 
+// invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
+// manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
+// claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
+// port of root. Either refuses its whole plan before anything runs.
+func asUser(steps []effect.Step) error {
+	for _, step := range steps {
+		switch {
+		case step.Root:
+			return systemfiles.NotAdmin.Of(step.Does)
+		case len(step.Run) > 0 && system.Escalates(step.Run[0]):
+			return systemfiles.Escalates.Of(step.Does)
+		}
+	}
+	return nil
+}
+
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
 // switch that cannot be read lists the page, since the tree never fails on what could not be read.
 func switched(switches application.Switches, part extension.Extension) func(ctx context.Context, machine string) bool {
@@ -497,6 +540,13 @@ func (r *reached) Run(ctx context.Context, name string, command []string) (strin
 		return "", 0, host.NoMachine.Of(name)
 	}
 	return r.given.Run(ctx, name, command)
+}
+
+func (r *reached) Made(ctx context.Context, name string) (bool, error) {
+	if r.given.Made == nil {
+		return false, nil
+	}
+	return r.given.Made(ctx, name)
 }
 
 func (r *reached) Stop(ctx context.Context, name string) (bool, error) {

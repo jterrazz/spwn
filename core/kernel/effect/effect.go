@@ -11,6 +11,10 @@ type Step struct {
 	Does string `json:"does"`
 	// value: the command the core runs on the machine once approved, word by word.
 	Run []string `json:"run"`
+	// value: the step's claim to be an admin step, which runs as root. A claim alone grants nothing: it holds only
+	// where the manifest of its plugin says `needs: sudo`, and is refused everywhere else. A plan names each admin
+	// step and its command before any step runs, and asks for the rights once.
+	Root bool `json:"root,omitempty"`
 }
 
 // value: what a plugin of the store does that its document cannot say: the steps a value takes, and the steps that

@@ -1,4 +1,4 @@
-# ADR-011: The engine's own tart is run by its path, held to the file it read
+# ADR-012: The engine's own tart is run by its path, held to the file it read
 
 **Status:** Proposed
 **Date:** 2026-11-30

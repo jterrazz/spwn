@@ -22,16 +22,13 @@ option init --name
 refusal init not-open
 command use
 command completion
-command configuration show
 refusal configuration show not-open
 command preferences show
 refusal preferences show not-open
 command preferences edit
 refusal preferences edit needs-terminal
-command extensions list
 refusal extensions list not-open
 refusal extensions show not-open
-command needs list
 option needs list --all
 refusal needs list not-open
 command needs show
@@ -42,7 +39,6 @@ refusal needs fix not-open
 command needs clear
 option needs clear --plan
 refusal needs clear not-open
-command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
@@ -408,6 +404,7 @@ option replay --until
 refusal replay not-open
 command internal guest
 command internal pipe
+command internal root-plan
 command internal shell
 message unknown-command
 message bad-input
@@ -432,7 +429,6 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.call-broke
-failure command.unknown
 failure configuration.refused
 failure device.channel-off
 failure device.duplicate
@@ -482,6 +478,8 @@ failure machine.two-macs
 failure machinefile.bad-file
 failure machinefile.follows-another
 failure machinefile.key-refused
+failure machinefile.root-kept
+failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
 failure memory.closed
@@ -506,6 +504,7 @@ failure settings.store-failed
 failure settings.unknown-setting
 failure system.archive-too-large
 failure system.changed
+failure system.escalates
 failure system.failed
 failure system.hostile-archive
 failure system.interrupted
@@ -515,10 +514,14 @@ failure system.no-file
 failure system.no-folder
 failure system.no-program
 failure system.not-a-file
+failure system.not-admin
+failure system.not-made
 failure system.not-owner
 failure system.open-folder
 failure system.outside
 failure system.read-only
+failure system.root-kept
+failure system.root-refused
 failure system.taken
 failure system.too-large
 failure system.too-much-output

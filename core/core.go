@@ -9,6 +9,7 @@ import (
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/system"
+	systemcontract "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
@@ -41,11 +42,11 @@ var spaces = engine.Spaces{
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys),
+			machinefile.Compose(given.Files, given.Keys, rooted(given.Made)),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
-		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil)))
+		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
 	},
 	Fleet: func(reach engine.Reach) engine.Fleet {
 		shown := make([]machines.Page, len(reach.Pages))
@@ -70,6 +71,7 @@ var spaces = engine.Spaces{
 				stopped, err := fleet.Stop(ctx, name)
 				return stopped, said(name, err)
 			},
+			Made: fleet.Made,
 		}
 	},
 	Mac: system.Programs(),
@@ -99,6 +101,26 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 		}
 		opened = composed
 		return opened, nil
+	}
+}
+
+// invariant: root is reached through the one port of `core/engine/system`. This Mac is a host: no face draws its
+// question yet, so every plan with an admin step is refused there before anything runs. Every other machine is a
+// guest; whether Spwn made it is read from the record the engine of this Mac wrote when it made it, never from the
+// guest, and a record that cannot be read says Spwn did not.
+func rooted(made func(ctx context.Context, name string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
+	return func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
+		if machine.Name() == extension.ThisMac {
+			return system.Host(""), nil
+		}
+		spwns, err := made(ctx, machine.Name())
+		if err != nil {
+			return nil, err
+		}
+		return system.Guest(machine.Name(), spwns, func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
+			ran, err := machine.Run(ctx, argv...)
+			return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
+		}), nil
 	}
 }
 
