@@ -3,6 +3,7 @@ package engine
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -18,55 +19,108 @@ func (c *closer) Close() error {
 	return syscall.Close(c.fd)
 }
 
-func TestASocketWhosePathIsSwappedAfterItsBindIsRefusedAndRemoved(t *testing.T) {
+// value: a trusted folder held by its descriptor, the folder of another program's state beside it, and the names
+// each is reached by: the state, where the folder stands until a link is swapped in, and the place it is moved aside.
+type ground struct {
+	p      Process
+	folder int
+	aside  string
+	theirs string
+}
+
+func grounded(t *testing.T) ground {
+	t.Helper()
 	home := t.TempDir()
-	state := filepath.Join(home, "s")
-	aside := filepath.Join(home, "a")
-	theirs := filepath.Join(home, "t")
-	for _, dir := range []string{state, theirs} {
+	g := ground{p: Process{State: filepath.Join(home, "s")}, aside: filepath.Join(home, "a"), theirs: filepath.Join(home, "t")}
+	for _, dir := range []string{g.p.State, g.theirs} {
 		if err := os.Mkdir(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(theirs, "engine.sock"), []byte("theirs"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(g.theirs, "log"), []byte("theirs"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	folder, err := syscall.Open(state, syscall.O_RDONLY|syscall.O_DIRECTORY, 0)
+	folder, err := syscall.Open(g.p.State, syscall.O_RDONLY|syscall.O_DIRECTORY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = syscall.Close(folder) })
-	p := Process{State: state}
+	g.folder = folder
+	return g
+}
+
+func (g ground) swapped(t *testing.T) {
+	t.Helper()
+	if err := os.Rename(g.p.State, g.aside); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(g.theirs, g.p.State); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (g ground) refusedAndLeft(t *testing.T, refused interface{ Error() string }) {
+	t.Helper()
+	if refused == nil || !strings.HasPrefix(refused.Error(), string(Foreign.Code)+": ") || !strings.HasSuffix(refused.Error(), ": the socket was bound elsewhere") {
+		t.Fatalf("a socket whose path leads elsewhere is refused as foreign, got %v", refused)
+	}
+	if _, err := os.Lstat(filepath.Join(g.aside, "engine.sock")); !os.IsNotExist(err) {
+		t.Errorf("no socket is left in the trusted folder, got %v", err)
+	}
+	entries, err := os.ReadDir(g.theirs)
+	names := []string{}
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+	if err != nil || !slices.Equal(names, []string{"log"}) {
+		t.Errorf("nothing lands in the folder the swapped link leads to, got %v, %v", names, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(g.theirs, "log")); err != nil || string(got) != "theirs" {
+		t.Errorf("what the swapped link leads to is untouched to the byte, got %q, %v", got, err)
+	}
+	if to, err := os.Readlink(g.p.State); err != nil || to != g.theirs {
+		t.Errorf("the link swapped in is left where it stands, got %q, %v", to, err)
+	}
+}
+
+func TestASocketWhosePathIsSwappedAfterItsBindIsRefusedAndRemoved(t *testing.T) {
+	g := grounded(t)
 	fd, err := syscall.Socket(syscall.AF_UNIX, syscall.SOCK_STREAM, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Bind(fd, &syscall.SockaddrUnix{Name: p.socket()}); err != nil {
+	if err := syscall.Bind(fd, &syscall.SockaddrUnix{Name: g.p.socket()}); err != nil {
 		t.Fatal(err)
 	}
 	listener := &closer{fd: fd}
-	if err := os.Rename(state, aside); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(theirs, state); err != nil {
-		t.Fatal(err)
-	}
+	g.swapped(t)
 
-	_, refused := p.kept(folder, p.socket(), listener)
+	_, refused := g.p.kept(g.folder, listener)
 
-	if refused == nil || refused.Mode.Code != Foreign.Code || !strings.HasSuffix(refused.Subject, ": the socket was bound elsewhere") {
-		t.Fatalf("a socket whose path leads elsewhere after its bind is refused as foreign, got %v", refused)
+	if refused == nil {
+		t.Fatal("a socket whose path leads elsewhere after its bind is refused")
 	}
+	g.refusedAndLeft(t, refused)
 	if !listener.closed {
 		t.Error("the refused socket is closed")
 	}
-	if _, err := os.Lstat(filepath.Join(aside, "engine.sock")); !os.IsNotExist(err) {
-		t.Errorf("the socket bound in the trusted folder is removed through its descriptor, got %v", err)
+}
+
+func TestALinkSwappedInBeforeTheBindLandsNothingInAnothersFolder(t *testing.T) {
+	g := grounded(t)
+	t.Chdir(filepath.Dir(g.p.State))
+	if err := syscall.Fchdir(g.folder); err != nil {
+		t.Fatal(err)
 	}
-	if got, err := os.ReadFile(filepath.Join(theirs, "engine.sock")); err != nil || string(got) != "theirs" {
-		t.Errorf("what the swapped link leads to is untouched to the byte, got %q, %v", got, err)
+	g.swapped(t)
+
+	listener, _, refused := g.p.bound(g.folder)
+
+	if listener != nil {
+		_ = listener.Close()
 	}
-	if to, err := os.Readlink(state); err != nil || to != theirs {
-		t.Errorf("the link swapped in is left where it stands, got %q, %v", to, err)
+	if refused == nil {
+		t.Fatal("a socket whose path leads elsewhere at its bind is refused")
 	}
+	g.refusedAndLeft(t, refused)
 }

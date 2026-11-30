@@ -64,8 +64,9 @@ func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.
 
 // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
 // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. It works
-// in one folder it holds by a descriptor, `trusted`, and in no other: its lock, its socket and their removal are
-// reached through that descriptor, never through a name. It takes the lock before it binds, and a second engine is
+// in one folder it holds by a descriptor, `trusted`, and in no other: it moves its process into that folder by the
+// descriptor before anything else runs, and stays there; its lock, its socket and their removal are reached through
+// that descriptor or by a bare name in it, never through a path. It takes the lock before it binds, and a second engine is
 // refused that lock with the pid that holds it. A socket that still answers at its place is another's and refuses
 // it, and so does anything there that is no socket: it removes only a socket that answers nobody. It writes its pid
 // in the lock once nothing refused it, binds the socket 0600, answers one connection per call, and removes its socket
@@ -79,6 +80,9 @@ func (p Process) Run(ctx context.Context) error {
 		return refused
 	}
 	defer unix.Close(folder)
+	if err := unix.Fchdir(folder); err != nil {
+		return Unplaced.Because(p.State, err)
+	}
 	lock, refused := p.locked(folder)
 	if refused != nil {
 		return refused
@@ -92,13 +96,7 @@ func (p Process) Run(ctx context.Context) error {
 	if refused := p.stale(folder); refused != nil {
 		return refused
 	}
-	if err := lock.Truncate(0); err != nil {
-		return Unplaced.Because(p.State, err)
-	}
-	if _, err := lock.WriteAt([]byte(strconv.Itoa(os.Getpid())+"\n"), 0); err != nil {
-		return Unplaced.Because(p.State, err)
-	}
-	listener, made, refused := p.bound(folder)
+	listener, made, refused := p.opened(folder, lock)
 	if refused != nil {
 		return refused
 	}
@@ -285,41 +283,44 @@ func (p Process) stale(folder int) *failure.Error {
 	return nil
 }
 
-// invariant: the socket is bound through the trusted folder's descriptor, `/dev/fd/N`, where the system allows it,
-// else on its path; either way the socket at its place, read through the descriptor, is the one bound, and on the
-// path the two are the same file, or the engine is refused and removes what it bound through the descriptor alone.
+func (p Process) opened(folder int, lock *os.File) (net.Listener, identity, *failure.Error) {
+	if err := lock.Truncate(0); err != nil {
+		return nil, identity{}, Unplaced.Because(p.State, err)
+	}
+	if _, err := lock.WriteAt([]byte(strconv.Itoa(os.Getpid())+"\n"), 0); err != nil {
+		return nil, identity{}, Unplaced.Because(p.State, err)
+	}
+	return p.bound(folder)
+}
+
+// invariant: the socket is bound on its bare name in the folder the engine works in, the trusted folder it moved into
+// by its descriptor, so no path is resolved at the bind. The socket read through the descriptor is the one bound, and
+// its path still leads to it, or the engine is refused and removes what it bound through the descriptor alone.
 func (p Process) bound(folder int) (net.Listener, identity, *failure.Error) {
 	before := unix.Umask(0o177)
-	via := "/dev/fd/" + strconv.Itoa(folder) + "/" + configuration.Socket
-	listener, err := net.Listen("unix", via)
-	if err != nil {
-		via = p.socket()
-		listener, err = net.Listen("unix", via)
-	}
+	listener, err := net.Listen("unix", configuration.Socket)
 	unix.Umask(before)
 	if err != nil {
 		return nil, identity{}, Unplaced.Because(p.socket(), err)
 	}
 	listener.(*net.UnixListener).SetUnlinkOnClose(false)
-	made, refused := p.kept(folder, via, listener)
+	made, refused := p.kept(folder, listener)
 	if refused != nil {
 		return nil, identity{}, refused
 	}
 	return listener, made, nil
 }
 
-func (p Process) kept(folder int, via string, listener io.Closer) (identity, *failure.Error) {
+func (p Process) kept(folder int, listener io.Closer) (identity, *failure.Error) {
 	var made unix.Stat_t
 	if err := unix.Fstatat(folder, configuration.Socket, &made, unix.AT_SYMLINK_NOFOLLOW); err != nil || made.Mode&unix.S_IFMT != unix.S_IFSOCK {
 		_ = listener.Close()
 		return identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
 	}
-	if via == p.socket() {
-		var there unix.Stat_t
-		if err := unix.Lstat(via, &there); err != nil || of(there) != of(made) {
-			p.unbound(folder, listener, of(made))
-			return identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
-		}
+	var there unix.Stat_t
+	if err := unix.Lstat(p.socket(), &there); err != nil || of(there) != of(made) {
+		p.unbound(folder, listener, of(made))
+		return identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
 	}
 	return of(made), nil
 }
