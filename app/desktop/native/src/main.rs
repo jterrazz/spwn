@@ -2,6 +2,7 @@
 
 mod engine;
 mod menubar;
+mod next;
 mod notices;
 mod relay;
 mod window;
@@ -54,12 +55,15 @@ fn main() {
     let closing = relay.exchanges.clone();
     tauri::Builder::default()
         .manage(relay.clone())
+        .manage(Arc::new(next::Calls::default()))
         .manage(window::Shown::default())
         .invoke_handler(tauri::generate_handler![
             engine::engine_link,
             engine::engine_open,
             engine::engine_cancel,
             engine::engine_close,
+            next::next_ask,
+            next::next_hang,
             notices::notices_allow,
             window::window_ready,
             window::window_asked

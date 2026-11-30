@@ -1,0 +1,746 @@
+[
+    {
+        "call": "engine.judge",
+        "input": {
+            "api": "25"
+        },
+        "told": {
+            "answer": {
+                "compatible": true
+            }
+        }
+    },
+    {
+        "call": "engine.judge",
+        "input": {
+            "api": "26"
+        },
+        "told": {
+            "answer": {
+                "compatible": false,
+                "says": "The engine speaks extension API 25, older than the 26 this app speaks. Nothing is read until they match: update Spwn."
+            }
+        }
+    },
+    {
+        "call": "engine.status",
+        "input": {},
+        "told": {
+            "answer": {
+                "open": true,
+                "pid": 0,
+                "since": "0001-01-01T00:00:00Z",
+                "socket": "\u003chome of the proof\u003e/.local/state/spwn-next/engine.sock"
+            }
+        }
+    },
+    {
+        "call": "navigation.read",
+        "input": {},
+        "told": {
+            "answer": {
+                "agent": [
+                    {
+                        "entries": [
+                            {
+                                "label": "Bridge",
+                                "mark": "link",
+                                "nested": false,
+                                "page": "agent/bridge"
+                            }
+                        ],
+                        "title": "Extensions"
+                    }
+                ],
+                "inbox": {
+                    "needs": [
+                        {
+                            "label": "dev",
+                            "mark": "machine",
+                            "nested": false,
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 3
+                                },
+                                "urgent": true
+                            },
+                            "page": "machine/dev"
+                        },
+                        {
+                            "label": "lab",
+                            "mark": "machine",
+                            "nested": false,
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 2
+                                },
+                                "urgent": true
+                            },
+                            "page": "machine/lab"
+                        }
+                    ],
+                    "waits": []
+                },
+                "machine": [
+                    {
+                        "entries": [
+                            {
+                                "label": "dev",
+                                "mark": "machine",
+                                "nested": false,
+                                "note": {
+                                    "amount": {
+                                        "unit": "count",
+                                        "value": 3
+                                    },
+                                    "urgent": true
+                                },
+                                "page": "machine/dev"
+                            },
+                            {
+                                "label": "lab",
+                                "mark": "machine",
+                                "nested": false,
+                                "note": {
+                                    "amount": {
+                                        "unit": "count",
+                                        "value": 2
+                                    },
+                                    "urgent": true
+                                },
+                                "page": "machine/lab"
+                            }
+                        ],
+                        "title": "Machines"
+                    },
+                    {
+                        "entries": [
+                            {
+                                "label": "Activity",
+                                "mark": "pulse",
+                                "nested": false,
+                                "page": "machine/activity"
+                            }
+                        ],
+                        "title": "Extensions"
+                    }
+                ],
+                "os": [
+                    {
+                        "entries": [
+                            {
+                                "label": "Specs",
+                                "mark": "checklist",
+                                "nested": false,
+                                "page": "os/specbook"
+                            },
+                            {
+                                "label": "Design",
+                                "mark": "shapes",
+                                "nested": false,
+                                "page": "os/design"
+                            }
+                        ],
+                        "title": "Extensions"
+                    }
+                ],
+                "places": [
+                    {
+                        "back": {
+                            "label": "Machines",
+                            "page": "machine/overview"
+                        },
+                        "entry": {
+                            "label": "dev",
+                            "mark": "machine",
+                            "nested": false,
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 3
+                                },
+                                "urgent": true
+                            },
+                            "page": "machine/dev"
+                        },
+                        "groups": [
+                            {
+                                "entries": [
+                                    {
+                                        "label": "Overview",
+                                        "mark": "grid",
+                                        "nested": false,
+                                        "page": "machine/dev/overview"
+                                    },
+                                    {
+                                        "label": "Activity",
+                                        "mark": "pulse",
+                                        "nested": false,
+                                        "page": "machine/dev/activity"
+                                    },
+                                    {
+                                        "label": "Storage",
+                                        "mark": "database",
+                                        "nested": false,
+                                        "page": "machine/dev/storage"
+                                    },
+                                    {
+                                        "label": "Ports",
+                                        "mark": "arrows",
+                                        "nested": false,
+                                        "page": "machine/dev/ports"
+                                    },
+                                    {
+                                        "label": "Sign-ins",
+                                        "mark": "key",
+                                        "nested": false,
+                                        "page": "machine/dev/sign-ins"
+                                    },
+                                    {
+                                        "label": "Awake",
+                                        "mark": "sun",
+                                        "nested": false,
+                                        "page": "machine/dev/awake"
+                                    },
+                                    {
+                                        "label": "Automations",
+                                        "mark": "layers",
+                                        "nested": false,
+                                        "page": "machine/dev/automations"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "back": {
+                            "label": "Machines",
+                            "page": "machine/overview"
+                        },
+                        "entry": {
+                            "label": "lab",
+                            "mark": "machine",
+                            "nested": false,
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 2
+                                },
+                                "urgent": true
+                            },
+                            "page": "machine/lab"
+                        },
+                        "groups": [
+                            {
+                                "entries": [
+                                    {
+                                        "label": "Overview",
+                                        "mark": "grid",
+                                        "nested": false,
+                                        "page": "machine/lab/overview"
+                                    },
+                                    {
+                                        "label": "Activity",
+                                        "mark": "pulse",
+                                        "nested": false,
+                                        "page": "machine/lab/activity"
+                                    },
+                                    {
+                                        "label": "Storage",
+                                        "mark": "database",
+                                        "nested": false,
+                                        "page": "machine/lab/storage"
+                                    },
+                                    {
+                                        "label": "Ports",
+                                        "mark": "arrows",
+                                        "nested": false,
+                                        "page": "machine/lab/ports"
+                                    },
+                                    {
+                                        "label": "Sign-ins",
+                                        "mark": "key",
+                                        "nested": false,
+                                        "page": "machine/lab/sign-ins"
+                                    },
+                                    {
+                                        "label": "Awake",
+                                        "mark": "sun",
+                                        "nested": false,
+                                        "page": "machine/lab/awake"
+                                    },
+                                    {
+                                        "label": "Automations",
+                                        "mark": "layers",
+                                        "nested": false,
+                                        "page": "machine/lab/automations"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "waiting": {
+                    "inbox": 5,
+                    "settings": 0
+                }
+            }
+        }
+    },
+    {
+        "call": "pages.list",
+        "input": {},
+        "told": {
+            "answer": {
+                "pages": [
+                    {
+                        "page": "machine/activity",
+                        "title": "Activity"
+                    },
+                    {
+                        "page": "machine/dev/overview",
+                        "title": "Overview"
+                    },
+                    {
+                        "page": "machine/dev/sign-ins",
+                        "title": "Sign-ins"
+                    },
+                    {
+                        "page": "machine/dev/activity",
+                        "title": "Activity"
+                    },
+                    {
+                        "page": "machine/dev/awake",
+                        "title": "Awake"
+                    },
+                    {
+                        "page": "machine/dev/automations",
+                        "title": "Automations"
+                    },
+                    {
+                        "page": "machine/dev/ports",
+                        "title": "Ports"
+                    },
+                    {
+                        "page": "machine/dev/storage",
+                        "title": "Storage"
+                    },
+                    {
+                        "page": "machine/lab/overview",
+                        "title": "Overview"
+                    },
+                    {
+                        "page": "machine/lab/sign-ins",
+                        "title": "Sign-ins"
+                    },
+                    {
+                        "page": "machine/lab/activity",
+                        "title": "Activity"
+                    },
+                    {
+                        "page": "machine/lab/awake",
+                        "title": "Awake"
+                    },
+                    {
+                        "page": "machine/lab/automations",
+                        "title": "Automations"
+                    },
+                    {
+                        "page": "machine/lab/ports",
+                        "title": "Ports"
+                    },
+                    {
+                        "page": "machine/lab/storage",
+                        "title": "Storage"
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/activity"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "tiles",
+                            "tiles": [
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "unit": "percent",
+                                            "value": 200
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 100,
+                                        "measure": 1,
+                                        "points": [200, 200, 200]
+                                    },
+                                    "title": "CPU"
+                                },
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "of": 0,
+                                            "unit": "GB",
+                                            "value": 0
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 0,
+                                        "measure": 2,
+                                        "points": [0, 0, 0]
+                                    },
+                                    "title": "Memory"
+                                },
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "note": "written",
+                                            "unit": "MB/s",
+                                            "value": 0
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 1,
+                                        "measure": 3,
+                                        "points": [0, 0]
+                                    },
+                                    "title": "Disk"
+                                },
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "note": "in",
+                                            "unit": "MB/s",
+                                            "value": 0
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 1,
+                                        "measure": 4,
+                                        "points": [0, 0]
+                                    },
+                                    "title": "Network"
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "table",
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
+                            "none": "No Mac is listed.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "dev",
+                                        "mark": "blue",
+                                        "nested": true,
+                                        "opens": "machine/dev"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "Linux workspace · on This Mac"
+                                    },
+                                    {
+                                        "kind": "spark",
+                                        "amount": {
+                                            "unit": "percent",
+                                            "value": 200
+                                        },
+                                        "series": {
+                                            "ceiling": 100,
+                                            "measure": 1,
+                                            "points": [200, 200, 200]
+                                        }
+                                    },
+                                    {
+                                        "kind": "meter",
+                                        "amount": {
+                                            "of": 0,
+                                            "unit": "GB",
+                                            "value": 0
+                                        },
+                                        "measure": 2
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Running",
+                                        "tone": "ok"
+                                    }
+                                ],
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "lab",
+                                        "mark": "blue",
+                                        "nested": false,
+                                        "opens": "machine/lab"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "never sampled"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "no point"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Not read",
+                                        "tone": "warn"
+                                    }
+                                ]
+                            ],
+                            "title": "By machine"
+                        },
+                        {
+                            "kind": "table",
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
+                            "none": "No process is listed.",
+                            "rows": [],
+                            "title": "Busiest"
+                        }
+                    ],
+                    "none": "What a machine reports appears here as soon as it does.",
+                    "says": "All machines · the figures of dev · last 6 min",
+                    "scope": {
+                        "options": [
+                            {
+                                "id": "all",
+                                "label": "All machines"
+                            },
+                            {
+                                "id": "dev",
+                                "label": "dev"
+                            },
+                            {
+                                "id": "lab",
+                                "label": "lab"
+                            }
+                        ],
+                        "picked": "all"
+                    },
+                    "span": {
+                        "options": [
+                            {
+                                "id": "6m",
+                                "label": "6 min"
+                            },
+                            {
+                                "id": "1h",
+                                "label": "1 h"
+                            },
+                            {
+                                "id": "24h",
+                                "label": "24 h"
+                            }
+                        ],
+                        "picked": "6m"
+                    }
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/activity",
+            "scope": "dev"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "tiles",
+                            "tiles": [
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "unit": "percent",
+                                            "value": 200
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 100,
+                                        "measure": 1,
+                                        "points": [200, 200, 200]
+                                    },
+                                    "title": "CPU"
+                                },
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "of": 0,
+                                            "unit": "GB",
+                                            "value": 0
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 0,
+                                        "measure": 2,
+                                        "points": [0, 0, 0]
+                                    },
+                                    "title": "Memory"
+                                },
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "note": "written",
+                                            "unit": "MB/s",
+                                            "value": 0
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 1,
+                                        "measure": 3,
+                                        "points": [0, 0]
+                                    },
+                                    "title": "Disk"
+                                },
+                                {
+                                    "line": "",
+                                    "reads": {
+                                        "kind": "amount",
+                                        "amount": {
+                                            "note": "in",
+                                            "unit": "MB/s",
+                                            "value": 0
+                                        }
+                                    },
+                                    "series": {
+                                        "ceiling": 1,
+                                        "measure": 4,
+                                        "points": [0, 0]
+                                    },
+                                    "title": "Network"
+                                }
+                            ]
+                        },
+                        {
+                            "kind": "table",
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
+                            "none": "No Mac is listed.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "dev",
+                                        "mark": "blue",
+                                        "nested": true,
+                                        "opens": "machine/dev"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "Linux workspace · on This Mac"
+                                    },
+                                    {
+                                        "kind": "spark",
+                                        "amount": {
+                                            "unit": "percent",
+                                            "value": 200
+                                        },
+                                        "series": {
+                                            "ceiling": 100,
+                                            "measure": 1,
+                                            "points": [200, 200, 200]
+                                        }
+                                    },
+                                    {
+                                        "kind": "meter",
+                                        "amount": {
+                                            "of": 0,
+                                            "unit": "GB",
+                                            "value": 0
+                                        },
+                                        "measure": 2
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Running",
+                                        "tone": "ok"
+                                    }
+                                ]
+                            ],
+                            "title": "By machine"
+                        },
+                        {
+                            "kind": "table",
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
+                            "none": "No process is listed.",
+                            "rows": [],
+                            "title": "Busiest"
+                        }
+                    ],
+                    "none": "What a machine reports appears here as soon as it does.",
+                    "says": "dev · last 6 min",
+                    "scope": {
+                        "options": [
+                            {
+                                "id": "all",
+                                "label": "All machines"
+                            },
+                            {
+                                "id": "dev",
+                                "label": "dev"
+                            }
+                        ],
+                        "picked": "dev"
+                    },
+                    "span": {
+                        "options": [
+                            {
+                                "id": "6m",
+                                "label": "6 min"
+                            },
+                            {
+                                "id": "1h",
+                                "label": "1 h"
+                            },
+                            {
+                                "id": "24h",
+                                "label": "24 h"
+                            }
+                        ],
+                        "picked": "6m"
+                    }
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    }
+]

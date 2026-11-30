@@ -29,6 +29,10 @@ type Declaration[In, Out any] struct {
 	// value: the argument a person types again after `--confirm` to give the word, for a call that destroys what one
 	// name says; empty for a call whose word is `--yes`.
 	Names string
+	// value: the switch of a call confirmed by `--yes` that, given, makes it erase what the machine it acts on holds:
+	// then its word is that machine's name typed again after `--confirm`, and `--yes` is refused. Empty for a call
+	// whose word never changes.
+	Erases string
 	// value: a paired Mac may ask it. A call not marked is local: it is answered at this Mac alone, every far device
 	// is refused it before its handler runs, whatever it was paired for, and no channel holds it.
 	Far bool
@@ -91,6 +95,8 @@ type Meta struct {
 	Confirms bool
 	// value: the argument typed again after `--confirm` to give the word; empty when the word is `--yes`.
 	Names string
+	// value: the switch that, given, makes the word the name of the machine typed again after `--confirm`.
+	Erases string
 	// value: a paired Mac may ask the call; one not marked is answered at this Mac alone.
 	Far bool
 	// value: the call answers many times, each answer the whole document so far.
@@ -182,7 +188,10 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if d.Names != "" && (d.Confirm == nil || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Names && in.Argument && !in.Optional })) {
 		panic(fmt.Sprintf("call: %s is confirmed by %q, which is no argument it needs, or it destroys nothing", d.Name, d.Names))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	if d.Erases != "" && (d.Confirm == nil || d.Names != "" || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Erases && in.Switch })) {
+		panic(fmt.Sprintf("call: %s erases by %q, which is no switch it takes, or it is confirmed by no word, or by a name already", d.Name, d.Erases))
+	}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Erases: d.Erases, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {
@@ -259,6 +268,9 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 		}
 		return planned, nil
 	}
+	if b.confirm != nil && b.erases(raw) && !confirmation.IsNamed(ctx) {
+		return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
+	}
 	if b.confirm != nil && !confirmation.IsGiven(ctx) {
 		if b.meta.Names != "" {
 			return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
@@ -273,6 +285,16 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 		return nil, b.declared(err)
 	}
 	return out, nil
+}
+
+// invariant: a call erases when its input gives the switch its declaration names; a yes alone never confirms it,
+// whichever surface sent the yes.
+func (b bound[In, Out]) erases(raw json.RawMessage) bool {
+	if b.meta.Erases == "" || len(raw) == 0 {
+		return false
+	}
+	var fields map[string]any
+	return json.Unmarshal(raw, &fields) == nil && fields[b.meta.Erases] == "true"
 }
 
 // invariant: a call fails only by a mode its declaration lists.

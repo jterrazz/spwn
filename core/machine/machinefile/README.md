@@ -15,20 +15,25 @@ It is the example of a core concept whose every word comes from outside: the fil
 
 ## Read it in five minutes
 
-1. `contract/machinefile.go`: five calls, their documents, the ways they fail. `apply` and `unfollow` ask first.
+1. `contract/machinefile.go`: six calls, their documents, the ways they fail. `apply` and `unfollow` ask first.
 2. `internal/domain/machinefile.go`: the rules: planned whole or not at all, in the order of the names; the digest that names one plan.
-3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents; `Apply` runs them through the handle, an admin step through the port of root, and stops at the first that fails; `Diff` reads the same plan key by key; `Follow` and `Unfollow` write the history of the machine alone.
+3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents, for one phase; `Apply` runs them through the handle, an admin step through the port of root, a step that fails stopping its own key alone, and records what each key applied; `Diff` reads the same plan key by key; `Follow` and `Unfollow` write the history of the machine alone.
 4. `internal/application/gateway/files.go`, `internal/infrastructure/files/`: where a file is read from: through the door of `core/engine/system`, below the project's folder alone.
 5. `composition.go`: the brick gives its calls as an `extension.Extension`, and is handed the keys, the files of the project and the port of root of each machine.
-6. `specs/machinefile_test.go`: every declared outcome, a key of the proofs, and the conformance suite of the API; `specs/untouched_test.go`: the owner's file and the released Spwn's tree, the same bytes after every call.
+6. `specs/machinefile_test.go`: every declared outcome, a key of the proofs, and the conformance suite of the API; `specs/remove_test.go`: a removal bounded by the record and confirmed by the name, a failed step, a phase; `specs/untouched_test.go`: the owner's file and the released Spwn's tree, the same bytes after every call.
 
 ## Owns
 
 - The file: where it is read, that it is a document of keys, and the refusal of a key nothing owns.
 - The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it, a link or a second name, as `core/specs/project_test.go` proves on a real folder.
-- The calls `machinefile.plan`, `apply`, `diff`, `follow` and `unfollow`, and every error code that starts with `machinefile.`.
+- The calls `machinefile.plan`, `apply`, `diff`, `follow`, `unfollow` and `validate`, and every error code that starts with `machinefile.`.
 - The file a machine follows, by its path, in the history `follows`: a call with no file named reads that one, a machine that follows none is refused, `machinefile.follows-none`, and an apply of another file is refused, `machinefile.follows-another`, with `machinefile follow` as the way.
 - The order of the keys in a plan, its digest, and the rule that an apply runs exactly the plan a person was shown: with no digest it runs nothing and shows the plan with its digest, `machinefile.unseen`; handed the digest shown, an apply whose plan changed since runs nothing, `machinefile.plan-changed`. Why is [ADR-016](../../../docs/decisions/016-an-apply-runs-the-plan-that-was-read-of-the-file-the-machine-follows.md).
+- A validation, `machinefile validate <file>...`: each file read with no machine in mind, every key nothing owns and every document its owner does not read (`Key.Accepts`) said with what to write instead; it plans and runs nothing. Its place is the key, not yet the line.
+- The phase a plan reads, `--phase image|boot|apply`, apply when left out: a key says its own, and is left out of the others; any other word is `machinefile.bad-phase`.
+- A step that fails, `machinefile.step-failed`: the steps of its key after it are not run, every other key's are, and the refusal says which waited and how many ran; an apply run again plans only what is left.
+- The record `applied`, per machine and file: the document under each key whose steps all last ran. It starts empty and only an apply writes it, so `apply --remove` takes back what that record lists and the file no longer does, and never what another program installed: the core reads the items of each document through the key's `Items`, hands the key's `Remove` only the items the record lists and the file no longer does, and runs only the removals it answers for those. `--remove` is confirmed by the machine's name typed again, `--confirm <machine>`, on This Mac the name `spwn init` gave it, which the core matches as it opens This Mac; a yes alone, from the command line or any surface, is refused before anything runs.
+- The nightly update, `machinefile follow --nightly HH:MM`, stopped by `--no-nightly`, the hour kept beside the path and unchanged when neither is given: the job `nightly`, told the time at each beat of the engine, runs the plan of the followed file once a night, with nothing taken back. Setting the hour runs nothing; the nights missed while the engine did not run are run once, at its first beat after; the night is written before it runs, so a night that fails is not run again; why is [ADR-021](../../../docs/decisions/021-a-missed-night-runs-once-at-the-next-beat.md). A plan with an admin step runs nothing at night, `machinefile.night-refused`.
 - The admin steps of a plan, marked `root` in it: an apply names them all, each with its exact command, to the port of root of `core/engine/system` and asks for the rights once, before its first step; refused, it runs nothing, `machinefile.root-refused`; and it gives them back when it ends, `machinefile.root-kept` when it could not.
 
 ## Never
@@ -38,11 +43,13 @@ It is the example of a core concept whose every word comes from outside: the fil
 - Running a step by itself: a step runs through the handle, and an admin step through the port of root, so the core sees every one.
 - Deciding how root is reached on a machine: the port it is handed does.
 - Skipping a key whose owner is absent: a machine built without what its file names is the product lying.
-- Removing what a file no longer lists, and the nightly run: `provisioning`.
+- Deciding how an item is taken back: the owner of each key does, for the items the core hands it.
+- Waking for a night: the job runs at a beat of the engine, so only while the engine runs, and no program of its own stays for it.
 
 ## Still false
 
-- `apply --remove` and `--phase` are owed: a key gives the steps that bring a machine to its document, never the ones that take back what an apply made, so nothing bounds a removal yet.
+- The record holds a key's whole document once its steps all ran: an item of it already on the machine before the apply, by another program, is in it too.
+- A step that fails stops the steps of its own key alone: a step of another key that waits on it still runs, since no key yet says what it waits on (S4-08c).
 - `diff --files` names the files each step would write, not their lines against what is there.
-- `follow --nightly` and `--no-nightly` are declared and owed: the hour and the night run are `provisioning`'s.
-- No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none.
+- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet (S4-08c).
+- No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none (S4-08d).

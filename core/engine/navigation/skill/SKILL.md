@@ -45,9 +45,11 @@ Read one page of blocks: the call of its part is asked, and its presenter folds 
 spwn-next pages read machine/dev/example
 ```
 
-Usage: `spwn-next pages read <page> [--json]`
+Usage: `spwn-next pages read <page> [--span <span>] [--scope <scope>] [--json]`
 
 - `<page>`: the name an entry of the tree opens
+- `--span`: the span the page is read over, one its document offers
+- `--scope`: for a page of every machine: all, or the name of one machine
 
 When it fails:
 

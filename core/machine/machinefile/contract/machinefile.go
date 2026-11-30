@@ -1,6 +1,8 @@
 package contract
 
 import (
+	"encoding/json"
+
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
@@ -13,6 +15,8 @@ type Step struct {
 	Does string `json:"does"`
 	Run  string `json:"run"`
 	Root bool   `json:"root,omitempty"`
+	// value: the step takes back what Spwn installed under its key that the file no longer lists.
+	Removes bool `json:"removes,omitempty"`
 }
 
 // value: what would bring a machine to its file, and the digest that names this plan alone: an apply handed it runs
@@ -42,10 +46,13 @@ type Applied struct {
 // value: the file a call reads, when one is named; the one the machine follows when none is.
 type FileInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
+	Phase       string `json:"phase" call:"flag" help:"the part of the machine's life planned: image, boot or apply; apply when left out"`
 }
 
 type ApplyInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
+	Phase       string `json:"phase" call:"flag" help:"the part of the machine's life carried out: image, boot or apply; apply when left out"`
+	Remove      string `json:"remove" call:"switch" help:"also take back what Spwn installed for the file that it lists no longer; asks the machine's name"`
 	// value: the digest of the plan a person read, which `machinefile plan` answers and an apply with none shows; nil
 	// when no plan was read, and then nothing runs.
 	Seen *string `json:"seen" call:"flag" help:"the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one"`
@@ -58,9 +65,35 @@ type DiffInput struct {
 
 type FollowInput struct {
 	Machinefile string `json:"machinefile" call:"argument" help:"a file of the project, remembered by its path and never copied"`
+	// value: the hour of the nightly update, HH:MM; nil leaves the hour the machine had.
+	Nightly   *string `json:"nightly" call:"flag" help:"update the machine from its file every night at that time, HH:MM, while the engine runs"`
+	NoNightly string  `json:"no-nightly" call:"switch" help:"stop the nightly update"`
 }
 
 type UnfollowInput struct{}
+
+type ValidateInput struct {
+	Machinefiles string `json:"machinefile" call:"words" help:"the files of the project to read, by their paths, separated by spaces"`
+}
+
+// value: one thing a file says that Spwn refuses: where, the key or the whole file when empty; what is wrong; and what
+// to write instead.
+type Refusal struct {
+	Place string `json:"place"`
+	Says  string `json:"says"`
+	Write string `json:"write"`
+}
+
+type Validated struct {
+	File    string    `json:"file"`
+	Refused []Refusal `json:"refused"`
+}
+
+// value: every file read with no machine in mind; valid when none of them holds a refusal.
+type Validation struct {
+	Valid bool        `json:"valid"`
+	Files []Validated `json:"files"`
+}
 
 // value: the state of a key of the file on a machine, as its plan reads: present when it plans nothing, changed when
 // it plans a step.
@@ -90,11 +123,13 @@ type Diff struct {
 	Rows    []Row  `json:"rows"`
 }
 
-// value: the file a machine follows now, and the one it followed before; empty for none.
+// value: the file a machine follows now, and the one it followed before; empty for none. Nightly is the hour of its
+// nightly update, empty for none.
 type Following struct {
 	Machine string `json:"machine"`
 	File    string `json:"file"`
 	Was     string `json:"was"`
+	Nightly string `json:"nightly,omitempty"`
 }
 
 // value: the history the core keeps of the file a machine follows, the last one alone: only that file is applied to
@@ -102,29 +137,56 @@ type Following struct {
 const Follows = "follows"
 
 type Followed struct {
-	File string `json:"file"`
+	File    string `json:"file"`
+	Nightly string `json:"nightly,omitempty"`
+}
+
+// value: the history of the nightly update, the last night it took: the hour it was set to then, and the night, the
+// time that hour last came. The job `nightly` writes it at each night it takes, before it runs.
+const Nights = "nights"
+
+type Night struct {
+	Hour string `json:"hour"`
+	At   string `json:"at"`
+}
+
+// value: the record that bounds a removal: for one file, the document under each key whose steps last all ran on the
+// machine. An apply writes it; nothing else does, so it starts empty and what another program installed is never in it.
+const Applies = "applied"
+
+type Record struct {
+	File string                     `json:"file"`
+	Keys map[string]json.RawMessage `json:"keys"`
 }
 
 var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
 	Example: "machinefile plan --on dev",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase},
 	Far:     true,
 }
 
 var Apply = call.Declaration[ApplyInput, Applied]{
 	Name:    "machinefile.apply",
-	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
+	Summary: "Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.",
 	Example: "machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, BadPhase},
 	Far:     true,
 	Confirm: func(in ApplyInput) confirmation.Action {
-		if in.Seen == nil {
-			return confirmation.Action{Consequence: "nothing yet: the plan of " + named(in.Machinefile) + " is shown first, with its digest, and only that plan runs, given back with --seen"}
+		removes := ""
+		if in.Remove == "true" {
+			removes = ", what Spwn installed for it that it no longer lists taken back"
 		}
-		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + ", and by nothing else"}
+		if in.Seen == nil {
+			if removes != "" {
+				removes += ","
+			}
+			return confirmation.Action{Consequence: "nothing yet: the plan of " + named(in.Machinefile) + removes + " is shown first, with its digest, and only that plan runs, given back with --seen"}
+		}
+		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + removes + ", and by nothing else"}
 	},
+	Erases: "remove",
 }
 
 var DiffOf = call.Declaration[DiffInput, Diff]{
@@ -138,8 +200,8 @@ var DiffOf = call.Declaration[DiffInput, Diff]{
 var Follow = call.Declaration[FollowInput, Following]{
 	Name:    "machinefile.follow",
 	Summary: "Make a machine follow a file from now on, and apply nothing.",
-	Example: "machinefile follow --on dev machines/dev.yaml",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey},
+	Example: "machinefile follow --on dev machines/dev.yaml --nightly 03:00",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly},
 	Far:     true,
 }
 
@@ -151,6 +213,12 @@ var Unfollow = call.Declaration[UnfollowInput, Following]{
 	Confirm: func(UnfollowInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is no longer brought to what its file says; nothing installed is removed"}
 	},
+}
+
+var Validate = call.Declaration[ValidateInput, Validation]{
+	Name:    "machinefile.validate",
+	Summary: "Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.",
+	Example: "machinefile validate machines/laptop.yaml",
 }
 
 func named(file string) string {
@@ -194,8 +262,26 @@ var (
 	StepFailed = failure.Mode{
 		Code:   "machinefile.step-failed",
 		Type:   failure.Failed,
-		When:   "a step did not succeed on the machine; the steps after it were not run",
-		Repair: "read what the step answered, repair it on the machine, then plan again",
+		When:   "a step did not succeed on the machine; the steps of its key after it were not run, and every other key's steps were",
+		Repair: "read what the step answered, repair it on the machine, then plan again: the plan holds only what is left",
+	}
+	BadPhase = failure.Mode{
+		Code:   "machinefile.bad-phase",
+		Type:   failure.Refused,
+		When:   "the phase named is no part of a machine's life",
+		Repair: "name image, boot or apply, or leave --phase out for apply",
+	}
+	BadNightly = failure.Mode{
+		Code:   "machinefile.bad-nightly",
+		Type:   failure.Refused,
+		When:   "the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given",
+		Repair: "give --nightly an hour as 03:00, or --no-nightly alone to stop it",
+	}
+	NightRefused = failure.Mode{
+		Code:   "machinefile.night-refused",
+		Type:   failure.Refused,
+		When:   "the plan of the night has admin steps, and nobody is there at night to give the rights, so none of its steps ran",
+		Repair: "apply the file yourself with `spwn machinefile apply`, which asks for the rights",
 	}
 	RootRefused = failure.Mode{
 		Code:   "machinefile.root-refused",

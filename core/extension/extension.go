@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 24
+const API = 25
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -357,8 +357,38 @@ const (
 // steps the core orders, shows, and runs once approved: a plan itself changes nothing.
 type Key struct {
 	Name string
-	Plan func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+	// value: the part of a machine's life the key is planned in; empty is PhaseApply.
+	Phase Phase
+	Plan  func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+	// value: what takes back, once asked, the items Spwn installed under the key that the wanted document no longer
+	// lists. The core hands it only the items of the document the Machinefile's record keeps for the key, the one whose
+	// steps last all ran, less those the wanted document lists, and runs only the removals it answers for those items:
+	// what another program installed is never in the record, so it is never taken back. Nil for a key that takes nothing
+	// back.
+	Remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
+	// value: the items a document of the key lists, by name: what bounds a removal. Set with Remove.
+	Items func(document json.RawMessage) ([]string, error)
+	// value: whether a document is one the key reads, said with no machine in mind; nil reads every document.
+	Accepts func(wanted json.RawMessage) error
 }
+
+// value: the steps that take back one item a key installed, named as its documents list it.
+type Removal struct {
+	Item  string
+	Steps []Step
+}
+
+// value: the part of a machine's life a key of its Machinefile is planned in, one of three.
+type Phase string
+
+const (
+	// value: what an image bakes, before any machine is born from it.
+	PhaseImage Phase = "image"
+	// value: what a machine's first start does.
+	PhaseBoot Phase = "boot"
+	// value: the rest, on a machine that runs.
+	PhaseApply Phase = "apply"
+)
 
 // value: a page of the program, for one machine: the call that answers what it shows, the pattern it is laid out
 // in, and who draws its body, one of two. By default it is blocks: a presenter folds the answer into a document, and
@@ -383,6 +413,11 @@ type Page struct {
 	// reads no clock, and says nothing the answer did not give.
 	// invariant: nil exactly when `Code` is said.
 	Blocks func(answer json.RawMessage) (Document, error)
+	// value: the presenter of the page read over every machine at once: the `Scoped` of what the call answered on each
+	// machine of the scope, in; the document of the page, out, pure as `Blocks` is. The program fans the read out, and
+	// the page is listed in its space once, beside the machines. Nil for a page read one machine at a time.
+	// invariant: said only beside `Blocks`.
+	Every func(scoped json.RawMessage) (Document, error)
 	// value: the name of the file of `display/` that draws the body.
 	Code string
 	// value: the one line the page says of a machine where it is not open: in the overview and in the menu bar,

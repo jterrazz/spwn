@@ -104,14 +104,7 @@ commands:
     - { name: machinefile diff, group: machine }
     - { name: machinefile update, group: machine }
     - { name: machinefile explain, group: machine }
-    - {
-          name: machinefile follow,
-          group: machine,
-          asks:
-              {
-                  provisioning.nightly: 'following a file sets the hour of the night it is applied at',
-              },
-      }
+    - { name: machinefile follow, group: machine }
     - { name: machinefile unfollow, group: machine }
     - { name: machinefile validate, group: machine }
     - { name: plugins list, group: machine, bare: true }

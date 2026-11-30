@@ -16,6 +16,9 @@ type Note struct {
 // value: the space every machine is listed in.
 const Machines = "machine"
 
+// value: the scope of a page read over every machine that holds them all.
+const Everywhere = "all"
+
 // invariant: a machine is named as a place of the tree once, here: `machine/<machine>`, the page its entry opens. The
 // tree writes it, a row of a page that names a machine opens it, and a face holds it as it was given.
 func MachinePlace(machine string) string {

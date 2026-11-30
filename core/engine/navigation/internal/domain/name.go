@@ -15,6 +15,21 @@ func Named(machine, id string) string {
 	return page.MachinePlace(machine) + "/" + id
 }
 
+// invariant: a page read over every machine is named once, here: `<space>/<id>`, in the tree of its space beside the
+// machines, never under one of them.
+func Fleet(space, id string) string {
+	return space + "/" + id
+}
+
+// value: the space and the id the name of a page of every machine holds; false for any other name.
+func FleetParsed(name string) (space, id string, known bool) {
+	parts := strings.Split(name, "/")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return "", "", false
+	}
+	return parts[0], parts[1], true
+}
+
 // value: the machine and the id a name of a page holds; false for a name this build did not write.
 func Parsed(name string) (machine, id string, known bool) {
 	parts := strings.Split(name, "/")

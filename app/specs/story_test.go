@@ -43,7 +43,7 @@ esac
 }
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
-const beat = `{"data":{"machine":"dev","jobs":["activity.sample","awake.guard","ports.tailnet"]},"citation":null,"machine":null}` + "\n"
+const beat = `{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.sample","awake.guard","ports.tailnet"]},"citation":null,"machine":null}` + "\n"
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and

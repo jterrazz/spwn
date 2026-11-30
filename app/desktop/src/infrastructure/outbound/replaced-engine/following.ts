@@ -6,6 +6,7 @@ import {
     reachOf,
 } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/reach.ts';
 import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
+import type { Unfit } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import { field } from './fields.ts';
@@ -38,6 +39,14 @@ async function read(client: Client): Promise<EngineLine> {
     }
 }
 
+// invariant: the released engine gives its verdict as a word and no sentence: the word is said as it reads, the side
+// invariant: it names older, and the revision of its state the replaced desktop reads.
+function unfit(fit: Unfit): string {
+    return fit === 'app-older'
+        ? `The engine answers, and speaks a newer revision of its state than revision ${String(STATE_REVISION)}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn Next.`
+        : `The engine answers, and speaks an older revision of its state than revision ${String(STATE_REVISION)}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn.`;
+}
+
 // invariant: whether an engine answers and whether it fits are the replaced desktop's own judgement, `reachOf` over
 // invariant: `judgedOf` and the mirror's verdict. `undefined` is an engine that answers and fits: it is read next.
 // invariant: One that answers and refused the hello says its refusal; one not judged yet is `judging` for as long
@@ -55,11 +64,7 @@ function met(link: Link | undefined, fit: Fit): EngineLine | undefined {
             return { state: 'connecting' };
         }
         case 'incompatible': {
-            return {
-                older: reach.fit === 'app-older' ? 'desktop' : 'engine',
-                reads: STATE_REVISION,
-                state: 'incompatible',
-            };
+            return { said: unfit(reach.fit), state: 'incompatible' };
         }
         case 'unanswered': {
             return { at: reach.socket, state: 'absent' };

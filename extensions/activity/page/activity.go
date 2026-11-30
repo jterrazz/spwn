@@ -35,12 +35,7 @@ func Activity(answer json.RawMessage) (extension.Document, error) {
 	if err := json.Unmarshal(answer, &read); err != nil {
 		return extension.Document{}, err
 	}
-	picked := spans[0]
-	for _, span := range spans {
-		if span.ID == read.Span {
-			picked = span
-		}
-	}
+	picked := spanOf(read.Span)
 	says := "last " + picked.Label
 	if read.Machine != "" {
 		says = read.Machine + " · " + says
@@ -53,6 +48,104 @@ func Activity(answer json.RawMessage) (extension.Document, error) {
 	if len(read.Samples) == 0 {
 		return document, nil
 	}
+	tiles, row := measured(read)
+	document.Blocks = blocks(tiles, [][]extension.Cell{row})
+	return document, nil
+}
+
+// value: the option of the span read, six minutes when none of them is.
+func spanOf(id string) extension.Option {
+	for _, span := range spans {
+		if span.ID == id {
+			return span
+		}
+	}
+	return spans[0]
+}
+
+// value: the words of the scope that holds every machine, as the page offers it.
+const everyLabel = "All machines"
+
+// invariant: the presenter of every machine folds each row of the scope into a row of "By machine", in the order of
+// the scope: a machine read is its own row; one that was never sampled says so; one that could not be read says why,
+// marked "Not read", and holds no figure. The tiles are the figures of the first machine read, the one the tree lists
+// first, which the page says, and no tile adds machines together.
+func Every(scoped json.RawMessage) (extension.Document, error) {
+	var read extension.Scoped[contract.Activity]
+	if err := json.Unmarshal(scoped, &read); err != nil {
+		return extension.Document{}, err
+	}
+	picked := spans[0]
+	options := []extension.Option{{ID: extension.Everywhere, Label: everyLabel}}
+	rows := [][]extension.Cell{}
+	var tiles []extension.Tile
+	var first string
+	for _, scopedRow := range read.Rows {
+		options = append(options, extension.Option{ID: scopedRow.Target, Label: scopedRow.Target})
+		answer := scopedRow.Answer
+		switch {
+		case answer == nil:
+			why := "not read"
+			if scopedRow.Missed != nil {
+				why = scopedRow.Missed.Why
+			}
+			rows = append(rows, unread(scopedRow.Target, why))
+		case len(answer.Samples) == 0:
+			picked = spanOf(answer.Span)
+			rows = append(rows, unread(scopedRow.Target, "never sampled"))
+		default:
+			picked = spanOf(answer.Span)
+			measuredTiles, row := measured(*answer)
+			rows = append(rows, row)
+			if tiles == nil {
+				tiles, first = measuredTiles, scopedRow.Target
+			}
+		}
+	}
+	says := everyLabel + " · last " + picked.Label
+	if read.Scope != extension.Everywhere {
+		says = read.Scope + " · last " + picked.Label
+	} else if first != "" {
+		says = everyLabel + " · the figures of " + first + " · last " + picked.Label
+	}
+	document := extension.Document{
+		Says:  says,
+		None:  "What a machine reports appears here as soon as it does.",
+		Span:  &extension.Pick{Options: spans, Picked: picked.ID},
+		Scope: &extension.Pick{Options: options, Picked: read.Scope},
+	}
+	if len(read.Rows) == 0 {
+		return document, nil
+	}
+	document.Blocks = blocks(tiles, rows)
+	return document, nil
+}
+
+func unread(machine, why string) []extension.Cell {
+	return []extension.Cell{
+		extension.Named{Label: machine, Mark: "blue", Opens: extension.MachinePlace(machine)},
+		extension.Text{Quiet: true, Text: why},
+		extension.Text{Quiet: true, Text: "no point"},
+		extension.Text{Quiet: true, Text: "not read"},
+		extension.Badge{Tone: extension.Warn, Text: "Not read"},
+	}
+}
+
+// invariant: with no machine read, the four tiles are said "Not read", never a zero.
+func blocks(tiles []extension.Tile, rows [][]extension.Cell) []extension.Block {
+	if tiles == nil {
+		notRead := extension.Said{Words: "Not read"}
+		tiles = []extension.Tile{{Title: "CPU", Reads: notRead}, {Title: "Memory", Reads: notRead}, {Title: "Disk", Reads: notRead}, {Title: "Network", Reads: notRead}}
+	}
+	return []extension.Block{
+		extension.Tiles{Tiles: tiles},
+		extension.Table{Title: "By machine", Columns: []string{"Machine", "Kind", "CPU", "Memory", "State"}, None: "No Mac is listed.", Rows: rows},
+		extension.Table{Title: "Busiest", Columns: []string{"Process", "Machine", "CPU", "Memory"}, None: "No process is listed.", Rows: [][]extension.Cell{}},
+	}
+}
+
+// value: the four tiles and the row of one machine read, sampled at least once.
+func measured(read contract.Activity) ([]extension.Tile, []extension.Cell) {
 	var busy, memory, written, received []float64
 	for _, sample := range read.Samples {
 		if sample.Busy != nil && sample.Memory != nil {
@@ -71,7 +164,7 @@ func Activity(answer json.RawMessage) (extension.Document, error) {
 	if read.Machine == extension.ThisMac {
 		shown, known = here, true
 	}
-	says = shown.says
+	says := shown.says
 	if !known {
 		says = "not read"
 	}
@@ -103,12 +196,7 @@ func Activity(answer json.RawMessage) (extension.Document, error) {
 	if last := read.Samples[len(read.Samples)-1]; last.Busy != nil {
 		row[4] = extension.Badge{Tone: extension.OK, Text: shown.state}
 	}
-	document.Blocks = []extension.Block{
-		extension.Tiles{Tiles: []extension.Tile{cpu, mem, disk, network}},
-		extension.Table{Title: "By machine", Columns: []string{"Machine", "Kind", "CPU", "Memory", "State"}, None: "No Mac is listed.", Rows: [][]extension.Cell{row}},
-		extension.Table{Title: "Busiest", Columns: []string{"Process", "Machine", "CPU", "Memory"}, None: "No process is listed.", Rows: [][]extension.Cell{}},
-	}
-	return document, nil
+	return []extension.Tile{cpu, mem, disk, network}, row
 }
 
 func percent(value int) extension.Quantity {

@@ -135,10 +135,10 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":24,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":25,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "--on", "dev"}, 0, `{"machine":"dev","needs":[],"lines":[]}` + "\n"},
 		{[]string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
-		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
+		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly"]}` + "\n"},
 	} {
 		if exit, stdout, stderr := run(t, alone, nil, step.args...); exit != step.exit || stdout != step.stdout || stderr != "" {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q", step.args, exit, stdout, stderr)
@@ -165,11 +165,11 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":24,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":25,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
-		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
-		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
-		{"and a third time", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
+		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
+		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
+		{"and a third time", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
 		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "--on", "dev"}, 0,
 			`{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
 		{"that history, a book of the memory named for its part, one row a machine", []string{"memory", "dump", "--store", "example.greetings"}, 0,
@@ -209,13 +209,15 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	specimen := []extension.Extension{example.Extension()}
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
 	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}`
+	every := `{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
+	welcomed := `[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"welcome"}]`
 	for _, step := range []struct {
 		does   string
 		args   []string
 		stdout string
 	}{
 		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read"},
-			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
+			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"},` + every + `],"os":[],"places":[` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
 				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
@@ -224,7 +226,14 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
-			`{"pages":[{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+			`{"pages":[{"page":"machine/example","title":"Example"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+		{"the page of the specimen over every machine: one row each, the stopped one saying why", []string{"pages", "read", "machine/example"},
+			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `,` +
+				`[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"the machine did not answer the specimen"}]],` +
+				`"title":"Welcome"}],"says":"The word of welcome of every machine."},"kept":false,"state":"read"}` + "\n"},
+		{"the same page over the one machine its scope names", []string{"pages", "read", "machine/example", "--scope", "dev"},
+			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `],` +
+				`"title":"Welcome"}],"says":"The word of welcome of every machine."},"kept":false,"state":"read"}` + "\n"},
 		{"the core's own page of the stopped machine, which says the need its check could not be read", []string{"pages", "read", "machine/lab/overview"},
 			`{"document":{"blocks":[` +
 				`{"kind":"notice","detail":"list what needs you again, and report the check if it stays unread","title":"this check could not be read: the machine could not be reached, so nothing was asked of it","tone":"warn"},` +
@@ -261,6 +270,8 @@ func TestAPageItsPatternDoesNotHoldReachesNoFace(t *testing.T) {
 func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	ungranted := example.Extension()
 	ungranted.Grants = nil
+	unphased := example.Extension()
+	unphased.Keys = []extension.Key{unphased.Keys[0].In("dusk")}
 	twice := example.Extension()
 	twice.Name, twice.Calls, twice.Pages, twice.Kinds, twice.Commands = "second", nil, nil, nil, nil
 	outsider := example.Extension()
@@ -287,6 +298,8 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	}{
 		{"a key whose extension did not declare the grant its steps need", []extension.Extension{ungranted},
 			"extension.refused: example: the key example needs the grant run-on-machine: its steps run on the machine"},
+		{"a key planned in no part of a machine's life", []extension.Extension{unphased},
+			`extension.refused: example: the key example is planned in "dusk", which is no part of a machine's life`},
 		{"a key two extensions give", []extension.Extension{example.Extension(), twice},
 			"extension.refused: second: the key example is already given by example"},
 		{"a page two parts give, which `pages.read` would find by its id alone", []extension.Extension{example.Extension(), echo},
