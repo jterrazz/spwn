@@ -46,8 +46,8 @@ func (p project) link(target, name string) {
 
 // value: a project of two teams' files.
 func (p project) ground() {
-	p.lay("teams/core.yaml", "name: Core\ndescription: the core of it\ncolor: blue\n")
-	p.lay("teams/ops.yaml", "name: Ops\n")
+	p.lay("teams/core.yaml", "kind: team\ntitle: Core\nsummary: the core of it\ncolor: blue\n")
+	p.lay("teams/ops.yaml", "kind: team\ntitle: Ops\n")
 }
 
 // value: the calls of the teams, beside a stand-in of `agents.list` that answers three agents, two of them in core.
@@ -82,10 +82,11 @@ func TestEveryDeclaredOutcomeOfTheTeamsAsFiles(t *testing.T) {
 		{"teams.list", "done", func(p project) {
 			p.ground()
 			p.lay("teams/notes.txt", "ignore")
-			p.lay("teams/Bad.yaml", "name: Bad\n")
+			p.lay("teams/Bad.yaml", "kind: team\n")
+			p.lay("teams/pack.yaml", "kind: pack\ntitle: Pack\n")
 			p.link(filepath.Join(outside, "theirs.yaml"), "teams/away.yaml")
 		}, []string{"teams", "list"}, 0,
-			`{"teams":[{"name":"Bad","agents":[],"unreached":"a name no team takes, which no command reaches"},{"name":"away","agents":[],"unreached":"a link, which is never followed"},{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["ada","neo"]},{"name":"ops","title":"Ops","agents":[]}]}` + "\n", ""},
+			`{"teams":[{"name":"Bad","agents":[],"unreached":"a name no team takes, which no command reaches"},{"name":"away","agents":[],"unreached":"a link, which is never followed"},{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["ada","neo"]},{"name":"ops","title":"Ops","agents":[]},{"name":"pack","agents":[],"unreached":"a file that is no team's"}]}` + "\n", ""},
 		{"teams.list", "none", func(project) {}, []string{"teams", "list"}, 0, `{"teams":[]}` + "\n", ""},
 		{"teams.list", "team.unsafe", func(p project) { p.link(outside, "teams") }, []string{"teams", "list"}, 2, "", "team.unsafe: teams: system.link: teams"},
 		{"teams.list", "team.files-failed", func(p project) { _ = os.RemoveAll(p.root) }, []string{"teams", "list"}, 1, "",
@@ -94,6 +95,7 @@ func TestEveryDeclaredOutcomeOfTheTeamsAsFiles(t *testing.T) {
 			`{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["ada","neo"]}` + "\n", ""},
 		{"teams.show", "team.bad-name", func(project) {}, []string{"teams", "show", "../core"}, 2, "", "team.bad-name: ../core"},
 		{"teams.show", "team.not-found", func(p project) { p.ground() }, []string{"teams", "show", "ghost"}, 2, "", "team.not-found: ghost"},
+		{"teams.show", "team.not-found of another kind", func(p project) { p.lay("teams/pack.yaml", "kind: pack\n") }, []string{"teams", "show", "pack"}, 2, "", "team.not-found: pack"},
 		{"teams.show", "team.unsafe", func(p project) { p.link(filepath.Join(outside, "theirs.yaml"), "teams/core.yaml") },
 			[]string{"teams", "show", "core"}, 2, "", "team.unsafe: core: system.link: teams/core.yaml"},
 		{"teams.show", "team.files-failed", func(p project) { p.lay("teams/core.yaml", "- a list\n") },

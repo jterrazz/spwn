@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"path"
+	"slices"
 	"strings"
 
 	"spwn.sh/core/agent/skill/contract"
+	"spwn.sh/core/agent/skill/internal/application/gateway"
 	"spwn.sh/core/agent/skill/internal/domain"
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
@@ -21,6 +23,8 @@ type Skills struct {
 	Project string
 	// value: the door's files below a folder.
 	Open func(root string) (system.Files, error)
+	// value: how a skill's file is read and written.
+	Manifests gateway.Manifests
 }
 
 func (s Skills) project() (system.Files, error) {
@@ -80,31 +84,36 @@ func (s Skills) List(ctx context.Context, _ contract.ListInput) (contract.Skills
 			skills = append(skills, contract.Skill{Name: name, Unreached: "a name no skill takes, which no command reaches"})
 		case err != nil:
 			skills = append(skills, contract.Skill{Name: name, Unreached: "a file the door does not read: a second name, another owner's, or past its bound"})
-		case domain.Is(string(read.Bytes)):
-			skills = append(skills, contract.Skill{Name: name, Description: domain.Describe(string(read.Bytes)), File: s.file(name)})
+		default:
+			if said, err := s.Manifests.Read(read.Bytes); err == nil && said.Is() {
+				skills = append(skills, contract.Skill{Name: name, Description: said.Description, File: s.file(name)})
+			}
 		}
 	}
+	slices.SortFunc(skills, func(a, b contract.Skill) int { return strings.Compare(a.Name, b.Name) })
 	return contract.Skills{Skills: skills}, nil
 }
 
 func (s Skills) file(name string) string { return path.Join(s.Project, domain.At(name)) }
 
 // invariant: a skill is reached by a name the domain takes, and only once its file is a plain file of the project's
-// skills whose front matter names it.
-func (s Skills) reach(ctx context.Context, files system.Files, name string) (system.Read, error) {
+// skills that says `kind: skill`.
+func (s Skills) reach(ctx context.Context, files system.Files, name string) (domain.Said, system.Read, error) {
 	if !domain.Named(name) {
-		return system.Read{}, contract.BadName.Of(name)
+		return domain.Said{}, system.Read{}, contract.BadName.Of(name)
 	}
 	read, err := files.Read(ctx, domain.At(name), mostFile)
 	switch {
 	case is(err, system.NoFile), is(err, system.NoFolder):
-		return system.Read{}, contract.NotFound.Of(name)
+		return domain.Said{}, system.Read{}, contract.NotFound.Of(name)
 	case err != nil:
-		return system.Read{}, said(name, err)
-	case !domain.Is(string(read.Bytes)):
-		return system.Read{}, contract.NotFound.Of(name)
+		return domain.Said{}, system.Read{}, said(name, err)
 	}
-	return read, nil
+	skill, err := s.Manifests.Read(read.Bytes)
+	if err != nil || !skill.Is() {
+		return domain.Said{}, system.Read{}, contract.NotFound.Of(name)
+	}
+	return skill, read, nil
 }
 
 func (s Skills) Show(ctx context.Context, in contract.SkillInput) (contract.Shown, error) {
@@ -112,12 +121,11 @@ func (s Skills) Show(ctx context.Context, in contract.SkillInput) (contract.Show
 	if err != nil {
 		return contract.Shown{}, err
 	}
-	read, err := s.reach(ctx, files, in.Skill)
+	skill, read, err := s.reach(ctx, files, in.Skill)
 	if err != nil {
 		return contract.Shown{}, err
 	}
-	text := string(read.Bytes)
-	return contract.Shown{Name: in.Skill, Description: domain.Describe(text), File: s.file(in.Skill), Text: text}, nil
+	return contract.Shown{Name: in.Skill, Description: skill.Description, File: s.file(in.Skill), Text: string(read.Bytes)}, nil
 }
 
 // invariant: a skill's file is written where no name is, never over one; a project with no skills folder yet has an
@@ -134,15 +142,16 @@ func (s Skills) Create(ctx context.Context, in contract.CreateInput) (contract.S
 	if err := files.Unpack(ctx, domain.Empty(), domain.Folder, bounds); err != nil && !is(err, system.Taken) {
 		return contract.Shown{}, said(domain.Folder, err)
 	}
-	text := domain.Template(in.Name)
-	err = files.Write(ctx, domain.At(in.Name), []byte(text), 0o644, system.Seen{})
+	skill := domain.Blank()
+	text := s.Manifests.Bytes(skill)
+	err = files.Write(ctx, domain.At(in.Name), text, 0o644, system.Seen{})
 	switch {
 	case is(err, system.Changed), is(err, system.NotAFile):
 		return contract.Shown{}, contract.Exists.Of(in.Name)
 	case err != nil:
 		return contract.Shown{}, said(in.Name, err)
 	}
-	return contract.Shown{Name: in.Name, Description: domain.Describe(text), File: s.file(in.Name), Text: text}, nil
+	return contract.Shown{Name: in.Name, Description: skill.Description, File: s.file(in.Name), Text: string(text)}, nil
 }
 
 func (s Skills) Delete(ctx context.Context, in contract.SkillInput) (contract.Deleted, error) {
@@ -150,7 +159,7 @@ func (s Skills) Delete(ctx context.Context, in contract.SkillInput) (contract.De
 	if err != nil {
 		return contract.Deleted{}, err
 	}
-	read, err := s.reach(ctx, files, in.Skill)
+	_, read, err := s.reach(ctx, files, in.Skill)
 	if err != nil {
 		return contract.Deleted{}, err
 	}

@@ -54,7 +54,7 @@ func (p project) holds(name string) string {
 
 // value: a skill as `skills create` lays one, its front matter naming it.
 func (p project) skill(name string) {
-	p.lay("skills/"+name+".md", "---\nname: "+name+"\ndescription: reads "+name+"\n---\n# "+name+"\n")
+	p.lay("skills/"+name+".yaml", "kind: skill\nsummary: reads "+name+"\n")
 }
 
 func (p project) told(args ...string) (failure.Exit, string, string) {
@@ -70,7 +70,7 @@ func TestEveryDeclaredOutcomeOfTheSkillsAsFiles(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(outside, "theirs.md"), []byte("---\nname: theirs\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	made := `{"name":"focus","description":"One line of what this skill does.","file":"<project>/skills/focus.md","text":"---\nname: focus\ndescription: One line of what this skill does.\n---\n\n# focus\n\n## When to use\n\nWhat makes an agent reach for this skill.\n\n## Steps\n\n1. The first step.\n"}` + "\n"
+	made := `{"name":"focus","description":"One line of what this skill does.","file":"<project>/skills/focus.yaml","text":"kind: skill\nsummary: One line of what this skill does.\ninstructions: |\n    ## When to use\n\n    What makes an agent reach for this skill.\n\n    ## Steps\n\n    1. The first step.\n"}` + "\n"
 	outcomes := []struct {
 		call, outcome string
 		ground        func(p project)
@@ -82,37 +82,37 @@ func TestEveryDeclaredOutcomeOfTheSkillsAsFiles(t *testing.T) {
 		{"skills.list", "done", func(p project) {
 			p.skill("paper")
 			p.lay("skills/notes.txt", "ignore")
-			p.lay("skills/prose.md", "# Just prose")
-			p.lay("skills/README.md", "---\nname: readme\n---\n")
-			p.lay("skills/Bad.Name.md", "---\nname: bad\n---\n")
-			p.link(filepath.Join(outside, "theirs.md"), "skills/away.md")
+			p.lay("skills/prose.md", "kind: skill\nsummary: a file the Library does not lay\n")
+			p.lay("skills/plugin.yaml", "kind: plugin\nsummary: a file of another kind\n")
+			p.lay("skills/Bad.Name.yaml", "kind: skill\n")
+			p.link(filepath.Join(outside, "theirs.md"), "skills/away.yaml")
 		}, []string{"skills", "list"}, 0,
-			`{"skills":[{"name":"Bad.Name","unreached":"a name no skill takes, which no command reaches"},{"name":"away","unreached":"a link, which is never followed"},{"name":"paper","description":"reads paper","file":"<project>/skills/paper.md"}]}` + "\n", ""},
+			`{"skills":[{"name":"Bad.Name","unreached":"a name no skill takes, which no command reaches"},{"name":"away","unreached":"a link, which is never followed"},{"name":"paper","description":"reads paper","file":"<project>/skills/paper.yaml"}]}` + "\n", ""},
 		{"skills.list", "none", func(project) {}, []string{"skills", "list"}, 0, `{"skills":[]}` + "\n", ""},
 		{"skills.list", "skill.unsafe", func(p project) { p.link(outside, "skills") }, []string{"skills", "list"}, 2, "", "skill.unsafe: skills: system.link: skills"},
 		{"skills.list", "skill.files-failed", func(p project) { _ = os.RemoveAll(p.root) }, []string{"skills", "list"}, 1, "",
 			"skill.files-failed: <project>: system.no-folder: <project>: lstat <project>: no such file or directory"},
 		{"skills.show", "done", func(p project) { p.skill("paper") }, []string{"skills", "show", "paper"}, 0,
-			`{"name":"paper","description":"reads paper","file":"<project>/skills/paper.md","text":"---\nname: paper\ndescription: reads paper\n---\n# paper\n"}` + "\n", ""},
+			`{"name":"paper","description":"reads paper","file":"<project>/skills/paper.yaml","text":"kind: skill\nsummary: reads paper\n"}` + "\n", ""},
 		{"skills.show", "skill.bad-name", func(project) {}, []string{"skills", "show", "../paper"}, 2, "", "skill.bad-name: ../paper"},
-		{"skills.show", "skill.not-found", func(p project) { p.lay("skills/prose.md", "# Just prose") }, []string{"skills", "show", "prose"}, 2, "", "skill.not-found: prose"},
-		{"skills.show", "skill.unsafe", func(p project) { p.link(filepath.Join(outside, "theirs.md"), "skills/paper.md") },
-			[]string{"skills", "show", "paper"}, 2, "", "skill.unsafe: paper: system.link: skills/paper.md"},
-		{"skills.show", "skill.files-failed", func(p project) { p.lay("skills/paper.md", strings.Repeat("x", 1<<20+1)) },
-			[]string{"skills", "show", "paper"}, 1, "", "skill.files-failed: paper: system.too-large: skills/paper.md"},
+		{"skills.show", "skill.not-found", func(p project) { p.lay("skills/plugin.yaml", "kind: plugin\n") }, []string{"skills", "show", "plugin"}, 2, "", "skill.not-found: plugin"},
+		{"skills.show", "skill.unsafe", func(p project) { p.link(filepath.Join(outside, "theirs.md"), "skills/paper.yaml") },
+			[]string{"skills", "show", "paper"}, 2, "", "skill.unsafe: paper: system.link: skills/paper.yaml"},
+		{"skills.show", "skill.files-failed", func(p project) { p.lay("skills/paper.yaml", strings.Repeat("x", 1<<20+1)) },
+			[]string{"skills", "show", "paper"}, 1, "", "skill.files-failed: paper: system.too-large: skills/paper.yaml"},
 		{"skills.create", "done", func(project) {}, []string{"skills", "create", "focus"}, 0, made, ""},
 		{"skills.create", "skill.bad-name", func(project) {}, []string{"skills", "create", "Focus"}, 2, "", "skill.bad-name: Focus"},
-		{"skills.create", "skill.exists", func(p project) { p.lay("skills/focus.md", "mine") }, []string{"skills", "create", "focus"}, 2, "", "skill.exists: focus"},
-		{"skills.create", "skill.unsafe", func(p project) { p.link(outside, "skills") }, []string{"skills", "create", "focus"}, 2, "", "skill.unsafe: focus: system.link: skills/focus.md"},
+		{"skills.create", "skill.exists", func(p project) { p.lay("skills/focus.yaml", "mine") }, []string{"skills", "create", "focus"}, 2, "", "skill.exists: focus"},
+		{"skills.create", "skill.unsafe", func(p project) { p.link(outside, "skills") }, []string{"skills", "create", "focus"}, 2, "", "skill.unsafe: focus: system.link: skills/focus.yaml"},
 		{"skills.create", "skill.files-failed", func(p project) { _ = os.RemoveAll(p.root) }, []string{"skills", "create", "focus"}, 1, "",
 			"skill.files-failed: <project>: system.no-folder: <project>: lstat <project>: no such file or directory"},
 		{"skills.delete", "done", func(p project) { p.skill("paper") }, []string{"skills", "delete", "paper", "--yes"}, 0, `{"name":"paper"}` + "\n", ""},
 		{"skills.delete", "skill.bad-name", func(project) {}, []string{"skills", "delete", "..", "--yes"}, 2, "", "skill.bad-name: .."},
 		{"skills.delete", "skill.not-found", func(project) {}, []string{"skills", "delete", "paper", "--yes"}, 2, "", "skill.not-found: paper"},
 		{"skills.delete", "skill.unsafe", func(p project) { p.skill("paper"); _ = os.Chmod(p.at("skills"), 0o777) },
-			[]string{"skills", "delete", "paper", "--yes"}, 2, "", "skill.unsafe: paper: system.open-folder: skills/paper.md"},
-		{"skills.delete", "skill.files-failed", func(p project) { p.lay("skills/paper.md", strings.Repeat("x", 1<<20+1)) },
-			[]string{"skills", "delete", "paper", "--yes"}, 1, "", "skill.files-failed: paper: system.too-large: skills/paper.md"},
+			[]string{"skills", "delete", "paper", "--yes"}, 2, "", "skill.unsafe: paper: system.open-folder: skills/paper.yaml"},
+		{"skills.delete", "skill.files-failed", func(p project) { p.lay("skills/paper.yaml", strings.Repeat("x", 1<<20+1)) },
+			[]string{"skills", "delete", "paper", "--yes"}, 1, "", "skill.files-failed: paper: system.too-large: skills/paper.yaml"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
@@ -143,8 +143,8 @@ func TestAProjectKeepsItsSkillsInItsSkillsFolder(t *testing.T) {
 	if exit, _, refused := p.told("skills", "create", "focus"); exit != 0 {
 		t.Fatalf("create: %d %s", exit, refused)
 	}
-	if !strings.HasPrefix(p.holds("skills/focus.md"), "---\nname: focus\n") {
-		t.Errorf("got %q", p.holds("skills/focus.md"))
+	if !strings.HasPrefix(p.holds("skills/focus.yaml"), "kind: skill\n") {
+		t.Errorf("got %q", p.holds("skills/focus.yaml"))
 	}
 }
 
@@ -183,7 +183,7 @@ func TestASkillBehindALinkIsNeitherWrittenNorRemovedThrough(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := newProject(t)
-	p.link(theirs, "skills/paper.md")
+	p.link(theirs, "skills/paper.yaml")
 	if exit, _, refused := p.told("skills", "delete", "paper", "--yes"); exit != 2 || !strings.HasPrefix(refused, "skill.unsafe") {
 		t.Errorf("delete: %d %s", exit, refused)
 	}

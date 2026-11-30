@@ -2,7 +2,7 @@
 
 The teams of a project, each a file, and the agents that belong to each.
 
-A team is a file of the project's `teams/`, `<name>.yaml`, holding its title, its description and its colour; no command writes it. Its agents are those whose `agent.yaml` names it, asked of the agents through `agents.list`. Every read goes through the door, `core/engine/system`.
+A team is laid as the Library lays a kind: one file, `teams/<name>.yaml`, which opens with `kind: team` and holds its `title`, its `summary` and its `color`; no command writes it. Its agents are those whose file names it, asked of the agents through `agents.list`. Every read goes through the door, `core/engine/system`.
 
 ```sh
 .artifacts/go/spwn teams list

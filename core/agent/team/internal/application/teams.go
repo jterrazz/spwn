@@ -116,12 +116,13 @@ func (t Teams) List(ctx context.Context, _ contract.ListInput) (contract.Teams, 
 			continue
 		}
 		team, err := t.Manifests.Read(read.Bytes)
-		if err != nil {
+		if err != nil || !team.Is() {
 			teams = append(teams, contract.Team{Name: name, Agents: []string{}, Unreached: "a file that is no team's"})
 			continue
 		}
 		teams = append(teams, t.team(name, team, members))
 	}
+	slices.SortFunc(teams, func(a, b contract.Team) int { return strings.Compare(a.Name, b.Name) })
 	return contract.Teams{Teams: teams}, nil
 }
 
@@ -143,6 +144,9 @@ func (t Teams) Show(ctx context.Context, in contract.TeamInput) (contract.Team, 
 	team, err := t.Manifests.Read(read.Bytes)
 	if err != nil {
 		return contract.Team{}, contract.FilesFailed.Because(in.Team, err)
+	}
+	if !team.Is() {
+		return contract.Team{}, contract.NotFound.Of(in.Team)
 	}
 	members, err := t.members(ctx)
 	if err != nil {

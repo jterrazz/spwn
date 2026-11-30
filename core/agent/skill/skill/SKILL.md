@@ -39,7 +39,7 @@ Usage: `spwn-next skills show <skill> [--json]`
 When it fails:
 
 - `skill.bad-name` (refused, exit 2): the name is not one a skill takes: lowercase letters, digits and dashes, starting with a letter, at most 63, and no verb of `skills`. Repair: name it like `paper-reading`.
-- `skill.not-found` (not-found, exit 2): this project has no skill of that name: no file of its name whose front matter names it. Repair: run `skills list` to read the names.
+- `skill.not-found` (not-found, exit 2): this project has no skill of that name: no file of its name that says `kind: skill`. Repair: run `skills list` to read the names.
 - `skill.unsafe` (refused, exit 2): a link, a file of two names or of another owner, or a folder others can write is on the way, and nothing is read or written through it. Repair: put the skills folder back as a plain folder of yours, then run it again.
 - `skill.files-failed` (failed, exit 1): the files of the project could not be read or written. Repair: run it again, and report the message above if it fails the same way.
 
@@ -78,6 +78,6 @@ Usage: `spwn-next skills delete <skill> [--yes] [--json]`
 When it fails:
 
 - `skill.bad-name` (refused, exit 2): the name is not one a skill takes: lowercase letters, digits and dashes, starting with a letter, at most 63, and no verb of `skills`. Repair: name it like `paper-reading`.
-- `skill.not-found` (not-found, exit 2): this project has no skill of that name: no file of its name whose front matter names it. Repair: run `skills list` to read the names.
+- `skill.not-found` (not-found, exit 2): this project has no skill of that name: no file of its name that says `kind: skill`. Repair: run `skills list` to read the names.
 - `skill.unsafe` (refused, exit 2): a link, a file of two names or of another owner, or a folder others can write is on the way, and nothing is read or written through it. Repair: put the skills folder back as a plain folder of yours, then run it again.
 - `skill.files-failed` (failed, exit 1): the files of the project could not be read or written. Repair: run it again, and report the message above if it fails the same way.

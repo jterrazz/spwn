@@ -40,9 +40,17 @@ func Of(file string) (string, bool) {
 	return name, found && !strings.HasPrefix(file, ".")
 }
 
-// value: what a team's file holds.
+// value: what a team's file holds: the word of its kind, as every file of the Library opens, the title it is shown
+// by, its one sentence, the Library's summary, and its colour.
 type Said struct {
-	Title       string `yaml:"name"`
-	Description string `yaml:"description"`
+	Kind        string `yaml:"kind"`
+	Title       string `yaml:"title"`
+	Description string `yaml:"summary"`
 	Colour      string `yaml:"color"`
 }
+
+// value: the word a team's file opens with.
+const Word = "team"
+
+// invariant: a file is a team when it says so, `kind: team`; a file of another kind is no team.
+func (s Said) Is() bool { return s.Kind == Word }

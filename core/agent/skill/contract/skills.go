@@ -6,7 +6,7 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: a skill of the project, as the front matter of its file says it; a file no command reaches is listed by its
+// value: a skill of the project, as its file says it; a file no command reaches is listed by its
 // name alone, with why.
 type Skill struct {
 	Name        string `json:"name"`
@@ -82,7 +82,7 @@ var (
 	NotFound = failure.Mode{
 		Code:   "skill.not-found",
 		Type:   failure.NotFound,
-		When:   "this project has no skill of that name: no file of its name whose front matter names it",
+		When:   "this project has no skill of that name: no file of its name that says `kind: skill`",
 		Repair: "run `skills list` to read the names",
 	}
 	Exists = failure.Mode{
