@@ -28,9 +28,26 @@ type ground struct {
 	theirs string
 }
 
+// invariant: a folder that holds an engine's socket is made in `/tmp` resolved and removed when the proof ends, never
+// in the temporary folder of the test: on macOS that path is long enough to put the socket past the 104 bytes its path
+// may hold.
+func short(t *testing.T) string {
+	t.Helper()
+	root, err := filepath.EvalSymlinks("/tmp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := os.MkdirTemp(root, "e")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(folder) })
+	return folder
+}
+
 func grounded(t *testing.T) ground {
 	t.Helper()
-	home := t.TempDir()
+	home := short(t)
 	g := ground{p: Process{State: filepath.Join(home, "s")}, aside: filepath.Join(home, "a"), theirs: filepath.Join(home, "t")}
 	for _, dir := range []string{g.p.State, g.theirs} {
 		if err := os.Mkdir(dir, 0o700); err != nil {
