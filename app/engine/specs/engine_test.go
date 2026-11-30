@@ -190,6 +190,32 @@ func TestTheEngineDiesWithItsParent(t *testing.T) {
 	}
 }
 
+// invariant: the end of its stdin ends the engine while its parent lives on: the parent closes the pipe, and the
+// engine is gone within two seconds, cleanly, its socket removed and its lock free.
+func TestTheEngineEndsWithItsStdin(t *testing.T) {
+	s := sandboxed(t)
+	engine := s.start(t)
+	s.awaitOpen(t)
+	if err := engine.stdin.Close(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- engine.command.Wait() }()
+	select {
+	case err := <-ended:
+		if err != nil {
+			t.Fatalf("the engine did not end cleanly at the end of its stdin: %v\n%s", err, engine.stderr)
+		}
+	case <-time.After(2 * time.Second):
+		_ = engine.command.Process.Kill()
+		<-ended
+		t.Fatal("the engine outlived the end of its stdin by two seconds")
+	}
+	if !s.gone(engine.command.Process.Pid, 2*time.Second) {
+		t.Fatal("the engine left its socket or its lock behind")
+	}
+}
+
 // invariant: SIGTERM, what Spwn Next sends at quit, ends the engine as the end of its stdin does.
 func TestTheEngineEndsOnTerm(t *testing.T) {
 	s := sandboxed(t)
