@@ -4,6 +4,7 @@ status: living
 language: go
 needs:
     - core/kernel/call
+    - core/engine/findings
 publishes:
     calls:
         - overview.read

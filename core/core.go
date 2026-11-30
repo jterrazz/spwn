@@ -32,7 +32,7 @@ type (
 var spaces = engine.Spaces{
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
-			overview.Compose(given.Checks, given.Briefs),
+			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
 			machinefile.Compose(given.Files, given.Keys),
 		}
