@@ -428,7 +428,6 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.call-broke
-failure command.unknown
 failure configuration.refused
 failure device.channel-off
 failure device.duplicate

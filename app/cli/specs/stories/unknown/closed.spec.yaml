@@ -1,0 +1,20 @@
+description: with Spwn Next closed, a command no call answers yet is unknown, whether it is a verb or a bare noun, and never not open
+
+runs:
+    - command: ports share 80
+      exit: 2
+      stdout: ''
+      stderr: |
+          no call of this program has that name: ports share 80
+            repair: run the program with no argument to list every command
+    - command: ports
+      exit: 2
+      stdout: ''
+      stderr: |
+          no call of this program has that name: ports
+            repair: run the program with no argument to list every command
+    - command: ports --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"command.unknown","type":"not-found","subject":"ports","when":"no call of this program has that name","repair":"run the program with no argument to list every command"}}
+      stderr: ''
