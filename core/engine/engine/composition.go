@@ -18,6 +18,7 @@ import (
 	"spwn.sh/core/engine/findings"
 	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/memory"
 	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
@@ -90,6 +91,9 @@ type Core struct {
 	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
 	// it is asked from afar.
 	Door func(handlers []call.Handler) []call.Handler
+	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
+	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
+	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -320,7 +324,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 	}
 	peers := &call.Router{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
+	linked := &link.Link{}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return reporting(*linked) }})
 	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
@@ -432,7 +437,34 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now, Door: devices.Door}, nil
+	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize})
+		return *linked
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now, Door: devices.Door, Link: join}, nil
+}
+
+// invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
+// is on, at each reading, and attributed to the name this Mac's book gave it: a Mac whose link closed, or whose
+// channel of needs went off, reports nothing from that reading on.
+func reporting(linked link.Link) []findings.Reporter {
+	if linked.Peers == nil {
+		return nil
+	}
+	var reporters []findings.Reporter
+	for _, peer := range linked.Peers() {
+		if !peer.Verdict().On("needs") {
+			continue
+		}
+		reporters = append(reporters, findings.Reporter{Mac: peer.Device.Name, Read: func(ctx context.Context) ([]needing.Need, error) {
+			var listed needing.Needs
+			if err := linked.Ask(ctx, peer, needing.List.Name, needing.ListInput{}, &listed); err != nil {
+				return nil, err
+			}
+			return listed.Needs, nil
+		}})
+	}
+	return reporters
 }
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the

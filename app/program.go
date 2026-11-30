@@ -7,6 +7,7 @@ import (
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
+	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/system"
 	files "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -64,6 +65,8 @@ type Composed struct {
 	Channels []channel.Description
 	// value: what the engine hands the journal for every act that ended: the name of the call and what it ended on.
 	Keep func(ctx context.Context, name string, err error) error
+	// value: the link of this Mac, on every call the program answers and their channels.
+	Link link.Link
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -88,7 +91,8 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
+	linked := composed.Link(channel.Build{}, channels, calls)
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
 }
 
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer
