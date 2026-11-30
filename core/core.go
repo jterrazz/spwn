@@ -28,6 +28,7 @@ import (
 	"spwn.sh/core/machine/overview"
 	"spwn.sh/core/machine/plugin"
 	"spwn.sh/core/machine/setting"
+	"spwn.sh/core/machine/setup"
 	"spwn.sh/core/os/project"
 	projects "spwn.sh/core/os/project/contract"
 	"spwn.sh/core/os/workflow"
@@ -45,7 +46,7 @@ type (
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
 var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store, plugin.Store},
+	Stores:   []record.Store{machine.Store, plugin.Store, setup.Store},
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		root := rooted(given.Made)
@@ -60,7 +61,7 @@ var spaces = engine.Spaces{
 		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
 	},
 	Calls: func(given engine.Given) []call.Handler {
-		return project.Compose(given.Files, handed{agent.Kept(given.Files)})
+		return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
 	},
 	Fleet: func(reach engine.Reach) engine.Fleet {
 		shown := make([]machines.Page, len(reach.Pages))
@@ -88,7 +89,8 @@ var spaces = engine.Spaces{
 			Made: fleet.Made,
 		}
 	},
-	Mac: system.Programs(),
+	Mac:  system.Programs(),
+	Root: rooted,
 }
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder

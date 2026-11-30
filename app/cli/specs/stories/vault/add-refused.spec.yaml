@@ -6,7 +6,7 @@ runs:
     - command: vault list --json
       exit: 0
       stdout: |
-          {"data":{"secrets":[]},"citation":null}
+          {"data":{"secrets":[]},"citation":null,"machine":null}
     - command: vault add Deploy
       exit: 2
       stderr: |
@@ -30,4 +30,4 @@ runs:
     - command: vault --json
       exit: 0
       stdout: |
-          {"data":{"secrets":[]},"citation":null}
+          {"data":{"secrets":[]},"citation":null,"machine":null}

@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 19
+const API = 23
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -29,8 +29,14 @@ type Extension struct {
 	Summary string
 	// invariant: the space the extension adds a capability to, one of the three. A brick of the core that gives
 	// through this value says none: its folder is its space.
-	Space     Space
-	Grants    []Grant
+	Space  Space
+	Grants []Grant
+	// value: the plans of admin steps the extension needs root for, each by its name, under the grant `run-as-root`,
+	// as the manifest of a plugin says `needs: sudo`: what it declares is the whole of what may ever run as root for it.
+	Admin []AdminPlan
+	// value: the folders of the home of the machine's user the extension reads and removes plain files of, each a
+	// clean path below the home, under the grant `home-files`: through the one door of files, and in no other folder.
+	Home      []string
 	Kinds     []Kind
 	Calls     []Call
 	Commands  []Command
@@ -39,6 +45,11 @@ type Extension struct {
 	Checks    []Check
 	Jobs      []Job
 	Histories []History
+	// value: what the extension sets right on the Mac the engine runs on as the engine opens, before it takes a call:
+	// what an engine killed with no word left set.
+	Opens func(ctx context.Context, machine Machine) error
+	// value: what the extension lets go as the engine ends: the engine runs it, and waits for it, before it exits.
+	Ends func(ctx context.Context)
 	// value: how the program runs this extension: the section of the configuration it declares, named after it. It
 	// is not a setting, which is a state of a machine, nor a key, which is what a machine should be.
 	Configuration Section
@@ -86,8 +97,14 @@ type Grant string
 const (
 	// value: run a command on the machine, through the handle; a key needs it, since its steps run there.
 	RunOnMachine Grant = "run-on-machine"
-	// value: read and write files of the host, in its adapters alone.
+	// value: read and write files of the host: in its adapters, and through the home of This Mac.
 	HostFiles Grant = "host-files"
+	// value: ask the engine, through the handle, to run as root a plan the extension declares in `Admin`: the engine
+	// runs it through the one port of root, which asks the owner once for every step of the plan.
+	RunAsRoot Grant = "run-as-root"
+	// value: read and remove plain files of the folders of the home the extension names in `Home`, and say whether a
+	// program is installed at a path, through the handle and the one door of files of the machine.
+	HomeFiles Grant = "home-files"
 )
 
 // value: the machine a handler is called for, and the only way an extension reaches one.
@@ -111,6 +128,74 @@ type Machine interface {
 	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
 	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
 	Engine() int
+	// invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
+	// that declares the grant `host-files`. Only This Mac's home is reached so; every other machine answers an error,
+	// and its files are reached by its commands.
+	Home(ctx context.Context) (Home, error)
+	// invariant: the plan of that name the extension declares in `Admin`, its steps and the steps that take them back
+	// all named before any runs: the engine asks the one port of root once for them all. A refusal is an error, and
+	// nothing ran as root.
+	Root(ctx context.Context, plan string) (Rooted, error)
+	// invariant: the plain file name, right under a folder of the home this extension names in `Home`, read through
+	// the one door of files: no link is followed on its way, a file of a second name is refused, and a file not there
+	// is an error. A machine whose files the engine holds no door to refuses.
+	Read(ctx context.Context, folder, name string) ([]byte, error)
+	// invariant: the plain file name, right under a folder of the home this extension names in `Home`, removed through
+	// the one door of files, as it was read just before: no link is followed on its way, nothing but a plain file of
+	// one name is removed, and a file not there is an error, never a removal.
+	Remove(ctx context.Context, folder, name string) error
+	// invariant: whether a program is at an absolute path of the machine, its links followed, read through the one
+	// door and never run. A machine whose files the engine holds no door to refuses.
+	Installed(ctx context.Context, path string) (bool, error)
+}
+
+// value: the files of a home, each named by a clean path below it, never absolute and never climbing: what is outside
+// the home is never reached, and no link is followed on the way.
+type Home interface {
+	// invariant: whether a folder is there; a link at it or on its way is an error, never a folder, and a file there is
+	// none.
+	Holds(ctx context.Context, folder string) (bool, error)
+	// invariant: a folder is made with every folder on its way that is not there; one there is kept as it is.
+	Make(ctx context.Context, folder string) error
+	// invariant: the folder goes with everything under it, or nothing goes, and a failure midway leaves nothing at its
+	// name; a link under it goes as a name and what it names is never reached, and a folder on another disk or a file
+	// of another account under it refuses it before anything goes.
+	Erase(ctx context.Context, folder string) error
+	// invariant: no file is lost: each is copied, held to the sum of its source, and landed at to where nothing is, in
+	// one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
+	// source is whole. A link or a file of a second name under from refuses it before anything is copied.
+	Move(ctx context.Context, from, to string) error
+	// invariant: the bytes of a plain file below the home, read with no program run, and false when nothing has that
+	// name; a link on its way, a file of a second name and a file past 64 KiB are errors.
+	Read(ctx context.Context, file string) ([]byte, bool, error)
+	// invariant: the clean path below the home of a whole path a tool's settings name, so an extension moves to where
+	// a tool keeps its files and never names that place itself; the home itself, a path outside it, and one that is
+	// not whole and clean are none, and one in a folder another program keeps in the home is an error. Make, Erase and
+	// Move refuse that error too, so nothing of another program's folder changes.
+	Within(ctx context.Context, path string) (string, bool, error)
+}
+
+// value: a plan of admin steps an extension declares, as the manifest of a plugin says `needs: sudo`: the steps that
+// set what it needs, and the steps that take them back. The extension never holds nor runs one of them: it names the
+// plan through its handle, and the engine alone runs its steps, through the one port of root. Each step claims root
+// and runs a program by its bare name, never one that reaches root by itself.
+type AdminPlan struct {
+	// invariant: lowercase words joined by `-`, once in the extension.
+	Name string
+	// invariant: one step at least, run in order once the plan is authorized.
+	Does []Step
+	// value: the steps that take back what `Does` set, run as the plan ends once its steps ran; none takes nothing back.
+	Undo []Step
+}
+
+// value: a plan the engine was authorized to run as root, which it holds for the extension until its end.
+type Rooted interface {
+	// invariant: the engine runs the plan's steps as root, in order, once: a step that could not run, or answered a
+	// status other than 0, stops the plan and is an error.
+	Run(ctx context.Context) error
+	// invariant: once the steps were run, whatever they answered, the engine runs the steps that take them back, then
+	// gives the authorization back; once ended, nothing runs as root by it, and ending it again does nothing.
+	End(ctx context.Context) error
 }
 
 type Ran struct {

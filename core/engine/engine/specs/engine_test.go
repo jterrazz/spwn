@@ -41,7 +41,7 @@ func TestTheEngineComposesWithNoSpace(t *testing.T) {
 		{"it says what it holds", []string{"extensions", "list"}, 0, ""},
 		{"it says how it runs", []string{"configuration", "show"}, 0, ""},
 		{"no machine is there", []string{"engine", "beat", "dev"}, 2, "extension.no-machine: dev"},
-		{"and none for a part either", []string{"example", "read", "dev"}, 2, "extension.no-machine: dev"},
+		{"and none for a part either", []string{"example", "read", "--on", "dev"}, 2, "extension.no-machine: dev"},
 		{"it says what this Mac gives it, with no door to it", []string{"permissions", "list"}, 0, ""},
 		{"and opens nothing without a door", []string{"permissions", "ask", "Local Network"}, 1, "permissions.not-opened: Privacy & Security, Local Network: the engine was handed no door to this Mac"},
 	} {

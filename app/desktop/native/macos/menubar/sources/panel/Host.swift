@@ -1,0 +1,255 @@
+import AppKit
+import SwiftUI
+
+// value: how the panel asks the process: one call, its input as a JSON object, and the token its end is handed back
+// value: under; and the two gestures the process carries out itself, the window opened and Spwn quit.
+public typealias Asking = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UInt64) -> Void
+public typealias Doing = @convention(c) (UInt32) -> Void
+
+public enum Gesture {
+    public static let window: UInt32 = 0
+    public static let quit: UInt32 = 1
+}
+
+// value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its count.
+let cadence: TimeInterval = 30
+
+// value: the panel's place under its item, as the released Spwn's panel hangs: 5 pt under the bar, 8 pt inside the screen at least.
+let hanging: CGFloat = 5
+let inset: CGFloat = 8
+
+// value: the panel's corner, 18 pt, as the glass of the released Spwn's panel.
+let corner: CGFloat = 18
+
+// value: the tallest the panel grows before its content scrolls.
+let tallest: CGFloat = 560
+
+// invariant: the panel hangs under the menu bar, its right edge under its item's, whatever the bar's height: an item
+// invariant: counts as placed when it sits in the bar's band at the top of its screen, however much shorter than the
+// invariant: bar its button is. An item the system has not placed yet, or one it hides past the notch, gives the
+// invariant: bar's right end instead, never a place off the screen.
+public enum Hanging {
+    public static func frame(item: NSRect, screen: NSRect, visible: NSRect, bar: CGFloat, size: NSSize) -> NSRect {
+        let band = max(screen.maxY - visible.maxY, bar)
+        let placed = item.minY >= screen.maxY - band - hanging && item.maxY <= screen.maxY + hanging
+            && item.maxX > screen.minX && item.minX < screen.maxX
+        let under = placed ? min(item.minY, visible.maxY) : visible.maxY
+        let right = placed ? item.maxX : screen.maxX - inset
+        let x = max(screen.minX + inset, min(right - size.width, screen.maxX - inset - size.width))
+        return NSRect(x: x, y: under - hanging - size.height, width: size.width, height: size.height)
+    }
+}
+
+final class Glass: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
+// invariant: one item for the process's life. The host is made once; a second start finds it and makes no second
+// invariant: item, so the one app never shows two Spwn items whatever asks it to start again.
+@MainActor
+final class Host: NSObject {
+    static var shared: Host?
+
+    let name: String
+    let asking: Asking
+    let doing: Doing
+    let item: NSStatusItem
+    let panel: Glass
+    let hosting: NSHostingView<PanelView>
+    let scroll = NSScrollView()
+    var heard: [String: Heard] = [:]
+    var unfolded: [String]
+    var acting: String?
+    var waiting: [UInt64: (Heard) -> Void] = [:]
+    var next: UInt64 = 0
+    var outside: Any?
+    var keys: Any?
+    var timer: Timer?
+
+    static func start(name: String, unfolded: [String], open: Bool, asking: Asking, doing: Doing) {
+        guard shared == nil else { return }
+        let host = Host(name: name, unfolded: unfolded, asking: asking, doing: doing)
+        shared = host
+        host.refresh()
+        host.timer = Timer.scheduledTimer(withTimeInterval: cadence, repeats: true) { _ in
+            MainActor.assumeIsolated { Host.shared?.refresh() }
+        }
+        if open {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                MainActor.assumeIsolated { Host.shared?.show() }
+            }
+        }
+    }
+
+    init(name: String, unfolded: [String], asking: Asking, doing: Doing) {
+        self.name = name
+        self.unfolded = unfolded
+        self.asking = asking
+        self.doing = doing
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        panel = Glass(
+            contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: 200),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: true
+        )
+        hosting = NSHostingView(rootView: PanelView(
+            drawn: Drawn.of(name: name, heard: [:], unfolded: unfolded),
+            acting: nil,
+            gestures: Gestures(act: { _, _ in }, fold: { _ in }, window: {}, quit: {})
+        ))
+        super.init()
+        item.button?.target = self
+        item.button?.action = #selector(pressed)
+        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        item.button?.imagePosition = .imageLeading
+        panel.isFloatingPanel = true
+        panel.level = .popUpMenu
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.title = name
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.documentView = hosting
+        let glass = NSGlassEffectView()
+        glass.cornerRadius = corner
+        glass.contentView = scroll
+        panel.contentView = glass
+        draw()
+    }
+
+    func draw() {
+        let drawn = Drawn.of(name: name, heard: heard, unfolded: unfolded)
+        hosting.rootView = PanelView(drawn: drawn, acting: acting, gestures: Gestures(
+            act: { [weak self] act, id in self?.act(act, id) },
+            fold: { [weak self] machine in self?.fold(machine) },
+            window: { [weak self] in
+                self?.hide()
+                self?.doing(Gesture.window)
+            },
+            quit: { [weak self] in self?.doing(Gesture.quit) }
+        ))
+        if let button = item.button {
+            let symbol = NSImage(systemSymbolName: drawn.item.symbol, accessibilityDescription: drawn.item.label)
+            symbol?.isTemplate = true
+            button.image = symbol
+            button.title = drawn.item.count ?? ""
+            button.setAccessibilityLabel(drawn.item.label)
+            button.toolTip = drawn.item.label
+        }
+        fit()
+    }
+
+    func fit() {
+        let size = hosting.fittingSize
+        hosting.frame = NSRect(x: 0, y: 0, width: panelWidth, height: size.height)
+        let height = min(size.height, tallest)
+        var frame = panel.frame
+        frame.origin.y += frame.height - height
+        frame.size = NSSize(width: panelWidth, height: height)
+        panel.setFrame(frame, display: panel.isVisible)
+        hosting.scroll(.zero)
+    }
+
+    func ask(_ call: String, _ input: [String: String], _ answered: @escaping (Heard) -> Void) {
+        next += 1
+        waiting[next] = answered
+        let written = (try? JSONSerialization.data(withJSONObject: input)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        call.withCString { name in written.withCString { asking(name, $0, next) } }
+    }
+
+    func heard(_ token: UInt64, _ heard: Heard) {
+        waiting.removeValue(forKey: token)?(heard)
+    }
+
+    func refresh() {
+        for call in [Call.status, Call.needs] {
+            ask(call, [:]) { [weak self] heard in
+                self?.heard[call] = heard
+                self?.draw()
+            }
+        }
+        for machine in unfolded {
+            read(machine)
+        }
+    }
+
+    func read(_ machine: String) {
+        let key = Call.key(Call.overview, machine: machine)
+        ask(Call.overview, ["machine": machine]) { [weak self] heard in
+            self?.heard[key] = heard
+            self?.draw()
+        }
+    }
+
+    func fold(_ machine: String) {
+        if let at = unfolded.firstIndex(of: machine) {
+            unfolded.remove(at: at)
+        } else {
+            unfolded.append(machine)
+            read(machine)
+        }
+        draw()
+    }
+
+    // invariant: an act is asked of the engine by the need's id alone, and the engine's answer is drawn as it said it:
+    // invariant: the panel never runs, writes or shows the call a need carries.
+    func act(_ act: Act, _ id: String) {
+        acting = act == .fix ? "Fixing \(id)" : "Clearing \(id)"
+        draw()
+        ask(act == .fix ? Call.fix : Call.clear, ["id": id]) { [weak self] heard in
+            switch heard {
+            case let .answer(data):
+                let says = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["says"] as? String
+                self?.acting = says.map { "Fixed: \($0)" } ?? (act == .fix ? "Fixed" : "Cleared")
+            case let .failure(said):
+                self?.acting = said.when
+            case let .absent(why), let .lost(why):
+                self?.acting = why
+            }
+            self?.refresh()
+        }
+    }
+
+    @objc func pressed() {
+        panel.isVisible ? hide() : show()
+    }
+
+    func show() {
+        guard let button = item.button, let window = button.window,
+              let screen = window.screen ?? NSScreen.main else { return }
+        refresh()
+        panel.setFrame(Hanging.frame(
+            item: window.convertToScreen(button.convert(button.bounds, to: nil)),
+            screen: screen.frame,
+            visible: screen.visibleFrame,
+            bar: NSStatusBar.system.thickness,
+            size: NSSize(width: panelWidth, height: panel.frame.height)
+        ), display: true)
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        button.highlight(true)
+        outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
+            MainActor.assumeIsolated { Host.shared?.hide() }
+        }
+        keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53 else { return event }
+            MainActor.assumeIsolated { Host.shared?.hide() }
+            return nil
+        }
+    }
+
+    func hide() {
+        panel.orderOut(nil)
+        item.button?.highlight(false)
+        acting = nil
+        if let outside { NSEvent.removeMonitor(outside) }
+        if let keys { NSEvent.removeMonitor(keys) }
+        outside = nil
+        keys = nil
+    }
+}

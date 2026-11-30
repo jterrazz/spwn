@@ -3,6 +3,7 @@ package extensiontest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -27,6 +28,11 @@ func (p *probe) Run(context.Context, ...string) (extension.Ran, error) {
 
 func (p *probe) Entries(context.Context, string) ([]extension.Entry, error) { return nil, nil }
 
+func (p *probe) Home(context.Context) (extension.Home, error) {
+	p.reached = append(p.reached, extension.HostFiles)
+	return nil, errors.New("the probe has no home")
+}
+
 func (p *probe) Configuration() extension.Values { return extension.Values{} }
 
 func (p *probe) Engine() int { return 0 }
@@ -36,6 +42,26 @@ func (p *probe) Remember(context.Context, string, json.RawMessage) error { retur
 func (p *probe) History(context.Context, string) ([]json.RawMessage, error) { return nil, nil }
 
 func (p *probe) TurnedOn(context.Context) (bool, error) { return true, nil }
+
+func (p *probe) Read(context.Context, string, string) ([]byte, error) {
+	p.reached = append(p.reached, extension.HomeFiles)
+	return nil, errors.New("the probe holds no file")
+}
+
+func (p *probe) Remove(context.Context, string, string) error {
+	p.reached = append(p.reached, extension.HomeFiles)
+	return errors.New("the probe holds no file")
+}
+
+func (p *probe) Installed(context.Context, string) (bool, error) {
+	p.reached = append(p.reached, extension.HomeFiles)
+	return false, errors.New("the probe holds no program")
+}
+
+func (p *probe) Root(context.Context, string) (extension.Rooted, error) {
+	p.reached = append(p.reached, extension.RunAsRoot)
+	return nil, errors.New("the probe runs nothing as root")
+}
 
 // invariant: one suite per concept of the API, which the specs of every extension run: what passes it can be held
 // by the core, whoever wrote it.

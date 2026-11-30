@@ -66,6 +66,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"plugins.installs": "176db5e4db9a5c51"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 10,
+		Says:   "the name of this Mac spwn init gave is kept, one record, and starts empty",
+		Shapes: map[string]string{"setup.name": "a745579dd5ffe8f3"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

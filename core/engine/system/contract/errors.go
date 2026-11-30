@@ -87,6 +87,12 @@ var (
 		When:   "the archive is past its bound, in all, in one entry or in entries, and nothing of it landed",
 		Repair: "take a smaller archive",
 	}
+	OtherDisk = failure.Mode{
+		Code:   "system.other-disk",
+		Type:   failure.Refused,
+		When:   "a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed",
+		Repair: "unmount or move what is mounted there yourself, then run it again",
+	}
 	Elsewhere = failure.Mode{
 		Code:   "system.elsewhere",
 		Type:   failure.Refused,
@@ -128,6 +134,12 @@ var (
 		Type:   failure.Refused,
 		When:   "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
 		Repair: "run the step on a machine Spwn made, or run it there yourself",
+	}
+	NoDoor = failure.Mode{
+		Code:   "system.no-door",
+		Type:   failure.Refused,
+		When:   "the engine holds no door to the files of this machine: only the files of the Mac it runs on are reached",
+		Repair: "run it on the machine itself, with its own Spwn",
 	}
 	RootRefused = failure.Mode{
 		Code:   "system.root-refused",

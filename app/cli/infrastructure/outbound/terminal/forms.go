@@ -9,7 +9,7 @@ import (
 
 // value: the escape each tone is written with for a person, and each mark's glyph. A pipe gets neither.
 var (
-	escapes = map[ui.Tone]string{ui.OK: "\x1b[32m", ui.Warn: "\x1b[33m", ui.Error: "\x1b[31m", ui.Muted: "\x1b[2m", ui.Strong: "\x1b[1m"}
+	escapes = map[ui.Tone]string{ui.OK: "\x1b[32m", ui.Warn: "\x1b[33m", ui.Error: "\x1b[31m", ui.Muted: "\x1b[2m", ui.Strong: "\x1b[1m", ui.Accent: "\x1b[34m"}
 	glyphs  = map[ui.Mark]string{ui.Fine: "●", ui.Degraded: "◐", ui.Absent: "○", ui.Broken: "✕"}
 	marked  = map[ui.Mark]ui.Tone{ui.Fine: ui.OK, ui.Degraded: ui.Warn, ui.Broken: ui.Error, ui.Absent: ui.Muted}
 )

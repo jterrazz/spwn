@@ -34,7 +34,7 @@ const Program = configuration.Program
 // runs for, set for one invocation by the shell block or by an agent's session, which its terminal adapter reads by
 // name.
 type CLI struct {
-	Terminal string `json:"terminal" help:"this terminal's id, under which spwn use keeps its machine"`
+	Terminal string `json:"terminal" help:"a name for this terminal, under which spwn use keeps its machine; empty, the name is read from the terminal's own session"`
 	Session  string `json:"session" help:"the session of an agent a command is run for; while it is set, every stream is read as a pipe"`
 	Desktop  string `json:"desktop" default:"/usr/bin/open" help:"the program open asks to start the desktop app, handed the words of macOS's open"`
 	App      string `json:"app" default:"Spwn Next" help:"the name macOS knows the desktop app by"`
@@ -57,6 +57,9 @@ type Composed struct {
 	// which the engine knows its own folder by, and the folder of its data, which the engine makes the folder of its
 	// machines in.
 	Socket, State, Data string
+	// value: the home of the account the process runs as, below which the command line keeps the machine each
+	// terminal uses; empty when the environment gives none.
+	Home string
 	// value: the folders this process searches for a program, as its PATH holds them, which the command line sends
 	// the doctor as its own.
 	Path string
@@ -76,6 +79,9 @@ type Composed struct {
 	Keep func(ctx context.Context, name string, err error) error
 	// value: the link of this Mac, on every call the program answers and their channels.
 	Link link.Link
+	// value: what every part sets right on this Mac as the engine opens, and lets go as it ends.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
 
 // value: the program inside the app of Spwn, by its path there.
@@ -122,7 +128,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

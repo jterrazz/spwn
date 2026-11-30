@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"spwn.sh/core/extension"
@@ -49,7 +50,7 @@ var (
 )
 
 // value: every grant the API knows.
-var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles}
+var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles, extension.RunAsRoot, extension.HomeFiles}
 
 // invariant: the program is composed only of extensions the core can hold: every refusal is made here, once, before
 // any call runs, and names the extension and the declaration at fault.
@@ -198,6 +199,15 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the command %q is no call named %s.<verb>: an extension commands its own noun alone", command.Call, e.Name)
 		}
 	}
+	if wrong := admin(e); wrong != "" {
+		return wrong
+	}
+	if wrong := homeFolders(e); wrong != "" {
+		return wrong
+	}
+	if e.Outline != nil && (e.Opens != nil || e.Ends != nil) {
+		return "it is an outline and gives more than names: an outline holds nothing that runs"
+	}
 	if e.Outline != nil {
 		return outlined(e)
 	}
@@ -296,6 +306,60 @@ func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, erro
 	return s.Machine.Run(ctx, command...)
 }
 
+func (s scoped) Home(ctx context.Context) (extension.Home, error) {
+	if !slices.Contains(s.of.Grants, extension.HostFiles) {
+		return nil, NotGranted.Of(s.of.Name + ": " + string(extension.HostFiles))
+	}
+	return s.Machine.Home(ctx)
+}
+
+// invariant: a plan is checked before the port is asked: an extension without the grant, or a plan it does not
+// declare in `Admin`, is refused, and the owner is asked nothing.
+func (s scoped) Root(ctx context.Context, plan string) (extension.Rooted, error) {
+	if !slices.Contains(s.of.Grants, extension.RunAsRoot) {
+		return nil, NotGranted.Of(s.of.Name + ": " + string(extension.RunAsRoot))
+	}
+	if _, declared := Plan(s.of, plan); !declared {
+		return nil, NotGranted.Of(s.of.Name + ": the admin plan " + plan)
+	}
+	return s.Machine.Root(ctx, plan)
+}
+
+// invariant: a file of the home is reached only by an extension with the grant `home-files`, in a folder it names in
+// `Home`, and by a name that is one plain name, never a path: anything else is refused before the door is asked.
+func (s scoped) homed(folder, name string) error {
+	switch {
+	case !slices.Contains(s.of.Grants, extension.HomeFiles):
+		return NotGranted.Of(s.of.Name + ": " + string(extension.HomeFiles))
+	case !slices.Contains(s.of.Home, folder):
+		return NotGranted.Of(s.of.Name + ": the folder of the home " + folder)
+	case name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00"):
+		return NotGranted.Of(s.of.Name + ": the name " + strconv.Quote(name) + ", which is no plain name")
+	}
+	return nil
+}
+
+func (s scoped) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	if err := s.homed(folder, name); err != nil {
+		return nil, err
+	}
+	return s.Machine.Read(ctx, folder, name)
+}
+
+func (s scoped) Remove(ctx context.Context, folder, name string) error {
+	if err := s.homed(folder, name); err != nil {
+		return err
+	}
+	return s.Machine.Remove(ctx, folder, name)
+}
+
+func (s scoped) Installed(ctx context.Context, path string) (bool, error) {
+	if !slices.Contains(s.of.Grants, extension.HomeFiles) {
+		return false, NotGranted.Of(s.of.Name + ": " + string(extension.HomeFiles))
+	}
+	return s.Machine.Installed(ctx, path)
+}
+
 func (s scoped) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
 	if !slices.ContainsFunc(s.of.Kinds, func(declared extension.Kind) bool { return declared.Name == kind }) {
 		return nil, NotGranted.Of(s.of.Name + ": the kind " + kind)
@@ -327,8 +391,8 @@ func Keeps(e extension.Extension, history string) (int, error) {
 	return 0, NotGranted.Of(e.Name + ": the history " + history)
 }
 
-// value: the calls of an extension as the program hears them: each reads the machine first, opens it, and hands
-// the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
+// value: the calls of an extension as the program hears them: each reads the machine `--on` names first, This Mac
+// when none is named, opens it, and hands the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
 func Calls(e extension.Extension, open Open) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
@@ -345,7 +409,7 @@ type onMachine struct {
 
 func (h onMachine) Meta() call.Meta {
 	meta := h.bound(nil).Meta()
-	meta.Inputs = append([]call.Input{{Name: "machine", Argument: true, Help: "the machine"}}, meta.Inputs...)
+	meta.Inputs = append([]call.Input{{Name: "machine", On: true, Help: "the machine it acts on; This Mac, or the one spwn use chose, when it is left out"}}, meta.Inputs...)
 	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
 	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
 	return meta
@@ -359,9 +423,11 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 			return nil, call.BadInput.Because(name, err)
 		}
 	}
-	var machine string
-	if err := json.Unmarshal(fields["machine"], &machine); err != nil {
-		return nil, call.BadInput.Because(name, err)
+	machine := extension.ThisMac
+	if given, named := fields["machine"]; named {
+		if err := json.Unmarshal(given, &machine); err != nil {
+			return nil, call.BadInput.Because(name, err)
+		}
 	}
 	delete(fields, "machine")
 	rest, err := json.Marshal(fields)

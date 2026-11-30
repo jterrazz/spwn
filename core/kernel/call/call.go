@@ -42,7 +42,10 @@ type Declaration[In, Out any] struct {
 // tells it from a flag given empty. A flag held by a list of strings is given as many times as there are values, each
 // `--name value` adding one in the order typed.
 type Input struct {
-	Name     string
+	Name string
+	// value: the input is the machine the call acts on, typed as `--on <machine>` by every command that takes it and
+	// left out for This Mac; only the core gives it, to a call it answers on a machine.
+	On       bool
 	Argument bool
 	Rest     bool
 	Optional bool

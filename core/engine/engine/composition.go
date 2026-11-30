@@ -3,11 +3,13 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"spwn.sh/core/engine/device"
@@ -154,6 +156,10 @@ type Core struct {
 	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
 	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
 	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
+	// value: what every part sets right on this Mac as the engine opens, once its memory is open and before it takes
+	// a call, and what every part lets go as it ends, which the engine waits for before it exits.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -247,6 +253,9 @@ type Given struct {
 	Plugins func(ctx context.Context) ([]string, error)
 	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
 	Made func(ctx context.Context, machine string) (bool, error)
+	// value: the home of the owner and the folder of the program's data under it, for the calls of a space alone,
+	// empty when the home gives none.
+	Home, Data string
 }
 
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
@@ -283,6 +292,9 @@ type Spaces struct {
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
+	// value: the one port of root of a machine, which the admin steps a part declares run through, given what tells
+	// whether Spwn made a machine; with none, every plan of admin steps is refused before anything runs.
+	Root func(made func(ctx context.Context, machine string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -323,6 +335,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 
 // invariant: every file of the project is read and written through the one door opened on its folder.
 func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
+	extensions = host.Hold(extensions...)
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
 	kept := books.Histories{}
@@ -330,14 +343,35 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
+	door := sync.OnceValues(func() (systemfiles.Files, error) {
+		home, set := source.Variable("HOME")
+		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
+			return nil, errors.New("the home is no whole path")
+		}
+		return system.Folder(home)
+	})
+	homed := sync.OnceValues(func() (host.Held, error) {
+		files, err := door()
+		if err != nil {
+			return nil, err
+		}
+		home, _ := source.Variable("HOME")
+		return host.Home(home, files), nil
+	})
+	var home string
+	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	if spaces.Root != nil {
+		port = spaces.Root(fleet.Made)
+	}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: port}
 			if name == extension.ThisMac {
-				handle.Process = world.PID
+				handle.Process, handle.Homed = world.PID, homed
+				handle.Installs = system.Installs()
 			}
 			return host.Scoped(part, handle), nil
 		}
@@ -362,6 +396,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
 		}
 		held[given.Name] = true
+		if given.Set == nil {
+			effects = append(effects, given)
+			continue
+		}
 		set := given.Set
 		given.Set = func(value string) ([]plugin.Step, error) {
 			steps, err := set(value)
@@ -456,7 +494,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}
-	parts := slices.Concat(above, extensions)
+	parts := slices.Concat(host.Hold(above...), extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
@@ -526,7 +564,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
-	home, _ := source.Variable("HOME")
+	home, _ = source.Variable("HOME")
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
@@ -557,7 +595,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindPlan(contract.UninstallOf, engine.Uninstall, engine.UninstallPlan),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
+		call.Bind(contract.PreferencesOf, preferences(home, door).Show),
 	})
+	handed.Home, handed.Data = home, data
 	if spaces.Calls != nil {
 		calls = append(calls, spaces.Calls(handed)...)
 	}
@@ -594,7 +634,30 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Named: devices.Named, Own: devices.Own, Sign: devices.Sign, Proves: devices.Proves, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+	opens := func(ctx context.Context) error {
+		var failed error
+		for _, part := range parts {
+			if part.Opens == nil {
+				continue
+			}
+			mac, err := open(part)(ctx, extension.ThisMac)
+			if err != nil {
+				continue
+			}
+			if err := part.Opens(ctx, mac); err != nil && failed == nil {
+				failed = host.Refused.Because(part.Name+": as the engine opens", err)
+			}
+		}
+		return failed
+	}
+	ends := func(ctx context.Context) {
+		for _, part := range parts {
+			if part.Ends != nil {
+				part.Ends(ctx)
+			}
+		}
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -629,6 +692,16 @@ type opened struct {
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
+
+// invariant: the preferences file is read through the one door on the home the engine holds, by its name at each
+// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
+func preferences(home string, door func() (systemfiles.Files, error)) application.Preferences {
+	file := configuration.Preferences()
+	if home == "" {
+		return application.Preferences{File: "~/" + file}
+	}
+	return application.Preferences{File: "~/" + file, Names: process.Preferences{Path: file, Home: door}.Names}
+}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

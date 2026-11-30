@@ -136,7 +136,8 @@ func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Confi
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries of the
 // project's store, the one section of the configuration that part declared, the histories it declared, whether it
-// is on there, and the process the engine runs as when it runs on that machine.
+// is on there, the process the engine runs as when it runs on that machine, and the files of its home, on This Mac
+// alone.
 type Handle struct {
 	Machine  string
 	Fleet    gateway.Fleet
@@ -146,9 +147,74 @@ type Handle struct {
 	Kept     gateway.Histories
 	Switches Switches
 	Process  int
+	// value: the one home of the account the engine runs as, on the Mac the engine runs on alone; none on every other
+	// machine. Every file of the home a handle reaches goes through it.
+	Homed    func() (host.Held, error)
+	Port     func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
+	Installs system.Installs
+}
+
+func (h Handle) held() (host.Held, error) {
+	if h.Machine != extension.ThisMac || h.Homed == nil {
+		return nil, system.NoDoor.Of(h.Machine)
+	}
+	home, err := h.Homed()
+	if err != nil {
+		return nil, system.NoDoor.Because(h.Machine, err)
+	}
+	return home, nil
+}
+
+func (h Handle) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	home, err := h.held()
+	if err != nil {
+		return nil, err
+	}
+	return home.File(ctx, folder+"/"+name)
+}
+
+func (h Handle) Remove(ctx context.Context, folder, name string) error {
+	home, err := h.held()
+	if err != nil {
+		return err
+	}
+	return home.Remove(ctx, folder+"/"+name)
+}
+
+func (h Handle) Installed(ctx context.Context, path string) (bool, error) {
+	if h.Installs == nil {
+		return false, system.NoDoor.Of(h.Machine)
+	}
+	_, there, err := h.Installs.Installed(ctx, path)
+	return there, err
 }
 
 func (h Handle) Engine() int { return h.Process }
+
+func (h Handle) Home(context.Context) (extension.Home, error) {
+	if h.Machine != extension.ThisMac || h.Homed == nil {
+		return nil, host.Homeless.Of(h.Machine)
+	}
+	home, err := h.Homed()
+	if err != nil {
+		return nil, host.Homeless.Because(h.Machine, err)
+	}
+	return home, nil
+}
+
+// invariant: the plan the part declares under that name reaches the one port of root of this machine, run by the
+// engine; a plan it does not declare, or a machine with no port, is refused in the port's own words, and nothing runs.
+func (h Handle) Root(ctx context.Context, name string) (extension.Rooted, error) {
+	plan, declared := host.Plan(h.Of, name)
+	if h.Port == nil || !declared {
+		return nil, system.RootRefused.Of(h.Machine)
+	}
+	port, err := h.Port(ctx, h)
+	if err != nil {
+		return nil, err
+	}
+	return host.Root(ctx, port, plan)
+}
 
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)

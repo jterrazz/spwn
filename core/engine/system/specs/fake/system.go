@@ -337,6 +337,56 @@ func (f *Files) Make(_ context.Context, folder string) error {
 	return nil
 }
 
+func (f *Files) Erase(ctx context.Context, folder string) error {
+	return f.Discard(ctx, folder)
+}
+
+// invariant: the move of the fake lands whole or not at all, as the real one does: a context done before it lands
+// leaves from whole and nothing at to.
+func (f *Files) Move(ctx context.Context, from, to string) error {
+	source, err := f.folder(from)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	target, err := f.reach(to)
+	if err != nil {
+		return err
+	}
+	if _, there := f.files[target]; there || f.folders[target] {
+		return contract.Taken.Of(to)
+	}
+	if ctx.Err() != nil {
+		return contract.Interrupted.Because(from, ctx.Err())
+	}
+	for _, name := range f.below(source) {
+		landed := target + strings.TrimPrefix(name, source)
+		if held, isFile := f.files[name]; isFile {
+			f.files[landed] = held
+			delete(f.files, name)
+			continue
+		}
+		f.folders[landed] = true
+		delete(f.folders, name)
+	}
+	return nil
+}
+
+// value: a folder and every name under it.
+func (f *Files) below(folder string) []string {
+	var names []string
+	for _, all := range []map[string]bool{f.folders, keys(f.files)} {
+		for name := range all {
+			if name == folder || strings.HasPrefix(name, folder+"/") {
+				names = append(names, name)
+			}
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
 func (f *Files) Unpack(_ context.Context, archive []byte, into string, bounds contract.Bounds) error {
 	entries, err := domain.Entries(archive, into, bounds)
 	if err != nil {
@@ -451,6 +501,29 @@ func (f *Files) Discard(_ context.Context, folder string) error {
 		}
 	}
 	return nil
+}
+
+// invariant: the fake knows a folder by its clean name alone, so a name is under a folder that is there when it is
+// that folder or below it.
+func (f *Files) Under(_ context.Context, name string, folders []string) (bool, error) {
+	parts, err := domain.Clean(name)
+	if err != nil {
+		return false, err
+	}
+	clean := strings.Join(parts, "/")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, folder := range folders {
+		named, err := domain.Clean(folder)
+		if err != nil {
+			return false, err
+		}
+		held := strings.Join(named, "/")
+		if f.folders[held] && (clean == held || strings.HasPrefix(clean, held+"/")) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (f *Files) Unlink(_ context.Context, name, target string) error {

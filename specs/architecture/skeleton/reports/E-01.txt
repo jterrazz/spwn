@@ -1,5 +1,7 @@
 -- a code that opens with another unit --
 core/machine/machine/contract/foreign.go:5: the code `engine.gone` does not open with `machine.`: a failure is the unit's own, and its code says whose
+-- a code that opens with the noun of another unit's calls --
+core/machine/machine/contract/foreign.go:5: the code `settings.gone` does not open with `machine.`: a failure is the unit's own, and its code says whose
 -- a failure that says no repair --
 core/machine/machine/contract/silent.go:5: the failure `machine.silent` says no `Repair`: it tells what to do
 -- a failure that says no sentence --

@@ -16,6 +16,11 @@ const (
 	Keychain = "sh.spwn.next"
 )
 
+// value: the roots the system gives a program in a home, by their path from it: the root of its state first, then of
+// its data, its settings and its caches. A folder beside the leaf in the root of state is another program's, and so is
+// the folder of its name in each root.
+var Roots = []string{".local/state", ".local/share", ".config", ".cache"}
+
 // value: the version the program was built as, which a release sets as it links it; `dev` is a build of the sources.
 var Version = "dev"
 
@@ -29,6 +34,12 @@ func State(variable func(name string) (string, bool)) string {
 // under `.local/share` in the home, placed as the state is: by the home alone.
 func Data(variable func(name string) (string, bool)) string {
 	return placed(variable, "share")
+}
+
+// value: the preferences file of the owner, said from his home: under the leaf of `.config`, his file, which the
+// program reads and never writes.
+func Preferences() string {
+	return filepath.Join(".config", Leaf, "preferences.yaml")
 }
 
 func placed(variable func(name string) (string, bool), root string) string {

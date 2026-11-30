@@ -12,6 +12,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 	"spwn.sh/primitives/quality"
@@ -26,7 +27,7 @@ const baseline = "baseline.txt"
 // first. Only the analyzer that reads types has them: the packages of this module are type-checked from this tree,
 // the standard library from its source, and what else is imported answers as an empty package.
 func (t Tree) analyzed(a *analysis.Analyzer, typed bool) []string {
-	fset := token.NewFileSet()
+	fset := placed
 	groups := map[string][]*ast.File{}
 	for _, file := range t.codeFiles() {
 		raw, err := fs.ReadFile(t.FS, file)
@@ -40,7 +41,7 @@ func (t Tree) analyzed(a *analysis.Analyzer, typed bool) []string {
 		key := path.Dir(file) + " " + parsed.Name.Name
 		groups[key] = append(groups[key], parsed)
 	}
-	imports := &treeImporter{tree: t, fset: fset, std: importer.ForCompiler(fset, "source", nil), made: map[string]*types.Package{}}
+	imports := &treeImporter{tree: t, fset: fset, std: standard, made: map[string]*types.Package{}}
 	var v []string
 	for _, key := range slices.Sorted(maps.Keys(groups)) {
 		dir, name, _ := strings.Cut(key, " ")
@@ -59,6 +60,26 @@ func (t Tree) analyzed(a *analysis.Analyzer, typed bool) []string {
 		}
 	}
 	return v
+}
+
+// invariant: the standard library is type-checked from its source once per process, and every analysis shares it: it
+// does not change under a run, and every analysis parses into the one file set that places it, so a position of the
+// standard library reads the same in each. A type-check from source is not safe to share at once, so one import runs
+// at a time.
+var (
+	placed   = token.NewFileSet()
+	standard = &serial{from: importer.ForCompiler(placed, "source", nil)}
+)
+
+type serial struct {
+	mu   sync.Mutex
+	from types.Importer
+}
+
+func (s *serial) Import(imported string) (*types.Package, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.from.Import(imported)
 }
 
 type treeImporter struct {

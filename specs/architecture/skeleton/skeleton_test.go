@@ -373,8 +373,9 @@ func TestEveryConceptOfTheAPIIsUsedByALivingExtension(t *testing.T) {
 	}
 }
 
-// invariant: the coverage bites: with the specimen alone every concept it gives is covered and the grant it does not
-// declare is not, and a list of outlines covers nothing.
+// invariant: the coverage bites: with the specimen alone every concept it gives is covered and the grants and the
+// programs of root it does not declare are not, a concept named by its field when its values are no type of the API,
+// and a list of outlines covers nothing.
 func TestAConceptNoLivingExtensionUsesIsSeen(t *testing.T) {
 	var unused []string
 	for _, concept := range skeleton.Coverage([]extension.Extension{example.Extension()}) {
@@ -382,7 +383,7 @@ func TestAConceptNoLivingExtensionUsesIsSeen(t *testing.T) {
 			unused = append(unused, concept.Concept)
 		}
 	}
-	if !slices.Equal(unused, []string{"Grant `host-files`"}) {
+	if !slices.Equal(unused, []string{"Grant `host-files`", "Grant `run-as-root`", "Grant `home-files`", "AdminPlan", "Home", "Opens", "Ends"}) {
 		t.Errorf("the specimen alone leaves %q unused", unused)
 	}
 	outline := extension.Extension{Name: "soon", Outline: &extension.Outline{Calls: []string{"soon.read"}}}
@@ -967,11 +968,11 @@ const (
 	// sentence it says by itself, the one story it tells, and the list of what waits for its story.
 	soundCommands = "commands:\n    - {name: machines list, group: machine}\n    - {name: board post, group: os}\n    - {name: open, group: spwn, closed: true, because: 'It starts the app.'}\n"
 	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\nwords:\n    - {id: aside, says: 'meanwhile', leads: 'An aside.'}\n" + soundSlots
-	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n"
+	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n    - {key: machine, holds: 'The machine named.', empty: true}\n"
 	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
 	soundPage     = "type Page struct {\n\tID string `json:\"id\"`\n}\n"
 	soundIcons    = "package page\n\ntype Icon string\n\nconst (\n\tKeyIcon    Icon = \"key\"\n\tLayersIcon Icon = \"layers\"\n)\n"
-	soundEnvelope = "package data\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
+	soundEnvelope = "package data\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n\tMachine  *string `json:\"machine\"`\n}\n"
 	envelopeFile  = "app/cli/infrastructure/outbound/data/json.go"
 	// value: a table of presenters that draws one call of the sound tree, and the pending list of the others.
 	soundPresenters   = "package presenter\n\nvar presenters = map[string]func(any) bool{\n\t\"machines.list\": fleet,\n}\n"
@@ -1033,6 +1034,7 @@ var fixtures = slices.Concat(
 	fixturesI14,
 	fixturesI15,
 	fixturesI16,
+	fixturesI17,
 	fixturesV01,
 	fixturesV02,
 	fixturesV03,

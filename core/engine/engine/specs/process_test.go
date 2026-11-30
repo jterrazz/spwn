@@ -48,7 +48,7 @@ func TestThePartIsHandedTheEngineOnTheMacItRunsOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	for machine, want := range map[string]string{extension.ThisMac: `{"engine":4242}`, "dev": `{"engine":0}`} {
-		exit, answered, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"watcher", "engine", machine})
+		exit, answered, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"watcher", "engine", "--on", machine})
 		if exit != 0 || strings.TrimSpace(answered) != want {
 			t.Errorf("%s: exit %d, answered %q, refused %q, want %s", machine, exit, answered, refused, want)
 		}
