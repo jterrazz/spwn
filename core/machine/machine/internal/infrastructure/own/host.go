@@ -111,15 +111,20 @@ func (h *Host) Stop(ctx context.Context, name string) error {
 	return opened.Stop(ctx, name)
 }
 
-// invariant: the poweroff runs as root through the one port of root, as a guest Spwn made, which every machine of
-// this fleet is by its record; a port that refuses it is a poweroff that never answered.
+// invariant: the poweroff runs as root through the one port of root, handed whether this host holds the record that
+// Spwn made the guest, never a constant; a port that refuses it, or a record that cannot be read, is a poweroff that
+// never answered.
 func (h *Host) powerOff(ctx context.Context, name, system string, run func(context.Context, []string) (systemcontract.Ran, error)) domain.Answer {
 	program, words := domain.PowerOff(system)
 	command := systemcontract.Command{Program: program, Args: words}
 	if h.Root == nil {
 		return domain.Answer{Dropped: true}
 	}
-	authorized, err := h.Root(name, true, run).Authorize(ctx, []systemcontract.Admin{{Does: "power the machine " + name + " off", Command: command}})
+	made, err := h.Made(ctx, name)
+	if err != nil {
+		return domain.Answer{Dropped: true}
+	}
+	authorized, err := h.Root(name, made, run).Authorize(ctx, []systemcontract.Admin{{Does: "power the machine " + name + " off", Command: command}})
 	if err != nil {
 		return domain.Answer{Dropped: true}
 	}
