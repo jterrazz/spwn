@@ -39,6 +39,7 @@ publishes:
         - extensions.on
         - extensions.off
         - preferences.show
+        - engine.use
     owed:
         - engine.upgrade
         - engine.uninstall
@@ -82,6 +83,9 @@ publishes:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
         preferences.show: []
+        engine.use:
+            - { name: machine, as: argument, of: machines, subject: true }
+            - { name: terminal, as: option, takes: text, grammar: free }
     refuses:
         extensions.list: []
         configuration.show: []
@@ -117,7 +121,14 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
-        preferences.show: [engine.bad-preferences]
+        preferences.show: [engine.bad-preferences, engine.unreadable-preferences]
+        engine.use:
+            [
+                engine.no-terminal,
+                engine.none-before,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
     questions:
         engine.quit:

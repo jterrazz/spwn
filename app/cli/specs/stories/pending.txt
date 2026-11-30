@@ -16,7 +16,8 @@ command uninstall
 option uninstall --plan
 option uninstall --confirm
 refusal uninstall needs-confirmation
-command use
+option use --terminal
+refusal use not-open
 command completion
 refusal configuration show not-open
 command preferences edit
@@ -380,6 +381,7 @@ message needs-confirmation
 message declined
 message one-machine-or-all
 message working-on
+message working-on-plain
 exit 130
 option --quiet
 option --on
@@ -410,6 +412,7 @@ failure engine.bad-preferences
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
+failure engine.none-before
 failure engine.unreadable-preferences
 failure extension.machine-unreachable
 failure extension.no-machine

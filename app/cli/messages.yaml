@@ -31,8 +31,9 @@ messages:
     - {
           id: working-on,
           exit: 0,
-          owed: 'the header of a command that runs where `spwn use` pointed this terminal: the machine it works on',
+          says: '▸ on {machine} · chosen by {program} use at {at} · {program} use - comes back',
       }
+    - { id: working-on-plain, exit: 0, says: 'on {machine} ({program} use)' }
 words:
     - {
           id: repair,

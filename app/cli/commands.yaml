@@ -31,13 +31,7 @@ commands:
     - { name: reset, group: spwn }
     - { name: uninstall, group: spwn, closed: true }
     - { name: init, group: spwn }
-    - {
-          name: use,
-          group: spwn,
-          closed: true,
-          because: 'it keeps the machine a terminal works on, which is the state of that terminal and of no engine',
-          inputs: [{ name: machine, as: argument, of: machines }],
-      }
+    - { name: use, group: spwn }
     - {
           name: completion,
           group: spwn,

@@ -488,6 +488,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 		call.Bind(contract.PreferencesOf, preferences(home).Show),
+		call.Bind(contract.UseOf, application.Use{Book: application.OpenUse(remembered.Shelf), Fleet: fleet, Clock: clock}.Use),
 	})
 	handed.Shelf, handed.Home, handed.Data = remembered.Shelf, home, data
 	if spaces.Calls != nil {
@@ -550,7 +551,7 @@ func Reporting(linked link.Link) []findings.Reporter {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, application.Chosen}
 
 // invariant: the preferences file is read through a door opened on the home at each read, so a file written after
 // the engine opened is read as it is now; with no home there is no file to read.

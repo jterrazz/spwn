@@ -2,9 +2,11 @@ package command
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"spwn.sh/app/cli/application/gateway"
 	life "spwn.sh/core/engine/engine/contract"
@@ -33,6 +35,12 @@ type Run struct {
 	// searches for a program, as its PATH holds them, which the doctor is sent to judge.
 	Named func(words []string) (call string, found bool)
 	Path  string
+	// value: the terminal this command line runs in, as its configuration names it, which `use` keeps a machine
+	// under; whether the words typed name a call that acts on a machine, and whether they give `--on`; and where the
+	// machine `use` chose is said before the answer.
+	Terminal string
+	On       func(words []string) (acts, given bool)
+	Header   gateway.Header
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -54,8 +62,11 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	if exit, asked := r.open(ctx, out, args); asked {
 		return exit
 	}
-	args = r.judged(args)
-	err := r.Engine.Ask(ctx, args, out.Answer)
+	args = r.terminal(r.judged(args))
+	args, err := r.used(ctx, args)
+	if err == nil {
+		err = r.Engine.Ask(ctx, args, out.Answer)
+	}
 	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
 		err = r.Alone.Ask(ctx, args, out.Answer)
 	}
@@ -116,6 +127,51 @@ func (r Run) judged(args []string) []string {
 		return args
 	}
 	return append(slices.Clone(args), "--path", r.Path)
+}
+
+// invariant: `use` keeps the machine of the terminal that types it: the command line sends its own, unless the words
+// already give one, and sends none when its configuration names none.
+func (r Run) terminal(args []string) []string {
+	if r.Named == nil || r.Terminal == "" {
+		return args
+	}
+	if named, found := r.Named(args); !found || named != life.UseOf.Name {
+		return args
+	}
+	if slices.ContainsFunc(args, func(word string) bool { return word == "--terminal" || strings.HasPrefix(word, "--terminal=") }) {
+		return args
+	}
+	return append(slices.Clone(args), "--terminal", r.Terminal)
+}
+
+// invariant: a command that acts on a machine and gives no `--on` runs where `use` pointed this terminal, and says so
+// first, through the header, so the answer itself stays what it is without `use`; a terminal that chose none, or
+// one with no name, runs on This Mac and says nothing. The machine chosen is named as `--on` would name it, so one
+// that is gone is refused, and never answered for This Mac. What refuses the question refuses the command.
+func (r Run) used(ctx context.Context, args []string) ([]string, error) {
+	if r.On == nil || r.Terminal == "" || slices.Contains(args, "--help") {
+		return args, nil
+	}
+	if acts, given := r.On(args); !acts || given {
+		return args, nil
+	}
+	var answered any
+	if err := r.Engine.Ask(ctx, []string{"use", "--terminal", r.Terminal}, func(a gateway.Answer) { answered = a.Document }); err != nil {
+		return args, err
+	}
+	var chosen life.Used
+	raw, err := json.Marshal(answered)
+	if err == nil {
+		err = json.Unmarshal(raw, &chosen)
+	}
+	if err != nil || chosen.Machine == "" {
+		return args, err
+	}
+	if r.Header != nil {
+		since, _ := time.Parse(time.RFC3339, chosen.Since)
+		r.Header.Working(chosen.Machine, since)
+	}
+	return append(slices.Clone(args), "--"+kernel.On, chosen.Machine), nil
 }
 
 // value: whether the words typed, before any flag, open with a command declared `closed`.

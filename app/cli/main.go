@@ -66,8 +66,11 @@ func main() {
 			return held.Recall(ctx, composed.State, composed.Recall)
 		}, Unheld: composed.Unheld},
 		Closed: closed,
-		Named:  kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
-		Path:   composed.Path,
+		Named:    kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
+		Path:     composed.Path,
+		Terminal: composed.CLI.Terminal,
+		On:       kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.On,
+		Header:   terminal.Header{Err: os.Stderr, Reader: terminal.Detect(os.Stderr), Said: said},
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {

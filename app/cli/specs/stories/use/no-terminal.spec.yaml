@@ -1,0 +1,14 @@
+description: use in a terminal that has no name is refused, in words and as data, and keeps nothing
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: use
+      exit: 2
+      stderr: |
+          this terminal has no name, so Spwn cannot keep its machine apart from another terminal's
+            repair: load the shell block spwn completion prints, which names each terminal in SPWN_CLI_TERMINAL
+    - command: use build --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.no-terminal","type":"refused","subject":"","when":"this terminal has no name, so Spwn cannot keep its machine apart from another terminal's","repair":"load the shell block spwn completion prints, which names each terminal in SPWN_CLI_TERMINAL"}}
