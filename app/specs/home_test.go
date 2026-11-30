@@ -103,7 +103,7 @@ const root = "../.."
 
 // invariant: the program a proof builds is told this computer is no Mac, whatever system the proof runs on, so what
 // it lists is the same on Linux and on macOS, and that the `ssh` a login runs is the one at its place in the home,
-// so no proof ever runs the system's.
+// `.local/bin/ssh`, so a login of the program it builds never runs the system's.
 func build(t *testing.T, tree string, program ...string) string {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "spwn")
