@@ -1,0 +1,16 @@
+-- a key of a block the kernel writes and the package does not read --
+core/extension/package/src/index.ts: the block `notice` reads the keys [detail], and `Notice` of core/kernel/page writes [action detail]: it is one shape in both languages
+-- a key of a block the kernel always writes and the package reads as optional --
+core/extension/package/src/index.ts: the block `notice` reads `detail` as optional, and `Notice` of core/kernel/page writes it as required: it is one shape in both languages
+-- a key of a page of a machine the contract writes and the package does not read --
+core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/machine/machine/contract writes [icon id]: it is one shape in both languages
+-- a key of a page of an extension the contract writes and the package does not read --
+core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/engine/engine/contract writes [id order]: it is one shape in both languages
+-- a block the kernel writes and the package does not read --
+core/extension/package/src/index.ts: reads no block `notice`, which core/kernel/page writes: every block is one shape in both languages
+-- a block whose keys no struct of its own says --
+core/kernel/page: writes the block `notice` as `Notice`, whose keys no struct of its own says: a block is one shape in both languages
+-- a page the package does not read --
+core/extension/package/src/index.ts: reads no `Page`, which [core/machine/machine/contract core/engine/engine/contract] write: a page is one shape in both languages
+-- a page the package reads and a contract does not write --
+core/engine/engine/contract: writes no `Page`, which core/extension/package/src/index.ts reads: a page is one shape in both languages

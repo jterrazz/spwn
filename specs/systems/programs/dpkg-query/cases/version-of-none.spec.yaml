@@ -1,0 +1,8 @@
+description: a package the system does not hold is said on stderr, and dpkg-query exits 1
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: --show --showformat=${Version}\n nosuchpkg
+      exit: 1
+      stderr: |
+          dpkg-query: no packages found matching nosuchpkg

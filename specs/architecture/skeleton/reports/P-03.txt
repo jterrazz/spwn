@@ -1,0 +1,10 @@
+-- a block the kernel writes and the package does not read --
+core/extension/package/src/index.ts: reads no block `wall`, which core/kernel/page writes: the blocks are one list in both languages
+-- a block the package reads and the kernel does not write --
+core/extension/package/src/index.ts: reads the block `wall`, which core/kernel/page does not write: the blocks are one list in both languages
+-- a face that declares a block of its own --
+app/desktop/src/application/page/block.ts: declares a `Block` of its own: a face imports it from `@spwn/extension`, and what it needs is added to core/kernel/page first
+-- a face that declares a tree of its own --
+app/desktop/src/application/gateway/engine.ts: declares a `Navigation` of its own: a face imports it from `@spwn/extension`, and what it needs is added to core/kernel/page first
+-- a face that declares a read of a page of its own --
+app/desktop/src/application/gateway/engine.ts: declares a `PageRead` of its own: a face imports it from `@spwn/extension`, and what it needs is added to core/kernel/page first

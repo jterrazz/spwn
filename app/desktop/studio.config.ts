@@ -6,8 +6,24 @@ export default defineConfig({
     platform: 'node',
     presets: [test()],
     typescript: {
+        knip: {
+            entry: {
+                'specs/website/__setup__/next.ts':
+                    'loaded by the page of a build of development, in place of `src/macos.ts`; no script imports it',
+                'specs/website/__setup__/proof.ts':
+                    'loaded by `proof.html`, the page of the proof build; no script imports it',
+            },
+        },
         roots: {
-            native: 'the process the system runs for the desktop app and the menu bar of macOS, in Rust and Swift: an outline, its README alone',
+            native: 'the process the system runs for the desktop app, in Rust: it holds the window and the link to the engine, and starts nothing',
+        },
+        tsconfig: {
+            compilerOptions: {
+                jsx: 'react-jsx',
+                lib: ['DOM', 'DOM.Iterable', 'ESNext'],
+                types: ['node', 'vite/client'],
+            },
+            reason: 'the page runs in the webview of the process, so it reads the DOM; its frame is drawn with React, in JSX; and it is bundled by vite, whose `import.meta.glob` a proof reads its recordings with',
         },
     },
 });

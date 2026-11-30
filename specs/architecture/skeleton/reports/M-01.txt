@@ -1,0 +1,6 @@
+-- the window that imports what is replaced --
+app/desktop/src/window.ts: imports __legacy__/machines/client: what is replaced is reached through a bridge of the table alone, and this file is in none
+-- the package of the API that imports what is replaced --
+core/extension/package/src/index.ts: imports __legacy__/machines/page: what is replaced is reached through a bridge of the table alone, and this file is in none
+-- a bridge that reaches nothing replaced any more --
+app/desktop/src/infrastructure/outbound/replaced-engine: listed as a bridge to delete at the swap, and reaches nothing replaced: its line leaves the table

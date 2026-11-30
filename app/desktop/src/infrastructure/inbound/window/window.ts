@@ -1,5 +1,5 @@
-import { escaped, isDocument } from '@spwn/extension';
 import type { Ask, NavigationEntry, Page, PageDocument } from '@spwn/extension';
+import { escaped, isDocument } from '@spwn/extension';
 
 import { pages } from '../../../composition/pages.generated.ts';
 

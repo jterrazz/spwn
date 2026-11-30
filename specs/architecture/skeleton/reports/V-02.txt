@@ -1,0 +1,8 @@
+-- two bricks of one name --
+primitives/board: core/machine/board already has that name, and a call is named <brick>.<verb>
+-- an extension that takes the name of a brick of the core --
+extensions/setting: core/machine/setting already has that name, and a call is named <brick>.<verb>
+-- a call published under the name of a unit it does not need --
+primitives/board/brick.yaml: gives setting.post under `setting`, the name of core/machine/setting, which it does not need
+-- two bricks that give calls under one noun and do not need each other --
+primitives/flow/brick.yaml: gives machines.pin under the noun `machines`, which core/machine/machine gives too: two bricks share a noun only when one needs the other

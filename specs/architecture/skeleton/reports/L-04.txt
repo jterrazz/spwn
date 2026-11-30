@@ -1,0 +1,60 @@
+-- a call that does not say what it takes --
+core/machine/machine/brick.yaml: declares machines.list and not what it takes: `inputs` holds one entry per call, empty for a call that takes nothing
+-- the inputs of a call the brick does not declare --
+core/machine/machine/brick.yaml: says what machines.fly takes, and does not declare it
+-- an input that does not say where it is written --
+core/machine/machine/brick.yaml: machines.list does not say where `name` is written: one of [argument option switch]
+-- an option a mark offers, declared as an input --
+core/machine/machine/brick.yaml: machines.list declares `--plan`, which a mark of the call offers or every command takes: no call declares it as an input
+-- an input that does not say what it holds --
+core/machine/machine/brick.yaml: machines.list does not say what `name` holds: exactly one of `of`, a noun whose list answers the name, `takes`, one of [text number size duration time path url json secret], and `among`, the words it may be
+-- an input of a kind nothing knows --
+core/machine/machine/brick.yaml: machines.list says `size` takes "bytes", which is none of [text number size duration time path url json secret]
+-- a name of a noun the program does not list --
+core/machine/machine/brick.yaml: machines.list says `agent` is a name of `agents`, and nothing declares the call agents.list that answers the names
+-- a switch that holds a value --
+core/machine/machine/brick.yaml: machines.list says the switch `all` holds a value, is required or is given many times: a switch is there or it is not
+core/machine/machine/brick.yaml: machines.list says `all` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+-- a required argument after one that is not --
+core/machine/machine/brick.yaml: machines.list says `first` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+core/machine/machine/brick.yaml: machines.list requires the argument `second` after one it does not require
+core/machine/machine/brick.yaml: machines.list says `second` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+-- an argument after one given many times --
+core/machine/machine/brick.yaml: machines.list says `first` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+core/machine/machine/brick.yaml: machines.list places the argument `second` after one given many times: only the last argument is
+core/machine/machine/brick.yaml: machines.list says `second` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+-- an input declared twice --
+core/machine/machine/brick.yaml: machines.list takes `all` twice
+-- an input owed by a call that is not written --
+core/machine/image/brick.yaml: images.list owes the input `all`, and the call itself is not written: `owed` is what a living call does not read yet
+-- a command that is a call and says what it takes --
+app/cli/commands.yaml: `machines list` says what it takes, and it is a call: what a command takes is what its call takes, said by the brick that declares it
+-- an extension whose input holds nothing --
+extensions/accounts/extension.yaml: accounts.list does not say what `provider` holds: exactly one of `of`, a noun whose list answers the name, `takes`, one of [text number size duration time path url json secret], and `among`, the words it may be
+-- what a call acts on that is no name of a noun --
+core/machine/machine/brick.yaml: machines.list says `name` is what it acts on, and it is no name of a noun the program lists
+core/machine/machine/brick.yaml: machines.list says `name` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+-- a call that acts on two things --
+core/machine/machine/brick.yaml: machines.list says it acts on `first` and on `second`: a call acts on one thing
+-- a call that asks a name typed and does not say which --
+core/machine/machine/brick.yaml: machines.list asks a name typed before it runs, and does not say which input it is: one input is marked `subject`
+-- a value of JSON that names no shape --
+core/machine/machine/brick.yaml: machines.list says `input` takes json and does not name its shape: `shape` is the document it is, `<noun>.<document>`
+-- a secret taken as a word of the command --
+core/machine/machine/brick.yaml: machines.list takes the secret `token` as a word of the command or with a default: a secret is an option, asked for and never shown
+-- a default given to what is required --
+core/machine/machine/brick.yaml: machines.list gives a default to `lines`, which it requires or which holds nothing
+-- a default that is none of the words --
+core/machine/machine/brick.yaml: machines.list gives `state` the default "maybe", which is none of the words it may be
+-- an option never given with one the call does not take --
+core/machine/machine/brick.yaml: machines.list says `all` is never given with `none`, which is no other option of the call
+-- a call that refuses with a failure nothing declares --
+core/machine/machine/brick.yaml: says machines.list refuses with machines.lost, which is no failure a unit declares
+-- a text held to no grammar --
+core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to: `grammar` is one of [name address command words free]
+-- a grammar nothing knows --
+core/machine/machine/brick.yaml: machines.list holds `label` to the grammar "poem", which is none of [name address command words free]
+-- a grammar given to what is no text --
+core/machine/machine/brick.yaml: machines.list gives `lines` a grammar, and it takes no text
+-- a name said free --
+core/machine/machine/brick.yaml: machines.list holds `name` to the grammar free: an input of that name is held to `name`

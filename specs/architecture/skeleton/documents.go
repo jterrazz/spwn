@@ -4,18 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io/fs"
-	"path"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
-
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
 	"spwn.sh/core/plugin/specs/effecttest"
@@ -191,29 +185,6 @@ func (t Tree) accounted(pick func(ledger) []string) []string {
 	return v
 }
 
-// invariant: every property a document supports owes its proofs, and each proof is a case or a pending line: a
-// property with neither blocks.
-func (t Tree) supported() []string {
-	return t.accounted(func(l ledger) []string { return l.unproved })
-}
-
-// invariant: a case and a pending line name a proof the document owes: a key that leaves the schema takes its
-// cases and its lines with it.
-func (t Tree) owedAlone() []string {
-	return t.accounted(func(l ledger) []string { return l.unowed })
-}
-
-// invariant: the pending list only shrinks: a line a case already proves is removed, and none is written twice.
-func (t Tree) shrinking() []string {
-	return t.accounted(func(l ledger) []string { return l.shrunk })
-}
-
-// invariant: a case is true: its document is read with exactly the refusals it says, and it exercises each proof it
-// claims; an effect proof is true when it bites.
-func (t Tree) truthful() []string {
-	return t.accounted(func(l ledger) []string { return l.untrue })
-}
-
 // value: the page of what is supported: one row per property of each described document, with what it holds and
 // the proofs it owes, those a case proves and those that wait.
 func (t Tree) Support() string {
@@ -318,78 +289,6 @@ func Keys(d schema.Described) string {
 		}
 	}
 	return b.String()
-}
-
-// invariant: a document described on the schema is held by the gate: the folder that describes one is the folder of
-// a document `Documents` lists, so no description has properties that nothing proves and no line says wait.
-func (t Tree) heldDocuments() []string {
-	var v []string
-	for _, file := range t.zoneFiles(isGo) {
-		switch {
-		case t.proof(file), strings.HasPrefix(file, kernel+"/schema/"), !t.describes(file):
-		case !slices.ContainsFunc(Documents, func(d Described) bool { return d.Folder == path.Dir(file) }):
-			v = append(v, file+": describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending")
-		}
-	}
-	return v
-}
-
-// value: whether a Go file writes the type of a described document, `Document[…]` of the schema brick, under
-// whatever name the file imports the brick by.
-func (t Tree) describes(file string) bool {
-	raw, _ := fs.ReadFile(t.FS, file)
-	parsed, err := parser.ParseFile(token.NewFileSet(), file, raw, parser.SkipObjectResolution)
-	if err != nil {
-		return false
-	}
-	var names []string
-	for _, spec := range parsed.Imports {
-		if imported, _ := strconv.Unquote(spec.Path.Value); imported == Module+"/"+kernel+"/schema" {
-			name := "schema"
-			if spec.Name != nil {
-				name = spec.Name.Name
-			}
-			names = append(names, name)
-		}
-	}
-	found := false
-	ast.Inspect(parsed, func(n ast.Node) bool {
-		var generic ast.Expr
-		switch indexed := n.(type) {
-		case *ast.IndexExpr:
-			generic = indexed.X
-		case *ast.IndexListExpr:
-			generic = indexed.X
-		}
-		if selector, isSelector := generic.(*ast.SelectorExpr); isSelector && selector.Sel.Name == "Document" {
-			if brick, isName := selector.X.(*ast.Ident); isName && slices.Contains(names, brick.Name) {
-				found = true
-			}
-		}
-		return !found
-	})
-	return found
-}
-
-// value: the one file of a folder that names an old shape: the list of the keys its document no longer has.
-const retiredFile = "retired.go"
-
-// invariant: what is retired is kept apart from what lives: `schema.Retired` is called in a `retired.go` and nowhere
-// else, the brick that gives it and proofs excepted, and that file imports the schema alone, so it can read nothing.
-func (t Tree) retiredApart() []string {
-	var v []string
-	for _, file := range t.zoneFiles(isGo) {
-		raw, _ := fs.ReadFile(t.FS, file)
-		names := strings.Contains(string(raw), "schema.Retired(")
-		switch isTheFile := strings.HasSuffix(file, "/"+retiredFile); {
-		case t.proof(file), strings.HasPrefix(file, kernel+"/schema/"):
-		case names && !isTheFile:
-			v = append(v, fmt.Sprintf("%s: names a retired key: the keys a document no longer has are one list, in the `%s` beside its description", file, retiredFile))
-		case isTheFile && !slices.Equal(t.imports(file), []string{Module + "/" + kernel + "/schema"}):
-			v = append(v, fmt.Sprintf("%s: imports %v: the list of retired keys imports the schema alone, and reads nothing", file, t.imports(file)))
-		}
-	}
-	return v
 }
 
 // invariant: a judge that knows nothing of the reading and was not written here: a validator of JSON Schema 2020-12

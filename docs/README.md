@@ -16,3 +16,4 @@ Everything this repository knows about itself, one row per page.
 | everything a plugin can hold and declare                   | [The manifest of a plugin](reference/plugin-manifest.md), generated    |
 | which extension uses which concept, which plugin which key | [The coverage of the two APIs](reference/api-coverage.md), generated   |
 | every property a document supports, and the proofs it owes | [What each document supports](reference/schema-coverage.md), generated |
+| every channel two builds compare, its class and its mark   | [The channels](reference/channels.md), generated                       |

@@ -4,7 +4,7 @@
 FOLDERS := core primitives extensions store app specs
 GO      := $(FOLDERS:%=./%/...)
 
-.PHONY: help install build fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
+.PHONY: help install build fix lint test stories check skeleton skeleton-borders skeleton-generate skeleton-build systems-real
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -27,7 +27,10 @@ test: ## Every test: the Go module, then each TypeScript member
 	go test -count=1 $(GO)
 	pnpm -r run test
 
-check: lint test ## Everything
+stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
+	pnpm --filter @spwn/desktop run test:stories
+
+check: lint test stories ## Everything
 
 skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, every test, the deletion of each extension
 	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
@@ -37,8 +40,11 @@ skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, ever
 skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
 	@go run ./specs/architecture/skeleton/borders
 
-skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface and the page of each of the two APIs, their coverage, the page of the borders, the map of every unit
-	go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
+skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface and the page of each of the two APIs, their coverage, the page of the borders, the reports of the rules, the map of every unit
+	go test -count=1 -run 'TestWhatIsGeneratedIsFresh|TestEveryRuleBites' ./specs/architecture/skeleton -update
 
 skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
 	go build -o .artifacts/go/spwn ./app/cli
+
+systems-real: ## Attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
+	go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"

@@ -1,6 +1,6 @@
 extension: accounts
 summary: 'Sign a machine in to the services its tools need.'
-api: 12
+api: 15
 status: living
 space: machine
 grants:
@@ -23,7 +23,7 @@ commands:
       plans: true
       terminal: true
       inputs:
-          - name: provider
+          - name: service
             as: argument
             takes: text
             grammar: name
@@ -36,7 +36,7 @@ commands:
       on: machine
       plans: true
       inputs:
-          - name: provider
+          - name: service
             as: argument
             takes: text
             grammar: name

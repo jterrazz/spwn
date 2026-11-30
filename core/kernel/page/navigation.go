@@ -76,6 +76,20 @@ type Navigation struct {
 	Waiting *Waiting `json:"waiting,omitempty"`
 }
 
+// value: what a page reads in one line where it is not open: what was read, and the state it says, when it says one.
+type Line struct {
+	Says  string `json:"says"`
+	State *Stamp `json:"state,omitempty"`
+}
+
+// value: one page a face can read, as `pages.list` lists it: the name an entry of the tree opens, the line it reads
+// where it is not open, when it reads one, and its title.
+type Listed struct {
+	Page    string `json:"page"`
+	Reading *Line  `json:"reading,omitempty"`
+	Title   string `json:"title"`
+}
+
 func (g Group) MarshalJSON() ([]byte, error) {
 	type fields Group
 	g.Entries = listed(g.Entries)

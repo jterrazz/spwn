@@ -1,0 +1,4 @@
+-- an extension that says no space --
+extensions/storage/extension.yaml: space "": an extension says which space it adds a capability to, one of [machine agent os]
+-- an extension in a space the product does not have --
+extensions/storage/extension.yaml: space "cloud": an extension says which space it adds a capability to, one of [machine agent os]

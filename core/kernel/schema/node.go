@@ -227,7 +227,7 @@ func tree(raw []byte, r *reading) *Node {
 	}
 	var second yaml.Node
 	if err := decoder.Decode(&second); !errors.Is(err, io.EOF) {
-		r.refuse(&Node{Line: second.Line, Column: max(second.Column, 1)}, "", "strict", "it holds a second document: a file is one document", "")
+		r.refuse(&Node{Line: max(second.Line, 1), Column: max(second.Column, 1)}, "", "strict", "it holds a second document: a file is one document", "")
 	}
 	if len(document.Content) == 0 {
 		r.refuse(nil, "", "unreadable", "it is empty", "")

@@ -9,18 +9,34 @@ import (
 	"strings"
 
 	"spwn.sh/specs/systems/program"
+	aptget "spwn.sh/specs/systems/programs/apt-get"
+	"spwn.sh/specs/systems/programs/brew"
+	"spwn.sh/specs/systems/programs/defaults"
+	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
+	"spwn.sh/specs/systems/programs/getent"
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/rm"
+	"spwn.sh/specs/systems/programs/stat"
+	"spwn.sh/specs/systems/programs/systemctl"
+	"spwn.sh/specs/systems/programs/tailscale"
 	"spwn.sh/specs/systems/programs/tart"
 )
 
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
 // line, and a model never names another.
 var models = []program.Model{
+	aptget.Model(),
+	brew.Model(),
+	defaults.Model(),
+	dpkgquery.Model(),
+	getent.Model(),
 	git.Model(),
 	mkdir.Model(),
 	rm.Model(),
+	stat.Model(),
+	systemctl.Model(),
+	tailscale.Model(),
 	tart.Model(),
 }
 
@@ -30,17 +46,66 @@ type System struct {
 	Name         string
 	Capabilities []string
 	Ground       program.State
+
+	own []program.Model
+}
+
+// invariant: a program a proof makes up is a model of `program` declared in the proof's own folder, through the
+// interface every model here is written with; the system has it beside its own programs, and it never stands for a
+// program modelled here: a run of one is an error that names it.
+func (s System) With(own ...program.Model) System {
+	s.own = slices.Concat(s.own, own)
+	s.Capabilities = slices.Clone(s.Capabilities)
+	for _, model := range own {
+		s.Capabilities = append(s.Capabilities, model.Program)
+	}
+	return s
+}
+
+// value: the model of a program on the system, its own first; a program a proof made up under the name of one
+// modelled here is an error.
+func (s System) model(name string) (program.Model, bool, error) {
+	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == name })
+	if slices.ContainsFunc(s.own, func(model program.Model) bool { return model.Program == name }) {
+		if at >= 0 {
+			return program.Model{}, false, fmt.Errorf("`%s` is modelled by specs/systems: a proof models only a program it makes up", name)
+		}
+		at = slices.IndexFunc(s.own, func(model program.Model) bool { return model.Program == name })
+		return s.own[at], true, nil
+	}
+	if at < 0 {
+		return program.Model{}, false, nil
+	}
+	return models[at], true, nil
 }
 
 // value: the user every new machine has, on both systems.
 const user = "admin"
 
+// value: Ubuntu with Tailscale installed from Tailscale's own archive, signed in to no tailnet, whose `getent` and
+// `stat` are GNU's; its user runs as root by `sudo -n`, asked no password; besides its user it knows root, the accounts
+// file is root's; of the packages its image holds, git is the one the store installs, and its archive, read again
+// before Tailscale was installed, holds a newer git; its ssh server runs, started by its socket, and the Tailscale daemon
+// runs and starts with the system.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"git", "mkdir", "rm"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "git", "mkdir", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
+		Home:       "/home/" + user,
+		Files:      map[string]string{},
+		Users:      []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
+		Owners:     map[string]string{"/etc/passwd": "root"},
+		Modes:      map[string]fs.FileMode{"/etc/passwd": 0o644},
+		Packages:   map[string]string{"git": "1:2.43.0-1ubuntu7.3", "tailscale": "1.104.7"},
+		Upgradable: []string{"git"},
+		Services: map[string]program.Service{
+			"ssh":        {Activity: program.Active, Startup: program.Disabled},
+			"tailscaled": {Activity: program.Active, Startup: program.Enabled},
+		},
+	}}
 }
 
+// value: macOS, which logs its user in at its start, with Homebrew and Tailscale, which serves its tailnet nothing.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"git", "mkdir", "rm", "tart"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "git", "mkdir", "rm", "tailscale", "tart"}, Ground: program.State{LoginUser: user, Home: "/Users/" + user, Files: map[string]string{}}}
 }
 
 // value: every system there is a fake of, in the order a proof runs them.
@@ -95,25 +160,42 @@ func Grounds() (map[string]map[string]string, error) {
 	return grounds, nil
 }
 
-// invariant: a run is answered by the one claim of its program's model that matches it. A program the system does not
-// have, or a run no claim covers, is an error that names it: nothing answers what no case has said.
+// invariant: a run behind `sudo -n` is the run of its program as root, on a system that has `sudo`; `sudo` that may ask
+// for a password is no run a proof makes, and is unproven.
 func (m *Machine) Run(argv []string, stdin string) (program.Answer, error) {
+	if len(argv) > 0 && argv[0] == "sudo" {
+		if !m.System.Has(argv[:1]) {
+			return program.Answer{}, fmt.Errorf("%s has no sudo: a step runs a program the system has", m.System.Name)
+		}
+		if len(argv) < 3 || argv[1] != "-n" {
+			return program.Answer{}, unproven(argv, m.System.Name)
+		}
+		return m.run(program.AsRoot, argv, argv[2:], stdin)
+	}
+	return m.run(program.AsUser, argv, argv, stdin)
+}
+
+// invariant: a run is answered by the one claim of its program's model that matches it and runs as its caller. A
+// program the system does not have, or a run no claim covers, is an error that names it, in the words it was run with:
+// nothing answers what no case has said.
+func (m *Machine) run(as program.Caller, named, argv []string, stdin string) (program.Answer, error) {
 	if len(argv) == 0 {
 		return program.Answer{}, fmt.Errorf("an empty run on %s", m.System.Name)
 	}
-	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == argv[0] })
+	model, modelled, err := m.System.model(argv[0])
 	switch {
-	case at < 0:
-		return program.Answer{}, unproven(argv, m.System.Name)
+	case err != nil:
+		return program.Answer{}, err
+	case !modelled:
+		return program.Answer{}, unproven(named, m.System.Name)
 	case !m.System.Has(argv[:1]):
 		return program.Answer{}, fmt.Errorf("%s has no %s: a step runs a program the system has", m.System.Name, argv[0])
 	}
-	model := models[at]
 	for _, claim := range model.Claims {
-		if words, ok := claim.Match(argv[1:]); ok {
+		if words, ok := claim.Match(argv[1:]); ok && claim.As == as {
 			answer, next := claim.Answer(m.State, words, stdin)
 			if answer.Unproven {
-				return program.Answer{}, unproven(argv, m.System.Name)
+				return program.Answer{}, unproven(named, m.System.Name)
 			}
 			m.State = next
 			m.Ran = append(m.Ran, claim.Name(model.Program))
@@ -123,17 +205,20 @@ func (m *Machine) Run(argv []string, stdin string) (program.Answer, error) {
 			return answer, nil
 		}
 	}
-	return program.Answer{}, unproven(argv, m.System.Name)
+	return program.Answer{}, unproven(named, m.System.Name)
 }
 
 // invariant: a process a case starts is one its program's model names, started from the state the machine is in; a
 // word no model names, or a state it cannot start from, is an error that names it.
 func (m *Machine) Serve(name, word string, env map[string]string) error {
-	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == name })
-	if at < 0 || models[at].Serves[word] == nil {
+	model, modelled, err := m.System.model(name)
+	if err != nil {
+		return err
+	}
+	if !modelled || model.Serves[word] == nil {
 		return fmt.Errorf("no model of %s starts a process called %s", name, word)
 	}
-	next, ok := models[at].Serves[word](m.State.Clone(), env)
+	next, ok := model.Serves[word](m.State.Clone(), env)
 	if !ok {
 		return fmt.Errorf("nobody has proven what %s %s %v leaves on %s: add a case", name, word, env, m.System.Name)
 	}
@@ -148,7 +233,7 @@ func unproven(argv []string, system string) error {
 // value: what each program of the system that reads the machine reads of its state, program by program.
 func (m *Machine) Observe() map[string][]string {
 	seen := map[string][]string{}
-	for _, model := range models {
+	for _, model := range slices.Concat(models, m.System.own) {
 		if model.Observe != nil && m.System.Has([]string{model.Program}) {
 			seen[model.Program] = model.Observe(m.State)
 		}

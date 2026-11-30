@@ -1,0 +1,4 @@
+-- the JSON form drawn from the document of the UI --
+app/cli/infrastructure/outbound/data/json.go: imports app/cli/presentation/ui: `--json` is the document a call answered, written as it is, and never a drawing of it
+-- a drawing that is serialised --
+app/cli/presentation/ui/table.go: imports encoding/json: a drawing is never serialised; `--json` is the data

@@ -1,0 +1,18 @@
+-- a plugin that imports the API of extensions --
+store/plugins/timezone/effect.go: imports spwn.sh/core/extension: the code of a plugin imports the plugin API (core/plugin) and the standard library, never the kernel, the API of extensions, an extension or a brick
+-- a plugin that imports an extension --
+store/plugins/timezone/effect.go: imports spwn.sh/extensions/storage: the code of a plugin imports the plugin API (core/plugin) and the standard library, never the kernel, the API of extensions, an extension or a brick
+-- a plugin that imports the kernel --
+store/plugins/timezone/effect.go: imports spwn.sh/core/kernel/call: the code of a plugin imports the plugin API (core/plugin) and the standard library, never the kernel, the API of extensions, an extension or a brick
+-- a plugin that imports a library --
+store/plugins/timezone/effect.go: imports go.yaml.in/yaml/v3: the code of a plugin imports the plugin API (core/plugin) and the standard library, never the kernel, the API of extensions, an extension or a brick
+-- a plugin whose effect, not its proof, imports a kit of the plugin API --
+store/plugins/timezone/effect.go: imports spwn.sh/core/plugin/specs/effecttest: the code of a plugin imports the plugin API (core/plugin) and the standard library, never the kernel, the API of extensions, an extension or a brick
+-- the list of the store that imports a brick --
+store/store.go: imports spwn.sh/core/machine/setting/contract: the code of a plugin imports the plugin API (core/plugin) and the standard library, never the kernel, the API of extensions, an extension or a brick
+-- an effect the list of the store does not list --
+store/plugins/timezone/effect.go: an effect no line of store/store.go lists
+-- code of the store beside no plugin --
+store/helpers/apply.go: code of the store is the list, `store/store.go`, and an `effect.go` beside the document of a plugin
+-- a second file of code in a plugin --
+store/plugins/timezone/apply.go: code of the store is the list, `store/store.go`, and an `effect.go` beside the document of a plugin

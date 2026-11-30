@@ -22,8 +22,10 @@ import (
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 )
 
@@ -55,6 +57,21 @@ type Core struct {
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
+}
+
+// invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
+// permissions or the vault differ between two engines, the whole link is refused, never the channel alone. The hello
+// itself is the link's own guard.
+var Guards = []string{"device", "grants", "permissions", "vault"}
+
+// value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
+// lists of the page are the core's, and a named text or an interface no list declares refuses the program.
+func Channels(calls []call.Handler) ([]channel.Description, error) {
+	metas := make([]call.Meta, len(calls))
+	for i, handler := range calls {
+		metas[i] = handler.Meta()
+	}
+	return channel.Of(metas, Guards, page.Closed)
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.

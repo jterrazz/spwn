@@ -1,0 +1,10 @@
+-- a presenter that gives a row a tone nothing declares --
+app/cli/presentation/presenter/machines.go: gives a row the tone "loud", which is none the command line declares
+-- a command line with no tone --
+app/cli/messages.yaml: declares no tone: the tones a row may take are one closed list, each with what it means
+-- a tone that does not say what it means --
+app/cli/messages.yaml: the tone quiet does not say what it means
+-- a presenter that writes an escape of the terminal --
+app/cli/presentation/presenter/machines.go: writes an escape of the terminal: what draws names a tone, and infrastructure/outbound/terminal alone turns it into a colour
+-- the connector that writes an escape of the terminal --
+app/cli/infrastructure/outbound/engine/socket.go: writes an escape of the terminal: what draws names a tone, and infrastructure/outbound/terminal alone turns it into a colour

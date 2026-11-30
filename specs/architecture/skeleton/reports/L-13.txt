@@ -1,0 +1,10 @@
+-- a presenter that counts --
+app/cli/presentation/presenter/machines.go: says len(: a count is the engine to give; a presenter draws the document it is handed
+-- a presenter that sizes a list --
+app/cli/presentation/presenter/machines.go: says cap(: a count is the engine to give; a presenter draws the document it is handed
+-- a presenter that tests a list for emptiness --
+app/cli/presentation/presenter/machines.go: ranges over a list to hold nothing of it: whether a list is empty is the engine to say; a presenter asks the document
+-- a presenter that sorts --
+app/cli/presentation/presenter/machines.go: imports slices: a presenter decides nothing, and draws the document in the order it is given
+-- a presenter that holds a threshold --
+app/cli/presentation/presenter/machines.go: compares with <=: a presenter decides nothing, and an order or a threshold is the engine to give

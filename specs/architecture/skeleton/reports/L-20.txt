@@ -1,0 +1,14 @@
+-- a message that holds a description in the place of its sentence --
+app/cli/messages.yaml: the message declined holds neither the sentence it says nor, under `owed`, what it must say
+-- a message that both says and owes --
+app/cli/messages.yaml: the message not-open holds its sentence and says it is owed
+-- a word that does not say what it leads --
+app/cli/messages.yaml: the word aside does not hold the word it draws and what it leads
+-- a presenter that words an empty list --
+app/cli/presentation/presenter/machines.go: says `No machine yet`: no code of the command line forms a sentence; it is a failure or a finding of the unit whose call declares it, or an entry of messages.yaml
+-- the entry of the program that words a refusal --
+app/cli/main.go: says "Not open": no code of the command line forms a sentence; it is a failure or a finding of the unit whose call declares it, or an entry of messages.yaml
+-- the connector that words a refusal --
+app/cli/infrastructure/outbound/engine/socket.go: says "spwn is not open": no code of the command line forms a sentence; it is a failure or a finding of the unit whose call declares it, or an entry of messages.yaml
+-- the parsing of a command that words a refusal --
+app/cli/application/command/parse.go: says "The machine is not there": no code of the command line forms a sentence; it is a failure or a finding of the unit whose call declares it, or an entry of messages.yaml

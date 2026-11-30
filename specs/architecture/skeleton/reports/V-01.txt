@@ -1,0 +1,16 @@
+-- a name the anatomy does not know --
+primitives/board/helpers: not a name of the anatomy
+-- a folder of internal that is no layer --
+primitives/board/internal/utils: not a layer
+-- a folder of a zone that is no brick --
+primitives/notes: neither a brick nor a name its zone declares
+-- a folder of core that is no zone --
+core/shared: sits among zones and is not one
+-- a folder of the API it does not declare --
+core/extension/plugins: neither a brick nor a name its zone declares
+-- a folder an extension may not hold --
+extensions/storage/composition: not a name of the anatomy
+-- a second list in a program --
+app/composition: not a name of the anatomy
+-- a second file beside the one that composes the core --
+core/spaces.go: sits among zones and is not one

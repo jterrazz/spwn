@@ -1,0 +1,8 @@
+description: the version of a package the system holds, on a line of its own
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: --show --showformat=${Version}\n git
+      exit: 0
+      stdout: |
+          1:2.43.0-1ubuntu7.3

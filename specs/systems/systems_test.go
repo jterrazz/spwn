@@ -41,6 +41,8 @@ func TestARunNoClaimCoversIsAnErrorThatNamesIt(t *testing.T) {
 		"git config --global --unset-all user.email": "nobody has proven what `git config --global --unset-all user.email` answers on ubuntu-24.04: add a case",
 		"git config --global --add sectionless true": "nobody has proven what `git config --global --add sectionless true` answers on ubuntu-24.04: add a case",
 		"apt-get install -y git":                     "nobody has proven what `apt-get install -y git` answers on ubuntu-24.04: add a case",
+		"getent passwd admin":                        "nobody has proven what `getent passwd admin` answers on ubuntu-24.04: add a case",
+		"stat -c %U:%a /home/admin":                  "nobody has proven what `stat -c %U:%a /home/admin` answers on ubuntu-24.04: add a case",
 	} {
 		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
 			t.Errorf("%s: got %v, want %q", argv, err, want)
@@ -138,6 +140,16 @@ func TestAMomentStandsForOneTimeToTheSecond(t *testing.T) {
 	}
 }
 
+func TestAMacThatLogsNoUserInIsUnproven(t *testing.T) {
+	mac := systems.MacOS()
+	mac.Ground.LoginUser = ""
+	argv := "defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser"
+	want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+	if _, err := mac.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
 func TestTartIsAProgramOfTheMacAlone(t *testing.T) {
 	_, err := systems.Ubuntu().Boot(nil).Run(words("tart --version"), "")
 	if want := "ubuntu-24.04 has no tart: a step runs a program the system has"; err == nil || err.Error() != want {
@@ -203,6 +215,105 @@ func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
 	}
 }
 
+func TestAPathNoOwnerIsNamedForIsTheMachineUsersAndANamedOneIsItsAccounts(t *testing.T) {
+	state := systems.Ubuntu().Boot(map[string]string{"laid": ""}).State
+	if got := state.Owner("/home/admin/laid"); got != program.MachineUser {
+		t.Errorf("a laid file is owned by %v, want the machine's user", got)
+	}
+	if name, named := program.MachineUser.Account(); named || name != "" {
+		t.Errorf("the machine's user names the account %q", name)
+	}
+	if got := state.Owner("/etc/passwd"); got != program.Account("root") {
+		t.Errorf("the accounts file is owned by %v, want root", got)
+	}
+	argv := "stat -c %U:%a laid"
+	want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+	if _, err := systems.Ubuntu().Boot(map[string]string{"laid": ""}).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestAServiceInAStateNoCaseHasSaidIsUnproven(t *testing.T) {
+	ubuntu := systems.Ubuntu()
+	ubuntu.Ground.Services = map[string]program.Service{"cron": {Activity: program.Inactive, Startup: program.Enabled}}
+	argv := "systemctl is-active cron"
+	want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+	if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if got := ubuntu.Boot(nil).Observe()["systemctl"]; !slices.Equal(got, []string{"cron inactive enabled"}) {
+		t.Errorf("systemctl reads %q", got)
+	}
+}
+
+func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T) {
+	mac := systems.MacOS()
+	mac.Ground.Shares = map[program.Port]program.Target{443: {Port: 5173}}
+	argv := "tailscale serve status --json"
+	want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+	if _, err := mac.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if got := mac.Boot(nil).Observe()["tailscale"]; !slices.Equal(got, []string{"443 http://127.0.0.1:5173"}) {
+		t.Errorf("tailscale reads %q", got)
+	}
+}
+
+func TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo(t *testing.T) {
+	machine := systems.Ubuntu().Boot(nil)
+	if answer, err := machine.Run(words("sudo -n apt-get install -y -qq tailscale"), ""); err != nil || answer != (program.Answer{}) {
+		t.Errorf("an install as root of a package held at the archive's newest answered %+v, %v", answer, err)
+	}
+	if !slices.Equal(machine.Ran, []string{"sudo -n apt-get install -y -qq <name>"}) {
+		t.Errorf("ran %v", machine.Ran)
+	}
+	for _, argv := range []string{"sudo -n apt-get install -y -qq git", "sudo -n apt-get install -y -qq hello", "sudo apt-get install -y -qq git", "sudo -n"} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+	if answer, _ := machine.Run(words("apt-get install -y -qq git"), ""); answer.Exit != 100 {
+		t.Errorf("an install as the user answered %+v", answer)
+	}
+	if _, err := systems.MacOS().Boot(nil).Run(words("sudo -n brew list --cask"), ""); err == nil || err.Error() != "macos has no sudo: a step runs a program the system has" {
+		t.Errorf("got %v", err)
+	}
+}
+
+// value: a program no system has, as a proof makes one up: `chime <word>` prints its word and remembers it.
+func chime() program.Model {
+	return program.Model{Program: "chime", Claims: []program.Claim{{Shape: "<word>", Answer: func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+		next := state.Clone()
+		next.Files[state.Home+"/.chimed"] += words["word"] + "\n"
+		return program.Answer{Stdout: next.Files[state.Home+"/.chimed"]}, next
+	}}}}
+}
+
+func TestAProgramAProofMakesUpIsAnsweredByItsModelFromTheStateItsRunsLeave(t *testing.T) {
+	for _, system := range systems.All() {
+		machine := system.With(chime()).Boot(nil)
+		_, _ = machine.Run(words("chime ding"), "")
+		answer, err := machine.Run(words("chime dong"), "")
+		if err != nil || answer.Stdout != "ding\ndong\n" || !slices.Equal(machine.Ran, []string{"chime <word>", "chime <word>"}) {
+			t.Errorf("%s: answered %+v, %v, ran %v", system.Name, answer, err, machine.Ran)
+		}
+		if _, err := system.Boot(nil).Run(words("chime ding"), ""); err == nil {
+			t.Errorf("%s: a system answers a program no proof handed it", system.Name)
+		}
+	}
+}
+
+func TestAProgramAProofMakesUpNeverStandsForOneModelledHere(t *testing.T) {
+	git := program.Model{Program: "git", Claims: []program.Claim{{Shape: "<word>", Answer: func(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
+		return program.Answer{Stdout: "made up\n"}, state
+	}}}}
+	_, err := systems.Ubuntu().With(git).Boot(nil).Run(words("git status"), "")
+	if want := "`git` is modelled by specs/systems: a proof models only a program it makes up"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
 // value: a tree of the fake systems with one case, as each fixture below breaks it.
 func tree(files map[string]string) fstest.MapFS {
 	fsys := fstest.MapFS{}
@@ -236,14 +347,14 @@ func TestACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem(t *testing.T) {
 
 func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 	findings, _ := systems.Verify(tree(map[string]string{
-		"programs/brew/cases/list.spec.yaml":     "description: brew\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n",
+		"programs/winget/cases/list.spec.yaml":   "description: winget\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n",
 		"programs/git/cases/homeless.spec.yaml":  strings.Replace(setting, "env:\n    - HOME=$WORKDIR\n", "", 1),
 		"programs/git/cases/elsewhere.spec.yaml": strings.Replace(setting, "env:\n", "fixture: ../signed/\nenv:\n", 1),
 	}))
 	want := []string{
-		"programs/brew/cases/list.spec.yaml: runs brew, which no system has: a case runs on a system that has its program",
 		"programs/git/cases/elsewhere.spec.yaml: fixture \"../signed/\": a ground is a folder under the `__fixtures__/` beside the case, written `./__fixtures__/<name>/`",
 		"programs/git/cases/homeless.spec.yaml: env []: a case runs with its working directory as the home, `env: [HOME=$WORKDIR]`, and nothing else",
+		"programs/winget/cases/list.spec.yaml: runs winget, which no system has: a case runs on a system that has its program",
 	}
 	if !slices.Equal(findings, want) {
 		t.Errorf("got %q\nwant %q", findings, want)
@@ -253,6 +364,11 @@ func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
 	want := []string{
+		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
+		"a claim nobody proved: `brew list --cask`: add a case that runs it",
+		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
+		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
+		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
 		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --fixed-value --unset-all <key> <value>`: add a case that runs it",
@@ -262,6 +378,14 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
+		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
+		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
+		"a claim nobody proved: `sudo -n apt-get install -y -qq <name>`: add a case that runs it",
+		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
+		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
+		"a claim nobody proved: `tailscale funnel status --json`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve status --json`: add a case that runs it",
+		"a claim nobody proved: `tailscale status`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",
 		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart delete <name>`: add a case that runs it",

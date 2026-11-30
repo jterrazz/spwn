@@ -5,10 +5,12 @@ language: go
 composes: true
 needs:
     - core/kernel/call
+    - core/kernel/channel
     - core/kernel/command
     - core/kernel/configuration
     - core/kernel/effect
     - core/kernel/failure
+    - core/kernel/page
     - core/kernel/record
     - core/engine/permissions
     - core/engine/navigation

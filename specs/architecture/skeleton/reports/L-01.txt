@@ -1,0 +1,38 @@
+-- a command that maps to a call no brick declares --
+app/cli/commands.yaml: `machines stop` is the call machines.stop, which no brick declares: declare it, except it with its reason, or say under `because` why it is no call
+-- a call no command reaches --
+primitives/board/brick.yaml: declares board.post, and no command of app/cli/commands.yaml is `board post`: name a command so, except one with its reason, or say under `uncommanded` who asks it
+-- a call that keeps the singular of its brick --
+app/cli/commands.yaml: `machines list` is the call machines.list, which no brick declares: declare it, except it with its reason, or say under `because` why it is no call
+core/machine/machine/brick.yaml: declares machine.list, and no command of app/cli/commands.yaml is `machine list`: name a command so, except one with its reason, or say under `uncommanded` who asks it
+-- a command that is no call and does not say why --
+app/cli/commands.yaml: `open` is the call engine.open, which no brick declares: declare it, except it with its reason, or say under `because` why it is no call
+-- an exception that says no reason --
+app/cli/commands.yaml: excepts `overview` as board.read and does not say why
+-- an exception that excepts nothing --
+app/cli/commands.yaml: excepts `machines list` as machines.list, the name it has already
+-- an exception for a call a command already is --
+app/cli/commands.yaml: `board post` and `overview` are both the call board.post
+app/cli/commands.yaml: excepts `overview` as board.post, which `board post` is already
+-- a command that also asks a call nobody declares --
+app/cli/commands.yaml: `machines list` also asks machines.watch, which no brick declares
+-- the help as a command --
+app/cli/commands.yaml: `help` is a word the command line no longer says
+-- a noun the Agent space no longer says --
+app/cli/commands.yaml: `rooms list` is a word the command line no longer says
+-- what a program runs, listed in the help --
+app/cli/commands.yaml: `internal engine`: what a program runs and no person types is under the one noun `internal`, in the group of that name
+-- a hidden command that is a call of the engine --
+app/cli/commands.yaml: `internal engine` asks a call: a hidden command starts a process and is no call of the engine, so it says under `because` what it starts
+app/cli/commands.yaml: `internal engine` also asks machines.list, a call of another noun: beside its own call a command asks the calls of its noun alone, and says under `asks` why it asks another
+-- a hidden command that says no reason --
+app/cli/commands.yaml: `internal engine` asks a call: a hidden command starts a process and is no call of the engine, so it says under `because` what it starts
+-- an outline that owes a call --
+core/machine/image/brick.yaml: owes image.list: an outline says every call it will give under `calls`; `owed` is what a living brick does not answer yet
+core/machine/image/brick.yaml: declares image.list, and no command of app/cli/commands.yaml is `image list`: name a command so, except one with its reason, or say under `uncommanded` who asks it
+-- a call excused from a command that one reaches --
+core/machine/machine/brick.yaml: says no command reaches machines.list, and one does
+-- a command that also asks a call of another noun --
+app/cli/commands.yaml: `machines list` also asks board.post, a call of another noun: beside its own call a command asks the calls of its noun alone, and says under `asks` why it asks another
+-- a command that asks a call of another noun and does not say why --
+app/cli/commands.yaml: `machines list` asks board.post, a call of another noun, and does not say why
