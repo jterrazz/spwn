@@ -20,7 +20,7 @@ const (
 
 // invariant: an uninstall runs only while no engine answers, so nothing it takes away is in use. It takes away, in
 // this order, the link the installer made to the program, only when that link points into the app, the folder of the
-// program's state, and the app; a part already gone is skipped, and a file at the link's name that is not that link
+// program's state, the app and the one build before it an upgrade kept; a part already gone is skipped, and a file at the link's name that is not that link
 // is kept and said. The folder of the data, which holds the disks of the machines, is never touched, and said where
 // it is when it is there. Nothing outside the folder `.local` of the home, the folder of the apps and the items of
 // the program's own service in the keychain is reached.
@@ -64,11 +64,13 @@ func (e Engine) Uninstall(ctx context.Context, _ contract.NoInput) (contract.Uni
 		}
 	}
 	if install.Apps != nil {
-		switch err := install.Apps.Discard(ctx, install.App); {
-		case err == nil:
-			gone.Removed = append(gone.Removed, path.Join(install.At, install.App))
-		case !is(err, system.NoFolder):
-			return gone, contract.Unremoved.Because(path.Join(install.At, install.App), err)
+		for _, app := range []string{install.App, before(install.App)} {
+			switch err := install.Apps.Discard(ctx, app); {
+			case err == nil:
+				gone.Removed = append(gone.Removed, path.Join(install.At, app))
+			case !is(err, system.NoFolder):
+				return gone, contract.Unremoved.Because(path.Join(install.At, app), err)
+			}
 		}
 	}
 	gone.Removed, gone.Left = install.forget(ctx, gone.Removed, gone.Left)
@@ -78,14 +80,11 @@ func (e Engine) Uninstall(ctx context.Context, _ contract.NoInput) (contract.Uni
 // value: where the items of the program's service lie in this Mac's keychain, as an uninstall names them.
 const keychained = "keychain: " + configuration.Keychain
 
-// invariant: the items of the program's service are taken away from the keychain last, once the app is gone, and
-// said removed when there were any; a keychain that cannot be reached or refuses leaves them, says so with why, and
-// stops nothing.
+// invariant: the items of the program's service are taken away from the keychain last, once the app is gone, by the
+// vault, the one part that reaches the keychain, and said removed when there were any; a keychain that cannot be
+// reached or refuses leaves them, says so with why, and stops nothing.
 func (i Install) forget(ctx context.Context, removed []string, left []contract.Left) ([]string, []contract.Left) {
-	if i.Keychain == nil {
-		return removed, append(left, contract.Left{Path: keychained, Why: "no keychain can be reached from here, so the items Spwn keeps there are left; remove them in Keychain Access"})
-	}
-	forgotten, err := i.Keychain.Forget(ctx, configuration.Keychain)
+	forgotten, err := i.Forget(ctx)
 	switch {
 	case err != nil:
 		return removed, append(left, contract.Left{Path: keychained, Why: "the keychain did not let them go, so they are left: " + err.Error()})
@@ -103,7 +102,7 @@ func (e Engine) UninstallPlan(context.Context, contract.NoInput) (call.Plan, err
 		"refuse while Spwn is open",
 		"take away the link of the command on PATH, only when it points into the app",
 		"take away the folder of what Spwn keeps for itself: its memory and its log",
-		"take away the app",
+		"take away the app, and the one build before it an upgrade kept beside it",
 		"take away the items Spwn keeps in this Mac's keychain, under " + configuration.Keychain + "; say when they are left",
 		"leave the disks of your machines, and say where they are",
 	}, Writes: []string{}}
@@ -114,7 +113,7 @@ func (e Engine) UninstallPlan(context.Context, contract.NoInput) (call.Plan, err
 		plan.Writes = append(plan.Writes, path.Join(install.Home, states, configuration.Leaf))
 	}
 	if install.Apps != nil {
-		plan.Writes = append(plan.Writes, path.Join(install.At, install.App))
+		plan.Writes = append(plan.Writes, path.Join(install.At, install.App), path.Join(install.At, before(install.App)))
 	}
 	plan.Writes = append(plan.Writes, keychained)
 	return plan, nil

@@ -12,7 +12,8 @@ const released = "station"
 
 // value: a home of a Mac where the released program runs, in a folder of the proof: the released program's state, data, configuration
 // and cache under both shapes of their folders, its command and `tart`'s as the shell scripts they are, and in
-// `Applications` the app of another program. The proof that asks it lays Spwn Next's own parts beside them.
+// `Applications` the released Spwn's app, `Spwn.app`, and the app of another program. The proof that asks it lays
+// Spwn Next's own parts beside them.
 func Home(t testing.TB) string {
 	t.Helper()
 	home, err := filepath.EvalSymlinks(t.TempDir())
@@ -29,6 +30,9 @@ func Home(t testing.TB) string {
 	Lay(t, home, ".local/bin/"+released, "#!/bin/sh\nexec \"$HOME/.local/share/"+released+"/bin/"+released+"\" \"$@\"\n", 0o755)
 	Lay(t, home, ".local/bin/tart", "#!/bin/sh\nexec /opt/homebrew/bin/tart \"$@\"\n", 0o755)
 	Lay(t, home, "Applications/Other.app/Contents/Info.plist", "theirs", 0o644)
+	for name, mode := range map[string]os.FileMode{"Info.plist": 0o644, "MacOS/Spwn": 0o755, "Resources/bin/" + released: 0o755} {
+		Lay(t, home, "Applications/Spwn.app/Contents/"+name, "the released Spwn's "+name, mode)
+	}
 	return home
 }
 

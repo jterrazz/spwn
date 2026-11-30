@@ -39,8 +39,9 @@ type Install struct {
 	// value: the signatures of the apps, read before a new app takes the place of the one that runs; none refuses
 	// every swap.
 	Signatures system.Signatures
-	// value: the keychain whose items of the program's service an uninstall takes away; none leaves them, and says so.
-	Keychain gateway.Keychain
+	// value: the vault's forgetting of every item of the program's service in the keychain, which an uninstall asks,
+	// with how many went; the vault is the one part that reaches the keychain.
+	Forget func(ctx context.Context) (int, error)
 	// value: the folder `.local` of the home, by its path, where the command's link, the state and the data lie,
 	// opened as an uninstall runs; none when the home gives none.
 	Local func() (system.Files, error)
@@ -57,8 +58,8 @@ type Install struct {
 // lies beside the app, from a trial or a swap that did not finish, nothing is fetched. The archive's sum is held to
 // the one its page names, it lands beside the app, takes the app's place in one exchange, and must answer its
 // version there, or the exchange is made again and the app before is back. The app before is kept beside it, and the
-// engine asked to open on trial on the new program once the call has answered: the app before is discarded once the
-// new engine answered its first hello, and put back in its place when none comes.
+// engine asked to open on trial on the new program once the call has answered: once the new engine answered its
+// first hello, the app before is kept as the one build before, a way back, and put back in its place when none comes.
 func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract.Upgrade, error) {
 	install := e.Install
 	if install.Version == Dev || install.Version == "" {
@@ -130,7 +131,7 @@ func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract
 	}
 	e.Process.Try(Trial{
 		Version: newest,
-		Kept:    func(ctx context.Context) error { return install.Apps.Discard(ctx, staged) },
+		Kept:    func(ctx context.Context) error { return install.keep(ctx, staged) },
 		Back:    func(ctx context.Context) error { return install.back(ctx, staged) },
 	})
 	found.Installed = true
@@ -157,6 +158,24 @@ func (i Install) signed(ctx context.Context, staged string) error {
 		return system.Unsigned.Of(path.Join(i.At, staged) + ": it is signed by the team " + fetched + ", and the app that runs by " + running)
 	}
 	return nil
+}
+
+// value: the name the one build before the app is kept under, beside it: `.Spwn Next.app.prev`.
+func before(app string) string { return "." + app + ".prev" }
+
+// invariant: exactly one build before is kept, beside the app: the build the new engine replaced takes the place of
+// the one kept by the upgrade before, in one exchange with the staged name, and what that name then holds is
+// discarded. A folder is made at the kept name first when none is there, so the exchange always has two names. Only
+// names of the app's own are reached; another app of the folder, the released Spwn's first, never is.
+func (i Install) keep(ctx context.Context, staged string) error {
+	kept := before(i.App)
+	if err := i.Apps.Make(ctx, kept); err != nil {
+		return err
+	}
+	if err := i.Apps.Exchange(ctx, staged, kept); err != nil {
+		return err
+	}
+	return i.Apps.Discard(ctx, staged)
 }
 
 // invariant: the build before, beside the app under the staged name, is put back in the app's place in one exchange,
@@ -186,10 +205,10 @@ func (e Engine) UpgradePlan(_ context.Context, in contract.UpgradeInput) (call.P
 		"exchange the two in one step",
 		"ask the new program its version in its place; when it does not answer it, exchange them back",
 		"open Spwn again on the new program, the machines that run still running, and keep the app before beside it",
-		"discard the app before once the new engine answers its first hello; when none comes, exchange them back and open Spwn again on the app before",
+		"keep the app before as the one build before, in the place of the one kept until then, once the new engine answers its first hello; when none comes, exchange them back and open Spwn again on the app before",
 	}, Writes: []string{}}
 	if e.Install.Apps != nil {
-		plan.Writes = append(plan.Writes, path.Join(e.Install.At, e.Install.App))
+		plan.Writes = append(plan.Writes, path.Join(e.Install.At, e.Install.App), path.Join(e.Install.At, before(e.Install.App)))
 	}
 	return plan, nil
 }

@@ -77,12 +77,13 @@ type Installed struct {
 	Local    systemfiles.Files
 	// value: the signatures of the apps, read before a new app takes the place of the one that runs.
 	Signatures systemfiles.Signatures
-	// value: the keychain the program keeps its items in, which `uninstall` empties of them; none says they are left.
+	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
+	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
 	Keychain Keychain
 }
 
 type (
-	Keychain = gateway.Keychain
+	Keychain = vault.Keychain
 	Releases = gateway.Releases
 	Release  = gateway.Release
 )
@@ -443,7 +444,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
-	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: world.Install.Keychain})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -487,7 +488,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
-		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Keychain: given.Keychain, Asking: make(chan struct{}, 1),
+		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Forget: secrets.Forget, Asking: make(chan struct{}, 1),
 	}
 	if state != "" {
 		install.Home = filepath.Dir(filepath.Dir(state))

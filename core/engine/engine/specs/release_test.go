@@ -254,7 +254,8 @@ func TestAnAskCutShortIsNoRefusalOfThePage(t *testing.T) {
 }
 
 // invariant: a newer version takes the app's place in one exchange and answers its version there; the app before is
-// kept beside it while Spwn opens on trial on the new one, and discarded only once the new engine answered.
+// kept beside it while Spwn opens on trial on the new one, and once the new engine answered it is kept as the one
+// build before, under `.Spwn Next.app.prev`, as a way back.
 func TestAnUpgradeKeepsTheAppBeforeUntilTheNewEngineAnswers(t *testing.T) {
 	var trial engine.Trial
 	apps, releases, mac := installed(t, "1.1.0")
@@ -272,8 +273,52 @@ func TestAnUpgradeKeepsTheAppBeforeUntilTheNewEngineAnswers(t *testing.T) {
 	if err := trial.Kept(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if names := apps.Names("."); !slices.Equal(names, []string{"Spwn Next.app"}) || holds(t, apps, "Spwn Next.app") != "1.1.0" {
+	if names := apps.Names("."); !slices.Equal(names, []string{".Spwn Next.app.prev", "Spwn Next.app"}) || holds(t, apps, "Spwn Next.app") != "1.1.0" || holds(t, apps, ".Spwn Next.app.prev") != "1.0.0" {
 		t.Errorf("once kept, the folder of the apps holds %v", names)
+	}
+}
+
+// value: the page names a newer release, with its archive and its sum, and the program in the app's place answers
+// its hello with that version.
+func release(releases *page, mac *systems.Runner, version string) {
+	releases.archive = contracttest.TarGz(contracttest.Entry{Name: program, Body: version, Runs: true})
+	sum := sha256.Sum256(releases.archive)
+	releases.release = engine.Release{Version: "v" + version, Archive: "spwn-next.tar.gz", Sum: hex.EncodeToString(sum[:])}
+	mac.Programs["/Applications/Spwn Next.app/"+program] = systems.Program{Says: version + "\n"}
+}
+
+// value: the released Spwn's app, which lies in the same folder as Spwn Next's and is never this program's.
+const spwnApp = "Spwn.app/Contents/MacOS/Spwn"
+
+// invariant: exactly one build before is kept: the next upgrade, once its engine answered, puts the build it replaced
+// in its place, and an uninstall takes it away with the app. The released Spwn's app beside them is never touched.
+func TestAnUpgradeKeepsOneBuildBeforeAndTheUninstallTakesIt(t *testing.T) {
+	var trial engine.Trial
+	apps, releases, mac := installed(t, "1.1.0")
+	apps.Lay(spwnApp, []byte("the released Spwn"), 0o755)
+	for _, step := range []struct{ from, to string }{{"1.0.0", "1.1.0"}, {"1.1.0", "1.2.0"}} {
+		release(releases, mac, step.to)
+		told := composedIn(t, trying{&trial}, nil, step.from, releases, apps, mac)
+		if exit, answered, refused := told.Told(context.Background(), []string{"engine", "upgrade"}); exit != 0 || !strings.Contains(answered, `"installed":true`) {
+			t.Fatalf("%s to %s: exit %d, answered %q, refused %q", step.from, step.to, exit, answered, refused)
+		}
+		if err := trial.Kept(context.Background()); err != nil {
+			t.Fatalf("%s to %s: %v", step.from, step.to, err)
+		}
+		if names := apps.Names("."); !slices.Equal(names, []string{".Spwn Next.app.prev", "Spwn Next.app", "Spwn.app"}) || holds(t, apps, "Spwn Next.app") != step.to || holds(t, apps, ".Spwn Next.app.prev") != step.from {
+			t.Errorf("%s to %s: the folder of the apps holds %v, the app %q, the build before %q", step.from, step.to, names, holds(t, apps, "Spwn Next.app"), holds(t, apps, ".Spwn Next.app.prev"))
+		}
+	}
+	_, local := uninstallable(t)
+	told := uninstalling(t, closed{}, t.TempDir(), apps, local, nil)
+	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"}); exit != 0 || !strings.Contains(answered, `"/Applications/.Spwn Next.app.prev"`) {
+		t.Fatalf("uninstall: exit %d, answered %q, refused %q", exit, answered, refused)
+	}
+	if names := apps.Names("."); !slices.Equal(names, []string{"Spwn.app"}) {
+		t.Errorf("uninstalled, the folder of the apps holds %v", names)
+	}
+	if data, mode, _, _ := apps.Holds(spwnApp); string(data) != "the released Spwn" || mode != 0o755 {
+		t.Errorf("the released Spwn's app holds %q, mode %o", data, mode)
 	}
 }
 

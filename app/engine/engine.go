@@ -1098,9 +1098,9 @@ func (p Process) Try(ctx context.Context, trial core.Trial, program string, args
 		}
 	}
 	if err := trial.Kept(ctx); err != nil {
-		p.note("engine", "version "+trial.Version+" answered, and the version before could not be discarded: "+err.Error())
+		p.note("engine", "version "+trial.Version+" answered, and the version before could not be kept as the way back: "+err.Error())
 	} else {
-		p.note("engine", "version "+trial.Version+" answered its first hello, and the version before is discarded")
+		p.note("engine", "version "+trial.Version+" answered its first hello, and the version before is kept as the way back")
 	}
 	return <-exited, nil
 }

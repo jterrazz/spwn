@@ -283,6 +283,22 @@ func (v Vault) Revoke(ctx context.Context, in contract.RevokeInput) (contract.Re
 	return contract.Revoked{Secret: in.Secret, From: in.From}, nil
 }
 
+// invariant: forgetting takes every item of the program's service from the keychain, in one change of the vault, and
+// says how many went; the book is left, since it lies in the memory the uninstall takes away. It is asked by this
+// Mac's own engine alone: asked through the link, it is refused before the keychain is reached.
+func (v Vault) Forget(ctx context.Context) (int, error) {
+	if line, asked := devices.PresentedBy(ctx); asked || line != "" {
+		return 0, contract.Far.Of("the items of Spwn")
+	}
+	v.changing.Lock()
+	defer v.changing.Unlock()
+	forgotten, err := v.Keychain.Forget(ctx)
+	if err != nil {
+		return 0, contract.NoKeychain.Because("the items of Spwn", err)
+	}
+	return forgotten, nil
+}
+
 // invariant: a secret is delivered to a machine of this Mac alone, asked by this Mac's own engine, and only while the
 // book grants it there: a delivery asked through the link, by any device, is refused before the book is read; a
 // machine no longer of this Mac, or whose grant was revoked, receives nothing. The value is opened from the keychain

@@ -28,7 +28,8 @@ type Process interface {
 }
 
 // value: a new build on trial in the program's place, the build before kept beside it: its version, what keeps it
-// by discarding the build before, and what puts the build before back in its place and discards the new one.
+// and keeps the build before as the one way back, in the place of the one kept until then, and what puts the build
+// before back in its place and discards the new one.
 type Trial struct {
 	Version string
 	Kept    func(ctx context.Context) error

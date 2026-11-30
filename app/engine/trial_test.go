@@ -154,7 +154,7 @@ func TestANewEngineThatAnswersIsKept(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("the trial outlived the end of its stdin")
 	}
-	if says := log(t, p); !strings.Contains(says, "version 1.1.0 answered its first hello, and the version before is discarded") {
+	if says := log(t, p); !strings.Contains(says, "version 1.1.0 answered its first hello, and the version before is kept as the way back") {
 		t.Errorf("the log says %q", says)
 	}
 }
