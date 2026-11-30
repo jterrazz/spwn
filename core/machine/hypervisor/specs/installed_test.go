@@ -41,12 +41,30 @@ func ownTart() systemcontract.Installed {
 	return systemcontract.Installed{
 		Path: binary, Owner: systemcontract.Self, Permissions: 0o755, Head: here(),
 		File: systemcontract.Identity{Device: 1, Inode: 42}, Folder: systemcontract.Identity{Device: 1, Inode: 41},
+		FolderOwner: systemcontract.Self, FolderPermissions: 0o755,
 	}
 }
 
 // value: a computer on which the engine's own `tart` is in its folder of data.
 func owned() systemfake.Installs {
 	return systemfake.Installs{binary: ownTart()}
+}
+
+// value: the bytes of the engine's own `tart` as a proof holds them, and the names of the program and of its sum in
+// the engine's folder of data.
+const (
+	program = "tart/tart.app/Contents/MacOS/tart"
+	sumName = "tart/tart.sum"
+)
+
+// value: the files of a computer on which the engine's own `tart` was placed by an install: the program, and the sum
+// of its bytes recorded beside it.
+func sealed(bytes []byte) *systemfake.Files {
+	files := systemfake.NewFiles()
+	files.Lay(program, bytes, 0o755)
+	summed := sha256.Sum256(bytes)
+	files.Lay(sumName, []byte(hex.EncodeToString(summed[:])), 0o600)
+	return files
 }
 
 func codeOf(err error) string {
@@ -75,7 +93,7 @@ func TestTartIsNeverLookedForOnAPath(t *testing.T) {
 		}
 	}
 	runner = &systemfake.Runner{Programs: runner.Programs}
-	technology, err := hypervisor.Tart(context.Background(), runner, owned(), systemfake.NewFiles(), data)
+	technology, err := hypervisor.Tart(context.Background(), runner, owned(), sealed(macho), data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,6 +239,10 @@ func TestOnlyAProgramOfTheSystemThatOnlyTheEnginesAccountCanChangeIsTart(t *test
 		{"one anyone can write", "darwin", with(func(i *systemcontract.Installed) { i.Permissions = 0o757 }), string(contract.TartUntrusted.Code)},
 		{"one of another account", "darwin", with(func(i *systemcontract.Installed) { i.Owner = systemcontract.Other }), string(contract.TartUntrusted.Code)},
 		{"one no one can run", "darwin", with(func(i *systemcontract.Installed) { i.Permissions = 0o644 }), string(contract.TartUntrusted.Code)},
+		{"one in a folder of root", "darwin", with(func(i *systemcontract.Installed) { i.FolderOwner = systemcontract.Root }), string(contract.TartUntrusted.Code)},
+		{"one in a folder of another account", "darwin", with(func(i *systemcontract.Installed) { i.FolderOwner = systemcontract.Other }), string(contract.TartUntrusted.Code)},
+		{"one in a folder its group can write", "darwin", with(func(i *systemcontract.Installed) { i.FolderPermissions = 0o775 }), string(contract.TartUntrusted.Code)},
+		{"one in a folder anyone can write", "darwin", with(func(i *systemcontract.Installed) { i.FolderPermissions = 0o757 }), string(contract.TartUntrusted.Code)},
 		{"nothing installed", "darwin", systemfake.Installs{}, string(contract.TartMissing.Code)},
 	} {
 		found, err := tart.Find(context.Background(), c.installs, c.on, binary)
@@ -235,30 +257,32 @@ func TestOnlyAProgramOfTheSystemThatOnlyTheEnginesAccountCanChangeIsTart(t *test
 }
 
 // invariant: every run of the engine's own `tart` is held to the file the engine read: the file, or its folder,
-// replaced since, by device or inode, or the file made writable by others or taken away, refuses the run before it
-// is made, and nothing is run.
+// replaced since, by device or inode, or the file made writable by others or taken away, or its bytes changed in
+// place from the sum recorded at install, refuses the run before it is made, and nothing is run.
 func TestEveryRunOfTheEnginesOwnTartIsOfTheFileItRead(t *testing.T) {
 	for _, c := range []struct {
 		name   string
-		change func(systemfake.Installs)
+		change func(systemfake.Installs, *systemfake.Files)
 		want   string
 	}{
-		{"the file replaced", func(i systemfake.Installs) { now := i[binary]; now.File.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"the file on another device", func(i systemfake.Installs) { now := i[binary]; now.File.Device++; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"its folder replaced", func(i systemfake.Installs) { now := i[binary]; now.Folder.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"the file made writable by its group", func(i systemfake.Installs) { now := i[binary]; now.Permissions = 0o775; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"the file taken away", func(i systemfake.Installs) { delete(i, binary) }, string(contract.TartMissing.Code)},
+		{"the file replaced", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.File.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"the file on another device", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.File.Device++; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"its folder replaced", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.Folder.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"the file made writable by its group", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.Permissions = 0o775; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"its folder made writable by its group", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.FolderPermissions = 0o775; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"the file taken away", func(i systemfake.Installs, _ *systemfake.Files) { delete(i, binary) }, string(contract.TartMissing.Code)},
+		{"its bytes changed in place", func(_ systemfake.Installs, f *systemfake.Files) { f.Lay(program, append(macho, 0x01), 0o755) }, string(contract.TartUntrusted.Code)},
 	} {
-		installs := owned()
+		installs, files := owned(), sealed(macho)
 		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Says: "[]"}}}
-		technology, err := tart.Own(context.Background(), runner, installs, systemfake.NewFiles(), data)
+		technology, err := tart.Own(context.Background(), runner, installs, files, data)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := technology.Guests(context.Background()); err != nil {
 			t.Fatalf("%s: Guests before the change = %v; want the file the engine read run", c.name, err)
 		}
-		c.change(installs)
+		c.change(installs, files)
 		if _, err := technology.Guests(context.Background()); codeOf(err) != c.want {
 			t.Errorf("%s: Guests = %v; want %s", c.name, err, c.want)
 		}
