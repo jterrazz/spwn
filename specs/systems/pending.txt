@@ -34,6 +34,9 @@ programs/launchctl/cases/bootout-of-none.spec.yaml
 programs/launchctl/cases/list-of-none.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
 programs/netstat/cases/received.spec.yaml
+programs/npm/cases/cache-elsewhere.spec.yaml
+programs/npm/cases/cache-moved.spec.yaml
+programs/npm/cases/cache-of-none.spec.yaml
 programs/npm/cases/refused.spec.yaml
 programs/npm/cases/signed-out.spec.yaml
 programs/nproc/cases/processors.spec.yaml

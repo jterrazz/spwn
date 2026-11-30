@@ -381,7 +381,9 @@ failure engine.unfinished
 failure engine.unremoved
 failure engine.unsigned
 failure engine.unverified
+failure extension.claimed
 failure extension.machine-unreachable
+failure extension.no-home
 failure extension.no-machine
 failure extension.not-granted
 failure extension.refused
@@ -505,6 +507,7 @@ failure system.no-file
 failure system.no-folder
 failure system.no-program
 failure system.not-a-file
+failure system.other-disk
 failure system.not-admin
 failure system.not-made
 failure system.not-owner

@@ -6,15 +6,18 @@ option storage free --plan
 option storage free --yes
 refusal storage free not-open
 refusal storage free needs-confirmation
-command storage erase
 option storage erase --plan
-option storage erase --confirm
-refusal storage erase not-open
 refusal storage erase needs-confirmation
-command storage move
 option storage move --plan
-refusal storage move not-open
+refusal storage move needs-confirmation
+failure storage.held
+failure storage.linked
+failure storage.no-data
+failure storage.not-erased
 failure storage.not-freed
+failure storage.not-misplaced
+failure storage.not-moved
 failure storage.unreadable
+failure storage.unsaid
 finding the disk of … could not be read
 finding … is nearly full: … MB free of …

@@ -108,7 +108,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Stop following this source?',
     },
     'storage.erase': {
-        detail: 'What the plugin keeps on the machine is deleted.',
+        detail: 'What the plugin keeps in the home of This Mac is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
@@ -116,6 +116,11 @@ export const questions: Readonly<Record<string, Question>> = {
         detail: 'What the machine can rebuild is deleted from its disk.',
         loses: 'Caches and downloads, which are fetched or built again.',
         title: 'Free this space?',
+    },
+    'storage.move': {
+        detail: 'The folder moves to where its tool keeps it now, each file checked before the old one goes.',
+        loses: 'Nothing: a file that did not land stays where it was.',
+        title: 'Move the folder this plugin left?',
     },
     'vault.remove': {
         detail: 'The secret is removed from the vault.',
