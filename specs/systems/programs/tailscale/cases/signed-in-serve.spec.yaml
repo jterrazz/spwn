@@ -1,4 +1,4 @@
-description: a node signed in serves a port of its loopback to its tailnet, reads it served, then takes it back
+description: a node signed in serves a port to its tailnet, then takes it back
 env:
     - HOME=$WORKDIR
 serve:
