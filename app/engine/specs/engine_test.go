@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -228,6 +229,109 @@ func TestASecondEngineIsRefusedTheSocket(t *testing.T) {
 	}
 	if !os.SameFile(before, after) || !s.answers() {
 		t.Fatal("the first engine's socket was replaced or no longer answers")
+	}
+}
+
+// value: a refused engine's run: its status and its two streams.
+type refusal struct {
+	exit           int
+	stdout, stderr string
+}
+
+func (s sandbox) refused(t *testing.T, env ...string) refusal {
+	t.Helper()
+	engine := exec.Command(binary, "internal", "engine")
+	engine.Dir, engine.Env, engine.Stdin = t.TempDir(), append(slices.Clone(s.env), env...), strings.NewReader("")
+	var stdout, stderr bytes.Buffer
+	engine.Stdout, engine.Stderr = &stdout, &stderr
+	exit := 0
+	var exited *exec.ExitError
+	if err := engine.Run(); errors.As(err, &exited) {
+		exit = exited.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	return refusal{exit: exit, stdout: stdout.String(), stderr: stderr.String()}
+}
+
+// value: a socket another program answers on, which no engine of this tree holds the lock of.
+func listening(t *testing.T, socket string) net.Listener {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			_ = conn.Close()
+		}
+	}()
+	return listener
+}
+
+func untouched(t *testing.T, socket string, before os.FileInfo) {
+	t.Helper()
+	after, err := os.Stat(socket)
+	if err != nil {
+		t.Fatalf("the socket that answered is gone: %v", err)
+	}
+	conn, err := net.DialTimeout("unix", socket, time.Second)
+	if err != nil {
+		t.Fatalf("the socket that answered no longer answers: %v", err)
+	}
+	_ = conn.Close()
+	if !os.SameFile(before, after) {
+		t.Fatal("the socket that answered was replaced")
+	}
+}
+
+// invariant: a socket that answers at the engine's place, with no engine holding the lock, is another's: the engine
+// is refused before any effect, and that socket stays the same file and keeps answering.
+func TestASocketThatAnswersIsNeverTaken(t *testing.T) {
+	s := sandboxed(t)
+	listening(t, s.socket)
+	before, err := os.Stat(s.socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := s.refused(t)
+	want := "another engine answers on this socket: " + s.socket + "\n  repair: quit the Spwn Next that holds it, or wait for it to end, then open it again\n"
+	if got.exit != 2 || got.stdout != "" || got.stderr != want {
+		t.Fatalf("the engine beside a live socket:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", got.exit, got.stdout, got.stderr, want)
+	}
+	untouched(t, s.socket, before)
+}
+
+// invariant: a socket placed in a folder that is not spwn-next's own is refused before any effect: the released
+// Spwn's socket, which answers, is never bound, locked or removed, and nothing is written beside it.
+func TestASocketOutsideItsOwnFolderIsRefused(t *testing.T) {
+	s := sandboxed(t)
+	released := filepath.Join(t.TempDir(), "spwn", "engine.sock")
+	listening(t, released)
+	before, err := os.Stat(released)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := s.refused(t, "SPWN_ENGINE_SOCKET="+released)
+	want := "the socket is not in a folder of spwn-next's own: " + released + "\n  repair: set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, or unset it, then open Spwn again\n"
+	if got.exit != 2 || got.stdout != "" || got.stderr != want {
+		t.Fatalf("the engine on the released Spwn's socket:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", got.exit, got.stdout, got.stderr, want)
+	}
+	untouched(t, released, before)
+	entries, err := os.ReadDir(filepath.Dir(released))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("the engine wrote beside the released Spwn's socket: %v", entries)
 	}
 }
 

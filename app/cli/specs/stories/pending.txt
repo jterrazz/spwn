@@ -473,6 +473,7 @@ failure command.engine-lost
 failure command.unknown
 failure configuration.refused
 failure confirmation.needed
+failure engine.foreign
 failure engine.held
 failure engine.job-failed
 failure engine.no-extension

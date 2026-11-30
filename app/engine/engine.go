@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
@@ -26,6 +27,12 @@ var (
 		Type:   failure.Refused,
 		When:   "another engine answers on this socket",
 		Repair: "quit the Spwn Next that holds it, or wait for it to end, then open it again",
+	}
+	Foreign = failure.Mode{
+		Code:   "engine.foreign",
+		Type:   failure.Refused,
+		When:   "the socket is not in a folder of spwn-next's own",
+		Repair: "set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, or unset it, then open Spwn again",
 	}
 	Unplaced = failure.Mode{
 		Code:   "engine.unplaced",
@@ -44,15 +51,20 @@ type Process struct {
 }
 
 // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
-// whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. It takes
-// the lock beside its socket before it binds, and a second engine is refused that lock with the pid that holds it,
-// before any effect: it never removes a socket it does not hold. It binds the socket 0600 in a folder 0700, answers
-// one connection per call, and removes its socket when it ends. What refused it is returned, for its face to tell.
+// whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. Its
+// socket lies in a folder named spwn-next or it is refused before any effect, so the released Spwn's socket is never
+// its own. It takes the lock beside its socket before it binds, and a second engine is refused that lock with
+// the pid that holds it. A socket that still answers at its place is another's and refuses it too: it removes only a
+// socket that answers nobody. It binds the socket 0600 in a folder 0700, answers one connection per call, and
+// removes its socket when it ends. What refused it is returned, for its face to tell.
 func (p Process) Run(ctx context.Context) error {
 	if p.Socket == "" {
 		return Unplaced.Of("")
 	}
 	folder := filepath.Dir(p.Socket)
+	if filepath.Base(folder) != configuration.Leaf {
+		return Foreign.Of(p.Socket)
+	}
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return Unplaced.Because(folder, err)
 	}
@@ -72,8 +84,8 @@ func (p Process) Run(ctx context.Context) error {
 	if _, err := lock.WriteAt([]byte(strconv.Itoa(os.Getpid())+"\n"), 0); err != nil {
 		return Unplaced.Because(folder, err)
 	}
-	if err := os.Remove(p.Socket); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return Unplaced.Because(p.Socket, err)
+	if refused := p.stale(); refused != nil {
+		return refused
 	}
 	before := syscall.Umask(0o177)
 	listener, err := net.Listen("unix", p.Socket)
@@ -92,6 +104,29 @@ func (p Process) Run(ctx context.Context) error {
 	}()
 	go p.serve(ctx, listener)
 	<-ctx.Done()
+	return nil
+}
+
+// invariant: nil once nothing is left at the socket's place: a socket that answers nobody is removed; a socket that
+// answers, or anything that is not a socket, is refused and left as it is.
+func (p Process) stale() *failure.Error {
+	info, err := os.Lstat(p.Socket)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return Unplaced.Because(p.Socket, err)
+	}
+	if info.Mode().Type() != os.ModeSocket {
+		return Unplaced.Of(p.Socket)
+	}
+	if conn, err := net.DialTimeout("unix", p.Socket, time.Second); err == nil {
+		_ = conn.Close()
+		return Held.Of(p.Socket)
+	}
+	if err := os.Remove(p.Socket); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Unplaced.Because(p.Socket, err)
+	}
 	return nil
 }
 

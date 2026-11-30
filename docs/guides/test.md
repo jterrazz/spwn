@@ -19,7 +19,7 @@ What proves a change: the rules that read the tree, and the proofs that build th
 - **The wire test**, `app/specs/wire_test.go`, proves the documents of the core are the same bytes with no extension and with all.
 - **The story**, `app/specs/story_test.go`, crosses the program through the built binary, its engine opened as Spwn Next opens it, its stdin held by `held` in `app/specs/held_test.go`; every run goes through `told` in `app/specs/home_test.go`, the one helper that hands a run its home and refuses an environment that leads out of it; `TestEveryRunOfTheProgramIsTold` refuses a process started by any other function of `app/specs`, and the built program handed to anything but `told`.
 - **The stories of the command line**, `app/cli/specs/stories/`, are documents of `@jterrazz/test` that the cli specification runs on the built binary, in the workspace member `app/cli`: `make test` runs them, `make skeleton` does not, and a run of no story fails; `app/cli/specs/runner_test.go` refuses a story that names an environment of its own and code beside the runner ([ADR-002](../decisions/002-the-stories-of-the-command-line-run-on-the-cli-specification.md)). A story whose ground holds the fixture `open` runs each command with an engine open in its home, through the stand-in of Spwn Next the runner writes.
-- **The engine's life**, `app/engine/specs`: it dies with the parent that holds its stdin, ends on SIGTERM, refuses a second engine on its socket, and binds 0600 in a folder 0700.
+- **The engine's life**, `app/engine/specs`: it dies with the parent that holds its stdin, ends on SIGTERM, refuses a second engine on its socket, never takes a socket that answers or lies outside a `spwn-next` folder, and binds 0600 in a folder 0700.
 
 ## Run them
 
