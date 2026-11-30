@@ -13,7 +13,9 @@ import (
 	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/link/contract"
 	"spwn.sh/core/engine/link/specs/linktest"
+	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
+	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
 
@@ -309,6 +311,61 @@ func TestALocalCallIsNeverReachedThroughTheLink(t *testing.T) {
 	}
 	if _, err := linktest.Ask(b.Devices, "devices.show", devices.ShowInput{Device: "studio"}); err != nil {
 		t.Errorf("the book lost a device to a far call: %v", err)
+	}
+}
+
+// value: what the specimen's far fetch reads: a file of the Mac that answers by its path, or a note of a shelf as
+// `shelf:<note>`.
+type Fetch struct {
+	From string `json:"from" call:"argument" help:"a path of this Mac, or shelf:<note>"`
+}
+
+// invariant: a far call whose input names a path of the Mac that answers is refused at the door as `link.local`
+// before its handler runs, on a channel the device was paired for, with the word given at the door or not, and so is
+// an input that does not read; the same call naming no path of this Mac is answered, accuses nobody, and asked at this
+// Mac it runs as it always did.
+func TestAPathOfThisMacIsNeverReachedThroughTheLink(t *testing.T) {
+	var fetched []string
+	fetch := call.Bind(call.Declaration[Fetch, linktest.Note]{
+		Name:    "files.fetch",
+		Summary: "Fetch a file, or a note of a shelf.",
+		Example: "files fetch shelf:milk",
+		Far:     true,
+		Here:    func(in Fetch) bool { return !strings.HasPrefix(in.From, "shelf:") },
+	}, func(_ context.Context, in Fetch) (linktest.Note, error) {
+		fetched = append(fetched, in.From)
+		return linktest.Note{Text: in.From}, nil
+	})
+	adds := linktest.Option{Adds: []call.Handler{fetch}}
+	a, b := linktest.New(t, "studio", "0.42.0", adds), linktest.New(t, "mini", "0.42.0", adds)
+	a.Pair(t, b, "")
+	b.Pair(t, a, "")
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out linktest.Note
+	if err := a.Link.Ask(context.Background(), ab, "files.fetch", Fetch{From: "shelf:milk"}, &out); err != nil || out.Text != "shelf:milk" {
+		t.Errorf("a far fetch that names no path of this Mac: %+v, %v", out, err)
+	}
+	for _, input := range []string{`{"from":"/Users/someone/Documents/report.pdf"}`, `{"from":"report.pdf"}`, `{}`, `{"from":1}`} {
+		answer := a.Forge(b, a.Line, "files.fetch", input)
+		if answer.Failure == nil || answer.Failure.Code != string(contract.Local.Code) {
+			t.Errorf("%s: %+v", input, answer)
+		}
+	}
+	given, err := channel.ReadAnswer(b.Link.Serve(confirmation.Given(context.Background()), a.Line, a.Counted(b, "files.fetch", `{"from":"/Users/someone/.zshrc"}`)))
+	if err != nil || given.Failure == nil || given.Failure.Code != string(contract.Local.Code) {
+		t.Errorf("a path of this Mac with the word given at the door: %+v, %v", given, err)
+	}
+	if tried := b.Tried.Devices(); len(tried) != 0 {
+		t.Errorf("a far call refused for its path accused %+v", tried)
+	}
+	if !slices.Equal(fetched, []string{"shelf:milk"}) {
+		t.Fatalf("the link fetched %v; want shelf:milk alone", fetched)
+	}
+	if _, err := fetch.Invoke(context.Background(), json.RawMessage(`{"from":"/Users/someone/Documents/report.pdf"}`), nil); err != nil {
+		t.Errorf("a path of this Mac asked at this Mac: %v", err)
 	}
 }
 
