@@ -10,11 +10,12 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 - `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
 - `agents`: a channel of 1 call, marked `sha256:22119addff5246b1a5218ab8b1b77022ebfbb1a42e60d6663075c231040136cb`
 - `automations`: a channel of 2 calls, marked `sha256:7c7404345c024dcea6bfe1d1762b8fcd533a845738f285f792a5846dc3c2df2b`
-- `awake`: a channel of 3 calls, marked `sha256:12f4022419bfd15edd0ecdeeb556d7b2782da0a6a78927eb356504afca2764cb`
+- `awake`: a channel of 3 calls, marked `sha256:ae1412beddf593a4377277cbc3e2b33a8e987c3b2a7344fe4304c8062399a716`
 - `board`: a channel of 2 calls, marked `sha256:c2390d72d47c38b4118ff94a1a035cf58693330e542f0059a7ed46ffe1522266`
+- `images`: a channel of 4 calls, marked `sha256:00095a0f283cc25551b1fdb859cc27252b9b0d6b19c885f2799fe407d7367188`
 - `journal`: a channel of 1 call, marked `sha256:af389001eb5c3e570d68c8474ee79279d6b4cfbc54191a1ad98f97426c9a1c43`
 - `machinefile`: a channel of 5 calls, marked `sha256:7a385ca51848f6367c58ffd50feb97af02080bc9343b2d8d5a3a6742049c1cf0`
-- `machines`: a channel of 5 calls, marked `sha256:7dd491596bb336e23d824c01a3c9f042a0aaaeab0481a86f99587912ac7e2f3d`
+- `machines`: a channel of 6 calls, marked `sha256:6dc980393c5942e2538e660fef07b389aa0a4e139253000a1af04a7a2ea2fb22`
 - `needs`: a channel of 2 calls, marked `sha256:0d40c1db0a23abd3653439375cd6454cc901735343435f0ad606c9d0154d0b17`
 - `overview`: a channel of 1 call, marked `sha256:2de4ed5af5c1e799ea52811c0fe2c73177a577c59227442d404406159e9875d6`
 - `ports`: a channel of 6 calls, marked `sha256:1076a171e5b8a1fd0d21e2c9a8ba4670b1adb267eee7760c242433d4788b3076`
