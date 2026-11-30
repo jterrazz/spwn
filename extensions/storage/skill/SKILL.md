@@ -55,9 +55,9 @@ Erase what one plugin keeps in the home of This Mac, back to nothing, once its n
 spwn-next storage erase 'This Mac' npm --confirm npm
 ```
 
-Usage: `spwn-next storage erase <machine> <plugin> [--confirm <plugin>] [--json]`
+Usage: `spwn-next storage erase <plugin> [--on <machine>] [--confirm <plugin>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose data is erased
 - `--confirm`: type `<plugin>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
@@ -78,9 +78,9 @@ Move the folder a plugin left in the home of This Mac to where its tool says it 
 spwn-next storage move 'This Mac' npm --confirm npm
 ```
 
-Usage: `spwn-next storage move <machine> <plugin> [--confirm <plugin>] [--json]`
+Usage: `spwn-next storage move <plugin> [--on <machine>] [--confirm <plugin>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose folder is moved
 - `--confirm`: type `<plugin>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
