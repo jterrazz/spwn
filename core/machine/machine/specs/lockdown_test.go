@@ -72,7 +72,7 @@ func lockable(answer func(line string) (guests.Ran, error)) *locking {
 // are, so their order is seen.
 type keyed struct{ l *locking }
 
-func (k keyed) Install(context.Context) ([]system.Admin, error) {
+func (k keyed) Install(context.Context, string) ([]system.Admin, error) {
 	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/var/db/spwn/admin.keys"}}}}, nil
 }
 

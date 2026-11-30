@@ -34,6 +34,7 @@ func owned(technology *hypervisorfake.Technology, shelf *record.Process) *own.Ho
 		Grace: 50 * time.Millisecond,
 		Look:  time.Millisecond,
 		Root:  sudoer,
+		Boot:  50 * time.Millisecond,
 	}
 }
 

@@ -70,8 +70,8 @@ type Home = own.Home
 // The port of root in a guest, root, is the one a stop sends the guest's own poweroff through, and the one a lockdown
 // runs through; home is the owner's home, the only place a machine shares a folder of; locks says whether a machine
 // made from an image of that name is locked down before it reaches the network.
-// value: with key, the public line of this Mac's device key, the one key that identifies this Mac, which a lockdown
-// puts in for `admin`, and reach, the dial of a guest's sshd at an address under a print, signing with that same
+// value: with key, the public line of this Mac's device key, the one key that identifies this Mac, which a lockdown,
+// and every start of a machine never locked down, puts in for `admin`, and reach, the dial of a guest's sshd at an address under a print, signing with that same
 // device key; with either none, a lockdown refuses and nothing is dialed.
 // value: with programs, the guest's own program this build ships for each system a machine runs, kept in a machine
 // at each of its starts; a system it ships none for keeps whatever program its machines hold.

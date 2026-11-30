@@ -10,6 +10,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -94,35 +95,41 @@ type lined struct {
 
 func (l lined) Own(context.Context) (string, error) { return l.line, l.err }
 
-// invariant: this Mac's device key is put in for `admin` as the one line its `authorized_keys` holds, its type and
-// key alone with the comment dropped, handed to the shell as one parameter and never read as words; a line that is
-// not one P-256 key, and a Mac with no device key, are refused before any step.
+// invariant: this Mac's device key is put in for `admin` as the one line its `authorized_keys` holds, in the home
+// its system gives `admin`, its type and key alone with the comment dropped, handed to the shell as one parameter and
+// never read as words; a line that is not one P-256 key is refused before any step, and a Mac with no device key
+// answers `Unkeyed`.
 func TestTheDeviceKeyIsPutInForAdminAsOneWordTheShellNeverReads(t *testing.T) {
 	ctx := context.Background()
 	answered, line := deviceLine(t)
-	steps, err := own.Keyed{Own: lined{line: answered}.Own}.Install(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var written []string
-	for _, step := range steps {
-		if step.Command.Program == "/bin/sh" {
-			written = step.Command.Args
+	for system, home := range map[string]string{"macos": "/Users/admin", "linux": "/home/admin"} {
+		steps, err := own.Keyed{Own: lined{line: answered}.Own}.Install(ctx, system)
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	if len(written) != 4 || written[0] != "-c" || written[2] != "sh" || written[3] != line || strings.Contains(written[1], line) {
-		t.Errorf("the write of authorized_keys has %d words; want the line as the shell's first parameter alone", len(written))
+		var written []string
+		for _, step := range steps {
+			if step.Command.Program == "/bin/sh" {
+				written = step.Command.Args
+			}
+			if last := step.Command.Args[len(step.Command.Args)-1]; step.Command.Program != "/bin/sh" && last != home+"/.ssh" {
+				t.Errorf("%s: %s acts on %s; want %s/.ssh", system, step.Command.Program, last, home)
+			}
+		}
+		if len(written) != 4 || written[0] != "-c" || written[2] != "sh" || written[3] != line || strings.Contains(written[1], line) || !strings.HasSuffix(written[1], "> "+home+"/.ssh/authorized_keys") {
+			t.Errorf("%s: the write of authorized_keys is %q; want the line as the shell's first parameter alone, into %s", system, written, home)
+		}
 	}
 	for _, bad := range []string{"ecdsa-sha2-nistp256 AAAA'; touch /pwned; '", "ssh-ed25519 AAAA", ""} {
-		if _, err := (own.Keyed{Own: lined{line: bad}.Own}).Install(ctx); err == nil {
-			t.Errorf("Install of %q answered steps; want refused", bad)
+		if _, err := (own.Keyed{Own: lined{line: bad}.Own}).Install(ctx, "linux"); err == nil || errors.Is(err, own.Unkeyed) {
+			t.Errorf("Install of %q = %v; want refused as no P-256 key", bad, err)
 		}
 	}
-	if _, err := (own.Keyed{Own: lined{err: errors.New("device.no-key")}.Own}).Install(ctx); err == nil {
-		t.Error("Install with no device key = nil; want refused")
+	if _, err := (own.Keyed{Own: lined{err: errors.New("device.no-key")}.Own}).Install(ctx, "linux"); !errors.Is(err, own.Unkeyed) {
+		t.Errorf("Install with no device key = %v; want Unkeyed", err)
 	}
-	if _, err := (own.Keyed{}).Install(ctx); err == nil {
-		t.Error("Install with no port to the device key = nil; want refused")
+	if _, err := (own.Keyed{}).Install(ctx, "linux"); !errors.Is(err, own.Unkeyed) {
+		t.Errorf("Install with no port to the device key = %v; want Unkeyed", err)
 	}
 }
 
@@ -229,44 +236,157 @@ func TestAMachineNeverLockedDownIsPinnedAtItsFirstBootOverTheHypervisorsChannel(
 	}
 }
 
-// invariant: a start of a machine the engine made answers only once the guest runs the program this build ships for
-// its system, written through the pin its first boot wrote; a machine of a system the build ships none for is
-// started and left as it is.
-func TestAStartKeepsTheProgramThisBuildShipsForTheMachinesSystem(t *testing.T) {
+// value: a guest of the proofs as the hypervisor's channel reaches it: it prints the fake's host key once its agent
+// answers, after booting refusals, runs each step root is handed, keeping the one line each `authorized_keys` is
+// written, by its path, and answers exit 1 to the program it refuses and to any it does not know. Its sshd lets in
+// only a key its user's `authorized_keys` holds.
+type keyedGuest struct {
+	mu      sync.Mutex
+	trusted map[string]string
+	refuses string
+	booting int
+}
+
+func (g *keyedGuest) inside(_ string, command []string) (guests.Ran, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	switch {
+	case len(command) > 0 && command[0] == "/bin/cat" && g.booting > 0:
+		g.booting--
+		return guests.Ran{}, errors.New("the guest agent does not answer yet")
+	case len(command) > 0 && command[0] == "/bin/cat":
+		return guests.Ran{Output: hypervisorfake.HostKey + " root@guest\n"}, nil
+	case len(command) < 2 || command[0] != "as-root" || command[1] == g.refuses:
+		return guests.Ran{Exit: 1}, nil
+	case command[1] == "/bin/sh" && len(command) == 6:
+		_, file, _ := strings.Cut(command[3], "> ")
+		if g.trusted == nil {
+			g.trusted = map[string]string{}
+		}
+		g.trusted[file] = command[5]
+	case !slices.Contains([]string{"/bin/mkdir", "/bin/chown", "/usr/sbin/chown", "/bin/chmod"}, command[1]):
+		return guests.Ran{Exit: 1}, nil
+	}
+	return guests.Ran{}, nil
+}
+
+func (g *keyedGuest) lets(home, key string) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return key != "" && g.trusted[home+"/.ssh/authorized_keys"] == key
+}
+
+// value: a start of the proofs: a fleet of the engine's own over a guest of that system that holds the program
+// 0.1.0, with this Mac's device key or none, the port of root of the proofs, and an sshd that lets in only the key
+// its user `admin` trusts, under the pin; what the start answered, the guest's program, and whether it was dialed.
+type started struct {
+	err     error
+	program []byte
+	running bool
+	dialed  int
+}
+
+func start(t *testing.T, system string, inside *keyedGuest, device lined, programs map[string]machine.Program) started {
+	t.Helper()
 	ctx := context.Background()
 	print, _ := own.Fingerprint(hypervisorfake.HostKey)
-	for _, ships := range []bool{true, false} {
-		technology := hypervisorfake.New(guests.Guest{Name: "base", Disk: 20}).Leases("dev", guests.Behind, "192.168.64.7")
-		guest := fake.NewGuest(print).Lay(domain.ProgramPath, fake.Built("0.1.0"))
-		reach := func(_ context.Context, _, fingerprint string) (machine.Shell, error) {
-			if fingerprint != guest.Print {
-				return nil, errors.New("the guest answered with another host key")
+	technology := hypervisorfake.New(guests.Guest{Name: "base", Disk: 300}).Leases("dev", guests.Behind, "192.168.64.7")
+	home := "/home/admin"
+	if system == "macos" {
+		technology.Mac("base")
+		home = "/Users/admin"
+	}
+	technology.Inside = inside.inside
+	guest := fake.NewGuest(print).Lay(domain.ProgramPath, fake.Built("0.1.0"))
+	_, key, _ := strings.Cut(device.line, " ")
+	key, _, _ = strings.Cut(key, " ")
+	dialed := 0
+	reach := func(_ context.Context, _, fingerprint string) (machine.Shell, error) {
+		dialed++
+		switch {
+		case fingerprint != guest.Print:
+			return nil, errors.New("the guest answered with another host key")
+		case !inside.lets(home, "ecdsa-sha2-nistp256 "+key):
+			return nil, errors.New("admin@192.168.64.7: Permission denied (publickey)")
+		}
+		return guest, nil
+	}
+	open := func(context.Context) (guests.Hypervisor, error) {
+		return hypervisorfake.Hypervisor{Technology: technology}, nil
+	}
+	fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, sudoer, nil, nil, device.Own, reach, programs)
+	router := &call.Router{}
+	router.List(fleet.Calls...)
+	if _, err := call.Ask(ctx, router, contract.Create, contract.CreateInput{Name: "dev", Image: "base"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := call.Ask(ctx, router, contract.Start, contract.NameInput{Name: "dev"})
+	listed, listing := call.Ask(ctx, router, contract.List, contract.FleetInput{})
+	if listing != nil || len(listed.Machines) != 1 {
+		t.Fatalf("the fleet after the start = %v, %v; want the one machine", listed, listing)
+	}
+	return started{err: err, program: guest.Files()[domain.ProgramPath], running: listed.Machines[0].State == string(domain.Running), dialed: dialed}
+}
+
+// invariant: a start of a machine the engine made, Linux and macOS alike, puts this Mac's device key in for its user
+// `admin` over the hypervisor's channel, then answers only once the guest runs the program this build ships for its
+// system, written over a dial its sshd let in by that key alone; a machine of a system the build ships none for is
+// started and left as it is.
+func TestAStartKeepsTheProgramThisBuildShipsForTheMachinesSystem(t *testing.T) {
+	answered, _ := deviceLine(t)
+	for _, system := range []string{"linux", "macos"} {
+		for _, ships := range []bool{true, false} {
+			programs := map[string]machine.Program{}
+			if ships {
+				programs[system] = machine.Program{Bytes: fake.Built("0.2.0"), Version: "0.2.0"}
 			}
-			return guest, nil
+			got := start(t, system, &keyedGuest{}, lined{line: answered}, programs)
+			if got.err != nil || !got.running {
+				t.Fatalf("a start of a %s guest, shipping %v = %v, running %v; want it kept and running", system, ships, got.err, got.running)
+			}
+			want := fake.Built("0.1.0")
+			if ships {
+				want = fake.Built("0.2.0")
+			}
+			if !slices.Equal(got.program, want) {
+				t.Errorf("a %s guest, shipping %v: the program in its place is %q; want %q", system, ships, got.program, want)
+			}
 		}
-		programs := map[string]machine.Program{}
-		if ships {
-			programs["linux"] = machine.Program{Bytes: fake.Built("0.2.0"), Version: "0.2.0"}
+	}
+}
+
+// invariant: a start that cannot keep the program never leaves the machine running half kept: a guest whose step of
+// the key answered exit 1 is stopped before anything dials it, and one whose sshd refused the dial, a Mac with no
+// device key above all, is stopped too; each start answers `machine.unreached`, and says the machine was stopped.
+func TestAStartThatCannotReachTheGuestStopsItAndSaysWhy(t *testing.T) {
+	answered, _ := deviceLine(t)
+	programs := map[string]machine.Program{"linux": {Bytes: fake.Built("0.2.0"), Version: "0.2.0"}}
+	for _, c := range []struct {
+		does   string
+		inside *keyedGuest
+		device lined
+		dialed int
+	}{
+		{"a guest that refuses the key's folder", &keyedGuest{refuses: "/bin/chmod"}, lined{line: answered}, 0},
+		{"a Mac with no device key", &keyedGuest{}, lined{err: errors.New("device.no-key")}, 1},
+	} {
+		got := start(t, "linux", c.inside, c.device, programs)
+		if code(got.err) != string(contract.Unreached.Code) || !strings.Contains(got.err.Error(), "stopped") {
+			t.Errorf("%s: start = %v; want %s, saying it was stopped", c.does, got.err, contract.Unreached.Code)
 		}
-		open := func(context.Context) (guests.Hypervisor, error) {
-			return hypervisorfake.Hypervisor{Technology: technology}, nil
+		if got.running || got.dialed != c.dialed || !slices.Equal(got.program, fake.Built("0.1.0")) {
+			t.Errorf("%s: running %v, dialed %d times, program %q; want stopped, dialed %d times, the program kept", c.does, got.running, got.dialed, got.program, c.dialed)
 		}
-		fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, nil, nil, nil, lined{}.Own, reach, programs)
-		router := &call.Router{}
-		router.List(fleet.Calls...)
-		if _, err := call.Ask(ctx, router, contract.Create, contract.CreateInput{Name: "dev", Image: "base"}); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := call.Ask(ctx, router, contract.Start, contract.NameInput{Name: "dev"}); err != nil {
-			t.Fatalf("start, shipping %v = %v", ships, err)
-		}
-		want := fake.Built("0.1.0")
-		if ships {
-			want = fake.Built("0.2.0")
-		}
-		if got := guest.Files()[domain.ProgramPath]; !slices.Equal(got, want) {
-			t.Errorf("shipping %v, the program in its place is %q; want %q", ships, got, want)
-		}
+	}
+}
+
+// invariant: the host key is read over the hypervisor's channel only once the guest's agent answers: a boot whose
+// agent does not answer yet is asked again, with a wait that grows, and pinned as soon as it prints its key.
+func TestTheHostKeyIsReadOnceTheGuestsAgentAnswers(t *testing.T) {
+	answered, _ := deviceLine(t)
+	got := start(t, "linux", &keyedGuest{booting: 3}, lined{line: answered}, map[string]machine.Program{})
+	if got.err != nil || !got.running {
+		t.Fatalf("a start whose agent answered at its fourth ask = %v, running %v; want it pinned and running", got.err, got.running)
 	}
 }
 

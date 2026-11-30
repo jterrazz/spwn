@@ -47,6 +47,8 @@ type Host struct {
 	// value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print
 	// handed; none dials nothing.
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
+	// value: how long a guest that booted is given to print its host key; zero is two minutes.
+	Boot time.Duration
 }
 
 // value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or
@@ -248,18 +250,32 @@ func (h *Host) Start(ctx context.Context, name string) error {
 	if err := shares.still(ctx, opened, name); err != nil {
 		return err
 	}
-	return h.pinBehind(ctx, opened, name)
+	if err := h.pinBehind(ctx, opened, name); err != nil {
+		return err
+	}
+	system := kept.System
+	if system == unread {
+		system = domain.MacOS
+	}
+	return h.keyBehind(ctx, opened, name, system)
 }
+
+// value: how long a guest that booted is given to print its host key over the hypervisor's channel, and the first
+// and the longest wait between two asks.
+const (
+	boot      = 2 * time.Minute
+	firstWait = 250 * time.Millisecond
+	longest   = 5 * time.Second
+)
 
 // invariant: a machine never locked down is pinned from its own boot, over the hypervisor's channel into the guest
 // and never over the network, so its host key is never taken on its first use: the key it prints at its first boot
-// is pinned in its record, and every later boot must print that same key. A guest that prints none, or another, is
-// stopped and answers `machine.unpinned`, so it is never dialed.
+// is pinned in its record, and every later boot must print that same key. A guest whose agent does not answer yet,
+// or whose sshd has not made its key yet, is asked again, each wait twice the one before, until its Boot is spent. A
+// guest that printed none by then, or that prints another, is stopped and answers `machine.unpinned`, so it is never
+// dialed.
 func (h *Host) pinBehind(ctx context.Context, opened hypervisor.Hypervisor, name string) error {
-	ran, err := opened.Exec(ctx, name, slices.Concat([]string{printed.Command.Program}, printed.Command.Args))
-	if err == nil {
-		_, err = h.pin(ctx, name, systemcontract.Ran{Output: ran.Output, Exit: ran.Exit})
-	}
+	err := h.printedKey(ctx, opened, name)
 	if err != nil {
 		if stopped := opened.Stop(context.WithoutCancel(ctx), name); stopped != nil {
 			err = errors.Join(err, stopped)
@@ -267,6 +283,73 @@ func (h *Host) pinBehind(ctx context.Context, opened hypervisor.Hypervisor, name
 		return contract.Unpinned.Because(name, err)
 	}
 	return nil
+}
+
+func (h *Host) printedKey(ctx context.Context, opened hypervisor.Hypervisor, name string) error {
+	deadline, wait := time.Now().Add(cmp.Or(h.Boot, boot)), firstWait
+	for {
+		ran, err := opened.Exec(ctx, name, slices.Concat([]string{printed.Command.Program}, printed.Command.Args))
+		if err == nil {
+			_, err = h.pin(ctx, name, systemcontract.Ran{Output: ran.Output, Exit: ran.Exit})
+			if !errors.Is(err, unprinted) {
+				return err
+			}
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return errors.Join(err, ctx.Err())
+		case <-time.After(min(wait, left)):
+		}
+		wait = min(2*wait, longest)
+	}
+}
+
+// invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots,
+// over the hypervisor's channel and as root through the one port of root, once its host key is pinned and before
+// anything dials it, so a dial signing with that key is let in, whatever its system. A Mac with no device key puts
+// nothing in, so a dial says why; a step that fails stops the machine, and the start answers `machine.unreached`.
+func (h *Host) keyBehind(ctx context.Context, opened hypervisor.Hypervisor, name, system string) error {
+	if h.Keys == nil || h.Root == nil {
+		return nil
+	}
+	install, err := h.Keys.Install(ctx, system)
+	if errors.Is(err, Unkeyed) {
+		return nil
+	}
+	if err == nil {
+		err = h.rooted(ctx, opened, name, install)
+	}
+	if err != nil {
+		why := contract.Unreached.Because(name+": this Mac's key was not put in for its user admin, so it was stopped", err)
+		if stopped := opened.Stop(context.WithoutCancel(ctx), name); stopped != nil {
+			return errors.Join(why, stopped)
+		}
+		return why
+	}
+	return nil
+}
+
+// invariant: the steps run as root only through the one port of root, handed whether this host holds the record that
+// Spwn made the guest, each in its order until one fails.
+func (h *Host) rooted(ctx context.Context, opened hypervisor.Hypervisor, name string, steps []systemcontract.Admin) error {
+	made, err := h.Made(ctx, name)
+	if err != nil {
+		return err
+	}
+	run := func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
+		ran, err := opened.Exec(ctx, name, argv)
+		return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
+	}
+	authorized, err := h.Root(name, made, run).Authorize(ctx, steps)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = authorized.End(context.WithoutCancel(ctx)) }()
+	return answered(ctx, authorized, steps)
 }
 
 // invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest
