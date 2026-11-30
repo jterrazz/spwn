@@ -162,3 +162,31 @@ func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T)
 		return greeting{}, nil
 	})
 }
+
+// invariant: an argument may be left out only at the end: one that is required after one that may be left out is
+// refused at composition, so a command never reads the second word as the first.
+func TestOnlyTheLastArgumentsMayBeLeftOut(t *testing.T) {
+	type copied struct {
+		From string `json:"from" call:"argument"`
+		To   string `json:"to" call:"argument,optional"`
+	}
+	meta := call.Bind(call.Declaration[copied, greeting]{Name: "specimen.copy"}, func(context.Context, copied) (greeting, error) {
+		return greeting{}, nil
+	}).Meta()
+	want := []call.Input{{Name: "from", Argument: true}, {Name: "to", Argument: true, Optional: true}}
+	if !reflect.DeepEqual(meta.Inputs, want) {
+		t.Errorf("got %+v, want %+v", meta.Inputs, want)
+	}
+	type misplaced struct {
+		From string `json:"from" call:"argument,optional"`
+		To   string `json:"to" call:"argument"`
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("a required argument after one that may be left out was bound")
+		}
+	}()
+	call.Bind(call.Declaration[misplaced, greeting]{Name: "specimen.misplaced"}, func(context.Context, misplaced) (greeting, error) {
+		return greeting{}, nil
+	})
+}

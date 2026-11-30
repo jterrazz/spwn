@@ -30,6 +30,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"device.book": "a4459e1519e5737f"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 4,
+		Says:   "the shared sources this Mac follows are kept, one row per source, and start empty",
+		Shapes: map[string]string{"sources.followed": "121dd8e067edb0e9"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

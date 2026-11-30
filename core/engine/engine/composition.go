@@ -68,9 +68,14 @@ type Core struct {
 	Socket   string
 	State    string
 	Data     string
+	// value: the folder of the project the engine runs in, which a primitive beside the engine is handed.
+	Project string
 	// value: the folders the process searches for a program, as the configuration's adapter read its PATH: what a
 	// face that asks the doctor sends as its own.
 	Path string
+	// value: the home of the account the process runs as, which a program the engine runs for a primitive is handed
+	// as its own, so git signs in with the owner's keys and reads nothing else of his.
+	Home string
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -88,6 +93,8 @@ type Core struct {
 	// engine reads, for the primitives a program opens on them.
 	Shelf record.Shelf
 	Now   func() time.Time
+	// value: the shared sources this Mac follows, kept by the engine in its memory for the Library a program lists.
+	Sources contract.Sources
 	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
 	// it is asked from afar.
 	Door func(handlers []call.Handler) []call.Handler
@@ -419,6 +426,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
+	home, _ := source.Variable("HOME")
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
@@ -464,7 +472,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now, Door: devices.Door, Link: join}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Link: join}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -492,7 +500,7 @@ func Reporting(linked link.Link) []findings.Reporter {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store}
+var stores = []record.Store{application.Store, device.Store, application.Followed}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

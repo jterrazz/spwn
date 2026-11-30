@@ -12,7 +12,6 @@ import (
 // key is a contribution point; an absent key is an absent contribution, and a key `Document` does not describe is
 // refused.
 type Manifest struct {
-	Name        string
 	Summary     string
 	Internal    bool
 	Provides    []string
@@ -94,7 +93,9 @@ func word(value, says string) schema.Word[string] {
 var (
 	name   = schema.String(schema.Pattern(`^[a-z][a-z0-9-]*$`, "lowercase letters, digits and dashes"))
 	filled = schema.String(schema.NonEmpty())
-	way    = schema.Enum(
+	// value: a Library name: bare for a file of the owner, `@<source>/<name>` for one a source gives.
+	reference = schema.String(schema.Pattern(`^(@[a-z][a-z0-9-]*/)?[a-z0-9][a-z0-9.-]*$`, "a Library name, bare or `@<source>/<name>`"))
+	way       = schema.Enum(
 		word("apt", "the names asked of apt"),
 		word("cask", "the cask asked of Homebrew"),
 		word("bun", "the name asked of Bun"),
@@ -116,13 +117,12 @@ var (
 // value: the one description of the manifest: its reading, its refusals, its page, its JSON Schema and the table of
 // what it owes are all derived from it.
 var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/reference/plugin-manifest.md", Root: schema.Object(
-	"a plugin", "The document of a plugin, its `entry.yaml`: everything a plugin may hold and declare.",
+	"a plugin", "The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.",
 	func(m *Manifest, f *schema.Fields) {
-		schema.Required(f, "name", &m.Name, name, "The name of its folder.", schema.Label)
 		schema.Required(f, "summary", &m.Summary, filled, "One sentence, which the store shows.", schema.Label)
 		schema.Defaulted(f, "internal", &m.Internal, schema.Bool(), false, "Plumbing: a plugin the others require, which nobody picks from the store.", schema.Label)
 		schema.Optional(f, "provides", &m.Provides, schema.List(name, schema.Unique()), "The commands a machine has once the plugin is on it.", schema.Effect)
-		schema.Optional(f, "requires", &m.Requires, schema.List(name, schema.Unique()), "The plugins put on the machine before this one, each by its name.", schema.Link)
+		schema.Optional(f, "requires", &m.Requires, schema.List(reference, schema.Unique()), "The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.", schema.Link)
 		schema.Optional(f, "permissions", &m.Permissions, schema.List(permission, schema.Unique()), "What the plugin needs granted in the machine, asked for when it is installed.", schema.Effect)
 		schema.Optional(f, "app", &m.App, schema.Maybe(app), "The one app it installs, with the method that installs it on each system.", schema.Effect)
 		schema.Optional(f, "settings", &m.Settings, schema.List(setting), "Named values of a machine, which the core sets, reads and takes back.", schema.Effect)
@@ -148,8 +148,6 @@ var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/referenc
 func said(f schema.Fault) string {
 	listed := func(words []string) string { return "[" + strings.Join(words, " ") + "]" }
 	switch f.Property() + " " + f.Rule {
-	case "name does-not-fit":
-		return "its name is not lowercase letters, digits and dashes"
 	case "summary missing", "summary empty-text":
 		return "it has no summary"
 	case "service.entry too-few":

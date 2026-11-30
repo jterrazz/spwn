@@ -1,6 +1,8 @@
 package store
 
 import (
+	"embed"
+
 	"spwn.sh/core/plugin"
 	gitsigning "spwn.sh/store/plugins/git-signing"
 )
@@ -11,3 +13,9 @@ import (
 var Effects = []plugin.Effect{
 	gitsigning.Effect(),
 }
+
+// value: the store as the program carries it, the source `@spwn` of the Library: every folder of a kind, as it is
+// written here, byte for byte.
+//
+//go:embed agents images packs plugins teams templates
+var Files embed.FS
