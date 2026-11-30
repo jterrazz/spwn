@@ -4,7 +4,7 @@ What runs with no person asking: a workflow, kept as a file of the project, run 
 
 ## Owns
 
-- A workflow, its name, the agent it starts, the machine that agent works on, what starts it and the task it gives: the file `workflows/<name>.yaml` of a project, `kind: workflow`, read through the door of `core/engine/system` alone.
+- A workflow, its name, the agent it starts, the machine that agent works on, what starts it and the task it gives: the file `workflows/<name>.yaml` of a project, `kind: workflow`, read through the door of `core/engine/system` alone ([ADR-017](../../../docs/decisions/017-a-workflow-is-a-file-of-the-project-with-one-trigger.md)).
 - The call `workflows.run`, and every error code that starts with `workflow.`.
 
 ## Contract
