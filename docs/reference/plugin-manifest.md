@@ -142,12 +142,13 @@ What a setting of a plugin does that its manifest cannot say: the steps a value 
 type Effect = effect.Effect
 ```
 
-| Name      | Type                                 | What it is                                                                                    |
-| --------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `Name`    | `string`                             | Lowercase letters, digits and dashes, and the name of the setting it applies.                 |
-| `Summary` | `string`                             | One sentence.                                                                                 |
-| `Set`     | `func(value string) ([]Step, error)` | The steps that bring a machine to a value; a value it does not take is refused in a sentence. |
-| `Undo`    | `[]Step`                             | Never empty: the steps that take the setting back, whatever value it had.                     |
+| Name      | Type                                 | What it is                                                                                                                                                                                                           |
+| --------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Name`    | `string`                             | Lowercase letters, digits and dashes, and the name of the setting it applies.                                                                                                                                        |
+| `Summary` | `string`                             | One sentence.                                                                                                                                                                                                        |
+| `Set`     | `func(value string) ([]Step, error)` | The steps that bring a machine to a value; a value it does not take is refused in a sentence.                                                                                                                        |
+| `Undo`    | `[]Step`                             | Never empty: the steps that take the setting back, whatever value it had.                                                                                                                                            |
+| `Files`   | `[]string`                           | Every file its steps and its undo may change, each a path from the home of the user they run as, or from the root when it opens with `/`. A file they change that is not here is refused by the proof of the effect. |
 
 ### Step
 

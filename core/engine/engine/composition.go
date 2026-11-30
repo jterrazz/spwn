@@ -12,7 +12,7 @@ import (
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
-	"spwn.sh/core/engine/engine/internal/infrastructure/files"
+	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
@@ -20,6 +20,8 @@ import (
 	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
+	"spwn.sh/core/engine/system"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
@@ -27,6 +29,7 @@ import (
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
+	"spwn.sh/core/kernel/schema"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -38,6 +41,9 @@ type World struct {
 	// value: the sections of the configuration the faces of the program declare, resolved beside the engine's and
 	// listed by it; the core reads none of them.
 	Faces []configuration.Section
+	// value: the stores the primitives of the program keep in the memory, each declared by its primitive and opened
+	// on the shelf the engine answers.
+	Stores []record.Store
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
@@ -75,6 +81,10 @@ type Core struct {
 	// the log, which read the folder of the program's state through the process and the log they are handed, and
 	// write nothing.
 	Unheld []string
+	// value: the shelf of the memory, which refuses every read and write until the engine opened it, and the clock the
+	// engine reads, for the primitives a program opens on them.
+	Shelf record.Shelf
+	Now   func() time.Time
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -83,13 +93,14 @@ type Core struct {
 var Guards = []string{"device", "grants", "permissions", "vault"}
 
 // value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
-// lists of the page are the core's, and a named text or an interface no list declares refuses the program.
-func Channels(calls []call.Handler) ([]channel.Description, error) {
+// lists of the page are the core's, the others are handed by the program for the primitives it lists, and a named
+// text or an interface no list declares refuses the program.
+func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Description, error) {
 	metas := make([]call.Meta, len(calls))
 	for i, handler := range calls {
 		metas[i] = handler.Meta()
 	}
-	return channel.Of(metas, Guards, page.Closed)
+	return channel.Of(metas, Guards, slices.Concat(page.Closed, closed))
 }
 
 // value: where the configuration and the time are read from, and the process the program runs in, as whoever
@@ -142,7 +153,9 @@ type Fleet struct {
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
 type Given struct {
-	Project string
+	// value: the files of the project, read and written through the door below its folder alone, which the engine
+	// opened once as it composed: the folder it opened, known by its identity, whatever is at its path later.
+	Files   systemfiles.Files
 	Effects []effect.Effect
 	Keys    []extension.Key
 	Checks  []extension.Check
@@ -164,6 +177,9 @@ type Spaces struct {
 	Parts    func(Given) []extension.Extension
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
+	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
+	// none, they run nothing.
+	Mac systemfiles.Runner
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -178,11 +194,12 @@ func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Cor
 		}
 		world.Project = current
 	}
-	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
+	folder, err := system.Folder(world.Project)
+	if err != nil {
+		return Core{}, err
+	}
+	return over(process.Configuration{Files: folder}, process.Clock{}, world, folder, spaces, extensions...)
 }
-
-// value: the folder of the project that keeps the histories of the parts of the program.
-const histories = ".spwn/histories"
 
 // invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
 // alike. Each concept is collected once and handed to the space, whose bricks give through the same API and are
@@ -194,14 +211,19 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if project == "" {
 		project = "."
 	}
-	fleet := &reached{}
-	resolved := map[string]configuration.Values{}
-	kept := files.Histories{Root: filepath.Join(project, filepath.FromSlash(histories))}
-	if err := migrations.Check(stores); err != nil {
+	folder, err := system.Folder(project)
+	if err != nil {
 		return Core{}, err
 	}
-	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
-	switches := &application.Switches{Fleet: fleet, Book: application.OpenSwitches(remembered.Shelf)}
+	return over(source, clock, world, folder, spaces, extensions...)
+}
+
+// invariant: every file of the project is read and written through the one door opened on its folder.
+func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
+	fleet := &reached{}
+	resolved := map[string]configuration.Values{}
+	kept := books.Histories{}
+	switches := &application.Switches{Fleet: fleet}
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
@@ -210,7 +232,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
 			return host.Scoped(part, handle), nil
 		}
 	}
@@ -231,9 +253,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		}
 		held[given.Name] = true
 	}
-	consents := permissions.Compose()
 	keys = append(keys, switches.Key())
-	for _, given := range append([]extension.Extension{consents}, extensions...) {
+	for _, given := range extensions {
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
@@ -289,7 +310,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			}})
 		}
 	}
-	handed := Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
+	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -297,10 +318,28 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}
-	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
+	parts := slices.Concat(above, extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
+	stores := slices.Concat(stores, world.Stores)
+	var shelved []record.Store
+	for _, part := range parts {
+		for _, history := range part.Histories {
+			name := part.Name + "." + history.Name
+			if slices.ContainsFunc(stores, func(store record.Store) bool { return store.Name == name }) {
+				return Core{}, host.Refused.Of("the history " + history.Name + " of " + part.Name + ": the memory already keeps a store " + name)
+			}
+			shelved = append(shelved, books.Store(name, history.Description))
+			stores = append(stores, shelved[len(shelved)-1])
+		}
+	}
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	switches.Book = application.OpenSwitches(remembered.Shelf)
+	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -356,6 +395,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
+	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
@@ -375,10 +415,11 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now}, nil
 }
 
-// value: the stores of the memory, each declared by the brick that keeps it.
+// value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
+// histories of the parts add theirs.
 var stores = []record.Store{application.Store}
 
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
