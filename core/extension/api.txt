@@ -1,4 +1,4 @@
-api: 21
+api: 22
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 21
+const API = 22
 
 const ThisMac = "This Mac"
 
@@ -303,6 +303,8 @@ type Home interface {
 	Erase(ctx context.Context, folder string) error
 
 	Move(ctx context.Context, from, to string) error
+
+	Read(ctx context.Context, file string) ([]byte, bool, error)
 
 	Within(path string) (string, bool)
 }

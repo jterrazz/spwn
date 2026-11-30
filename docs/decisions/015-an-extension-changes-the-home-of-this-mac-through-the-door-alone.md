@@ -21,7 +21,7 @@ The door gains two acts on a folder, and an extension reaches them through one n
 
 ## Consequences
 
-- The API is 21. An extension that never asks for the home is unchanged.
+- The API is 22. An extension that never asks for the home is unchanged.
 - A move follows the tool's settings and never writes one: a tool whose settings were never moved has nothing to move. The door refuses onto anything, including a cache the same tool rebuilt there, where ADR-006 dropped that copy.
 - A move runs no program: it follows the tool's settings file alone. npm also reads `npm_config_cache` from its environment, which the move does not read: the environment of a shell npm runs in is not the engine's, and no brick reads an environment. A cache set that way leaves the folder where it is, since the settings name no place, and nothing moves.
 - A move holds both copies at once until it lands, so it needs the free space of the folder it moves.
