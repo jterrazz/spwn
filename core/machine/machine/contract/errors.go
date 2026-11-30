@@ -102,8 +102,8 @@ var (
 	Unpinned = failure.Mode{
 		Code:   "machine.unpinned",
 		Type:   failure.Refused,
-		When:   "no host key is pinned for the machine, so it is never dialed and nothing is written there",
-		Repair: "start the machine again: its lockdown pins its host key",
+		When:   "no host key is pinned for the machine, or its boot printed none or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there",
+		Repair: "start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again",
 	}
 	Unreached = failure.Mode{
 		Code:   "machine.unreached",

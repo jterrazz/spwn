@@ -16,6 +16,7 @@ import (
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
 	"spwn.sh/core/machine/machine"
+	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
 	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/internal/infrastructure/own"
@@ -183,6 +184,45 @@ func TestAMachineIsDialedAtItsAddressUnderThePinItsRecordHolds(t *testing.T) {
 	}
 	if _, err := host.Dial(ctx, "dev", want); err != nil || !slices.Equal(d.dialed, []string{"192.168.64.7 " + want}) {
 		t.Fatalf("Dial = %v, dialed %q; want the lease behind the Mac under the pin", err, d.dialed)
+	}
+}
+
+// invariant: a machine never locked down is pinned at its first boot by the key it prints over the hypervisor's
+// channel, before anything dials it, and every later boot must print that key again: one that prints another, or
+// none, is stopped, answers `machine.unpinned`, and keeps the pin it had.
+func TestAMachineNeverLockedDownIsPinnedAtItsFirstBootOverTheHypervisorsChannel(t *testing.T) {
+	ctx := context.Background()
+	technology := hypervisorfake.New(guests.Guest{Name: "base", Disk: 20}).Leases("dev", guests.Behind, "192.168.64.7")
+	host := owned(technology, record.InProcess())
+	d := &dialing{}
+	host.Reach = d.reach
+	if err := host.Create(ctx, domain.Order{Name: "dev", Image: "base"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := host.Start(ctx, "dev"); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := own.Fingerprint(hypervisorfake.HostKey)
+	if print, err := host.Pinned(ctx, "dev"); err != nil || print != want {
+		t.Fatalf("Pinned after the first boot = %q, %v; want %q", print, err, want)
+	}
+	if !slices.Contains(technology.Asked(), "exec dev") || len(d.dialed) != 0 {
+		t.Fatalf("asked %q, dialed %q; want the key read over the hypervisor's channel and nothing dialed", technology.Asked(), d.dialed)
+	}
+	for _, printed := range []guests.Ran{{Output: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdHCmQ1nX6E1rIw7Bp4Ag8Fz2uJ3c5Wl3P5vXy5S8bN\n"}, {}, {Output: hypervisorfake.HostKey, Exit: 1}} {
+		if err := host.Stop(ctx, "dev"); err != nil {
+			t.Fatal(err)
+		}
+		technology.Answers("/bin/cat", printed)
+		if err := host.Start(ctx, "dev"); code(err) != string(contract.Unpinned.Code) {
+			t.Fatalf("a boot printing %q = %v; want %s", printed.Output, err, contract.Unpinned.Code)
+		}
+		if listed, _ := host.Machines(ctx); len(listed) != 1 || listed[0].State != domain.Stopped {
+			t.Fatalf("after a boot printing %q the fleet is %v; want it stopped", printed.Output, listed)
+		}
+		if print, _ := host.Pinned(ctx, "dev"); print != want {
+			t.Fatalf("the pin became %q; want it kept, %q", print, want)
+		}
 	}
 }
 

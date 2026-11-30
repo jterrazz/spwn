@@ -245,7 +245,28 @@ func (h *Host) Start(ctx context.Context, name string) error {
 	if err := opened.Start(ctx, name, hypervisor.Behind, nil, shares.shares); err != nil {
 		return err
 	}
-	return shares.still(ctx, opened, name)
+	if err := shares.still(ctx, opened, name); err != nil {
+		return err
+	}
+	return h.pinBehind(ctx, opened, name)
+}
+
+// invariant: a machine never locked down is pinned from its own boot, over the hypervisor's channel into the guest
+// and never over the network, so its host key is never taken on its first use: the key it prints at its first boot
+// is pinned in its record, and every later boot must print that same key. A guest that prints none, or another, is
+// stopped and answers `machine.unpinned`, so it is never dialed.
+func (h *Host) pinBehind(ctx context.Context, opened hypervisor.Hypervisor, name string) error {
+	ran, err := opened.Exec(ctx, name, slices.Concat([]string{printed.Command.Program}, printed.Command.Args))
+	if err == nil {
+		_, err = h.pin(ctx, name, systemcontract.Ran{Output: ran.Output, Exit: ran.Exit})
+	}
+	if err != nil {
+		if stopped := opened.Stop(context.WithoutCancel(ctx), name); stopped != nil {
+			err = errors.Join(err, stopped)
+		}
+		return contract.Unpinned.Because(name, err)
+	}
+	return nil
 }
 
 // invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest

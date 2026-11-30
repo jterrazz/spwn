@@ -167,7 +167,7 @@ func (l lockdown) Lock(ctx context.Context, guest, address string) (hypervisor.M
 	if err != nil {
 		return hypervisor.Marker{}, err
 	}
-	key, err := l.pin(ctx, guest, said)
+	key, err := l.host.pin(ctx, guest, said)
 	if err != nil {
 		return hypervisor.Marker{}, err
 	}
@@ -206,18 +206,18 @@ func answered(ctx context.Context, authorized systemcontract.Authorized, steps [
 
 // invariant: the print is the guest's host key, written as the record keeps it; the first print is pinned, and a
 // print that is not the key pinned is refused and leaves the pin as it was. The key pinned is answered.
-func (l lockdown) pin(ctx context.Context, guest string, said systemcontract.Ran) (string, error) {
+func (h *Host) pin(ctx context.Context, guest string, said systemcontract.Ran) (string, error) {
 	fields := strings.Fields(said.Output)
 	if said.Exit != 0 || len(fields) < 2 || !hostKey.MatchString(fields[0]+" "+fields[1]) {
 		return "", errors.New("it printed no host key")
 	}
 	key := fields[0] + " " + fields[1]
-	return key, l.host.Book.Amend(ctx, guest, func(kept Record, found bool) ([]byte, error) {
+	return key, h.Book.Amend(ctx, guest, func(kept Record, found bool) ([]byte, error) {
 		switch {
 		case !found:
 			return nil, systemcontract.NotMade.Of(guest)
 		case kept.HostKey != "" && kept.HostKey != key:
-			return nil, errors.New("it answers with a host key other than the one its first lockdown printed")
+			return nil, errors.New("it answers with a host key other than the one its first boot printed")
 		}
 		kept.HostKey = key
 		return Written(kept)
