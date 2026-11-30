@@ -10,7 +10,7 @@ import (
 // beside until the swap.
 const released = "station"
 
-// value: a home of a Mac as it is today, in a folder of the proof: the released program's state, data, configuration
+// value: a home of a Mac where the released program runs, in a folder of the proof: the released program's state, data, configuration
 // and cache under both shapes of their folders, its command and `tart`'s as the shell scripts they are, and in
 // `Applications` the app of another program. The proof that asks it lays Spwn Next's own parts beside them.
 func Home(t testing.TB) string {

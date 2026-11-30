@@ -246,9 +246,9 @@ func held(t *testing.T, home string) map[string]string {
 	return seen
 }
 
-// value: a home of a Mac as it is today, the released program's as `replaced` lays it, with Spwn Next's app, link,
+// value: a home of a Mac where the released program runs, as `replaced` lays it, with Spwn Next's app, link,
 // state and disks beside it.
-func today(t *testing.T) string {
+func shared(t *testing.T) string {
 	t.Helper()
 	home := replaced.Home(t)
 	replaced.Lay(t, home, "Applications/Spwn Next.app/"+program, "1.0.0", 0o755)
@@ -263,8 +263,8 @@ func today(t *testing.T) string {
 // invariant: on a real home, through the real door, an uninstall takes away Spwn Next's link, state and app, and
 // every other entry of the home is as it was: the same mode, the same bytes, the same target, the released program's
 // commands and folders first.
-func TestAnUninstallOnTodaysHomeLeavesEveryOtherEntryAsItWas(t *testing.T) {
-	home := today(t)
+func TestAnUninstallOnASharedHomeLeavesEveryOtherEntryAsItWas(t *testing.T) {
+	home := shared(t)
 	before := held(t, home)
 	apps, err := doors.Folder(filepath.Join(home, "Applications"))
 	if err != nil {
