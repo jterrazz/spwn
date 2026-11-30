@@ -280,10 +280,11 @@ func TestTheSamplerTheCheckAndTheBriefReadTheSameHistory(t *testing.T) {
 	}
 	flat := extensiontest.NewMachine("flat", configured)
 	meter["flat"] = domain.Reading{System: domain.Linux, Busy: 40, Memory: domain.Size{Used: 1, Total: 2}, Disk: domain.Size{Used: 3, Total: 4}}
-	for minute := range 2 {
-		if err := work.Sample(ctx, flat, noon.Add(time.Duration(minute)*time.Minute)); err != nil {
-			t.Fatal(err)
-		}
+	if err := work.Sample(ctx, flat, noon); err != nil {
+		t.Fatal(err)
+	}
+	if err := work.Sample(ctx, flat, noon.Add(time.Minute)); err != nil {
+		t.Fatal(err)
 	}
 	if line, err := work.Brief(ctx, flat); err != nil || line != "40% busy" {
 		t.Errorf("a flat line names no peak: got %q, %v", line, err)
