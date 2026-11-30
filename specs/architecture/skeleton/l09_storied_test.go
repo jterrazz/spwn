@@ -11,6 +11,9 @@ var fixturesL09 = []fixture{
 	{storied, "a message with no story and no pending line", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "message not-open\n", "", 1)
 	}, "A message has no story"},
+	{storied, "a story that leaves the slot of the program's name empty", func(f map[string]string) {
+		slotted(f, "Spwn is not open. Open it:  open")
+	}, ""},
 	{storied, "a refusal of a command with no story and no pending line", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "refusal board post not-open\n", "", 1)
 	}, "A refusal has no story"},

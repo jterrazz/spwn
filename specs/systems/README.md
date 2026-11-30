@@ -30,6 +30,8 @@ specs/systems/
   pending.txt                            the cases no real run attested yet
   typed.txt                              the proofs that still type what a program answers, each with the
                                          programs whose models it waits for (rule F-08); it only shrinks
+  released/                              the released Spwn's whole tree in a home, the one place that names it:
+                                         the ground the footprint story of `app/specs/engine_test.go` lays
 ```
 
 Four programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; and `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect. A machine of the kit of extensions is put on one by `extensiontest.NewMachine(name, extension).On(systems.Ubuntu())`: each command it runs is answered by these models, from the state the runs before it left.

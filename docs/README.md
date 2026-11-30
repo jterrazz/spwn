@@ -6,8 +6,10 @@ Everything this repository knows about itself, one row per page.
 | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
 | every unit, its status and where it comes                  | [The map](reference/map.md), generated                                 |
 | what the tree is, and why                                  | [The architecture](concepts/architecture.md)                           |
+| what an agent is made of, and how it keeps what it learns  | [The Mind](concepts/mind.md)                                           |
 | how a change is made                                       | [Develop](guides/develop.md)                                           |
 | what proves a change                                       | [Test](guides/test.md)                                                 |
+| how a release is signed and started                        | [Release](guides/release.md)                                           |
 | how the program is configured                              | [Configuration](reference/configuration.md), generated                 |
 | every command, the calls it is, and its stories            | [The commands](reference/commands.md), generated                       |
 | everything an extension can give and use                   | [The API of extensions](reference/extension-api.md), generated         |

@@ -848,6 +848,7 @@ const (
 	worded     = "the tree says plugin"
 	apart      = "the skeleton imports nothing it replaces"
 	silent     = "the skeleton never points back"
+	unshared   = "the engine of this tree names nothing the released engine owns"
 	bridged    = "what is replaced is reached through the bridges of one table"
 	composed   = "a bridge is an adapter the composition alone names"
 	commanded  = "a command is its call, name for name, and a call is commanded"
@@ -1012,6 +1013,7 @@ var fixtures = slices.Concat(
 	fixturesM02,
 	fixturesM03,
 	fixturesM04,
+	fixturesM05,
 )
 
 // value: the sound tree where the one page of the extension is blocks: a presenter in Go, and no TypeScript.
@@ -1109,6 +1111,18 @@ var kept = []struct {
 	{attested, "a case that waits for a real run on its line", func(f map[string]string) {
 		f[fakeCase] = fakeCaseSays
 		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
+	}},
+	{storied, "a sentence whose slot a story fills with the name the program answers to", func(f map[string]string) {
+		slotted(f, "Spwn is not open. Open it: spwn-next open")
+	}},
+	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
+	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {
+		f["app/desktop/src/infrastructure/outbound/replaced-engine/native.json"] = "{\"socket\": \"station/engine.sock\", \"override\": \"STATION_ENGINE_SOCKET\"}\n"
+	}},
+	{unshared, "this tree's own id, and a folder that only ends in the word", func(f map[string]string) {
+		f["app/desktop/native/tauri.conf.json"] = "{\"identifier\": \"com.jterrazz.spwn.next\", \"place\": \"workstation/engine.sock\", \"file\": \"a.tart.d\"}\n"
 	}},
 	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
 		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
@@ -1279,6 +1293,18 @@ func bridge(f map[string]string) {
 	f["app/desktop/src/application/gateway/engine.ts"] = "export interface Engine { ask(call: string): Promise<unknown> }\n"
 	f[bridgePath+"/engine.ts"] = "// the engine of today, set aside under __legacy__\nimport type { Engine } from '../../../application/gateway/engine';\nimport { client } from '../../../../../../__legacy__/machines/client';\n\nexport const engine: Engine = { ask: (call) => client(call) };\n"
 	f["app/desktop/src/composition/compose.ts"] = "import { engine } from '../infrastructure/outbound/replaced-engine/engine';\n"
+}
+
+// value: the sound tree whose sentence `not-open` holds the slot of the program's name, told by one story with the
+// line it is given, and no longer waiting on the pending list.
+func slotted(f map[string]string, said string) {
+	f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "'Spwn is not open.'", "'Spwn is not open. Open it: {program} open'", 1)
+	f["app/cli/specs/stories/closed.spec.yaml"] = "description: 'Closed, it says so.'\nruns:\n    - command: 'machines list'\n      exit: 3\n      stderr: |\n          " + said + "\n"
+	pending := soundPending
+	for _, told := range []string{"command machines list\n", "refusal machines list not-open\n", "message not-open\n", "exit 3\n"} {
+		pending = strings.Replace(pending, told, "", 1)
+	}
+	f["app/cli/specs/stories/pending.txt"] = pending
 }
 
 // invariant: the two rules of test-only code refuse nothing that is in its place: a proof imports what is marked, and

@@ -20,7 +20,8 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 - The configuration of the program: its one reading, from `configuration.yaml` and the environment, by `internal/infrastructure/process`, and the section each unit is handed. The call `configuration.show` is how a face reads it.
 - The order the parts are listed in: the ones of the spaces, its own, then the extensions.
 - The handle: what a part of the program can do to a machine, and the refusal of what it did not declare.
-- The call `extensions.list`.
+- The calls `engine.status`, `extensions.list` and `extensions.show`.
+- The place the engine answers on: the key `socket` of its section, or `engine.sock` in the folder of the program's state, which `core/kernel/configuration` names from the environment the adapter reads.
 - The clock: its one reading, by `internal/infrastructure/process`, and the call `engine.beat`, which tells every `Job` the time on a machine. A part of the program never reads the time itself.
 - The histories: where the documents a part asked to remember are kept, by `internal/infrastructure/files`, under `.spwn/histories` of the project, each bounded as its `History` declares.
 

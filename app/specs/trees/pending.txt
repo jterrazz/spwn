@@ -1,0 +1,1 @@
+navigation builds outline pages into the Agent and OS trees; `agent.json` and `os.json` are the expected output (S3-14a)

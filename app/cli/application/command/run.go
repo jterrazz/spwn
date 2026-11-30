@@ -38,6 +38,19 @@ func (r Run) Do(ctx context.Context, args []string) int {
 		out.Refuse(gateway.Refusal{Code: r.NotOpen.ID, Type: r.NotOpen.ID, When: r.NotOpen.Says, Exit: r.NotOpen.Exit})
 		return r.NotOpen.Exit
 	}
+	return refuse(out, err)
+}
+
+// invariant: a process of the program that ends before any command runs, the engine refused its socket, tells why
+// as a command tells a refusal, drawn, and exits with its status; one that ends with nothing to tell exits 0.
+func (r Run) Tell(err error) int {
+	if err == nil {
+		return int(failure.ExitOK)
+	}
+	return refuse(r.Drawn, err)
+}
+
+func refuse(out gateway.Output, err error) int {
 	refusal := refused(failure.From(err))
 	out.Refuse(refusal)
 	return refusal.Exit

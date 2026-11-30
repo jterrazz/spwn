@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Read how hard a machine works: at its last sample, at its peak and on average, with the samples kept.
 
 ```sh
-spwn activity show dev
+spwn-next activity show dev
 ```
 
-Usage: `spwn activity show <machine> [--json]`
+Usage: `spwn-next activity show <machine> [--json]`
 
 - `<machine>`: the machine
 

@@ -6,6 +6,8 @@ core/kernel/call/call.go: imports spwn.sh/packages/world, which is not the skele
 core/kernel/call/call.go: imports github.com/spf13/cobra, a library the skeleton does not list for it
 -- a listed library in a place that may not import it --
 core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it
+-- a part of the command line beside the adapter that reads its messages, that imports the reader --
+app/cli/presentation/ui/table.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it
 -- a module that replaces a path --
 go.mod: replace spwn.sh/x => ./x: the module requires the listed libraries alone, and replaces none
 -- a module that requires another library --

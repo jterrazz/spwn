@@ -10,10 +10,11 @@ import (
 
 var ruleI10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces", Protects: "the new tree builds and is read with the old one deleted", Check: Tree.apart}
 
-var // value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
-// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
+// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
+// and what it is built on, are held by these rules alone: they judge the generated schemas with it. The calls of
+// the system on a descriptor are the engine's alone, which holds its folder by one.
 // invariant: the folder of these rules may import each of them too.
-libraries = map[string][]string{
+var libraries = map[string][]string{
 	"go.yaml.in/yaml/v3": {
 		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
 		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
@@ -21,6 +22,8 @@ libraries = map[string][]string{
 	},
 	"github.com/santhosh-tekuri/jsonschema/v6": {},
 	"golang.org/x/text":                        {},
+	"golang.org/x/sys":                         {},
+	"golang.org/x/sys/unix":                    {"app/engine/engine.go"},
 }
 
 func (t Tree) apart() []string {
@@ -31,7 +34,7 @@ func (t Tree) apart() []string {
 			first, _, _ := strings.Cut(imported, "/")
 			_, listed := libraries[imported]
 			allowed := listed && strings.HasPrefix(file, t.Product.Laws+"/") ||
-				slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
+				slices.ContainsFunc(libraries[imported], func(place string) bool { return file == place || strings.HasPrefix(file, place+"/") })
 			switch {
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)

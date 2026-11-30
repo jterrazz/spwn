@@ -2,6 +2,9 @@
 app/cli/specs/stories/pending.txt: `command open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
 -- a message with no story and no pending line --
 app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a story that leaves the slot of the program's name empty --
+app/cli/specs/stories/pending.txt: `refusal machines list not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
 -- a refusal of a command with no story and no pending line --
 app/cli/specs/stories/pending.txt: `refusal board post not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
 -- an option every command takes, with no story and no pending line --

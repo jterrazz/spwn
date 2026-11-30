@@ -12,7 +12,6 @@ refusal quit needs-confirmation
 command restart
 option restart --plan
 refusal restart not-open
-command status
 command upgrade
 option upgrade --plan
 option upgrade --check
@@ -47,7 +46,6 @@ command preferences edit
 refusal preferences edit needs-terminal
 command extensions list
 refusal extensions list not-open
-command extensions show
 refusal extensions show not-open
 command needs list
 option needs list --all
@@ -113,10 +111,8 @@ refusal sources remove needs-confirmation
 command sources update
 option sources update --plan
 refusal sources update not-open
-command machines list
 option machines list --watch
 option machines list --local
-refusal machines list not-open
 command machines show
 refusal machines show not-open
 command machines create
@@ -442,11 +438,9 @@ option memory dump --store
 command replay
 option replay --until
 refusal replay not-open
-command internal engine
 command internal guest
 command internal pipe
 command internal shell
-message not-open
 message unknown-command
 message bad-input
 message needs-terminal
@@ -455,8 +449,6 @@ message declined
 message one-machine-or-all
 message working-on
 exit 0
-exit 1
-exit 3
 exit 130
 option --quiet
 option --on
