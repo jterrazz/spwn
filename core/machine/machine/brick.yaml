@@ -137,11 +137,18 @@ publishes:
         machines.logs: []
         machines.unlock: []
         machines.wake: []
-        machines.delete: [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
+        machines.delete:
+            [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
         machines.list: [machine.host-failed]
         machines.show: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.start:
-            [machine.bad-name, machine.no-machine, machine.already-running, machine.released, machine.host-failed]
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.already-running,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.watch: [machine.host-failed]
     questions:
         machines.delete:
