@@ -7,8 +7,8 @@ runs:
       exit: 2
       stderr: |
           this terminal has no name, so Spwn cannot keep its machine apart from another terminal's
-            repair: load the shell block spwn completion prints, which names each terminal in SPWN_CLI_TERMINAL
+            repair: name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on
     - command: use build --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.no-terminal","type":"refused","subject":"","when":"this terminal has no name, so Spwn cannot keep its machine apart from another terminal's","repair":"load the shell block spwn completion prints, which names each terminal in SPWN_CLI_TERMINAL"}}
+          {"error":{"code":"engine.no-terminal","type":"refused","subject":"","when":"this terminal has no name, so Spwn cannot keep its machine apart from another terminal's","repair":"name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on"}}

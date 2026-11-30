@@ -29,10 +29,9 @@ type Memory struct {
 	Recalled []string
 }
 
-// invariant: every process of the program composes the memory, and none writes it but the one that holds the engine's
-// folder and its lock exclusive: the engine, or with no engine the command line for the one command it holds them
-// for. Until it is opened each call is refused as closed. With no engine, the command line reads it alone, holding
-// that lock shared, and answers its dump.
+// invariant: every process of the program composes the memory, and none writes it but the engine, once it holds its
+// folder and its lock: until then each call is refused as closed. With no engine, the command line reads it alone,
+// holding that lock itself, and answers its dump.
 func Compose(given Given) Memory {
 	held := &application.Held{}
 	memory := application.Memory{Stores: given.Stores, Shelf: held}

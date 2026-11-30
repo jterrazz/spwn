@@ -86,22 +86,22 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0,
-			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the answer its page is drawn from says so", []string{"accounts", "list", "--on", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the clock beats, and the job of an extension samples the machine", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "--on", "dev"}, 0,
-			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the overview says what the checks of every extension found, as the needs brick read and ranked them", []string{"overview", "read", "--on", "dev", "--json"}, 0,
 			`{"data":{"machine":"dev","needs":[` +
 				`{"id":"3ce91560","check":"expired","tone":"warn","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `","fixes":false,"unread":false},` +
 				`{"id":"f0ce25c3","check":"overloaded","tone":"warn","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it","fixes":false,"unread":false},` +
 				`{"id":"2a5ca54f","check":"nearly-full","tone":"warn","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `","fixes":false,"unread":false}],` +
-				`"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
+				`"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "--on", "dev", "git-signing", "on"}, 0,
-			`{"data":{"machine":"dev","name":"git-signing","value":"on","effect":"make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys"},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","name":"git-signing","value":"on","effect":"make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys"},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "--on", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",

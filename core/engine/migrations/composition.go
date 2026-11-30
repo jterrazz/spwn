@@ -72,12 +72,6 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"setup.name": "a745579dd5ffe8f3"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
-	{
-		Number: 11,
-		Says:   "the machine each terminal uses, as spwn use chose it, is kept, one record per terminal, and starts empty",
-		Shapes: map[string]string{"use.chosen": "a948ef0ddabea1b3"},
-		Change: func(context.Context, memory.Rows) error { return nil },
-	},
 }
 
 // value: the steps the memory runs when the engine opens it.

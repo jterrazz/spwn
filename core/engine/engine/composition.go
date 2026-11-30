@@ -129,12 +129,8 @@ type Core struct {
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
-	// value: the opening of the memory, in the folder its holder holds by a descriptor: the engine, or the command line
-	// for a call of `Held`, its lock taken as the engine takes it.
+	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
-	// value: the names of the calls of `Calls` that answer with no engine on the memory the command line holds as the
-	// engine would: `use`, which keeps the machine of a terminal whether Spwn is open or not.
-	Held []string
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers.
@@ -565,7 +561,6 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 		call.Bind(contract.PreferencesOf, preferences(home).Show),
-		call.Bind(contract.UseOf, application.Use{Book: application.OpenUse(remembered.Shelf), Fleet: fleet, Clock: clock}.Use),
 	})
 	handed.Home, handed.Data = home, data
 	if spaces.Calls != nil {
@@ -604,7 +599,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Named: devices.Named, Own: devices.Own, Sign: devices.Sign, Proves: devices.Proves, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Held: []string{contract.UseOf.Name}, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -638,7 +633,7 @@ type opened struct {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore, application.Chosen}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
 
 // invariant: the preferences file is read through a door opened on the home at each read, so a file written after
 // the engine opened is read as it is now; with no home there is no file to read.

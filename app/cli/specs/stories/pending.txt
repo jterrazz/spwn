@@ -8,7 +8,6 @@ option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
 refusal uninstall needs-confirmation
-option use --terminal
 command completion
 refusal configuration show not-open
 command preferences edit

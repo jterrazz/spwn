@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"time"
 
 	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
@@ -15,8 +16,10 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/desktop"
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
+	"spwn.sh/app/cli/infrastructure/outbound/uses"
 	"spwn.sh/app/cli/presentation/presenter"
 	held "spwn.sh/app/engine"
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/kernel/call"
 	kernel "spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -70,15 +73,15 @@ func main() {
 		NotOpened: said["not-opened"],
 		Alone: engine.Alone{Name: app.Program, Excepted: excepted, Calls: composed.Calls, Recalled: composed.Recalled, Recall: func(ctx context.Context) ([]call.Handler, func(), error) {
 			return held.Recall(ctx, composed.State, composed.Recall)
-		}, Unheld: composed.Unheld, Held: composed.Held, Hold: func(ctx context.Context) (func(), error) {
-			return held.Hold(ctx, composed.State, composed.Remember)
-		}},
+		}, Unheld: composed.Unheld},
 		Closed:   closed,
 		Named:    kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
 		Path:     composed.Path,
 		Terminal: composed.CLI.Terminal,
+		Uses:     uses.Folder{Home: composed.Home, State: composed.State, Open: system.Folder, Placed: held.Placed},
 		On:       kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.On,
 		Header:   terminal.Header{Err: os.Stderr, Reader: terminal.Detect(os.Stderr), Said: said},
+		Now:      time.Now,
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {

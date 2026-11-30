@@ -57,17 +57,16 @@ type Composed struct {
 	// which the engine knows its own folder by, and the folder of its data, which the engine makes the folder of its
 	// machines in.
 	Socket, State, Data string
+	// value: the home of the account the process runs as, below which the command line keeps the machine each
+	// terminal uses; empty when the environment gives none.
+	Home string
 	// value: the folders this process searches for a program, as its PATH holds them, which the command line sends
 	// the doctor as its own.
 	Path string
 	// value: the section of the command line, resolved.
 	CLI CLI
-	// value: the opening of the memory, in the folder its holder holds by a descriptor: the engine, or the command line
-	// for a call of `Held`.
+	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
-	// value: the names of the calls that answer with no engine as this process composed them, on the memory it holds
-	// as the engine would.
-	Held []string
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers, which the command line routes to before it recalls anything.
@@ -126,7 +125,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Held: composed.Held, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

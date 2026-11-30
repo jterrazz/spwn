@@ -2,8 +2,8 @@ package command
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -36,11 +36,13 @@ type Run struct {
 	Named func(words []string) (call string, found bool)
 	Path  string
 	// value: the terminal this command line runs in, as its configuration names it, which `use` keeps a machine
-	// under; whether the words typed name a call that acts on a machine, and whether they give `--on`; and where the
-	// machine `use` chose is said before the answer.
+	// under, and where it keeps it; whether the words typed name a call that acts on a machine, and whether they give
+	// `--on`; where the machine `use` chose is said before the answer; and the clock a choice is dated by.
 	Terminal string
+	Uses     gateway.Uses
 	On       func(words []string) (acts, given bool)
 	Header   gateway.Header
+	Now      func() time.Time
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -62,13 +64,21 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	if exit, asked := r.open(ctx, out, args); asked {
 		return exit
 	}
-	args = r.terminal(r.judged(args))
-	args, err := r.used(ctx, args)
+	if exit, asked := r.use(ctx, out, args); asked {
+		return exit
+	}
+	args, machine, err := r.used(ctx, r.judged(args))
+	answer := func(a gateway.Answer) {
+		if a.Call != "" {
+			a.Machine = machine
+		}
+		out.Answer(a)
+	}
 	if err == nil {
-		err = r.Engine.Ask(ctx, args, out.Answer)
+		err = r.Engine.Ask(ctx, args, answer)
 	}
 	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
-		err = r.Alone.Ask(ctx, args, out.Answer)
+		err = r.Alone.Ask(ctx, args, answer)
 	}
 	switch {
 	case ctx.Err() != nil:
@@ -129,49 +139,119 @@ func (r Run) judged(args []string) []string {
 	return append(slices.Clone(args), "--path", r.Path)
 }
 
-// invariant: `use` keeps the machine of the terminal that types it: the command line sends its own, unless the words
-// already give one, and sends none when its configuration names none.
-func (r Run) terminal(args []string) []string {
-	if r.Named == nil || r.Terminal == "" {
-		return args
+// value: a name a terminal is known by: a plain word, so the place its choice is kept never reaches outside its
+// folder.
+var terminalName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// value: the word `use` takes for the machine a terminal used before.
+const back = "-"
+
+// invariant: `use` is answered here and by no engine, open or not: it is the state of the terminal that types it,
+// read by its words, its argument and its help as every command is. Words that name no `use` are not asked here.
+func (r Run) use(ctx context.Context, out gateway.Output, args []string) (int, bool) {
+	program := kernel.Program{Name: r.Name, Calls: []call.Handler{call.Bind(life.UseOf, func(ctx context.Context, in life.UseInput) (life.Used, error) {
+		return r.chose(ctx, in.Machine)
+	})}}
+	if named, found := program.Named(args); !found || named != life.UseOf.Name {
+		return 0, false
 	}
-	if named, found := r.Named(args); !found || named != life.UseOf.Name {
-		return args
+	err := program.Answer(ctx, args, func(a kernel.Answer) {
+		out.Answer(gateway.Answer{Call: a.Call, Document: a.Document, Words: a.Words})
+	})
+	if err != nil {
+		return refuse(out, err), true
 	}
-	if slices.ContainsFunc(args, func(word string) bool { return word == "--terminal" || strings.HasPrefix(word, "--terminal=") }) {
-		return args
-	}
-	return append(slices.Clone(args), "--terminal", r.Terminal)
+	return int(failure.ExitOK), true
 }
 
-// invariant: a command that acts on a machine and gives no `--on` runs where `use` pointed this terminal, and says so
-// first, through the header, so the answer itself stays what it is without `use`; a terminal that chose none, one
-// that came back to This Mac, or one with no name, runs on This Mac and says nothing. The machine chosen is named as `--on` would name it, so one
-// that is gone is refused, and never answered for This Mac. What refuses the question refuses the command.
-func (r Run) used(ctx context.Context, args []string) ([]string, error) {
-	if r.On == nil || r.Terminal == "" || slices.Contains(args, "--help") {
-		return args, nil
+// invariant: a terminal with no name, or one that is no plain word, is refused before anything is read. Bare, `use`
+// answers the machine the terminal uses, This Mac when it chose none. A machine named is kept as it is typed, This
+// Mac as no machine, and is judged where it is used, as `--on` judges it; `-` takes the one used before, which the
+// machine it leaves becomes in turn, and is refused when the terminal used no other. The choice is kept whole.
+func (r Run) chose(ctx context.Context, machine string) (life.Used, error) {
+	if !terminalName.MatchString(r.Terminal) {
+		return life.Used{}, life.NoTerminal.Of(r.Terminal)
 	}
-	if acts, given := r.On(args); !acts || given {
-		return args, nil
+	kept, found, err := r.Uses.Read(ctx, r.Terminal)
+	if err != nil {
+		return life.Used{}, err
 	}
-	var answered any
-	if err := r.Engine.Ask(ctx, []string{"use", "--terminal", r.Terminal}, func(a gateway.Answer) { answered = a.Document }); err != nil {
-		return args, err
+	if machine == "" {
+		return r.said(kept, found), nil
 	}
-	var chosen life.Used
-	raw, err := json.Marshal(answered)
-	if err == nil {
-		err = json.Unmarshal(raw, &chosen)
+	if machine == back {
+		if !found || kept.Machine == "" && kept.Before == "" {
+			return life.Used{}, life.NoneBefore.Of(r.Terminal)
+		}
+		machine = kept.Before
 	}
-	if err != nil || chosen.Machine == "" || chosen.Machine == life.Here {
-		return args, err
+	if machine == life.Here {
+		machine = ""
+	}
+	next := gateway.Choice{Machine: machine, Before: kept.Machine, Since: r.Now().UTC()}
+	if err := r.Uses.Write(ctx, r.Terminal, next); err != nil {
+		return life.Used{}, err
+	}
+	return r.said(next, true), nil
+}
+
+// value: a choice as `use` says it: This Mac for no machine, and when it was chosen, empty for a terminal that chose
+// none.
+func (r Run) said(choice gateway.Choice, found bool) life.Used {
+	used := life.Used{Terminal: r.Terminal, Machine: life.Here}
+	if !found {
+		return used
+	}
+	used.Before, used.Since = life.Here, choice.Since.UTC().Format(time.RFC3339)
+	if choice.Machine != "" {
+		used.Machine = choice.Machine
+	}
+	if choice.Before != "" {
+		used.Before = choice.Before
+	}
+	return used
+}
+
+// invariant: a command that acts on a machine and gives no `--on` nor `--all-machines` runs where `use` pointed this
+// terminal, and says so first, through the header, so the answer itself stays what `--on` would print; a terminal
+// that chose none, one that came back to This Mac, or one with no name, runs on This Mac and says nothing. The machine
+// chosen is sent as `--on`, so one that is gone is refused as `--on` refuses it, and never answered for This Mac. A
+// choice that cannot be read refuses the command. The machine the command line named, by `--on` or by `use`, is the
+// one its answer names.
+func (r Run) used(ctx context.Context, args []string) ([]string, string, error) {
+	if r.On == nil || slices.Contains(args, "--help") {
+		return args, "", nil
+	}
+	acts, given := r.On(args)
+	switch {
+	case !acts:
+		return args, "", nil
+	case given:
+		return args, on(args), nil
+	case r.Uses == nil || slices.Contains(args, "--all-machines") || !terminalName.MatchString(r.Terminal):
+		return args, "", nil
+	}
+	choice, found, err := r.Uses.Read(ctx, r.Terminal)
+	if err != nil || !found || choice.Machine == "" {
+		return args, "", err
 	}
 	if r.Header != nil {
-		since, _ := time.Parse(time.RFC3339, chosen.Since)
-		r.Header.Working(chosen.Machine, since)
+		r.Header.Working(choice.Machine, choice.Since)
 	}
-	return append(slices.Clone(args), "--"+kernel.On, chosen.Machine), nil
+	return append(slices.Clone(args), "--"+kernel.On, choice.Machine), choice.Machine, nil
+}
+
+// value: the machine `--on` names in the words, given as two words or as one.
+func on(args []string) string {
+	for i, word := range args {
+		if word == "--"+kernel.On && i+1 < len(args) {
+			return args[i+1]
+		}
+		if value, given := strings.CutPrefix(word, "--"+kernel.On+"="); given {
+			return value
+		}
+	}
+	return ""
 }
 
 // value: whether the words typed, before any flag, open with a command declared `closed`.

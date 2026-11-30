@@ -24,12 +24,12 @@ type Header struct {
 	Said   map[string]gateway.Message
 }
 
-// invariant: a person reads the header in its tone, the hour on this Mac's clock, then one empty line; a pipe reads
+// invariant: a person reads the header in the accent, the hour on this Mac's clock, then one empty line; a pipe reads
 // its one plain line.
 func (h Header) Working(machine string, since time.Time) {
 	if h.Reader == Person {
 		said := strings.NewReplacer(machineSlot, machine, atSlot, since.Local().Format("15:04")).Replace(h.Said["working-on"].Says)
-		fmt.Fprint(h.Err, escapes[ui.Strong]+said+reset+"\n\n")
+		fmt.Fprint(h.Err, escapes[ui.Accent]+said+reset+"\n\n")
 		return
 	}
 	fmt.Fprintln(h.Err, strings.ReplaceAll(h.Said["working-on-plain"].Says, machineSlot, machine))

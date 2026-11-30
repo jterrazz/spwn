@@ -1,23 +1,20 @@
 package contract
 
 import (
-	"spwn.sh/core/engine/host"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
-	"spwn.sh/core/kernel/schema"
 )
 
-// value: what `use` is given: the machine a terminal works on from now, `-` for the one it used before, none to read
-// which it uses; and the terminal, which the command line sends as its configuration names it.
+// value: what `use` is given: the machine every later command of this terminal runs on, `-` for the one it used
+// before, none to read which it uses.
 type UseInput struct {
-	Machine  string `json:"machine" call:"argument,optional" help:"the machine every later command of this terminal runs on, or - for the one it used before; none to say which it uses"`
-	Terminal string `json:"terminal" call:"flag" help:"the terminal that chooses, as SPWN_CLI_TERMINAL names it; the command line sends its own"`
+	Machine string `json:"machine" call:"argument,optional" help:"the machine every later command of this terminal runs on, or - for the one it used before; none to say which it uses"`
 }
 
-// value: the machine a terminal works on, as the memory keeps it and `use` answers it: the terminal, the machine, the
-// one it used before, This Mac at its first choice, and when it was chosen, written in RFC 3339; the machine is
-// empty, and the rest with it, when the terminal chose none.
+// value: the machine a terminal works on, as `use` answers it: the terminal, the machine, the one it used before,
+// and when it was chosen, written in RFC 3339; the machine is This Mac, and the rest empty, when the terminal chose
+// none.
 type Used struct {
 	Terminal string `json:"terminal"`
 	Machine  string `json:"machine"`
@@ -29,19 +26,12 @@ type Used struct {
 // never redirected to it, since it is where every command runs without `use`.
 const Here = extension.ThisMac
 
-var UsedDocument = schema.Document[Used]{Kind: "used", Address: "core/engine/engine/README.md", Root: schema.Object("a machine a terminal uses", "The machine every later command of one terminal runs on, as spwn use chose it.", func(u *Used, f *schema.Fields) {
-	schema.Required(f, "terminal", &u.Terminal, schema.String(schema.NonEmpty()), "the terminal that chose, as SPWN_CLI_TERMINAL names it", schema.Label)
-	schema.Required(f, "machine", &u.Machine, schema.String(schema.NonEmpty()), "the machine it runs on", schema.Label)
-	schema.Required(f, "before", &u.Before, schema.String(schema.NonEmpty()), "the machine it used before, This Mac at its first choice", schema.Label)
-	schema.Required(f, "since", &u.Since, schema.String(schema.NonEmpty()), "when it was chosen", schema.Label)
-})}
-
 var (
 	NoTerminal = failure.Mode{
 		Code:   "engine.no-terminal",
 		Type:   failure.Refused,
 		When:   "this terminal has no name, so Spwn cannot keep its machine apart from another terminal's",
-		Repair: "load the shell block spwn completion prints, which names each terminal in SPWN_CLI_TERMINAL",
+		Repair: "name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on",
 	}
 	NoneBefore = failure.Mode{
 		Code:   "engine.none-before",
@@ -49,11 +39,20 @@ var (
 		When:   "this terminal used no other machine before",
 		Repair: "name the machine: spwn use <machine>",
 	}
+	Unkept = failure.Mode{
+		Code:   "engine.use-unkept",
+		Type:   failure.Failed,
+		When:   "the machine this terminal uses could not be read or kept in the folder of Spwn's state",
+		Repair: "check that the folder of Spwn's state is below your home and yours, then run it again",
+	}
 )
 
+// value: the declaration of `use`, which no engine answers, since it is the state of one terminal and works with
+// Spwn closed: the command line binds it to the choice it keeps for each terminal, and reads its words and its help
+// by it, as it reads every command.
 var UseOf = call.Declaration[UseInput, Used]{
 	Name:    "engine.use",
 	Summary: "Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.",
-	Example: "use build",
-	Errors:  []failure.Mode{NoTerminal, NoneBefore, host.NoMachine, host.Unreachable},
+	Example: "use mini/build",
+	Errors:  []failure.Mode{NoTerminal, NoneBefore, Unkept},
 }
