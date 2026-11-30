@@ -1,4 +1,4 @@
-description: the Mac is kept from sleeping when idle for one second while the first process of the system lives, and nothing is printed
+description: the Mac is kept from sleeping for one second while process 1 lives, and nothing is printed
 env:
     - HOME=$WORKDIR
 runs:
