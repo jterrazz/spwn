@@ -53,10 +53,13 @@ type Bounds struct {
 	Entries  int
 }
 
-// value: the one door the files of a computer are read and written through, below one folder, its root.
+// invariant: the one door the files of a computer are read and written through, below one folder, its root. The root
+// is the folder that was opened, known by its identity and never by its path: a root moved, replaced or swapped for a
+// link since is refused, so nothing read or written ever leaves it.
 type Files interface {
 	// invariant: a name is a clean path below the root, never absolute and never climbing; no link is followed on its
-	// way, and a file past most bytes is refused without being read whole.
+	// way, a file of a second name is refused, which may be outside the root, and a file past most bytes is refused
+	// without being read whole.
 	Read(ctx context.Context, name string, most int) (Read, error)
 	// invariant: the file is replaced whole, or left as it was. It is refused when what is there is not what was
 	// seen, when it has a second name, when it or its folder is not the owner's, when others can write its folder, and

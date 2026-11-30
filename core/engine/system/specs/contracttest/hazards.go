@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -61,10 +62,11 @@ func (d Disk) Names(folder string) []string {
 }
 
 // invariant: what only a real folder holds is proved on a real folder, made for the run: no link is followed,
-// anywhere on the way or at the file, dangling or not; a file of two names is never written; a folder others can
-// write is refused; a pipe is never waited on; a root that is a link holds the folder it names; a folder another
-// holds is waited on no longer than the context; and a write leaves no lock and no file of its own behind. open
-// answers the files of the folder root.
+// anywhere on the way or at the file, dangling or not, nor by a name that differs from it by its case alone, nor while
+// a folder is swapped for one and back; a file of two names is neither read nor written; a folder others can write is
+// refused; a pipe is never waited on; a root that is a link holds the folder it names, and a root moved, replaced or
+// swapped for a link after it was opened is refused; a folder another holds is waited on no longer than the context;
+// and a write leaves no lock and no file of its own behind. open answers the files of the folder root.
 func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) {
 	ctx := context.Background()
 	fresh := func(t *testing.T) (contract.Files, Disk, Disk) {
@@ -131,17 +133,20 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 			t.Error("a file was made through the link")
 		}
 	})
-	t.Run("a file of two names is never written, and both are left on their bytes", func(t *testing.T) {
+	t.Run("a file of two names is neither read nor written, and both are left on their bytes", func(t *testing.T) {
 		files, home, outside := fresh(t)
 		if err := os.Link(outside.at("target"), home.at("authorized_keys")); err != nil {
 			t.Skipf("no hard link across these folders: %v", err)
 		}
-		read, err := files.Read(ctx, "authorized_keys", 1024)
-		if err != nil {
-			t.Fatal(err)
+		if read, err := files.Read(ctx, "authorized_keys", 1024); !is(err, contract.TwoNames) || len(read.Bytes) != 0 {
+			t.Errorf("read: got %q, %v", read.Bytes, err)
 		}
-		if err := files.Write(ctx, "authorized_keys", []byte("ours"), 0o600, read.Seen); !is(err, contract.TwoNames) {
-			t.Errorf("got %v", err)
+		seen := contract.Seen{There: true, Sum: "theirs"}
+		if err := files.Write(ctx, "authorized_keys", []byte("ours"), 0o600, seen); !is(err, contract.TwoNames) {
+			t.Errorf("write: got %v", err)
+		}
+		if err := files.Remove(ctx, "authorized_keys", seen); !is(err, contract.TwoNames) {
+			t.Errorf("remove: got %v", err)
 		}
 		if data, _, _, _ := home.Holds("authorized_keys"); string(data) != "theirs" {
 			t.Errorf("got %q", data)
@@ -194,6 +199,88 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		if read, err := files.Read(ctx, "config", 1024); err != nil || string(read.Bytes) != "mine" {
 			t.Errorf("got %+v, %v", read, err)
 		}
+	})
+	t.Run("a root swapped for a link after it was opened is never reached through", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		if err := os.Rename(string(home), string(home)+".moved"); err != nil {
+			t.Fatal(err)
+		}
+		link(t, string(outside), string(home))
+		if read, err := files.Read(ctx, "target", 1024); !is(err, contract.Moved) {
+			t.Errorf("read: got %q, %v", read.Bytes, err)
+		}
+		if err := files.Write(ctx, "made", []byte("ours"), 0o644, contract.Seen{}); !is(err, contract.Moved) {
+			t.Errorf("write: got %v", err)
+		}
+		if err := files.Remove(ctx, "target", contract.Seen{There: true}); !is(err, contract.Moved) {
+			t.Errorf("remove: got %v", err)
+		}
+		if err := files.Unpack(ctx, Zip(Entry{Name: "a", Body: "x"}), "skill", contract.Bounds{Most: 1 << 10, MostEach: 1 << 10, Entries: 4}); !is(err, contract.Moved) {
+			t.Errorf("unpack: got %v", err)
+		}
+		untouched(t, outside)
+		if names := outside.Names("."); !slices.Equal(names, []string{"folder", "target"}) {
+			t.Errorf("the folder outside holds %v", names)
+		}
+	})
+	t.Run("a root replaced by another folder of its name is not the folder that was opened", func(t *testing.T) {
+		files, home, _ := fresh(t)
+		home.Lay("config", []byte("mine"), 0o644)
+		if err := os.Rename(string(home), string(home)+".moved"); err != nil {
+			t.Fatal(err)
+		}
+		home.Lay("config", []byte("another's"), 0o644)
+		if read, err := files.Read(ctx, "config", 1024); !is(err, contract.Moved) {
+			t.Errorf("got %q, %v", read.Bytes, err)
+		}
+	})
+	t.Run("a name that differs from a link out by its case alone never reaches through it", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		link(t, outside.at("folder"), home.at("Out"))
+		for _, name := range []string{"out/config", "OUT/config", "oUt/config"} {
+			if read, err := files.Read(ctx, name, 1024); !is(err, contract.Link) && !is(err, contract.NoFolder) {
+				t.Errorf("read %s: got %q, %v", name, read.Bytes, err)
+			}
+			if err := files.Write(ctx, strings.Replace(name, "config", "made", 1), []byte("ours"), 0o644, contract.Seen{}); !is(err, contract.Link) && !is(err, contract.NoFolder) {
+				t.Errorf("write %s: got %v", name, err)
+			}
+		}
+		untouched(t, outside)
+	})
+	t.Run("a folder swapped for a link and back while it is read and written never lets one through", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Lay("folder/config", []byte("ours"), 0o644)
+		stop, swapped := make(chan struct{}), make(chan int, 1)
+		go func() {
+			turns := 0
+			defer func() { swapped <- turns }()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				if os.Rename(home.at("folder"), home.at("kept")) != nil || os.Symlink(outside.at("folder"), home.at("folder")) != nil {
+					return
+				}
+				time.Sleep(50 * time.Microsecond)
+				if os.Remove(home.at("folder")) != nil || os.Rename(home.at("kept"), home.at("folder")) != nil {
+					return
+				}
+				turns++
+			}
+		}()
+		for range 2000 {
+			if read, err := files.Read(ctx, "folder/config", 1024); string(read.Bytes) == "theirs" {
+				t.Fatalf("a read went through the link: %v", err)
+			}
+			_ = files.Write(ctx, "folder/made", []byte("ours"), 0o644, contract.Seen{})
+		}
+		close(stop)
+		if turns := <-swapped; turns == 0 {
+			t.Fatal("the folder was never swapped")
+		}
+		untouched(t, outside)
 	})
 	t.Run("a folder another holds keeps a write out until it is let go, and a done context ends the wait", func(t *testing.T) {
 		files, home, _ := fresh(t)

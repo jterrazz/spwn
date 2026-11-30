@@ -21,9 +21,11 @@ import (
 const mostHeld = 64 << 20
 
 // value: the files below one folder of this computer, the root, which is resolved once when it is opened: a root that
-// is a link holds the folder it names.
+// is a link holds the folder it names. The folder is known from then on by its identity, its device and its inode,
+// never by its path.
 type Files struct {
-	root string
+	root     string
+	dev, ino uint64
 }
 
 func Open(root string) (Files, error) {
@@ -31,10 +33,32 @@ func Open(root string) (Files, error) {
 	if err != nil {
 		return Files{}, contract.NoFolder.Because(root, err)
 	}
-	if info, err := os.Stat(resolved); err != nil || !info.IsDir() {
-		return Files{}, contract.NoFolder.Of(root)
+	fd, err := unix.Open(resolved, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return Files{}, contract.NoFolder.Because(root, err)
 	}
-	return Files{root: resolved}, nil
+	defer unix.Close(fd)
+	var stat unix.Stat_t
+	if err := unix.Fstat(fd, &stat); err != nil {
+		return Files{}, contract.Failed.Because(root, err)
+	}
+	return Files{root: resolved, dev: uint64(stat.Dev), ino: uint64(stat.Ino)}, nil
+}
+
+// invariant: the root is opened by its path with no link followed, and what was opened is held to the identity of
+// the folder that was: a root moved, replaced or swapped for a link since, by itself or by a folder above it, is
+// refused before anything below it is reached.
+func (f Files) opened(name string) (int, error) {
+	fd, err := unix.Open(f.root, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return -1, contract.Moved.Because(name, err)
+	}
+	var stat unix.Stat_t
+	if err := unix.Fstat(fd, &stat); err != nil || uint64(stat.Dev) != f.dev || uint64(stat.Ino) != f.ino {
+		_ = unix.Close(fd)
+		return -1, contract.Moved.Of(name)
+	}
+	return fd, nil
 }
 
 // invariant: the folder of a name is opened one name at a time from the root, each with no link followed and
@@ -45,9 +69,9 @@ func (f Files) folder(name string) (int, string, error) {
 	if err != nil {
 		return -1, "", err
 	}
-	fd, err := unix.Open(f.root, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	fd, err := f.opened(name)
 	if err != nil {
-		return -1, "", contract.NoFolder.Because(name, err)
+		return -1, "", err
 	}
 	for _, part := range parts[:len(parts)-1] {
 		next, err := unix.Openat(fd, part, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
@@ -113,6 +137,9 @@ func (f Files) Read(_ context.Context, name string, most int) (contract.Read, er
 		return contract.Read{}, contract.NoFile.Of(name)
 	}
 	defer file.Close()
+	if stat.Nlink > 1 {
+		return contract.Read{}, contract.TwoNames.Of(name)
+	}
 	if stat.Size > int64(most) {
 		return contract.Read{}, contract.TooLarge.Of(name)
 	}

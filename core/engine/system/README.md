@@ -15,7 +15,8 @@ A program is run, and a file read or written, through the two interfaces of this
 ## Owns
 
 - How a program is run: found on the path its command is given and never on the engine's, with its environment alone and nothing to read, its answer bounded, and ended with everything it started however it ends.
-- How a file is read: below its root, by a clean name, through no link, never waiting on a pipe, refused past its bound without being read whole.
+- How a file is read: below its root, by a clean name, through no link, never a file of a second name, never waiting on a pipe, refused past its bound without being read whole.
+- What the root is: the folder that was opened, known by its device and inode and never by its path, so a root moved, replaced or swapped for a link since is refused, and nothing read or written leaves it.
 - How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
