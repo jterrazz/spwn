@@ -15,9 +15,8 @@ publishes:
         - machinefile.follow
         - machinefile.unfollow
         - machinefile.validate
-    owed:
-        - machinefile.list
         - machinefile.explain
+        - machinefile.list
     far:
         - machinefile.plan
         - machinefile.apply
@@ -56,7 +55,15 @@ publishes:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
     refuses:
         machinefile.list: []
-        machinefile.explain: []
+        machinefile.explain:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.follows-none,
+                machinefile.bad-extends,
+                machinefile.no-key,
+            ]
         machinefile.validate: []
         machinefile.apply:
             [
@@ -73,6 +80,8 @@ publishes:
                 machinefile.root-refused,
                 machinefile.root-kept,
                 machinefile.bad-phase,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -85,6 +94,8 @@ publishes:
                 machinefile.key-refused,
                 machinefile.follows-none,
                 machinefile.bad-phase,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -96,6 +107,8 @@ publishes:
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 machinefile.follows-none,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -106,6 +119,7 @@ publishes:
                 machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.bad-nightly,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
