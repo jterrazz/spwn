@@ -8,13 +8,21 @@ import (
 
 type NoInput struct{}
 
-// value: what `needs list` is asked: every need, the cleared ones too, when `--all` is given.
+// value: what `needs list` is asked: every need, the cleared ones too, when `--all` is given; the needs of one
+// machine alone when `--on` names it.
 type ListInput struct {
-	All string `json:"all" call:"switch" help:"list the needs cleared at this Mac too"`
+	Machine string `json:"machine" call:"on" help:"the machine whose needs are listed, a machine of this Mac or <mac>/<machine>; every machine when it is left out"`
+	All     string `json:"all" call:"switch" help:"list the needs cleared at this Mac too"`
 }
 
-// value: the need asked for, by the id `needs list` gives it.
+// value: the need asked for, by the id `needs list` gives it, among the needs of the machine `--on` names.
 type NeedInput struct {
+	Machine string `json:"machine" call:"on" help:"the machine the need is about, a machine of this Mac or <mac>/<machine>; any machine when it is left out"`
+	ID      string `json:"id" call:"argument" help:"the need, by the id needs list gives it"`
+}
+
+// value: the need cleared, by the id `needs list` gives it; a clear is this Mac's own, on no other machine.
+type ClearInput struct {
 	ID string `json:"id" call:"argument" help:"the need, by the id needs list gives it"`
 }
 
@@ -101,6 +109,12 @@ var TriedDocument = schema.Document[Tried]{
 }
 
 var (
+	NoMachine = failure.Mode{
+		Code:   "findings.no-machine",
+		Type:   failure.NotFound,
+		When:   "neither this Mac nor a Mac that reports here has a machine of that name",
+		Repair: "run `machines list` to read the names, or `devices list` for the Macs",
+	}
 	Unread = failure.Mode{
 		Code:   "findings.fleet-unread",
 		Type:   failure.Failed,
@@ -129,9 +143,9 @@ var (
 
 var List = call.Declaration[ListInput, Needs]{
 	Name:    "needs.list",
-	Summary: "List what needs the owner on every machine that is there, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.",
-	Example: "needs list",
-	Errors:  []failure.Mode{Unread},
+	Summary: "List what needs the owner on every machine that is there, or on the one --on names, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.",
+	Example: "needs list --on dev",
+	Errors:  []failure.Mode{NoMachine, Unread},
 	Far:     true,
 }
 
@@ -139,7 +153,7 @@ var Show = call.Declaration[NeedInput, Need]{
 	Name:    "needs.show",
 	Summary: "Show one thing that needs the owner: where it was read, what it says and how it is fixed.",
 	Example: "needs show 3f2a9c1e",
-	Errors:  []failure.Mode{Unread, NoNeed},
+	Errors:  []failure.Mode{NoMachine, Unread, NoNeed},
 	Far:     true,
 }
 
@@ -147,10 +161,10 @@ var Fixing = call.Declaration[NeedInput, Fixed]{
 	Name:    "needs.fix",
 	Summary: "Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.",
 	Example: "needs fix 3f2a9c1e",
-	Errors:  []failure.Mode{Unread, NoNeed, Far, ByHand},
+	Errors:  []failure.Mode{NoMachine, Unread, NoNeed, Far, ByHand},
 }
 
-var Clear = call.Declaration[NeedInput, Cleared]{
+var Clear = call.Declaration[ClearInput, Cleared]{
 	Name:    "needs.clear",
 	Summary: "Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.",
 	Example: "needs clear 3f2a9c1e",

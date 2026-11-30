@@ -127,6 +127,45 @@ func TestWhatNeedsTheOwnerIsOneListRankedAndCounted(t *testing.T) {
 	}
 }
 
+// invariant: `--on` narrows the needs to one machine: one of this Mac by its name, or `<mac>/<machine>` of a Mac that
+// reports here; the count is that machine's alone, a need of another machine is none for show and fix, and a machine
+// that is neither is refused, by list, show and fix alike.
+func TestOnNamesTheOneMachineWhoseNeedsAreRead(t *testing.T) {
+	named := contract.Need{Machine: "mini-dev", Check: "disk", Tone: "warn", Says: "mini-dev is full", Repair: "free some space"}
+	given := findings.Given{Checks: checks(), Machines: fleet("lab", "dev"), Reporters: reporting(reporter("Mac mini", named))}
+	all := listed(t, given).Needs
+	dev := slices.IndexFunc(all, func(need contract.Need) bool { return need.Machine == "dev" })
+	got, err := invoke(t, given, "needs.list", `{"machine":"dev"}`)
+	want := `{"needs":[{"id":"7442bed6","from":"This Mac","machine":"dev","check":"disk","tone":"warn","says":"dev is full","repair":"free some space","unread":false,"cleared":false}],"counts":[{"machine":"dev","needs":1}]}`
+	if err != nil || got != want {
+		t.Errorf("the needs of dev are\n%s\nwant\n%s\n(%v)", got, want, err)
+	}
+	far, err := invoke(t, given, "needs.list", `{"machine":"Mac mini/mini-dev"}`)
+	if err != nil || !strings.Contains(far, `"from":"Mac mini","machine":"mini-dev"`) || strings.Contains(far, `"machine":"dev"`) {
+		t.Errorf("the needs of Mac mini/mini-dev: %s (%v)", far, err)
+	}
+	if dev < 0 {
+		t.Fatalf("no need of dev: %+v", all)
+	}
+	id := all[dev].ID
+	if shown, err := invoke(t, given, "needs.show", `{"machine":"dev","id":"`+id+`"}`); err != nil || !strings.Contains(shown, `"id":"`+id+`"`) {
+		t.Errorf("needs show on dev: %s (%v)", shown, err)
+	}
+	if _, err := invoke(t, given, "needs.show", `{"machine":"lab","id":"`+id+`"}`); code(err) != "findings.no-need" {
+		t.Errorf("a need of dev shown on lab: %v", err)
+	}
+	for _, asked := range []struct{ call, input string }{
+		{"needs.list", `{"machine":"gone"}`},
+		{"needs.list", `{"machine":"Studio/dev"}`},
+		{"needs.show", `{"machine":"gone","id":"` + id + `"}`},
+		{"needs.fix", `{"machine":"gone","id":"` + id + `"}`},
+	} {
+		if _, err := invoke(t, given, asked.call, asked.input); code(err) != "findings.no-machine" {
+			t.Errorf("%s %s: %v, want findings.no-machine", asked.call, asked.input, err)
+		}
+	}
+}
+
 // invariant: a need keeps its id while it says the same thing, and gets another when what it says changes.
 func TestANeedKeepsItsIDWhileItSaysTheSame(t *testing.T) {
 	first := listed(t, findings.Given{Checks: checks(), Machines: fleet("dev")}).Needs[0].ID

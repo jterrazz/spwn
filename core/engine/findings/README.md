@@ -24,6 +24,7 @@ The engine hands it every check the program was given, the names of the machines
 ## Owns
 
 - The one list of what needs the owner, from every check of every part, on every machine that is there, from the permissions of this Mac, and from what the other Macs report.
+- One machine's share of it, by `--on`: `needs list`, `show` and `fix` read the needs of a machine of this Mac named alone, This Mac among them, or of `<mac>/<machine>` as the Mac before the slash reported it; a machine that is neither is `findings.no-machine`, before a check is read. `needs clear` takes no `--on`: a clear is this Mac's.
 - Its rank, its ids, and its count per machine.
 - What each device tried that is not its own: the count of the frames it sent naming a call this Mac answers to itself alone, kept in the memory under its key's fingerprint (store `findings.tried`), so a restart keeps it.
 - What the owner cleared at this Mac: a cleared need leaves the list and the counts, and `needs list --all` shows it again, marked cleared. Each clear is kept in the memory, the store `findings.cleared`, one row per need under its id, so it outlives a restart; a memory that cannot be read clears nothing. A clear names the Mac, the machine and the check of its need, so a rename of a machine of this Mac moves it, by `Carried`, to the id the same need has under the new name: it stays cleared there, and a machine that takes the old name later finds nothing cleared. A clear kept before a clear named its machine is left under its id.

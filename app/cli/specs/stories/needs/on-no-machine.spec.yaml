@@ -1,0 +1,27 @@
+description: the needs of a machine nobody has are refused before a check is read, by list, show and fix alike
+
+fixture: [../__fixtures__/open/]
+
+runs:
+    - command: needs list --on ghost
+      exit: 2
+      stdout: ''
+      stderr: |
+          neither this Mac nor a Mac that reports here has a machine of that name: ghost
+            repair: run `machines list` to read the names, or `devices list` for the Macs
+    - command: needs show 3f2a9c1e --on ghost
+      exit: 2
+      stdout: ''
+      stderr: |
+          neither this Mac nor a Mac that reports here has a machine of that name: ghost
+            repair: run `machines list` to read the names, or `devices list` for the Macs
+    - command: needs fix 3f2a9c1e --on mini/ghost
+      exit: 2
+      stdout: ''
+      stderr: |
+          neither this Mac nor a Mac that reports here has a machine of that name: mini/ghost
+            repair: run `machines list` to read the names, or `devices list` for the Macs
+    - command: needs list --on ghost --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"findings.no-machine","type":"not-found","subject":"ghost","when":"neither this Mac nor a Mac that reports here has a machine of that name","repair":"run `machines list` to read the names, or `devices list` for the Macs"}}

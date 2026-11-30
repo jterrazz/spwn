@@ -33,7 +33,8 @@ publishes:
     records:
         - findings.tried
     refuses:
-        needs.list: [findings.fleet-unread]
-        needs.show: [findings.fleet-unread, findings.no-need]
-        needs.fix: [findings.fleet-unread, findings.no-need, findings.far, findings.by-hand]
+        needs.list: [findings.no-machine, findings.fleet-unread]
+        needs.show: [findings.no-machine, findings.fleet-unread, findings.no-need]
+        needs.fix:
+            [findings.no-machine, findings.fleet-unread, findings.no-need, findings.far, findings.by-hand]
         needs.clear: [findings.fleet-unread, findings.no-need]

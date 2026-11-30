@@ -167,17 +167,29 @@ func (f Findings) reported(ctx context.Context) []contract.Need {
 }
 
 // invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when every
-// need is asked for.
+// need is asked for. A machine `--on` names is one of this Mac, This Mac among them, or `<mac>/<machine>` of a Mac that
+// reports here; any other is refused before a check is read, and the list holds that machine's needs alone.
 func (f Findings) List(ctx context.Context, in contract.ListInput) (contract.Needs, error) {
 	machines, err := f.machines(ctx)
 	if err != nil {
 		return contract.Needs{}, contract.Unread.Because("the machines", err)
+	}
+	mac, machine := domain.Address(in.Machine)
+	there := machine == extension.ThisMac || slices.Contains(machines, machine)
+	if mac != extension.ThisMac {
+		there = slices.Contains(names(f.reporters()), mac)
+	}
+	if in.Machine != "" && !there {
+		return contract.Needs{}, contract.NoMachine.Of(in.Machine)
 	}
 	needs := []contract.Need{}
 	for _, machine := range machines {
 		needs = append(needs, f.of(ctx, machine)...)
 	}
 	needs = f.Cleared.mark(ctx, append(needs, f.reported(ctx)...))
+	if in.Machine != "" {
+		needs, machines = domain.On(needs, mac, machine), []string{machine}
+	}
 	counted := f.Cleared.left(ctx, needs)
 	if in.All == "" {
 		needs = counted
@@ -185,8 +197,15 @@ func (f Findings) List(ctx context.Context, in contract.ListInput) (contract.Nee
 	return contract.Needs{Needs: domain.Ranked(needs), Counts: domain.Counted(machines, counted)}, nil
 }
 
+func (f Findings) reporters() []Reporter {
+	if f.Reporters == nil {
+		return nil
+	}
+	return f.Reporters()
+}
+
 func (f Findings) Show(ctx context.Context, in contract.NeedInput) (contract.Need, error) {
-	listed, err := f.List(ctx, contract.ListInput{All: "true"})
+	listed, err := f.List(ctx, contract.ListInput{Machine: in.Machine, All: "true"})
 	if err != nil {
 		return contract.Need{}, err
 	}
@@ -230,8 +249,8 @@ func (f Findings) Fix(ctx context.Context, in contract.NeedInput) (contract.Fixe
 
 // invariant: a need is cleared only at this Mac, by its id, and stays cleared while it says the same thing: a need
 // that changes has another id, and is listed again. A clear changes nothing on the machine or the Mac it is about.
-func (f Findings) Clear(ctx context.Context, in contract.NeedInput) (contract.Cleared, error) {
-	need, err := f.Show(ctx, in)
+func (f Findings) Clear(ctx context.Context, in contract.ClearInput) (contract.Cleared, error) {
+	need, err := f.Show(ctx, contract.NeedInput{ID: in.ID})
 	if err != nil {
 		return contract.Cleared{}, err
 	}
@@ -241,8 +260,8 @@ func (f Findings) Clear(ctx context.Context, in contract.NeedInput) (contract.Cl
 	return contract.Cleared{Need: need.ID}, nil
 }
 
-func (f Findings) ClearPlan(ctx context.Context, in contract.NeedInput) (call.Plan, error) {
-	need, err := f.Show(call.Reading(ctx), in)
+func (f Findings) ClearPlan(ctx context.Context, in contract.ClearInput) (call.Plan, error) {
+	need, err := f.Show(call.Reading(ctx), contract.NeedInput{ID: in.ID})
 	if err != nil {
 		return call.Plan{}, err
 	}

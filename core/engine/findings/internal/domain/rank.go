@@ -79,6 +79,20 @@ func Found(machine, check, says, repair string) contract.Need {
 	return Identified(contract.Need{From: extension.ThisMac, Machine: machine, Check: check, Tone: Warn, Says: says, Repair: repair})
 }
 
+// invariant: a machine is addressed `<mac>/<machine>` on another Mac and by its name alone on this one; This Mac
+// names itself.
+func Address(address string) (mac, machine string) {
+	if before, after, far := strings.Cut(address, "/"); far {
+		return before, after
+	}
+	return extension.ThisMac, address
+}
+
+// invariant: the needs of one machine are the ones the Mac its address names read of it, and no other.
+func On(needs []contract.Need, mac, machine string) []contract.Need {
+	return slices.DeleteFunc(slices.Clone(needs), func(need contract.Need) bool { return need.From != mac || need.Machine != machine })
+}
+
 // invariant: a check that cannot be read is itself a need of its machine: it never fails the list, and never hides
 // what the other checks found.
 func Unread(machine, check string, cause error) contract.Need {

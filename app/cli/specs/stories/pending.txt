@@ -13,9 +13,7 @@ refusal extensions list not-open
 refusal extensions show not-open
 option needs list --all
 refusal needs list not-open
-command needs show
 refusal needs show not-open
-command needs fix
 option needs fix --plan
 refusal needs fix not-open
 command needs clear
