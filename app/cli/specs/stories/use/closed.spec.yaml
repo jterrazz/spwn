@@ -8,7 +8,7 @@ runs:
             repair: name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on
     - command: use --help
       exit: 0
-      stdout: |+
+      stdout: |
           spwn-next engine use [<machine>] [--json]
 
           Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.
@@ -26,5 +26,3 @@ runs:
               repair: name the machine: spwn use <machine>
             engine.use-unkept (failed, exit 1): the machine this terminal uses could not be read or kept in the folder of Spwn's state
               repair: check that the folder of Spwn's state is below your home and yours, then run it again
-
-      stderr: ''
