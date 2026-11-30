@@ -122,12 +122,6 @@
                                 "mark": "pulse",
                                 "nested": false,
                                 "page": "machine/activity"
-                            },
-                            {
-                                "label": "Ports",
-                                "mark": "arrows",
-                                "nested": false,
-                                "page": "machine/ports"
                             }
                         ],
                         "title": "Extensions"
@@ -193,6 +187,12 @@
                                         "page": "machine/dev/storage"
                                     },
                                     {
+                                        "label": "Ports",
+                                        "mark": "arrows",
+                                        "nested": false,
+                                        "page": "machine/dev/ports"
+                                    },
+                                    {
                                         "label": "Sign-ins",
                                         "mark": "key",
                                         "nested": false,
@@ -252,6 +252,12 @@
                                         "mark": "database",
                                         "nested": false,
                                         "page": "machine/lab/storage"
+                                    },
+                                    {
+                                        "label": "Ports",
+                                        "mark": "arrows",
+                                        "nested": false,
+                                        "page": "machine/lab/ports"
                                     },
                                     {
                                         "label": "Sign-ins",
@@ -314,6 +320,10 @@
                         "title": "Automations"
                     },
                     {
+                        "page": "machine/dev/ports",
+                        "title": "Ports"
+                    },
+                    {
                         "page": "machine/dev/storage",
                         "title": "Storage"
                     },
@@ -336,6 +346,10 @@
                     {
                         "page": "machine/lab/automations",
                         "title": "Automations"
+                    },
+                    {
+                        "page": "machine/lab/ports",
+                        "title": "Ports"
                     },
                     {
                         "page": "machine/lab/storage",
