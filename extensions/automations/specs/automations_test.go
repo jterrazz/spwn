@@ -105,7 +105,7 @@ func TestAllUnfoldsEveryGroup(t *testing.T) {
 // invariant: a machine whose shell has no `launchctl` has no job manager of a Mac, and is refused.
 func TestAMachineWithNoJobManagerIsRefused(t *testing.T) {
 	machine := extensiontest.NewMachine("box", automations.Extension())
-	if exit, _, refused := machine.Command("automations", "list", "box"); exit != 2 || refused != "automations.no-job-manager: box" {
+	if exit, _, refused := machine.Command("automations", "list", "--on", "box"); exit != 2 || refused != "automations.no-job-manager: box" {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
 }

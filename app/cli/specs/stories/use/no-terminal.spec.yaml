@@ -1,4 +1,4 @@
-description: a command run in no terminal has no use, says This Mac when asked, and is refused a machine, in words and as data
+description: with no terminal, use says This Mac and refuses a machine, in words and as data
 
 fixture: ../__fixtures__/open/
 

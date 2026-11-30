@@ -82,12 +82,11 @@ func TestASessionIsReadFromTheTerminalOfAStream(t *testing.T) {
 // value: a process id past the most Linux ever gives, so no process leads it.
 const neverLed = 1 << 30
 
-// invariant: the session of this process runs; one no process leads, and no session at all, are gone.
+// invariant: a session led by a process that runs, this one, runs; one no process leads, and no session at all, are
+// gone. The proof's own session is not judged: a run started from a terminal since closed is in one whose leader
+// ended.
 func TestASessionRunsWhileItsLeaderDoes(t *testing.T) {
-	id, err := unix.Getsid(0)
-	if err != nil {
-		t.Fatal(err)
-	}
+	id := os.Getpid()
 	sessions := local.Sessions{}
 	if !sessions.Alive(id) || sessions.Alive(neverLed) || sessions.Alive(0) {
 		t.Errorf("this session %d runs %v; one no process leads runs %v; no session runs %v", id, sessions.Alive(id), sessions.Alive(neverLed), sessions.Alive(0))
