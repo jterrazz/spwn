@@ -1,6 +1,6 @@
-api: 6
+api: 7
 
-const API = 6
+const API = 7
 
 func Said(given Step) error
 
@@ -12,6 +12,13 @@ type App struct {
 	Installs	[]string
 	Needs		[]string
 	Methods		[]Method
+}
+
+type Block struct {
+	File	string
+	Mode	uint32
+	Comment	string
+	Lines	[]string
 }
 
 type Cookies struct {
@@ -27,6 +34,8 @@ type Effect struct {
 	Set	func(value string) ([]Step, error)
 
 	Undo	[]Step
+
+	Blocks	func(value string) ([]Block, error)
 }
 
 type File struct {
@@ -173,6 +182,8 @@ var method = schema.Object("a method", "How an app is installed on one system.",
 	})
 
 var named = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+var own = []string{".spwn", ".config/spwn-next", ".local/state/spwn-next", ".local/share/spwn-next"}
 
 var retired = []schema.Hint{
 	schema.Retired("manifest", "a plugin says its kind and no number, so remove the line"),

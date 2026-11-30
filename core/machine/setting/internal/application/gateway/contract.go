@@ -1,6 +1,16 @@
 package gateway
 
-import "spwn.sh/core/machine/setting/internal/domain"
+import (
+	"context"
+
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/extension"
+	"spwn.sh/core/machine/setting/internal/domain"
+)
+
+// value: the door of the files of the home of the user a machine runs as, which a setting that keeps blocks is
+// written through; a machine whose home has no door is an error that says why.
+type Homes func(ctx context.Context, machine extension.Machine) (system.Files, error)
 
 // value: the settings the store declares, by name.
 type Shelf interface {

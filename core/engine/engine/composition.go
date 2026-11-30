@@ -379,6 +379,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
 		}
 		held[given.Name] = true
+		if given.Set == nil {
+			effects = append(effects, given)
+			continue
+		}
 		set := given.Set
 		given.Set = func(value string) ([]plugin.Step, error) {
 			steps, err := set(value)
