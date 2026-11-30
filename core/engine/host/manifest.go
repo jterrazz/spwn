@@ -23,6 +23,9 @@ func Manifest(e extension.Extension) string {
 	if e.Space != "" {
 		fmt.Fprintf(&b, "space: %s\n", e.Space)
 	}
+	if e.Opt {
+		b.WriteString("opt: true\n")
+	}
 	list := func(name string, items []string) {
 		if len(items) == 0 {
 			return

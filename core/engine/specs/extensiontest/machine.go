@@ -38,6 +38,9 @@ type Machine struct {
 	home       string
 	installed  []string
 	called     string
+	turned     *bool
+	declared   *bool
+	follows    string
 }
 
 // value: the name This Mac's first run gave it, for a machine of the proofs named This Mac: the name a call that
@@ -268,8 +271,32 @@ func (h homeOnly) Installed(_ context.Context, path string) (bool, error) {
 	return slices.Contains(h.installed, path), nil
 }
 
-// invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
-func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }
+// invariant: the extension is on for a machine of the kit by its default, on unless marked `Opt`, until it turns its
+// own switch; a file the machine follows that names it wins, and no switch is written. How the order is read is the
+// engine's, proved by its own specs.
+func (m *Machine) TurnedOn(context.Context) (bool, error) {
+	switch {
+	case m.declared != nil:
+		return *m.declared, nil
+	case m.turned != nil:
+		return *m.turned, nil
+	}
+	return !m.of.Opt, nil
+}
+
+func (m *Machine) Turn(_ context.Context, on bool) (string, error) {
+	if m.declared != nil {
+		return m.follows, nil
+	}
+	m.turned = &on
+	return "", nil
+}
+
+// value: the machine follows a file that names the extension under `extensions:`, on or off.
+func (m *Machine) Follows(file string, on bool) *Machine {
+	m.follows, m.declared = file, &on
+	return m
+}
 
 // value: a key of the extension's configuration, set as the environment would set it; every other key is its default.
 func (m *Machine) Configure(key, value string) *Machine {

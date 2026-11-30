@@ -42,8 +42,14 @@ var (
 	SourceChanged = failure.Mode{
 		Code:   "plugins.source-changed",
 		Type:   failure.Refused,
-		When:   "the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran",
+		When:   "the plugin's app in the Library, or the body its script fetches, is no longer the one its install ran, and it was not named again, so nothing ran",
 		Repair: "run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first",
+	}
+	ScriptTooLarge = failure.Mode{
+		Code:   "plugins.script-too-large",
+		Type:   failure.Refused,
+		When:   "the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran",
+		Repair: "install what the script installs by another method of the plugin, or run the script yourself on the machine",
 	}
 	Unfit = failure.Mode{
 		Code:   "plugins.unfit",

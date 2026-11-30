@@ -35,6 +35,42 @@ func probe() extension.Extension {
 	}
 }
 
+// value: a probe off on every machine until its owner turns it on there, which turns its own switch once the name of
+// the machine is typed again, and answers the file that decides in its place.
+type owned struct {
+	File string `json:"file"`
+}
+
+var (
+	chosenTurned = extension.Declaration[struct{}, turned]{Name: "chosen.turned", Summary: "Say whether the chosen probe is on for a machine.", Example: "chosen turned --on dev"}
+	chosenEnable = extension.Declaration[struct{}, owned]{Name: "chosen.enable", Summary: "Turn the chosen probe on for a machine.", Example: "chosen enable --on dev", Confirm: func(struct{}) extension.Action {
+		return extension.Action{Consequence: "the machine, which the probe now reaches"}
+	}}
+)
+
+func chosen() extension.Extension {
+	return extension.Extension{
+		Name:    "chosen",
+		Summary: "A part of the proofs that is off until it is turned on.",
+		Space:   extension.MachineSpace,
+		Opt:     true,
+		Calls: []extension.Call{
+			extension.Bind(chosenTurned, func(ctx context.Context, machine extension.Machine, _ struct{}) (turned, error) {
+				on, err := machine.TurnedOn(ctx)
+				return turned{On: on}, err
+			}),
+			extension.Bind(chosenEnable, func(ctx context.Context, machine extension.Machine, _ struct{}) (owned, error) {
+				file, err := machine.Turn(ctx, true)
+				return owned{File: file}, err
+			}),
+		},
+		Commands: []extension.Command{
+			{Call: chosenTurned.Name, On: extension.OnMachine, Refuses: []string{}},
+			{Call: chosenEnable.Name, On: extension.OnMachine, Plans: true, Names: true, Refuses: []string{}, Question: extension.Question{Title: "Turn the probe on?", Detail: "The probe reaches the machine.", Loses: "Nothing."}},
+		},
+	}
+}
+
 // value: one machine, `dev`, and what the file it follows declares: nothing when `follows` is empty.
 type ground struct {
 	follows  string
@@ -69,7 +105,7 @@ func composed(t *testing.T, on *ground) (run func(args ...string) (int, string, 
 			}
 		},
 	}
-	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, example.Extension(), probe())
+	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, example.Extension(), probe(), chosen())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,5 +286,65 @@ func TestTheKeyOfAFileIsPlannedWithNoStep(t *testing.T) {
 	run, _ := composed(t, &ground{follows: "Machinefile", declared: `{"example":"maybe"}`})
 	if exit, _, refused := run("extensions", "off", "example", "--machine", "dev"); exit != 2 || refused != "engine.bad-switches: example: maybe" {
 		t.Errorf("a file that holds what is no switch: exit %d, refused %q", exit, refused)
+	}
+}
+
+// invariant: an extension marked `Opt` is off for a machine until its owner turns it on there, and the file and the
+// memory are read before that default as for any other.
+func TestAnExtensionMarkedOptIsOffUntilItIsTurnedOn(t *testing.T) {
+	on := &ground{}
+	run, _ := composed(t, on)
+	if _, answered, _ := run("chosen", "turned", "--on", "dev"); answered != `{"on":false}` {
+		t.Errorf("before any switch, the handle of an extension marked Opt says %s", answered)
+	}
+	if exit, _, refused := run("extensions", "on", "chosen", "--machine", "dev"); exit != 0 {
+		t.Fatalf("extensions on chosen: exit %d, refused %q", exit, refused)
+	}
+	if _, answered, _ := run("chosen", "turned", "--on", "dev"); answered != `{"on":true}` {
+		t.Errorf("turned on by its owner, the handle says %s", answered)
+	}
+	on.follows, on.declared = "Machinefile", `{"chosen":"off"}`
+	if _, answered, _ := run("chosen", "turned", "--on", "dev"); answered != `{"on":false}` {
+		t.Errorf("the file turns it off over the memory, and the handle says %s", answered)
+	}
+}
+
+// invariant: an extension turns its own switch for the machine it is handed, once the name of that machine is typed
+// again; a file the machine follows that names it is answered by its name, and nothing is written.
+func TestAnExtensionTurnsItsOwnSwitchOnceTheMachineIsNamed(t *testing.T) {
+	on := &ground{}
+	run, _ := composed(t, on)
+	for _, c := range []struct {
+		args    []string
+		refused string
+	}{
+		{[]string{"chosen", "enable", "--on", "dev"}, "confirmation.name-needed: the machine, which the probe now reaches"},
+		{[]string{"chosen", "enable", "--on", "dev", "--yes"}, "command.bad-usage"},
+		{[]string{"chosen", "enable", "--on", "dev", "--confirm", "lab"}, "confirmation.mismatch: lab"},
+	} {
+		if exit, _, refused := run(c.args...); exit == 0 || !strings.HasPrefix(refused, c.refused) {
+			t.Errorf("%v: exit %d, refused %q", c.args, exit, refused)
+		}
+	}
+	if _, dumped, _ := run("memory", "dump"); strings.Contains(dumped, "extensions.switches") {
+		t.Errorf("an enable not confirmed wrote %s", dumped)
+	}
+	if exit, answered, refused := run("chosen", "enable", "--on", "dev", "--confirm", "dev"); exit != 0 || answered != `{"file":""}` {
+		t.Errorf("an enable confirmed by the machine's name: exit %d, answered %s, refused %q", exit, answered, refused)
+	}
+	if _, answered, _ := run("chosen", "turned", "--on", "dev"); answered != `{"on":true}` {
+		t.Errorf("the extension turned itself on, and its handle says %s", answered)
+	}
+	if _, dumped, _ := run("memory", "dump"); !strings.Contains(dumped, `"key":"dev/chosen"`) {
+		t.Errorf("the extension's own switch wrote no row: %s", dumped)
+	}
+	run("extensions", "off", "chosen", "--machine", "dev")
+	on.follows, on.declared = "Machinefile", `{"chosen":"off"}`
+	if exit, answered, refused := run("chosen", "enable", "--on", "dev", "--confirm", "dev"); exit != 0 || answered != `{"file":"Machinefile"}` {
+		t.Errorf("an enable of a machine whose file names the extension: exit %d, answered %s, refused %q", exit, answered, refused)
+	}
+	on.follows = ""
+	if _, answered, _ := run("chosen", "turned", "--on", "dev"); answered != `{"on":false}` {
+		t.Errorf("an enable the file decided wrote the switch: the handle says %s", answered)
 	}
 }

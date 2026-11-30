@@ -79,6 +79,12 @@ func Escalates(program string) bool {
 	return root.Escalates(program)
 }
 
+// value: the words of a command that is no admin step, confined on a Mac by macOS's own sandbox so that nothing it
+// starts reaches root or draws a password dialog: `/usr/bin/sandbox-exec` and its profile before them.
+func Confined(argv []string) []string {
+	return root.Confined(argv)
+}
+
 // value: files that are only read, as the files of a machine the released Spwn runs: every write is refused,
 // naming the machine.
 func ReadOnly(files contract.Files, machine string) contract.Files {

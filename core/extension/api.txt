@@ -291,6 +291,8 @@ type Extension struct {
 	Summary	string
 
 	Space	Space
+
+	Opt	bool
 	Grants	[]Grant
 
 	Admin	[]AdminPlan
@@ -405,6 +407,8 @@ type Machine interface {
 	History(ctx context.Context, history string) ([]json.RawMessage, error)
 
 	TurnedOn(ctx context.Context) (bool, error)
+
+	Turn(ctx context.Context, on bool) (file string, err error)
 
 	Engine() int
 
