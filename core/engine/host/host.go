@@ -40,6 +40,12 @@ var (
 		When:   "the machine could not be reached, so nothing was asked of it",
 		Repair: "check that `machines list` shows it running, then run it again",
 	}
+	Released = failure.Mode{
+		Code:   "extension.released",
+		Type:   failure.Refused,
+		When:   "This Mac is still run by the released Spwn, so nothing acts on it before the swap",
+		Repair: "do it from the released Spwn; --plan still says what it would do",
+	}
 )
 
 // value: how the core opens the machine a call names, before the extension hears of it.
@@ -401,19 +407,30 @@ func Keeps(e extension.Extension, history string) (int, error) {
 
 // value: the calls of an extension as the program hears them: each reads the machine `--on` names first, This Mac
 // when none is named, opens it, and hands the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
-func Calls(e extension.Extension, open Open, here Here) []call.Handler {
+// value: released says This Mac is still run by the released Spwn, as the machines are while the engine runs none of
+// its own: then a call that acts is refused on This Mac.
+func Calls(e extension.Extension, open Open, here Here, released bool) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
-		handlers[i] = onMachine{of: e, bound: bound, open: open, here: here}
+		handlers[i] = onMachine{of: e, bound: bound, open: open, here: here, released: released}
 	}
 	return handlers
 }
 
 type onMachine struct {
-	of    extension.Extension
-	bound extension.Call
-	open  Open
-	here  Here
+	of       extension.Extension
+	bound    extension.Call
+	open     Open
+	here     Here
+	released bool
+}
+
+// invariant: a call acts when its declaration asks a word before it runs, or its command says it plans, asks yes or
+// no, or asks a name: every call that changes a machine is marked so, since its plan is asked first.
+func (h onMachine) acts(meta call.Meta) bool {
+	return meta.Confirms || meta.Plans || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool {
+		return c.Call == meta.Name && (c.Plans || c.Confirms || c.Names)
+	})
 }
 
 func (h onMachine) Meta() call.Meta {
@@ -465,6 +482,9 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 	opened, err := h.open(ctx, machine)
 	if err != nil {
 		return nil, err
+	}
+	if meta := h.bound(nil).Meta(); h.released && !opened.Guest() && !call.IsPlanning(ctx) && h.acts(meta) {
+		return nil, Released.Of(meta.Name)
 	}
 	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)
 	if e := failure.From(err); err != nil && e.Mode.Code == confirmation.Needed.Code && h.namesMachine(h.bound(nil).Meta()) {

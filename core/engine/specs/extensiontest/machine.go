@@ -42,6 +42,14 @@ type Machine struct {
 	turned     *bool
 	declared   *bool
 	follows    string
+	released   bool
+}
+
+// value: the machine as the program composes it while the released Spwn still runs This Mac: every call that acts is
+// refused there.
+func (m *Machine) BesideReleased() *Machine {
+	m.released = true
+	return m
 }
 
 // value: the name This Mac's first run gave it, for a machine of the proofs named This Mac: the name a call that
@@ -391,6 +399,6 @@ func (m *Machine) Command(args ...string) (exit int, answered, refused string) {
 		return m, nil
 	}
 	here := func(context.Context) (string, bool, error) { return m.called, m.called != "", nil }
-	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open, here)}.Told(context.Background(), args)
+	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open, here, m.released)}.Told(context.Background(), args)
 	return int(told), answered, refused
 }

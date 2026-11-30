@@ -315,6 +315,9 @@ type Fleet struct {
 	Pinned func(ctx context.Context, hostKey string) bool
 	Spell  func(ctx context.Context) error
 	Unled  func(ctx context.Context) error
+	// value: the machines are the released Spwn's, read only, and This Mac with them: no call of a part acts on This
+	// Mac before the swap. False where the engine runs machines of its own, and where no space gives machines.
+	Released bool
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -889,7 +892,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	var shown []navigation.Page
 	for _, part := range parts {
-		calls = append(calls, host.Calls(part, open(part), here)...)
+		calls = append(calls, host.Calls(part, open(part), here, fleet.given.Released)...)
 		on := switched(*switches, part)
 		for _, given := range part.Pages {
 			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), Every: host.Every(part, given, open(part)), On: on})

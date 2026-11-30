@@ -96,7 +96,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 			}
 			fresh(t, brickPath+"/extension.yaml", host.Manifest(value))
 			metas = nil
-			for _, handler := range host.Calls(value, nil, nil) {
+			for _, handler := range host.Calls(value, nil, nil, false) {
 				metas = append(metas, handler.Meta())
 			}
 			asks = func(name string) bool {
