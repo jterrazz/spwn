@@ -36,7 +36,6 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 	}
 	e := storage.Extension()
 	dev := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/").Answer("", 0, "sh", "-c", sweep).
-		Answer("du: cannot access 'Library/Caches/Homebrew': No such file or directory\n", 1, "du", "-skPx", "Library/Caches/Homebrew").
 		Answer("3072\t.npm/_cacache\n", 0, "du", "-skPx", ".npm/_cacache")
 	lab := extensiontest.NewMachine("lab", e).Answer(half, 0, "df", "-Pk", "/")
 	off := extensiontest.NewMachine("off", e)

@@ -41,10 +41,9 @@ type Cache struct {
 }
 
 // value: the caches a machine's home may hold, in the order the page lists them. Docker's are its engine's, read by
-// no folder, so it has none here yet.
+// no folder, and Homebrew's sit under a root the program names only for its own leaf, so neither has one here yet.
 var Caches = []Cache{
 	{Plugin: "xcode", Goes: "derived data", Folder: "Library/Developer/Xcode/DerivedData"},
-	{Plugin: "homebrew", Goes: "downloads", Folder: "Library/Caches/Homebrew"},
 	{Plugin: "npm", Goes: "npm cache", Folder: ".npm/_cacache"},
 }
 
