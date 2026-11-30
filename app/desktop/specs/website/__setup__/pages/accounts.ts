@@ -117,7 +117,12 @@ const VAULT: Block = {
             quiet('token'),
             quiet('no machine'),
             quiet('12 days ago'),
-            pressed(call('Grant', 'vault.grant', { target: 'Registry token' })),
+            pressed(
+                call('Grant', 'vault.grant', {
+                    arguments: { secret: 'Registry token' },
+                    asks: { input: 'to', kind: 'name' },
+                }),
+            ),
         ],
     ],
     title: 'Vault',

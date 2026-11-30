@@ -155,7 +155,8 @@ function made(asked: Call, memory: Memory): string | undefined {
     return copy;
 }
 
-// invariant: a name typed to confirm is held against the name of what the call is made on, as an engine would.
+// invariant: a name typed to confirm is held against the name of what the call is made on, as an engine would; a
+// invariant: call made on nothing named carries the name typed as one of its arguments, and nothing holds it.
 async function acknowledged(asked: Call, variant: Variant, memory: Memory): Promise<Outcome> {
     await later(TAKES);
     const said = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
@@ -165,10 +166,14 @@ async function acknowledged(asked: Call, variant: Variant, memory: Memory): Prom
             why: `The demo refuses every call in this variant: ${said}`,
         };
     }
-    if (asked.confirmed.kind === 'name' && asked.confirmed.name !== asked.target) {
+    if (
+        asked.confirmed.kind === 'name' &&
+        asked.target !== undefined &&
+        asked.confirmed.name !== asked.target
+    ) {
         return {
             state: 'refused',
-            why: `The name typed, ${asked.confirmed.name}, is not ${asked.target ?? 'its name'}: ${asked.call} was not made`,
+            why: `The name typed, ${asked.confirmed.name}, is not ${asked.target}: ${asked.call} was not made`,
         };
     }
     const opens = made(asked, memory);
