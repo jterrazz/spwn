@@ -122,7 +122,6 @@ refusal machinefile list not-open
 refusal machinefile plan not-open
 option machinefile apply --plan
 option machinefile apply --phase
-option machinefile apply --seen
 refusal machinefile apply not-open
 refusal machinefile apply needs-confirmation
 command machinefile diff
@@ -135,7 +134,6 @@ option machinefile update --yes
 refusal machinefile update not-open
 refusal machinefile update needs-confirmation
 refusal machinefile explain not-open
-command machinefile follow
 option machinefile follow --nightly
 option machinefile follow --no-nightly
 refusal machinefile follow not-open
@@ -334,6 +332,8 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.call-broke
+failure command.no-target
+failure command.two-targets
 failure configuration.refused
 failure device.channel-off
 failure device.duplicate
@@ -450,12 +450,10 @@ failure machinefile.follows-none
 failure machinefile.key-refused
 failure machinefile.night-refused
 failure machinefile.no-key
-failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
-failure machinefile.unseen
 failure machinefile.waits-on-itself
 failure memory.closed
 failure memory.foreign

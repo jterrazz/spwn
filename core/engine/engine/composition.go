@@ -306,6 +306,9 @@ type Fleet struct {
 	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 	// value: whether the engine of this Mac made the machine, as its own memory keeps it; nil says none was.
 	Made func(ctx context.Context, machine string) (bool, error)
+	// value: the page of the place of one machine, the one its entry opens, with the gestures of its life; nil when the
+	// space gives none.
+	Place func(ctx context.Context, machine string) (page.Document, error)
 	// value: whether a host key, its line `ssh-ed25519` then its key, is pinned for a machine of this Mac, which the
 	// agent of the owner's ssh asks before it signs; nil says none is. The owner's ssh files written again as the
 	// engine opens, and its block taken back from his configuration as Spwn is uninstalled; nil writes nothing.
@@ -897,7 +900,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		shown = append(shown, navigation.Page{ID: list.ID, Title: list.Title, Icon: list.Mark, Order: list.Order, Space: string(list.Space), Group: list.Group, Whole: list.whole(peers)})
 	}
 	calls = append(calls, needs.Calls...)
-	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
+	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count, Place: fleet.given.Place})...)
 	calls = append(calls, remembered.Calls...)
 	calls = append(calls, devices.Calls...)
 	calls = append(calls, secrets.Calls...)

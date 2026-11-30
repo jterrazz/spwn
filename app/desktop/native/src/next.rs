@@ -13,9 +13,29 @@ use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::State;
 
-// value: the calls the desktop may ask of the engine of this tree: the reads of its gateway, the engine's verdict on
-// the extension API it speaks among them, and no call that acts.
+// value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
+// the extension API it speaks among them.
 pub const ASKED: [&str; 5] = ["engine.judge", "engine.status", "navigation.read", "pages.list", "pages.read"];
+
+// value: the calls that act the desktop may make: the gestures of a machine's life its pages offer, and the apply of
+// the plan its Machinefile page shows. The engine judges each one; before the swap it refuses each one on a machine
+// the released Spwn runs.
+pub const ACTS: [&str; 4] = ["machines.start", "machines.stop", "machines.delete", "machinefile.apply"];
+
+// value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
+// word, which the engine holds against it. A read carries none.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Word {
+    pub confirmed: bool,
+    pub target: Option<String>,
+    pub typed: Option<String>,
+}
+
+impl Word {
+    fn carried(&self) -> bool {
+        self.confirmed || self.target.is_some() || self.typed.is_some()
+    }
+}
 
 // value: the place of the engine's socket under the home, as the engine places it.
 const UNDER_HOME: &str = ".local/state/spwn-next/engine.sock";
@@ -48,10 +68,14 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, with an input that is an object.
-pub fn refusal(call: &str, input: &Value) -> Option<String> {
-    if !ASKED.contains(&call) {
+// invariant: a call is asked only by one of the names of `ASKED` or of `ACTS`, with an input that is an object; a read
+// carries no word, so nothing read is ever confirmed.
+pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
+    if !ASKED.contains(&call) && !ACTS.contains(&call) {
         return Some(format!("{call} is no call this desktop asks the engine"));
+    }
+    if ASKED.contains(&call) && word.carried() {
+        return Some(format!("{call} is a read, and a read carries no word"));
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
@@ -61,7 +85,7 @@ pub fn refusal(call: &str, input: &Value) -> Option<String> {
 
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
 // came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
-pub fn ask(path: &Path, call: &str, input: &Value, confirmed: bool, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
+pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
     let mut stream = match UnixStream::connect(path) {
         Ok(stream) => stream,
         Err(error) => {
@@ -72,8 +96,14 @@ pub fn ask(path: &Path, call: &str, input: &Value, confirmed: bool, told: &dyn F
     let _ = stream.set_write_timeout(Some(WITHIN));
     held(&stream);
     let mut asked = json!({ "call": call, "input": input });
-    if confirmed {
+    if let Some(target) = &word.target {
+        asked["target"] = json!(target);
+    }
+    if word.confirmed {
         asked["confirmed"] = json!(true);
+    }
+    if let Some(typed) = &word.typed {
+        asked["typed"] = json!(typed);
     }
     let mut written = asked.to_string();
     written.push('\n');
@@ -127,16 +157,19 @@ pub async fn next_ask(
     call: String,
     input: Value,
     confirmed: bool,
+    target: Option<String>,
+    typed: Option<String>,
     channel: Channel<Heard>,
 ) -> Result<u32, String> {
-    if let Some(refused) = refusal(&call, &input) {
+    let word = Word { confirmed, target, typed };
+    if let Some(refused) = refusal(&call, &input, &word) {
         return Err(refused);
     }
     let calls = std::sync::Arc::clone(&calls);
     let handle = calls.next.fetch_add(1, Ordering::Relaxed);
     tauri::async_runtime::spawn_blocking(move || {
         let told = |heard: Heard| channel.send(heard).is_ok();
-        ask(&socket_path(), &call, &input, confirmed, &told, &|stream| calls.hold(handle, stream));
+        ask(&socket_path(), &call, &input, &word, &told, &|stream| calls.hold(handle, stream));
         calls.hang(handle);
     });
     Ok(handle)

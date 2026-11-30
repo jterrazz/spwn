@@ -9,15 +9,30 @@ export type Heard =
     | { readonly kind: 'line'; readonly line: string }
     | { readonly kind: 'lost'; readonly said: string };
 
-/** How a call is asked: by its name and its input, each line told as it comes; what it returns hangs the call up. */
+/**
+ * What a call that acts carries beside its input, as the engine reads it: the `target` it is made on, named once and
+ * placed by the engine in its input; the yes, `confirmed`; or the name `typed` to give the word, which the engine holds
+ * against the name of what the call destroys. A read carries none of them.
+ */
+export type Word = {
+    readonly confirmed?: true;
+    readonly target?: string;
+    readonly typed?: string;
+};
+
+/**
+ * How a call is asked: by its name, its input and, for a call that acts, its word, each line told as it comes; what it
+ * returns hangs the call up.
+ */
 export type Transport = (
     call: string,
     input: Readonly<Record<string, unknown>>,
     heard: (heard: Heard) => void,
+    word?: Word,
 ) => () => void;
 
-/** A failure of the engine, as it crosses the wire: its code and its sentence. */
-export type Failure = { readonly code: string; readonly when: string };
+/** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
+export type Failure = { readonly code: string; readonly subject?: string; readonly when: string };
 
 /**
  * What one asking of a watched call became: the engine's `answer`; its `failure`; or the engine `broke`, `absent`
@@ -60,9 +75,13 @@ function failureOf(failure: unknown): Told {
         return { kind: 'lost', said: SAID };
     }
     const { code, when } = failure;
-    return typeof code === 'string' && typeof when === 'string'
-        ? { failure: { code, when }, kind: 'failure' }
-        : { kind: 'lost', said: SAID };
+    if (typeof code !== 'string' || typeof when !== 'string') {
+        return { kind: 'lost', said: SAID };
+    }
+    const subject = 'subject' in failure ? failure.subject : undefined;
+    return typeof subject === 'string' && subject !== ''
+        ? { failure: { code, subject, when }, kind: 'failure' }
+        : { failure: { code, when }, kind: 'failure' };
 }
 
 function parsed(line: string): Told | undefined {
@@ -81,6 +100,51 @@ function parsed(line: string): Told | undefined {
     } catch {
         return { kind: 'lost', said: SAID };
     }
+}
+
+/**
+ * A call asked once, as a call that acts is: what it became is its first answer, its failure, or the engine absent or
+ * lost; a call ended before it answered is lost. It is never asked again.
+ */
+export async function once(
+    transport: Transport,
+    call: string,
+    input: Readonly<Record<string, unknown>>,
+    word: Word,
+): Promise<Told> {
+    return await new Promise((resolve) => {
+        let ended = false;
+        let hang: () => void = nothing;
+        const end = (told: Told): void => {
+            if (!ended) {
+                ended = true;
+                resolve(told);
+                queueMicrotask(hang);
+            }
+        };
+        hang = transport(
+            call,
+            input,
+            (heard) => {
+                if (heard.kind === 'absent' || heard.kind === 'lost') {
+                    end(heard);
+                    return;
+                }
+                if (heard.kind === 'ended') {
+                    end({ kind: 'lost', said: 'the engine ended the call before it answered' });
+                    return;
+                }
+                const line = parsed(heard.line);
+                if (line !== undefined) {
+                    end(line);
+                }
+            },
+            word,
+        );
+        if (ended) {
+            hang();
+        }
+    });
 }
 
 /**

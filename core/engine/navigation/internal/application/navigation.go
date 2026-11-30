@@ -55,6 +55,8 @@ type Navigation struct {
 	Machines func(ctx context.Context) ([]string, error)
 	// value: how many things one machine needs from its owner; nil when nothing counts them.
 	Needs func(ctx context.Context, machine string) int
+	// value: what reads the page of the place of one machine, the one its entry opens; nil when no space gives one.
+	Place func(ctx context.Context, machine string) (page.Document, error)
 }
 
 // value: the space a page is listed in: its part's, or the Machine space for a part of the core.
@@ -194,6 +196,9 @@ func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Page
 		}
 	}
 	for _, machine := range names {
+		if n.Place != nil {
+			listed.Pages = append(listed.Pages, page.Listed{Page: page.MachinePlace(machine), Title: machine})
+		}
 		for _, shown := range n.Pages {
 			if shown.Read != nil && shown.on(ctx, machine) {
 				listed.Pages = append(listed.Pages, page.Listed{Page: domain.Named(machine, shown.ID), Title: shown.Title})
@@ -229,7 +234,7 @@ func (n Navigation) fleet(ctx context.Context, space, id string, in contract.Ask
 	}
 	at := slices.IndexFunc(n.Pages, func(shown Shown) bool { return shown.ID == id && shown.space() == space && shown.Every != nil })
 	if at < 0 {
-		return page.Absent{}, nil
+		return n.place(ctx, space, id, in.Page)
 	}
 	names, err := n.machines(ctx)
 	if err != nil {
@@ -243,6 +248,25 @@ func (n Navigation) fleet(ctx context.Context, space, id string, in contract.Ask
 	}
 	document, err := n.Pages[at].Every(ctx, scoped, scope, in.Span)
 	return read(in.Page, document, err)
+}
+
+// invariant: the place of a machine is read under the name its entry opens, for a machine that is there alone; a page
+// of every machine of the same id is read first. Machines that could not be listed are the answer `unread`, as for a
+// page of every machine.
+func (n Navigation) place(ctx context.Context, space, machine, name string) (page.Read, error) {
+	if space != page.Machines || n.Place == nil {
+		return page.Absent{}, nil
+	}
+	names, err := n.machines(ctx)
+	if err != nil {
+		refused := contract.Unread.Because("the machines", err)
+		return page.Refusal{Marked: string(refused.Mode.Code), Why: refused.Mode.When}, nil
+	}
+	if !slices.Contains(names, machine) {
+		return page.Absent{}, nil
+	}
+	document, err := n.Place(ctx, machine)
+	return read(name, document, err)
 }
 
 func read(name string, document page.Document, err error) (page.Read, error) {

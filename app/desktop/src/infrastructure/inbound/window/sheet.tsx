@@ -10,7 +10,9 @@ import { called } from './formed.ts';
 // invariant: the sheet collects what the call asks and nothing else: a yes, or the name typed. It does not judge
 // invariant: the name: the engine holds it against the one it knows, and refuses in its own sentence. Leaving the
 // invariant: sheet answers nothing, and the call is not made. Its words are the question the declaration of the
-// invariant: call writes; a call that asks with none declared is asked by its button's label alone.
+// invariant: call writes; a call that asks with none declared is asked by its button's label alone. A call made on a
+// invariant: thing named says that thing first, the target the call carries and the one thing it is made on, so a
+// invariant: yes is never given to a sheet that does not say what it acts on.
 function Asked({
     action,
     answer,
@@ -25,7 +27,8 @@ function Asked({
         return undefined;
     }
     const named = action.asks.kind === 'name';
-    const detail = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
+    const asked = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
+    const detail = action.target === undefined ? asked : `On ${action.target}. ${asked}`.trim();
     const leave = (): void => {
         answer(undefined);
     };

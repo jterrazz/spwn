@@ -4,10 +4,16 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
-import type { Heard, Timer, Transport } from '../watched.ts';
+import type { Heard, Timer, Transport, Word } from '../watched.ts';
 
-// value: one call asked of the engine, held until a proof tells it what to say.
-type Held = { call: string; input: unknown; tell: (heard: Heard) => void; hung: boolean };
+// value: one call asked of the engine, with its word, held until a proof tells it what to say.
+type Held = {
+    call: string;
+    input: unknown;
+    tell: (heard: Heard) => void;
+    hung: boolean;
+    word: undefined | Word;
+};
 
 // value: a clock moved by hand, and an engine whose every call is held until a proof tells it what to say.
 function bench(): {
@@ -37,8 +43,8 @@ function bench(): {
                 };
             },
         },
-        transport: (call, input, tell) => {
-            const held = { call, hung: false, input, tell };
+        transport: (call, input, tell, word) => {
+            const held = { call, hung: false, input, tell, word };
             asked.push(held);
             return () => {
                 held.hung = true;
@@ -224,8 +230,8 @@ describe('nextEngine', () => {
         ]);
     });
 
-    test('a refused page is unread by its code and sentence, a page never read keeps nothing, and no call is made', async () => {
-        // Given - a page the engine refuses, one it never answers, and a call
+    test('a refused page is unread by its code and sentence, and a page never read keeps nothing', () => {
+        // Given - a page the engine refuses, and one it never answers
         const on = bench();
         const engine = nextEngine(on.transport, on.timer);
         const refused: PageRead[] = [];
@@ -247,14 +253,8 @@ describe('nextEngine', () => {
             }),
         );
         on.asked[1]?.tell({ kind: 'lost', said: 'reset' });
-        const outcome = await engine.act({
-            arguments: {},
-            call: 'machines.stop',
-            confirmed: { kind: 'none' },
-            target: 'dev',
-        });
 
-        // Then - each is said as the engine said it, nothing is invented, and the call is refused unmade
+        // Then - each is said as the engine said it, and nothing is invented
         expect(on.asked[0]?.input).toStrictEqual({ page: 'machine/files' });
         expect(refused).toStrictEqual([
             { state: 'loading' },
@@ -265,11 +265,81 @@ describe('nextEngine', () => {
             },
         ]);
         expect(unanswered).toStrictEqual([{ state: 'loading' }, { state: 'unread', why: 'reset' }]);
-        expect(outcome).toStrictEqual({
-            state: 'refused',
-            why: 'This build only reads the engine of Spwn: the call was not made.',
-        });
         expect(on.asked.map((each) => each.call)).toStrictEqual(['pages.read', 'pages.read']);
+    });
+
+    test('a call is made once as its document declared it, with its target and the word given, and becomes what the engine said', async () => {
+        // Given - the engine of this tree, and an apply, a delete with a name typed, a stop and a start its pages declare
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const applied = engine.act({
+            arguments: { seen: '6f5fd6b874e3a3ad' },
+            call: 'machinefile.apply',
+            confirmed: { kind: 'yes' },
+            target: 'dev',
+        });
+        const deleted = engine.act({
+            arguments: {},
+            call: 'machines.delete',
+            confirmed: { kind: 'name', name: 'dev' },
+            target: 'lab',
+        });
+        const stopped = engine.act({
+            arguments: {},
+            call: 'machines.stop',
+            confirmed: { kind: 'yes' },
+            target: 'dev',
+        });
+        const started = engine.act({
+            arguments: {},
+            call: 'machines.start',
+            confirmed: { kind: 'none' },
+            target: 'lab',
+        });
+
+        // When - the engine answers the first, refuses the next two in its words, and is absent for the last
+        on.asked[0]?.tell(line({ answer: { digest: '6f5fd6b874e3a3ad', steps: [] } }));
+        on.asked[1]?.tell(
+            line({
+                failure: {
+                    code: 'confirmation.mismatch',
+                    subject: 'dev',
+                    when: 'the name typed after --confirm is not the one the command acts on, so nothing ran',
+                },
+            }),
+        );
+        on.asked[2]?.tell(
+            line({
+                failure: {
+                    code: 'machine.released',
+                    subject: 'dev',
+                    when: 'this machine is still run by the released Spwn',
+                },
+            }),
+        );
+        on.asked[3]?.tell({ at: '/s', kind: 'absent', said: 'no such file' });
+
+        // Then - each call carried its input, its target and its word as given, once, and is what the engine said
+        expect(on.asked.map(({ call, input, word }) => ({ call, input, word }))).toStrictEqual([
+            {
+                call: 'machinefile.apply',
+                input: { seen: '6f5fd6b874e3a3ad' },
+                word: { confirmed: true, target: 'dev' },
+            },
+            { call: 'machines.delete', input: {}, word: { target: 'lab', typed: 'dev' } },
+            { call: 'machines.stop', input: {}, word: { confirmed: true, target: 'dev' } },
+            { call: 'machines.start', input: {}, word: { target: 'lab' } },
+        ]);
+        await expect(Promise.all([applied, deleted, stopped, started])).resolves.toStrictEqual([
+            { says: 'machinefile.apply on dev: done', state: 'done' },
+            {
+                state: 'refused',
+                why: 'the name typed after --confirm is not the one the command acts on, so nothing ran: dev',
+            },
+            { state: 'refused', why: 'this machine is still run by the released Spwn: dev' },
+            { state: 'refused', why: 'machines.start on lab was not made: no such file' },
+        ]);
+        expect(on.asked.every((each) => each.hung)).toBe(true);
     });
 
     test('a watch stopped hangs up its call and asks nothing more', () => {

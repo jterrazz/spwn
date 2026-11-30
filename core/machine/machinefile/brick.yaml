@@ -26,6 +26,8 @@ publishes:
         - machinefile.follow
         - machinefile.unfollow
         - machinefile.list
+    pages:
+        - machinefile
     plans:
         - machinefile.apply
         - machinefile.update
