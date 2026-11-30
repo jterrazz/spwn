@@ -91,7 +91,6 @@ projects.diff
 projects.list
 projects.plan
 projects.show
-provisioning.nightly
 sandboxes.create
 sandboxes.delete
 sandboxes.edit

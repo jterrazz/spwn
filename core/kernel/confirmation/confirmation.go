@@ -42,3 +42,29 @@ func Given(ctx context.Context) context.Context {
 func IsGiven(ctx context.Context) bool {
 	return ctx.Value(given{}) == true
 }
+
+type named struct{}
+
+// invariant: a name typed again after `--confirm`, and matched by the surface, gives the word too; a yes never
+// gives this one.
+func Named(ctx context.Context) context.Context {
+	return context.WithValue(Given(ctx), named{}, true)
+}
+
+func IsNamed(ctx context.Context) bool {
+	return ctx.Value(named{}) == true
+}
+
+type typed struct{}
+
+// invariant: a name typed after `--confirm` for a call on This Mac, which the surface cannot match since it does not
+// know This Mac's name, is carried as typed and gives no word: the core that opens This Mac matches it, and gives the
+// word by `Named` alone when it is This Mac's name.
+func Typed(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, typed{}, name)
+}
+
+func TypedOf(ctx context.Context) string {
+	name, _ := ctx.Value(typed{}).(string)
+	return name
+}
