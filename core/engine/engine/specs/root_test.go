@@ -43,7 +43,7 @@ func handed(t *testing.T, effects ...effect.Effect) (engine.Given, error) {
 			given = g
 			return nil
 		},
-		Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		Fleet: func(engine.Reach) engine.Fleet {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return []string{"dev"}, nil },
 				Find: func(_ context.Context, name string) error {
@@ -52,6 +52,7 @@ func handed(t *testing.T, effects ...effect.Effect) (engine.Given, error) {
 					}
 					return nil
 				},
+				Made: func(_ context.Context, name string) (bool, error) { return name == "dev", nil },
 			}
 		},
 	}
@@ -105,6 +106,20 @@ func TestAStepThatClaimsRootWithoutAManifestThatNeedsItIsRefused(t *testing.T) {
 		}
 		if said != refused || (refused == "") != (len(steps) == 1) {
 			t.Errorf("%s: %d steps, refused %q, want %q", wanted, len(steps), said, refused)
+		}
+	}
+}
+
+// invariant: whether Spwn made a machine, which the port of root reads before it runs anything as root in a guest,
+// is the fleet's word, handed to the parts as the fleet said it.
+func TestThePartsReadWhetherSpwnMadeAMachineFromTheFleet(t *testing.T) {
+	given, err := handed(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"dev": true, "byhand": false} {
+		if made, err := given.Made(context.Background(), name); made != want || err != nil {
+			t.Errorf("Made(%s) = %v, %v; want %v", name, made, err, want)
 		}
 	}
 }
