@@ -16,8 +16,8 @@ import (
 // user's or not laid as that user lays it; the packages its package manager holds, each by its name and version, and
 // those of them its archive holds a newer version of; and
 // the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
-// for one that asks; the casks Homebrew holds; and what the tailnet is served, each target by the port it is served
-// on; and the hardware its kernel reports at work; and, of the services a program signs in to over the network, the
+// for one that asks; the casks Homebrew holds; the name the node is reached at on the tailnet it is signed in to, none
+// for a node signed in to none, and what the tailnet is served, each target by the port it is served on; and the hardware its kernel reports at work; and, of the services a program signs in to over the network, the
 // account each token is taken as, a token they do not name being one they refuse; and the number of the machine's
 // user, the moment its clock says, how it is powered, and the jobs its job manager holds for that user, each by its
 // label. Two programs meet here and nowhere else.
@@ -39,6 +39,7 @@ type State struct {
 	Upgradable []string
 	Services   map[string]Service
 	Casks      []string
+	Node       string
 	Shares     map[Port]Target
 	Hardware   Hardware
 	Signed     map[string]string
@@ -108,9 +109,11 @@ const (
 // value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine.
 type Port uint16
 
-// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP.
+// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP; and whether
+// the internet reaches it too, by Funnel, or the tailnet alone.
 type Target struct {
-	Port Port
+	Port   Port
+	Funnel bool
 }
 
 // value: the target as `tailscale serve` names it.
@@ -160,7 +163,7 @@ func (s State) Clone() State {
 		UID: s.UID, Moment: s.Moment, Power: s.Power, Jobs: maps.Clone(s.Jobs),
 		LoginUser: s.LoginUser, Home: s.Home, Workdir: s.Workdir, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
-		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),
+		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Node: s.Node, Shares: maps.Clone(s.Shares),
 		Hardware: s.Hardware, Signed: maps.Clone(s.Signed),
 	}
 }

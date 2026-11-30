@@ -294,6 +294,28 @@ func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T
 	}
 }
 
+func TestASignedInNodeServesAPortOnceAndTakesItBackByTheVerbItWasServedBy(t *testing.T) {
+	machine := systems.Ubuntu().Boot(nil)
+	if err := machine.Serve("tailscale", "signed-in", map[string]string{"NAME": "box.tail0.ts.net"}); err != nil {
+		t.Fatal(err)
+	}
+	if answer, err := machine.Run(words("tailscale funnel --bg --https 443 http://127.0.0.1:8080"), ""); err != nil || answer.Exit != 0 {
+		t.Fatalf("got %+v, %v", answer, err)
+	}
+	if got := machine.Observe()["tailscale"]; !slices.Equal(got, []string{"443 http://127.0.0.1:8080 funnel"}) {
+		t.Errorf("tailscale reads %q", got)
+	}
+	for _, argv := range []string{"tailscale serve --bg --https 443 http://127.0.0.1:9090", "tailscale serve --https 443 off", "tailscale funnel --bg --https 3000 http://127.0.0.1:3000", "tailscale serve --bg --https 3000 http://10.0.0.2:3000"} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+	if err := machine.Serve("tailscale", "signed-in", map[string]string{"NAME": "other.tail0.ts.net"}); err == nil {
+		t.Error("a node signed in was signed in again")
+	}
+}
+
 func TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo(t *testing.T) {
 	machine := systems.Ubuntu().Boot(nil)
 	if answer, err := machine.Run(words("sudo -n apt-get install -y -qq tailscale"), ""); err != nil || answer != (program.Answer{}) {
@@ -445,7 +467,11 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `sysctl -n vm.loadavg`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
+		"a claim nobody proved: `tailscale funnel --bg --https <port> <target>`: add a case that runs it",
+		"a claim nobody proved: `tailscale funnel --https <port> off`: add a case that runs it",
 		"a claim nobody proved: `tailscale funnel status --json`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve --bg --https <port> <target>`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve --https <port> off`: add a case that runs it",
 		"a claim nobody proved: `tailscale serve status --json`: add a case that runs it",
 		"a claim nobody proved: `tailscale status`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",
