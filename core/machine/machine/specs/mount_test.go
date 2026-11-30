@@ -36,6 +36,63 @@ func (l *linked) List(ctx context.Context, folder string) ([]string, error) {
 	return l.Files.List(ctx, folder)
 }
 
+func (l *linked) Identity(ctx context.Context, folder string) (system.Identity, error) {
+	if slices.Contains(l.links, folder) {
+		return system.Identity{}, system.Link.Of(folder)
+	}
+	return l.Files.Identity(ctx, folder)
+}
+
+// value: a home whose door reads one folder as another folder from its nth read on, as a folder swapped between the
+// read before a boot and the hypervisor's own opening of its path reads once the run started.
+type swapped struct {
+	*systemfake.Files
+	folder      string
+	reads, from int
+}
+
+func (s *swapped) Identity(ctx context.Context, folder string) (system.Identity, error) {
+	read, err := s.Files.Identity(ctx, folder)
+	if folder == s.folder {
+		s.reads++
+		if s.reads >= s.from {
+			read.Device++
+		}
+	}
+	return read, err
+}
+
+// invariant: the hypervisor opens a shared folder by its path, after the door read it; so once the run started, a
+// folder that is no longer the one read, by its device and its number, stops the machine hard, and the start is
+// refused as `machine.bad-mount`. A folder still the one read leaves the machine running.
+func TestAFolderSwappedBetweenItsReadAndTheBootStopsTheMachine(t *testing.T) {
+	ctx := context.Background()
+	files := &swapped{Files: systemfake.NewFiles(), folder: "code/app", from: 3}
+	files.Folder("code/app")
+	technology := hypervisorfake.New(guests.Guest{Name: "base"})
+	host := owned(technology, record.InProcess())
+	home := t.TempDir()
+	host.Home, host.Unshared = housed(home, files), machine.Unshared
+	if err := host.Create(ctx, domain.Order{Name: "dev", Image: "base", Mounts: []string{"code/app"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := host.Start(ctx, "dev"); code(err) != string(contract.BadMount.Code) {
+		t.Errorf("Start of a machine whose folder was swapped as it booted = %v; want %s", err, contract.BadMount.Code)
+	}
+	asked := technology.Asked()
+	if boot := slices.Index(asked, "boot dev share "+home+"/code/app app"); boot < 0 || !slices.Contains(asked[boot:], "stop dev") {
+		t.Errorf("the hypervisor was asked %q; want the boot, then the hard stop", asked)
+	}
+	if fleet, err := host.Machines(ctx); err != nil || len(fleet) != 1 || fleet[0].State != domain.Stopped {
+		t.Errorf("the fleet after a swapped share = %v, %v; want dev stopped", fleet, err)
+	}
+
+	files.from = 1 << 30
+	if err := host.Start(ctx, "dev"); err != nil {
+		t.Errorf("Start of a machine whose folder stayed the one read = %v; want it running", err)
+	}
+}
+
 func housed(home string, files system.Files) func(context.Context) (own.Home, error) {
 	return func(context.Context) (own.Home, error) {
 		return own.Home{Path: home, Files: files}, nil

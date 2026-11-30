@@ -115,6 +115,10 @@ func (b below) Under(ctx context.Context, name string, folders []string) (bool, 
 	return b.files.Under(ctx, path.Join(b.root, name), held)
 }
 
+func (b below) Identity(ctx context.Context, folder string) (system.Identity, error) {
+	return b.files.Identity(ctx, path.Join(b.root, folder))
+}
+
 func (b below) Erase(ctx context.Context, folder string) error {
 	return b.files.Erase(ctx, path.Join(b.root, folder))
 }

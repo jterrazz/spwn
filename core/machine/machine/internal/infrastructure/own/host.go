@@ -53,32 +53,61 @@ type Home struct {
 
 // invariant: a folder is shared only once the door of the home reached it as a folder by its path, with no link on
 // the way, and `apart` found it apart from all no machine shares; it is then handed to the run by the home's path and
-// its own, under its last name as its tag. A folder refused is `contract.BadMount`, and nothing is shared.
-func (h *Host) shares(ctx context.Context, mounts []string) ([]hypervisor.Share, error) {
+// its own, under its last name as its tag, beside the device and number the door read it by. A folder refused is
+// `contract.BadMount`, and nothing is shared.
+func (h *Host) shares(ctx context.Context, mounts []string) (shared, error) {
 	if len(mounts) == 0 {
-		return nil, nil
+		return shared{}, nil
 	}
 	if h.Home == nil {
-		return nil, contract.BadMount.Of(mounts[0])
+		return shared{}, contract.BadMount.Of(mounts[0])
 	}
 	home, err := h.Home(ctx)
 	if err != nil {
-		return nil, err
+		return shared{}, err
 	}
-	shares := make([]hypervisor.Share, len(mounts))
+	out := shared{home: home, folders: mounts, shares: make([]hypervisor.Share, len(mounts)), seen: make([]systemcontract.Identity, len(mounts))}
 	for i, folder := range mounts {
 		if _, err := domain.Mounts(folder, h.Unshared); err != nil {
-			return nil, err
+			return shared{}, err
 		}
-		if _, err := home.Files.List(ctx, folder); err != nil {
-			return nil, contract.BadMount.Because(folder, err)
+		seen, err := home.Files.Identity(ctx, folder)
+		if err != nil {
+			return shared{}, contract.BadMount.Because(folder, err)
 		}
 		if err := h.apart(ctx, home, folder); err != nil {
-			return nil, err
+			return shared{}, err
 		}
-		shares[i] = hypervisor.Share{Folder: path.Join(home.Path, folder), Tag: path.Base(folder)}
+		out.shares[i], out.seen[i] = hypervisor.Share{Folder: path.Join(home.Path, folder), Tag: path.Base(folder)}, seen
 	}
-	return shares, nil
+	return out, nil
+}
+
+// value: the folders a run shares, as the door read them before the run: the home, each folder by its path from it,
+// the share handed to the hypervisor, and the device and number it had.
+type shared struct {
+	home    Home
+	folders []string
+	shares  []hypervisor.Share
+	seen    []systemcontract.Identity
+}
+
+// invariant: the hypervisor is handed a path, which it opens itself, so once a run started each folder it shares is
+// read again by the door of the home: one that is no longer the folder that was read, by its device and its number, a
+// link above all, stops the machine hard, and the start is `contract.BadMount`.
+func (s shared) still(ctx context.Context, opened hypervisor.Hypervisor, name string) error {
+	for i, folder := range s.folders {
+		now, err := s.home.Files.Identity(ctx, folder)
+		if err == nil && now == s.seen[i] {
+			continue
+		}
+		why := contract.BadMount.Of(folder + ": it changed since it was read, so the machine was stopped")
+		if err := opened.Stop(context.WithoutCancel(ctx), name); err != nil {
+			return errors.Join(why, err)
+		}
+		return why
+	}
+	return nil
 }
 
 // invariant: a folder shared is told from what no machine shares by the device and the number of each folder, as the
@@ -150,7 +179,7 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 // started onto the network, handing the hypervisor its lockdown, which runs behind the Mac first at every start; any
 // other machine is started behind the Mac alone. It
 // shares the folders its record names, each read again by the door of the home at this start, so a folder swapped for
-// a link since its create is refused and nothing boots.
+// a link since its create is refused and nothing boots, and read once more once it runs, by `still`.
 func (h *Host) Start(ctx context.Context, name string) error {
 	opened, err := h.Open(ctx)
 	if err != nil {
@@ -168,13 +197,19 @@ func (h *Host) Start(ctx context.Context, name string) error {
 		return err
 	}
 	if h.Locks != nil && h.Locks(kept.Image) {
-		err := opened.Start(ctx, name, hypervisor.Bridged, lockdown{host: h, opened: opened}, shares)
+		err := opened.Start(ctx, name, hypervisor.Bridged, lockdown{host: h, opened: opened}, shares.shares)
 		if is(err, hypervisor.Unlocked) || is(err, hypervisor.Unaddressed) {
 			return contract.Unlocked.Because(name, err)
 		}
+		if err != nil {
+			return err
+		}
+		return shares.still(ctx, opened, name)
+	}
+	if err := opened.Start(ctx, name, hypervisor.Behind, nil, shares.shares); err != nil {
 		return err
 	}
-	return opened.Start(ctx, name, hypervisor.Behind, nil, shares)
+	return shares.still(ctx, opened, name)
 }
 
 // invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest

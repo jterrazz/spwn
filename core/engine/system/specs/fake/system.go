@@ -2,6 +2,7 @@ package fake
 
 import (
 	"context"
+	"hash/fnv"
 	"path"
 	"slices"
 	"strings"
@@ -309,6 +310,21 @@ func (f *Files) List(_ context.Context, folder string) ([]string, error) {
 		folder = clean
 	}
 	return f.Names(folder), nil
+}
+
+// invariant: the fake has no device, so a folder's number is drawn from its clean name alone: one name, one number.
+func (f *Files) Identity(_ context.Context, folder string) (contract.Identity, error) {
+	clean := "."
+	if folder != "." {
+		reached, err := f.folder(folder)
+		if err != nil {
+			return contract.Identity{}, err
+		}
+		clean = reached
+	}
+	number := fnv.New64a()
+	_, _ = number.Write([]byte(clean))
+	return contract.Identity{Inode: number.Sum64()}, nil
 }
 
 func (f *Files) folder(name string) (string, error) {
