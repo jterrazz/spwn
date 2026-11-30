@@ -110,13 +110,15 @@ func released1(machine string) string {
 	return "this machine is still run by the released Spwn: " + machine + "\n  repair: do it from the released Spwn, which runs the machines of this Mac\n"
 }
 
-// invariant: restart loses no call it took. A fleet whose list takes a while is shown, restart is asked while it is
+// invariant: restart loses no call it took. Once the list the engine took at its opening is no longer fresh, a fleet
+// whose list takes a while is shown, restart is asked while it is
 // listed, and the show answers whole; restart answers once it has, with the pid of the engine, which is the same
 // process, answering again on its socket under the same lock, and which still ends cleanly at the end of its stdin.
 func TestRestartLosesNoCallItTook(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	released, _ := mac.Witnessed(t, map[string]string{"dev": "running"}, 1500*time.Millisecond)
+	takes := 1500 * time.Millisecond
+	released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, takes)
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
@@ -128,6 +130,13 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 		exit           int
 		stdout, stderr string
 	}
+	if !soon(10*time.Second, func() bool {
+		_, err := os.Stat(asked)
+		return err == nil
+	}) {
+		t.Fatal("the engine never listed the fleet at its opening")
+	}
+	<-time.After(takes + mac.Fresh)
 	listing := filepath.Join(released, "listing")
 	_ = os.Remove(listing)
 	starting := make(chan said, 1)

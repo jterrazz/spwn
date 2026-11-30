@@ -115,13 +115,14 @@ func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 		return len(slices.DeleteFunc(runner.Asked(), func(c system.Command) bool { return c.Program != "station" }))
 	}
 	want := []domain.Machine{{Name: "dev", State: domain.Running}}
+	answered := 0
 	for range 12 {
-		if fleet, err := host.Machines(ctx); err != nil || !slices.Equal(fleet, want) {
-			t.Fatalf("got %+v, %v", fleet, err)
+		if fleet, err := host.Machines(ctx); err == nil && slices.Equal(fleet, want) {
+			answered++
 		}
 	}
-	if n := lists(); n != 1 {
-		t.Errorf("twelve asks while the list is fresh ran %d lists, want 1", n)
+	if n := lists(); answered != 12 || n != 1 {
+		t.Errorf("twelve asks while the list is fresh: %d answered the fleet, and %d lists ran, want 12 and 1", answered, n)
 	}
 	world.Listed = []mac.Listed{{Name: "Not A Name", State: "running"}}
 	at = at.Add(replaced.Fresh)

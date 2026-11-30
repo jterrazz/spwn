@@ -6,7 +6,13 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	host "spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 )
+
+// value: how long the engine answers a list of the released Spwn again before it runs the command line anew, which a
+// proof of the built program waits out to see a list of its own.
+const Fresh = host.Fresh
 
 const station = `#!/bin/sh
 here="$(dirname "$0")"
