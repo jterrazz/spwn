@@ -95,6 +95,10 @@ type lined struct {
 
 func (l lined) Own(context.Context) (string, error) { return l.line, l.err }
 
+// value: the home of the user `admin` inside a guest of each system, from the root of the guest's own disk: never a
+// folder of the owner's machine.
+var guestHomes = map[string]string{"macos": "Users/admin", "linux": "home/admin"}
+
 // invariant: this Mac's device key is put in for `admin` as the one line its `authorized_keys` holds, in the home
 // its system gives `admin`, its type and key alone with the comment dropped, handed to the shell as one parameter and
 // never read as words; a line that is not one P-256 key is refused before any step, and a Mac with no device key
@@ -102,7 +106,7 @@ func (l lined) Own(context.Context) (string, error) { return l.line, l.err }
 func TestTheDeviceKeyIsPutInForAdminAsOneWordTheShellNeverReads(t *testing.T) {
 	ctx := context.Background()
 	answered, line := deviceLine(t)
-	for system, home := range map[string]string{"macos": "/Users/admin", "linux": "/home/admin"} {
+	for system, home := range guestHomes {
 		steps, err := own.Keyed{Own: lined{line: answered}.Own}.Install(ctx, system)
 		if err != nil {
 			t.Fatal(err)
@@ -112,11 +116,11 @@ func TestTheDeviceKeyIsPutInForAdminAsOneWordTheShellNeverReads(t *testing.T) {
 			if step.Command.Program == "/bin/sh" {
 				written = step.Command.Args
 			}
-			if last := step.Command.Args[len(step.Command.Args)-1]; step.Command.Program != "/bin/sh" && last != home+"/.ssh" {
-				t.Errorf("%s: %s acts on %s; want %s/.ssh", system, step.Command.Program, last, home)
+			if last := step.Command.Args[len(step.Command.Args)-1]; step.Command.Program != "/bin/sh" && last != "/"+home+"/.ssh" {
+				t.Errorf("%s: %s acts on %s; want /%s/.ssh", system, step.Command.Program, last, home)
 			}
 		}
-		if len(written) != 4 || written[0] != "-c" || written[2] != "sh" || written[3] != line || strings.Contains(written[1], line) || !strings.HasSuffix(written[1], "> "+home+"/.ssh/authorized_keys") {
+		if len(written) != 4 || written[0] != "-c" || written[2] != "sh" || written[3] != line || strings.Contains(written[1], line) || !strings.HasSuffix(written[1], "> /"+home+"/.ssh/authorized_keys") {
 			t.Errorf("%s: the write of authorized_keys is %q; want the line as the shell's first parameter alone, into %s", system, written, home)
 		}
 	}
@@ -273,7 +277,7 @@ func (g *keyedGuest) inside(_ string, command []string) (guests.Ran, error) {
 func (g *keyedGuest) lets(home, key string) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	return key != "" && g.trusted[home+"/.ssh/authorized_keys"] == key
+	return key != "" && g.trusted["/"+home+"/.ssh/authorized_keys"] == key
 }
 
 // value: a start of the proofs: a fleet of the engine's own over a guest of that system that holds the program
@@ -291,11 +295,10 @@ func start(t *testing.T, system string, inside *keyedGuest, device lined, progra
 	ctx := context.Background()
 	print, _ := own.Fingerprint(hypervisorfake.HostKey)
 	technology := hypervisorfake.New(guests.Guest{Name: "base", Disk: 300}).Leases("dev", guests.Behind, "192.168.64.7")
-	home := "/home/admin"
 	if system == "macos" {
 		technology.Mac("base")
-		home = "/Users/admin"
 	}
+	home := guestHomes[system]
 	technology.Inside = inside.inside
 	guest := fake.NewGuest(print).Lay(domain.ProgramPath, fake.Built("0.1.0"))
 	_, key, _ := strings.Cut(device.line, " ")
