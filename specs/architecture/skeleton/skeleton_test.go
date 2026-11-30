@@ -3,6 +3,7 @@ package skeleton_test
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -132,6 +133,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	}
 	fresh(t, "app/desktop/src/composition/pages.generated.ts", coded(t, composed.Parts, units))
 	fresh(t, "app/desktop/src/composition/contributions.generated.ts", contributions(composed.Parts))
+	fresh(t, "app/desktop/src/infrastructure/outbound/replaced-engine/tree.generated.ts", bridgeTree(t))
 	script, err := skeleton.ScriptSurface(os.DirFS(root))
 	if err != nil {
 		t.Fatal(err)
@@ -519,6 +521,57 @@ func contributions(parts []extension.Extension) string {
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
 		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
+}
+
+// value: the recording of what the bridge's tree answers for the world of two Macs, the source of its generated groups.
+const bridgeRecording = "app/desktop/specs/navigation/navigation.read.json"
+
+// invariant: the groups of the tree the bridge to the replaced engine answers are its recording's, space by space and
+// in its order, each entry by its label and its mark: the bridge writes none by hand, and fills only the group of the
+// machines, which the recording holds for the world it was made of, with the machines its engine lists.
+func bridgeTree(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile(root + "/" + bridgeRecording)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type group struct {
+		Title   string `json:"title"`
+		Entries []struct {
+			Label string `json:"label"`
+			Mark  string `json:"mark"`
+		} `json:"entries"`
+	}
+	var tree map[string][]group
+	if err := json.Unmarshal(raw, &tree); err != nil {
+		t.Fatalf("%s: %v", bridgeRecording, err)
+	}
+	var spaces []string
+	for _, space := range []string{"agent", "machine", "os"} {
+		var groups []string
+		for _, given := range tree[space] {
+			entries := make([]string, len(given.Entries))
+			for i, entry := range given.Entries {
+				entries[i] = fmt.Sprintf("{ label: '%s', mark: '%s' }", entry.Label, entry.Mark)
+			}
+			if given.Title == "Machines" {
+				entries = nil
+			}
+			listed := "[" + strings.Join(entries, "") + "]"
+			if len(entries) > 1 {
+				listed = "[\n                " + strings.Join(entries, ",\n                ") + ",\n            ]"
+			}
+			titled := ""
+			if given.Title != "" {
+				titled = "            title: '" + given.Title + "',\n"
+			}
+			groups = append(groups, "        {\n            entries: "+listed+",\n"+titled+"        },\n")
+		}
+		spaces = append(spaces, "    "+space+": [\n"+strings.Join(groups, "")+"    ],\n")
+	}
+	return "import type { Space } from '@spwn/extension';\n\nimport type { Recorded } from './navigation.ts';\n" +
+		"\n/** The groups of the tree of each space, as the bridge's recording holds them, the group of the machines empty in its place; written by `make skeleton-generate` from `specs/navigation/navigation.read.json`. */\n" +
+		"export const recorded: Readonly<Record<Space, readonly Recorded[]>> = {\n" + strings.Join(spaces, "") + "};\n"
 }
 
 func fresh(t *testing.T, file, want string) {

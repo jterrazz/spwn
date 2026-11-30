@@ -115,7 +115,9 @@ What it answers for the recording of two Macs is `src/infrastructure/outbound/re
 
 Under `--source replaced` a page is read and never written: a call a button of it would make is refused by the replaced engine's adapter, which says the call was not made. Reading it sends the engine nothing the frame did not already send: its two views come with the one stream `engine.state`, and the process lets through no other name than the two of `native.json`.
 
-What the navigation answers for the recording of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested.
+What the navigation answers for the recording of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested. The adapter writes no group by hand: `tree.generated.ts` is that recording's groups, written by `make skeleton-generate`, and the engine fills only the group of the machines.
+
+Under `--source engine` the adapter of the engine of this tree reads every page through `pages.read`, Activity included, with no mapper: the document is the engine's. A proof replays it with `?source=engine`, from `specs/pages/engine.json`, which `app/specs` writes from what the program answers on its wire (`go test ./app/specs -run TestTheRecordingTheDesktopReplays -record`) and holds to it.
 
 What the desktop keeps between two launches (the bar, the space, the page, the last page of each space) is one text its own webview holds; nothing of it reaches the engine.
 
