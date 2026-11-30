@@ -11,8 +11,8 @@ import (
 // value: what a system holds that a program reads and writes: its files, each by its absolute path, the folders made
 // that hold no file, the home of the one user a machine has, and the files whose lock a process that lives holds, each
 // by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
-// user's or not laid as that user lays it; and the packages its package manager holds, each by its name and version.
-// Two programs meet here and nowhere else.
+// user's or not laid as that user lays it; the packages its package manager holds, each by its name and version; and
+// the services its service manager knows, each by its unit's name. Two programs meet here and nowhere else.
 type State struct {
 	Home     string
 	Files    map[string]string
@@ -22,6 +22,14 @@ type State struct {
 	Owners   map[string]string
 	Modes    map[string]fs.FileMode
 	Packages map[string]string
+	Services map[string]Service
+}
+
+// value: one service a system's service manager knows: whether it runs now, in the manager's word (`active`), and
+// whether it starts with the system (`enabled`, `disabled`).
+type Service struct {
+	Active  string
+	Enabled string
 }
 
 // value: one account of a system: its name, its number, its login shell and its home.
@@ -32,12 +40,13 @@ type User struct {
 	Home  string
 }
 
-// value: the state, with files, folders, locks, accounts, owners, modes and packages of its own, so that what one run
-// writes is never seen by the state it started from.
+// value: the state, with files, folders, locks, accounts, owners, modes, packages and services of its own, so that what
+// one run writes is never seen by the state it started from.
 func (s State) Clone() State {
 	return State{
 		Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
+		Services: maps.Clone(s.Services),
 	}
 }
 

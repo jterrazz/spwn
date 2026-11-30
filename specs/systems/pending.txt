@@ -15,6 +15,8 @@ programs/rm/cases/force.spec.yaml
 programs/stat/cases/laid.spec.yaml
 programs/stat/cases/missing.spec.yaml
 programs/stat/cases/owned-by-root.spec.yaml
+programs/systemctl/cases/ssh-runs-but-is-not-enabled.spec.yaml
+programs/systemctl/cases/unit-not-found.spec.yaml
 programs/tart/cases/clone-of-none.spec.yaml
 programs/tart/cases/clone-onto-a-taken-name.spec.yaml
 programs/tart/cases/clone-then-list.spec.yaml

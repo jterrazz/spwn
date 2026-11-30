@@ -16,6 +16,7 @@ import (
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
+	"spwn.sh/specs/systems/programs/systemctl"
 	"spwn.sh/specs/systems/programs/tart"
 )
 
@@ -29,6 +30,7 @@ var models = []program.Model{
 	mkdir.Model(),
 	rm.Model(),
 	stat.Model(),
+	systemctl.Model(),
 	tart.Model(),
 }
 
@@ -44,15 +46,16 @@ type System struct {
 const user = "admin"
 
 // value: Ubuntu, whose `getent` and `stat` are GNU's; besides its user it knows root, the accounts file is root's, and
-// of the packages its image holds, git is the one the store installs.
+// of the packages its image holds, git is the one the store installs; its ssh server runs, started by its socket.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "git", "mkdir", "rm", "stat"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "git", "mkdir", "rm", "stat", "systemctl"}, Ground: program.State{
 		Home:     "/home/" + user,
 		Files:    map[string]string{},
 		Users:    []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
 		Owners:   map[string]string{"/etc/passwd": "root"},
 		Modes:    map[string]fs.FileMode{"/etc/passwd": 0o644},
 		Packages: map[string]string{"git": "1:2.43.0-1ubuntu7.3"},
+		Services: map[string]program.Service{"ssh": {Active: "active", Enabled: "disabled"}},
 	}}
 }
 

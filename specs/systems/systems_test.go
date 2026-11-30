@@ -269,6 +269,8 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
+		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
+		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",
 		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart delete <name>`: add a case that runs it",
