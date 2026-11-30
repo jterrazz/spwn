@@ -1,0 +1,14 @@
+version: '2'
+run:
+    timeout: 5m
+linters:
+    default: none
+    enable:
+        - spwn
+    settings:
+        custom:
+            spwn:
+                type: module
+                description: 'The code rules of the skeleton: the fence of a proof, errors, secrets, locks, sudo.'
+                settings:
+                    baseline: specs/architecture/skeleton/baseline.txt

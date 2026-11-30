@@ -3,28 +3,126 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage"
+	"spwn.sh/extensions/storage/contract"
+	"spwn.sh/extensions/storage/internal/application"
+	"spwn.sh/extensions/storage/specs/fake"
+	"spwn.sh/specs/systems"
 )
 
 const (
-	half  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
-	full  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 9728000   757760      93% /\n"
-	sweep = `rm -rf "$HOME"/.cache/*`
+	npm   = ".npm/_cacache"
+	xcode = "Library/Developer/Xcode/DerivedData"
 )
+
+// value: a system whose home keeps an npm cache of 3 MB and Xcode's derived data, which its user cannot read.
+func cached(system systems.System) systems.System {
+	home := system.Ground.Home
+	system.Ground.Files = map[string]string{
+		home + "/" + npm + "/index-v5/aa":   strings.Repeat("n", 3*1024*1024-8*1024),
+		home + "/" + xcode + "/App/Build/x": "x",
+	}
+	system.Ground.Modes = map[string]fs.FileMode{home + "/" + xcode: fs.ModeDir}
+	return system
+}
+
+// value: the Usage a cached system answers through Storage, with the host keeping one image of 2 MB.
+func shown(t *testing.T, machine extension.Machine, bound time.Duration) (contract.Usage, error) {
+	t.Helper()
+	images := fake.Images{Folders: map[string][]int{".spwn/images": {2 * 1024 * 1024}}}
+	return application.Disk{Images: images, Bound: bound}.Usage(context.Background(), machine, contract.NoInput{})
+}
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
 	extensiontest.Conforms(t, storage.Extension())
 }
 
-// invariant: every declared outcome of the two calls, once, through the command the core derives, with the real
-// adapter over a project folder that keeps one image. The streams are exact.
-func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
+// invariant: on each system, the disk is the one `df` reads, the home is asked once, and each cache is sized by its
+// whole path from that home: one there is a row, one the user cannot read is named as unread and never sized, and one
+// that is not there is no row.
+func TestTheCachesOfTheHomeAreSizedByTheirWholePathOnEachSystem(t *testing.T) {
+	for _, system := range systems.All() {
+		dev := extensiontest.NewMachine("dev", storage.Extension()).On(cached(system))
+		usage, err := shown(t, dev, time.Minute)
+		want := contract.Usage{Machine: "dev", Used: 4748, Free: 24839, Images: 2,
+			Rebuilt: []contract.Rebuildable{{Plugin: "npm", Goes: "npm cache", Size: 3}},
+			Unread:  []contract.Unread{{Folder: xcode, Why: contract.CouldNotRead}}}
+		if err != nil || !same(usage, want) {
+			t.Errorf("%s: got %+v, %v\nwant %+v", system.Name, usage, err, want)
+		}
+		home := system.Ground.Home
+		ran := []string{"df -Pk /", "printenv HOME", "du -skPx " + home + "/" + xcode, "du -skPx " + home + "/" + npm}
+		if !slices.Equal(dev.Ran, ran) {
+			t.Errorf("%s: ran %q, want %q", system.Name, dev.Ran, ran)
+		}
+	}
+}
+
+// invariant: a command of the machine may start in another folder than the home: the caches are still sized from the
+// home the machine named.
+func TestACommandThatStartsElsewhereThanTheHomeSizesTheSameCaches(t *testing.T) {
+	for _, system := range systems.All() {
+		elsewhere := cached(system)
+		elsewhere.Ground.Workdir = "/"
+		usage, err := shown(t, extensiontest.NewMachine("dev", storage.Extension()).On(elsewhere), time.Minute)
+		if err != nil || len(usage.Rebuilt) != 1 || usage.Rebuilt[0].Size != 3 || len(usage.Unread) != 1 {
+			t.Errorf("%s, started at the root: got %+v, %v", system.Name, usage, err)
+		}
+	}
+}
+
+// invariant: a machine that names no home has caches nobody can say are absent: the read fails in its own words,
+// and no cache is sized.
+func TestAHomeThatCannotBeReadFailsTheReadAndSizesNoCache(t *testing.T) {
+	mute := cached(systems.Ubuntu())
+	mute.Capabilities = slices.DeleteFunc(slices.Clone(mute.Capabilities), func(program string) bool { return program == "printenv" })
+	dev := extensiontest.NewMachine("dev", storage.Extension()).On(mute)
+	_, err := shown(t, dev, time.Minute)
+	if want := "storage.unreadable: dev: the home: ubuntu-24.04 has no printenv: a step runs a program the system has"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.HasPrefix(line, "du ") }) {
+		t.Errorf("a cache was sized with no home: %q", dev.Ran)
+	}
+}
+
+// value: a machine whose `du` never ends until it is told to stop.
+type stalled struct {
+	*extensiontest.Machine
+}
+
+func (s stalled) Run(ctx context.Context, command ...string) (extension.Ran, error) {
+	if command[0] == "du" {
+		<-ctx.Done()
+		return extension.Ran{}, ctx.Err()
+	}
+	return s.Machine.Run(ctx, command...)
+}
+
+// invariant: each cache is sized within the bound: one `du` has not finished by then is named as too slow, never
+// sized and never absent, and the read answers.
+func TestACacheSizedPastTheBoundIsNamedTooSlow(t *testing.T) {
+	dev := extensiontest.NewMachine("dev", storage.Extension()).On(cached(systems.MacOS()))
+	usage, err := shown(t, stalled{dev}, 20*time.Millisecond)
+	want := []contract.Unread{{Folder: xcode, Why: contract.TooSlow}, {Folder: npm, Why: contract.TooSlow}}
+	if err != nil || len(usage.Rebuilt) != 0 || !slices.Equal(usage.Unread, want) {
+		t.Errorf("got %+v, %v", usage, err)
+	}
+}
+
+// invariant: through the command the core derives, `storage show` answers the same read, with the real adapter over a
+// project folder that keeps one image.
+func TestStorageShowAnswersTheReadThroughItsCommand(t *testing.T) {
 	project := t.TempDir()
 	t.Chdir(project)
 	if err := os.MkdirAll(filepath.Join(project, ".spwn", "images"), 0o755); err != nil {
@@ -33,52 +131,40 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(project, ".spwn", "images", "base.img"), make([]byte, 2*1024*1024), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e := storage.Extension()
-	dev := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/").Answer("", 0, "sh", "-c", sweep)
-	lab := extensiontest.NewMachine("lab", e).Answer(half, 0, "df", "-Pk", "/")
-	off := extensiontest.NewMachine("off", e)
-	outcomes := []struct {
-		call     string
-		outcome  string
-		on       *extensiontest.Machine
-		args     []string
-		exit     int
-		answered string
-		refused  string
-	}{
-		{"storage.show", "done", dev, []string{"storage", "show", "dev"}, 0, `{"machine":"dev","used":5120,"free":5120,"images":2}` + "\n", ""},
-		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", "storage.unreadable: off: `df` answered exit 127"},
+	dev := extensiontest.NewMachine("dev", storage.Extension()).On(cached(systems.Ubuntu()))
+	exit, answered, refused := dev.Command("storage", "show", "dev")
+	want := `{"machine":"dev","used":4748,"free":24839,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3}],"unread":[{"folder":"Library/Developer/Xcode/DerivedData","why":"unreadable"}]}` + "\n"
+	if exit != 0 || answered != want || refused != "" {
+		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
+	}
+}
 
-		{"storage.free", "confirmation.needed", dev, []string{"storage", "free", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
-		{"storage.free", "done", dev, []string{"storage", "free", "dev", "--yes"}, 0, `{"machine":"dev","free":5120}` + "\n", ""},
-		{"storage.free", "storage.not-freed", off, []string{"storage", "free", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
-		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "mute", "--yes"}, 1, "",
-			"storage.unreadable: mute: `df` answered exit 127"},
+func same(got, want contract.Usage) bool {
+	a, _ := json.Marshal(got)
+	b, _ := json.Marshal(want)
+	return string(a) == string(b)
+}
+
+// invariant: the page draws what was read and nothing else: a folder that is not there is no row, one that could not
+// be read or was too slow to size is named and never sized, and the npm cache is said by its word.
+func TestThePageSaysWhatWasReadAndNamesWhatWasNot(t *testing.T) {
+	e := storage.Extension()
+	answer := json.RawMessage(`{"machine":"dev","used":5120,"free":5120,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3072}],"unread":[{"folder":"Library/Developer/Xcode/DerivedData","why":"unreadable"},{"folder":".npm/_cacache","why":"too-slow"}]}`)
+	document, err := e.Pages[0].Blocks(answer)
+	if err != nil {
+		t.Fatal(err)
 	}
-	proven := map[string]bool{}
-	for _, o := range outcomes {
-		exit, answered, refused := o.on.Command(o.args...)
-		if exit != o.exit || answered != o.answered || refused != o.refused {
-			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
-		}
-		proven[o.call+" "+o.outcome] = true
+	drawn, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(lab.Ran) != 0 {
-		t.Errorf("a machine nobody asked ran %q", lab.Ran)
-	}
-	for _, bound := range e.Calls {
-		meta := bound(nil).Meta()
-		if !proven[meta.Name+" done"] {
-			t.Errorf("%s has no specification of its success", meta.Name)
-		}
-		if meta.Confirms && !proven[meta.Name+" confirmation.needed"] {
-			t.Errorf("%s destroys, and no specification proves it asks first", meta.Name)
-		}
-		for _, mode := range meta.Errors {
-			if !proven[meta.Name+" "+string(mode.Code)] {
-				t.Errorf("%s declares %s and no specification proves it", meta.Name, mode.Code)
-			}
-		}
+	want := `{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB","target":"dev","weight":"primary"},{"kind":"call","asks":{"kind":"none"},"call":"storage.move","label":"Move a folder","waits":"Waits for the sheet that picks the folder to move.","weight":"plain"}],` +
+		`"blocks":[{"kind":"shares","parts":[{"amount":{"unit":"GB","value":3},"label":"Caches"},{"amount":{"unit":"GB","value":2},"label":"Not sorted yet"}],"rest":{"amount":{"unit":"GB","value":5},"label":"Free"}},` +
+		`{"kind":"table","aside":{"kind":"text","quiet":true,"text":"by plugin · nothing of yours is lost · not read: Library/Developer/Xcode/DerivedData · too slow to size: .npm/_cacache"},"columns":["Plugin","What goes","Size",""],"none":"Nothing can be rebuilt.",` +
+		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":"npm cache"},{"kind":"amount","amount":{"unit":"GB","value":3}},{"kind":"action","action":{"kind":"call","asks":{"kind":"none"},"call":"storage.free","label":"Free","target":"npm","weight":"plain"}}]],"title":"Can be rebuilt"}],` +
+		`"says":"dev · 5 GB used of 10 GB"}`
+	if string(drawn) != want {
+		t.Errorf("the page:\n got %s\nwant %s", drawn, want)
 	}
 }
 
@@ -87,7 +173,9 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 func TestTheKeyAndTheCheckReadTheSameDisk(t *testing.T) {
 	e := storage.Extension()
 	ctx := context.Background()
-	tight := extensiontest.NewMachine("dev", e).Answer(full, 0, "df", "-Pk", "/")
+	full := systems.Ubuntu()
+	full.Ground.Hardware.Root.Size, full.Ground.Hardware.Root.Used = 10*1024*1024*1024, 9500*1024*1024
+	tight := extensiontest.NewMachine("dev", e).On(full)
 	steps, err := e.Keys[0].Plan(ctx, tight, json.RawMessage(`{"free":2000}`))
 	if err != nil || len(steps) != 1 || steps[0].Does != "free the caches of dev: 740 MB free, 2000 wanted" {
 		t.Errorf("less free than wanted: got %+v, %v", steps, err)

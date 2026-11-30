@@ -216,9 +216,15 @@ func runCase(in marked, folder, file, name string, c systems.Case) ([]Said, erro
 		if keyed(name, words) {
 			printed = program.Keyed(printed)
 		}
-		said = append(said, Said{Exit: exit, Stdout: printed, Stderr: stderr.String()})
+		said = append(said, Said{Exit: exit, Stdout: worded(printed, workdir), Stderr: worded(stderr.String(), workdir)})
 	}
 	return said, nil
+}
+
+// invariant: the folder a case ran from is said in what it printed by the word its environment names it with, so a
+// case holds a home that no two runs share.
+func worded(printed, workdir string) string {
+	return strings.ReplaceAll(printed, workdir, systems.Workdir)
 }
 
 func keyed(name string, words []string) bool {

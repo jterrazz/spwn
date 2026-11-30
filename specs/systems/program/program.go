@@ -10,16 +10,19 @@ import (
 )
 
 // value: what a system holds that a program reads and writes: its files, each by its absolute path, the folders made
-// that hold no file, the home of the one user a machine has, and the files whose lock a process that lives holds, each
-// by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
+// that hold no file, the home of the one user a machine has, the folder a command run on the machine starts in, and
+// the files whose lock a process that lives holds, each by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
 // user's or not laid as that user lays it; the packages its package manager holds, each by its name and version, and
 // those of them its archive holds a newer version of; and
 // the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
 // for one that asks; the casks Homebrew holds; and what the tailnet is served, each target by the port it is served
-// on; and the hardware its kernel reports at work. Two programs meet here and nowhere else.
+// on; and the hardware its kernel reports at work; and, of the services a program signs in to over the network, the
+// account each token is taken as, a token they do not name being one they refuse. Two programs meet here and nowhere
+// else.
 type State struct {
 	LoginUser  string
 	Home       string
+	Workdir    string
 	Files      map[string]string
 	Folders    map[string]bool
 	Held       []string
@@ -32,6 +35,7 @@ type State struct {
 	Casks      []string
 	Shares     map[Port]Target
 	Hardware   Hardware
+	Signed     map[string]string
 }
 
 // value: the machine at work as its kernel reports it: the name of its kernel, its processors, its load over one, five
@@ -133,10 +137,10 @@ type User struct {
 // its own, so that what one run writes is never seen by the state it started from.
 func (s State) Clone() State {
 	return State{
-		LoginUser: s.LoginUser, Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
+		LoginUser: s.LoginUser, Home: s.Home, Workdir: s.Workdir, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
 		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),
-		Hardware: s.Hardware,
+		Hardware: s.Hardware, Signed: maps.Clone(s.Signed),
 	}
 }
 

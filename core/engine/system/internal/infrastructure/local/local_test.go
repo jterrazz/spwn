@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/internal/infrastructure/local"
@@ -84,81 +84,102 @@ func TestTheDoorHoldsWhatOnlyARealFolderHolds(t *testing.T) {
 	})
 }
 
-// value: whether a process is still there; a zombie of a reaped group is not.
-func alive(pid int) bool {
-	return syscall.Kill(pid, 0) == nil
+// value: a child a program starts, and the four pipes the test reads it by: `life` is held open by the child alone, so
+// reading it to its end is waiting for everything the child started to be gone; `ready` and `armed` order the
+// program, the child and the test, and `go` lets the child begin only once the test is armed.
+type lineage struct {
+	life, ready, armed, release string
+	settled                     chan struct{}
+	reader                      *os.File
 }
 
-func gone(t *testing.T, pid int) {
+// value: the pipes of one run, and the test armed on them: when the program says the child holds `life`, the test lets
+// go of its own end of it and calls `then`.
+func arm(t *testing.T, place string, then func()) *lineage {
 	t.Helper()
-	for range 50 {
-		if !alive(pid) {
+	l := &lineage{life: filepath.Join(place, "life"), ready: filepath.Join(place, "ready"), armed: filepath.Join(place, "armed"), release: filepath.Join(place, "go"), settled: make(chan struct{})}
+	for _, pipe := range []string{l.life, l.ready, l.armed, l.release} {
+		if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reader, err := os.OpenFile(l.life, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	holder, err := os.OpenFile(l.life, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.reader = reader
+	go func() {
+		defer close(l.settled)
+		told, err := os.Open(l.armed)
+		if err != nil {
 			return
 		}
-		time.Sleep(20 * time.Millisecond)
+		_, _ = io.Copy(io.Discard, told)
+		_ = told.Close()
+		_ = holder.Close()
+		then()
+	}()
+	return l
+}
+
+// value: the shell lines of a program that starts a child holding `life`, waits for its word, tells the test it is
+// armed, and lets the child go on with `then`.
+func (l *lineage) program(child, parent string) string {
+	return "#!/bin/sh\n( exec 3> '" + l.life + "'; echo > '" + l.ready + "'; read _ < '" + l.release + "'; " + child + " ) &\nread _ < '" + l.ready + "'\necho > '" + l.armed + "'\necho > '" + l.release + "'\n" + parent
+}
+
+// invariant: waiting for what a command started is reading `life` to its end, which comes when the last process
+// holding it is gone, so nothing here waits on the clock.
+func (l *lineage) gone(t *testing.T) {
+	t.Helper()
+	<-l.settled
+	if _, err := io.Copy(io.Discard, l.reader); err != nil {
+		t.Fatal(err)
 	}
-	t.Errorf("process %d is still alive", pid)
+	_ = l.reader.Close()
 }
 
 // invariant: a command ends with everything it started, however it ends: on its own, at the end of its context, and
 // past its bound though a child it left holds its pipes.
 func TestACommandEndsWithEverythingItStarted(t *testing.T) {
-	place := t.TempDir()
-	child := filepath.Join(place, "child")
-	install(t, filepath.Join(place, "lingers"), "#!/bin/sh\n( while :; do :; done ) &\necho $! > '"+child+"'\nprintf started\n")
-	install(t, filepath.Join(place, "waits"), "#!/bin/sh\n( while :; do :; done ) &\necho $! > '"+child+"'\nwhile :; do :; done\n")
-	install(t, filepath.Join(place, "holds"), "#!/bin/sh\n( while :; do printf 'held held held '; done ) &\necho $! > '"+child+"'\nexit 0\n")
-	pid := func(t *testing.T) int {
-		t.Helper()
-		for range 100 {
-			if data, err := os.ReadFile(child); err == nil && strings.TrimSpace(string(data)) != "" {
-				n, err := strconv.Atoi(strings.TrimSpace(string(data)))
-				if err != nil {
-					t.Fatal(err)
-				}
-				return n
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		t.Fatal("the program wrote no child")
-		return 0
-	}
 	runner := local.Runner{}
 
 	t.Run("a command that ends on its own takes what it left running with it", func(t *testing.T) {
-		_ = os.Remove(child)
+		place := t.TempDir()
+		l := arm(t, place, func() {})
+		install(t, filepath.Join(place, "lingers"), l.program("while :; do :; done", "printf started\n"))
 		ran, err := runner.Run(context.Background(), contract.Command{Program: filepath.Join(place, "lingers")})
 		if err != nil || ran.Output != "started" {
 			t.Fatalf("got %+v, %v", ran, err)
 		}
-		gone(t, pid(t))
+		l.gone(t)
 	})
 	t.Run("an unattended command ends with what it started at the end of its context", func(t *testing.T) {
-		_ = os.Remove(child)
-		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		place := t.TempDir()
+		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		started := time.Now()
+		l := arm(t, place, cancel)
+		install(t, filepath.Join(place, "waits"), l.program("while :; do :; done", "while :; do :; done\n"))
 		_, err := runner.Run(ctx, contract.Command{Program: filepath.Join(place, "waits")})
 		var known *failure.Error
 		if !errors.As(err, &known) || known.Mode.Code != contract.Interrupted.Code {
 			t.Errorf("got %v", err)
 		}
-		if time.Since(started) > 3*time.Second {
-			t.Errorf("it took %s to end", time.Since(started))
-		}
-		gone(t, pid(t))
+		l.gone(t)
 	})
 	t.Run("a read past its bound ends with what it started though a child holds the pipes", func(t *testing.T) {
-		_ = os.Remove(child)
-		started := time.Now()
+		place := t.TempDir()
+		l := arm(t, place, func() {})
+		install(t, filepath.Join(place, "holds"), l.program("while :; do printf 'held held held '; done", "exit 0\n"))
 		_, err := runner.Run(context.Background(), contract.Command{Program: filepath.Join(place, "holds"), Most: 4096})
 		var known *failure.Error
 		if !errors.As(err, &known) || known.Mode.Code != contract.TooLoud.Code {
 			t.Errorf("got %v", err)
 		}
-		if time.Since(started) > 3*time.Second {
-			t.Errorf("it took %s to end", time.Since(started))
-		}
-		gone(t, pid(t))
+		l.gone(t)
 	})
 }

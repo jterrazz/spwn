@@ -1,0 +1,4 @@
+-- a test that skips itself --
+primitives/board/internal/domain/skip_test.go:4: skips a test with Skip: a test that does not run proves nothing; it runs, or it is deleted
+-- a test a build constraint hides --
+primitives/board/internal/domain/tagged_test.go:1: carries a build constraint in a proof: a test that a tag hides is a test that is skipped; it runs everywhere or it is not written

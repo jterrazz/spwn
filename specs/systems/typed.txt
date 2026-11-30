@@ -1,4 +1,3 @@
 core/engine/permissions/specs/permissions_test.go: S3-05: uname, osascript, sh and open
-extensions/accounts/specs/accounts_test.go: S3-09: gh and npm
-extensions/storage/specs/storage_test.go: S3-09: df and sh
-extensions/storage/specs/usage_test.go: S3-09: df
+extensions/accounts/specs/accounts_test.go: S4-17: gh auth logout, npm login, and a sign-in planned
+extensions/storage/specs/outcomes_test.go: S4-17: sh of storage free, and the df read after it

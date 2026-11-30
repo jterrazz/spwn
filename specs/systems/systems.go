@@ -15,12 +15,16 @@ import (
 	"spwn.sh/specs/systems/programs/defaults"
 	"spwn.sh/specs/systems/programs/df"
 	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
+	"spwn.sh/specs/systems/programs/du"
 	"spwn.sh/specs/systems/programs/getent"
+	"spwn.sh/specs/systems/programs/gh"
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/ioreg"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/netstat"
+	"spwn.sh/specs/systems/programs/npm"
 	"spwn.sh/specs/systems/programs/nproc"
+	"spwn.sh/specs/systems/programs/printenv"
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
 	"spwn.sh/specs/systems/programs/sysctl"
@@ -39,12 +43,16 @@ var models = []program.Model{
 	defaults.Model(),
 	df.Model(),
 	dpkgquery.Model(),
+	du.Model(),
 	getent.Model(),
+	gh.Model(),
 	git.Model(),
 	ioreg.Model(),
 	mkdir.Model(),
 	netstat.Model(),
+	npm.Model(),
 	nproc.Model(),
+	printenv.Model(),
 	rm.Model(),
 	stat.Model(),
 	sysctl.Model(),
@@ -104,8 +112,9 @@ const user = "admin"
 // which 3 are free, its root on the disk of every ground; since it started it wrote 2 GiB to its disks, and its
 // network received 700 MiB.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "getent", "git", "mkdir", "nproc", "rm", "stat", "sudo", "systemctl", "tailscale", "uname"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale", "uname"}, Ground: program.State{
 		Home:       "/home/" + user,
+		Workdir:    "/home/" + user,
 		Files:      map[string]string{},
 		Users:      []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
 		Owners:     map[string]string{"/etc/passwd": "root"},
@@ -129,8 +138,8 @@ func Ubuntu() System {
 // ground and its data on a volume of the same disk, 12 GiB of it used; since it started it wrote 8 GiB to its disks,
 // and its network received 1 GiB.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "git", "ioreg", "mkdir", "netstat", "rm", "sysctl", "tailscale", "tart", "uname"}, Ground: program.State{
-		LoginUser: user, Home: "/Users/" + user, Files: map[string]string{},
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "du", "gh", "git", "ioreg", "mkdir", "netstat", "npm", "printenv", "rm", "sysctl", "tailscale", "tart", "uname"}, Ground: program.State{
+		LoginUser: user, Home: "/Users/" + user, Workdir: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{
 			Kernel: "Darwin", Processors: 8, Load: [3]float64{1.62, 1.83, 1.98},
 			Memory: program.Memory{Total: 17179869184, Available: 2147483648},

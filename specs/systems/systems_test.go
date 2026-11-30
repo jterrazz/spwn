@@ -1,6 +1,7 @@
 package systems_test
 
 import (
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -206,6 +207,40 @@ func TestATartCaseRunsWithItsOwnHomeForMachines(t *testing.T) {
 	}
 }
 
+// invariant: du sizes a folder from where the run starts, by the blocks of its files and, on Linux, of its folders;
+// one that is not there, and one it cannot wholly read, are said as each system's du says them, never as a size alone.
+func TestDuSizesAFolderFromWhereTheRunStartsAndSaysWhatItCouldNotRead(t *testing.T) {
+	ground := map[string]string{"cache/a": strings.Repeat("x", 5000), "cache/kept/b": "y"}
+	for _, c := range []struct {
+		system                    systems.System
+		sized, gone, partial, cut string
+	}{
+		{systems.Ubuntu(), "20\tcache\n", "du: cannot access 'none': No such file or directory\n", "16\tcache\n", "du: cannot read directory 'cache/kept': Permission denied\n"},
+		{systems.MacOS(), "12\tcache\n", "du: none: No such file or directory\n", "8\tcache\n", "du: cache/kept: Permission denied\n"},
+	} {
+		machine := c.system.Boot(ground)
+		if answer, err := machine.Run(words("du -skPx cache"), ""); err != nil || answer.Stdout != c.sized || answer.Exit != 0 {
+			t.Errorf("%s, the folder: got %+v, %v", c.system.Name, answer, err)
+		}
+		if answer, err := machine.Run(words("du -skPx none"), ""); err != nil || answer.Stderr != c.gone || answer.Exit != 1 || answer.Stdout != "" {
+			t.Errorf("%s, a folder that is not there: got %+v, %v", c.system.Name, answer, err)
+		}
+		elsewhere := c.system
+		elsewhere.Ground.Workdir = "/"
+		if answer, err := elsewhere.Boot(ground).Run(words("du -skPx cache"), ""); err != nil || answer.Exit != 1 {
+			t.Errorf("%s, a relative folder from the root: got %+v, %v", c.system.Name, answer, err)
+		}
+		if answer, err := elsewhere.Boot(ground).Run(words("du -skPx "+c.system.Ground.Home+"/cache"), ""); err != nil || answer.Exit != 0 {
+			t.Errorf("%s, the folder by its whole path from the root: got %+v, %v", c.system.Name, answer, err)
+		}
+		shut := c.system
+		shut.Ground.Modes = map[string]fs.FileMode{c.system.Ground.Home + "/cache/kept": fs.ModeDir}
+		if answer, err := shut.Boot(ground).Run(words("du -skPx cache"), ""); err != nil || answer.Stdout != c.partial || answer.Stderr != c.cut || answer.Exit != 1 {
+			t.Errorf("%s, a folder it cannot read: got %+v, %v", c.system.Name, answer, err)
+		}
+	}
+}
+
 func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
 	bare := systems.Ubuntu()
 	bare.Capabilities = nil
@@ -374,7 +409,9 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `df -Pk /System/Volumes/Data`: add a case that runs it",
 		"a claim nobody proved: `df -Pk /`: add a case that runs it",
 		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
+		"a claim nobody proved: `du -skPx <path>`: add a case that runs it",
 		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
+		"a claim nobody proved: `gh api user --jq .login`: add a case that runs it",
 		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --fixed-value --unset-all <key> <value>`: add a case that runs it",
@@ -385,7 +422,9 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `ioreg -r -c IOBlockStorageDriver -k Statistics`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `netstat -ib`: add a case that runs it",
+		"a claim nobody proved: `npm whoami --logs-max=0`: add a case that runs it",
 		"a claim nobody proved: `nproc`: add a case that runs it",
+		"a claim nobody proved: `printenv HOME`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",

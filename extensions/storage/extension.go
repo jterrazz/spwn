@@ -1,6 +1,8 @@
 package storage
 
 import (
+	"time"
+
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage/contract"
 	"spwn.sh/extensions/storage/internal/application"
@@ -8,8 +10,11 @@ import (
 	"spwn.sh/extensions/storage/page"
 )
 
+// value: how long `du` may take to size one cache before it is named too slow.
+const sizing = 30 * time.Second
+
 func Extension() extension.Extension {
-	disk := application.Disk{Images: local.Host{}}
+	disk := application.Disk{Images: local.Host{}, Bound: sizing}
 	return extension.Extension{
 		Name:    "storage",
 		Summary: "See what a machine keeps, and free what it can rebuild.",

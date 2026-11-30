@@ -1,0 +1,4 @@
+-- a lock released by hand --
+primitives/board/internal/infrastructure/files/held.go:4: locks mu without deferring Unlock on the next line: a lock is released by defer, so a panic leaves it free
+-- a read lock whose deferred release is another lock's --
+primitives/board/internal/infrastructure/files/read.go:4: locks mu without deferring RUnlock on the next line: a lock is released by defer, so a panic leaves it free
