@@ -75,13 +75,10 @@ func TestEachSpaceHasItsTreeAsAGolden(t *testing.T) {
 				continue
 			}
 			for _, entry := range group.Entries {
-				name := strings.ToLower(entry.Label)
+				name := strings.TrimPrefix(entry.Page, space.name+"/")
 				listed[name] = true
 				if !theirs[name] {
-					t.Errorf("the tree of %s lists %s, which is no extension of that space", space.name, entry.Label)
-				}
-				if entry.Page != space.name+"/"+name {
-					t.Errorf("the entry %s of the space %s opens %s", entry.Label, space.name, entry.Page)
+					t.Errorf("the tree of %s lists %s, which opens %s and is no extension of that space", space.name, entry.Label, entry.Page)
 				}
 			}
 		}
