@@ -30,10 +30,15 @@ type change struct {
 // that is damaged, or the owner's, refuses the whole value and nothing is written. The writes then go one by one
 // through the door, a file made taking the mode its block says and its folder made closed to others; a write that
 // fails puts back each file written before it.
-func (s Settings) keep(ctx context.Context, home system.Files, effect plugin.Effect, value string, held bool, last string) ([]string, error) {
+func (s Settings) keep(ctx context.Context, home system.Files, effect plugin.Effect, value string, held bool, last string) ([]string, func(), error) {
+	did, changes, err := s.land(ctx, home, effect, value, held, last)
+	return did, func() { undo(ctx, home, changes) }, err
+}
+
+func (s Settings) land(ctx context.Context, home system.Files, effect plugin.Effect, value string, held bool, last string) ([]string, []change, error) {
 	blocks, err := effect.Blocks(value)
 	if err != nil {
-		return nil, contract.BadValue.Because(effect.Name+"="+value, err)
+		return nil, nil, contract.BadValue.Because(effect.Name+"="+value, err)
 	}
 	wrote := map[string][]string{}
 	if held {
@@ -46,19 +51,19 @@ func (s Settings) keep(ctx context.Context, home system.Files, effect plugin.Eff
 	changes := make([]change, 0, len(blocks))
 	for _, block := range blocks {
 		if err := block.Sound(); err != nil {
-			return nil, contract.NotApplied.Because(effect.Name, err)
+			return nil, nil, contract.NotApplied.Because(effect.Name, err)
 		}
 		c, err := read(ctx, home, block)
 		if err != nil {
-			return nil, contract.NotApplied.Because(effect.Name+": "+block.File, err)
+			return nil, nil, contract.NotApplied.Because(effect.Name+": "+block.File, err)
 		}
 		previous, had := wrote[block.File]
 		c.is, c.outcome, err = domain.Put(c.was, mark(effect, block), lines(block.Lines), lines(previous), had)
 		switch {
 		case err != nil:
-			return nil, contract.Damaged.Because(effect.Name+": "+block.File, err)
+			return nil, nil, contract.Damaged.Because(effect.Name+": "+block.File, err)
 		case c.outcome == domain.Owners:
-			return nil, contract.OwnersBlock.Of(effect.Name + ": " + block.File)
+			return nil, nil, contract.OwnersBlock.Of(effect.Name + ": " + block.File)
 		}
 		changes = append(changes, c)
 	}
@@ -71,11 +76,11 @@ func (s Settings) keep(ctx context.Context, home system.Files, effect plugin.Eff
 		}
 		if err := write(ctx, home, c); err != nil {
 			undo(ctx, home, changes[:i])
-			return nil, contract.NotApplied.Because(effect.Name+": "+c.block.File, err)
+			return nil, nil, contract.NotApplied.Because(effect.Name+": "+c.block.File, err)
 		}
 		did = append(did, "write the block of "+c.block.File)
 	}
-	return did, nil
+	return did, changes, nil
 }
 
 // invariant: the taking back removes from each file the block the value wrote, when it still holds what Spwn wrote;

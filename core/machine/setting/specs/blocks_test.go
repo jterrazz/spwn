@@ -188,6 +188,40 @@ func TestAKeyIsWrittenClosedAndOnlyThroughTheDoor(t *testing.T) {
 	}
 }
 
+// value: a store that reads, and refuses to keep a value while it is told to.
+type refusing struct {
+	*fake.Store
+	refuses bool
+}
+
+func (r *refusing) Set(machine, name, value string) error {
+	if r.refuses {
+		return errFull
+	}
+	return r.Store.Set(machine, name, value)
+}
+
+// invariant: a block is never left unrecorded: a value whose record cannot be kept puts the file back byte for byte,
+// and the next set, once the store keeps it, writes the block as on a file that never held one.
+func TestABlockWhoseValueIsNotKeptIsTakenBack(t *testing.T) {
+	his := "# the owner's greeting\nhello\n"
+	home := seed(t, map[string]string{".motd": his})
+	door := func(context.Context, extension.Machine) (systemcontract.Files, error) { return contracttest.Door(home) }
+	store := &refusing{Store: fake.New(), refuses: true}
+	dev := extensiontest.NewMachine("dev", setting.Over(store, store, door, []plugin.Effect{motd}))
+	file := filepath.Join(home, ".motd")
+
+	exit, _, refused := dev.Command("settings", "set", "dev", "motd", "hi")
+	if got, _ := os.ReadFile(file); exit != 1 || refused != "settings.store-failed: motd: the disk is full" || string(got) != his {
+		t.Errorf("a value not kept: exit %d: %s\nthe file holds\n%q", exit, refused, got)
+	}
+	store.refuses = false
+	exit, _, refused = dev.Command("settings", "set", "dev", "motd", "hi")
+	if got, _ := os.ReadFile(file); exit != 0 || string(got) != his+"# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n" {
+		t.Errorf("the retry: exit %d: %s\nthe file holds\n%q", exit, refused, got)
+	}
+}
+
 // invariant: before Spwn Next replaces the released Spwn on this Mac, no setting that changes files touches its home:
 // in a home seeded with the released Spwn's whole tree, the owner's configuration of git and his keys, a setting by
 // steps and one by blocks are refused on this Mac, and every file is the same bytes with the same mode.

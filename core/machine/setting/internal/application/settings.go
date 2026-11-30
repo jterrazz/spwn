@@ -32,6 +32,7 @@ func (s Settings) Set(ctx context.Context, machine extension.Machine, in contrac
 	var (
 		steps []extension.Step
 		did   []string
+		back  = func() {}
 	)
 	switch {
 	case given == nil:
@@ -47,7 +48,7 @@ func (s Settings) Set(ctx context.Context, machine extension.Machine, in contrac
 		if err != nil {
 			return contract.Applied{}, err
 		}
-		if did, err = s.keep(ctx, home, *given, in.Value, held, last); err != nil {
+		if did, back, err = s.keep(ctx, home, *given, in.Value, held, last); err != nil {
 			return contract.Applied{}, err
 		}
 	default:
@@ -60,7 +61,10 @@ func (s Settings) Set(ctx context.Context, machine extension.Machine, in contrac
 		return contract.Applied{}, err
 	}
 	did = append(did, ran...)
+	// invariant: a block is never left unrecorded: when its value cannot be kept, every file the value wrote is put
+	// back as it was read, so the next set finds no block of the owner's where Spwn wrote one.
 	if err := s.Values.Set(machine.Name(), in.Name, in.Value); err != nil {
+		back()
 		return contract.Applied{}, contract.StoreFailed.Because(in.Name, err)
 	}
 	return contract.Applied{Machine: machine.Name(), Name: in.Name, Value: in.Value, Effect: domain.Effect(did, "kept")}, nil
