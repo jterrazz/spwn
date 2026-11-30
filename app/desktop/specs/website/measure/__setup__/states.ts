@@ -238,10 +238,4 @@ export const ACCEPTED: readonly Accepted[] = [
         why: 'The tree says plugin for the one installable thing, and no other word: what npm frees is the npm cache, as ruled on 2026-11-30, where the target says the word the border refuses. The words are the text of the record, the plugin and what goes joined.',
         words: [['npmpackage cache', 'npmnpm cache']],
     },
-    {
-        parts: ['twig-note'],
-        states: ['34'],
-        why: 'A spec of the tree is written in the mono face, and so is its count: the reference fetches Geist Mono, and the desktop bundles no mono face, so its count is drawn in the mono face of the system, a quarter of a pixel wider.',
-        words: [],
-    },
 ];
