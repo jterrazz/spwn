@@ -1,0 +1,8 @@
+-- a proof that asks for the home of the person --
+primitives/board/internal/domain/home_test.go:5: calls os.UserHomeDir in a proof: a proof runs in `t.TempDir()` and is handed that home
+-- a proof that reads the variable of the home --
+primitives/board/internal/domain/env_test.go:5: reads $HOME in a proof: a proof runs in `t.TempDir()` and is handed that home
+-- a proof that names a folder of a person's machine --
+primitives/board/internal/domain/keys_test.go:3: names a folder of the owner's machine, `/Users/someone/.ssh`, in a proof: a proof runs in `t.TempDir()` and is handed that home
+-- a kit that names the home with a tilde --
+primitives/board/specs/gatewaytest/home.go:3: names the home by `~/work` in a proof: a proof runs in `t.TempDir()` and is handed that home

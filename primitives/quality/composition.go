@@ -22,3 +22,8 @@ func Page[T any](families []contract.Family, rules []contract.Rule[T], fixtures 
 func Written(reports []contract.Report) string { return domain.Written(reports) }
 
 func Read(text string) ([]contract.Report, error) { return domain.Read(text) }
+
+// value: the debts a repository still owes its rules, read from its baseline.
+type Debts = domain.Debts
+
+func Owed(baseline string) (Debts, error) { return domain.Owed(baseline) }

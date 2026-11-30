@@ -1,0 +1,7 @@
+-- a recorded session that holds a token --
+primitives/board/specs/gatewaytest/golden/session.json:1: holds a password written in clear: a fixture is committed for everyone to read, so it carries a stand-in, never the secret
+primitives/board/specs/gatewaytest/golden/session.json:1: holds a token of GitHub: a fixture is committed for everyone to read, so it carries a stand-in, never the secret
+-- a golden that holds a private key --
+primitives/board/specs/gatewaytest/golden/key.txt:1: holds a private key: a fixture is committed for everyone to read, so it carries a stand-in, never the secret
+-- a line of Go that holds a token --
+primitives/board/internal/infrastructure/files/token.go:3: holds a token of GitHub: a fixture is committed for everyone to read, so it carries a stand-in, never the secret
