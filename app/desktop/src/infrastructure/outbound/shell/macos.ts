@@ -1,4 +1,67 @@
+import { invoke } from '@tauri-apps/api/core';
+
 import type { Shell } from '../../../application/gateway/shell.ts';
 
-/** The shell of macOS. */
-export const shell: Shell = { system: 'macos' };
+// value: the one key the desktop writes in what its own webview keeps.
+const KEPT = 'spwn.desktop';
+
+// invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
+// invariant: a refused `window_ready` is nothing to say.
+async function ready(): Promise<void> {
+    try {
+        await invoke('window_ready');
+    } catch {
+        return;
+    }
+}
+
+/**
+ * What the process of the desktop says of its launch: whether it is a build of development, and the words it was
+ * started with, after its own name. Outside that process nothing answers, and a launch that cannot be read is a
+ * release that asks for nothing.
+ */
+export async function asked(): Promise<{ readonly dev: boolean; readonly words: string[] }> {
+    try {
+        const said: unknown = await invoke('window_asked');
+        const launch: object = typeof said === 'object' && said !== null ? said : {};
+        const words: unknown = Reflect.get(launch, 'words');
+        return {
+            dev: Reflect.get(launch, 'dev') === true,
+            words: Array.isArray(words)
+                ? words.filter((word): word is string => typeof word === 'string')
+                : [],
+        };
+    } catch {
+        return { dev: false, words: [] };
+    }
+}
+
+// invariant: a webview that refuses to keep anything keeps nothing, and the desktop opens as at first.
+function keep(text: string): void {
+    try {
+        globalThis.localStorage.setItem(KEPT, text);
+    } catch {
+        return;
+    }
+}
+
+function kept(): string | undefined {
+    try {
+        return globalThis.localStorage.getItem(KEPT) ?? undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
+ * keeps is one text its own webview holds.
+ */
+export const shell: Shell = {
+    drawn: () => {
+        void ready();
+    },
+    keep,
+    kept,
+    system: 'macos',
+};

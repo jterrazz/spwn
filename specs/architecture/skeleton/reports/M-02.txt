@@ -1,0 +1,14 @@
+-- what the owner touches that imports the bridge --
+app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/replaced-engine/engine: a bridge is named by the composition alone, and everything else asks the gateway it fills
+-- the application that imports the bridge --
+app/desktop/src/application/page/state.ts: imports app/desktop/src/infrastructure/outbound/replaced-engine/engine: a bridge is named by the composition alone, and everything else asks the gateway it fills
+-- what the owner touches that imports what stands in for the engine --
+app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone, and everything else asks the gateway it fills
+-- the application that imports what stands in for the engine --
+app/desktop/src/application/page/state.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone, and everything else asks the gateway it fills
+-- a bridge that exports a type of the wire --
+app/desktop/src/infrastructure/outbound/replaced-engine/engine.ts: exports interface Frame: a bridge fills a gateway of the application and exports no type of the wire
+-- a bridge that passes on what is replaced --
+app/desktop/src/infrastructure/outbound/replaced-engine/engine.ts: exports from another file: a bridge fills a gateway of the application and exports no type of the wire
+-- a bridge that fills no gateway --
+app/desktop/src/infrastructure/outbound/replaced-engine: fills no gateway: a bridge is an adapter of what `application/gateway` declares

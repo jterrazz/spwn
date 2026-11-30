@@ -90,6 +90,7 @@ func check(given plugin.Effect, values ...string) []string {
 				after := machine.Observe()
 				switch left := changed(held, machine.State.Files); {
 				case !maps.EqualFunc(before, after, slices.Equal):
+					after, before := apart(after, before), apart(before, after)
 					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s, where %s %s", where, value, said(after), had, said(before)))
 				case len(left) > 0:
 					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s", where, value, strings.Join(left, "; ")))
@@ -178,6 +179,18 @@ func programs(steps []plugin.Step) []string {
 		}
 	}
 	return named
+}
+
+// value: what each program read that the other reading did not, so a finding names the programs an undo changed and
+// none of those it left as they were.
+func apart(seen, other map[string][]string) map[string][]string {
+	return maps.Collect(func(yield func(string, []string) bool) {
+		for program, keys := range seen {
+			if !slices.Equal(keys, other[program]) && !yield(program, keys) {
+				return
+			}
+		}
+	})
 }
 
 func said(seen map[string][]string) string {

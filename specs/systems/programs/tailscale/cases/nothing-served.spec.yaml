@@ -1,0 +1,12 @@
+description: a tailnet served nothing reads as an empty object, for serve and for funnel alike
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: serve status --json
+      exit: 0
+      stdout: |
+          {}
+    - command: funnel status --json
+      exit: 0
+      stdout: |
+          {}

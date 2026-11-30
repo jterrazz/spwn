@@ -1,0 +1,4 @@
+-- a pending line for a key the manifest does not have --
+core/plugin/specs/schema/pending.txt: `plugin colour accepted` is owed by no property of a document
+-- a case that proves a key the manifest does not have --
+core/plugin/specs/schema/manifest.cases.yaml: the case "a colour" proves `colour accepted`, which the document does not owe

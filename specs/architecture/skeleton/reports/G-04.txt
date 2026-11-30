@@ -1,0 +1,4 @@
+-- a display that declares by hand the type it is handed generated --
+extensions/accounts/display/signins.ts: declares SignIns, which extensions/accounts/display/contract.ts is handed generated from Go: a shape has one owner, and TypeScript imports the generated type
+-- the window that declares by hand a type of a display of another unit --
+app/desktop/src/window.ts: declares Thread, which primitives/board/display/contract.ts is handed generated from Go: a shape has one owner, and TypeScript imports the generated type

@@ -8,6 +8,7 @@ faces:
     - desktop
 needs:
     - core/kernel/call
+    - core/kernel/channel
     - core/kernel/command
     - core/kernel/configuration
     - core/kernel/failure

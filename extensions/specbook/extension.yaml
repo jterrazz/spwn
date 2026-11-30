@@ -1,8 +1,13 @@
 extension: specbook
 summary: 'Read the specifications of a project: what each one says, and where each line is proved.'
-api: 12
+api: 15
 status: outline
 space: os
+pages:
+    - id: specbook
+      title: 'Specs'
+      icon: checklist
+      order: 1
 awaits:
     - 'a project the handle is called for, since a call of the API is answered for one machine'
     - 'its calls, which are not designed: it has no command until it declares one'

@@ -2,11 +2,14 @@ package specs_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/engine/specs/fake"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/extensions/example"
@@ -69,5 +72,55 @@ func TestTheSectionOfAFaceIsResolvedBesideTheEngine(t *testing.T) {
 	stray := fake.Configuration{Sections: map[string]map[string]string{"face": {"height": "9"}}}
 	if _, err := engine.Over(stray, &fake.Clock{}, world, engine.Spaces{}); err == nil || err.Error() != "configuration.refused: the file sets `face.height`, a key its section does not declare" {
 		t.Errorf("a key the face does not declare: %v", err)
+	}
+}
+
+type grant struct {
+	Part  string `json:"part"`
+	Grant string `json:"grant"`
+}
+
+func listed[Out any](name string) call.Handler {
+	return call.Bind(call.Declaration[struct{}, Out]{Name: name, Summary: "List.", Example: strings.ReplaceAll(name, ".", " ")},
+		func(context.Context, struct{}) (Out, error) {
+			var out Out
+			return out, nil
+		})
+}
+
+// invariant: the identity of a device, what a part was granted, the permissions and the vault are guards: each
+// is marked a guard, and one that differs between two engines refuses the whole link, never its channel alone.
+func TestEveryChannelOfSecurityIsAGuard(t *testing.T) {
+	calls := []call.Handler{listed[grant]("grants.list"), listed[grant]("device.list"), listed[grant]("permissions.list"), listed[grant]("vault.list"), listed[grant]("example.list")}
+	here, err := engine.Channels(calls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var guards []string
+	for _, d := range here {
+		if d.Guard {
+			guards = append(guards, d.Channel)
+		}
+	}
+	if !slices.Equal(guards, []string{"device", "grants", "permissions", "vault"}) {
+		t.Errorf("the guards are %v", guards)
+	}
+	for _, guard := range guards {
+		changed := slices.Clone(calls)
+		for i, handler := range changed {
+			if handler.Meta().Brick() == guard {
+				changed[i] = listed[struct {
+					Part string `json:"part"`
+				}](handler.Meta().Name)
+			}
+		}
+		there, err := engine.Channels(changed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := channel.Compare(channel.Greet(channel.Build{Version: "0.42.0"}, here), channel.Greet(channel.Build{Version: "0.43.0"}, there))
+		if v.Open() || v.Refused != guard {
+			t.Errorf("%s differs, and the link is refused by %q", guard, v.Refused)
+		}
 	}
 }

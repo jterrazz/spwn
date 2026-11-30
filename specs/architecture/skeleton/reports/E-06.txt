@@ -1,0 +1,12 @@
+-- a function that builds a failure --
+core/machine/machine/contract/errors.go: gone answers a failure: a failure is one literal of a contract, with its code, its type, its sentence and its repair written in it, and no function builds one
+-- a failure written by position --
+core/machine/machine/contract/errors.go: declares a failure by position: its code, its type, its sentence and its repair are each written under their name
+-- a failure whose sentence is computed --
+core/machine/machine/contract/errors.go: the failure machines.gone does not hold its sentence: `When` is one text, word for word what a person reads
+-- a failure that does not say its type --
+core/machine/machine/contract/errors.go: the failure machines.gone does not say its type, one of the four of the kernel: the status its command exits with is computed from it
+-- a failure declared twice --
+core/machine/setting/contract/errors.go: declares the failure machines.gone, which core/machine/machine/contract/errors.go declares already: a sentence has one owner
+-- a finding whose sentence is formed elsewhere --
+extensions/accounts/internal/application/signins.go: forms the sentence of a finding elsewhere: `Says` is written where the finding is, as a text, texts joined or one `fmt.Sprintf` of a written format, so that it is read where it is declared

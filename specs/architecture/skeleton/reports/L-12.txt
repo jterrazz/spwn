@@ -1,0 +1,4 @@
+-- the generic UI that names a noun in an identifier --
+app/cli/presentation/ui/table.go: names `machine`, a noun of the command line: the generic UI draws blocks, and a presenter names what they hold
+-- the generic UI that names a noun of an extension in a literal --
+app/cli/presentation/ui/table.go: names `accounts`, a noun of the command line: the generic UI draws blocks, and a presenter names what they hold

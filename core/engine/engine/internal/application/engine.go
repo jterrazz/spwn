@@ -60,7 +60,7 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 			listed.Kinds, listed.Calls, listed.Keys = append(listed.Kinds, o.Kinds...), append(listed.Calls, o.Calls...), append(listed.Keys, o.Keys...)
 			listed.Checks = append(listed.Checks, o.Checks...)
 			for _, shown := range o.Pages {
-				listed.Pages = append(listed.Pages, contract.Page{ID: shown.ID, Icon: string(shown.Icon), Order: shown.Order})
+				listed.Pages = append(listed.Pages, contract.Page{ID: shown.ID, Title: shown.Title, Icon: string(shown.Icon), Order: shown.Order})
 			}
 		}
 		for _, kind := range given.Kinds {

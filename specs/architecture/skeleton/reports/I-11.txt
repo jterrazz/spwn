@@ -1,0 +1,6 @@
+-- a TypeScript contract that imports its domain --
+primitives/spec/package/src/contract/finding.ts: imports internal/domain: a layer imports only the layers before it (contract <- domain <- application <- infrastructure <- composition)
+-- a TypeScript domain that reads a file --
+primitives/spec/package/src/internal/domain/rule.ts: imports node:fs: a contract and a domain do no I/O; what needs the world is a gateway of the application, filled by an adapter
+-- TypeScript code outside every layer --
+primitives/spec/package/src/helpers/x.ts: in no layer of the brick

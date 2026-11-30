@@ -1,0 +1,14 @@
+-- a brick of a space that runs a program itself --
+core/machine/machine/composition.go: imports os/exec: a program is run behind core/engine/system alone
+-- an adapter of a primitive that opens the network --
+primitives/board/internal/infrastructure/files/files.go: imports net: the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone
+-- a part of the command line beside its connector that opens the network --
+app/cli/infrastructure/outbound/data/data.go: imports net: the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone
+-- an adapter of an extension that writes a file --
+extensions/accounts/internal/infrastructure/local/local.go: says os.WriteFile: a file is written behind core/engine/system alone
+-- a file of the engine beside the one listed as still outside its door, that writes a file --
+app/engine/log.go: says os.WriteFile: a file is written behind core/engine/system alone
+-- a brick that opens a database --
+core/machine/machine/composition.go: imports database/sql: the database is opened under core/engine/memory alone
+-- an adapter that came behind its door and kept its line --
+core/machine/setting/internal/infrastructure/files: listed as still outside its door, and reaches no real system: its line leaves the list

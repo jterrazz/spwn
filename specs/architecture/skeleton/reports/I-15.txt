@@ -1,0 +1,6 @@
+-- a program that reaches into a space --
+app/program.go: imports core/machine/machine, a brick of the space machine: only `core/core.go` names the bricks of the spaces
+-- a primitive that reaches the contract of a brick of a space --
+primitives/board/composition.go: imports core/agent/agent/contract, a brick of the space agent: only `core/core.go` names the bricks of the spaces
+-- a primitive that imports the composed core --
+primitives/board/composition.go: imports core: the composed core is a program's to import, and no unit below it

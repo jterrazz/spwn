@@ -1,0 +1,11 @@
+-- a case that claims a proof its document does not exercise --
+core/plugin/specs/schema/manifest.cases.yaml: the case "no kind" does not prove `. other-kind`: `other-kind` is proved by a document refused under that rule at ``, and this one is not
+-- a case whose sentence is no longer the one read --
+core/plugin/specs/schema/manifest.cases.yaml: the case "no kind" says ["1:1: it has no `kind`: a plugin starts with `kind: plugin`"], and its document is read with ["1:1: it has no `kind`: a plugin opens with `kind: plugin`"]
+-- a proof on a system claimed with no run on one --
+core/plugin/specs/schema/manifest.cases.yaml: the case "a tool that gives casks" does not prove `app.installs effect`: `effect` is proved by a run on the fake systems, and no run is handed the documents of `plugin` yet
+-- a run on a system that stays green without the property --
+core/plugin/specs/schema/manifest.cases.yaml: the case "a tool that gives casks" does not prove `app.installs effect`: its run stays green without `app.installs`: claimed, not exercised
+core/plugin/specs/schema/manifest.cases.yaml: the case "a tool that gives casks" does not prove `app.installs effect`: its run stays green with each value at `app.installs` swapped for the next word of `apt`, `cask`, `bun`, `script`, `path`: claimed, not exercised
+-- a run on a system that sees a word written, never which --
+core/plugin/specs/schema/manifest.cases.yaml: the case "a tool that gives casks" does not prove `app.installs effect`: its run stays green with each value at `app.installs` swapped for the next word of `apt`, `cask`, `bun`, `script`, `path`: claimed, not exercised
