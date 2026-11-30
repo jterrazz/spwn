@@ -107,20 +107,29 @@ func presented(shown extension.Page, presenter func(json.RawMessage) (extension.
 	if err := document.Fits(shown.Pattern); err != nil {
 		return extension.Document{}, fmt.Errorf("the page %s: %w", shown.ID, err)
 	}
-	written, err = json.Marshal(document)
+	if err := Offers(shown.ID, shown.Acts, document); err != nil {
+		return extension.Document{}, err
+	}
+	return document, nil
+}
+
+// invariant: a document reaches a face only if every call its buttons make is one of the acts its page declares; a
+// page that declares none, a list of a space among them, offers no button that makes a call.
+func Offers(id string, acts []string, document extension.Document) error {
+	written, err := json.Marshal(document)
 	if err != nil {
-		return extension.Document{}, fmt.Errorf("the page %s: %w", shown.ID, err)
+		return fmt.Errorf("the page %s: %w", id, err)
 	}
 	var tree any
 	if err := json.Unmarshal(written, &tree); err != nil {
-		return extension.Document{}, fmt.Errorf("the page %s: %w", shown.ID, err)
+		return fmt.Errorf("the page %s: %w", id, err)
 	}
 	for _, act := range asked(tree) {
-		if !slices.Contains(shown.Acts, act) {
-			return extension.Document{}, fmt.Errorf("the page %s offers the call %s, which is none of the acts it declares", shown.ID, act)
+		if !slices.Contains(acts, act) {
+			return fmt.Errorf("the page %s offers the call %s, which is none of the acts it declares", id, act)
 		}
 	}
-	return document, nil
+	return nil
 }
 
 // value: the name of every call a button of a document makes, read from the document as a face is sent it: a button

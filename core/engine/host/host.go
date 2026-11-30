@@ -120,6 +120,24 @@ func coreActs(parts []extension.Extension) string {
 	return ""
 }
 
+// invariant: an act a part of the core declares is a call the program answers, its own or another brick's: a part
+// alone does not know the bricks beside it, so this is held once every call of the program is composed.
+func Unanswered(parts []extension.Extension, calls []call.Handler) string {
+	for _, e := range parts {
+		if e.Space != "" {
+			continue
+		}
+		for _, shown := range e.Pages {
+			for _, act := range shown.Acts {
+				if !slices.ContainsFunc(calls, func(h call.Handler) bool { return h.Meta().Name == act }) {
+					return fmt.Sprintf("%s: the page %s offers the act %q, which no brick of the program answers", e.Name, shown.ID, act)
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // value: the keys of the configuration an extension declares, or will.
 func configured(e extension.Extension) []string {
 	if e.Outline != nil {
