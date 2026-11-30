@@ -21,6 +21,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
+	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
@@ -205,6 +206,20 @@ func bared(extensions []extension.Extension) map[string]string {
 func RootPlan(in io.Reader, out io.Writer) error {
 	return system.RootPlan(in, out)
 }
+
+// invariant: the process `internal guest` is the same program inside a machine, started by its Mac's engine over the
+// one session it opened there: it reads one asked line on in, the line the engine's own socket reads, and answers one
+// line on out, then ends. It is composed of the calls a guest answers alone, so it holds no key, opens no state and no
+// socket, and writes nothing under its home; a call no guest answers is answered `call.unknown`.
+func Guest(ctx context.Context, in io.Reader, out io.Writer) error {
+	return command.Serve(ctx, struct {
+		io.Reader
+		io.Writer
+	}{in, out}, guested)
+}
+
+// value: the calls a guest answers for the engine of its Mac; none yet, so every call asked is answered unknown.
+var guested []call.Handler
 
 // value: what the engine runs once when it starts: it gives back the rights of an administrator a child of a plan
 // killed before its end may have left.

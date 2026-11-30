@@ -44,6 +44,13 @@ func main() {
 		}
 		os.Exit(0)
 	}
+	if slices.Equal(os.Args[1:], []string{"internal", "guest"}) {
+		if err := app.Guest(context.Background(), os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	life, log := &held.Life{}, &held.Log{}
 	at, bundle, _ := held.Installed(app.Inside)
 	composed, err := app.Compose(life, log, at, bundle, held.Shipped())

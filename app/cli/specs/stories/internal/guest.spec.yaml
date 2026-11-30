@@ -1,0 +1,15 @@
+description: inside a machine the guest answers the one line it is asked with one line, and writes nothing in its home
+
+runs:
+    - command: internal guest
+      stdin: |
+          {"call":"machines.list","input":{}}
+      exit: 0
+      stdout: |
+          {"failure":{"code":"call.unknown","type":"not-found","when":"the program lists no brick that answers this call","repair":"list the brick that owns the call in the program's composition","subject":"machines.list"}}
+      files:
+          .home/.local: absent
+          .home/.ssh: absent
+          .home/.config: absent
+          .home/Library: absent
+          .home/state: absent

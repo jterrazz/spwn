@@ -319,7 +319,6 @@ option memory dump --store
 command replay
 option replay --until
 refusal replay not-open
-command internal guest
 command internal pipe
 command internal root-plan
 command internal shell
