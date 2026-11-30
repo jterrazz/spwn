@@ -3,6 +3,7 @@ package linktest
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"slices"
 	"strings"
 	"sync"
@@ -181,7 +182,7 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 		t.Fatal(err)
 	}
 	m := &Mac{Name: name, Line: line, Key: key, Hello: channel.Greet(channel.Build{Version: version}, channels).Written(), Ran: ran, Devices: brick.Calls, Wires: map[string]*Wire{}}
-	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Sign: brick.Sign, Proves: brick.Proves})
+	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Named: brick.Named, Own: brick.Own, Sign: brick.Sign, Proves: brick.Proves})
 	return m
 }
 
@@ -321,6 +322,79 @@ func (m *Mac) Forge(to *Mac, line, name, input string) channel.Answer {
 		return channel.Answer{Failure: &channel.Failure{Code: "unread", Says: err.Error()}}
 	}
 	return answer
+}
+
+// value: one connection in this process, as two ends: what one end writes the other reads, held until it does, so
+// both ends may speak first as two Macs on a network do.
+func Pipe() (near, far io.ReadWriteCloser) {
+	ab, ba := newBuffer(), newBuffer()
+	return end{in: ba, out: ab}, end{in: ab, out: ba}
+}
+
+type buffer struct {
+	mu     sync.Mutex
+	more   *sync.Cond
+	data   []byte
+	closed bool
+}
+
+func newBuffer() *buffer {
+	b := &buffer{}
+	b.more = sync.NewCond(&b.mu)
+	return b
+}
+
+func (b *buffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return 0, io.ErrClosedPipe
+	}
+	b.data = append(b.data, p...)
+	b.more.Broadcast()
+	return len(p), nil
+}
+
+func (b *buffer) Read(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for len(b.data) == 0 && !b.closed {
+		b.more.Wait()
+	}
+	if len(b.data) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(p, b.data)
+	b.data = b.data[n:]
+	return n, nil
+}
+
+func (b *buffer) Close() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.closed = true
+	b.more.Broadcast()
+	return nil
+}
+
+type end struct{ in, out *buffer }
+
+func (e end) Read(p []byte) (int, error)  { return e.in.Read(p) }
+func (e end) Write(p []byte) (int, error) { return e.out.Write(p) }
+func (e end) Close() error {
+	_ = e.in.Close()
+	return e.out.Close()
+}
+
+// value: this Mac reaches another by the name its book gave that one, over one connection the other's door answers,
+// both ends closed with the test.
+func (m *Mac) Reach(t *testing.T, door *Mac, name string) (*link.Peer, error) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	near, far := Pipe()
+	go func() { _ = door.Link.Answer(ctx, far) }()
+	return m.Link.Through(ctx, name, near)
 }
 
 // value: a greeting written by hand: a hello of this Mac's build, said under the key line given and signed by the

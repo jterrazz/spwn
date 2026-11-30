@@ -2,10 +2,12 @@ package link
 
 import (
 	"context"
+	"io"
 
 	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/link/internal/application"
 	"spwn.sh/core/engine/link/internal/application/gateway"
+	"spwn.sh/core/engine/link/internal/infrastructure/door"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 )
@@ -17,19 +19,22 @@ type Transport = gateway.Transport
 type Peer = application.Peer
 
 // value: what the engine hands the brick: the build it runs, the channels of the program, every call of the program
-// behind the door of the book, and what the book answers the link: a key that says hello, this Mac's signature of a
-// message, and whether a key signed one.
+// behind the door of the book, and what the book answers the link: a key that says hello, a device by the name this
+// Mac gave it, this Mac's public line and its signature of a message, and whether a key signed one.
 type Given struct {
 	Build     channel.Build
 	Channels  []channel.Description
 	Calls     []call.Handler
 	Recognize func(ctx context.Context, line string) (devices.Row, error)
+	Named     func(ctx context.Context, name string) (devices.Row, error)
+	Own       func(ctx context.Context) (string, error)
 	Sign      func(ctx context.Context, message []byte) (string, []byte, error)
 	Proves    func(line string, message, signature []byte) bool
 }
 
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each
-// of its frames, and the dial to a far Mac, its peers and the calls asked of one.
+// of its frames, and the dial to a far Mac, its peers and the calls asked of one. `Answer` and `Through` are the door
+// and the dial over one connection, `Open` and `Reach` the same over the network.
 type Link struct {
 	Challenge func(ctx context.Context, line string) ([]byte, error)
 	Greet     func(ctx context.Context, line string, greeting []byte) ([]byte, error)
@@ -37,15 +42,58 @@ type Link struct {
 	Dial      func(ctx context.Context, line string, transport Transport) (*Peer, error)
 	Peers     func() []*Peer
 	Ask       func(ctx context.Context, peer *Peer, name string, in, out any) error
+	Answer    func(ctx context.Context, conn io.ReadWriteCloser) error
+	Through   func(ctx context.Context, device string, conn io.ReadWriteCloser) (*Peer, error)
+	Open      func(ctx context.Context, address string) error
+	Reach     func(ctx context.Context, device, address string) (*Peer, error)
 }
 
 // invariant: the link is composed from the program's own channels: its hello is theirs and nothing else, so two
-// builds compare what each composed.
+// builds compare what each composed. Its door and its dial ride ssh with this Mac's device key on both ends, and the
+// key a far Mac is asked under is the one ssh proved, never a word it sent.
 func Compose(given Given) Link {
 	descriptions := map[string]channel.Description{}
 	for _, d := range given.Channels {
 		descriptions[d.Channel] = d
 	}
 	link := &application.Link{Hello: channel.Greet(given.Build, given.Channels), Descriptions: descriptions, Calls: given.Calls, Recognize: given.Recognize, Sign: given.Sign, Proves: given.Proves}
-	return Link{Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve, Dial: link.Dial, Peers: link.Peers, Ask: link.Ask}
+	key := door.Key{Own: given.Own, Sign: given.Sign}
+	opened := door.Door{Key: key, Recognize: given.Recognize, Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve}
+	through := func(ctx context.Context, device string, conn io.ReadWriteCloser) (*Peer, error) {
+		return dial(ctx, given, link, key, device, conn)
+	}
+	return Link{
+		Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve, Dial: link.Dial, Peers: link.Peers, Ask: link.Ask,
+		Answer: opened.Answer, Through: through, Open: opened.Open,
+		Reach: func(ctx context.Context, device, address string) (*Peer, error) {
+			conn, err := door.Reach(ctx, address)
+			if err != nil {
+				return nil, err
+			}
+			return through(ctx, device, conn)
+		},
+	}
+}
+
+// invariant: a far Mac is dialed by the name this Mac's book gave it: the key that answers must be the one the book
+// holds for that name, and the link then says hello under that key, as the transport proved it.
+func dial(ctx context.Context, given Given, link *application.Link, key door.Key, device string, conn io.ReadWriteCloser) (*Peer, error) {
+	if given.Named == nil {
+		_ = conn.Close()
+		return nil, devices.Unknown.Of(device)
+	}
+	row, err := given.Named(ctx, device)
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	way, err := door.Dial(ctx, conn, key, row.Fingerprint)
+	if err != nil {
+		return nil, err
+	}
+	peer, err := link.Dial(ctx, way.Line, way)
+	if peer == nil {
+		_ = way.Close()
+	}
+	return peer, err
 }
