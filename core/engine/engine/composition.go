@@ -96,8 +96,17 @@ type Spaces struct {
 var section = configuration.Declare[contract.Settled]("engine", "How the Machine core runs.")
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
+// An empty project is the folder the process runs in as it is composed, read once and held whole, so a process that
+// moves later keeps its project.
 func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Core, error) {
 	world.PID, world.Since = os.Getpid(), process.Clock{}.Now()
+	if world.Project == "" {
+		current, err := os.Getwd()
+		if err != nil {
+			return Core{}, err
+		}
+		world.Project = current
+	}
 	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
 }
 
