@@ -14,7 +14,7 @@ A program is run, and a file read or written, through the interfaces of this bri
 
 ## Owns
 
-- How a program is run: found on the path its command is given and never on the engine's, with its environment alone and nothing to read, its answer bounded, and ended with everything it started however it ends.
+- How a program is run: found on the path its command is given and never on the engine's, with its environment alone and nothing to read but its input, a `secret.Value` that no print of the command shows, so a secret a program is told never rides its arguments; its answer bounded, and ended with everything it started however it ends.
 - How a program is run at the person's terminal: `Attended`, the one run that is handed this process's own streams, for an editor he types in. It is found and handed its environment as any program is, stays in this process's group so a signal from the terminal reaches it as it reaches the command line, and answers with its exit status once he closes it; nothing it says is kept, and an interrupt is his to give, never the context's.
 - How a file is read: below its root, by a clean name, through no link, never a file of a second name, never waiting on a pipe, refused past its bound without being read whole.
 - What the root is: the folder that was opened, held by its descriptor and never reached by its path again, so a root moved, replaced or swapped for a link since is still that folder, and nothing read or written leaves it.

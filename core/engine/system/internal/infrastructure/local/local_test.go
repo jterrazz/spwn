@@ -35,6 +35,9 @@ func script(program fake.Program) string {
 	if program.Echoes != "" {
 		lines = append(lines, fmt.Sprintf(`printf '%%s' "${%s-unset}"`, program.Echoes))
 	}
+	if program.Reads {
+		lines = append(lines, `while IFS= read -r line || [ -n "$line" ]; do printf '%s' "$line"; done`)
+	}
 	if program.Floods {
 		lines = append(lines, "while :; do printf 'spwn spwn spwn spwn '; done")
 	}

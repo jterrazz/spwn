@@ -22,6 +22,8 @@ type Program struct {
 	Interrupted bool
 	// value: the name of a variable it says back, or `unset` when its environment does not hold it.
 	Echoes string
+	// value: it says back what it read on its standard input, to its end.
+	Reads bool
 	// value: when it is given, what the program answers is computed from the command it is run with.
 	Answers func(contract.Command) contract.Ran
 }
@@ -57,6 +59,9 @@ func (r *Runner) Run(ctx context.Context, command contract.Command) (contract.Ra
 	}
 	if program.Echoes != "" {
 		ran.Output += echoed(command.Env, program.Echoes)
+	}
+	if program.Reads {
+		ran.Output += string(command.Input.Reveal())
 	}
 	switch {
 	case ctx.Err() != nil:
