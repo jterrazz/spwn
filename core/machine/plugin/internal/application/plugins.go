@@ -31,10 +31,12 @@ type Plugins struct {
 	Confine func(argv []string) []string
 }
 
-// value: one step of a plan, with the plugin it is for.
+// value: one step of a plan, with the plugin it is for, and whether its last word is the body of a script fetched
+// from its address, which is data the guard does not read as words.
 type act struct {
-	plugin string
-	step   step.Step
+	plugin  string
+	step    step.Step
+	fetched bool
 }
 
 // value: a plugin of a plan, read: its manifest, and the method chosen for the machine, when it has an app.
@@ -96,19 +98,14 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 	named := strings.Fields(in.Plugins)
 	var acts []act
 	var begun []contract.Install
-	var fetched []string
-	defer func() { p.discard(ctx, machine, fetched) }()
 	for _, one := range read {
 		if !one.app {
 			continue
 		}
 		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
-		file, body := "", ""
+		fetched, body := "", ""
 		if way == "script" && one.method.Script.Run == "" {
-			file, body, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
-			if file != "" {
-				fetched = append(fetched, file)
-			}
+			fetched, body, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
 			if err != nil {
 				return contract.Changed{}, err
 			}
@@ -122,8 +119,8 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 		case at >= 0 && records[at].Way != way:
 			return contract.Changed{}, contract.SourceChanged.Of(one.name + ": it now installs by " + way)
 		}
-		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method, file) {
-			acts = append(acts, act{plugin: one.name, step: s})
+		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method, fetched) {
+			acts = append(acts, act{plugin: one.name, step: s, fetched: fetched != ""})
 		}
 		if way == "script" {
 			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: body})
@@ -180,8 +177,7 @@ func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contr
 			return contract.Changed{}, contract.SourceChanged.Of(record.Plugin)
 		}
 		if record.Way == "script" && one.method.Script != nil && one.method.Script.Run == "" {
-			file, body, err := p.fetch(ctx, machine, record.Plugin, one.method.Script.URL)
-			p.discard(ctx, machine, []string{file})
+			_, body, err := p.fetch(ctx, machine, record.Plugin, one.method.Script.URL)
 			switch {
 			case err != nil:
 				return contract.Changed{}, err
@@ -497,46 +493,27 @@ func finished(acts []act, changed contract.Changed) func(plugin string) bool {
 	}
 }
 
-// invariant: a script's body is fetched as the user to a file of its own on the machine, then read back from that
-// file and hashed; the step that runs it runs that file, so what runs is what was hashed, never the address again.
-func (p Plugins) fetch(ctx context.Context, machine extension.Machine, plugin, address string) (file, body string, err error) {
-	made, err := machine.Run(ctx, "mktemp")
-	file = strings.TrimSpace(made.Output)
-	if err != nil || made.Exit != 0 || file == "" {
-		return "", "", fetching(plugin, "mktemp", made.Exit, err)
+// invariant: a script's body is fetched once per act, as the user, into the engine, which hashes those bytes and hands
+// the very same bytes to the step that runs them: nothing between the hash and the run is read again, from the address
+// or from a file. No file is written, since a machine's run takes words and no input.
+func (p Plugins) fetch(ctx context.Context, machine extension.Machine, plugin, address string) (body, digest string, err error) {
+	got, err := machine.Run(ctx, "curl", "-fsSL", "--proto", "=https", address)
+	switch {
+	case err != nil:
+		return "", "", contract.StepFailed.Because(plugin+": curl "+address, err)
+	case got.Exit != 0:
+		return "", "", contract.StepFailed.Of(fmt.Sprintf("%s: curl %s (exit %d)", plugin, address, got.Exit))
 	}
-	if got, err := machine.Run(ctx, "curl", "-fsSL", "--proto", "=https", "-o", file, address); err != nil || got.Exit != 0 {
-		return file, "", fetching(plugin, "curl "+address, got.Exit, err)
-	}
-	read, err := machine.Run(ctx, "cat", file)
-	if err != nil || read.Exit != 0 {
-		return file, "", fetching(plugin, "cat "+file, read.Exit, err)
-	}
-	sum := sha256.Sum256([]byte(read.Output))
-	return file, "sha256:" + hex.EncodeToString(sum[:]), nil
-}
-
-func fetching(plugin, does string, exit int, err error) error {
-	if err != nil {
-		return contract.StepFailed.Because(plugin+": "+does, err)
-	}
-	return contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", plugin, does, exit))
-}
-
-// invariant: every file a script was fetched to is removed once the act ends, however it ends.
-func (p Plugins) discard(ctx context.Context, machine extension.Machine, files []string) {
-	for _, file := range files {
-		if file != "" {
-			_, _ = machine.Run(ctx, "rm", "-f", file)
-		}
-	}
+	sum := sha256.Sum256([]byte(got.Output))
+	return got.Output, "sha256:" + hex.EncodeToString(sum[:]), nil
 }
 
 // invariant: a plan with admin steps names them all and asks the port of root once, before its first step: refused,
 // no step runs. Its steps run in order, the first that does not succeed stops the rest, and the rights are given back
-// when it ends, however it ends. On a Mac every step that is no admin step runs confined by the sandbox of macOS, so a
+// when it ends, however it ends. On a Mac every script that is no admin step runs confined by the sandbox of macOS, so a
 // program it starts by itself, at any depth, never reaches root nor draws a password dialog; with no confinement
-// handed, a plan with such a step is refused there before anything runs.
+// handed, a plan with such a step is refused there before anything runs. A step of a manager, brew or apt, runs the
+// program its words name and is not confined: Homebrew starts a sandbox of its own, which macOS refuses inside another.
 func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act) (changed contract.Changed, err error) {
 	changed = contract.Changed{Machine: machine.Name(), Steps: []contract.Done{}}
 	if err := p.asUser(acts); err != nil {
@@ -577,7 +554,7 @@ func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act)
 		if a.step.Root() {
 			done, err := authorized.Run(ctx, command(a.step))
 			ran, failed = extension.Ran{Output: done.Output, Exit: done.Exit}, err
-		} else if mac {
+		} else if mac && confined(a) {
 			ran, failed = machine.Run(ctx, p.Confine(a.step.Run())...)
 		} else {
 			ran, failed = machine.Run(ctx, a.step.Run()...)
@@ -605,7 +582,11 @@ func (p Plugins) asUser(acts []act) error {
 		if p.Escalates == nil {
 			return contract.Escalates.Of(a.plugin + ": " + a.step.Does())
 		}
-		for _, word := range a.step.Run() {
+		words := a.step.Run()
+		if a.fetched {
+			words = words[:len(words)-1]
+		}
+		for _, word := range words {
 			if slices.ContainsFunc(strings.FieldsFunc(word, apart), p.Escalates) {
 				return contract.Escalates.Of(a.plugin + ": " + a.step.Does())
 			}
@@ -614,10 +595,17 @@ func (p Plugins) asUser(acts []act) error {
 	return nil
 }
 
-// value: whether the plan's steps that are no admin steps run on a Mac, read once and only when the plan has one; on a
-// Mac with no confinement handed, the plan is refused.
+// value: whether a step runs confined on a Mac: a script, free shell whose writes are not declared, that is no admin
+// step.
+func confined(a act) bool {
+	_, script := a.step.Unknown()
+	return script && !a.step.Root()
+}
+
+// value: whether the plan's scripts run on a Mac, read once and only when the plan has one; on a Mac with no
+// confinement handed, the plan is refused.
 func (p Plugins) mac(ctx context.Context, machine extension.Machine, acts []act) (bool, error) {
-	at := slices.IndexFunc(acts, func(a act) bool { return !a.step.Root() })
+	at := slices.IndexFunc(acts, confined)
 	if at < 0 {
 		return false, nil
 	}
