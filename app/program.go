@@ -156,6 +156,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	var read Shelved
 	world.Plugin = func(ctx context.Context, name string) ([]byte, bool, error) { return read.Plugin(ctx, name) }
 	world.Plugins = func(ctx context.Context) ([]string, error) { return read.Plugins(ctx) }
+	world.Machinefile = func(ctx context.Context, name string) ([]byte, bool, error) { return read.Machinefile(ctx, name) }
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
@@ -260,6 +261,15 @@ type Shelved struct {
 // invariant: a plugin's file is the one file of its entry under `plugins/`: a name the Library does not hold, or holds
 // as another kind, is no plugin, and every other failure of the read is said.
 func (s Shelved) Plugin(ctx context.Context, name string) ([]byte, bool, error) {
+	return s.one(ctx, name, "plugins/")
+}
+
+// invariant: a Machinefile of the Library is the one file of its entry under `machinefiles/`, read as a plugin's is.
+func (s Shelved) Machinefile(ctx context.Context, name string) ([]byte, bool, error) {
+	return s.one(ctx, name, "machinefiles/")
+}
+
+func (s Shelved) one(ctx context.Context, name, folder string) ([]byte, bool, error) {
 	if s.Files == nil {
 		return nil, false, nil
 	}
@@ -271,7 +281,7 @@ func (s Shelved) Plugin(ctx context.Context, name string) ([]byte, bool, error) 
 		return nil, false, err
 	}
 	for file, raw := range entry {
-		if strings.HasPrefix(file, "plugins/") && strings.Count(file, "/") == 1 && strings.HasSuffix(file, ".yaml") {
+		if strings.HasPrefix(file, folder) && strings.Count(file, "/") == 1 && strings.HasSuffix(file, ".yaml") {
 			return raw, true, nil
 		}
 	}

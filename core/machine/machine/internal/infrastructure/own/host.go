@@ -39,8 +39,9 @@ type Host struct {
 	// value: the folders of the home no machine shares, nor one above them, read again at each start.
 	Unshared []string
 	// value: whether a machine made from the image of that name is locked down before it reaches the network, as
-	// `core/machine/image` says it; none says no image is.
-	Locks func(image string) bool
+	// `core/machine/image` says it, an image built here included; none says no image is. An image it cannot answer for
+	// refuses the start.
+	Locks func(ctx context.Context, image string) (bool, error)
 	// value: this Mac's key, which a lockdown puts in for the guest's user `admin` and proves before it takes the
 	// password away; with none, a lockdown refuses, as `Keyless`.
 	Keys Keys
@@ -234,7 +235,13 @@ func (h *Host) Start(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	if h.Locks != nil && h.Locks(kept.Image) {
+	locks := false
+	if h.Locks != nil {
+		if locks, err = h.Locks(ctx, kept.Image); err != nil {
+			return err
+		}
+	}
+	if locks {
 		err := opened.Start(ctx, name, hypervisor.Bridged, lockdown{host: h, opened: opened}, shares.shares)
 		if is(err, hypervisor.Unlocked) || is(err, hypervisor.Unaddressed) {
 			return contract.Unlocked.Because(name, err)
@@ -593,6 +600,69 @@ func (h *Host) Console(ctx context.Context, name string, lines int) ([]string, e
 		return nil, err
 	}
 	return opened.Console(ctx, name, lines)
+}
+
+// invariant: a guest another brick of the engine makes, an image's build guest, is written down as Spwn's before it is
+// made, under a name no guest and no record holds, with the image it is made from and its system unread; its record is
+// taken back by the brick that made it, once its guest is gone.
+func (h *Host) Mark(ctx context.Context, name, image string) error {
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return err
+	}
+	guests, err := opened.Guests(ctx)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(guests, func(g hypervisor.Guest) bool { return g.Name == name }) {
+		return contract.Taken.Of(name)
+	}
+	return h.Book.Amend(ctx, name, func(_ Record, found bool) ([]byte, error) {
+		if found {
+			return nil, contract.Taken.Of(name)
+		}
+		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339)})
+	})
+}
+
+func (h *Host) Unmark(ctx context.Context, name string) error {
+	return h.Book.Delete(ctx, name)
+}
+
+// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the password
+// of `admin` is locked as root, through the one port of root, handed whether this host holds the record that Spwn
+// made the guest, so a guest with no record runs nothing; a step that answers another exit than 0 refuses. A macOS
+// guest keeps it: the lockdown every machine made from its image runs at each start takes it away before the machine
+// reaches the network, once this Mac's key is in, which no build guest can prove. Any other system is refused.
+func (h *Host) Seal(ctx context.Context, name string, system hypervisor.System) error {
+	switch system {
+	case hypervisor.MacOS:
+		return nil
+	case hypervisor.Linux:
+	default:
+		return errors.New(name + " runs no system whose own login Spwn knows how to lock: " + string(system))
+	}
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return err
+	}
+	made, err := h.Made(ctx, name)
+	if err != nil {
+		return err
+	}
+	if h.Root == nil {
+		return systemcontract.NotMade.Of(name)
+	}
+	run := func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
+		ran, err := opened.Exec(ctx, name, argv)
+		return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
+	}
+	authorized, err := h.Root(name, made, run).Authorize(ctx, []systemcontract.Admin{sealed})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = authorized.End(context.WithoutCancel(ctx)) }()
+	return answered(ctx, authorized, []systemcontract.Admin{sealed})
 }
 
 // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.

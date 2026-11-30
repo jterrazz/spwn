@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"slices"
@@ -57,57 +58,79 @@ const (
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
-var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store, image.Store, plugin.Store, setup.Store},
-	Sections: []configuration.Section{machine.Section},
-	Parts: func(given engine.Given) []extension.Extension {
-		root := rooted(given.Made)
-		settings := setting.Compose(given.Files, given.Effects)
-		plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
-		return []extension.Extension{
-			overview.Compose(given.Needs, given.Briefs),
-			settings,
-			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
-			plugins,
-		}
-	},
-	Declared: func(given engine.Given) engine.Declared {
-		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
-	},
-	Calls: func(given engine.Given) []call.Handler {
-		return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
-	},
-	Fleet: func(reach engine.Reach) engine.Fleet {
-		shown := make([]machines.Page, len(reach.Pages))
-		for i, given := range reach.Pages {
-			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
-		}
-		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
-		if machine.Composes(reach.Values[machine.Section.Name]) {
-			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
-			images = image.Own(open, reach.Shelf, reach.Now)
-		}
-		return engine.Fleet{
-			Calls: slices.Concat(fleet.Calls, images),
-			Names: fleet.Names,
-			Find: func(ctx context.Context, name string) error {
-				return said(name, fleet.Find(ctx, name))
-			},
-			Run: func(ctx context.Context, name string, command []string) (string, int, error) {
-				ran, err := fleet.Run(ctx, name, command)
-				return ran.Output, ran.Exit, said(name, err)
-			},
-			Stop: func(ctx context.Context, name string) (bool, error) {
-				stopped, err := fleet.Stop(ctx, name)
-				return stopped, said(name, err)
-			},
-			Made: fleet.Made,
-		}
-	},
-	Mac:  system.Programs(),
-	Root: rooted,
-	Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+// An image is built from a file of the project or of the Library, its image phase carried out by the Machinefile's own apply, composed
+// with the parts, on a build guest the fleet writes down as Spwn's: the parts are composed before the fleet, so a
+// build reaches them once both stand.
+func spaced() engine.Spaces {
+	var builds struct {
+		bake    func(ctx context.Context, machine, file string) error
+		recipes func(ctx context.Context, file string) (map[string]json.RawMessage, error)
+	}
+	return engine.Spaces{
+		Stores:   []record.Store{machine.Store, image.Store, plugin.Store, setup.Store},
+		Sections: []configuration.Section{machine.Section},
+		Parts: func(given engine.Given) []extension.Extension {
+			root := rooted(given.Made)
+			settings := setting.Compose(given.Files, given.Effects)
+			plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
+			keys := slices.Concat(given.Keys, plugins.Keys, settings.Keys, []extension.Key{image.KeyOf(installer(plugins.Keys))})
+			files := machinefile.Compose(given.Files, keys, root)
+			builds.bake, builds.recipes = machinefile.Baked(given.Files, given.Machinefile, keys, root, given.Open(files)), machinefile.Resolved(given.Files, given.Machinefile)
+			return []extension.Extension{
+				overview.Compose(given.Needs, given.Briefs),
+				settings,
+				files,
+				plugins,
+			}
+		},
+		Declared: func(given engine.Given) engine.Declared {
+			return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
+		},
+		Calls: func(given engine.Given) []call.Handler {
+			return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
+		},
+		Fleet: func(reach engine.Reach) engine.Fleet {
+			shown := make([]machines.Page, len(reach.Pages))
+			for i, given := range reach.Pages {
+				shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
+			}
+			fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
+			if machine.Composes(reach.Values[machine.Section.Name]) {
+				open := opener(reach.Data)
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
+				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
+			}
+			return engine.Fleet{
+				Calls: slices.Concat(fleet.Calls, images),
+				Names: fleet.Names,
+				Find: func(ctx context.Context, name string) error {
+					return said(name, fleet.Find(ctx, name))
+				},
+				Run: func(ctx context.Context, name string, command []string) (string, int, error) {
+					ran, err := fleet.Run(ctx, name, command)
+					return ran.Output, ran.Exit, said(name, err)
+				},
+				Stop: func(ctx context.Context, name string) (bool, error) {
+					stopped, err := fleet.Stop(ctx, name)
+					return stopped, said(name, err)
+				},
+				Made: fleet.Made,
+			}
+		},
+		Mac:  system.Programs(),
+		Root: rooted,
+		Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+	}
+}
+
+// invariant: what an image bakes is installed by the key the plugin brick gives, `plugins`, through its own path and
+// record; a brick that gives none leaves a bake with no key, which the key `vm` refuses.
+func installer(keys []extension.Key) extension.Key {
+	at := slices.IndexFunc(keys, func(key extension.Key) bool { return key.Name == "plugins" })
+	if at < 0 {
+		return extension.Key{}
+	}
+	return keys[at]
 }
 
 // invariant: this computer is a Mac where the world of the engine says so, whatever system it runs on, and where it
@@ -240,7 +263,7 @@ func rooted(made func(ctx context.Context, name string) (bool, error)) func(ctx 
 // invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it
 // is handed, none by name, and the empty list included.
 func Compose(world World, extensions ...extension.Extension) (Core, error) {
-	return engine.Compose(world, spaces, extensions...)
+	return engine.Compose(world, spaced(), extensions...)
 }
 
 // value: a refusal a face answers by asking the person at its terminal one input of the call that refused, then
@@ -257,7 +280,7 @@ var Questions = []Question{{Call: setups.InitOf.Name, Refused: setups.Unnamed, I
 
 // invariant: the same core, with the configuration and the time read from where a proof says.
 func Over(source engine.Configuration, clock engine.Clock, world World, extensions ...extension.Extension) (Core, error) {
-	return engine.Over(source, clock, world, spaces, extensions...)
+	return engine.Over(source, clock, world, spaced(), extensions...)
 }
 
 // value: the agents of a project as the agent brick reads and makes them, handed to the project brick in its words:
