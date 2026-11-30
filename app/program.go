@@ -2,15 +2,21 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
+	"spwn.sh/core/engine/system"
+	files "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
+	boarded "spwn.sh/primitives/board/contract"
+	"spwn.sh/primitives/journal"
 	"spwn.sh/store"
 )
 
@@ -56,6 +62,8 @@ type Composed struct {
 	Unheld []string
 	// value: the channels of its calls, each with its mark, as its hello announces them.
 	Channels []channel.Description
+	// value: what the engine hands the journal for every act that ended: the name of the call and what it ended on.
+	Keep func(ctx context.Context, name string, err error) error
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -68,15 +76,58 @@ func Compose(process core.Process, log core.Log) (Composed, error) {
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
 // the specimen, and the core does not change. It names no brick of a space: the core is composed by `core/core.go`.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
+	world.Stores = append(slices.Clone(world.Stores), journal.Store)
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	channels, err := engine.Channels(calls)
+	kept := journal.Compose(composed.Shelf, composed.Now)
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, composed.Calls, core.Agents(composed))
+	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
+}
+
+// value: the folder of a project as the board reaches it, opened through the one door to the files of this computer
+// for one call: held by what it is, never through a link and never to a file of a second name.
+func boardFolder(project string) (boarded.Folder, bool, error) {
+	opened, err := system.Folder(project)
+	switch {
+	case is(err, files.NoFolder):
+		return nil, false, nil
+	case err != nil:
+		return nil, false, err
+	}
+	return doored{files: opened}, true, nil
+}
+
+type doored struct {
+	files files.Files
+}
+
+func (d doored) Read(ctx context.Context, name string, most int) (boarded.Held, error) {
+	read, err := d.files.Read(ctx, name, most)
+	switch {
+	case is(err, files.NoFile):
+		return boarded.Held{}, nil
+	case err != nil:
+		return boarded.Held{}, err
+	}
+	return boarded.Held{Bytes: read.Bytes, There: read.Seen.There, Sum: read.Seen.Sum}, nil
+}
+
+func (d doored) Write(ctx context.Context, name string, data []byte, mode uint32, held boarded.Held) error {
+	return d.files.Write(ctx, name, data, files.Permissions(mode), files.Seen{There: held.There, Sum: held.Sum})
+}
+
+func (d doored) Make(ctx context.Context, folder string) error {
+	return d.files.Make(ctx, folder)
+}
+
+func is(err error, mode failure.Mode) bool {
+	var failed *failure.Error
+	return errors.As(err, &failed) && failed.Mode.Code == mode.Code
 }

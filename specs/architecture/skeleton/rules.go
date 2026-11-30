@@ -352,7 +352,7 @@ func (t Tree) scriptImports(file string) []string {
 	return imports
 }
 
-var writes = regexp.MustCompile(`\bos\.(WriteFile|Create|CreateTemp|OpenFile|Mkdir|MkdirAll|MkdirTemp|Remove|RemoveAll|Rename|Symlink|Chmod)\(`)
+var writes = regexp.MustCompile(`\bos\.(WriteFile|Create|CreateTemp|OpenFile|Mkdir|MkdirAll|MkdirTemp|Remove|RemoveAll|Rename|Symlink|Link|Chmod|Chown|Lchown|Chtimes|Truncate)\(`)
 
 // value: the packages a face draws with and the ones it reaches its shell with, and the libraries of a test.
 var (

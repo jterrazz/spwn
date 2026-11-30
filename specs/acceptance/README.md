@@ -10,7 +10,11 @@ The built program on a real machine, story by story, before a release.
 
 ## Pending
 
-Each case waits for a real run, and says exactly what that run attests.
+Each case is owed on a real machine of the system it names, says exactly what that run attests, and stays here until its attestation has run there and passed.
+
+### A link out named by a case variant of its name is never reached through
+
+On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
 
 ### The permissions of this Mac are Spwn Next's
 

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -14,17 +16,21 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/kernel/record"
+	"spwn.sh/core/kernel/schema"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
 	"spwn.sh/extensions/example"
 )
 
 // value: where a proof runs the core: a project folder of its own, a configuration held in memory whose one
 // variable names the stand-in of the program that runs the machines, and a clock that starts at the first second and
-// moves on a minute each time it is read.
+// moves on a minute each time it is read; and the folder of the program's memory, opened for each command as the
+// engine opens it.
 type bench struct {
 	source fake.Configuration
 	clock  *fake.Clock
 	world  core.World
+	memory string
 }
 
 func run(t *testing.T, on bench, extensions []extension.Extension, args ...string) (int, string, string) {
@@ -33,6 +39,17 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Chdir(on.memory)
+	folder, err := os.Open(on.memory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer folder.Close()
+	closed, err := core.Remember(context.Background(), int(folder.Fd()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closed()
 	exit, answered, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), args)
 	return int(exit), answered, refused
 }
@@ -43,8 +60,12 @@ func world(t *testing.T) bench {
 		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
 		world:  core.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
+		memory: t.TempDir(),
 	}
 }
+
+// value: a store a primitive of the proofs keeps, under the name the book of a history of `taken` would take.
+var taken = record.Declare("taken.notes", record.Refillable, schema.Document[struct{}]{Kind: "note", Address: "core/specs", Root: schema.Object("a note", "A note a primitive keeps.", func(*struct{}, *schema.Fields) {})})
 
 // value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
 var mode = effect.Effect{
@@ -126,6 +147,10 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 	with := world(t)
 	specimen := []extension.Extension{example.Extension()}
+	owned := filepath.Join(with.world.Project, "example.owned")
+	if err := os.WriteFile(owned, []byte("kept by the specimen\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	for _, step := range []struct {
 		does   string
 		args   []string
@@ -143,6 +168,12 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"and a third time", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
 		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "dev"}, 0,
 			`{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
+		{"that history, a book of the memory named for its part, one row a machine", []string{"memory", "dump", "--store", "example.greetings"}, 0,
+			`{"rows":[{"store":"example.greetings","key":"dev","document":"{\"kind\":\"history\",\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"]}"}]}` + "\n", ""},
+		{"the extension turned off on that machine", []string{"extensions", "off", "example", "--machine", "dev"}, 0, `{"extension":"example","machine":"dev","on":false}` + "\n", ""},
+		{"which deletes nothing it holds: its history is the same row", []string{"memory", "dump", "--store", "example.greetings"}, 0,
+			`{"rows":[{"store":"example.greetings","key":"dev","document":"{\"kind\":\"history\",\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"]}"}]}` + "\n", ""},
+		{"and turned on again", []string{"extensions", "on", "example", "--machine", "dev"}, 0, `{"extension":"example","machine":"dev","on":true}` + "\n", ""},
 		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "", "extension.no-machine: ghost"},
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, `{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}` + "\n", ""},
 		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n", ""},
@@ -154,6 +185,11 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 	} {
 		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != step.exit || stdout != step.stdout || stderr != step.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", step.does, exit, step.exit, stdout, step.stdout, stderr, step.stderr)
+		}
+		if strings.HasPrefix(step.does, "which deletes nothing") {
+			if kept, err := os.ReadFile(owned); err != nil || string(kept) != "kept by the specimen\n" {
+				t.Errorf("a file the specimen owns, after off: %q, %v", kept, err)
+			}
 		}
 	}
 }
@@ -277,8 +313,10 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: mute: the history notes has no description of one line"},
 		{"a history described on two lines", []extension.Extension{{Name: "verbose", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Description: "The notes.\nAll of them.", Keeps: 1}}}},
 			"extension.refused: verbose: the history notes has no description of one line"},
+		{"a history whose book is a store the memory already keeps", []extension.Extension{{Name: "taken", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Description: "The notes it took.", Keeps: 1}}}},
+			"extension.refused: the history notes of taken: the memory already keeps a store taken.notes"},
 	} {
-		if _, err := core.Over(fake.Configuration{}, &fake.Clock{}, core.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
+		if _, err := core.Over(fake.Configuration{}, &fake.Clock{}, core.World{Stores: []record.Store{taken}}, refused.extensions...); err == nil || err.Error() != refused.says {
 			t.Errorf("%s: got %v, want %s", refused.breaks, err, refused.says)
 		}
 	}

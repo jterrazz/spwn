@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -20,10 +22,11 @@ import (
 // value: the most bytes of a file a write reads again to hold it against what was seen.
 const mostHeld = 64 << 20
 
-// value: the files below one folder of this computer, the root, which is resolved once when it is opened: a root that
-// is a link holds the folder it names.
+// value: the files below one folder of this computer, the root, which is resolved once when it is opened, a root that
+// is a link holding the folder it names, and held open from then on: every name is reached from that descriptor, never
+// from a path.
 type Files struct {
-	root string
+	root *os.File
 }
 
 func Open(root string) (Files, error) {
@@ -31,10 +34,24 @@ func Open(root string) (Files, error) {
 	if err != nil {
 		return Files{}, contract.NoFolder.Because(root, err)
 	}
-	if info, err := os.Stat(resolved); err != nil || !info.IsDir() {
-		return Files{}, contract.NoFolder.Of(root)
+	fd, err := unix.Open(resolved, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return Files{}, contract.NoFolder.Because(root, err)
 	}
-	return Files{root: resolved}, nil
+	return Files{root: os.NewFile(uintptr(fd), resolved)}, nil
+}
+
+// invariant: the root is the folder that was opened, held by its descriptor: a root moved, replaced or swapped for a
+// link since, by itself or by a folder above it, is still that folder, and its path is never read again. What this
+// answers is the root opened again from itself, a descriptor of its own with its own lock and its own place in a
+// listing, which the caller closes.
+func (f Files) opened(name string) (int, error) {
+	fd, err := unix.Openat(int(f.root.Fd()), ".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	runtime.KeepAlive(f.root)
+	if err != nil {
+		return -1, contract.Moved.Because(name, err)
+	}
+	return fd, nil
 }
 
 // invariant: the folder of a name is opened one name at a time from the root, each with no link followed and
@@ -45,9 +62,9 @@ func (f Files) folder(name string) (int, string, error) {
 	if err != nil {
 		return -1, "", err
 	}
-	fd, err := unix.Open(f.root, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	fd, err := f.opened(name)
 	if err != nil {
-		return -1, "", contract.NoFolder.Because(name, err)
+		return -1, "", err
 	}
 	for _, part := range parts[:len(parts)-1] {
 		next, err := unix.Openat(fd, part, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
@@ -113,6 +130,9 @@ func (f Files) Read(_ context.Context, name string, most int) (contract.Read, er
 		return contract.Read{}, contract.NoFile.Of(name)
 	}
 	defer file.Close()
+	if stat.Nlink > 1 {
+		return contract.Read{}, contract.TwoNames.Of(name)
+	}
 	if stat.Size > int64(most) {
 		return contract.Read{}, contract.TooLarge.Of(name)
 	}
@@ -237,6 +257,69 @@ func (f Files) Remove(ctx context.Context, name string, seen contract.Seen) erro
 		}
 		return nil
 	}, seen)
+}
+
+// invariant: a folder is listed from the descriptor it was opened at, one name at a time from the root with no link
+// followed, so what is listed is the folder that was reached.
+func (f Files) List(_ context.Context, folder string) ([]string, error) {
+	fd, err := f.opened(folder)
+	if folder != "." && err == nil {
+		_ = unix.Close(fd)
+		fd, err = f.under(folder, contract.NoFolder)
+	}
+	if err != nil {
+		return nil, err
+	}
+	opened := os.NewFile(uintptr(fd), folder)
+	defer opened.Close()
+	names, err := opened.Readdirnames(-1)
+	if err != nil {
+		return nil, contract.Failed.Because(folder, err)
+	}
+	slices.Sort(names)
+	return names, nil
+}
+
+// invariant: each folder on the way is made, or opened when it is there, from the folder before it, with no link
+// followed; a name there that is no folder is refused, and a folder made is the owner's and closed to others.
+func (f Files) Make(_ context.Context, folder string) error {
+	parts, err := domain.Clean(folder)
+	if err != nil {
+		return err
+	}
+	fd, err := f.opened(folder)
+	if err != nil {
+		return err
+	}
+	for _, part := range parts {
+		next, err := -1, unix.Mkdirat(fd, part, 0o755)
+		if err == nil || errors.Is(err, unix.EEXIST) {
+			next, err = unix.Openat(fd, part, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+		}
+		if err != nil {
+			refused := refusal(fd, part, folder, err, contract.NotAFile)
+			_ = unix.Close(fd)
+			return refused
+		}
+		_ = unix.Close(fd)
+		fd = next
+	}
+	return unix.Close(fd)
+}
+
+// value: the folder of a name itself, opened below its own folder with no link followed; absent is how a name not
+// there, or no folder, is said.
+func (f Files) under(name string, absent failure.Mode) (int, error) {
+	dir, base, err := f.folder(name)
+	if err != nil {
+		return -1, err
+	}
+	defer unix.Close(dir)
+	fd, err := unix.Openat(dir, base, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return -1, refusal(dir, base, name, err, absent)
+	}
+	return fd, nil
 }
 
 // invariant: what is at the name when the write lands is the file that was held: the same file, or still nothing.

@@ -62,6 +62,8 @@ type Process struct {
 	Life *Life
 	// value: the opening of the memory in the folder the engine holds, by its descriptor; none opens nothing.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: what keeps a line of the journal for an act that ended, by the name of its call; none keeps nothing.
+	Keep func(ctx context.Context, name string, err error) error
 }
 
 // value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
@@ -648,8 +650,24 @@ func (p Process) guarded(one *sync.Mutex, watching context.Context, log io.Write
 		if meta := handler.Meta(); meta.Watch || meta.Follows {
 			guarded[i] = logging{Handler: watched{Handler: handler, watching: watching}, log: log}
 		}
+		if handler.Meta().Confirms && p.Keep != nil {
+			guarded[i] = journaled{Handler: guarded[i], keep: p.Keep}
+		}
 	}
 	return guarded
+}
+
+// invariant: an act is a call that asks for the word before it runs. Each one that ended keeps one line of the
+// journal, by its declared name and what it ended on; the answer is the act's, whether the line was kept or not.
+type journaled struct {
+	call.Handler
+	keep func(ctx context.Context, name string, err error) error
+}
+
+func (j journaled) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
+	out, err := j.Handler.Invoke(ctx, in, each)
+	_ = j.keep(context.WithoutCancel(ctx), j.Meta().Name, err)
+	return out, err
 }
 
 type alone struct {
