@@ -455,6 +455,17 @@ failure findings.by-hand
 failure findings.far
 failure findings.fleet-unread
 failure findings.no-need
+failure hypervisor.halted
+failure hypervisor.missing
+failure hypervisor.running
+failure hypervisor.tart-missing
+failure hypervisor.tart-untrusted
+failure hypervisor.unaddressed
+failure hypervisor.unbooted
+failure hypervisor.unbridged
+failure hypervisor.unguarded
+failure hypervisor.unlocked
+failure hypervisor.unstopped
 failure journal.unread
 failure machine.already-running
 failure machine.bad-name
