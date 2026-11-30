@@ -1,80 +1,152 @@
+- case: programs/apt-get/cases/install-as-the-user-is-refused.spec.yaml
+  hash: sha256:e00f7c6e27eff5be6868f8cb0aefc79fbc32545f7824ab4251bd85520a307baf
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: apt 2.8.3 (arm64)
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/dpkg-query/cases/version-of-a-package-held.spec.yaml
+  hash: sha256:e686408defbe24b02e21ec2868e4f97c4513406b9e29558da04a56d0cd3cf093
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: Debian dpkg-query package management program query tool version 1.22.6 (arm64).
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/dpkg-query/cases/version-of-none.spec.yaml
+  hash: sha256:3cfdcaab399460c836c286e83cf63012672ee21aaa1a9850861b4cd1f1a902f5
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: Debian dpkg-query package management program query tool version 1.22.6 (arm64).
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/getent/cases/root.spec.yaml
+  hash: sha256:3da1c23c96b69104b3cba77d17d17c5487ea48bd16cac7cb9ee9759e5650f611
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: getent (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/add-into-its-section.spec.yaml
   hash: sha256:8b1994e91b4e8cd1564b55169766cbb12ce7d340ab706ec0d0c3cdf101cc9a09
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/file-without-folder.spec.yaml
   hash: sha256:f6b266ff89a9b1054c02c5f9485ebe9aa8fb6c25bfc14f064e5cee146300f122
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/include-if.spec.yaml
   hash: sha256:feb2a7bdab40b85d48e584bfa6e0b2ea2fe2cb806f452893ce4c966582c88806
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/include.spec.yaml
   hash: sha256:cff5064f0bc6f1e671314d179e4022ea40cabf2726e467999af9e34056f0ef42
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/set-replaces.spec.yaml
   hash: sha256:725e9160c6cfe51762975f8bf42883018babd5aa474136e194fe870cb716587f
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/set-sectionless.spec.yaml
   hash: sha256:1c87b889b8e58572a1598a37903ba7716654759afd6ffa32aa93762475da6288
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/set-then-get.spec.yaml
   hash: sha256:940a22daa854a9e04d9102ef5d38f5f983b301f32165eb44d5f21b1061795115
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/git/cases/unset-all.spec.yaml
   hash: sha256:8b939d926043cd1ed6e3b2c942246ba2a91c59473932c8188eb59815b8d99470
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: git version 2.43.0
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/mkdir/cases/parents.spec.yaml
   hash: sha256:2cd13ecc54365776346ef8e8523e5347995c59edb52e79a6042eb4d40015a006
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: mkdir (GNU coreutils) 9.4
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
 - case: programs/rm/cases/force.spec.yaml
   hash: sha256:345b0bb4d039c76bd7ac3d40003dfb9aac582528dbbec4f86e14d6d0e0dd253f
   image: base-ubuntu 2026.11.22
   release: Ubuntu 24.04.5 LTS
   version: rm (GNU coreutils) 9.4
   host: Mac-001.lan
-  runner: 0afa7e4ec0eff4fb0705988a4ee6fe11f6ff328c
-  at: '2026-11-30T02:36:50Z'
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/stat/cases/laid.spec.yaml
+  hash: sha256:302cbdf041a64be633b4e25dbd9f5ad891c3d4a66966aac7f9cbffb9f5004e07
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: stat (GNU coreutils) 9.4
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/stat/cases/missing.spec.yaml
+  hash: sha256:8b9f4b8040e0129f5521077f50f087115071e2b8c30e433d58072be41d2fe1c0
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: stat (GNU coreutils) 9.4
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/stat/cases/owned-by-root.spec.yaml
+  hash: sha256:792a72fa58431a27f98ed38d6a48b35bf52acadda8e4acf3c42d07eb28edfa2a
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: stat (GNU coreutils) 9.4
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/systemctl/cases/ssh-runs-but-is-not-enabled.spec.yaml
+  hash: sha256:f28a9e43b14768b806e4e8e91f0f118cd30493f526fab3361a8fc823ec7f69df
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: systemd 255 (255.4-1ubuntu8.18)
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'
+- case: programs/systemctl/cases/unit-not-found.spec.yaml
+  hash: sha256:94830d391141201740069dadfd713dc8874f0f44374142406333c8e7a0dfe55f
+  image: base-ubuntu 2026.11.22
+  release: Ubuntu 24.04.5 LTS
+  version: systemd 255 (255.4-1ubuntu8.18)
+  host: Mac-001.lan
+  runner: 6b2723ff9318b61fbc966a4eb4107353d4f245db
+  at: '2026-11-30T02:54:13Z'

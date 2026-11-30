@@ -1,7 +1,3 @@
-programs/apt-get/cases/install-as-the-user-is-refused.spec.yaml
-programs/dpkg-query/cases/version-of-a-package-held.spec.yaml
-programs/dpkg-query/cases/version-of-none.spec.yaml
-programs/getent/cases/root.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
 programs/git/cases/include-if.spec.yaml
@@ -12,11 +8,6 @@ programs/git/cases/set-then-get.spec.yaml
 programs/git/cases/unset-all.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
 programs/rm/cases/force.spec.yaml
-programs/stat/cases/laid.spec.yaml
-programs/stat/cases/missing.spec.yaml
-programs/stat/cases/owned-by-root.spec.yaml
-programs/systemctl/cases/ssh-runs-but-is-not-enabled.spec.yaml
-programs/systemctl/cases/unit-not-found.spec.yaml
 programs/tart/cases/clone-of-none.spec.yaml
 programs/tart/cases/clone-onto-a-taken-name.spec.yaml
 programs/tart/cases/clone-then-list.spec.yaml
