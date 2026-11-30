@@ -19,10 +19,12 @@ type Projects struct {
 	Files gateway.Files
 }
 
-// value: a project read and planned: its declaration, the issues its rules find, what each run folder should hold, the
-// record of the last apply, what is there now, and the changes between them.
+// value: a project read and planned: its declaration, its agents by the names of their files, the issues its rules
+// find, what each run folder should hold, the record of the last apply, what is there now, and the changes between
+// them.
 type planned struct {
 	declared domain.Declared
+	agents   []string
 	issues   []contract.Issue
 	rendered map[string][]byte
 	record   map[string]string
@@ -43,7 +45,7 @@ func (p Projects) List(ctx context.Context, _ contract.None) (contract.Projects,
 		}
 		changes := read.changes
 		applied := !domain.Blocked(read.issues) && len(changes.Adds)+len(changes.Overwrites)+len(changes.Removes) == 0
-		listed.Projects = append(listed.Projects, contract.Listed{Name: read.declared.Name, Folder: folder, Agents: len(read.declared.Agents), Applied: applied})
+		listed.Projects = append(listed.Projects, contract.Listed{Name: read.declared.Name, Folder: folder, Agents: len(read.agents), Applied: applied})
 	}
 	return listed, nil
 }
@@ -81,7 +83,7 @@ func (p Projects) Create(ctx context.Context, in contract.New) (contract.Project
 			return contract.Project{}, contract.Unreadable.Because(full, err)
 		}
 	}
-	return shown(in.Name, domain.Declared{Name: in.Name, Harness: harness, Agents: map[string]string{"neo": ""}}), nil
+	return shown(in.Name, domain.Declared{Name: in.Name, Harness: harness}), nil
 }
 
 func (p Projects) CreatePlan(ctx context.Context, in contract.New) (call.Plan, error) {
@@ -221,7 +223,7 @@ func (p Projects) applicable(ctx context.Context) (planned, error) {
 }
 
 // invariant: the diff reads and changes nothing but what the plan reads: a file apply wrote that is no longer what it
-// wrote, one it wrote that is gone, and a run folder of an agent the project does not declare.
+// wrote, one it wrote that is gone, and a run folder of an agent the project has no file of.
 func (p Projects) Diff(ctx context.Context, _ contract.None) (contract.Drift, error) {
 	read, err := p.plan(ctx, ".")
 	if err != nil {
@@ -243,23 +245,27 @@ func (p Projects) Diff(ctx context.Context, _ contract.None) (contract.Drift, er
 		return contract.Drift{}, err
 	}
 	for _, agent := range agents {
-		if _, declared := read.declared.Agents[agent]; !declared {
-			drift.Rows = append(drift.Rows, contract.Row{Path: domain.RunFolder(agent), Says: "a run folder of an agent the project does not declare"})
+		if !slices.Contains(read.agents, agent) {
+			drift.Rows = append(drift.Rows, contract.Row{Path: domain.RunFolder(agent), Says: "a run folder of an agent the project has no file of"})
 		}
 	}
 	return drift, nil
 }
 
-// invariant: a plan reads the project's file, each agent's prompt, the record, and each path it would change, and
-// nothing else; a project whose rules block it renders nothing, and so plans no change.
+// invariant: a plan reads the project's file, the names in its agents' folder, each agent's prompt, the record, and
+// each path it would change, and nothing else; a project whose rules block it renders nothing, and so plans no change.
 func (p Projects) plan(ctx context.Context, folder string) (planned, error) {
 	declared, err := p.declared(ctx, folder)
 	if err != nil {
 		return planned{}, err
 	}
-	read := planned{declared: declared, rendered: map[string][]byte{}, held: map[string]domain.Held{}}
+	names, _, err := p.Files.List(ctx, path.Join(folder, domain.Agents))
+	if err != nil {
+		return planned{}, err
+	}
+	read := planned{declared: declared, agents: domain.AgentsOf(names), rendered: map[string][]byte{}, held: map[string]domain.Held{}}
 	prompts := map[string][]byte{}
-	for agent := range declared.Agents {
+	for _, agent := range read.agents {
 		if !domain.Valid(agent) {
 			continue
 		}
@@ -271,10 +277,10 @@ func (p Projects) plan(ctx context.Context, folder string) (planned, error) {
 			prompts[agent] = prompt.Bytes
 		}
 	}
-	read.issues = domain.Rules(declared, func(agent string) bool { _, there := prompts[agent]; return there })
+	read.issues = domain.Rules(declared, read.agents, func(agent string) bool { _, there := prompts[agent]; return there })
 	if !domain.Blocked(read.issues) {
 		for agent, prompt := range prompts {
-			for _, file := range domain.Render(domain.HarnessOf(declared, agent), prompt) {
+			for _, file := range domain.Render(domain.HarnessOf(declared), prompt) {
 				read.rendered[domain.RunFolder(agent)+"/"+file.Path] = file.Data
 			}
 		}
@@ -357,9 +363,5 @@ func (p Projects) named(ctx context.Context, name string) (string, error) {
 }
 
 func shown(folder string, declared domain.Declared) contract.Project {
-	project := contract.Project{Name: declared.Name, Folder: folder, File: path.Join(folder, contract.File), Agents: []contract.Agent{}}
-	for _, agent := range slices.Sorted(maps.Keys(declared.Agents)) {
-		project.Agents = append(project.Agents, contract.Agent{Name: agent, Harness: domain.HarnessOf(declared, agent), Prompt: path.Join(folder, domain.Prompt(agent))})
-	}
-	return project
+	return contract.Project{Name: declared.Name, Folder: folder, File: path.Join(folder, contract.File), Harness: domain.HarnessOf(declared)}
 }

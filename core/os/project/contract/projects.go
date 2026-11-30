@@ -12,19 +12,13 @@ const File = "spwn.yaml"
 // value: the harness an agent thinks with when neither it nor its project names one.
 const Starter = "claude-code"
 
-type Agent struct {
-	Name    string `json:"name"`
-	Harness string `json:"harness"`
-	// value: the file the agent's prompt is read from, below the project's folder.
-	Prompt string `json:"prompt"`
-}
-
-// value: a project as its file declares it: where it lives below the folder Spwn runs in, `.` for that folder itself.
+// value: a project as its file declares it: where it lives below the folder Spwn runs in, `.` for that folder itself,
+// and the harness its agents think with. Its agents are the Agent space's: `agents list --project <name>` reads them.
 type Project struct {
-	Name   string  `json:"name"`
-	Folder string  `json:"folder"`
-	File   string  `json:"file"`
-	Agents []Agent `json:"agents"`
+	Name    string `json:"name"`
+	Folder  string `json:"folder"`
+	File    string `json:"file"`
+	Harness string `json:"harness"`
 }
 
 type Listed struct {
@@ -103,7 +97,7 @@ var List = call.Declaration[None, Projects]{
 
 var Show = call.Declaration[Named, Project]{
 	Name:    "projects.show",
-	Summary: "Show a project, by default the one of this folder: its file, its agents.",
+	Summary: "Show a project, by default the one of this folder: its folder, its file, the harness of its agents.",
 	Example: "projects show",
 	Errors:  []failure.Mode{NoProject, UnknownProject, BadFile, Unreadable},
 }
@@ -156,7 +150,7 @@ var (
 		Code:   "project.bad-file",
 		Type:   failure.Refused,
 		When:   "spwn.yaml is not the declaration of a project",
-		Repair: "write it as YAML with `name`, an optional `harness`, and `agents`, each agent a name with an optional `harness`",
+		Repair: "write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, agents/<name>.yaml, never in spwn.yaml",
 	}
 	Unreadable = failure.Mode{
 		Code:   "project.unreadable",

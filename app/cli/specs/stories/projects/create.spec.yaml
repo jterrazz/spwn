@@ -6,11 +6,11 @@ runs:
     - command: projects create web --harness codex --plan --json
       exit: 0
       stdout: |
-          {"data":{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/agents/neo/SOUL.md","web/spwn.yaml"]},"citation":null}
+          {"data":{"steps":["make the folder web and write the project in it"],"writes":["web/.gitignore","web/agents/neo.yaml","web/agents/neo/SOUL.md","web/spwn.yaml"]},"citation":null}
     - command: projects create web --harness codex --json
       exit: 0
       stdout: |
-          {"data":{"name":"web","folder":"web","file":"web/spwn.yaml","agents":[{"name":"neo","harness":"codex","prompt":"web/agents/neo/SOUL.md"}]},"citation":null}
+          {"data":{"name":"web","folder":"web","file":"web/spwn.yaml","harness":"codex"},"citation":null}
     - command: projects list --json
       exit: 0
       stdout: |

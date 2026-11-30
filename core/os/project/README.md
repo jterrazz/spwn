@@ -28,13 +28,14 @@ The project an agent works in, its declaration at the root of a repository, read
 
 ## Owns
 
-- `spwn.yaml` at the root of a project: its `name`, the `harness` of its agents, and its `agents`, each with an optional `harness` of its own; a key it does not know refuses the file.
-- Each agent's prompt, `agents/<name>/SOUL.md`, and its run folder, `.spwn/agents/<name>/`, which an apply alone writes.
+- `spwn.yaml` at the root of a project: its `name` and the `harness` its agents think with; a key it does not know refuses the file, `agents` among them.
+- Each agent's run folder, `.spwn/agents/<name>/`, which an apply alone writes from the agent's prompt, `agents/<name>/SOUL.md`. The agents it renders are the names of the agents' files, `agents/<name>.yaml`, and it reads no line of one.
 - The record of what apply wrote, `.spwn/applied.json`, read as untrusted: a path of it outside a run folder is never read nor removed.
 - The calls `projects.*`, and every error code that starts with `project.`.
 
 ## Never
 
+- An agent declared in `spwn.yaml`, or asked for: an agent is its own file, `core/agent/agent` owns it and asks this brick where its project is, never the reverse, and `I-13` refuses a need or an import of the Agent space here. Who wants a project's agents runs `agents list --project <name>`. `projects create` lays one starter agent's file, its kind and its summary, and no call of this brick reads one.
 - A file outside the folder Spwn runs in, or reached through a link: the door refuses it, and `core/specs/project_test.go` proves it on a real folder.
 - A file of a run folder edited by hand lost without the word: an apply asks first, and its plan says which one changed by hand.
 - An agent's tools, skills, hooks or settings: the harness renders its prompt alone until the Agent space declares the rest.
@@ -45,6 +46,7 @@ It is a brick of the OS space, shown under Studio: a project puts machines, agen
 
 ## What is a seed here
 
+- An agent's file may name a `harness` of its own, and an apply renders every agent in its project's, since this brick reads no line of an agent's file: an agent's own harness is owed to the run half of agents, A-02.
 - Two harnesses are rendered by the brick itself, `claude-code` into `CLAUDE.md` and `codex` into `AGENTS.md`; an extension gives one when the API holds the concept.
 - `projects create --from` is not wired: the Library, `primitives/library`, holds the kind `project`, and no call of this brick reads it yet.
 - `projects show` promises "its workflows" and shows none: owned by `core/os/workflow`, which does not live yet.
