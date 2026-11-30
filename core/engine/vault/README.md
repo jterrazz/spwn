@@ -23,3 +23,5 @@ The secrets this Mac keeps, and the grant of a name to a machine, never of a val
 ## On a real Mac
 
 This build reaches no login keychain, shows no field and no sheet, and reads no sign-in: the program is pure Go, `CGO_ENABLED=0`, and those doors are Apple's frameworks and the services' own tools. So it keeps nothing (`vault.no-field`, `vault.no-keychain`) and grants nothing (`vault.no-presence`). The proofs run on fakes behind the four gateways, `specs/fake`; the real adapters are acceptance cases, `specs/acceptance/vault/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.
+
+The real adapters, the login keychain under the engine's own service and the sheet of this Mac with Touch ID, are owed by lot S4-13b, with their stories on the fakes; their real run is the acceptance cases above, in the new engine's test account.
