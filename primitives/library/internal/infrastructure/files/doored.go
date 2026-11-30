@@ -61,8 +61,10 @@ type folder struct {
 }
 
 func (f *folder) Stat() (fs.FileInfo, error) { return info{name: f.name, folder: true}, nil }
-func (f *folder) Read([]byte) (int, error)   { return 0, &fs.PathError{Op: "read", Path: f.name, Err: fs.ErrInvalid} }
-func (f *folder) Close() error               { return nil }
+func (f *folder) Read([]byte) (int, error) {
+	return 0, &fs.PathError{Op: "read", Path: f.name, Err: fs.ErrInvalid}
+}
+func (f *folder) Close() error { return nil }
 
 func (f *folder) ReadDir(n int) ([]fs.DirEntry, error) {
 	left := f.entries[f.read:]

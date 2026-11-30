@@ -15,7 +15,6 @@ publishes:
         - library.copy
         - library.edit
         - library.validate
-    owed:
         - sources.list
         - sources.add
         - sources.remove
@@ -77,20 +76,20 @@ publishes:
                 library.invalid,
                 library.unreadable,
             ]
-        sources.list: [sources.unkept]
+        sources.list: [library.unkept]
         sources.add:
             [
                 library.bad-name,
-                sources.reserved,
-                sources.bad-address,
-                sources.signed-address,
-                sources.taken,
-                sources.unreachable,
+                library.reserved,
+                library.bad-address,
+                library.signed-address,
+                library.taken,
+                library.unreachable,
                 library.invalid,
-                sources.unkept,
+                library.unkept,
             ]
-        sources.remove: [sources.not-followed, sources.unkept]
-        sources.update: [sources.not-followed, sources.unreachable, sources.unkept]
+        sources.remove: [library.not-followed, library.unkept]
+        sources.update: [library.not-followed, library.unreachable, library.unkept]
     questions:
         sources.remove:
             title: 'Stop following this source?'

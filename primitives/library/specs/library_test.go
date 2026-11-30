@@ -11,7 +11,6 @@ import (
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/library"
-	"spwn.sh/primitives/library/contract"
 	"spwn.sh/primitives/library/internal/application"
 	"spwn.sh/primitives/library/internal/application/gateway"
 	"spwn.sh/primitives/library/specs/fake"
@@ -106,29 +105,29 @@ func TestEveryDeclaredOutcomeOfTheLibrary(t *testing.T) {
 			"library.invalid: ./broken\nkits/: is no kind now: a kit is a plugin pack now: its folder is `packs/`"},
 		{"library.validate", "library.unreadable", world, []string{"library", "validate", "./absent"}, 1, "", "library.unreadable: ./absent: file does not exist"},
 		{"sources.list", "done", world, []string{"sources", "list"}, 0, `{"sources":[]}` + "\n", ""},
-		{"sources.list", "sources.unkept", onFire, []string{"sources", "list"}, 1, "", "sources.unkept: the disk is on fire"},
+		{"sources.list", "library.unkept", onFire, []string{"sources", "list"}, 1, "", "library.unkept: the disk is on fire"},
 		{"sources.add", "done", world, []string{"sources", "add", "acme", tools}, 0, `{"name":"acme","url":"` + tools + `","folder":"","commit":"c1"}` + "\n", ""},
 		{"sources.add", "library.bad-name", world, []string{"sources", "add", "Acme", tools}, 2, "", "library.bad-name: Acme"},
-		{"sources.add", "sources.reserved", world, []string{"sources", "add", "spwn", tools}, 2, "", "sources.reserved: spwn"},
-		{"sources.add", "sources.bad-address", world, []string{"sources", "add", "local", "file:///srv/tools"}, 2, "", "sources.bad-address: file:///srv/tools"},
-		{"sources.add", "sources.signed-address", world, []string{"sources", "add", "acme", "https://me:secret@github.com/acme/tools.git"}, 2, "",
-			"sources.signed-address: https://…@github.com/acme/tools.git"},
-		{"sources.add", "sources.taken", world, []string{"sources", "add", "acme", kits}, 2, "", "sources.taken: acme"},
-		{"sources.add", "sources.unreachable", world, []string{"sources", "add", "gone", "https://github.com/acme/gone.git"}, 1, "",
-			"sources.unreachable: gone: the repository could not be reached or signed in to"},
+		{"sources.add", "library.reserved", world, []string{"sources", "add", "spwn", tools}, 2, "", "library.reserved: spwn"},
+		{"sources.add", "library.bad-address", world, []string{"sources", "add", "local", "file:///srv/tools"}, 2, "", "library.bad-address: file:///srv/tools"},
+		{"sources.add", "library.signed-address", world, []string{"sources", "add", "acme", "https://me:secret@github.com/acme/tools.git"}, 2, "",
+			"library.signed-address: https://…@github.com/acme/tools.git"},
+		{"sources.add", "library.taken", world, []string{"sources", "add", "acme", kits}, 2, "", "library.taken: acme"},
+		{"sources.add", "library.unreachable", world, []string{"sources", "add", "gone", "https://github.com/acme/gone.git"}, 1, "",
+			"library.unreachable: gone: the repository could not be reached or signed in to"},
 		{"sources.add", "library.invalid", world, []string{"sources", "add", "old", kits}, 2, "",
 			"library.invalid: old\nkits/: is no kind now: a kit is a plugin pack now: its folder is `packs/`"},
-		{"sources.add", "sources.unkept", onFire, []string{"sources", "add", "acme", tools}, 1, "", "sources.unkept: acme: the disk is on fire"},
+		{"sources.add", "library.unkept", onFire, []string{"sources", "add", "acme", tools}, 1, "", "library.unkept: acme: the disk is on fire"},
 		{"library.list", "done, a shared source", world, []string{"library", "list", "--source", "acme"}, 0,
 			`{"sources":[{"source":"acme","kinds":[{"kind":"plugin","files":[{"name":"@acme/lint","summary":"Lint."}]}]}]}` + "\n", ""},
 		{"sources.list", "done, one followed", world, []string{"sources", "list"}, 0, `{"sources":[{"name":"acme","url":"` + tools + `","folder":"","commit":"c1"}]}` + "\n", ""},
 		{"sources.update", "done", world, []string{"sources", "update", "acme"}, 0, `{"sources":[{"name":"acme","from":"c1","to":"c1","changed":[]}]}` + "\n", ""},
-		{"sources.update", "sources.not-followed", world, []string{"sources", "update", "nope"}, 2, "", "sources.not-followed: nope"},
-		{"sources.update", "sources.unreachable", ghost, []string{"sources", "update"}, 1, "", "sources.unreachable: ghost: the repository could not be reached or signed in to"},
-		{"sources.update", "sources.unkept", onFire, []string{"sources", "update"}, 1, "", "sources.unkept: the disk is on fire"},
+		{"sources.update", "library.not-followed", world, []string{"sources", "update", "nope"}, 2, "", "library.not-followed: nope"},
+		{"sources.update", "library.unreachable", ghost, []string{"sources", "update"}, 1, "", "library.unreachable: ghost: the repository could not be reached or signed in to"},
+		{"sources.update", "library.unkept", onFire, []string{"sources", "update"}, 1, "", "library.unkept: the disk is on fire"},
 		{"sources.remove", "done", world, []string{"sources", "remove", "acme", "--yes"}, 0, `{"name":"acme","pointed":[]}` + "\n", ""},
-		{"sources.remove", "sources.not-followed", world, []string{"sources", "remove", "acme", "--yes"}, 2, "", "sources.not-followed: acme"},
-		{"sources.remove", "sources.unkept", onFire, []string{"sources", "remove", "acme", "--yes"}, 1, "", "sources.unkept: acme: the disk is on fire"},
+		{"sources.remove", "library.not-followed", world, []string{"sources", "remove", "acme", "--yes"}, 2, "", "library.not-followed: acme"},
+		{"sources.remove", "library.unkept", onFire, []string{"sources", "remove", "acme", "--yes"}, 1, "", "library.unkept: acme: the disk is on fire"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

@@ -12,18 +12,18 @@ The Library is everything that sets the program up, as files; `store/` is the so
 
 ## Read it in five minutes
 
-1. `contract/library.go`, `sources.go`, `errors.go`: the ten calls, their documents, each way they fail and its repair.
+1. `contract/library.go`, `sources.go`, `errors.go`: the ten calls, their documents, each way they fail and its repair; `ports.go`, what a program hands it.
 2. `internal/domain/`: the rules, with nothing running: a name and its source (`name.go`), the closed list of kinds (`kind.go`), the one layout of a source (`layout.go`), the address of a shared one (`address.go`).
 3. `internal/application/`: one use case per call, and the three things it needs from outside, `gateway/gateways.go`.
-4. `internal/infrastructure/files/`: the owner's files, the one adapter; `specs/fake/` is the fake of proofs, the shared sources included.
+4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), and their record, kept by the program (`memory/`); `specs/fake/` is the fake of proofs.
 5. `composition.go`: where the adapters meet the contract, and all a program knows of the brick.
-6. `specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules, `adapters_test.go` the adapter.
+6. `specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules. The adapters are proved through the program, in `app/specs/library_test.go`.
 
 ## Owns
 
 - The name of a file of the Library: bare is the owner's, `@spwn/<name>` ships, `@<source>/<name>` is a shared source's; nothing picks a source a name does not say, so nothing shadows another.
 - The layout of every source: one folder per kind, one file per thing, `<kind>/<name>.yaml`, which says its kind and no name.
-- The calls `library.*` and `sources.*`, and every error code that starts with `library.` or `sources.`.
+- The calls `library.*` and `sources.*`, and every error code that starts with `library.`.
 
 ## Never
 
@@ -35,6 +35,5 @@ The Library is everything that sets the program up, as files; `store/` is the so
 ## What is a seed here
 
 - The owner's files are the folder of the project, the current one; a folder of his own for the Library comes with the setting that names it.
-- The calls `sources.*` are owed: their use cases are written and proved on the fakes, and no program answers them until two units are: the brick of a space that keeps the sources followed in the memory, since a primitive keeps no record, and `core/engine/system`, the door that runs git. Until then the program follows no shared source.
 - A shared source will be followed at the tip of its default branch; a version or a branch named is owed.
 - `library show --text` is owed: the answer always carries the text.
