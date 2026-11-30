@@ -1,5 +1,6 @@
-const SOURCES: [(&str, &str); 7] = [
+const SOURCES: [(&str, &str); 8] = [
     ("main.rs", include_str!("main.rs")),
+    ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
     ("relay.rs", include_str!("relay.rs")),
     ("engine.rs", include_str!("engine.rs")),
@@ -62,6 +63,66 @@ fn the_process_writes_its_own_log_and_nothing_else() {
     // Then - none does, and the log is written under the folder the system gives this application alone
     assert_eq!(writing, []);
     assert!(include_str!("engine.rs").contains("LinkLog::in_folder(app.path().app_log_dir().ok())"));
+}
+
+const PANEL: [(&str, &str); 6] = [
+    (
+        "Bridge.swift",
+        include_str!("../macos/menubar/sources/panel/Bridge.swift"),
+    ),
+    (
+        "Documents.swift",
+        include_str!("../macos/menubar/sources/panel/Documents.swift"),
+    ),
+    (
+        "Drawn.swift",
+        include_str!("../macos/menubar/sources/panel/Drawn.swift"),
+    ),
+    (
+        "Heard.swift",
+        include_str!("../macos/menubar/sources/panel/Heard.swift"),
+    ),
+    (
+        "Host.swift",
+        include_str!("../macos/menubar/sources/panel/Host.swift"),
+    ),
+    (
+        "PanelView.swift",
+        include_str!("../macos/menubar/sources/panel/PanelView.swift"),
+    ),
+];
+
+const PANEL_DOES: [&str; 8] = [
+    "Process(",
+    "posix_spawn",
+    "NSWorkspace",
+    "FileManager",
+    ".write(to",
+    "createFile",
+    "UserDefaults",
+    "openURL",
+];
+
+#[test]
+fn the_panel_starts_writes_and_opens_nothing() {
+    // Given - every source of the menu bar's panel, linked into this process
+    let on_disk = std::fs::read_dir(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/macos/menubar/sources/panel"
+    ))
+    .expect("the panel's sources are on disk")
+    .count();
+
+    // When - each is read for what starts a program, writes a file or a default, or opens something
+    let doing: Vec<(&str, Vec<&str>)> = PANEL
+        .iter()
+        .map(|(name, source)| (*name, saying(&PANEL_DOES, source)))
+        .filter(|(_, said)| !said.is_empty())
+        .collect();
+
+    // Then - none does: the panel draws and asks the engine through this process alone, and every source is read
+    assert_eq!(doing, []);
+    assert_eq!(on_disk, PANEL.len());
 }
 
 #[test]

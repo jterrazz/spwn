@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod engine;
+mod menubar;
 mod next;
 mod relay;
 mod window;
@@ -25,8 +26,26 @@ fn on_run(app: &AppHandle, event: RunEvent) {
 #[cfg(not(target_os = "macos"))]
 fn on_run(_app: &AppHandle, _event: RunEvent) {}
 
-// invariant: this process holds a window and a link to the engine that already runs. It starts no engine, installs
-// invariant: nothing, updates nothing and shows no menu bar; `footprint_test.rs` holds it to that.
+#[cfg(target_os = "macos")]
+fn on_window(window: &tauri::Window, event: &WindowEvent) {
+    if let WindowEvent::CloseRequested { api, .. } = event {
+        window::closing(window, api);
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn on_window(_window: &tauri::Window, _event: &WindowEvent) {}
+
+#[cfg(target_os = "macos")]
+fn panel(app: &AppHandle) {
+    menubar::start(app, &window::launched());
+}
+
+#[cfg(not(target_os = "macos"))]
+fn panel(_app: &AppHandle) {}
+
+// invariant: this process holds a window, the menu bar of macOS and their links to the engine that already runs. It
+// invariant: starts no engine, installs nothing and updates nothing; `footprint_test.rs` holds it to that.
 fn main() {
     let relay = engine::Relay::new();
     let loading = relay.exchanges.clone();
@@ -51,6 +70,7 @@ fn main() {
             }
         })
         .on_window_event(move |window, event| {
+            on_window(window, event);
             if matches!(event, WindowEvent::Destroyed) {
                 closing.close_owner(window.label());
             }
@@ -59,6 +79,7 @@ fn main() {
             window::sized(app.handle());
             window::backstop(app.handle().clone());
             engine::supervise(app.handle().clone(), relay);
+            panel(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())
