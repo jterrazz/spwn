@@ -1,0 +1,136 @@
+package effecttest
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"spwn.sh/core/plugin"
+	"spwn.sh/specs/systems"
+)
+
+// invariant: the one run of a manifest on the fake systems, which the gate hands each case that claims an effect:
+// every setting the document says has an effect is set to each value it takes and taken back, by the effect of that
+// name, and leaves each system as it was. A document that sets nothing on a system is red: nil says an effect was
+// seen.
+func Run(effects []plugin.Effect) func(document []byte) error {
+	return func(document []byte) error {
+		manifest, _, refused := plugin.Document.Parse("manifest", document)
+		if len(refused) > 0 {
+			return refused
+		}
+		var findings []string
+		proved := 0
+		for _, setting := range manifest.Settings {
+			if !setting.Effect {
+				continue
+			}
+			at := slices.IndexFunc(effects, func(e plugin.Effect) bool { return e.Name == setting.Name })
+			if at < 0 {
+				findings = append(findings, "the setting "+setting.Name+" has an effect, and no effect has its name")
+				continue
+			}
+			findings = append(findings, check(effects[at], setting.Values...)...)
+			proved++
+		}
+		if proved == 0 && len(findings) == 0 {
+			return errors.New("no setting of the document has an effect: nothing is set on a system")
+		}
+		if len(findings) > 0 {
+			return errors.New(strings.Join(findings, "; "))
+		}
+		return nil
+	}
+}
+
+// invariant: an effect is proved on every fake system that has the programs its steps run, from a fresh machine and
+// from each ground a case of one of those programs lays: each value is set, then taken back, and every step exits
+// 0. What each program reads of the machine after the taking back is what it read before the value was set, so an
+// undo that takes away what the machine already held is refused. Every finding is said, system by system, value by
+// value, ground by ground.
+func check(given plugin.Effect, values ...string) []string {
+	if err := given.Sound(); err != nil {
+		return []string{given.Name + ": " + err.Error()}
+	}
+	if len(values) == 0 {
+		return []string{given.Name + ": proved with no value: name each value the effect takes"}
+	}
+	grounds, err := systems.Grounds()
+	if err != nil {
+		return []string{given.Name + ": " + err.Error()}
+	}
+	var findings []string
+	ran := false
+	for _, system := range systems.All() {
+		for _, value := range values {
+			steps, err := given.Set(value)
+			if err != nil {
+				findings = append(findings, fmt.Sprintf("%s on %s: %q is refused: %v", given.Name, system.Name, value, err))
+				continue
+			}
+			runs := programs(append(slices.Clone(steps), given.Undo...))
+			if !system.Has(runs) {
+				continue
+			}
+			ran = true
+			for _, ground := range append([]string{""}, slices.Sorted(maps.Keys(grounds))...) {
+				if program, _, _ := strings.Cut(ground, "/"); ground != "" && !slices.Contains(runs, program) {
+					continue
+				}
+				where, had := given.Name+" on "+system.Name, "a fresh machine had"
+				if ground != "" {
+					where, had = where+", on the ground "+ground, "it had"
+				}
+				machine := system.Boot(grounds[ground])
+				before := machine.Observe()
+				findings = append(findings, run(machine, where, value, "set", steps)...)
+				findings = append(findings, run(machine, where, value, "undo", given.Undo)...)
+				if after := machine.Observe(); !maps.EqualFunc(before, after, slices.Equal) {
+					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s, where %s %s", where, value, said(after), had, said(before)))
+				}
+			}
+		}
+	}
+	if !ran {
+		findings = append(findings, given.Name+": no fake system has the programs its steps run")
+	}
+	return findings
+}
+
+func run(machine *systems.Machine, where, value, phase string, steps []plugin.Step) []string {
+	var findings []string
+	for i, step := range steps {
+		answer, err := machine.Run(step.Run, "")
+		switch {
+		case err != nil:
+			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): %v", where, phase, value, i+1, step.Does, err))
+		case answer.Exit != 0:
+			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): `%s` exits %d", where, phase, value, i+1, step.Does, strings.Join(step.Run, " "), answer.Exit))
+		}
+	}
+	return findings
+}
+
+func programs(steps []plugin.Step) []string {
+	var named []string
+	for _, step := range steps {
+		if len(step.Run) > 0 && !slices.Contains(named, step.Run[0]) {
+			named = append(named, step.Run[0])
+		}
+	}
+	return named
+}
+
+func said(seen map[string][]string) string {
+	var parts []string
+	for _, program := range slices.Sorted(maps.Keys(seen)) {
+		keys := "nothing"
+		if len(seen[program]) > 0 {
+			keys = strings.Join(seen[program], ", ")
+		}
+		parts = append(parts, program+": "+keys)
+	}
+	return strings.Join(parts, "; ")
+}

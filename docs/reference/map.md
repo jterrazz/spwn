@@ -20,10 +20,10 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `ui`             | 0      | 2       |
 | `store`          | 2      | 5       |
 | `app`            | 3      | 1       |
-| `specs`          | 1      | 3       |
+| `specs`          | 2      | 2       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 35     | 43      |
+| all              | 36     | 42      |
 
 ## Extension or plugin
 
@@ -186,7 +186,7 @@ The space `os`, one of the three: machine <- agent <- os.
 | `specs/acceptance`   | specs | outline, to confirm | The built program on a real machine, story by story, before a release.                                                            |             | `__legacy__/machines/specs`<br>`__legacy__/machines/specs/usecases`<br>`__legacy__/scripts/gates` |
 | `specs/adapters`     | specs | outline, to confirm | Every adapter against the real technology it speaks to, run where that technology is.                                             |             | `__legacy__/machines/specs/adapters`                                                              |
 | `specs/architecture` | specs | living              | The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.                    |             | `__legacy__/machines/specs/architecture`                                                          |
-| `specs/systems`      | specs | outline, to confirm | The systems a machine runs, as models that answer for their programs in proofs, each answer attested by a run on the real system. |             |                                                                                                   |
+| `specs/systems`      | specs | living, to confirm  | The systems a machine runs, as models that answer for their programs in proofs, each answer attested by a run on the real system. |             |                                                                                                   |
 
 ## scripts
 
@@ -207,8 +207,9 @@ The space `os`, one of the three: machine <- agent <- os.
 
 The test system is designed: programs a machine runs are answered in proofs by models written here, in `specs/systems`, and every answer a model gives is attested by a run on a real system.
 
-- **Landed (S0)**: test-only code is under a folder named `specs`, in each unit and at the root, held by two rules; `specs/systems` is an outline, with its contract and its plan.
-- **Next (S1)**: one program modelled, `git config --global`, on two systems, with its cases, the list of the cases not attested yet, one real run and its two attestations.
+- **Landed (S0)**: test-only code is under a folder named `specs`, in each unit and at the root, held by two rules.
+- **Landed (S1, its fast half)**: two programs modelled, `git config` and `rm -f`, on a fake Ubuntu and a fake macOS, with its cases and the list of the cases not attested yet; `effecttest.Run`, the one run a case of a manifest that claims an effect is judged by, which proved `git-signing` wrong, on a fresh machine and on one that already held its keys, then right; a case is attested or pending, and a proof reaches no real machine and no network, each a rule.
+- **Next (S1, its real half)**: one real run in a throwaway guest of each system, and its two attestations.
 
 Four decisions wait for the owner's word, each with what is recommended:
 

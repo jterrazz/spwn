@@ -1,0 +1,136 @@
+package systems_test
+
+import (
+	"os"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"spwn.sh/specs/systems"
+)
+
+func TestEveryCaseIsAnsweredByItsModelOnEverySystem(t *testing.T) {
+	findings, _ := systems.Verify(os.DirFS("."))
+	for _, finding := range findings {
+		t.Error(finding)
+	}
+}
+
+func TestEveryClaimOfAModelIsRunByACase(t *testing.T) {
+	_, ran := systems.Verify(os.DirFS("."))
+	for _, finding := range systems.Unexercised(ran) {
+		t.Error(finding)
+	}
+}
+
+func TestAModelImportsNoOtherModel(t *testing.T) {
+	for _, finding := range systems.Apart(os.DirFS(".")) {
+		t.Error(finding)
+	}
+}
+
+func TestARunNoClaimCoversIsAnErrorThatNamesIt(t *testing.T) {
+	machine := systems.Ubuntu().Boot(nil)
+	for argv, want := range map[string]string{
+		"git frobnicate":                             "nobody has proven what `git frobnicate` answers on ubuntu-24.04: add a case",
+		"git config --list":                          "nobody has proven what `git config --list` answers on ubuntu-24.04: add a case",
+		"git config --global --list":                 "nobody has proven what `git config --global --list` answers on ubuntu-24.04: add a case",
+		"git config --global --get commit.gpgsign":   "nobody has proven what `git config --global --get commit.gpgsign` answers on ubuntu-24.04: add a case",
+		"git config --global --unset-all user.email": "nobody has proven what `git config --global --unset-all user.email` answers on ubuntu-24.04: add a case",
+		"git config --global sectionless true":       "nobody has proven what `git config --global sectionless true` answers on ubuntu-24.04: add a case",
+		"apt-get install -y git":                     "nobody has proven what `apt-get install -y git` answers on ubuntu-24.04: add a case",
+	} {
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+}
+
+func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
+	bare := systems.Ubuntu()
+	bare.Capabilities = nil
+	_, err := bare.Boot(nil).Run(words("git config --global --get commit.gpgsign"), "")
+	if want := "ubuntu-24.04 has no git: a step runs a program the system has"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+// value: a tree of the fake systems with one case, as each fixture below breaks it.
+func tree(files map[string]string) fstest.MapFS {
+	fsys := fstest.MapFS{}
+	for name, content := range files {
+		fsys[name] = &fstest.MapFile{Data: []byte(content)}
+	}
+	return fsys
+}
+
+const setting = "description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n"
+
+func TestACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem(t *testing.T) {
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/git/cases/signed.spec.yaml":               "description: signed\nfixture: ./__fixtures__/signed/\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global --get commit.gpgsign\n      exit: 0\n      stdout: |\n          false\n",
+		"programs/git/cases/__fixtures__/signed/.gitconfig": "[commit]\n\tgpgsign = true\n",
+		"programs/git/cases/refused.spec.yaml":              strings.Replace(setting, "exit: 0\n", "exit: 1\n", 1),
+		"programs/git/cases/absent.spec.yaml":               strings.Replace(setting, "commit.gpgsign true", "--get commit.gpgsign", 1),
+	}))
+	want := []string{
+		"programs/git/cases/absent.spec.yaml on macos, run 1 `config --global --get commit.gpgsign`: nobody has proven what `git config --global --get commit.gpgsign` answers on macos: add a case",
+		"programs/git/cases/absent.spec.yaml on ubuntu-24.04, run 1 `config --global --get commit.gpgsign`: nobody has proven what `git config --global --get commit.gpgsign` answers on ubuntu-24.04: add a case",
+		"programs/git/cases/refused.spec.yaml on macos, run 1 `config --global commit.gpgsign true`: exits 0, the case says 1",
+		"programs/git/cases/refused.spec.yaml on ubuntu-24.04, run 1 `config --global commit.gpgsign true`: exits 0, the case says 1",
+		"programs/git/cases/signed.spec.yaml on macos, run 1 `config --global --get commit.gpgsign`: prints \"true\\n\" on stdout, the case says \"false\\n\"",
+		"programs/git/cases/signed.spec.yaml on ubuntu-24.04, run 1 `config --global --get commit.gpgsign`: prints \"true\\n\" on stdout, the case says \"false\\n\"",
+	}
+	if !slices.Equal(findings, want) {
+		t.Errorf("got %q\nwant %q", findings, want)
+	}
+}
+
+func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/brew/cases/list.spec.yaml":     "description: brew\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n",
+		"programs/git/cases/homeless.spec.yaml":  strings.Replace(setting, "env:\n    - HOME=$WORKDIR\n", "", 1),
+		"programs/git/cases/elsewhere.spec.yaml": strings.Replace(setting, "env:\n", "fixture: ../signed/\nenv:\n", 1),
+	}))
+	want := []string{
+		"programs/brew/cases/list.spec.yaml: runs brew, which no system has: a case runs on a system that has its program",
+		"programs/git/cases/elsewhere.spec.yaml: fixture \"../signed/\": a ground is a folder under the `__fixtures__/` beside the case, written `./__fixtures__/<name>/`",
+		"programs/git/cases/homeless.spec.yaml: env []: a case runs with its working directory as the home, `env: [HOME=$WORKDIR]`, and nothing else",
+	}
+	if !slices.Equal(findings, want) {
+		t.Errorf("got %q\nwant %q", findings, want)
+	}
+}
+
+func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
+	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
+	want := []string{
+		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --fixed-value --unset-all <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --get <key>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --includes --list`: add a case that runs it",
+		"a claim nobody proved: `git config --global --list`: add a case that runs it",
+		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
+		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
+	}
+	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestAModelThatImportsAnotherIsRefused(t *testing.T) {
+	got := systems.Apart(tree(map[string]string{
+		"programs/git/model.go": "package git\n\nimport _ \"spwn.sh/specs/systems/programs/ssh\"\n",
+		"programs/ssh/model.go": "package ssh\n\nimport _ \"spwn.sh/specs/systems/program\"\n",
+	}))
+	want := []string{"programs/git/model.go: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func words(run string) []string {
+	return strings.Fields(run)
+}
