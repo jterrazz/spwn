@@ -66,8 +66,9 @@ export const contributions: readonly Contribution[] = [
         title: 'Ports',
     },
     {
-        checks: [],
-        histories: ['check'],
+        checks: ['kept'],
+        histories: ['check', 'restarts', 'uptime', 'beat'],
+        listed: { icon: 'server', order: 8 },
         name: 'servers',
         outline: false,
         space: 'machine',

@@ -151,6 +151,7 @@ describe('window', () => {
                     'Automations',
                     'Ports',
                     'Storage',
+                    'Servers',
                 ],
                 [],
             ],
@@ -180,6 +181,24 @@ describe('window', () => {
 
         // Then - the last row pressed is the page drawn, and nothing went wrong on the way
         expect(result.content.text).toContain('Wiki is not built yet');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the Servers page lists the machines Spwn keeps, each with its health, its uptime and a Disable that asks', async () => {
+        // Given - the desktop on Machine
+        const result = await website.visit(OPENING, async (visitor) => {
+            // When - the row of Servers is pressed
+            await visitor.click(
+                within(navigation('Navigation'), button('Servers', { exact: false })),
+            );
+            await visitor.see(heading('Servers'));
+        });
+
+        // Then - each server says its health, its check and its uptime, and each can be disabled
+        expect(result.content.text).toContain('2 servers kept');
+        expect(result.content.text).toContain('99.93 % over 30 days, 1 down');
+        expect(result.content.text).toContain('Check silent');
+        expect(result.content.text).toContain('Disable');
         expect(result.errors.text).toBe('');
     });
 

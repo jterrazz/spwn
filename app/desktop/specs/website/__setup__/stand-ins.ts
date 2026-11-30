@@ -4,6 +4,7 @@ import { automations } from './pages/automations.ts';
 import { awake } from './pages/awake.ts';
 import { design } from './pages/design.ts';
 import { ports } from './pages/ports.ts';
+import { servers } from './pages/servers.ts';
 import { specbook } from './pages/specbook.ts';
 import { storage } from './pages/storage.ts';
 
@@ -32,7 +33,11 @@ export const STAND_INS: StandIns = {
     },
     design: { page: design },
     ports: { onMachine: { says: '2 listening · 1 shared' }, page: ports },
-    servers: { offOnMachine: true, onMachine: { says: 'off · starts with its Mac' } },
+    servers: {
+        offOnMachine: true,
+        onMachine: { says: 'off · starts with its Mac' },
+        page: servers,
+    },
     specbook: { page: specbook },
     storage: { onMachine: { says: '41 of 64 GB' }, page: storage },
 };
