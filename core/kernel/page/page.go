@@ -353,8 +353,8 @@ func (d Document) MarshalJSON() ([]byte, error) {
 }
 
 // invariant: a document is sound before it is sent: it says its sentence, every tone, unit and weight is one of its
-// closed list, every row of a table holds one cell per column, an empty table or line of briefs says what it says
-// when it holds nothing, and an action names a call or a page. A document holds no route, no markup and no colour:
+// closed list, every row of a table holds one cell per column, a table may go untitled, an empty table or line of
+// briefs says what it says when it holds nothing, and an action names a call or a page. A document holds no route, no markup and no colour:
 // its types have no place for one.
 func (d Document) Sound() error {
 	if d.Says == "" {
@@ -422,8 +422,8 @@ func soundBlock(block Block) error {
 			}
 		}
 	case Table:
-		if b.Title == "" || b.None == "" || len(b.Columns) == 0 {
-			return fmt.Errorf("a table has no title, no column, or does not say what it says when it holds no row")
+		if b.None == "" || len(b.Columns) == 0 {
+			return fmt.Errorf("a table has no column, or does not say what it says when it holds no row")
 		}
 		for i, row := range b.Rows {
 			if len(row) != len(b.Columns) {
