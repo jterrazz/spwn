@@ -9,7 +9,13 @@ use serde_json::{json, Value};
 
 use crate::relay::connect_within;
 
+// invariant: the stories are held by a build of development and by the tests alone: a release holds none of them, since
+// invariant: it reads no word that could name one.
+#[cfg(any(feature = "dev", test))]
 include!(concat!(env!("OUT_DIR"), "/stories.rs"));
+
+#[cfg(not(any(feature = "dev", test)))]
+const STORIES: &[(&str, &str)] = &[];
 
 // value: the calls the menu bar's panel asks the engine: the status, what needs the owner, a machine's overview, and the
 // value: two acts on a need, each by its id. No other call leaves the panel.
