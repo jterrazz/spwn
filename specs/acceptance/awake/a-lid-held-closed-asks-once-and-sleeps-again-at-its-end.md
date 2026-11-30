@@ -1,4 +1,5 @@
 # A Mac kept awake with its lid closed asks its owner once, stays awake, and every end lets its lid sleep again
+
 - Where: a real MacBook, in a test account whose user is an administrator; never the owner's account. A throwaway macOS guest has no lid, so it proves nothing.
 - Owed once this Mac's port of root (`RootPort`, ADR-011) has a face that asks: until a face draws the question, `awake keep --lid` is refused there as `system.root-refused` before anything runs.
 - Given: Spwn Next open, the MacBook plugged in at more than 20 %, `pmset -g` reading `SleepDisabled 0`.
