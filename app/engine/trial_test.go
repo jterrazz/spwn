@@ -54,7 +54,7 @@ func (c *counted) trial() core.Trial {
 // command of the new build: this program, in the role said.
 func trialed(t *testing.T, as string) (Process, *os.File, []string) {
 	t.Helper()
-	state := filepath.Join(t.TempDir(), "s")
+	state := filepath.Join(short(t), "s")
 	if err := os.Mkdir(state, 0o700); err != nil {
 		t.Fatal(err)
 	}

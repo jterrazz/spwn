@@ -30,7 +30,7 @@ A file a person writes is described once, on [`core/kernel/schema`](core/kernel/
 ## How it is proved
 
 ```sh
-make skeleton           # gofmt, vet, the rules, every test, the deletion of each living extension
+make skeleton           # gofmt, vet, the build for macOS, the rules, every test, the deletion of each living extension
 make skeleton-borders   # every border, its verdict, what it protects
 make skeleton-build     # .artifacts/go/spwn
 ```

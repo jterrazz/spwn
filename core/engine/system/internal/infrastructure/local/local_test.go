@@ -138,7 +138,8 @@ type lineage struct {
 }
 
 // value: the pipes of one run, and the test armed on them: when the program says the child holds `life`, the test lets
-// go of its own end of it and calls `then`.
+// go of its own end of it and calls `then`. `life` is opened without blocking, so its open needs no writer yet, then
+// read blocking: Go polls no fifo on darwin, where a read without blocking answers EAGAIN while a writer lives.
 func arm(t *testing.T, place string, then func()) *lineage {
 	t.Helper()
 	l := &lineage{life: filepath.Join(place, "life"), ready: filepath.Join(place, "ready"), armed: filepath.Join(place, "armed"), release: filepath.Join(place, "go"), settled: make(chan struct{})}
@@ -153,6 +154,9 @@ func arm(t *testing.T, place string, then func()) *lineage {
 	}
 	holder, err := os.OpenFile(l.life, os.O_WRONLY, 0)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.SetNonblock(int(reader.Fd()), false); err != nil {
 		t.Fatal(err)
 	}
 	l.reader = reader

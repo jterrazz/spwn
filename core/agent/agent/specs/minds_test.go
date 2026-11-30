@@ -18,14 +18,19 @@ import (
 )
 
 // value: a project made for one run, its agents laid by the system's own calls, and the calls of the brick on it,
-// through the real door.
+// through the real door. Its root is the temporary folder resolved, as the door names it: on darwin that folder
+// lies under a link, `/var` to `/private/var`.
 type project struct {
 	t    *testing.T
 	root string
 }
 
 func newProject(t *testing.T) project {
-	return project{t: t, root: t.TempDir()}
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return project{t: t, root: root}
 }
 
 func (p project) at(name string) string { return filepath.Join(p.root, filepath.FromSlash(name)) }
