@@ -22,10 +22,10 @@ type Socket struct {
 
 // invariant: every call the command line asks is answered by the engine, through its socket, under the declaration
 // the program composed here: nothing the command line runs answers a call itself. The list of every command and the
-// help of one are the words of the machinery, said here. With nothing answering on the socket, a call is
+// help of one are the words of the machinery, said here. With nothing answering on the socket, a call it declares is
 // `gateway.Closed`, and the terminal never starts an engine.
 func (s Socket) Ask(ctx context.Context, words []string, each func(gateway.Answer)) error {
-	if len(words) > 0 && !slices.Contains(words, "--help") && !s.open() {
+	if len(words) > 0 && !slices.Contains(words, "--help") && s.names(words) && !s.open() {
 		return gateway.Closed
 	}
 	asked := make([]call.Handler, len(s.Program.Calls))
@@ -80,6 +80,13 @@ func (a Alone) Ask(ctx context.Context, words []string, each func(gateway.Answer
 		return gateway.Closed
 	}
 	return err
+}
+
+// value: whether the words name a call the program declares: the command line knows it from its own table, so a command
+// no call answers is unknown whether the engine is open or not.
+func (s Socket) names(words []string) bool {
+	_, found := s.Program.Named(words)
+	return found
 }
 
 func (s Socket) open() bool {
