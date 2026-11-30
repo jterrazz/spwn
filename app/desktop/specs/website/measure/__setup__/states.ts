@@ -188,8 +188,20 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [[' | Engine running', ' | Demo']],
     },
     {
-        parts: ['tree-entry', 'tree-title', 'tree-note'],
-        why: 'The extensions of the tree are the ones the program lists, in its order: the reference lists six of Machine by hand in another order and none of Agent, and each is drawn under one mark, since the list declares none.',
+        parts: ['tree-note'],
+        why: 'The notes beside the entries of the tree are what the demo says of the extensions the program lists: the reference notes rows the demo leaves bare, and draws one of its notes wider.',
+        words: [],
+    },
+    {
+        parts: ['tree-entry'],
+        states: ['03', '05', '20'],
+        why: 'Collapsed, the tree keeps the entries it hides at its origin, where the reference moves them off its frame; in the space OS the tree draws one group more than the reference, so the two entries below it sit lower.',
+        words: [],
+    },
+    {
+        parts: ['tree-title'],
+        states: ['05', '20'],
+        why: 'In the space OS the tree draws one group more than the reference: its title is a part the reference does not have.',
         words: [],
     },
     {
