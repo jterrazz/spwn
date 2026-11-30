@@ -13,7 +13,8 @@ import (
 // by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
 // user's or not laid as that user lays it; the packages its package manager holds, each by its name and version; and
 // the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
-// for one that asks. Two programs meet here and nowhere else.
+// for one that asks; the casks Homebrew holds; and what the tailnet is served, each target by the port it is served
+// on. Two programs meet here and nowhere else.
 type State struct {
 	LoginUser string
 	Home      string
@@ -25,6 +26,8 @@ type State struct {
 	Modes     map[string]fs.FileMode
 	Packages  map[string]string
 	Services  map[string]Service
+	Casks     []string
+	Shares    map[string]string
 }
 
 // value: one service a system's service manager knows: whether it runs now, in the manager's word (`active`), and
@@ -48,7 +51,7 @@ func (s State) Clone() State {
 	return State{
 		LoginUser: s.LoginUser, Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
-		Services: maps.Clone(s.Services),
+		Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),
 	}
 }
 

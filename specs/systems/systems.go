@@ -10,6 +10,7 @@ import (
 
 	"spwn.sh/specs/systems/program"
 	aptget "spwn.sh/specs/systems/programs/apt-get"
+	"spwn.sh/specs/systems/programs/brew"
 	"spwn.sh/specs/systems/programs/defaults"
 	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
 	"spwn.sh/specs/systems/programs/getent"
@@ -18,6 +19,7 @@ import (
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
 	"spwn.sh/specs/systems/programs/systemctl"
+	"spwn.sh/specs/systems/programs/tailscale"
 	"spwn.sh/specs/systems/programs/tart"
 )
 
@@ -25,6 +27,7 @@ import (
 // line, and a model never names another.
 var models = []program.Model{
 	aptget.Model(),
+	brew.Model(),
 	defaults.Model(),
 	dpkgquery.Model(),
 	getent.Model(),
@@ -33,6 +36,7 @@ var models = []program.Model{
 	rm.Model(),
 	stat.Model(),
 	systemctl.Model(),
+	tailscale.Model(),
 	tart.Model(),
 }
 
@@ -61,9 +65,9 @@ func Ubuntu() System {
 	}}
 }
 
-// value: macOS, which logs its user in at its start.
+// value: macOS, which logs its user in at its start, with Homebrew and Tailscale, which serves its tailnet nothing.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"defaults", "git", "mkdir", "rm", "tart"}, Ground: program.State{LoginUser: user, Home: "/Users/" + user, Files: map[string]string{}}}
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "git", "mkdir", "rm", "tailscale", "tart"}, Ground: program.State{LoginUser: user, Home: "/Users/" + user, Files: map[string]string{}}}
 }
 
 // value: every system there is a fake of, in the order a proof runs them.

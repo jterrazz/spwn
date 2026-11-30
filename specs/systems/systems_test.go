@@ -248,14 +248,14 @@ func TestACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem(t *testing.T) {
 
 func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 	findings, _ := systems.Verify(tree(map[string]string{
-		"programs/brew/cases/list.spec.yaml":     "description: brew\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n",
+		"programs/winget/cases/list.spec.yaml":   "description: winget\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n",
 		"programs/git/cases/homeless.spec.yaml":  strings.Replace(setting, "env:\n    - HOME=$WORKDIR\n", "", 1),
 		"programs/git/cases/elsewhere.spec.yaml": strings.Replace(setting, "env:\n", "fixture: ../signed/\nenv:\n", 1),
 	}))
 	want := []string{
-		"programs/brew/cases/list.spec.yaml: runs brew, which no system has: a case runs on a system that has its program",
 		"programs/git/cases/elsewhere.spec.yaml: fixture \"../signed/\": a ground is a folder under the `__fixtures__/` beside the case, written `./__fixtures__/<name>/`",
 		"programs/git/cases/homeless.spec.yaml: env []: a case runs with its working directory as the home, `env: [HOME=$WORKDIR]`, and nothing else",
+		"programs/winget/cases/list.spec.yaml: runs winget, which no system has: a case runs on a system that has its program",
 	}
 	if !slices.Equal(findings, want) {
 		t.Errorf("got %q\nwant %q", findings, want)
@@ -266,6 +266,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
 	want := []string{
 		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
+		"a claim nobody proved: `brew list --cask`: add a case that runs it",
 		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
 		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
 		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
@@ -282,6 +283,8 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
+		"a claim nobody proved: `tailscale funnel status --json`: add a case that runs it",
+		"a claim nobody proved: `tailscale serve status --json`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",
 		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart delete <name>`: add a case that runs it",
