@@ -36,6 +36,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"sources.followed": "121dd8e067edb0e9"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 5,
+		Says:   "the needs the owner cleared at this Mac are kept, one row per need, and start empty",
+		Shapes: map[string]string{"findings.cleared": "5c47b53a48075619"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

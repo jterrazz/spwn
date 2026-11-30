@@ -5,6 +5,8 @@ language: go
 needs:
     - core/kernel/call
     - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
     - core/engine/device
     - core/engine/permissions
 publishes:

@@ -360,7 +360,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	linked := &link.Link{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
+	var shelf record.Shelf
+	var paired func(ctx context.Context) []string
+	needs := findings.Compose(findings.Given{
+		Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) },
+		Paired: func(ctx context.Context) []string { return paired(ctx) }, Shelf: func() record.Shelf { return shelf },
+	})
 	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
@@ -389,10 +394,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		return Core{}, err
 	}
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	shelf = remembered.Shelf
 	switches.Book = application.OpenSwitches(remembered.Shelf)
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
+	paired = devices.Names
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -508,7 +515,7 @@ func Reporting(linked link.Link) []findings.Reporter {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed}
+var stores = []record.Store{application.Store, device.Store, application.Followed, findings.Store}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

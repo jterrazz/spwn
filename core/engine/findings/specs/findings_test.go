@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/record"
 )
 
 var stopped = failure.Mode{Code: "disk.stopped", Type: failure.Failed, When: "the machine is stopped", Repair: "start it"}
@@ -449,6 +451,48 @@ func TestAMachineHeldByAnotherMacIsRefusedAndCounted(t *testing.T) {
 	}; !slices.Equal(got, want) {
 		t.Errorf("the needs are\n%q\nwant\n%q", got, want)
 	}
+}
+
+// invariant: a Mac this one paired is another Mac's name whether or not it was ever dialed: a reporter that names it
+// as its own machine is dropped and counted, as one that names a Mac the link holds.
+func TestAPairedMacNeverDialedIsNotAReportersMachine(t *testing.T) {
+	given := findings.Given{Machines: fleet(), Paired: func(context.Context) []string { return []string{"mini", "laptop"} }, Reporters: reporting(
+		reporter("mini", contract.Need{Machine: "laptop", Says: "laptop is mine"}, contract.Need{Machine: "build", Says: "build is full"}),
+	)}
+	if got, want := said(listed(t, given)), []string{
+		"mini build: build is full",
+		"mini mini: mini reported 1 need about a machine that is not its own, and they are not listed",
+	}; !slices.Equal(got, want) {
+		t.Errorf("the needs are\n%q\nwant\n%q", got, want)
+	}
+}
+
+// invariant: a clear is kept in the memory it was given: the same need stays cleared in a brick composed again on
+// that memory, as after a restart, and a memory that cannot be read hides no need.
+func TestAClearOutlivesTheEngine(t *testing.T) {
+	shelf := record.InProcess()
+	given := findings.Given{Checks: checks(), Machines: fleet("dev"), Shelf: func() record.Shelf { return shelf }}
+	full := listed(t, given).Needs[0]
+	if _, err := invoke(t, given, "needs.clear", `{"id":"`+full.ID+`"}`); err != nil {
+		t.Fatal(err)
+	}
+	if needs := listed(t, given).Needs; slices.ContainsFunc(needs, func(n contract.Need) bool { return n.ID == full.ID }) {
+		t.Errorf("a need cleared before the restart is listed: %+v", needs)
+	}
+	if count := findings.Compose(given).Count(context.Background(), "dev"); count != 0 {
+		t.Errorf("a need cleared before the restart is counted: %d", count)
+	}
+	broken := findings.Given{Checks: checks(), Machines: fleet("dev"), Shelf: func() record.Shelf { return unreadable{shelf} }}
+	if needs := listed(t, broken).Needs; !slices.ContainsFunc(needs, func(n contract.Need) bool { return n.ID == full.ID && !n.Cleared }) {
+		t.Errorf("a memory that cannot be read hid a need: %+v", needs)
+	}
+}
+
+// value: a memory whose stores cannot be listed.
+type unreadable struct{ record.Shelf }
+
+func (unreadable) List(context.Context, string) ([]record.Row, error) {
+	return nil, errors.New("the memory cannot be read")
 }
 
 // invariant: a Mac that cannot be asked what it needs is one unread need of that Mac, ranked after what was found,

@@ -2,8 +2,8 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
-	"sync"
 
 	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/findings/contract"
@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/engine/findings/internal/domain"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: what one check found on a machine: what it says, and the repair.
@@ -40,6 +41,8 @@ type Findings struct {
 	// value: the other Macs that report what they need, in the order the link lists them, read again at each listing:
 	// a Mac whose link closed, or whose channel of needs is off, reports nothing from then on.
 	Reporters func() []Reporter
+	// value: the name of every device of this Mac's book, dialed or not; none with no book.
+	Paired func(ctx context.Context) []string
 	// value: the ids the owner cleared at this Mac.
 	Cleared *Cleared
 	// value: this Mac, whose permissions raise a need; none for a program that reads none.
@@ -104,14 +107,27 @@ func (f Findings) given(ctx context.Context) []contract.Need {
 	return needs
 }
 
+func names(reporters []Reporter) []string {
+	names := make([]string, len(reporters))
+	for i, reporter := range reporters {
+		names[i] = reporter.Mac
+	}
+	return names
+}
+
 // invariant: a Mac that asks over the link is answered this Mac's own needs alone, never what another Mac reported
-// here: no Mac relays a third Mac's needs, and two Macs that list each other's needs ask each other once.
+// here: no Mac relays a third Mac's needs, and two Macs that list each other's needs ask each other once. Every other
+// Mac this one knows, dialed or only paired, is outside a reporter's scope.
 func (f Findings) reported(ctx context.Context) []contract.Need {
 	var needs []contract.Need
 	if _, far := devices.AdmittedFor(ctx); far || f.Reporters == nil {
 		return nil
 	}
 	reporters := f.Reporters()
+	var paired []string
+	if f.Paired != nil {
+		paired = f.Paired(ctx)
+	}
 	for _, reporter := range reporters {
 		said, err := reporter.Read(ctx)
 		if err != nil {
@@ -119,9 +135,9 @@ func (f Findings) reported(ctx context.Context) []contract.Need {
 			continue
 		}
 		var others []string
-		for _, other := range reporters {
-			if other.Mac != reporter.Mac {
-				others = append(others, other.Mac)
+		for _, other := range slices.Concat(names(reporters), paired) {
+			if other != reporter.Mac && !slices.Contains(others, other) {
+				others = append(others, other)
 			}
 		}
 		dropped := 0
@@ -151,8 +167,8 @@ func (f Findings) List(ctx context.Context, in contract.ListInput) (contract.Nee
 	for _, machine := range machines {
 		needs = append(needs, f.of(ctx, machine)...)
 	}
-	needs = f.Cleared.mark(append(needs, f.reported(ctx)...))
-	counted := f.Cleared.left(needs)
+	needs = f.Cleared.mark(ctx, append(needs, f.reported(ctx)...))
+	counted := f.Cleared.left(ctx, needs)
 	if in.All == "" {
 		needs = counted
 	}
@@ -209,7 +225,9 @@ func (f Findings) Clear(ctx context.Context, in contract.NeedInput) (contract.Cl
 	if err != nil {
 		return contract.Cleared{}, err
 	}
-	f.Cleared.add(need.ID)
+	if err := f.Cleared.add(ctx, need); err != nil {
+		return contract.Cleared{}, err
+	}
 	return contract.Cleared{Need: need.ID}, nil
 }
 
@@ -223,45 +241,62 @@ func (f Findings) ClearPlan(ctx context.Context, in contract.NeedInput) (call.Pl
 
 // value: how many needs one machine has, for the tree that shows it beside the machine: the ones not cleared.
 func (f Findings) Count(ctx context.Context, machine string) int {
-	return len(f.Cleared.left(f.of(ctx, machine)))
+	return len(f.Cleared.left(ctx, f.of(ctx, machine)))
 }
 
 // value: the needs of one machine, ranked, for the overview of that machine: the ones this Mac read of it and the
 // owner did not clear.
 func (f Findings) Of(ctx context.Context, machine string) []contract.Need {
-	return domain.Ranked(f.Cleared.left(f.of(ctx, machine)))
+	return domain.Ranked(f.Cleared.left(ctx, f.of(ctx, machine)))
 }
 
-// value: the ids the owner cleared at this Mac, for the life of the engine.
+// value: the store of the clears, one row per need the owner cleared at this Mac, under its id. Only the owner can
+// clear one again, so a reset never reaches it.
+var Store = record.Declare("findings.cleared", record.Kept, contract.ClearanceDocument)
+
+// value: the ids the owner cleared at this Mac, kept in the memory, so a clear outlives the engine.
 type Cleared struct {
-	mu  sync.Mutex
-	ids []string
+	Book record.Book[contract.Clearance]
 }
 
-func (c *Cleared) add(id string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if !slices.Contains(c.ids, id) {
-		c.ids = append(c.ids, id)
+func OpenCleared(shelf record.Shelf) *Cleared {
+	return &Cleared{Book: record.Open(Store, contract.ClearanceDocument, shelf)}
+}
+
+func (c *Cleared) add(ctx context.Context, need contract.Need) error {
+	document, err := json.Marshal(map[string]any{"kind": contract.ClearanceDocument.Kind, "says": need.Says})
+	if err != nil {
+		return err
 	}
+	return c.Book.Put(ctx, need.ID, document)
 }
 
-func (c *Cleared) holds(id string) bool {
+// invariant: a clear that cannot be read hides nothing: a store that cannot be listed, and a row that no longer fits,
+// clear no need, so every need stays listed.
+func (c *Cleared) ids(ctx context.Context) []string {
 	if c == nil {
-		return false
+		return nil
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return slices.Contains(c.ids, id)
+	entries, _, err := c.Book.List(ctx)
+	if err != nil {
+		return nil
+	}
+	ids := make([]string, len(entries))
+	for i, entry := range entries {
+		ids[i] = entry.Key
+	}
+	return ids
 }
 
-func (c *Cleared) mark(needs []contract.Need) []contract.Need {
+func (c *Cleared) mark(ctx context.Context, needs []contract.Need) []contract.Need {
+	ids := c.ids(ctx)
 	for i := range needs {
-		needs[i].Cleared = c.holds(needs[i].ID)
+		needs[i].Cleared = slices.Contains(ids, needs[i].ID)
 	}
 	return needs
 }
 
-func (c *Cleared) left(needs []contract.Need) []contract.Need {
-	return slices.DeleteFunc(slices.Clone(needs), func(need contract.Need) bool { return c.holds(need.ID) })
+func (c *Cleared) left(ctx context.Context, needs []contract.Need) []contract.Need {
+	ids := c.ids(ctx)
+	return slices.DeleteFunc(slices.Clone(needs), func(need contract.Need) bool { return slices.Contains(ids, need.ID) })
 }

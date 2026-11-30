@@ -24,7 +24,7 @@ The engine hands it every check the program was given, the names of the machines
 
 - The one list of what needs the owner, from every check of every part, on every machine that is there, from the permissions of this Mac, and from what the other Macs report.
 - Its rank, its ids, and its count per machine.
-- What the owner cleared at this Mac: a cleared need leaves the list and the counts, and `needs list --all` shows it again, marked cleared.
+- What the owner cleared at this Mac: a cleared need leaves the list and the counts, and `needs list --all` shows it again, marked cleared. Each clear is kept in the memory, the store `findings.cleared`, one row per need under its id, so it outlives a restart; a memory that cannot be read clears nothing.
 - What a check that cannot be read becomes: a need of its machine, which never hides what the other checks found; and what a Mac that cannot be asked becomes: a need of that Mac, never a silence.
 - The one call that fixes a need on this Mac, from a closed list: `permissions.ask`.
 
@@ -32,7 +32,7 @@ The engine hands it every check the program was given, the names of the machines
 
 - A permission raises a need only from what it was read to be: the required one refused is `bad`, the required one never asked is `warn`. One given, one the work can do without, and one that could not be read raise none. Local Network, which no process can read, so reads `not-read`, never raises one (`core/engine/permissions`, "What is a seed here").
 - A need another Mac reported is that Mac's whatever it claims: one it says is about "This Mac" is about the reporter itself, its words lose every control character and line break, and it never carries a call. `needs fix` refuses it with `findings.far`, and its plan refuses the same, so nothing it holds runs here.
-- A machine is addressed by its Mac and its name, so a name several Macs report, this Mac's own included, is each reporter's, and only what this Mac read is counted on its machines. A need about a machine outside the reporter's scope (a name no machine can have, as "This Mac" in other letters or a name in capitals, or another Mac's name) is dropped, and the count of what was dropped is one need of the reporter.
+- A machine is addressed by its Mac and its name, so a name several Macs report, this Mac's own included, is each reporter's, and only what this Mac read is counted on its machines. A need about a machine outside the reporter's scope (a name no machine can have, as "This Mac" in other letters or a name in capitals, or another Mac's name, any device of this Mac's book, dialed or not) is dropped, and the count of what was dropped is one need of the reporter.
 - A Mac that asks over the link gets this Mac's own needs alone, never what another Mac reported here: nothing is relayed, and two Macs that list each other ask each other once.
 
 ## Never
@@ -43,9 +43,7 @@ The engine hands it every check the program was given, the names of the machines
 
 ## What is a seed here
 
-- A cleared need is held for the engine's life alone: kept in the memory, a clear would outlive a restart; lot S4-11b owes it.
-- No other Mac reports yet: the engine reads each Mac its link dialed, on its channel of needs, but nothing dials before the real transport, lot S4-11b's (`core/engine/link`, "What is a seed here").
-- Another Mac's name is known here only as a Mac this one dialed, so a paired Mac that was never dialed can still be named as a machine by a reporter; lot S4-11b owes the refusal, with the dial between paired Macs.
+- No other Mac reports yet: the engine reads each Mac its link dialed, on its channel of needs, but nothing of the engine dials yet (`core/engine/link`, "What is a seed here").
 - A check of a part says no tone and no call, so every need it finds is `warn` and fixed by hand.
 - The count is per machine only: the counts per space and for the whole come with the needs of the Agent and OS spaces.
 - Every reading reads every check again: nothing is kept between two readings, so the tree waits on the checks of each machine.
