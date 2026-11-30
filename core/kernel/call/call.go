@@ -29,6 +29,9 @@ type Declaration[In, Out any] struct {
 	// value: the argument a person types again after `--confirm` to give the word, for a call that destroys what one
 	// name says; empty for a call whose word is `--yes`.
 	Names string
+	// value: the word a person types after `--confirm` to give the word, for a call that destroys what no argument
+	// names: the command's own word, `reset` for `memory.reset`. Empty for a call whose word is a name or `--yes`.
+	Word string
 	// value: the switch of a call confirmed by `--yes` that, given, makes it erase what the machine it acts on holds:
 	// then its word is that machine's name typed again after `--confirm`, and `--yes` is refused. Empty for a call
 	// whose word never changes.
@@ -96,6 +99,8 @@ type Meta struct {
 	Confirms bool
 	// value: the argument typed again after `--confirm` to give the word; empty when the word is `--yes`.
 	Names string
+	// value: the word typed after `--confirm` of a call that destroys what no argument names; empty for any other.
+	Word string
 	// value: the switch that, given, makes the word the name of the machine typed again after `--confirm`.
 	Erases string
 	// value: a paired Mac may ask the call; one not marked is answered at this Mac alone.
@@ -192,7 +197,10 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if d.Erases != "" && (d.Confirm == nil || d.Names != "" || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Erases && in.Switch })) {
 		panic(fmt.Sprintf("call: %s erases by %q, which is no switch it takes, or it is confirmed by no word, or by a name already", d.Name, d.Erases))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Erases: d.Erases, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	if d.Word != "" && (d.Confirm == nil || d.Names != "" || d.Erases != "" || strings.ContainsAny(d.Word, " =") || strings.HasPrefix(d.Word, "-")) {
+		panic(fmt.Sprintf("call: %s is confirmed by the word %q, which is no word one types, or it destroys nothing, or it is confirmed by a name already", d.Name, d.Word))
+	}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Word: d.Word, Erases: d.Erases, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {
@@ -273,7 +281,7 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 		return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
 	}
 	if b.confirm != nil && !confirmation.IsGiven(ctx) {
-		if b.meta.Names != "" {
+		if b.meta.Names != "" || b.meta.Word != "" {
 			return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
 		}
 		return nil, confirmation.Needed.Of(b.confirm(in).Consequence)

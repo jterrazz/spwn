@@ -33,6 +33,8 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 		switch {
 		case meta.Names != "":
 			fmt.Fprintf(&b, "- `--confirm`: type `<%s>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n", meta.Names)
+		case meta.Word != "":
+			fmt.Fprintf(&b, "- `--confirm`: type `%s` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n", meta.Word)
 		case meta.Erases != "":
 			fmt.Fprintf(&b, "- `--yes`: confirm what the call changes. Without it the call lists the change and stops: ask the person first.\n- `--confirm`: with `--%s`, type the machine's name again to confirm what it erases there; `--yes` does not. Ask the person first.\n", meta.Erases)
 		case meta.Confirms:

@@ -65,6 +65,68 @@ func TestANamedCallIsConfirmedByItsNameTypedAgain(t *testing.T) {
 	}
 }
 
+var wipe = call.Bind(call.Declaration[struct{}, greeting]{
+	Name:    "specimen.wipe",
+	Summary: "Wipe everything, once the word is typed again.",
+	Example: "specimen wipe --confirm wipe",
+	Confirm: func(struct{}) confirmation.Action {
+		return confirmation.Action{Consequence: "everything"}
+	},
+	Word: "wipe",
+}, func(context.Context, struct{}) (greeting, error) {
+	return greeting{Text: "wiped"}, nil
+})
+
+// invariant: a call that destroys what no argument names is confirmed by the word it declares typed after
+// `--confirm`, the same in this process and across the socket, and by nothing else.
+func TestACallWithNoArgumentIsConfirmedByItsWordTypedAgain(t *testing.T) {
+	usage := "command.bad-usage: demo specimen wipe [--confirm wipe] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"its word typed":  {[]string{"specimen", "wipe", "--confirm", "wipe"}, 0, `{"text":"wiped","heard":null}` + "\n", ""},
+		"no word":         {[]string{"specimen", "wipe"}, 2, "", "confirmation.name-needed: everything"},
+		"another word":    {[]string{"specimen", "wipe", "--confirm", "clean"}, 2, "", "confirmation.mismatch: clean"},
+		"a yes":           {[]string{"specimen", "wipe", "--yes"}, 2, "", usage},
+		"the word, empty": {[]string{"specimen", "wipe", "--confirm="}, 2, "", "confirmation.mismatch"},
+	}
+	for _, calls := range [][]call.Handler{{wipe}, across([]call.Handler{wipe})} {
+		for name, c := range cases {
+			exit, answered, refused := command.Program{Name: "demo", Calls: calls}.Told(context.Background(), c.args)
+			if exit != c.exit || answered != c.answered || refused != c.refused {
+				t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+			}
+		}
+	}
+	if help := command.Help("demo", wipe.Meta()); !strings.Contains(help, "  --confirm: type wipe again to confirm what the call destroys") {
+		t.Errorf("the help does not say how the word confirms:\n%s", help)
+	}
+	confirm := func(struct{}) confirmation.Action { return confirmation.Action{} }
+	for name, bind := range map[string]func(){
+		"a word for a call that destroys nothing": func() {
+			call.Bind(call.Declaration[struct{}, greeting]{Name: "specimen.wipe", Word: "wipe"}, func(context.Context, struct{}) (greeting, error) { return greeting{}, nil })
+		},
+		"a word that is two": func() {
+			call.Bind(call.Declaration[struct{}, greeting]{Name: "specimen.wipe", Confirm: confirm, Word: "wipe all"}, func(context.Context, struct{}) (greeting, error) { return greeting{}, nil })
+		},
+		"a word and a name": func() {
+			call.Bind(call.Declaration[burnInput, burnt]{Name: "specimen.erase", Confirm: func(burnInput) confirmation.Action { return confirmation.Action{} }, Names: "name", Word: "erase"}, func(_ context.Context, in burnInput) (burnt, error) { return burnt(in), nil })
+		},
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s was bound", name)
+				}
+			}()
+			bind()
+		}()
+	}
+}
+
 func TestAnArgumentThatMayBeLeftOutIsLeftOutOnlyAtTheEnd(t *testing.T) {
 	usage := "command.bad-usage: demo specimen look [<name>] [--json]"
 	cases := map[string]struct {

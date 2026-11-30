@@ -87,7 +87,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 		units[name] = brickPath
 		metas := calls[brickPath]
 		delete(calls, brickPath)
-		asks := tree.Asks
+		asks, names, yes := tree.Asks, tree.Names, tree.Yes
 		if brick.Extension != nil {
 			value, known := values[name]
 			if !known {
@@ -102,10 +102,19 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 			asks = func(name string) bool {
 				return slices.ContainsFunc(value.Commands, func(c extension.Command) bool { return c.Call == name && (c.Confirms || c.Names) })
 			}
+			names = func(name string) bool {
+				return slices.ContainsFunc(value.Commands, func(c extension.Command) bool { return c.Call == name && c.Names })
+			}
+			yes = func(name string) bool {
+				return slices.ContainsFunc(value.Commands, func(c extension.Command) bool { return c.Call == name && c.Confirms })
+			}
 		}
 		for _, meta := range metas {
 			if meta.Confirms != asks(meta.Name) {
 				t.Errorf("%s: the call %s asks before it runs: %v, and its declaration says %v", brickPath, meta.Name, meta.Confirms, asks(meta.Name))
+			}
+			if typed := meta.Names != "" || meta.Word != ""; typed && !names(meta.Name) || !typed && names(meta.Name) && !yes(meta.Name) {
+				t.Errorf("%s: the call %s asks a name or a word typed after --confirm: %v, and its declaration says %v", brickPath, meta.Name, typed, names(meta.Name))
 			}
 			if brick.Extension == nil && meta.Watch != tree.Watches(meta.Name) {
 				t.Errorf("%s: the call %s answers again at each change: %v, and its declaration says %v", brickPath, meta.Name, meta.Watch, tree.Watches(meta.Name))

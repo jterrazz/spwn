@@ -79,7 +79,7 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		return err
 	}
 	erases := meta.Erases != "" && document[meta.Erases] == "true"
-	naming := meta.Names != "" || erases
+	naming := meta.Names != "" || meta.Word != "" || erases
 	if plan && !meta.Plans || yes && naming || named && !naming {
 		return BadUsage.Of(Usage(p.Name, meta))
 	}
@@ -372,6 +372,8 @@ func Usage(program string, meta call.Meta) string {
 	switch {
 	case meta.Names != "":
 		usage += " [--confirm <" + meta.Names + ">]"
+	case meta.Word != "":
+		usage += " [--confirm " + meta.Word + "]"
 	case meta.Erases != "":
 		usage += " [--yes | --" + meta.Erases + " --confirm <" + confirmedBy(meta, true) + ">]"
 	case meta.Confirms:
@@ -399,6 +401,8 @@ func Help(program string, meta call.Meta) string {
 	switch {
 	case meta.Names != "":
 		fmt.Fprintf(&b, "  --confirm: type <%s> again to confirm what the call destroys; without it the call lists the loss and stops\n", meta.Names)
+	case meta.Word != "":
+		fmt.Fprintf(&b, "  --confirm: type %s again to confirm what the call destroys; without it the call lists the loss and stops\n", meta.Word)
 	case meta.Erases != "":
 		fmt.Fprintf(&b, "  --yes: confirm what the call changes; without it the call lists the change and stops\n  --confirm: with --%s, type <%s> again to confirm what it erases there; --yes does not\n", meta.Erases, confirmedBy(meta, true))
 	case meta.Confirms:

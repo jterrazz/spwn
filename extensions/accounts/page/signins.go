@@ -14,11 +14,12 @@ var states = map[string]struct {
 	label  string
 	call   string
 	weight string
+	asks   string
 }{
-	"signed-in":  {extension.Badge{Text: "Signed in", Tone: extension.OK}, "Sign out", contract.SignOut.Name, "plain"},
-	"expired":    {extension.Badge{Text: "Needs you", Tone: extension.Warn}, "Sign in again", contract.SignIn.Name, "primary"},
-	"signed-out": {extension.Badge{Text: "Signed out", Tone: extension.Plain}, "Sign in", contract.SignIn.Name, "plain"},
-	"unread":     {extension.Badge{Text: "Not read", Tone: extension.Plain}, "", "", ""},
+	"signed-in":  {extension.Badge{Text: "Signed in", Tone: extension.OK}, "Sign out", contract.SignOut.Name, "plain", extension.AsksYes},
+	"expired":    {extension.Badge{Text: "Needs you", Tone: extension.Warn}, "Sign in again", contract.SignIn.Name, "primary", extension.AsksNothing},
+	"signed-out": {extension.Badge{Text: "Signed out", Tone: extension.Plain}, "Sign in", contract.SignIn.Name, "plain", extension.AsksNothing},
+	"unread":     {extension.Badge{Text: "Not read", Tone: extension.Plain}, "", "", "", ""},
 }
 
 // value: what a sign-in's row says where nothing was read: the provider's program is never asked for its scopes or
@@ -47,7 +48,7 @@ func SignIns(answer json.RawMessage) (extension.Document, error) {
 		}
 		var act extension.Cell = extension.Text{Quiet: true, Text: unread}
 		if state.call != "" {
-			ask := extension.Ask{Call: state.call, Label: state.label, Weight: state.weight, Asks: extension.Asks{Kind: extension.AsksNothing}, Arguments: map[string]string{"service": account.Provider}, Target: offered.Machine}
+			ask := extension.Ask{Call: state.call, Label: state.label, Weight: state.weight, Asks: extension.Asks{Kind: state.asks}, Arguments: map[string]string{"service": account.Provider}, Target: offered.Machine}
 			act = extension.Pressed{Action: ask}
 			if account.State == "expired" {
 				blocks = append(blocks, extension.Notice{

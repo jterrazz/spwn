@@ -7,7 +7,7 @@ It is the specimen of an extension: everything it adds to the program is the one
 ```sh
 .artifacts/go/spwn accounts list dev
 .artifacts/go/spwn accounts sign-in dev gh      # answers the code the provider asks to be pasted
-.artifacts/go/spwn accounts sign-out dev gh
+.artifacts/go/spwn accounts sign-out gh --on dev --yes
 .artifacts/go/spwn machines show dev --json     # its page, among the pages of the machine
 ```
 

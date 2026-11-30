@@ -98,13 +98,14 @@ type word struct {
 
 // invariant: the one place a name typed is matched, for the command line in this process and for every line the
 // engine serves: no face's say-so that it matched one is taken. A call whose word is a name takes no yes: the name
-// typed is held against the name the call destroys, read from its input as the call reads it, and the same name gives
+// typed is held against the word the call declares, or else the name it destroys, read from its input as the call
+// reads it, and the same name gives
 // the word, another is refused before anything runs; a name typed for This Mac, which no face knows, is carried as
 // typed, for the core that opens This Mac to hold it. Any other call takes the yes, and a name typed with it is
 // carried as typed.
 func worded(ctx context.Context, meta call.Meta, input json.RawMessage, said word) (context.Context, error) {
 	erases := meta.Erases != "" && call.Field(input, meta.Erases) == "true"
-	if meta.Names == "" && !erases {
+	if meta.Names == "" && meta.Word == "" && !erases {
 		if said.yes {
 			ctx = confirmation.Given(ctx)
 		}
@@ -113,7 +114,10 @@ func worded(ctx context.Context, meta call.Meta, input json.RawMessage, said wor
 		}
 		return ctx, nil
 	}
-	on := call.Field(input, confirmedBy(meta, erases))
+	on := meta.Word
+	if on == "" {
+		on = call.Field(input, confirmedBy(meta, erases))
+	}
 	switch {
 	case !said.named:
 		return ctx, nil

@@ -109,27 +109,22 @@ func TestTheExtensionConformsToTheAPI(t *testing.T) {
 	extensiontest.Conforms(t, ports.Extension())
 }
 
-// invariant: a share widens who reaches a port, so the command asks the port's number typed again: `--yes` is no word
-// for it, a share with no word asks and runs nothing, and only `--confirm <port>` shares.
-func TestASharedPortIsConfirmedByItsNumberAndYesAloneSharesNothing(t *testing.T) {
+// invariant: a share asks nothing, as the approved command says (`spwn ports share <port> [--to <audience>]`): the
+// internet is reached only when `--to public` is typed, so the word that widens a share is its audience, named.
+// `--confirm` is no word of the command, and runs nothing.
+func TestAShareIsWidenedOnlyByItsAudienceTyped(t *testing.T) {
 	machine := signedIn(nil)
-	exit, _, refused := machine.Command("ports", "share", "--on", "box", "3000", "--to", "public", "--yes")
-	if exit == 0 || !strings.Contains(refused, "command.bad-usage") {
-		t.Errorf("--yes alone: exit %d, %q", exit, refused)
-	}
-	exit, _, refused = machine.Command("ports", "share", "--on", "box", "3000", "--to", "public")
-	if exit == 0 || !strings.Contains(refused, "confirmation.name-needed") || !strings.Contains(refused, "anyone on the internet") {
-		t.Errorf("no word: exit %d, %q", exit, refused)
-	}
-	exit, _, refused = machine.Command("ports", "share", "--on", "box", "3000", "--to", "public", "--confirm", "3001")
-	if exit == 0 || !strings.Contains(refused, "confirmation.mismatch") {
-		t.Errorf("another number: exit %d, %q", exit, refused)
+	for _, word := range [][]string{{"--confirm", "3000"}, {"--confirm", "public"}} {
+		exit, _, refused := machine.Command(append([]string{"ports", "share", "--on", "box", "3000", "--to", "public"}, word...)...)
+		if exit == 0 || !strings.Contains(refused, "command.bad-usage") {
+			t.Errorf("%q: exit %d, %q", word, exit, refused)
+		}
 	}
 	if got := tailnet(t, machine); len(got) != 0 {
-		t.Fatalf("a share nobody confirmed is served: %q", got)
+		t.Fatalf("a share refused is served: %q", got)
 	}
-	if exit, answered, refused := machine.Command("ports", "share", "--on", "box", "3000", "--to", "public", "--confirm", "3000"); exit != 0 || !strings.Contains(answered, `"link":"https://box.tail0.ts.net/"`) {
-		t.Errorf("confirmed: exit %d, %q, %q", exit, answered, refused)
+	if exit, answered, refused := machine.Command("ports", "share", "--on", "box", "3000", "--to", "public"); exit != 0 || !strings.Contains(answered, `"link":"https://box.tail0.ts.net/"`) {
+		t.Errorf("--to public: exit %d, %q, %q", exit, answered, refused)
 	}
 	if got := tailnet(t, machine); !slices.Equal(got, []string{"443 http://127.0.0.1:3000 funnel"}) {
 		t.Errorf("the tailnet serves %q", got)
@@ -137,8 +132,7 @@ func TestASharedPortIsConfirmedByItsNumberAndYesAloneSharesNothing(t *testing.T)
 }
 
 // invariant: a share that names no audience reaches the private network, as the command's words say, never the
-// internet; the command asks it by the port typed again, naming that audience; and a share of the machine alone asks
-// nothing of the tailnet.
+// internet; and a share of the machine alone asks nothing of the tailnet.
 func TestAShareThatNamesNoAudienceReachesThePrivateNetwork(t *testing.T) {
 	p, machine := application.New(), signedIn(nil)
 	if got := shared(share(t, p, machine, "3000", "")); !slices.Equal(got, []string{"3000 private https://box.tail0.ts.net:3000/"}) {
@@ -148,9 +142,11 @@ func TestAShareThatNamesNoAudienceReachesThePrivateNetwork(t *testing.T) {
 		t.Errorf("the tailnet serves %q", got)
 	}
 	asked := signedIn(nil)
-	exit, _, refused := asked.Command("ports", "share", "--on", "box", "4000")
-	if exit == 0 || !strings.Contains(refused, "confirmation.name-needed") || !strings.Contains(refused, "every machine of the private network") {
-		t.Errorf("no audience, no word: exit %d, %q", exit, refused)
+	if exit, answered, refused := asked.Command("ports", "share", "--on", "box", "4000"); exit != 0 || !strings.Contains(answered, `"to":"private"`) {
+		t.Errorf("no audience: exit %d, %q, %q", exit, answered, refused)
+	}
+	if got := tailnet(t, asked); !slices.Equal(got, []string{"4000 http://127.0.0.1:4000"}) {
+		t.Errorf("no audience, the tailnet serves %q", got)
 	}
 	alone := signedIn(nil)
 	share(t, application.New(), alone, "3000", contract.Local)

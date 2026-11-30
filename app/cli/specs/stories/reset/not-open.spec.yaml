@@ -1,0 +1,8 @@
+description: with Spwn Next closed, a reset confirmed by its own word empties nothing and the terminal says so
+
+runs:
+    - command: reset --confirm reset
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

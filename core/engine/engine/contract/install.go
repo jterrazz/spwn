@@ -125,9 +125,10 @@ var (
 var UninstallOf = call.Declaration[NoInput, Uninstall]{
 	Name:    "engine.uninstall",
 	Summary: "Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.",
-	Example: "uninstall --yes",
+	Example: "uninstall --confirm uninstall",
 	Errors:  []failure.Mode{StillOpen, Unremoved},
 	Confirm: func(NoInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain"}
 	},
+	Word: "uninstall",
 }

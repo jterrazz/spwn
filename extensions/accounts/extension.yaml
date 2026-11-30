@@ -35,6 +35,7 @@ commands:
     - call: accounts.sign-out
       on: machine
       plans: true
+      confirms: true
       inputs:
           - name: service
             as: argument
@@ -45,6 +46,10 @@ commands:
           - accounts.no-provider
           - accounts.not-signed-in
           - accounts.machine-failed
+      question:
+          title: 'Sign out of this service?'
+          detail: 'The machine is signed out of the service, by the sign-out the service gives.'
+          loses: 'The sign-in on the machine, until it is signed in again.'
 keys:
     - signins
 pages:

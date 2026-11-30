@@ -161,7 +161,7 @@ func flagsOf(program kernel.Program, name string) []string {
 		flags = append(flags, "--plan")
 	}
 	switch {
-	case meta.Names != "":
+	case meta.Names != "" || meta.Word != "":
 		flags = append(flags, "--confirm")
 	case meta.Confirms:
 		flags = append(flags, "--yes")
