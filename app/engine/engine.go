@@ -35,7 +35,7 @@ var (
 	Foreign = failure.Mode{
 		Code:   "engine.foreign",
 		Type:   failure.Refused,
-		When:   "the socket is not in a folder of spwn-next's own",
+		When:   "a folder the engine works in is not spwn-next's own",
 		Repair: "move aside what stands at that place, then open Spwn again: the engine makes its own folder there",
 	}
 	Unplaced = failure.Mode{
@@ -51,10 +51,12 @@ var (
 const socketBytes = 104
 
 // value: the engine as the program runs it while it is open: the calls it answers, the folder of the program's
-// state its socket lies in, empty when the home gives none, and the stream whose end closes it.
+// state its socket lies in, empty when the home gives none, the folder of the program's data the folder of its
+// machines lies in, which the hypervisor is handed as its home, and the stream whose end closes it.
 type Process struct {
 	Calls []call.Handler
 	State string
+	Data  string
 	Held  io.Reader
 	// value: what the calls of the engine's own life ask of this process; none for an engine nothing asks to end.
 	Life *Life
@@ -106,6 +108,9 @@ func (p Process) Run(ctx context.Context) error {
 	}
 	defer unix.Close(came)
 	defer unix.Fchdir(came)
+	if refused := p.looked(); refused != nil {
+		return refused
+	}
 	folder, refused := p.trusted(true)
 	if refused != nil {
 		return refused
@@ -132,6 +137,9 @@ func (p Process) Run(ctx context.Context) error {
 		return refused
 	}
 	defer log.Close()
+	if refused := p.housed(); refused != nil {
+		return refused
+	}
 	if p.Remember != nil {
 		closed, err := p.Remember(ctx, folder)
 		if err != nil {
@@ -207,6 +215,56 @@ func (p Process) logged(folder int) (*os.File, *failure.Error) {
 		return nil, Foreign.Of(p.State + ": " + logFolder + "/" + logFile + " is not a log of its own")
 	}
 	return os.NewFile(uintptr(fd), filepath.Join(p.State, logFolder, logFile)), nil
+}
+
+// invariant: the folder of the machines is read before the engine writes anything, and nothing is made to read it:
+// the folder of the program's data is held to all that `trusted` holds the folder of the state to, and the folder of
+// the machines inside it, opened through its descriptor with no link followed, must be its owner's alone at 0700. A
+// folder not made yet is no failure; anything else refuses the engine before any effect.
+func (p Process) looked() *failure.Error {
+	if p.Data == "" {
+		return nil
+	}
+	data := Process{State: p.Data}
+	folder, refused := data.trusted(false)
+	if refused != nil || folder < 0 {
+		return refused
+	}
+	defer unix.Close(folder)
+	machines, refused := within(folder, configuration.Machines, p.Data)
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return nil
+		}
+		return refused
+	}
+	_ = unix.Close(machines)
+	return nil
+}
+
+// invariant: the folder of the machines, the home the hypervisor is handed, is made with the checks of the folder of
+// the state: the folder of the program's data made and held by `trusted`, then the folder of the machines made 0700
+// in it by `Mkdirat` and opened through its descriptor with no link followed, its owner's alone at 0700. Anything else
+// refuses the engine before any call runs, so no machine is ever run in a folder that is not this engine's own.
+func (p Process) housed() *failure.Error {
+	if p.Data == "" {
+		return nil
+	}
+	data := Process{State: p.Data}
+	folder, refused := data.trusted(true)
+	if refused != nil {
+		return refused
+	}
+	defer unix.Close(folder)
+	if err := unix.Mkdirat(folder, configuration.Machines, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
+		return Unplaced.Because(p.Data, err)
+	}
+	machines, refused := within(folder, configuration.Machines, p.Data)
+	if refused != nil {
+		return refused
+	}
+	_ = unix.Close(machines)
+	return nil
 }
 
 // value: one line of the log: the time, the part of the program it is about, and what it says, tab apart; a line
@@ -312,7 +370,8 @@ func (p Process) shared(folder int) (*os.File, *failure.Error) {
 // invariant: the folder of the program's state is trusted by what it is, never by its name. It is made with `Mkdir`
 // where the home puts it, the parents it lacks made first, then opened with no link followed, and its descriptor
 // says the rest: a folder, its owner's alone at 0700; its parents, walked up by `..` from it, are the folders of the
-// home's `.local/state` and `.local` themselves, then the home; and none of its parents up to the root is a folder
+// home's `.local/state` (`.local/share` for the folder of its data) and `.local` themselves, then the home; and none
+// of its parents up to the root is a folder
 // of another program's state, the released Spwn's first, each known by its device and its number. Anything else
 // refuses the engine, and the descriptor is closed. A reader that makes nothing is handed -1 for a folder not there.
 func (p Process) trusted(making bool) (int, *failure.Error) {

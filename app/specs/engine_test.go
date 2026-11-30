@@ -23,9 +23,10 @@ import (
 var engine = []string{"internal", "engine"}
 
 // value: the place of an engine in a home made for the proof, which the home alone sets: the root of state under
-// it, the folder of the program's state in that root, its socket and its lock.
+// it, the folder of the program's state in that root, its socket and its lock, and the folder of the program's data
+// with the folder of its machines inside it.
 type place struct {
-	home, root, state, socket, lock string
+	home, root, state, socket, lock, data, machines string
 }
 
 func placed(t *testing.T) place {
@@ -33,7 +34,9 @@ func placed(t *testing.T) place {
 	home := homed(t)
 	root := filepath.Join(home, ".local", "state")
 	state := filepath.Join(root, "spwn-next")
-	return place{home: home, root: root, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock")}
+	data := filepath.Join(home, ".local", "share", "spwn-next")
+	return place{home: home, root: root, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock"),
+		data: data, machines: filepath.Join(data, "vms")}
 }
 
 func answers(socket string) bool {
@@ -272,7 +275,7 @@ func untouched(t *testing.T, socket string, before os.FileInfo) {
 
 // value: what the engine says when its socket is not in a folder of its own, and when it has no place to answer on.
 const (
-	foreign  = "the socket is not in a folder of spwn-next's own: %s\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n"
+	foreign  = "a folder the engine works in is not spwn-next's own: %s\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n"
 	unplaced = "the engine has no place to answer on%s\n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n"
 )
 
@@ -420,10 +423,11 @@ func (p place) folder(t *testing.T, mode os.FileMode) {
 	}
 }
 
-// invariant: the engine's folder is its own by what it is, never by its name: the folder of its state that is a
-// link, a file, or a folder not its owner's alone at 0700, a root of state that is a link, into the released Spwn's
-// state or beside it with a `spwn-next` made inside it, and a lock that is a link or a hard link to the released
-// Spwn's lock each refuse it before any effect, and every path of the home stays as it was to the byte.
+// invariant: the engine's folders are its own by what they are, never by their names: the folder of its state that is
+// a link, a file, or a folder not its owner's alone at 0700, a root of state that is a link, into the released Spwn's
+// state or beside it with a `spwn-next` made inside it, a lock that is a link or a hard link to the released Spwn's
+// lock, and a folder of its data or of its machines that is a link or not its owner's alone at 0700 each refuse it
+// before any effect, and every path of the home stays as it was to the byte.
 func TestAFolderOfAnothers(t *testing.T) {
 	binary := build(t, root)
 	for _, c := range []struct {
@@ -476,6 +480,41 @@ func TestAFolderOfAnothers(t *testing.T) {
 			p.theirs(t)
 			p.folder(t, 0o710)
 			return p.state + ": not yours alone with mode 0700"
+		}},
+		{"machines", "the folder of its machines, a link to a folder of machines elsewhere", func(t *testing.T, p place) string {
+			theirs := filepath.Join(p.home, "machines")
+			if err := os.MkdirAll(filepath.Join(theirs, "dev"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(p.data, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(theirs, p.machines); err != nil {
+				t.Fatal(err)
+			}
+			return p.data + ": vms is a link, or no folder"
+		}},
+		{"data", "the folder of its data, a link to a folder elsewhere", func(t *testing.T, p place) string {
+			theirs := filepath.Join(p.home, "data")
+			if err := os.MkdirAll(filepath.Join(theirs, "vms"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(filepath.Dir(p.data), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(theirs, p.data); err != nil {
+				t.Fatal(err)
+			}
+			return p.data + ": a link, or no folder"
+		}},
+		{"shared", "the folder of its machines, open to others at 0755", func(t *testing.T, p place) string {
+			if err := os.MkdirAll(p.machines, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chmod(p.machines, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			return p.data + ": vms is not yours alone with mode 0700"
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -574,7 +613,8 @@ func unchanged(t *testing.T, before, after map[string]entry) {
 	}
 }
 
-// invariant: the engine binds its socket 0600 in a folder 0700 that holds its state alone.
+// invariant: the engine binds its socket 0600 in a folder 0700 that holds its state alone, and makes the folder of
+// its machines 0700 in a folder 0700 that holds its data alone.
 func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -583,7 +623,7 @@ func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 		return exit, stderr
 	})
 	p.opened(t)
-	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, p.lock: 0o600} {
+	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
 		info, err := os.Stat(at)
 		if err != nil {
 			t.Fatal(err)

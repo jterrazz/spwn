@@ -16,3 +16,4 @@ runs:
       files:
           inherited/machines/old: { equals: running }
           inherited/asked: absent
+          .home/.local/share/spwn-next/vms/asked: { contains: list }

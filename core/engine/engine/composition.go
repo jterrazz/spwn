@@ -50,7 +50,8 @@ type World struct {
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
 // the ones of the spaces first, every section of the configuration, the engine's own first, the socket it answers
-// on and the folder of the program's state, each empty when the system gives the program no place for its state.
+// on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
+// empty when the home gives the program no place.
 type Core struct {
 	Calls    []call.Handler
 	Peers    *call.Router
@@ -58,6 +59,7 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+	Data     string
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -156,7 +158,7 @@ type Spaces struct {
 }
 
 // value: the program that runs the machines, as the engine hands it to the space: its name or path, the folder of
-// the program's state that holds this engine's own machines, empty when the system gives no place for its state, and
+// the program's data that holds this engine's own machines, empty when the home gives no place for its data, and
 // the one environment it runs in, the home and the search of the process, read where the configuration is read.
 type Hypervisor struct {
 	Program, Machines string
@@ -311,10 +313,13 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	}
 	maps.Copy(resolved, read)
 	settled := configuration.Read[contract.Settled](resolved[section.Name])
-	state, socket := configuration.State(source.Variable), ""
+	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
 	hypervisor := Hypervisor{Program: settled.Hypervisor}
 	if state != "" {
-		socket, hypervisor.Machines = filepath.Join(state, configuration.Socket), filepath.Join(state, configuration.Machines)
+		socket = filepath.Join(state, configuration.Socket)
+	}
+	if data != "" {
+		hypervisor.Machines = filepath.Join(data, configuration.Machines)
 	}
 	for _, name := range []string{"HOME", "PATH"} {
 		if value, set := source.Variable(name); set {
@@ -373,7 +378,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
 }
 
 // value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.
