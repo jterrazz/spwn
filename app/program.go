@@ -42,6 +42,8 @@ type Composed struct {
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
+	// value: the names of the calls `Recall` answers, which the command line routes to before it recalls anything.
+	Recalled []string
 	// value: the channels of its calls, each with its mark, as its hello announces them.
 	Channels []channel.Description
 }
@@ -64,5 +66,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if err != nil {
 		return Composed{}, err
 	}
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember, Recall: composed.Recall, Channels: channels}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Channels: channels}, nil
 }

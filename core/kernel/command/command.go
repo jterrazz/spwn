@@ -107,6 +107,20 @@ func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, an
 	return e.Mode.Type.Exit(), b.String(), e.Error()
 }
 
+// value: the name of the call the words of a command reach, by the lookup an answer takes, and whether one does; it
+// reads no input and answers nothing.
+func (p Program) Named(args []string) (string, bool) {
+	words, _, _ := parse(args)
+	if len(words) == 0 {
+		return "", false
+	}
+	handler, _, found := p.lookup(words)
+	if !found {
+		return "", false
+	}
+	return handler.Meta().Name, true
+}
+
 // value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
 const own = "engine"
 

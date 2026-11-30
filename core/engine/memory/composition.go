@@ -25,6 +25,8 @@ type Memory struct {
 	// value: the calls that answer with no engine, `memory.dump` alone, on the memory read in the folder its reader
 	// holds by a descriptor, or on nothing when the folder is not there, which is -1.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
+	// value: the names of the calls `Recall` answers, known before anything is read.
+	Recalled []string
 }
 
 // invariant: every process of the program composes the memory, and none writes it but the engine, once it holds its
@@ -61,5 +63,6 @@ func Compose(given Given) Memory {
 			}
 			return []call.Handler{call.Bind(contract.Print, read.Dump)}, closed, nil
 		},
+		Recalled: []string{contract.Print.Name},
 	}
 }

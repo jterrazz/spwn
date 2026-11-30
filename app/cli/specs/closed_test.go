@@ -3,6 +3,7 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"testing"
@@ -10,8 +11,10 @@ import (
 	"spwn.sh/app/cli/application/command"
 	"spwn.sh/app/cli/application/gateway"
 	"spwn.sh/app/cli/infrastructure/outbound/data"
+	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
+	"spwn.sh/core/kernel/call"
 )
 
 // value: what answers alone, and the words it was asked.
@@ -45,6 +48,40 @@ func TestTheListOfCommandsIsWhatTheCommandLineReads(t *testing.T) {
 	}
 	if !slices.Contains(closed, "memory dump") || slices.Contains(closed, "machines list") {
 		t.Errorf("the closed commands are %v", closed)
+	}
+}
+
+// invariant: with the engine not there, only a command that names a call the program recalls reaches the memory: it
+// is routed first by the declarations of every call, and any other command declared `closed`, `status` among them,
+// says that Spwn is not open without the memory recalled, so without its lock taken.
+func TestOnlyACallTheProgramRecallsTakesTheMemoryWithSpwnClosed(t *testing.T) {
+	excepted, _ := declared(t)
+	named := func(name string) call.Handler {
+		return call.Bind(call.Declaration[struct{}, struct{}]{Name: name, Summary: "A call."}, func(context.Context, struct{}) (struct{}, error) { return struct{}{}, nil })
+	}
+	recalled := 0
+	answering := engine.Alone{
+		Name: "spwn-next", Excepted: excepted, Calls: []call.Handler{named("engine.status"), named("memory.dump"), named("engine.logs")}, Recalled: []string{"memory.dump"},
+		Recall: func(context.Context) ([]call.Handler, func(), error) {
+			recalled++
+			return []call.Handler{named("memory.dump")}, func() {}, nil
+		},
+	}
+	for _, c := range []struct {
+		words    []string
+		closed   bool
+		recalled int
+	}{
+		{[]string{"status"}, true, 0},
+		{[]string{"logs"}, true, 0},
+		{[]string{"uninstall"}, true, 0},
+		{[]string{"memory", "dump"}, false, 1},
+	} {
+		recalled = 0
+		err := answering.Ask(context.Background(), c.words, func(gateway.Answer) {})
+		if errors.Is(err, gateway.Closed) != c.closed || recalled != c.recalled {
+			t.Errorf("%v: %v, the memory recalled %d times, want %d", c.words, err, recalled, c.recalled)
+		}
 	}
 }
 

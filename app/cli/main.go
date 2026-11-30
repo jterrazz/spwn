@@ -46,7 +46,7 @@ func main() {
 		Drawn:   &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
 		Data:    asData,
 		NotOpen: said["not-open"],
-		Alone: engine.Alone{Name: app.Program, Excepted: excepted, Recall: func(ctx context.Context) ([]call.Handler, func(), error) {
+		Alone: engine.Alone{Name: app.Program, Excepted: excepted, Calls: composed.Calls, Recalled: composed.Recalled, Recall: func(ctx context.Context) ([]call.Handler, func(), error) {
 			return held.Recall(ctx, composed.State, composed.Recall)
 		}},
 		Closed: closed,

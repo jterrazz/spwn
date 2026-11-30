@@ -78,6 +78,24 @@ func TestOneDeclarationGivesTheCommandAndItsHelp(t *testing.T) {
 	}
 }
 
+func TestTheWordsOfACommandNameTheCallAnAnswerReaches(t *testing.T) {
+	program := command.Program{Name: "demo", Calls: []call.Handler{greet, status}, Excepted: map[string]string{"say hi": "specimen.greet", "gone": "specimen.gone"}}
+	for _, c := range []struct {
+		args  []string
+		named string
+		found bool
+	}{
+		{[]string{"say", "hi", "ada", "--voice", "loud"}, "specimen.greet", true},
+		{[]string{"status", "--json"}, "engine.status", true},
+		{[]string{"gone"}, "", false},
+		{[]string{"--help"}, "", false},
+	} {
+		if named, found := program.Named(c.args); named != c.named || found != c.found {
+			t.Errorf("%v names %q, %v; want %q, %v", c.args, named, found, c.named, c.found)
+		}
+	}
+}
+
 func TestACommandTheExceptionsNameIsTheCallTheyGiveIt(t *testing.T) {
 	program := command.Program{Name: "demo", Calls: []call.Handler{greet, status}, Excepted: map[string]string{"hello": "specimen.greet", "say hi": "specimen.greet", "say": "engine.status", "engine status": "specimen.greet", "gone": "specimen.gone", "specimen": "engine.status"}}
 	cases := map[string]struct {
@@ -93,8 +111,7 @@ func TestACommandTheExceptionsNameIsTheCallTheyGiveIt(t *testing.T) {
 		"a word they do not name":              {[]string{"status"}, 0, `{"text":"open","heard":null}` + "\n", ""},
 		"an exception whose call is not there": {[]string{"gone"}, 2, "", "command.unknown: gone"},
 		"one word the exceptions name, alone":  {[]string{"say"}, 0, `{"text":"open","heard":null}` + "\n", ""},
-		"two words over the one word they open": {[]string{"say", "hi", "ada"}, 0, `{"text":"hello ada","heard":[{"rank":1,"who":"ada"}]}` + "\n", ""},
-		"two words the exceptions name over the call they spell": {[]string{"engine", "status", "ada"}, 0, `{"text":"hello ada","heard":[{"rank":1,"who":"ada"}]}` + "\n", ""},
+		"two words named over their call":      {[]string{"engine", "status", "ada"}, 0, `{"text":"hello ada","heard":[{"rank":1,"who":"ada"}]}` + "\n", ""},
 	}
 	for name, c := range cases {
 		exit, answered, refused := program.Told(context.Background(), c.args)
