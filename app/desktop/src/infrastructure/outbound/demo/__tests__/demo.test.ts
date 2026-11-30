@@ -6,6 +6,10 @@ import { demoEngine } from '../demo.ts';
 import type { StandIns } from '../stand-in.ts';
 import type { Variant } from '../variant.ts';
 
+function contribution(name: string, title: string): Contribution {
+    return { checks: [], glances: [], histories: [], name, outline: true, space: 'machine', title };
+}
+
 // value: three extensions as a program would list them: one that keeps the samples the demo draws and declares
 // value: the check that found the expired sign-in, placed second; an outline it answers nothing for, placed first;
 // value: and one that declares no page.
@@ -20,25 +24,8 @@ const LISTED: readonly Contribution[] = [
         space: 'machine',
         title: 'Measures',
     },
-    {
-        checks: [],
-        glances: [],
-        histories: [],
-        listed: { icon: 'sun', order: 1 },
-        name: 'unknown',
-        outline: true,
-        space: 'machine',
-        title: 'Unknown',
-    },
-    {
-        checks: [],
-        glances: [],
-        histories: [],
-        name: 'pageless',
-        outline: true,
-        space: 'machine',
-        title: 'Pageless',
-    },
+    { ...contribution('unknown', 'Unknown'), listed: { icon: 'sun', order: 1 } },
+    contribution('pageless', 'Pageless'),
 ];
 
 // value: what stands in for the two: a line on every machine for the first, a line on one Mac for the second.
@@ -99,8 +86,7 @@ describe('demo', () => {
             heard = navigation;
         });
 
-        // Then - Machine's group is the two pages by their order, the second counting its finding; the one with no
-        // page is not listed; OS, which none adds to, has none
+        // Then - Machine lists its two pages by order, the second with its finding, not the pageless; OS has none
         expect(heard?.machine.at(-1)).toStrictEqual({
             entries: [
                 { label: 'Unknown', mark: 'sun', nested: false, page: 'machine/unknown' },

@@ -65,10 +65,12 @@ const PAGE_ICONS: Readonly<Record<PageIcon, keyof typeof PATHS>> = {
     sun: 'sun',
 };
 
+function declared(name: string): name is PageIcon {
+    return Object.hasOwn(PAGE_ICONS, name);
+}
+
 function drawn(name: string): string | undefined {
-    return Object.hasOwn(PAGE_ICONS, name)
-        ? PATHS[PAGE_ICONS[name as PageIcon]]
-        : PATHS[name];
+    return declared(name) ? PATHS[PAGE_ICONS[name]] : PATHS[name];
 }
 
 /** An icon of the frame, or of a page by the icon it declares; a name that is none draws the grid. */
