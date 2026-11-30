@@ -188,7 +188,36 @@ func compared(one, other string) (int, bool) {
 	case b.pre == "":
 		return -1, true
 	}
-	return strings.Compare(a.pre, b.pre), true
+	return preceded(strings.Split(a.pre, "."), strings.Split(b.pre, ".")), true
+}
+
+// invariant: two pre-releases are ordered one dotted part at a time: two parts of digits by their numbers, a part of
+// digits below a part of letters, two parts of letters as their bytes; when one list begins the other, the shorter
+// is below.
+func preceded(one, other []string) int {
+	for i := range min(len(one), len(other)) {
+		a, aNumber := numbered(one[i])
+		b, bNumber := numbered(other[i])
+		switch {
+		case aNumber && bNumber && a != b:
+			return a - b
+		case aNumber && !bNumber:
+			return -1
+		case !aNumber && bNumber:
+			return 1
+		case !aNumber && !bNumber && one[i] != other[i]:
+			return strings.Compare(one[i], other[i])
+		}
+	}
+	return len(one) - len(other)
+}
+
+func numbered(part string) (int, bool) {
+	if part == "" || strings.Trim(part, "0123456789") != "" {
+		return 0, false
+	}
+	n, err := strconv.Atoi(part)
+	return n, err == nil
 }
 
 type version struct {
@@ -197,8 +226,8 @@ type version struct {
 }
 
 func parsed(said string) (version, bool) {
-	core, pre, _ := strings.Cut(strings.TrimPrefix(said, "v"), "-")
-	core, _, _ = strings.Cut(core, "+")
+	built, _, _ := strings.Cut(strings.TrimPrefix(said, "v"), "+")
+	core, pre, _ := strings.Cut(built, "-")
 	parts := strings.Split(core, ".")
 	if len(parts) != 3 {
 		return version{}, false

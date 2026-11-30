@@ -90,8 +90,10 @@ func composedAt(t *testing.T, variables map[string]string, version string, relea
 	return command.Program{Name: "spwn", Calls: composed.Calls}
 }
 
-// invariant: the versions are compared as semantic versions: a newer minor that is shorter in letters is newer, a
-// release is newer than its own pre-release, and the same version is not newer.
+// invariant: the versions are compared by the precedence of semantic versions: a newer minor that is shorter in
+// letters is newer, a release is newer than its own pre-release, and the same version is not newer. Pre-releases are
+// compared one dotted part at a time, a part of digits by its number and below a part of letters, and a shorter list
+// below a longer one it begins; what follows `+` is no part of the order.
 func TestAnUpgradeComparesTheVersionsAsSemanticVersions(t *testing.T) {
 	for _, c := range []struct {
 		current, latest string
@@ -101,6 +103,15 @@ func TestAnUpgradeComparesTheVersionsAsSemanticVersions(t *testing.T) {
 		{"1.0.0-beta.2", "1.0.0", true},
 		{"1.0.0", "v1.0.0", false},
 		{"1.2.0", "1.1.9", false},
+		{"1.0.0-beta.9", "1.0.0-beta.10", true},
+		{"1.0.0-beta.10", "1.0.0-beta.9", false},
+		{"1.0.0-beta.2", "1.0.0-beta.11", true},
+		{"1.0.0-alpha", "1.0.0-alpha.1", true},
+		{"1.0.0-alpha.1", "1.0.0-alpha.beta", true},
+		{"1.0.0-1", "1.0.0-alpha", true},
+		{"1.0.0-rc.1", "1.0.0-beta.11", false},
+		{"1.0.0-beta.1", "1.0.0-beta.1+build.7", false},
+		{"1.0.0+build.1", "1.0.0+build.2", false},
 	} {
 		ended := false
 		releases := &page{release: engine.Release{Version: c.latest}}

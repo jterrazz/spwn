@@ -7,7 +7,6 @@ option reset --plan
 option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
-option uninstall --confirm
 refusal uninstall needs-confirmation
 command init
 option init --plan
