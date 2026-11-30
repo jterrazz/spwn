@@ -1,0 +1,153 @@
+brick: plugin
+purpose: 'What a plugin brings to a machine: the order plugins are installed in, the method each app is installed by, and the record of what an install added.'
+status: living
+language: go
+needs:
+    - core/engine/system
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+    - core/kernel/step
+publishes:
+    calls:
+        - plugins.list
+        - plugins.show
+        - plugins.install
+        - plugins.update
+        - plugins.remove
+        - plugins.move
+    far:
+        - plugins.list
+        - plugins.show
+        - plugins.install
+        - plugins.update
+        - plugins.move
+        - plugins.remove
+    plans:
+        - plugins.install
+        - plugins.update
+        - plugins.move
+        - plugins.remove
+    confirms:
+        - plugins.remove
+    names:
+        - plugins.install
+    fans:
+        - plugins.list
+        - plugins.update
+    inputs:
+        plugins.list:
+            - { name: all, as: switch }
+        plugins.show:
+            - { name: plugin, as: argument, of: plugins, required: true, subject: true }
+        plugins.install:
+            - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
+        plugins.update:
+            - { name: plugin, as: argument, of: plugins, many: true }
+            - { name: manager, as: option, takes: text, grammar: name }
+        plugins.move:
+            - { name: plugin, as: argument, of: plugins, required: true, subject: true }
+            - { name: to, as: option, takes: text, grammar: name, required: true }
+        plugins.remove:
+            - { name: plugin, as: argument, of: plugins, required: true, many: true }
+    refuses:
+        plugins.list:
+            [plugins.record-unreadable, extension.no-machine, extension.machine-unreachable]
+        plugins.show:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.install:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                plugins.escalates,
+                plugins.source-changed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.update:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                plugins.escalates,
+                plugins.source-changed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.remove:
+            [
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                plugins.escalates,
+                plugins.source-changed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.move:
+            [
+                plugins.no-way,
+                plugins.unknown,
+                plugins.unfit,
+                plugins.cycle,
+                plugins.no-method,
+                plugins.record-unreadable,
+                plugins.record-unwritten,
+                plugins.root-refused,
+                plugins.root-kept,
+                plugins.step-failed,
+                plugins.removal-widens,
+                plugins.not-installed,
+                plugins.unknown-writes,
+                plugins.escalates,
+                plugins.source-changed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+    questions:
+        plugins.install:
+            title: 'Install this plugin?'
+            detail: 'It goes on the machine with what it requires; a script among them runs what it alone says.'
+            loses: 'Nothing is removed. Type the plugin again to give the word.'
+        plugins.remove:
+            title: 'Remove this plugin?'
+            detail: 'What its install added is removed from the machine.'
+            loses: 'What its install added. What you changed by hand in its files stays.'

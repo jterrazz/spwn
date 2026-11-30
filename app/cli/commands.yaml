@@ -114,7 +114,7 @@ commands:
       }
     - { name: machinefile unfollow, group: machine }
     - { name: machinefile validate, group: machine }
-    - { name: plugins list, group: machine, bare: true, also: [plugins.matrix] }
+    - { name: plugins list, group: machine, bare: true }
     - { name: plugins show, group: machine }
     - { name: plugins install, group: machine }
     - { name: plugins update, group: machine }

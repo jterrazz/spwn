@@ -341,17 +341,14 @@ type Values = configuration.Values
 
 ### Step
 
-One thing to do on a machine, as a document: the words a person approves, and the command the core runs.
+One thing to do on a machine, as a document: the words a person approves, the command the core runs, and the files it may change or why it cannot say them.
 
 ```go
-type Step = effect.Step
+type Step = step.Step
 ```
 
-| Name   | Type       | What it is                                                                                                                                                                                                                                                                                  |
-| ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `does` | `string`   | The words a person approves before anything runs.                                                                                                                                                                                                                                           |
-| `run`  | `[]string` | The command the core runs on the machine once approved, word by word.                                                                                                                                                                                                                       |
-| `root` | `bool`     | The step's claim to be an admin step, which runs as root. A claim alone grants nothing: it holds only where the manifest of its plugin says `needs: sudo`, and is refused everywhere else. A plan names each admin step and its command before any step runs, and asks for the rights once. |
+| Name | Type | What it is |
+| ---- | ---- | ---------- |
 
 ### Document
 
@@ -1447,6 +1444,22 @@ func Remember[Document any](ctx context.Context, machine Machine, history string
 
 ```go
 func HistoryOf[Document any](ctx context.Context, machine Machine, history string) ([]Document, error)
+```
+
+### Writes
+
+A step that changes the files named, each a path from the home of the user it runs as, or from the root when it opens with `/`; none named is a step that changes no file.
+
+```go
+func Writes(does string, run []string, files ...string) Step
+```
+
+### WritesUnknown
+
+A step whose writes cannot be said, with the reason why, which a plan asks about on its own.
+
+```go
+func WritesUnknown(does string, run []string, why string) Step
 ```
 
 ### MachinePlace

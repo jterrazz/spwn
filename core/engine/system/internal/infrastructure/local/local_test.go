@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 
+	"golang.org/x/sys/unix"
+
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/internal/infrastructure/local"
 	"spwn.sh/core/engine/system/specs/contracttest"
@@ -151,6 +153,45 @@ func (l *lineage) gone(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = l.reader.Close()
+}
+
+// invariant: a command runs in a session of its own, with no terminal to ask through: it cannot open the engine's
+// `/dev/tty` to read a password or an answer, whatever terminal the engine was started from.
+func TestACommandHasNoTerminalToAskThrough(t *testing.T) {
+	place := t.TempDir()
+	told, release := filepath.Join(place, "told"), filepath.Join(place, "go")
+	for _, pipe := range []string{told, release} {
+		if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	install(t, filepath.Join(place, "asks"), "#!/bin/sh\nif (exec 3</dev/tty) 2>/dev/null; then printf 'a terminal'; fi\nprintf '%s' \"$$\" > '"+told+"'\nread _ < '"+release+"'\n")
+	session := make(chan string, 1)
+	go func() {
+		said, err := os.ReadFile(told)
+		if err != nil {
+			session <- err.Error()
+			return
+		}
+		pid, err := strconv.Atoi(string(said))
+		if err != nil {
+			session <- err.Error()
+		} else if sid, err := unix.Getsid(pid); err != nil {
+			session <- err.Error()
+		} else if sid != pid {
+			session <- fmt.Sprintf("the session of %d is %d", pid, sid)
+		} else {
+			session <- ""
+		}
+		_ = os.WriteFile(release, []byte("\n"), 0o600)
+	}()
+	ran, err := local.Runner{}.Run(context.Background(), contract.Command{Program: filepath.Join(place, "asks")})
+	if err != nil || ran.Exit != 0 || ran.Output != "" {
+		t.Errorf("got %+v, %v", ran, err)
+	}
+	if own := <-session; own != "" {
+		t.Errorf("not a session of its own: %s", own)
+	}
 }
 
 // invariant: a command ends with everything it started, however it ends: on its own, at the end of its context, and
