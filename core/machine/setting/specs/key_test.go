@@ -98,6 +98,34 @@ func TestTheKeyTakesBackOnlyWhatItKept(t *testing.T) {
 	}
 }
 
+// invariant: a block the owner deleted since the key wrote it is his choice, as an edited one is: a Machinefile that
+// changes its value later does not write it back, the file stays his byte for byte and the kept value stays the last
+// one.
+func TestTheKeyLeavesOutABlockTheOwnerDeleted(t *testing.T) {
+	his := "# the owner's greeting\nhello\n"
+	home := seed(t, map[string]string{".motd": his})
+	door := func(context.Context, extension.Machine) (systemcontract.Files, error) { return contracttest.Door(home) }
+	store := fake.New()
+	part := setting.Over(store, store, door, []plugin.Effect{motd})
+	dev := extensiontest.NewMachine("dev", part)
+	if _, err := carried(t, part, dev, `{"motd":"hi"}`); err != nil {
+		t.Fatalf("the first apply: %v", err)
+	}
+	file := filepath.Join(home, ".motd")
+	if err := os.WriteFile(file, []byte(his), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := carried(t, part, dev, `{"motd":"hey"}`); err == nil || err.Error() != "settings.deleted-block: motd: .motd" {
+		t.Errorf("a value changed over a deleted block: %v", err)
+	}
+	if got, _ := os.ReadFile(file); string(got) != his {
+		t.Errorf("a deleted block was written back:\n%q", got)
+	}
+	if last, _, _ := store.Get("dev", "motd"); last != "hi" {
+		t.Errorf("the kept value moved to %q", last)
+	}
+}
+
 // invariant: before Spwn Next replaces the released Spwn on this Mac, the key changes no file of its home: in a home
 // seeded with the released Spwn's whole tree and the owner's configuration of git, a file that declares a setting by
 // steps or by blocks for this Mac refuses its plan, and every file is the same bytes with the same mode.

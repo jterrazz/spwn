@@ -45,6 +45,12 @@ var (
 		When:   "a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written",
 		Repair: "take the block out of the file, or set the value it holds, then set it again",
 	}
+	DeletedBlock = failure.Mode{
+		Code:   "settings.deleted-block",
+		Type:   failure.Refused,
+		When:   "a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written",
+		Repair: "put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it)",
+	}
 	Damaged = failure.Mode{
 		Code:   "settings.damaged-block",
 		Type:   failure.Refused,

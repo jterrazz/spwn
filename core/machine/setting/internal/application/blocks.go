@@ -27,7 +27,7 @@ type change struct {
 }
 
 // invariant: the blocks of a value land all or none. Every file is read and judged before the first write: a block
-// that is damaged, or the owner's, refuses the whole value and nothing is written. The writes then go one by one
+// that is damaged, the owner's, or one he took out since Spwn wrote it, refuses the whole value and nothing is written. The writes then go one by one
 // through the door, a file made taking the mode its block says and its folder made closed to others; a write that
 // fails puts back each file written before it.
 func (s Settings) keep(ctx context.Context, home system.Files, effect plugin.Effect, value string, held bool, last string) ([]string, func(), error) {
@@ -64,6 +64,8 @@ func (s Settings) land(ctx context.Context, home system.Files, effect plugin.Eff
 			return nil, nil, contract.Damaged.Because(effect.Name+": "+block.File, err)
 		case c.outcome == domain.Owners:
 			return nil, nil, contract.OwnersBlock.Of(effect.Name + ": " + block.File)
+		case c.outcome == domain.Deleted:
+			return nil, nil, contract.DeletedBlock.Of(effect.Name + ": " + block.File)
 		}
 		changes = append(changes, c)
 	}

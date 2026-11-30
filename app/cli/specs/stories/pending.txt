@@ -489,6 +489,7 @@ failure sandbox.not-running
 failure sandbox.unsafe
 failure settings.bad-value
 failure settings.damaged-block
+failure settings.deleted-block
 failure settings.no-home
 failure settings.not-applied
 failure settings.not-here-yet

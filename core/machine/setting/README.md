@@ -33,7 +33,7 @@ Adding either leaves this brick untouched.
 - The value a setting has on a machine, and the files `.spwn/settings/<machine>.json`: it is the one writer.
 - The calls `settings.set`, `settings.show`, `settings.unset`, the key `settings` of a Machinefile, and every error code that starts with `setting.`.
 - The order of a setting's life: accepted, applied step by step, kept; undone, forgotten.
-- The blocks a setting keeps in files of a home: every byte outside its markers stays the owner's, a block he edited or holds with no record of Spwn's is his and left, and markers that do not pair are damage said by their lines. The blocks of one value land all or none, through the door of the files, a file made closed to others.
+- The blocks a setting keeps in files of a home: every byte outside its markers stays the owner's, a block he edited or holds with no record of Spwn's is his and left, a block Spwn wrote that he took out since is his choice and never written back (`settings.deleted-block`, by `settings set` and the key alike, until he puts it back or takes the setting back), and markers that do not pair are damage said by their lines. The blocks of one value land all or none, through the door of the files, a file made closed to others.
 
 ## Never
 
@@ -52,6 +52,6 @@ Adding either leaves this brick untouched.
 
 - No door reaches the home of a machine of the fleet yet, so a setting that keeps blocks, as `authorized-key`, is refused everywhere outside its proofs (`settings.no-home`). A guest's home opens with its own program (S4-04); this Mac's with the swap.
 - The merge and the diff of `internal/domain` hold no call yet: neither the key `settings` nor a call merges a fragment (a hook of an agent's configuration), and `settings.diff` is owed.
-- A setting the key `settings` plans is judged by its kept value alone: a block the owner edited or deleted since is planned as present until the value changes.
+- A setting the key `settings` plans is judged by its kept value alone: a block the owner edited or deleted since plans nothing while the value stays, and a new value over it is planned as a step and refused only when the apply runs it.
 - A key held for another user of the machine, and which users may sign in, wait for `Users` in the state of a machine (S4-09's G3).
 - A block taken back leaves its file, empty or not, and the folder it made: no record says Spwn made them.
