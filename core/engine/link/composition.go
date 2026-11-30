@@ -21,7 +21,8 @@ type Peer = application.Peer
 // value: what the engine hands the brick: the build it runs, the channels of the program, every call of the program
 // behind the door of the book, what the book answers the link: a key that says hello, a device by the name this Mac
 // gave it, this Mac's public line and its signature of a message, and whether a key signed one; and who is told a
-// device tried a call this Mac answers to itself alone: none for a link that tells no one.
+// device tried a call this Mac answers to itself alone: none for a link that tells no one; and who is told what broke
+// while the door answered a connection: none for a door that says nothing.
 type Given struct {
 	Build     channel.Build
 	Channels  []channel.Description
@@ -32,6 +33,7 @@ type Given struct {
 	Sign      func(ctx context.Context, message []byte) (string, []byte, error)
 	Proves    func(line string, message, signature []byte) bool
 	Tried     func(ctx context.Context, device devices.Row)
+	Broke     func(err error)
 }
 
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each
@@ -60,7 +62,7 @@ func Compose(given Given) Link {
 	}
 	link := &application.Link{Hello: channel.Greet(given.Build, given.Channels), Descriptions: descriptions, Calls: given.Calls, Recognize: given.Recognize, Tried: given.Tried, Sign: given.Sign, Proves: given.Proves}
 	key := door.Key{Own: given.Own, Sign: given.Sign}
-	opened := door.Door{Key: key, Recognize: given.Recognize, Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve}
+	opened := door.Door{Key: key, Recognize: given.Recognize, Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve, Broke: given.Broke}
 	through := func(ctx context.Context, device string, conn io.ReadWriteCloser) (*Peer, error) {
 		return dial(ctx, given, link, key, device, func() (io.ReadWriteCloser, error) { return conn, nil }, conn.Close)
 	}

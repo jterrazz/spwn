@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"spwn.sh/core/engine/device"
@@ -37,11 +38,13 @@ func ComposedWith(key *Key, families func() []string) device.Device {
 }
 
 // value: a device key held in the memory of the process, in place of a Secure Enclave: its public line, and a
-// signature of what it is handed. Taken is false for a Mac with no enclave.
+// signature of what it is handed. Taken is false for a Mac with no enclave, and Breaks makes each signature panic, as
+// an enclave whose driver fails.
 type Key struct {
 	private *ecdsa.PrivateKey
 	Taken   bool
 	Signed  int
+	Breaks  atomic.Bool
 }
 
 func NewKey() *Key {
@@ -62,6 +65,9 @@ func (k *Key) Public(context.Context) (string, error) {
 func (k *Key) Sign(_ context.Context, message []byte) ([]byte, error) {
 	if !k.Taken {
 		return nil, contract.NoKey.Of("this Mac")
+	}
+	if k.Breaks.Load() {
+		panic("the enclave broke while it signed")
 	}
 	k.Signed++
 	sum := sha256.Sum256(message)

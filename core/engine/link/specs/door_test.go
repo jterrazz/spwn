@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/link/specs/linktest"
@@ -74,6 +75,32 @@ func TestAForgottenMacIsRefusedAtItsNextConnection(t *testing.T) {
 	b.Forget(t, a.Name)
 	if peer, err := a.Reach(t, b, b.Name); peer != nil || !refusedByTheDoor(err) {
 		t.Errorf("a forgotten Mac reached b again: %v", err)
+	}
+}
+
+// invariant: a device key that panics while the door signs the key exchange, before any key is proved, fails that one
+// handshake and is told, never the process: the door answers the next connection as before.
+func TestAKeyThatBreaksFailsOneHandshakeAndTheDoorServesOn(t *testing.T) {
+	broke := make(chan error, 8)
+	a := linktest.New(t, "studio", "0.42.0")
+	b := linktest.New(t, "mini", "0.42.0", linktest.Option{Broke: func(err error) { broke <- err }})
+	a.Pair(t, b, "")
+	b.Pair(t, a, "")
+	b.Key.Breaks.Store(true)
+	if peer, err := a.Reach(t, b, b.Name); peer != nil || err == nil {
+		t.Fatalf("a door whose key broke opened the link: %v", err)
+	}
+	select {
+	case err := <-broke:
+		if !strings.Contains(err.Error(), "the enclave broke while it signed") {
+			t.Errorf("the door told %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("the door told nobody its key broke")
+	}
+	b.Key.Breaks.Store(false)
+	if peer, err := a.Reach(t, b, b.Name); peer == nil || err != nil {
+		t.Errorf("the door served nothing after its key broke once: %v", err)
 	}
 }
 

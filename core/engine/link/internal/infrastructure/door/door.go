@@ -3,6 +3,7 @@ package door
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"time"
 
@@ -12,13 +13,15 @@ import (
 )
 
 // value: the door of this Mac as ssh answers it: its device key, the book's answer to a key, and the link's own door,
-// the challenge, the hello and each frame, each asked under the key ssh proved.
+// the challenge, the hello and each frame, each asked under the key ssh proved; and who is told what broke while it
+// answered a connection, none for a door that says nothing.
 type Door struct {
 	Key       Key
 	Recognize func(ctx context.Context, line string) (devices.Row, error)
 	Challenge func(ctx context.Context, line string) ([]byte, error)
 	Greet     func(ctx context.Context, line string, greeting []byte) ([]byte, error)
 	Serve     func(ctx context.Context, line string, frame []byte) []byte
+	Broke     func(err error)
 }
 
 const (
@@ -30,7 +33,10 @@ const (
 	proved = "key"
 )
 
-var errUnproved = errors.New("no key this Mac trusts was proved")
+var (
+	errUnproved = errors.New("no key this Mac trusts was proved")
+	errBroke    = errors.New("the door broke while it answered a connection")
+)
 
 // invariant: a key is judged each time the door is about to trust it: when it is offered, once its signature is
 // verified, and once the handshake is over. Each judgement asks the book again and keeps nothing: what it answers is
@@ -49,7 +55,7 @@ func (d Door) judge(ctx context.Context, key ssh.PublicKey) (*ssh.Permissions, e
 }
 
 func (d Door) terms(ctx context.Context) (*ssh.ServerConfig, error) {
-	host, err := d.Key.signer(ctx)
+	host, err := d.Key.signer(ctx, d.Broke)
 	if err != nil {
 		return nil, err
 	}
@@ -71,8 +77,22 @@ func (d Door) terms(ctx context.Context) (*ssh.ServerConfig, error) {
 
 // invariant: one connection is answered: both keys are proved within the handshake's time or it is closed; then the
 // one channel `link@spwn` is opened, every other channel is refused, every request answered no, and each ask on it is
-// handed to the link under the key ssh proved. The connection ends with the context.
-func (d Door) Answer(ctx context.Context, stream io.ReadWriteCloser) error {
+// handed to the link under the key ssh proved. The connection ends with the context. A panic of what the door runs
+// for one connection ends that connection alone and is told; the door answers the next.
+func (d Door) Answer(ctx context.Context, stream io.ReadWriteCloser) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			_ = stream.Close()
+			err = fmt.Errorf("%w: %v", errBroke, r)
+			if d.Broke != nil {
+				d.Broke(err)
+			}
+		}
+	}()
+	return d.answer(ctx, stream)
+}
+
+func (d Door) answer(ctx context.Context, stream io.ReadWriteCloser) error {
 	conn := connOf(stream)
 	defer func() { _ = conn.Close() }()
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
@@ -109,9 +129,14 @@ func (d Door) Answer(ctx context.Context, stream io.ReadWriteCloser) error {
 }
 
 // invariant: the asks of one channel are answered in the order they came, each under the key ssh proved; a message
-// the door cannot read ends the channel.
+// the door cannot read ends the channel, and so does a panic of what answers it, which is told.
 func (d Door) carry(ctx context.Context, line string, ch ssh.Channel) {
 	defer func() { _ = ch.Close() }()
+	defer func() {
+		if r := recover(); r != nil && d.Broke != nil {
+			d.Broke(fmt.Errorf("%w: %v", errBroke, r))
+		}
+	}()
 	for {
 		op, body, err := read(ch)
 		if err != nil {

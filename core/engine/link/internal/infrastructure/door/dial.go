@@ -27,7 +27,7 @@ func Dial(ctx context.Context, stream io.ReadWriteCloser, key Key, fingerprint s
 	conn := connOf(stream)
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
-	own, err := key.signer(ctx)
+	own, err := key.signer(ctx, nil)
 	if err != nil {
 		_ = conn.Close()
 		return nil, err

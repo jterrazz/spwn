@@ -37,8 +37,8 @@ func lineOf(key ssh.PublicKey) string {
 	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
 }
 
-// value: the device key as ssh signs with it.
-func (k Key) signer(ctx context.Context) (ssh.Signer, error) {
+// value: the device key as ssh signs with it, telling `broke` what broke while it signed: none to tell nobody.
+func (k Key) signer(ctx context.Context, broke func(err error)) (ssh.Signer, error) {
 	if k.Own == nil || k.Sign == nil {
 		return nil, errors.New("this Mac holds no device key")
 	}
@@ -53,20 +53,35 @@ func (k Key) signer(ctx context.Context) (ssh.Signer, error) {
 	if public.Type() != ssh.KeyAlgoECDSA256 {
 		return nil, fmt.Errorf("the device key is %s, not a P-256 key", public.Type())
 	}
-	return signer{ctx: ctx, key: k, public: public}, nil
+	return signer{ctx: ctx, key: k, public: public, broke: broke}, nil
 }
 
 type signer struct {
 	ctx    context.Context
 	key    Key
 	public ssh.PublicKey
+	broke  func(err error)
 }
 
 func (s signer) PublicKey() ssh.PublicKey { return s.public }
 
 // invariant: the device key signs the message itself, since an enclave hashes what it signs, and only with the key
-// the signer stands for; the signature is then worded as ssh's `ecdsa-sha2-nistp256`.
-func (s signer) Sign(_ io.Reader, message []byte) (*ssh.Signature, error) {
+// the signer stands for; the signature is then worded as ssh's `ecdsa-sha2-nistp256`. A key that panics while it signs
+// is that signature's error, told to `broke`: ssh signs the key exchange on a goroutine of its own, before any key is
+// proved, so a panic there would end the process at the word of any peer that connects.
+func (s signer) Sign(_ io.Reader, message []byte) (signature *ssh.Signature, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			signature, err = nil, fmt.Errorf("%w: %v", errBroke, r)
+			if s.broke != nil {
+				s.broke(err)
+			}
+		}
+	}()
+	return s.sign(message)
+}
+
+func (s signer) sign(message []byte) (*ssh.Signature, error) {
 	line, der, err := s.key.Sign(s.ctx, message)
 	if err != nil {
 		return nil, err
