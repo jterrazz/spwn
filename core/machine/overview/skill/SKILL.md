@@ -17,9 +17,9 @@ Read everything a machine needs from its owner, ranked, each need with its repai
 spwn-next overview read dev
 ```
 
-Usage: `spwn-next overview read <machine> [--json]`
+Usage: `spwn-next overview read [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 
@@ -34,9 +34,9 @@ Read the one line each page of the program says of a machine, for the overview a
 spwn-next overview brief dev
 ```
 
-Usage: `spwn-next overview brief <machine> [--json]`
+Usage: `spwn-next overview brief [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 

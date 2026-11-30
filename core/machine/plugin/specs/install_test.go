@@ -172,7 +172,7 @@ func bench(t *testing.T) (*extensiontest.Machine, *shelf, *root) {
 // not hold, is let go.
 func TestAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter(t *testing.T) {
 	dev, held, port := bench(t)
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %d %s", exit, refused)
 	}
 	if len(port.seen) != 1 {
@@ -196,26 +196,26 @@ func TestAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter(t *testing.T) 
 // that names it again runs the new app and records its source, and the update runs after.
 func TestAPluginWhoseSourceChangedRunsOnlyOnceNamedAgain(t *testing.T) {
 	dev, held, port := bench(t)
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
 	first, _ := held.record(t, "tool")
 	port.library["tool"] = strings.Replace(port.library["tool"], "app:\n", "app:\n    needs: [sudo]\n", 1)
 	port.library["needs-tool"] = "kind: plugin\nsummary: 'Needs the tool.'\nrequires: [tool]\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n"
 	dev.Ran = nil
-	_, _, updated := dev.Command("plugins", "update", "dev", "tool")
-	_, _, reached := dev.Command("plugins", "install", "dev", "needs-tool", "--confirm", "needs-tool")
+	_, _, updated := dev.Command("plugins", "update", "--on", "dev", "tool")
+	_, _, reached := dev.Command("plugins", "install", "--on", "dev", "needs-tool", "--confirm", "needs-tool")
 	if !strings.Contains(updated, "plugins.source-changed") || !strings.Contains(reached, "plugins.source-changed") || len(port.asked) != 1 || slices.Contains(dev.Ran, "sh -c install-it") {
 		t.Errorf("a changed source: update %q, reached %q; root asked %d times; ran %q", updated, reached, len(port.asked), dev.Ran)
 	}
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 || len(port.asked) != 2 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "--confirm", "tool"); exit != 0 || len(port.asked) != 2 {
 		t.Fatalf("named again: %d %s; root asked %d times", exit, refused, len(port.asked))
 	}
 	again, _ := held.record(t, "tool")
 	if again.Source == first.Source || !strings.HasPrefix(again.Source, "sha256:") || !slices.Equal(again.Added, []string{"tool"}) {
 		t.Errorf("named again, the record is %+v; it was %+v", again, first)
 	}
-	if exit, _, refused := dev.Command("plugins", "update", "dev", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "update", "--on", "dev", "tool"); exit != 0 {
 		t.Errorf("an update after the plugin was named again: %s", refused)
 	}
 }
@@ -225,10 +225,10 @@ func TestAPluginWhoseSourceChangedRunsOnlyOnceNamedAgain(t *testing.T) {
 func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
 	dev, held, port := bench(t)
 	dev.Answer("Remv tool [1.0]\n", 0, "apt-get", "-s", "remove", "tool")
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
-	if exit, _, refused := dev.Command("plugins", "remove", "dev", "tool", "--yes"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "remove", "--on", "dev", "tool", "--yes"); exit != 0 {
 		t.Fatalf("remove: %s", refused)
 	}
 	if !slices.Equal(port.asked[1], []string{"apt-get remove -y -qq tool"}) || !port.held["git"] {
@@ -246,7 +246,7 @@ func TestARemovalRunsAsRootOnlyWhereTheManifestNeedsIt(t *testing.T) {
 	held.rows[plugin.Store.Name+"\x00plain on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"plain","way":"apt","names":["plain"],"added":["plain"],"source":"` + digest + `"}`)
 	port.hold("plain", true)
 	dev.Answer("Remv plain [1.0]\n", 0, "apt-get", "-s", "remove", "plain").Answer("", 0, "apt-get", "remove", "-y", "-qq", "plain")
-	if exit, _, refused := dev.Command("plugins", "remove", "dev", "plain", "--yes"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "remove", "--on", "dev", "plain", "--yes"); exit != 0 {
 		t.Fatalf("remove: %s", refused)
 	}
 	if len(port.asked) != 0 || !slices.Contains(dev.Ran, "apt-get remove -y -qq plain") {
@@ -258,10 +258,10 @@ func TestARemovalRunsAsRootOnlyWhereTheManifestNeedsIt(t *testing.T) {
 func TestARemovalThatWouldWidenIsRefusedBeforeRoot(t *testing.T) {
 	dev, held, port := bench(t)
 	dev.Answer("Remv tool [1.0]\nRemv libowner [2.0]\n", 0, "apt-get", "-s", "remove", "tool")
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
-	_, _, refused := dev.Command("plugins", "remove", "dev", "tool", "--yes")
+	_, _, refused := dev.Command("plugins", "remove", "--on", "dev", "tool", "--yes")
 	if !strings.Contains(refused, "plugins.removal-widens") || len(port.asked) != 1 {
 		t.Errorf("a widening removal: %q, root asked %d times", refused, len(port.asked))
 	}
@@ -274,7 +274,7 @@ func TestARemovalThatWouldWidenIsRefusedBeforeRoot(t *testing.T) {
 // refused before anything runs as root, and before the machine is asked anything.
 func TestAnEmptyOrUnfinishedRecordRefusesBeforeRoot(t *testing.T) {
 	for _, document := range []string{"", `{"kind":"install","machine":"dev","plugin":"tool","way":"apt","names":["tool"]`, `{"kind":"install","machine":"dev","plugin":"tool","way":"apt","names":[],"added":[]}`} {
-		for _, act := range [][]string{{"plugins", "install", "dev", "tool", "--confirm", "tool"}, {"plugins", "remove", "dev", "tool", "--yes"}} {
+		for _, act := range [][]string{{"plugins", "install", "--on", "dev", "tool", "--confirm", "tool"}, {"plugins", "remove", "--on", "dev", "tool", "--yes"}} {
 			dev, held, port := bench(t)
 			held.rows[plugin.Store.Name+"\x00tool on dev"] = []byte(document)
 			dev.Ran = nil
@@ -292,7 +292,7 @@ func TestARecordNotWrittenStopsTheInstallBeforeItsManager(t *testing.T) {
 	dev, held, port := bench(t)
 	held.rows[plugin.Store.Name+"\x00script on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"script","way":"apt","names":["x"],"added":["x"],"source":"` + digest + `"}`)
 	held.refused = true
-	_, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool")
+	_, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "--confirm", "tool")
 	if !strings.Contains(refused, "plugins.record-unwritten") || len(port.asked) != 0 {
 		t.Errorf("an unwritten record: %q, root asked %d times", refused, len(port.asked))
 	}
@@ -305,13 +305,13 @@ func TestARecordNotWrittenStopsTheInstallBeforeItsManager(t *testing.T) {
 // the word for a step whose writes cannot be said.
 func TestAStepWhoseWritesAreUnknownAsksTheOwner(t *testing.T) {
 	dev, _, _ := bench(t)
-	for _, words := range [][]string{{"plugins", "install", "dev", "script"}, {"plugins", "install", "dev", "script", "--yes"}} {
+	for _, words := range [][]string{{"plugins", "install", "--on", "dev", "script"}, {"plugins", "install", "--on", "dev", "script", "--yes"}} {
 		exit, _, refused := dev.Command(words...)
 		if exit == 0 || refused == "" || slices.Contains(dev.Ran, "sh -c install-it") {
 			t.Errorf("%q: %d %q; ran %q", words, exit, refused, dev.Ran)
 		}
 	}
-	exit, answered, refused := dev.Command("plugins", "install", "dev", "script", "--confirm", "script")
+	exit, answered, refused := dev.Command("plugins", "install", "--on", "dev", "script", "--confirm", "script")
 	if exit != 0 || !slices.Contains(dev.Ran, "sh -c install-it") || !strings.Contains(answered, `"unknown":"it runs a script, whose writes are not declared"`) {
 		t.Errorf("given the word: %d %q %q; ran %q", exit, answered, refused, dev.Ran)
 	}
@@ -322,7 +322,7 @@ func TestAStepWhoseWritesAreUnknownAsksTheOwner(t *testing.T) {
 func TestAStepThatClimbsToRootByItselfIsRefusedBeforeAnythingRuns(t *testing.T) {
 	dev, _, port := bench(t)
 	dev.Ran = nil
-	_, _, refused := dev.Command("plugins", "install", "dev", "climber", "--confirm", "climber")
+	_, _, refused := dev.Command("plugins", "install", "--on", "dev", "climber", "--confirm", "climber")
 	if !strings.Contains(refused, "plugins.escalates") || len(port.asked) != 0 || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.HasPrefix(line, "sh ") }) {
 		t.Errorf("a climbing step: %q; root asked %d times; ran %q", refused, len(port.asked), dev.Ran)
 	}

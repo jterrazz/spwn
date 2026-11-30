@@ -125,7 +125,7 @@ func TestASecretHandedToAnActReachesNoLine(t *testing.T) {
 		exit, stderr := closed()
 		t.Fatalf("the engine never answered: exit %d\n%s", exit, stderr)
 	}
-	exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"machinefile", "apply", argued, "--yes"}, adds...)
+	exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"machinefile", "apply", "--on", argued, "--yes"}, adds...)
 	if exit == 0 || !strings.Contains(stderr, argued) {
 		t.Fatalf("the act with a token in its arguments was not refused quoting it: exit %d\n%s", exit, stderr)
 	}

@@ -6,11 +6,11 @@ runs:
     - command: projects list --json
       exit: 0
       stdout: |
-          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null}
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null,"machine":null}
     - command: projects show --json
       exit: 0
       stdout: |
-          {"data":{"name":"site","folder":".","file":"spwn.yaml","harness":"claude-code"},"citation":null}
+          {"data":{"name":"site","folder":".","file":"spwn.yaml","harness":"claude-code"},"citation":null,"machine":null}
     - command: projects show ghost
       exit: 2
       stderr: |

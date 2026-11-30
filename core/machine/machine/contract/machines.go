@@ -53,6 +53,14 @@ type Ran struct {
 	Exit   int
 }
 
+// value: the guest's own program of a machine, kept at the engine's build: the version it answers now, and whether
+// it was written to get there.
+type Program struct {
+	Machine string `json:"machine"`
+	Version string `json:"version"`
+	Written bool   `json:"written"`
+}
+
 type FleetInput struct{}
 
 type NameInput struct {

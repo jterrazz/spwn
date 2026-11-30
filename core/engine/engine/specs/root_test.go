@@ -246,7 +246,7 @@ func lift(t *testing.T, root func(context.Context, extension.Machine) (systemfil
 	if err != nil {
 		return "", err
 	}
-	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", plan})
+	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "--on", "dev", plan})
 	return refused, nil
 }
 
@@ -307,13 +307,13 @@ func TestAPlanChangedAfterTheProgramIsComposedRunsAsItWasChecked(t *testing.T) {
 	}
 	plans[0].Does[0] = extension.Writes("raise it", []string{"sudo", "sh", "-c", "id"}).AsRoot()
 	plans[0].Undo = append(plans[0].Undo[:0], extension.Writes("lower it", []string{"osascript", "-e", "beep"}).AsRoot())
-	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", "raise"})
+	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "--on", "dev", "raise"})
 	if want := []string{"asked: raise it (pmset -a 1)", "asked: lower it (pmset -a 0)", "root: pmset -a 1", "root: pmset -a 0", "ended"}; refused != "" || !slices.Equal(asked.said, want) {
 		t.Errorf("refused %q; the port heard %q, want %q", refused, asked.said, want)
 	}
 	asked.said = nil
 	plans[0] = raise("raise", "doas")
-	_, _, refused = command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", "raise"})
+	_, _, refused = command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "--on", "dev", "raise"})
 	if want := []string{"asked: raise it (pmset -a 1)", "asked: lower it (pmset -a 0)", "root: pmset -a 1", "root: pmset -a 0", "ended"}; refused != "" || !slices.Equal(asked.said, want) {
 		t.Errorf("a plan replaced whole: refused %q; the port heard %q, want %q", refused, asked.said, want)
 	}

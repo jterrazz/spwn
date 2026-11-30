@@ -17,9 +17,9 @@ Say whether a Mac is kept from sleeping, until when, and how it is powered.
 spwn-next awake show this-mac
 ```
 
-Usage: `spwn-next awake show <machine> [--json]`
+Usage: `spwn-next awake show [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 
@@ -36,9 +36,9 @@ Keep a Mac from sleeping when idle, for a term from one minute to a day.
 spwn-next awake keep this-mac 4h
 ```
 
-Usage: `spwn-next awake keep <machine> <for...> [--lid] [--battery] [--json]`
+Usage: `spwn-next awake keep <for...> [--on <machine>] [--lid] [--battery] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<for...>`: how long, from 1m to 24h, as 30m or 4h, or until an hour of the Mac's day, as until 18:00
 - `--lid`: stay awake with the lid closed
 - `--battery`: stay awake on battery
@@ -64,9 +64,9 @@ End the keep-awake of a Mac now, so it sleeps as it is set to.
 spwn-next awake off this-mac
 ```
 
-Usage: `spwn-next awake off <machine> [--json]`
+Usage: `spwn-next awake off [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 

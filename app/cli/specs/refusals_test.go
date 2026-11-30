@@ -61,17 +61,17 @@ func TestARefusalIsSaidThreeWays(t *testing.T) {
 		stdout string
 		stderr string
 	}{
-		{"machinefile apply, its file absent, for a person", noFile, terminal.Person, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "",
-			"\x1b[31mthe project holds no file of that name: absent.yaml\x1b[0m\n  repair: write the file, or name another with --file\n"},
-		{"machinefile apply, its file absent, for a pipe", noFile, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "",
-			"the project holds no file of that name: absent.yaml\n  repair: write the file, or name another with --file\n"},
-		{"machinefile apply, its file absent, as data", noFile, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes", "--json"}, 2,
-			`{"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another with --file"}}` + "\n", ""},
-		{"machinefile apply, on a machine that follows another file, for a person", follows, terminal.Person, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes"}, 2, "",
+		{"machinefile apply, its file absent, for a person", noFile, terminal.Person, []string{"machinefile", "apply", "--on", "dev", "absent.yaml", "--yes"}, 2, "",
+			"\x1b[31mthe project holds no file of that name: absent.yaml\x1b[0m\n  repair: write the file, or name another\n"},
+		{"machinefile apply, its file absent, for a pipe", noFile, terminal.Pipe, []string{"machinefile", "apply", "--on", "dev", "absent.yaml", "--yes"}, 2, "",
+			"the project holds no file of that name: absent.yaml\n  repair: write the file, or name another\n"},
+		{"machinefile apply, its file absent, as data", noFile, terminal.Pipe, []string{"machinefile", "apply", "--on", "dev", "absent.yaml", "--yes", "--json"}, 2,
+			`{"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another"}}` + "\n", ""},
+		{"machinefile apply, on a machine that follows another file, for a person", follows, terminal.Person, []string{"machinefile", "apply", "--on", "dev", "other.yaml", "--yes"}, 2, "",
 			"\x1b[31mthe machine follows another file, and only the file it follows is applied to it: Machinefile\x1b[0m\n  repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`\n"},
-		{"machinefile apply, on a machine that follows another file, for a pipe", follows, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes"}, 2, "",
+		{"machinefile apply, on a machine that follows another file, for a pipe", follows, terminal.Pipe, []string{"machinefile", "apply", "--on", "dev", "other.yaml", "--yes"}, 2, "",
 			"the machine follows another file, and only the file it follows is applied to it: Machinefile\n  repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`\n"},
-		{"machinefile apply, on a machine that follows another file, as data", follows, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes", "--json"}, 2,
+		{"machinefile apply, on a machine that follows another file, as data", follows, terminal.Pipe, []string{"machinefile", "apply", "--on", "dev", "other.yaml", "--yes", "--json"}, 2,
 			`{"error":{"code":"machinefile.follows-another","type":"refused","subject":"Machinefile","when":"the machine follows another file, and only the file it follows is applied to it","repair":"apply the file it follows, or make it follow this one first with ` + "`spwn machinefile follow <file>`" + `"}}` + "\n", ""},
 		{"Spwn is not open, for a person", closed, terminal.Person, []string{"machines", "list"}, 3, "", "\x1b[31mSpwn is not open. Open it: spwn-next open\x1b[0m\n"},
 		{"Spwn is not open, for a pipe", closed, terminal.Pipe, []string{"machines", "list"}, 3, "", "Spwn is not open. Open it: spwn-next open\n"},
@@ -96,7 +96,7 @@ func (u unstarted) Open(context.Context, bool) error { return errors.New(u.says)
 func TestARefusalPrintsNoSecretItWasHanded(t *testing.T) {
 	token := "g" + "hp_" + strings.Repeat("A1b2C3d4E5", 4)
 	whole := refusing{&failure.Error{Mode: machinefile.NoFile, Subject: "absent.yaml " + token}}
-	for _, args := range [][]string{{"machinefile", "apply", "dev", "--yes"}, {"machinefile", "apply", "dev", "--yes", "--json"}} {
+	for _, args := range [][]string{{"machinefile", "apply", "--on", "dev", "--yes"}, {"machinefile", "apply", "--on", "dev", "--yes", "--json"}} {
 		_, stdout, stderr := ran(t, whole, terminal.Pipe, args...)
 		if strings.Contains(stdout+stderr, token) || !strings.Contains(stdout+stderr, "absent.yaml withheld") {
 			t.Errorf("%v: stdout %q, stderr %q", args, stdout, stderr)

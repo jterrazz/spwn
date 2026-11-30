@@ -21,6 +21,11 @@ func Installs() contract.Installs {
 	return local.Installs{}
 }
 
+// value: the sessions of the terminals of this computer, read through the one door.
+func Sessions() contract.Sessions {
+	return local.Sessions{}
+}
+
 // value: the files of this computer below root, read and written through the one door; a root that is a link holds
 // the folder it names, resolved once, here.
 func Folder(root string) (contract.Files, error) {
