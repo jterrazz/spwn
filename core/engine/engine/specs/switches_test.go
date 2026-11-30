@@ -41,7 +41,7 @@ type ground struct {
 	declared string
 }
 
-func composed(t *testing.T, on ground) (run func(args ...string) (int, string, string), key func() extension.Key) {
+func composed(t *testing.T, on *ground) (run func(args ...string) (int, string, string), key func() extension.Key) {
 	t.Helper()
 	var keys []extension.Key
 	spaces := engine.Spaces{
@@ -113,7 +113,7 @@ func listedOn(t *testing.T, run func(args ...string) (int, string, string), page
 // invariant: off turns an extension away from one machine's navigation and writes one row of the memory; on brings it
 // back; the handle of the extension says each, and nothing it holds is reached.
 func TestAnExtensionIsTurnedOffAndOnForOneMachine(t *testing.T) {
-	run, _ := composed(t, ground{})
+	run, _ := composed(t, &ground{})
 	if !listedOn(t, run, "machine/dev/example") {
 		t.Fatal("before any switch, the page of example is not listed on dev")
 	}
@@ -148,7 +148,7 @@ func TestAnExtensionIsTurnedOffAndOnForOneMachine(t *testing.T) {
 
 // invariant: a switch refuses what it cannot turn, before it writes anything.
 func TestASwitchRefusesWhatItCannotTurn(t *testing.T) {
-	run, _ := composed(t, ground{})
+	run, _ := composed(t, &ground{})
 	for _, c := range []struct {
 		args    []string
 		refused string
@@ -170,7 +170,7 @@ func TestASwitchRefusesWhatItCannotTurn(t *testing.T) {
 // invariant: a machine that follows a file is switched by what the file declares under `extensions`, and a switch
 // asked of it is refused with the line to write, writing nothing.
 func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
-	run, _ := composed(t, ground{follows: "Machinefile", declared: `{"example":"off"}`})
+	run, _ := composed(t, &ground{follows: "Machinefile", declared: `{"example":"off"}`})
 	if listedOn(t, run, "machine/dev/example") {
 		t.Error("the file turns example off, and its page is listed on dev")
 	}
@@ -185,10 +185,41 @@ func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
 	}
 }
 
+// invariant: what is on for a machine is read in one order: the line the file it follows writes for the extension,
+// then the switch its owner turned in the memory, then on, the default.
+func TestTheFileThenTheMemoryThenTheDefaultSayWhatIsOn(t *testing.T) {
+	on := &ground{}
+	run, _ := composed(t, on)
+	run("extensions", "off", "probe", "--machine", "dev")
+	for _, c := range []struct {
+		declared string
+		answer   string
+		says     string
+	}{
+		{`{"example":"off"}`, `{"on":false}`, "the file does not name the probe, and the memory turned it off"},
+		{`{"probe":"on"}`, `{"on":true}`, "the file turns the probe on over the memory"},
+		{`{"probe":"off"}`, `{"on":false}`, "the file turns the probe off"},
+	} {
+		on.follows, on.declared = "Machinefile", c.declared
+		if _, answered, _ := run("probe", "turned", "dev"); answered != c.answer {
+			t.Errorf("%s: the handle says %s", c.says, answered)
+		}
+	}
+	on.follows = ""
+	run("extensions", "on", "probe", "--machine", "dev")
+	on.follows, on.declared = "Machinefile", `{}`
+	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":true}` {
+		t.Errorf("neither the file nor the memory turns the probe off, and its handle says %s", answered)
+	}
+	if !listedOn(t, run, "machine/dev/example") {
+		t.Error("nothing ever turned example, and its page is not listed on dev")
+	}
+}
+
 // invariant: the key `extensions` of a file is planned with no step, and refused whole when it names what this build
 // does not hold or says neither `on` nor `off`.
 func TestTheKeyOfAFileIsPlannedWithNoStep(t *testing.T) {
-	_, key := composed(t, ground{})
+	_, key := composed(t, &ground{})
 	for _, c := range []struct {
 		wanted  string
 		refused string
@@ -207,7 +238,7 @@ func TestTheKeyOfAFileIsPlannedWithNoStep(t *testing.T) {
 			t.Errorf("%s: %d steps, refused %q", c.wanted, len(steps), said)
 		}
 	}
-	run, _ := composed(t, ground{follows: "Machinefile", declared: `{"example":"maybe"}`})
+	run, _ := composed(t, &ground{follows: "Machinefile", declared: `{"example":"maybe"}`})
 	if exit, _, refused := run("extensions", "off", "example", "--machine", "dev"); exit != 2 || refused != "engine.bad-switches: example: maybe" {
 		t.Errorf("a file that holds what is no switch: exit %d, refused %q", exit, refused)
 	}

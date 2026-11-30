@@ -74,15 +74,15 @@ type Grant string
 
 The machine a handler is called for, and the only way an extension reaches one.
 
-| Method          | Type                                                                        | What holds                                                                                                                                   |
-| --------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name`          | `func() string`                                                             |                                                                                                                                              |
-| `Run`           | `func(ctx context.Context, command ...string) (Ran, error)`                 | A command that ran and failed is an answer, with its exit status; an error is a command that could not run.                                  |
-| `Entries`       | `func(ctx context.Context, kind string) ([]Entry, error)`                   | The entries of a kind this extension declares, the project's own before the ones it ships.                                                   |
-| `Configuration` | `func() Values`                                                             | The values of the section this extension declares, and of no other.                                                                          |
-| `Remember`      | `func(ctx context.Context, history string, document json.RawMessage) error` | A document is added last to a history this extension declares, for this machine alone; past what the history keeps, the oldest is forgotten. |
-| `History`       | `func(ctx context.Context, history string) ([]json.RawMessage, error)`      | The documents of a history this extension declares, for this machine, the oldest first.                                                      |
-| `TurnedOn`      | `func(ctx context.Context) (bool, error)`                                   | Whether this extension is on for this machine: it is, unless the file the machine follows or its owner turned it off there.                  |
+| Method          | Type                                                                        | What holds                                                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Name`          | `func() string`                                                             |                                                                                                                                                                   |
+| `Run`           | `func(ctx context.Context, command ...string) (Ran, error)`                 | A command that ran and failed is an answer, with its exit status; an error is a command that could not run.                                                       |
+| `Entries`       | `func(ctx context.Context, kind string) ([]Entry, error)`                   | The entries of a kind this extension declares, the project's own before the ones it ships.                                                                        |
+| `Configuration` | `func() Values`                                                             | The values of the section this extension declares, and of no other.                                                                                               |
+| `Remember`      | `func(ctx context.Context, history string, document json.RawMessage) error` | A document is added last to a history this extension declares, for this machine alone; past what the history keeps, the oldest is forgotten.                      |
+| `History`       | `func(ctx context.Context, history string) ([]json.RawMessage, error)`      | The documents of a history this extension declares, for this machine, the oldest first.                                                                           |
+| `TurnedOn`      | `func(ctx context.Context) (bool, error)`                                   | Whether this extension is on for this machine, read in one order: the line the file the machine follows writes for it, then the switch its owner turned, then on. |
 
 ### Ran
 

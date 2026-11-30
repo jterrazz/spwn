@@ -101,8 +101,8 @@ type Machine interface {
 	Remember(ctx context.Context, history string, document json.RawMessage) error
 	// invariant: the documents of a history this extension declares, for this machine, the oldest first.
 	History(ctx context.Context, history string) ([]json.RawMessage, error)
-	// invariant: whether this extension is on for this machine: it is, unless the file the machine follows or its
-	// owner turned it off there.
+	// invariant: whether this extension is on for this machine, read in one order: the line the file the machine
+	// follows writes for it, then the switch its owner turned, then on.
 	TurnedOn(ctx context.Context) (bool, error)
 }
 

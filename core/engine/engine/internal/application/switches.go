@@ -70,17 +70,15 @@ func (s Switches) read(wanted json.RawMessage) (map[string]bool, error) {
 	return read, nil
 }
 
-// invariant: an extension is on for a machine unless it was turned off there: by the file the machine follows, when
-// it follows one, and by its owner in the memory when it follows none. What the file does not name is on, and so is
-// what the memory holds no row of.
+// invariant: what is on for a machine is read in one order: the line the file the machine follows writes for the
+// extension, which Spwn reads and never writes; then the switch its owner turned in the memory; then on, the default.
 func (s Switches) TurnedOn(ctx context.Context, machine, name string) (bool, error) {
-	_, declared, follows, err := s.declared(ctx, machine)
+	_, declared, _, err := s.declared(ctx, machine)
 	if err != nil {
 		return false, err
 	}
-	if follows {
-		on, named := declared[name]
-		return on || !named, nil
+	if on, named := declared[name]; named {
+		return on, nil
 	}
 	switched, found, err := s.Book.Get(ctx, kept(machine, name))
 	if err != nil || !found {
