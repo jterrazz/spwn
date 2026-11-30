@@ -2,7 +2,7 @@
 
 The one door to the programs and the files of a computer.
 
-A program is run, and a file read or written, through the two interfaces of this brick, `Runner` and `Files`, and through no other place of the tree: the rule "one door per real system" refuses `os/exec` and a write by `os` anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
+A program is run, and a file read or written, through the two interfaces of this brick, `Runner` and `Files`, and through no other place of the tree: the rule "one door per real system" refuses `os/exec`, and a read or a write by `os`, anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
 
 ## Read it in five minutes
 
@@ -16,7 +16,7 @@ A program is run, and a file read or written, through the two interfaces of this
 
 - How a program is run: found on the path its command is given and never on the engine's, with its environment alone and nothing to read, its answer bounded, and ended with everything it started however it ends.
 - How a file is read: below its root, by a clean name, through no link, never waiting on a pipe, refused past its bound without being read whole.
-- How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept.
+- How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
 
@@ -30,4 +30,5 @@ A program is run, and a file read or written, through the two interfaces of this
 
 - The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
 - Three adapters still reach a real system outside the door, named one by one in the rule that holds it: the one that drives the hypervisor, the one that keeps the applied settings, the one that keeps the histories. Each comes behind it as its brick is rewritten.
+- Two more still read a file outside it, each named in the same rule with its reason: the configuration, read before any door is composed, and the Machinefile of a project, named by whoever runs the command.
 - No record of what a write changed is kept yet: the proof that the files a setting changes are the ones it declared is owed.

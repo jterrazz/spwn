@@ -102,6 +102,16 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 			t.Errorf("got %q at %o", data, mode)
 		}
 	})
+	t.Run("a new file asked setuid, setgid and sticky is made at its nine bits alone", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Folder("bin")
+		if err := files.Write(ctx, "bin/tool", []byte("#!/bin/sh\n"), 0o7755, contract.Seen{}); err != nil {
+			t.Fatal(err)
+		}
+		if _, mode, isFile, _ := ground.Holds("bin/tool"); !isFile || mode != 0o755 {
+			t.Errorf("the file is at %o", mode)
+		}
+	})
 	t.Run("a write over a file changed since its read is refused, and the change kept", func(t *testing.T) {
 		files, ground := open(t)
 		ground.Lay("authorized_keys", []byte("one\n"), 0o600)
@@ -197,6 +207,19 @@ func Unpack(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 				t.Errorf("the folder holds %v", names)
 			}
 		})
+		t.Run("a "+form.name+" entry asked setuid and setgid lands at the bits it runs with alone", func(t *testing.T) {
+			files, ground := open(t)
+			ground.Folder("skills")
+			raised := []Entry{{Name: "run", Body: "#!/bin/sh\n", Runs: true, Setuid: true}, {Name: "notes", Body: "x", Setuid: true}}
+			if err := files.Unpack(ctx, form.write(raised...), "skills/review", bounds); err != nil {
+				t.Fatal(err)
+			}
+			for name, want := range map[string]contract.Permissions{"run": 0o755, "notes": 0o644} {
+				if _, mode, isFile, _ := ground.Holds("skills/review/" + name); !isFile || mode != want {
+					t.Errorf("%s is at %o, want %o", name, mode, want)
+				}
+			}
+		})
 		t.Run("a "+form.name+" never lands over a name taken", func(t *testing.T) {
 			files, ground := open(t)
 			ground.Lay("skills/review/mine", []byte("mine"), 0o644)
@@ -217,6 +240,7 @@ func Unpack(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 			{"is a link", Entry{Name: "skill/link", Link: "/etc/passwd"}},
 			{"is written twice", Entry{Name: "skill/SKILL.md", Body: "again"}},
 			{"holds a backslash", Entry{Name: "skill\\..\\escaped", Body: "x"}},
+			{"is under a file", Entry{Name: "skill/SKILL.md/inside", Body: "x"}},
 		} {
 			t.Run("a "+form.name+" with an entry that "+hostile.does+" is refused, and nothing of it lands", func(t *testing.T) {
 				files, ground := open(t)
@@ -262,6 +286,17 @@ func Unpack(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 			}
 		})
 	}
+	t.Run("a tar with an entry that is a second name of a file before it is refused, and nothing of it lands", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Folder("skills")
+		hard := append(slices.Clone(plain), Entry{Name: "skill/again", Hard: "skill/SKILL.md"})
+		if err := files.Unpack(ctx, TarGz(hard...), "skills/review", bounds); !is(err, contract.Hostile) {
+			t.Errorf("got %v", err)
+		}
+		if names := ground.Names("skills"); len(names) != 0 {
+			t.Errorf("the folder holds %v", names)
+		}
+	})
 	t.Run("bytes that are no archive are refused", func(t *testing.T) {
 		files, ground := open(t)
 		ground.Folder("skills")

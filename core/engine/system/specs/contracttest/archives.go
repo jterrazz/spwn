@@ -10,10 +10,11 @@ import (
 )
 
 // value: one entry a suite writes into an archive: a folder when its name ends in a slash, a link when it names
-// one, else a file of its body.
+// one, a second name of a file before it when it names one in Hard, which a tar alone can say, else a file of its
+// body; Setuid asks the setuid and setgid bits beside the bits it runs with.
 type Entry struct {
-	Name, Body, Link string
-	Runs             bool
+	Name, Body, Link, Hard string
+	Runs, Setuid           bool
 }
 
 func Zip(entries ...Entry) []byte {
@@ -30,6 +31,9 @@ func Zip(entries ...Entry) []byte {
 			header.SetMode(0o755)
 		default:
 			header.SetMode(0o644)
+		}
+		if entry.Setuid {
+			header.SetMode(header.Mode() | fs.ModeSetuid | fs.ModeSetgid)
 		}
 		file, err := archive.CreateHeader(header)
 		if err != nil {
@@ -60,8 +64,13 @@ func TarGz(entries ...Entry) []byte {
 			header.Typeflag, header.Mode, header.Size = tar.TypeDir, 0o755, 0
 		case entry.Link != "":
 			header.Typeflag, header.Linkname, header.Size = tar.TypeSymlink, entry.Link, 0
+		case entry.Hard != "":
+			header.Typeflag, header.Linkname, header.Size = tar.TypeLink, entry.Hard, 0
 		case entry.Runs:
 			header.Mode = 0o755
+		}
+		if entry.Setuid {
+			header.Mode |= 0o6000
 		}
 		if err := archive.WriteHeader(header); err != nil {
 			panic(err)

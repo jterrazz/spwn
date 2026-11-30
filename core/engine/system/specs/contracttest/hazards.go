@@ -35,16 +35,19 @@ func (d Disk) Folder(name string) {
 	}
 }
 
+// invariant: the mode a name is said to hold is the system's own twelve bits, the setuid, setgid and sticky bits
+// included, so a suite sees one that a write or an unpack would have let through.
 func (d Disk) Holds(name string) ([]byte, contract.Permissions, bool, bool) {
 	info, err := os.Lstat(d.at(name))
 	if err != nil {
 		return nil, 0, false, false
 	}
+	mode := contract.Permissions(info.Sys().(*syscall.Stat_t).Mode & 0o7777)
 	if info.IsDir() {
-		return nil, contract.Permissions(info.Mode().Perm()), false, true
+		return nil, mode, false, true
 	}
 	data, _ := os.ReadFile(d.at(name))
-	return data, contract.Permissions(info.Mode().Perm()), info.Mode().IsRegular(), false
+	return data, mode, info.Mode().IsRegular(), false
 }
 
 func (d Disk) Names(folder string) []string {
@@ -60,7 +63,8 @@ func (d Disk) Names(folder string) []string {
 // invariant: what only a real folder holds is proved on a real folder, made for the run: no link is followed,
 // anywhere on the way or at the file, dangling or not; a file of two names is never written; a folder others can
 // write is refused; a pipe is never waited on; a root that is a link holds the folder it names; a folder another
-// holds is waited on no longer than the context; and a write leaves no lock and no file of its own behind. open answers the files of the folder root.
+// holds is waited on no longer than the context; and a write leaves no lock and no file of its own behind. open
+// answers the files of the folder root.
 func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) {
 	ctx := context.Background()
 	fresh := func(t *testing.T) (contract.Files, Disk, Disk) {

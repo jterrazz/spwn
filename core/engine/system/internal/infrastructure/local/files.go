@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"time"
 
@@ -307,7 +306,7 @@ func (f Files) Unpack(_ context.Context, archive []byte, into string, bounds con
 		return contract.Failed.Because(into, err)
 	}
 	abandon := func(err error) error {
-		_ = os.RemoveAll(filepath.Join(f.root, path.Dir(into), temporary))
+		_ = removeAt(dir, temporary)
 		return err
 	}
 	for _, entry := range entries {
@@ -325,6 +324,34 @@ func (f Files) Unpack(_ context.Context, archive []byte, into string, bounds con
 		return abandon(contract.Failed.Because(into, err))
 	}
 	return nil
+}
+
+// invariant: a folder the engine made is taken away from the folder held open, name by name, and no link is followed:
+// a name that is not a folder is unlinked, never walked into.
+func removeAt(dir int, name string) error {
+	fd, err := unix.Openat(dir, name, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return unix.Unlinkat(dir, name, 0)
+	}
+	folder := os.NewFile(uintptr(fd), name)
+	entries, err := folder.ReadDir(-1)
+	for _, entry := range entries {
+		if err != nil {
+			break
+		}
+		if entry.IsDir() {
+			err = removeAt(fd, entry.Name())
+		} else {
+			err = unix.Unlinkat(fd, entry.Name(), 0)
+		}
+	}
+	if closed := folder.Close(); err == nil {
+		err = closed
+	}
+	if err != nil {
+		return err
+	}
+	return unix.Unlinkat(dir, name, unix.AT_REMOVEDIR)
 }
 
 // invariant: an entry is made under the folder of the archive alone, each folder of its name made or opened with no
