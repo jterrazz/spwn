@@ -2,6 +2,8 @@ package application
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -24,12 +26,17 @@ type Plugins struct {
 	Root    gateway.Root
 	// value: whether a program reaches root by itself, as `core/engine/system` judges it for the engine's own steps.
 	Escalates func(program string) bool
+	// value: the words of a step that is no admin step, confined on a Mac by `core/engine/system` so that nothing it
+	// starts reaches root or draws a password dialog.
+	Confine func(argv []string) []string
 }
 
-// value: one step of a plan, with the plugin it is for.
+// value: one step of a plan, with the plugin it is for, and whether its last word is the body of a script fetched
+// from its address, which is data the guard does not read as words.
 type act struct {
-	plugin string
-	step   step.Step
+	plugin  string
+	step    step.Step
+	fetched bool
 }
 
 // value: a plugin of a plan, read: its manifest, and the method chosen for the machine, when it has an app.
@@ -76,8 +83,9 @@ func (p Plugins) Show(ctx context.Context, machine extension.Machine, in contrac
 // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
 // cannot be said runs only on the owner's word. The record of each app is written before its manager runs, and the
 // machine is read again after it ran, however it ended: the record keeps what the machine holds then. A record keeps
-// the digest of the app it ran: a recorded plugin whose app changed since refuses the plan unless the owner named it
-// again, which runs the new app over the record, by the same way, and keeps what both added.
+// the digest of the app it ran, and a script fetched from its address the digest of the body it ran: a recorded plugin
+// whose app or body changed since refuses the plan unless the owner named it again, which runs the new app over the
+// record, by the same way, and keeps what both added. A script's record is kept only once its script ran to its end.
 func (p Plugins) Install(ctx context.Context, machine extension.Machine, in contract.PluginsInput) (contract.Changed, error) {
 	records, err := p.records(ctx, machine)
 	if err != nil {
@@ -95,19 +103,28 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 			continue
 		}
 		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
+		fetched, digest := "", ""
+		if way == "script" && one.method.Script.Run == "" {
+			fetched, digest, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
+			if err != nil {
+				return contract.Changed{}, err
+			}
+		}
 		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == one.name })
 		switch {
-		case at >= 0 && records[at].Source == source:
+		case at >= 0 && records[at].Source == source && records[at].Body == digest:
 			continue
 		case at >= 0 && !slices.Contains(named, one.name):
 			return contract.Changed{}, contract.SourceChanged.Of(one.name)
 		case at >= 0 && records[at].Way != way:
 			return contract.Changed{}, contract.SourceChanged.Of(one.name + ": it now installs by " + way)
 		}
-		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method) {
-			acts = append(acts, act{plugin: one.name, step: s})
+		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method, fetched) {
+			acts = append(acts, act{plugin: one.name, step: s, fetched: fetched != ""})
 		}
-		if names := domain.Names(one.method); len(names) > 0 {
+		if way == "script" {
+			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: digest})
+		} else if names := domain.Names(one.method); len(names) > 0 {
 			held, err := p.held(ctx, machine, way)
 			if err != nil {
 				return contract.Changed{}, err
@@ -128,14 +145,15 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 		}
 	}
 	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, begun, false); err != nil && ran == nil {
+	if err := p.settle(ctx, machine, begun, false, finished(acts, changed)); err != nil && ran == nil {
 		ran = err
 	}
 	return changed, ran
 }
 
 // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it is;
-// a record whose app changed since its install refuses the update before anything runs.
+// a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses the update
+// before anything runs.
 func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contract.UpdateInput) (contract.Changed, error) {
 	records, err := p.records(ctx, machine)
 	if err != nil {
@@ -157,6 +175,15 @@ func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contr
 		}
 		if domain.Source(*one.manifest.App) != record.Source {
 			return contract.Changed{}, contract.SourceChanged.Of(record.Plugin)
+		}
+		if record.Way == "script" && one.method.Script != nil && one.method.Script.Run == "" {
+			_, digest, err := p.fetch(ctx, machine, record.Plugin, one.method.Script.URL)
+			switch {
+			case err != nil:
+				return contract.Changed{}, err
+			case digest != record.Body:
+				return contract.Changed{}, contract.SourceChanged.Of(record.Plugin + ": the body of its script changed")
+			}
 		}
 		for _, s := range domain.Updates(one.name, *one.manifest.App, one.method, record.Names) {
 			acts = append(acts, act{plugin: one.name, step: s})
@@ -217,7 +244,7 @@ func (p Plugins) Remove(ctx context.Context, machine extension.Machine, in contr
 		removing = append(removing, record)
 	}
 	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, removing, true); err != nil && ran == nil {
+	if err := p.settle(ctx, machine, removing, true, finished(acts, changed)); err != nil && ran == nil {
 		ran = err
 	}
 	return changed, ran
@@ -275,11 +302,11 @@ func (p Plugins) Move(ctx context.Context, machine extension.Machine, in contrac
 		return removed, contract.RecordUnwritten.Because(in.Plugin, err)
 	}
 	var acts []act
-	for _, s := range domain.Installs(in.Plugin, *manifest.App, *to) {
+	for _, s := range domain.Installs(in.Plugin, *manifest.App, *to, "") {
 		acts = append(acts, act{plugin: in.Plugin, step: s})
 	}
 	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, []contract.Install{record}, false); err != nil && ran == nil {
+	if err := p.settle(ctx, machine, []contract.Install{record}, false, finished(acts, changed)); err != nil && ran == nil {
 		ran = err
 	}
 	changed.Steps = append(removed.Steps, changed.Steps...)
@@ -416,9 +443,18 @@ func (p Plugins) held(ctx context.Context, machine extension.Machine, way string
 
 // invariant: after the manager ran, however it ended, each record is read against the machine again and written whole
 // with what it holds now. An install whose names the machine holds none of is forgotten, and so is a removal that
-// left none of what its install added.
-func (p Plugins) settle(ctx context.Context, machine extension.Machine, records []contract.Install, removal bool) error {
+// left none of what its install added. A script's install is kept once its script ran to its end, and forgotten
+// otherwise, so the next install runs it again.
+func (p Plugins) settle(ctx context.Context, machine extension.Machine, records []contract.Install, removal bool, finished func(plugin string) bool) error {
 	for _, record := range records {
+		if record.Way == "script" && !removal {
+			if !finished(record.Plugin) {
+				if err := p.Records.Forget(ctx, machine.Name(), record.Plugin); err != nil {
+					return contract.RecordUnwritten.Because(record.Plugin, err)
+				}
+			}
+			continue
+		}
 		held, err := p.held(ctx, machine, record.Way)
 		if err != nil {
 			return contract.RecordUnwritten.Because(record.Plugin, err)
@@ -438,12 +474,56 @@ func (p Plugins) settle(ctx context.Context, machine extension.Machine, records 
 	return nil
 }
 
+// value: whether every step of a plugin ran to its end in a plan.
+func finished(acts []act, changed contract.Changed) func(plugin string) bool {
+	return func(plugin string) bool {
+		planned := 0
+		for _, a := range acts {
+			if a.plugin == plugin {
+				planned++
+			}
+		}
+		done := 0
+		for _, step := range changed.Steps {
+			if step.Plugin == plugin {
+				done++
+			}
+		}
+		return done == planned
+	}
+}
+
+// invariant: a script's body is fetched once per act, as the user, into the engine, which hashes those bytes and hands
+// the very same bytes to the step that runs them: nothing between the hash and the run is read again, from the address
+// or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
+// machine takes in one word refuses the plan here, before anything of it runs.
+func (p Plugins) fetch(ctx context.Context, machine extension.Machine, plugin, address string) (body, digest string, err error) {
+	got, err := machine.Run(ctx, "curl", "-fsSL", "--proto", "=https", address)
+	switch {
+	case err != nil:
+		return "", "", contract.StepFailed.Because(plugin+": curl "+address, err)
+	case got.Exit != 0:
+		return "", "", contract.StepFailed.Of(fmt.Sprintf("%s: curl %s (exit %d)", plugin, address, got.Exit))
+	case len(got.Output) > domain.MostBody:
+		return "", "", contract.ScriptTooLarge.Of(fmt.Sprintf("%s: %s serves %d bytes, past the %d (128 KiB) a machine takes in one word", plugin, address, len(got.Output), domain.MostBody))
+	}
+	sum := sha256.Sum256([]byte(got.Output))
+	return got.Output, "sha256:" + hex.EncodeToString(sum[:]), nil
+}
+
 // invariant: a plan with admin steps names them all and asks the port of root once, before its first step: refused,
 // no step runs. Its steps run in order, the first that does not succeed stops the rest, and the rights are given back
-// when it ends, however it ends.
+// when it ends, however it ends. On a Mac every script that is no admin step runs confined by the sandbox of macOS, so a
+// program it starts by itself, at any depth, never reaches root nor draws a password dialog; with no confinement
+// handed, a plan with such a step is refused there before anything runs. A step of a manager, brew or apt, runs the
+// program its words name and is not confined: Homebrew starts a sandbox of its own, which macOS refuses inside another.
 func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act) (changed contract.Changed, err error) {
 	changed = contract.Changed{Machine: machine.Name(), Steps: []contract.Done{}}
 	if err := p.asUser(acts); err != nil {
+		return changed, err
+	}
+	mac, err := p.mac(ctx, machine, acts)
+	if err != nil {
 		return changed, err
 	}
 	var admin []system.Admin
@@ -477,6 +557,8 @@ func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act)
 		if a.step.Root() {
 			done, err := authorized.Run(ctx, command(a.step))
 			ran, failed = extension.Ran{Output: done.Output, Exit: done.Exit}, err
+		} else if mac && confined(a) {
+			ran, failed = machine.Run(ctx, p.Confine(a.step.Run())...)
 		} else {
 			ran, failed = machine.Run(ctx, a.step.Run()...)
 		}
@@ -503,13 +585,44 @@ func (p Plugins) asUser(acts []act) error {
 		if p.Escalates == nil {
 			return contract.Escalates.Of(a.plugin + ": " + a.step.Does())
 		}
-		for _, word := range a.step.Run() {
+		words := a.step.Run()
+		if a.fetched {
+			words = words[:len(words)-1]
+		}
+		for _, word := range words {
 			if slices.ContainsFunc(strings.FieldsFunc(word, apart), p.Escalates) {
 				return contract.Escalates.Of(a.plugin + ": " + a.step.Does())
 			}
 		}
 	}
 	return nil
+}
+
+// value: whether a step runs confined on a Mac: a script, free shell whose writes are not declared, that is no admin
+// step.
+func confined(a act) bool {
+	_, script := a.step.Unknown()
+	return script && !a.step.Root()
+}
+
+// value: whether the plan's scripts run on a Mac, read once and only when the plan has one; on a Mac with no
+// confinement handed, the plan is refused.
+func (p Plugins) mac(ctx context.Context, machine extension.Machine, acts []act) (bool, error) {
+	at := slices.IndexFunc(acts, confined)
+	if at < 0 {
+		return false, nil
+	}
+	ran, err := machine.Run(ctx, "uname", "-s")
+	if err != nil {
+		return false, err
+	}
+	if strings.TrimSpace(ran.Output) != "Darwin" {
+		return false, nil
+	}
+	if p.Confine == nil {
+		return false, contract.Escalates.Of(acts[at].plugin + ": " + acts[at].step.Does())
+	}
+	return true, nil
 }
 
 // value: what parts the names in the words of a shell, so `curl x | /usr/bin/sudo sh` names /usr/bin/sudo.
