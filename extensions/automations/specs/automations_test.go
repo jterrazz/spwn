@@ -3,6 +3,8 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -15,38 +17,89 @@ import (
 	"spwn.sh/specs/systems/program"
 )
 
-// value: a Mac whose job manager holds, for its user, a job that failed its last run, Spwn's own running, and one of
-// the user's that waits; the file of the last laid where the user's jobs are.
-func mac() systems.System {
-	system := systems.MacOS()
-	system.Ground.Jobs = map[string]program.Job{
-		"com.example.sync":   {Exit: 78},
-		"sh.spwn.next":       {PID: 812},
-		"com.example.backup": {},
-	}
-	system.Ground.Files[system.Ground.Home+"/Library/LaunchAgents/com.example.backup.plist"] = "<plist/>"
-	return system
+// value: a job's file, which runs that program.
+func plist(program string) string {
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>Label</key><string>job</string><key>ProgramArguments</key><array><string>` + program + `</string><string>--now</string></array></dict></plist>
+`
 }
 
-func on(system systems.System) *extensiontest.Machine {
-	return extensiontest.NewMachine("mac", automations.Extension()).On(system)
+// value: the program the user's backup runs, which is installed.
+const backup = "/usr/local/bin/backup"
+
+// value: a Mac whose job manager holds, for its user, a job that failed its last run, Spwn's own running, one of an
+// app Spwn knows, one of the user's that waits, and one whose program is gone; the files of the last two laid in the
+// user's `~/Library/LaunchAgents` of a real home, below root, beside the folder of every user's jobs.
+type ground struct {
+	system systems.System
+	root   string
+	home   string
+}
+
+func mac(t *testing.T) ground {
+	t.Helper()
+	system := systems.MacOS()
+	system.Ground.Jobs = map[string]program.Job{
+		"com.example.sync":          {Exit: 78},
+		"sh.spwn.next":              {PID: 812},
+		"com.google.keystone.agent": {},
+		"com.example.backup":        {},
+		"com.example.gone":          {},
+	}
+	root := t.TempDir()
+	g := ground{system: system, root: root, home: filepath.Join(root, "Users", "owner")}
+	g.lay(t, filepath.Join(g.home, "Library", "LaunchAgents", "com.example.backup.plist"), plist(backup))
+	g.lay(t, filepath.Join(g.home, "Library", "LaunchAgents", "com.example.gone.plist"), plist("/Applications/Gone.app/Contents/MacOS/gone"))
+	return g
+}
+
+func (g ground) lay(t *testing.T, file, data string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (g ground) on() *extensiontest.Machine {
+	return extensiontest.NewMachine("mac", automations.Extension()).On(g.system).Homed(g.home, backup)
+}
+
+// value: what ran on the machine, the reads of the door aside.
+func runs(machine *extensiontest.Machine) []string {
+	return slices.DeleteFunc(slices.Clone(machine.Ran), func(ran string) bool { return strings.HasPrefix(ran, "read: ") })
 }
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
 	extensiontest.Conforms(t, automations.Extension())
 }
 
-// invariant: the list is the jobs the job manager holds for the machine's user, read by `launchctl list` alone:
-// failing first, then Spwn's own, then the rest, each with how it runs now and how its last run ended.
-func TestTheListSaysTheJobsFailingFirstThenSpwnsOwn(t *testing.T) {
-	machine := on(mac())
+// invariant: the list is the jobs the job manager holds for the machine's user, read by `launchctl list` alone, each
+// file of the user's read through the door: failing first, then the orphans, whose program is not installed, said
+// whole; Spwn's own, the known apps' and the unknown folded to their count.
+func TestTheListSaysTheFailingAndTheOrphansAndFoldsTheRest(t *testing.T) {
+	machine := mac(t).on()
 	exit, answered, refused := machine.Command("automations", "list", "mac")
-	want := `{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","run":"waiting","pid":0,"exit":78},{"label":"sh.spwn.next","group":"spwn","run":"running","pid":812,"exit":0},{"label":"com.example.backup","group":"other","run":"waiting","pid":0,"exit":0}]}` + "\n"
+	want := `{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","app":"","run":"waiting","pid":0,"exit":78},{"label":"com.example.gone","group":"orphan","app":"","run":"waiting","pid":0,"exit":0}],"folded":[{"group":"spwn","jobs":1},{"group":"known","jobs":1},{"group":"unknown","jobs":1}]}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
-	if !slices.Equal(machine.Ran, []string{"launchctl list"}) {
+	if !slices.Equal(runs(machine), []string{"launchctl list"}) {
 		t.Errorf("ran %q", machine.Ran)
+	}
+}
+
+// invariant: `--all` unfolds every group: failing, orphans, Spwn's own, the known apps' with their app, the unknown,
+// each group by label.
+func TestAllUnfoldsEveryGroup(t *testing.T) {
+	machine := mac(t).on()
+	exit, answered, refused := machine.Command("automations", "list", "mac", "--all")
+	want := `{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","app":"","run":"waiting","pid":0,"exit":78},{"label":"com.example.gone","group":"orphan","app":"","run":"waiting","pid":0,"exit":0},{"label":"sh.spwn.next","group":"spwn","app":"","run":"running","pid":812,"exit":0},{"label":"com.google.keystone.agent","group":"known","app":"Google Updater","run":"waiting","pid":0,"exit":0},{"label":"com.example.backup","group":"unknown","app":"","run":"waiting","pid":0,"exit":0}],"folded":[]}` + "\n"
+	if exit != 0 || answered != want || refused != "" {
+		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
 }
 
@@ -58,44 +111,53 @@ func TestAMachineWithNoJobManagerIsRefused(t *testing.T) {
 	}
 }
 
-// invariant: a job of the machine's user, confirmed, is taken out of the user's own domain, then its file is deleted
-// from the user's `Library/LaunchAgents`; the list no longer says it.
-func TestARemovalConfirmedTakesTheJobOutAndDeletesItsFile(t *testing.T) {
-	machine := on(mac())
-	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--yes")
+// invariant: a job of the machine's user, its label typed again, is taken out of the user's own domain, then its file
+// is removed through the door from the user's `~/Library/LaunchAgents`; the list no longer says it.
+func TestARemovalConfirmedByItsLabelTakesTheJobOutAndDeletesItsFile(t *testing.T) {
+	g := mac(t)
+	machine := g.on()
+	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--confirm", "com.example.backup")
 	if want := `{"machine":"mac","label":"com.example.backup"}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Fatalf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
-	want := []string{"launchctl list", "id -u", "launchctl bootout gui/501/com.example.backup", "rm -f Library/LaunchAgents/com.example.backup.plist"}
-	if !slices.Equal(machine.Ran, want) {
+	want := []string{"launchctl list", "id -u", "launchctl bootout gui/501/com.example.backup", "remove: Library/LaunchAgents/com.example.backup.plist"}
+	if !slices.Equal(runs(machine), want) {
 		t.Errorf("ran %q\nwant %q", machine.Ran, want)
 	}
-	if _, answered, _ := machine.Command("automations", "list", "mac"); strings.Contains(answered, "com.example.backup") {
+	if _, err := os.Lstat(filepath.Join(g.home, "Library", "LaunchAgents", "com.example.backup.plist")); !os.IsNotExist(err) {
+		t.Errorf("the file is still there: %v", err)
+	}
+	if _, answered, _ := machine.Command("automations", "list", "mac", "--all"); strings.Contains(answered, "com.example.backup") {
 		t.Errorf("the job is still listed: %s", answered)
 	}
 }
 
-// invariant: the file of a job is named from the home and never climbs out of `Library/LaunchAgents`: a listed label
-// that would make its path climb is refused after the one read, and nothing is taken out or deleted.
-func TestALabelThatWouldClimbDeletesNothing(t *testing.T) {
-	system := mac()
-	system.Ground.Jobs["../../.zshrc"] = program.Job{}
-	machine := on(system)
-	exit, _, refused := machine.Command("automations", "remove", "mac", "../../.zshrc", "--yes")
-	if exit == 0 || !strings.HasPrefix(refused, "automations.not-removed: mac") {
-		t.Errorf("exit %d, refused %q", exit, refused)
+// invariant: a removal asks the label typed again, as every delete does: `--yes` alone is refused as a wrong use,
+// and nothing runs on the machine.
+func TestYesAloneRemovesNothing(t *testing.T) {
+	g := mac(t)
+	machine := g.on()
+	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--yes")
+	if exit == 0 || answered != "" || refused == "" {
+		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
-	if !slices.Equal(machine.Ran, []string{"launchctl list"}) {
-		t.Errorf("ran %q", machine.Ran)
+	if len(machine.Ran) != 0 {
+		t.Errorf("a removal said yes alone ran %q", machine.Ran)
+	}
+	if _, err := os.Lstat(filepath.Join(g.home, "Library", "LaunchAgents", "com.example.backup.plist")); err != nil {
+		t.Errorf("the file is gone: %v", err)
+	}
+	if exit, _, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--confirm", "com.example.sync"); exit == 0 || !strings.HasPrefix(refused, "confirmation.mismatch: ") || len(machine.Ran) != 0 {
+		t.Errorf("another label typed: exit %d, refused %q, ran %q", exit, refused, machine.Ran)
 	}
 }
 
-// invariant: an automation never runs a call that destroys without the owner's confirmation: a removal asked with no
-// yes is refused before anything runs on the machine.
+// invariant: an automation never runs a call that destroys without the owner's word: a removal asked with no label
+// typed again is refused before anything runs on the machine.
 func TestARemovalWithNoConfirmationRunsNothing(t *testing.T) {
-	machine := on(mac())
+	machine := mac(t).on()
 	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup")
-	if exit == 0 || answered != "" || !strings.HasPrefix(refused, "confirmation.needed: ") {
+	if exit == 0 || answered != "" || !strings.HasPrefix(refused, "confirmation.name-needed: ") {
 		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
 	if len(machine.Ran) != 0 {
@@ -103,19 +165,105 @@ func TestARemovalWithNoConfirmationRunsNothing(t *testing.T) {
 	}
 }
 
+// invariant: a file that is no plain file of one name right in the user's `~/Library/LaunchAgents` is refused after
+// the read of the door, with the lines to type, before anything is stopped or deleted: a job every user's domain
+// holds from `/Library/LaunchAgents`, which stays as it is and still listed; a folder of the user's jobs that is a
+// link to another; and a file that is not there.
+func TestAFileOutsideTheUsersJobsIsRefusedAndStays(t *testing.T) {
+	cases := []struct {
+		name  string
+		lay   func(t *testing.T, g ground) string
+		label string
+		cause string
+	}{
+		{"a job of every user", func(t *testing.T, g ground) string {
+			file := filepath.Join(g.root, "Library", "LaunchAgents", "com.vendor.agent.plist")
+			g.lay(t, file, plist("/Library/Vendor/agent"))
+			return file
+		}, "com.vendor.agent", "system.no-file"},
+		{"a linked folder", func(t *testing.T, g ground) string {
+			elsewhere := filepath.Join(g.root, "elsewhere")
+			if err := os.Rename(filepath.Join(g.home, "Library", "LaunchAgents"), elsewhere); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(elsewhere, filepath.Join(g.home, "Library", "LaunchAgents")); err != nil {
+				t.Fatal(err)
+			}
+			return filepath.Join(elsewhere, "com.example.backup.plist")
+		}, "com.example.backup", "system.link"},
+		{"a file that is not there", func(t *testing.T, g ground) string {
+			return ""
+		}, "com.example.sync", "system.no-file"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			g := mac(t)
+			g.system.Ground.Jobs["com.vendor.agent"] = program.Job{}
+			stays := c.lay(t, g)
+			machine := g.on()
+			exit, _, refused := machine.Command("automations", "remove", "mac", c.label, "--confirm", c.label)
+			if exit != 2 || !strings.HasPrefix(refused, "automations.outside: mac: "+c.label+": "+c.cause) {
+				t.Errorf("exit %d, refused %q", exit, refused)
+			}
+			if !slices.Equal(runs(machine), []string{"launchctl list"}) {
+				t.Errorf("ran %q", machine.Ran)
+			}
+			if stays != "" {
+				if _, err := os.Lstat(stays); err != nil {
+					t.Errorf("the file outside is gone: %v", err)
+				}
+			}
+			if _, answered, _ := machine.Command("automations", "list", "mac", "--all"); !strings.Contains(answered, `"label":"`+c.label+`"`) {
+				t.Errorf("the job is no longer listed: %s", answered)
+			}
+		})
+	}
+	if !strings.Contains(contract.Outside.Repair, "`sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`") {
+		t.Errorf("the refusal does not name the commands to type: %q", contract.Outside.Repair)
+	}
+}
+
+// invariant: the file of a job is named from the user's jobs and never climbs out of them: a listed label that would
+// make its path climb is refused, and nothing is taken out or deleted.
+func TestALabelThatWouldClimbDeletesNothing(t *testing.T) {
+	g := mac(t)
+	g.system.Ground.Jobs["../../.zshrc"] = program.Job{}
+	machine := g.on()
+	exit, _, refused := machine.Command("automations", "remove", "mac", "../../.zshrc", "--confirm", "../../.zshrc")
+	if exit == 0 || !strings.HasPrefix(refused, "automations.outside: mac") {
+		t.Errorf("exit %d, refused %q", exit, refused)
+	}
+	if !slices.Equal(runs(machine), []string{"launchctl list"}) {
+		t.Errorf("ran %q", machine.Ran)
+	}
+}
+
+// invariant: on a machine the engine holds no door to, nothing is deleted: the removal is refused before anything
+// is stopped, and the list judges no orphan.
+func TestAMachineWithNoDoorDeletesNothing(t *testing.T) {
+	machine := extensiontest.NewMachine("mac", automations.Extension()).On(mac(t).system)
+	exit, _, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--confirm", "com.example.backup")
+	if exit != 2 || !strings.HasPrefix(refused, "automations.outside: mac: com.example.backup: system.no-door: mac") {
+		t.Errorf("exit %d, refused %q", exit, refused)
+	}
+	if _, answered, _ := machine.Command("automations", "list", "mac"); strings.Contains(answered, `"orphan"`) {
+		t.Errorf("an orphan judged with no door: %s", answered)
+	}
+}
+
 // invariant: an automation never reaches root: a job the user's domain does not hold, a job of the whole system among
 // them, is refused with the line its administrator types, after one read and no run of sudo; and the extension
 // declares no grant of root, so its handle refuses any admin step before a port is asked.
 func TestAnAutomationNeverReachesRoot(t *testing.T) {
-	machine := on(mac())
-	exit, _, refused := machine.Command("automations", "remove", "mac", "com.apple.system-wide", "--yes")
+	machine := mac(t).on()
+	exit, _, refused := machine.Command("automations", "remove", "mac", "com.apple.system-wide", "--confirm", "com.apple.system-wide")
 	if exit != 2 || refused != "automations.not-yours: mac: com.apple.system-wide" {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
 	if !strings.Contains(contract.NotYours.Repair, "run it yourself in a terminal: `sudo launchctl bootout system/<label>`") {
 		t.Errorf("the refusal does not name the command to type: %q", contract.NotYours.Repair)
 	}
-	if !slices.Equal(machine.Ran, []string{"launchctl list"}) {
+	if !slices.Equal(runs(machine), []string{"launchctl list"}) {
 		t.Errorf("ran %q", machine.Ran)
 	}
 	step := extension.Step{Does: "take a job of the system out", Run: []string{"launchctl", "bootout", "system/com.apple.system-wide"}, Root: true}
@@ -126,26 +274,34 @@ func TestAnAutomationNeverReachesRoot(t *testing.T) {
 
 // invariant: Spwn's own job is refused before anything runs: Spwn starts and ends it itself.
 func TestSpwnsOwnJobIsNeverRemovedFromHere(t *testing.T) {
-	machine := on(mac())
-	if exit, _, refused := machine.Command("automations", "remove", "mac", "sh.spwn.next", "--yes"); exit != 2 || refused != "automations.spwns-own: sh.spwn.next" || len(machine.Ran) != 0 {
+	machine := mac(t).on()
+	if exit, _, refused := machine.Command("automations", "remove", "mac", "sh.spwn.next", "--confirm", "sh.spwn.next"); exit != 2 || refused != "automations.spwns-own: sh.spwn.next" || len(machine.Ran) != 0 {
 		t.Errorf("exit %d, refused %q, ran %q", exit, refused, machine.Ran)
 	}
 }
 
-// invariant: the page is one table of the machine's jobs in the order listed, and offers removal, asking yes, for every
-// job but Spwn's own.
-func TestThePageOffersRemovalForEveryJobButSpwnsOwn(t *testing.T) {
-	machine := on(mac())
-	_, answered, _ := machine.Command("automations", "list", "mac")
+// invariant: the page is one table of the jobs the list said whole, in its order, with the groups it folded beside
+// it, and offers removal, asking the label typed again, for every job but Spwn's own.
+func TestThePageOffersRemovalForEveryJobItSaysButSpwnsOwn(t *testing.T) {
+	machine := mac(t).on()
+	_, answered, _ := machine.Command("automations", "list", "mac", "--all")
 	document, err := automations.Extension().Pages[0].Blocks(json.RawMessage(answered))
 	if err != nil {
 		t.Fatal(err)
 	}
 	drawn, _ := json.Marshal(document)
-	if removals := strings.Count(string(drawn), `"call":"automations.remove"`); removals != 2 {
-		t.Errorf("%d removals offered, want 2: %s", removals, drawn)
+	if removals := strings.Count(string(drawn), `"call":"automations.remove"`); removals != 4 {
+		t.Errorf("%d removals offered, want 4: %s", removals, drawn)
 	}
-	if strings.Contains(string(drawn), `"label":"sh.spwn.next"}`) || !strings.Contains(string(drawn), `"kind":"yes"`) {
+	if strings.Contains(string(drawn), `"label":"sh.spwn.next"}`) || !strings.Contains(string(drawn), `"kind":"name"`) {
 		t.Errorf("the page: %s", drawn)
+	}
+	_, answered, _ = machine.Command("automations", "list", "mac")
+	document, err = automations.Extension().Pages[0].Blocks(json.RawMessage(answered))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if drawn, _ := json.Marshal(document); !strings.Contains(string(drawn), "2 on mac · folded: 1 spwn, 1 known, 1 unknown") {
+		t.Errorf("the folded groups are not said: %s", drawn)
 	}
 }

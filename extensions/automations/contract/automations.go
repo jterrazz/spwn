@@ -2,21 +2,30 @@ package contract
 
 import "spwn.sh/core/extension"
 
-// value: the jobs a machine's job manager holds for its user, as they were read: failing first, then Spwn's own, then
-// the rest, each group by label.
+// value: the jobs a machine's job manager holds for its user, as they were read: failing first, then the orphans,
+// whose program is gone, then Spwn's own, then the ones of an app Spwn knows, then the rest, each group by label.
+// Without `--all`, only the failing and the orphans are said whole: every other group is folded to its count.
 type Automations struct {
 	Machine     string       `json:"machine"`
 	Automations []Automation `json:"automations"`
+	Folded      []Folded     `json:"folded"`
 }
 
-// value: one job: its label, its group, how it runs now, the process it runs, none when it waits, and the status its
-// last run exited with.
+// value: one job: its label, its group, the app it belongs to when Spwn knows it, how it runs now, the process it
+// runs, none when it waits, and the status its last run exited with.
 type Automation struct {
 	Label string `json:"label"`
 	Group string `json:"group"`
+	App   string `json:"app"`
 	Run   string `json:"run"`
 	PID   int    `json:"pid"`
 	Exit  int    `json:"exit"`
+}
+
+// value: a group the list does not unfold, and how many jobs it holds.
+type Folded struct {
+	Group string `json:"group"`
+	Jobs  int    `json:"jobs"`
 }
 
 // value: a job removed: its label, on its machine.
@@ -25,8 +34,9 @@ type Removed struct {
 	Label   string `json:"label"`
 }
 
-// value: what the list takes: nothing it reads yet, its `--all` owed.
-type ListInput struct{}
+type ListInput struct {
+	All string `json:"all" call:"switch" help:"unfold every group"`
+}
 
 type RemoveInput struct {
 	Label string `json:"label" call:"argument" help:"the label of the job, as automations list names it"`
@@ -34,16 +44,17 @@ type RemoveInput struct {
 
 var List = extension.Declaration[ListInput, Automations]{
 	Name:    "automations.list",
-	Summary: "List the jobs that run by themselves on a machine: failing first, then Spwn's own, then the rest.",
-	Example: "automations list this-mac",
+	Summary: "List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.",
+	Example: "automations list this-mac --all",
 	Errors:  []extension.Mode{NoJobManager, Unreadable},
 }
 
 var Remove = extension.Declaration[RemoveInput, Removed]{
 	Name:    "automations.remove",
 	Summary: "Remove a job of the machine's user: stop it, then delete its file.",
-	Example: "automations remove this-mac com.example.sync --yes",
-	Errors:  []extension.Mode{NotYours, SpwnsOwn, NoJobManager, Unreadable, NotRemoved},
+	Example: "automations remove this-mac com.example.sync --confirm com.example.sync",
+	Errors:  []extension.Mode{NotYours, SpwnsOwn, Outside, NoJobManager, Unreadable, NotRemoved},
+	Names:   "label",
 	Confirm: func(in RemoveInput) extension.Action {
 		return extension.Action{Consequence: "the job " + in.Label + ", which stops and no longer starts by itself"}
 	},
@@ -73,6 +84,12 @@ var (
 		Type:   extension.Refused,
 		When:   "the job is Spwn's own, which Spwn starts and ends itself",
 		Repair: "quit Spwn to end it, or uninstall Spwn to remove it",
+	}
+	Outside = extension.Mode{
+		Code:   "automations.outside",
+		Type:   extension.Refused,
+		When:   "the job's file is no plain file of one name right in the user's `~/Library/LaunchAgents`: a job of every user, from `/Library/LaunchAgents`, a file that is a link or in a linked folder, or no file at all; nothing was stopped or deleted",
+		Repair: "for a job of every user, run it yourself in a terminal: `sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`; a link, or a file that is not there, is yours to look at",
 	}
 	NotRemoved = extension.Mode{
 		Code:   "automations.not-removed",
