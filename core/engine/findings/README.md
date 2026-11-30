@@ -2,37 +2,44 @@
 
 What needs the owner: ranked, counted per scope, and cleared only from this Mac.
 
-The engine hands it every check the program was given and the names of the machines that are there. It reads each check on each machine, ranks what was found into one list, and counts it per machine; the tree shows that count beside each machine and in the inbox.
+The engine hands it every check the program was given, the names of the machines that are there, and the program's own list of calls. It reads each check on each machine and the permissions of this Mac, takes what the other Macs report, ranks it all into one list, and counts it per machine; the tree shows that count beside each machine and in the inbox, and the overview of a machine shows its needs.
 
 ```sh
 .artifacts/go/spwn needs list
-.artifacts/go/spwn needs list --json
+.artifacts/go/spwn needs show 3f2a9c1e
+.artifacts/go/spwn needs fix 3f2a9c1e
 ```
 
 ## Read it in five minutes
 
-1. `contract/findings.go`: one call, `needs.list`, one document: the needs, ranked, and a count per machine.
-2. `internal/domain/rank.go`: the rules: what was found ranks first, every machine is counted, a check that cannot be read is a need.
-3. `internal/application/findings.go`: every check, on every machine, in the order given.
-4. `composition.go`: what the engine hands it, the call, and the count the tree reads.
+1. `contract/findings.go`: three calls, `needs.list`, `needs.show` and `needs.fix`, and one need: its id, the Mac that read it, its machine, its check, its tone, its words, and the call that fixes it, which only a need this Mac read can carry.
+2. `internal/domain/rank.go`: the rules: what stops the work ranks first, then what was found, then what could not be read, this Mac's before another Mac's; a need another Mac reported is that Mac's, in one line of plain words, and carries no call; the closed list of the calls a need may run.
+3. `internal/application/findings.go`: every check on every machine, the permissions of this Mac, what each other Mac reports, and a fix refused before anything runs unless this Mac read the need and its call is on the list.
+4. `internal/infrastructure/peers/mac.go`: this Mac, asked through the permissions brick's contract.
+5. `composition.go`: what the engine hands it, the calls, the count the tree reads and the needs the overview reads.
 
 ## Owns
 
-- The one list of what needs the owner, from every check of every part, on every machine that is there.
-- Its rank, and its count per machine.
-- What a check that cannot be read becomes: a need of its machine, which never hides what the other checks found.
+- The one list of what needs the owner, from every check of every part, on every machine that is there, from the permissions of this Mac, and from what the other Macs report.
+- Its rank, its ids, and its count per machine.
+- What a check that cannot be read becomes: a need of its machine, which never hides what the other checks found; and what a Mac that cannot be asked becomes: a need of that Mac, never a silence.
+- The one call that fixes a need on this Mac, from a closed list: `permissions.ask`.
+
+## How a need is raised, and never falsely
+
+- A permission raises a need only from what it was read to be: the required one refused is `bad`, the required one never asked is `warn`. One given, one the work can do without, and one that could not be read raise none. Local Network, which no process can read, so reads `not-read`, never raises one (`core/engine/permissions`, "What is a seed here").
+- A need another Mac reported is that Mac's whatever it claims: one it says is about "This Mac" is about the reporter itself, its words lose every control character and line break, and it never carries a call. `needs fix` refuses it with `findings.far`, and its plan refuses the same, so nothing it holds runs here.
 
 ## Never
 
 - A check: each is given by the part of the program that knows what can be wrong, and none is named here.
-- A repair done for the person: a need says its repair, and the person or an agent runs it.
+- A repair done for the person, except the one call of the closed list, on this Mac, at the owner's `needs fix`.
 - A clear asked from afar: a device never clears a finding about itself, and `needs.clear` is a local call.
 
 ## What is a seed here
 
-- `needs.show`, `needs.fix` and `needs.clear` are owed, and so is `--all`: nothing is cleared yet, so every need is listed.
+- `needs.clear` is owed, and so is `--all`: nothing is cleared yet, so every need is listed.
+- No other Mac reports yet: the link that hands the reporters comes with `core/engine/link`, and until then the engine hands none.
+- A check of a part says no tone and no call, so every need it finds is `warn` and fixed by hand.
 - The count is per machine only: the counts per space and for the whole come with the needs of the Agent and OS spaces.
-- The rank is two steps, found then unread: no need says how urgent it is yet.
 - Every reading reads every check again: nothing is kept between two readings, so the tree waits on the checks of each machine.
-
-A permission is no check of a machine: `core/engine/permissions` answers for the Mac the program runs on, and its one required permission is read by no process before it asks, so it raises no need yet.
