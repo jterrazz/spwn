@@ -19,7 +19,14 @@ import (
 type sayer struct {
 	mutex sync.Mutex
 	says  []string
+	reads int
 	read  chan struct{}
+}
+
+func (s *sayer) counted() int {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.reads
 }
 
 func (s *sayer) set(says ...string) {
@@ -31,6 +38,7 @@ func (s *sayer) set(says ...string) {
 func (s *sayer) found() []extension.Finding {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	s.reads++
 	found := make([]extension.Finding, len(s.says))
 	for i, says := range s.says {
 		found[i] = extension.Finding{Says: says, Repair: "set it right by hand"}
@@ -64,6 +72,15 @@ func noticer(s *sayer) extension.Extension {
 // first reading of the needs is done.
 func watched(t *testing.T, s *sayer) (engine.Core, <-chan contract.Notice) {
 	t.Helper()
+	core := noticed(t, s)
+	told := watch(t, core)
+	<-s.read
+	return core, told
+}
+
+// value: the engine with the noticer on This Mac alone.
+func noticed(t *testing.T, s *sayer) engine.Core {
+	t.Helper()
 	spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
 		return engine.Fleet{
 			Names: func(context.Context) ([]string, error) { return []string{extension.ThisMac}, nil },
@@ -79,6 +96,12 @@ func watched(t *testing.T, s *sayer) (engine.Core, <-chan contract.Notice) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return core
+}
+
+// value: a watch of the engine's notices, open until the proof ends.
+func watch(t *testing.T, core engine.Core) <-chan contract.Notice {
+	t.Helper()
 	told := make(chan contract.Notice, 32)
 	ctx, stop := context.WithCancel(context.Background())
 	ended := make(chan error, 1)
@@ -97,8 +120,7 @@ func watched(t *testing.T, s *sayer) (engine.Core, <-chan contract.Notice) {
 			t.Errorf("the watch ended on %v, want nothing", err)
 		}
 	})
-	<-s.read
-	return core, told
+	return told
 }
 
 // invariant: an act that ran long is told as it ends, in the words of its call and how it ended; one that ran shorter
@@ -148,6 +170,29 @@ func TestANeedIsToldOnceAsItAppears(t *testing.T) {
 	read()
 	if notice := <-told; notice.Body != "This Mac: the disk is full" {
 		t.Fatalf("told %+v, want the full disk, back, and nothing between", notice)
+	}
+}
+
+// invariant: the needs are read once for every watch: two windows that watch cost one reading after an act ended, and
+// each is told the new need of that reading.
+func TestTwoWatchesShareOneReadingOfTheNeeds(t *testing.T) {
+	s := &sayer{read: make(chan struct{}, 1)}
+	core := noticed(t, s)
+	first, second := watch(t, core), watch(t, core)
+	for deadline := time.Now().Add(5 * time.Second); s.counted() < 2; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the needs were read %d times as two watches opened, want 2", s.counted())
+		}
+	}
+	s.set("the clock drifts")
+	core.Ended("machines.start", time.Second, nil)
+	for _, told := range []<-chan contract.Notice{first, second} {
+		if notice := <-told; notice.Body != "This Mac: the clock drifts" {
+			t.Fatalf("told %+v, want the clock that drifts", notice)
+		}
+	}
+	if reads := s.counted(); reads != 3 {
+		t.Errorf("the needs were read %d times, want 3: one as each watch opened, then one for both", reads)
 	}
 }
 

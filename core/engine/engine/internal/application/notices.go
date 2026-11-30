@@ -21,7 +21,8 @@ const Every = 30 * time.Second
 // value: the most bytes of a need's words a notice carries.
 const said = 240
 
-// value: how many notices a watch holds before it reads them; past that, an act that ends never waits on a watch.
+// value: how many notices a watch holds before it reads them; past that, neither an act that ends nor a reading of
+// the needs ever waits on a watch.
 const held = 16
 
 // value: what the engine tells the owner, to every watch of `engine.notices`: the acts that ran long as they end,
@@ -32,7 +33,16 @@ type Notices struct {
 	Every time.Duration
 
 	mutex    sync.Mutex
-	watching map[chan contract.Notice]struct{}
+	watching map[*watch]struct{}
+	wake     chan struct{}
+	stop     context.CancelFunc
+}
+
+// value: one watch of the notices: what it holds unread, and the ids of the needs at the last reading it took part
+// in, nil before its first.
+type watch struct {
+	told  chan contract.Notice
+	known map[string]bool
 }
 
 // invariant: an act that ended is told when it ran `Long` or longer, in declared words alone: the name of its call, how
@@ -81,44 +91,66 @@ func (n *Notices) Ended(name string, took time.Duration, err error) {
 	notice, long := Told(name, took, err)
 	n.mutex.Lock()
 	defer n.mutex.Unlock()
-	for watch := range n.watching {
-		if long {
-			select {
-			case watch <- notice:
-			default:
-			}
+	if long {
+		for watch := range n.watching {
+			tell(watch, notice)
 		}
-		select {
-		case watch <- contract.Notice{}:
-		default:
-		}
+	}
+	n.again()
+}
+
+func tell(watch *watch, notice contract.Notice) {
+	select {
+	case watch.told <- notice:
+	default:
 	}
 }
 
-func (n *Notices) open() chan contract.Notice {
-	watch := make(chan contract.Notice, held)
+// value: asks the one reader for a reading, under the lock; a reading already asked for is enough.
+func (n *Notices) again() {
+	select {
+	case n.wake <- struct{}{}:
+	default:
+	}
+}
+
+// invariant: the needs are read by one reader for every watch, so as many windows as watch cost one reading per tick
+// and per act that ended. It runs while one watch at least is open, and reads at once as it starts and as a watch
+// opens, which is that watch's first reading.
+func (n *Notices) open(ctx context.Context) *watch {
+	opened := &watch{told: make(chan contract.Notice, held)}
 	n.mutex.Lock()
 	defer n.mutex.Unlock()
 	if n.watching == nil {
-		n.watching = map[chan contract.Notice]struct{}{}
+		n.watching = map[*watch]struct{}{}
 	}
-	n.watching[watch] = struct{}{}
-	return watch
+	n.watching[opened] = struct{}{}
+	if n.Needs == nil {
+		return opened
+	}
+	if n.stop != nil {
+		n.again()
+		return opened
+	}
+	reading, stop := context.WithCancel(context.WithoutCancel(ctx))
+	n.wake = make(chan struct{}, 1)
+	n.stop = stop
+	go n.reader(reading, n.wake)
+	return opened
 }
 
-func (n *Notices) close(watch chan contract.Notice) {
+func (n *Notices) close(closed *watch) {
 	n.mutex.Lock()
 	defer n.mutex.Unlock()
-	delete(n.watching, watch)
+	delete(n.watching, closed)
+	if len(n.watching) == 0 && n.stop != nil {
+		n.stop()
+		n.stop = nil
+		n.wake = nil
+	}
 }
 
-// invariant: a watch answers until it is ended, and never fails: a reading of the needs that fails tells nothing and
-// keeps the ids it knew, so a need is never told twice for a reading that failed between.
-func (n *Notices) Watch(ctx context.Context, _ contract.NoInput, each func(contract.Notice)) error {
-	watch := n.open()
-	defer n.close(watch)
-	known := map[string]bool{}
-	n.read(ctx, known, nil)
+func (n *Notices) reader(ctx context.Context, wake <-chan struct{}) {
 	every := n.Every
 	if every <= 0 {
 		every = Every
@@ -126,38 +158,50 @@ func (n *Notices) Watch(ctx context.Context, _ contract.NoInput, each func(contr
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
+		n.read(ctx)
 		select {
 		case <-ctx.Done():
-			return nil
+			return
 		case <-ticker.C:
-			n.read(ctx, known, each)
-		case notice := <-watch:
-			if notice.Kind != "" {
-				each(notice)
-				continue
-			}
-			n.read(ctx, known, each)
+		case <-wake:
 		}
 	}
 }
 
-func (n *Notices) read(ctx context.Context, known map[string]bool, each func(contract.Notice)) {
-	if n.Needs == nil {
-		return
+// invariant: a watch answers until it is ended, and never fails: a reading of the needs that fails tells nothing and
+// keeps the ids each watch knew, so a need is never told twice for a reading that failed between.
+func (n *Notices) Watch(ctx context.Context, _ contract.NoInput, each func(contract.Notice)) error {
+	watch := n.open(ctx)
+	defer n.close(watch)
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case notice := <-watch.told:
+			each(notice)
+		}
 	}
+}
+
+func (n *Notices) read(ctx context.Context) {
 	needs, err := n.Needs(ctx)
 	if err != nil {
 		return
 	}
-	listed := map[string]bool{}
+	listed := make(map[string]bool, len(needs))
 	for _, need := range needs {
 		listed[need.ID] = true
-		if !known[need.ID] && each != nil {
-			each(toldNeed(need))
-		}
 	}
-	clear(known)
-	for id := range listed {
-		known[id] = true
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	for watch := range n.watching {
+		if watch.known != nil {
+			for _, need := range needs {
+				if !watch.known[need.ID] {
+					tell(watch, toldNeed(need))
+				}
+			}
+		}
+		watch.known = listed
 	}
 }
