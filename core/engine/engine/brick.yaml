@@ -9,7 +9,6 @@ needs:
     - core/kernel/command
     - core/kernel/configuration
     - core/kernel/confirmation
-    - core/kernel/effect
     - core/kernel/failure
     - core/kernel/page
     - core/kernel/record

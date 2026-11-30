@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
 	"spwn.sh/core/engine/device"
@@ -28,10 +29,10 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
+	"spwn.sh/core/plugin"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -39,7 +40,7 @@ import (
 type World struct {
 	Project string
 	// value: the effects of the plugins of the store, as the list of the store gives them; the core names none.
-	Effects []effect.Effect
+	Effects []plugin.Effect
 	// value: the sections of the configuration the faces of the program declare, resolved beside the engine's and
 	// listed by it; the core reads none of them.
 	Faces []configuration.Section
@@ -170,7 +171,7 @@ type Given struct {
 	// value: the files of the project, read and written through the door below its folder alone, which the engine
 	// opened once as it composed: the folder it opened, known by its identity, whatever is at its path later.
 	Files   systemfiles.Files
-	Effects []effect.Effect
+	Effects []plugin.Effect
 	Keys    []extension.Key
 	Checks  []extension.Check
 	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
@@ -260,7 +261,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		jobs    []application.Job
 	)
 	held := map[string]bool{}
-	effects := make([]effect.Effect, 0, len(world.Effects))
+	effects := make([]plugin.Effect, 0, len(world.Effects))
 	for _, given := range world.Effects {
 		if err := given.Sound(); err != nil {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
@@ -273,8 +274,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		held[given.Name] = true
 		set := given.Set
-		given.Set = func(value string) ([]effect.Step, error) {
+		given.Set = func(value string) ([]plugin.Step, error) {
 			steps, err := set(value)
+			for i := 0; err == nil && i < len(steps); i++ {
+				if said := plugin.Said(steps[i]); said != nil {
+					err = host.Refused.Of("the effect " + given.Name + ", step " + strconv.Itoa(i+1) + ": " + said.Error())
+				}
+			}
 			if err == nil {
 				err = asUser(steps)
 			}
@@ -474,13 +480,13 @@ var stores = []record.Store{application.Store, device.Store, application.Followe
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
 // claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
 // port of root. Either refuses its whole plan before anything runs.
-func asUser(steps []effect.Step) error {
+func asUser(steps []extension.Step) error {
 	for _, step := range steps {
-		switch {
-		case step.Root:
-			return systemfiles.NotAdmin.Of(step.Does)
-		case len(step.Run) > 0 && system.Escalates(step.Run[0]):
-			return systemfiles.Escalates.Of(step.Does)
+		switch run := step.Run(); {
+		case step.Root():
+			return systemfiles.NotAdmin.Of(step.Does())
+		case len(run) > 0 && system.Escalates(run[0]):
+			return systemfiles.Escalates.Of(step.Does())
 		}
 	}
 	return nil

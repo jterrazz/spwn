@@ -9,7 +9,7 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 | `configuration` | vocabulary | `Section`, how the program runs one unit; `Resolve`, once, from defaults, file, env    |
 | `call`          | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another        |
 | `secret`        | vocabulary | an outline: a value that is never printed, formatted or sent in clear                  |
-| `effect`        | vocabulary | `Step`, one thing to do; `Effect`, what a plugin of the store does beyond its manifest |
+| `step`          | vocabulary | `Step`, one thing to do, with its writes said or why they cannot be                    |
 | `schema`        | vocabulary | `Document`, a file described once; `Refusal`, with its line; `Property`, what it owes  |
 | `record`        | vocabulary | `Store`, declared once; `Shelf`, the rows an adapter keeps; `Book`, a store judged     |
 | `channel`       | vocabulary | an outline: the contract of one channel between two computers, compared at the hello   |
