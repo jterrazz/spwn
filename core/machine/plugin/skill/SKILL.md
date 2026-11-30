@@ -78,7 +78,7 @@ When it fails:
 - `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
 - `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
-- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -109,7 +109,7 @@ When it fails:
 - `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
 - `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
-- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -140,7 +140,7 @@ When it fails:
 - `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
 - `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
-- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -172,6 +172,6 @@ When it fails:
 - `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
 - `plugins.removal-widens` (refused, exit 2): the manager would remove more than the plugin's install added, so nothing was removed. Repair: remove the programs named above yourself, if you want them gone, then remove the plugin again.
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
-- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with --yes to give your word.
+- `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

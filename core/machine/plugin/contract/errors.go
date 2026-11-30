@@ -31,7 +31,7 @@ var (
 		Code:   "plugins.unknown-writes",
 		Type:   failure.Refused,
 		When:   "a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran",
-		Repair: "read the step named above, then run it again with --yes to give your word",
+		Repair: "read the step named above, then run it again with `--confirm` and the plugin's name to give your word",
 	}
 	Unfit = failure.Mode{
 		Code:   "plugins.unfit",
