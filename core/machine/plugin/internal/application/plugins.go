@@ -190,7 +190,7 @@ func (p Plugins) Remove(ctx context.Context, machine extension.Machine, in contr
 		}
 		root := false
 		if manifest, found, err := p.Library.Plugin(ctx, name); err == nil && found && manifest.App != nil {
-			root = manifest.App.Root(plugin.Method{})
+			root = domain.RemovesAsRoot(*manifest.App, record.Way, record.Names)
 		}
 		for _, s := range domain.Removes(name, record.Way, taken, root) {
 			acts = append(acts, act{plugin: name, step: s})

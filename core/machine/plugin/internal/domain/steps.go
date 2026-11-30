@@ -105,8 +105,19 @@ func Widened(simulated string, names []string) []string {
 	return wider
 }
 
+// invariant: a removal runs as root only where the manifest says `needs: sudo`: on the app, or on the method of the
+// record's way that asks its manager for the names the record holds. The way alone never makes it an admin step.
+func RemovesAsRoot(app plugin.App, way string, names []string) bool {
+	for _, method := range app.Methods {
+		if Way(method) == way && slices.Equal(Names(method), names) && app.Root(method) {
+			return true
+		}
+	}
+	return app.Root(plugin.Method{})
+}
+
 // invariant: the step of a removal takes the names given and nothing else: no automatic removal of what they pulled
-// in ever runs, so what they alone brought stays. A removal by apt is an admin step, since dpkg's lock is root's.
+// in ever runs, so what they alone brought stays.
 func Removes(name, way string, names []string, root bool) []step.Step {
 	if len(names) == 0 {
 		return nil
@@ -120,7 +131,7 @@ func Removes(name, way string, names []string, root bool) []step.Step {
 			steps = append(steps, step.Writes("remove the cask "+cask+" for "+name, []string{"brew", "uninstall", "--cask", cask}, writes["cask"]...))
 		}
 	}
-	if root || way == "apt" {
+	if root {
 		for i := range steps {
 			steps[i] = steps[i].AsRoot()
 		}

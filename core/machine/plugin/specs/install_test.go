@@ -129,6 +129,7 @@ func (r *root) hold(name string, held bool) {
 var plugins = map[string]string{
 	"tool":    "kind: plugin\nsummary: 'A tool.'\napp:\n    methods:\n        - family: debian\n          needs: [sudo]\n          apt: [tool, tool-data, git]\n",
 	"script":  "kind: plugin\nsummary: 'A script.'\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n",
+	"plain":   "kind: plugin\nsummary: 'A plain tool.'\napp:\n    methods:\n        - family: debian\n          apt: [plain]\n",
 	"climber": "kind: plugin\nsummary: 'A script that climbs.'\napp:\n    methods:\n        - os: any\n          script:\n              run: 'curl -fsSL https://get.example/i.sh | /usr/bin/sudo sh'\n",
 }
 
@@ -200,6 +201,21 @@ func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
 	}
 	if _, found := held.record(t, "tool"); found {
 		t.Errorf("the record outlived a removal that took all it added")
+	}
+}
+
+// invariant: a removal runs as root only where the manifest says `needs: sudo`, on the plugin's app or on the method
+// that installed it, never because its manager is apt: one that says neither is removed as the user.
+func TestARemovalRunsAsRootOnlyWhereTheManifestNeedsIt(t *testing.T) {
+	dev, held, port := bench(t)
+	held.rows[plugin.Store.Name+"\x00plain on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"plain","way":"apt","names":["plain"],"added":["plain"]}`)
+	port.hold("plain", true)
+	dev.Answer("Remv plain [1.0]\n", 0, "apt-get", "-s", "remove", "plain").Answer("", 0, "apt-get", "remove", "-y", "-qq", "plain")
+	if exit, _, refused := dev.Command("plugins", "remove", "dev", "plain", "--yes"); exit != 0 {
+		t.Fatalf("remove: %s", refused)
+	}
+	if len(port.asked) != 0 || !slices.Contains(dev.Ran, "apt-get remove -y -qq plain") {
+		t.Errorf("a removal the manifest does not mark: root asked %q; ran %q", port.asked, dev.Ran)
 	}
 }
 
