@@ -475,8 +475,12 @@ failure project.unreadable
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
+failure settings.damaged-block
+failure settings.no-home
 failure settings.not-applied
+failure settings.not-here-yet
 failure settings.not-set
+failure settings.owners-block
 failure settings.store-failed
 failure settings.unknown-setting
 failure skill.unsafe
