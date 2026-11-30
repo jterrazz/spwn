@@ -1,5 +1,4 @@
 kind: sign-in
-name: npm
 label: npm
 who: [npm, whoami]
 expired-exit: 0

@@ -1,5 +1,4 @@
 kind: plugin
-name: system
 summary: 'What every machine is asked first: its name, its clock.'
 settings:
     - name: hostname

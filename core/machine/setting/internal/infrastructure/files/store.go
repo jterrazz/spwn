@@ -20,7 +20,7 @@ type Store struct {
 }
 
 func (s Store) Setting(name string) (domain.Declared, bool, error) {
-	plugins, err := filepath.Glob(filepath.Join(s.Root, "store", "plugins", "*", "entry.yaml"))
+	plugins, err := filepath.Glob(filepath.Join(s.Root, "store", "plugins", "*.yaml"))
 	if err != nil {
 		return domain.Declared{}, false, err
 	}

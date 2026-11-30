@@ -1,6 +1,5 @@
 kind: template
-name: agent-workspace
 summary: 'A Linux machine an agent can work on from its first minute; illustrative, to show the shape of a template.'
-image: ubuntu-24.04
-kits:
-    - agent-ready
+image: '@spwn/ubuntu-24.04'
+packs:
+    - '@spwn/agent-ready'

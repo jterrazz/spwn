@@ -1,5 +1,4 @@
 kind: image
-name: ubuntu-24.04
 summary: 'Ubuntu 24.04 · arm64 · bare.'
 system:
     os: ubuntu

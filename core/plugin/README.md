@@ -49,4 +49,4 @@ A plugin has an API of its own, this folder, instead of a named part of `core/ex
 - A key no plugin of the store uses: one is added when a plugin needs it.
 - A number in a manifest, a conversion or a rewrite of a file: a manifest that no longer fits is told what to change.
 - A grant given: a manifest says the permissions a plugin needs, and the brick that owns permissions asks for them.
-- A second way to say what a plugin holds: a kit and a template name plugins, and say nothing of their contents.
+- A second way to say what a plugin holds: a plugin pack and a template name plugins, and say nothing of their contents.

@@ -1,5 +1,4 @@
 kind: image
-name: macos
 summary: 'macOS · arm64 · with Xcode.'
 system:
     os: macos

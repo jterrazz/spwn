@@ -6,7 +6,7 @@ import (
 
 var fixturesV03 = []fixture{
 	{worded, "a document of the store that says the retired word", func(f map[string]string) {
-		f["store/plugins/timezone/entry.yaml"] = strings.Replace(f["store/plugins/timezone/entry.yaml"], "The clock.", "The package of the clock.", 1)
+		f["store/plugins/timezone.yaml"] = strings.Replace(f["store/plugins/timezone.yaml"], "The clock.", "The package of the clock.", 1)
 	}, "The store says the retired word"},
 	{worded, "a page of the core that says the retired word", func(f map[string]string) {
 		f["core/kernel/call/README.md"] += "\nThe package every contract imports.\n"

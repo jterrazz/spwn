@@ -1,10 +1,9 @@
 kind: plugin
-name: agent-browser
 summary: 'Browser automation for agents: the command, and the skill that drives it.'
 provides:
     - agent-browser
 requires:
-    - bun
+    - '@spwn/bun'
 permissions:
     - accessibility
     - screen-recording

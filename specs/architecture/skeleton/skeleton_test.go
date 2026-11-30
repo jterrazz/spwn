@@ -199,8 +199,12 @@ func corpus(t *testing.T, described skeleton.Described) map[string]string {
 	}
 	entries, _ := os.ReadDir(root + "/store/plugins")
 	for _, entry := range entries {
-		if written, err := os.ReadFile(root + "/store/plugins/" + entry.Name() + "/entry.yaml"); err == nil {
-			documents["the plugin "+entry.Name()] = string(written)
+		if name, isDocument := strings.CutSuffix(entry.Name(), ".yaml"); isDocument {
+			written, err := os.ReadFile(root + "/store/plugins/" + entry.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			documents["the plugin "+name] = string(written)
 		}
 	}
 	return documents
@@ -212,7 +216,7 @@ func corpus(t *testing.T, described skeleton.Described) map[string]string {
 func disagreements(t *testing.T, described skeleton.Described, generated string, documents map[string]string) (apart []string, accepted, refused int) {
 	t.Helper()
 	for name, document := range documents {
-		_, refusals := described.Document.Judge("entry.yaml", []byte(document))
+		_, refusals := described.Document.Judge("clock.yaml", []byte(document))
 		structure, strict := true, false
 		for _, refusal := range refusals {
 			strict = strict || refusal.Rule == "strict" || refusal.Rule == "unreadable"
@@ -330,7 +334,7 @@ func TestEveryContributionPointIsUsedByAPluginOfTheStore(t *testing.T) {
 // invariant: the coverage of the manifest bites: with one plugin that holds a setting alone, the setting is covered
 // with the keys it writes, and the app, its methods and the skills are not.
 func TestAContributionPointNoPluginUsesIsSeen(t *testing.T) {
-	alone, refusals := plugin.Document.Judge("entry.yaml", []byte("kind: plugin\nname: clock\nsummary: 'The clock.'\nsettings:\n    - {name: timezone, summary: 'The zone.', values: [utc]}\n"))
+	alone, refusals := plugin.Document.Judge("clock.yaml", []byte("kind: plugin\nsummary: 'The clock.'\nsettings:\n    - {name: timezone, summary: 'The zone.', values: [utc]}\n"))
 	if len(refusals) > 0 {
 		t.Fatal(refusals)
 	}
@@ -773,7 +777,7 @@ func sound() map[string]string {
 		"extensions/accounts/specs/accounts_test.go":                 "package specs_test\n\nimport (\n\t_ \"spwn.sh/core/engine/specs/extensiontest\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/extensions/accounts/specs/fake\"\n)\n",
 		"extensions/accounts/display/contract.ts":                    "export interface SignIns {}\n",
 		"extensions/accounts/display/signins.ts":                     "import { definePage } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
-		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
+		"extensions/accounts/store/sign-in/gh.yaml":                  "kind: sign-in\n",
 		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
 		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, title: Awake, icon: layers, order: 2}\n"), "living", "outline", 1),
 		"extensions/awake/extension.go":                              "package awake\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
@@ -781,17 +785,17 @@ func sound() map[string]string {
 		"extensions/storage/extension.yaml":                          manifest("storage"),
 		"extensions/storage/extension.go":                            "package storage\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
 
-		"ui/README.md":                      bordered("ui", "It is ui."),
-		"ui/zone.yaml":                      zone("ui"),
-		"ui/theme/README.md":                bordered("theme", "It is theme."),
-		"ui/theme/brick.yaml":               strings.Replace(brick("theme", "living"), "language: go", "language: typescript", 1),
-		"ui/theme/package/src/tone.ts":      "export const tone = 'calm';\n",
-		"store/README.md":                   bordered("store", "It is store."),
-		"store/zone.yaml":                   zone("store", "imports: [core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n"),
-		"store/store.go":                    "package store\n\nimport (\n\t_ \"spwn.sh/core/plugin\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n",
-		"store/plugins/README.md":           readme("plugins", "It is plugins."),
-		"store/plugins/timezone/entry.yaml": "kind: plugin\nname: timezone\nsummary: 'The clock.'\nsettings:\n    - {name: timezone, summary: 'The zone.', effect: true}\n",
-		"store/plugins/timezone/effect.go":  "package timezone\n\nimport _ \"spwn.sh/core/plugin\"\n",
+		"ui/README.md":                     bordered("ui", "It is ui."),
+		"ui/zone.yaml":                     zone("ui"),
+		"ui/theme/README.md":               bordered("theme", "It is theme."),
+		"ui/theme/brick.yaml":              strings.Replace(brick("theme", "living"), "language: go", "language: typescript", 1),
+		"ui/theme/package/src/tone.ts":     "export const tone = 'calm';\n",
+		"store/README.md":                  bordered("store", "It is store."),
+		"store/zone.yaml":                  zone("store", "imports: [core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n"),
+		"store/store.go":                   "package store\n\nimport (\n\t_ \"spwn.sh/core/plugin\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n",
+		"store/plugins/README.md":          readme("plugins", "It is plugins."),
+		"store/plugins/timezone.yaml":      "kind: plugin\nsummary: 'The clock.'\nsettings:\n    - {name: timezone, summary: 'The zone.', effect: true}\n",
+		"store/plugins/timezone/effect.go": "package timezone\n\nimport _ \"spwn.sh/core/plugin\"\n",
 
 		"app/README.md":                                 bordered("app", "It is app."),
 		"app/program.yaml":                              "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: go\n" + programBrick,
@@ -914,7 +918,7 @@ const (
 	held         = "every described document is held to its proofs"
 	// value: one true case of the manifest, as a fixture writes it: a document with no kind, and the refusal it is
 	// read with.
-	noKind     = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"name: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
+	noKind     = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"summary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
 	packages   = "the code of a plugin imports the plugin API alone"
 	features   = "an extension is a feature, never a thing a machine can have"
 	nested     = "the store nests one way"
@@ -988,7 +992,7 @@ var effects = map[string]func(document []byte) error{
 // nothing.
 func installs(way string) func(document []byte) error {
 	return func(document []byte) error {
-		read, _, refusals := plugin.Document.Parse("entry.yaml", document)
+		read, _, refusals := plugin.Document.Parse("tool.yaml", document)
 		switch {
 		case len(refusals) > 0:
 			return refusals
@@ -1001,7 +1005,7 @@ func installs(way string) func(document []byte) error {
 	}
 }
 
-const installsCask = "- does: 'a tool that gives casks'\n  proves: ['app.installs effect']\n  given: \"kind: plugin\\nname: tool\\nsummary: 'A tool.'\\napp:\\n    installs: [cask]\\n    methods:\\n        - {os: macos, cask: tool}\\n\"\n  says: []\n"
+const installsCask = "- does: 'a tool that gives casks'\n  proves: ['app.installs effect']\n  given: \"kind: plugin\\nsummary: 'A tool.'\\napp:\\n    installs: [cask]\\n    methods:\\n        - {os: macos, cask: tool}\\n\"\n  says: []\n"
 
 var fixtures = slices.Concat(
 	fixturesI01,
@@ -1175,7 +1179,7 @@ var kept = []struct {
 		f["primitives/board/internal/domain/latest/latest.go"] = "package latest\n"
 	}},
 	{marked, "an entry of a source called latest, which holds no code", func(f map[string]string) {
-		f["extensions/accounts/store/sign-in/latest/entry.yaml"] = "kind: sign-in\nname: latest\n"
+		f["extensions/accounts/store/sign-in/latest.yaml"] = "kind: sign-in\n"
 	}},
 	{marked, "a folder whose name only holds the word fake", func(f map[string]string) {
 		f["primitives/board/internal/infrastructure/fakery/fakery.go"] = "package fakery\n"

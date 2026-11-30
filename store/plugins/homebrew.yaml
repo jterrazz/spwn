@@ -1,5 +1,4 @@
 kind: plugin
-name: homebrew
 summary: 'What installs the others on macOS.'
 internal: true
 provides:

@@ -1,8 +1,7 @@
 kind: plugin
-name: zed
 summary: 'Zed code editor, with its settings.'
 requires:
-    - homebrew
+    - '@spwn/homebrew'
 app:
     bundle: Zed
     updates: self

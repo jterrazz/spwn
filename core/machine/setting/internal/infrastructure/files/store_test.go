@@ -16,12 +16,12 @@ func TestTheFilesAreAShelfAndItsValues(t *testing.T) {
 	gatewaytest.Contract(t, func(t *testing.T, declared ...domain.Declared) (gateway.Shelf, gateway.Values) {
 		root := t.TempDir()
 		for _, setting := range declared {
-			folder := filepath.Join(root, "store", "plugins", setting.Name)
+			folder := filepath.Join(root, "store", "plugins")
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			entry := "kind: plugin\nname: " + setting.Name + "\nsettings:\n    - name: " + setting.Name + "\n      values: [" + strings.Join(setting.Values, ", ") + "]\n"
-			if err := os.WriteFile(filepath.Join(folder, "entry.yaml"), []byte(entry), 0o644); err != nil {
+			entry := "kind: plugin\nsettings:\n    - name: " + setting.Name + "\n      values: [" + strings.Join(setting.Values, ", ") + "]\n"
+			if err := os.WriteFile(filepath.Join(folder, setting.Name+".yaml"), []byte(entry), 0o644); err != nil {
 				t.Fatal(err)
 			}
 		}
