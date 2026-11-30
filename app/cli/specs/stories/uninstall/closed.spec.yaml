@@ -12,10 +12,10 @@ runs:
     - command: uninstall --plan
       exit: 0
       stdout: |
-          {"data":{"steps":["refuse while Spwn is open","take away the link of the command on PATH, only when it points into the app","take away the folder of what Spwn keeps for itself: its memory and its log","take away the app","take away the items Spwn keeps in this Mac's keychain, under sh.spwn.next; say when they are left","leave the disks of your machines, and say where they are"],"writes":["{{path}}/.local/state/spwn-next","keychain: sh.spwn.next"]},"citation":null}
+          {"data":{"steps":["refuse while Spwn is open","take away the link of the command on PATH, only when it points into the app","take away the folder of what Spwn keeps for itself: its memory and its log","take away the app, and the one build before it an upgrade kept beside it","take away the items Spwn keeps in this Mac's keychain, under sh.spwn.next; say when they are left","leave the disks of your machines, and say where they are"],"writes":["{{path}}/.local/state/spwn-next","keychain: sh.spwn.next"]},"citation":null}
       stderr: ''
     - command: uninstall --yes
       exit: 0
       stdout: |
-          {"data":{"removed":["{{path}}/.local/state/spwn-next"],"left":[{"path":"keychain: sh.spwn.next","why":"no keychain can be reached from here, so the items Spwn keeps there are left; remove them in Keychain Access"}]},"citation":null}
+          {"data":{"removed":["{{path}}/.local/state/spwn-next"],"left":[{"path":"keychain: sh.spwn.next","why":"the keychain did not let them go, so they are left; remove them in Keychain Access: vault.no-keychain: this Mac"}]},"citation":null}
       stderr: ''

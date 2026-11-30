@@ -231,7 +231,7 @@ func TestAnUninstallSaysTheKeychainItemsItLeft(t *testing.T) {
 		home := t.TempDir()
 		told := uninstalling(t, closed{}, home, apps, local, c.keys)
 		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
-		why := `{"path":"keychain: sh.spwn.next","why":"the keychain did not let them go, so they are left: vault.no-keychain: the items of Spwn: vault.no-keychain: ` + c.why + `"}`
+		why := `{"path":"keychain: sh.spwn.next","why":"the keychain did not let them go, so they are left; remove them in Keychain Access: vault.no-keychain: ` + c.why + `"}`
 		if exit != 0 || !strings.Contains(answered, why) || strings.Contains(answered, `"keychain: sh.spwn.next"]`) {
 			t.Errorf("%s: exit %d, answered %q, refused %q", c.does, exit, answered, refused)
 		}

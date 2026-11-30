@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"sync"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"spwn.sh/core/engine/vault/internal/application/gateway"
 	"spwn.sh/core/engine/vault/internal/domain"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/secret"
 )
@@ -293,7 +295,11 @@ func (v Vault) Forget(ctx context.Context) (int, error) {
 	v.changing.Lock()
 	defer v.changing.Unlock()
 	forgotten, err := v.Keychain.Forget(ctx)
-	if err != nil {
+	var said *failure.Error
+	switch {
+	case errors.As(err, &said):
+		return 0, err
+	case err != nil:
 		return 0, contract.NoKeychain.Because("the items of Spwn", err)
 	}
 	return forgotten, nil
