@@ -89,7 +89,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "dev"}, 0,
-			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy, 200% at its peak"}]},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy"}]},"citation":null}` + "\n", ""},
 		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
 			`{"data":{"machine":"dev","findings":[` +
 				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +

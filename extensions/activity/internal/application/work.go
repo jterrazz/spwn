@@ -107,7 +107,8 @@ func (w Work) Overloaded(ctx context.Context, machine extension.Machine) ([]exte
 	return nil, nil
 }
 
-// value: the one line the menu bar says of a machine at work, over the span a page opens on.
+// value: the one line the menu bar says of a machine at work, over the span a page opens on: a flat line, whose peak
+// is its mean, names no peak.
 func (w Work) Brief(ctx context.Context, machine extension.Machine) (string, error) {
 	activity, err := w.Read(ctx, machine, contract.Shown{})
 	switch {
@@ -117,6 +118,8 @@ func (w Work) Brief(ctx context.Context, machine extension.Machine) (string, err
 		return "not sampled yet", nil
 	case activity.Samples[len(activity.Samples)-1].Busy == nil:
 		return "not read: " + activity.Samples[len(activity.Samples)-1].Unread, nil
+	case *activity.Peak == *activity.Mean:
+		return fmt.Sprintf("%d%% busy", *activity.Now), nil
 	}
 	return fmt.Sprintf("%d%% busy, %d%% at its peak", *activity.Now, *activity.Peak), nil
 }
