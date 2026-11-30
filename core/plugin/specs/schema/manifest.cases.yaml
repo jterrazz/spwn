@@ -218,6 +218,15 @@
       [
           '5:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask bun script path]',
       ]
+- does: 'an apt method that asks apt for no name'
+  proves: ['app.methods.apt too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - {family: debian, apt: []}
+  says: ['5:33: `app.methods[0].apt` holds 0, and it holds at least 1']
 - does: 'a method for two systems'
   proves: ['app.methods two.system']
   given: |

@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
@@ -102,12 +103,15 @@ func Compose(process core.Process, log core.Log, at, app string) (Composed, erro
 // The primitives it lists stand beside the core, the Library over what ships and the project.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
 	world.Stores = append(slices.Clone(world.Stores), journal.Store)
+	var read Shelved
+	world.Plugin = func(ctx context.Context, name string) ([]byte, bool, error) { return read.Plugin(ctx, name) }
+	world.Plugins = func(ctx context.Context) ([]string, error) { return read.Plugins(ctx) }
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
 	}
 	kept := journal.Compose(composed.Shelf, composed.Now)
-	read, err := Shelve(Shelf{Project: composed.Project, Data: composed.Data, Path: composed.Path, Home: composed.Home, Sources: composed.Sources})
+	read, err = Shelve(Shelf{Project: composed.Project, Data: composed.Data, Path: composed.Path, Home: composed.Home, Sources: composed.Sources})
 	if err != nil {
 		return Composed{}, err
 	}
@@ -195,7 +199,36 @@ type Shelf struct {
 type Shelved struct {
 	Calls []call.Handler
 	Files func(ctx context.Context, name string) (map[string][]byte, error)
+	Names func(ctx context.Context, kind string) ([]string, error)
 	Yours string
+}
+
+// invariant: a plugin's file is the one file of its entry under `plugins/`: a name the Library does not hold, or holds
+// as another kind, is no plugin, and every other failure of the read is said.
+func (s Shelved) Plugin(ctx context.Context, name string) ([]byte, bool, error) {
+	if s.Files == nil {
+		return nil, false, nil
+	}
+	entry, err := s.Files(ctx, name)
+	if is(err, shelved.NoFile) || is(err, shelved.BadName) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	for file, raw := range entry {
+		if strings.HasPrefix(file, "plugins/") && strings.Count(file, "/") == 1 && strings.HasSuffix(file, ".yaml") {
+			return raw, true, nil
+		}
+	}
+	return nil, false, nil
+}
+
+func (s Shelved) Plugins(ctx context.Context) ([]string, error) {
+	if s.Names == nil {
+		return nil, nil
+	}
+	return s.Names(ctx, "plugin")
 }
 
 // invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
@@ -223,7 +256,7 @@ func Shelve(at Shelf) (Shelved, error) {
 		Git:     system.Git(system.Programs(), at.Path, at.Home, copies),
 		Copies:  shelved.Copies{At: copies, Open: open},
 	}
-	return Shelved{Calls: library.Compose(given), Files: library.Files(given), Yours: given.Root}, nil
+	return Shelved{Calls: library.Compose(given), Files: library.Files(given), Names: library.Names(given), Yours: given.Root}, nil
 }
 
 // invariant: a name whose source holds no file of it, or that names no source this Mac follows, is an entry not found,

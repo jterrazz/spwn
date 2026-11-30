@@ -110,7 +110,7 @@ func (d Disk) Plan(ctx context.Context, machine extension.Machine, wanted contra
 		return nil, nil
 	}
 	does := fmt.Sprintf("free the caches of %s: %d MB free, %d wanted", machine.Name(), disk.Free, wanted.Free)
-	return []extension.Step{{Does: does, Run: clean}}, nil
+	return []extension.Step{extension.WritesUnknown(does, clean, "the caches it frees are whatever the system holds then")}, nil
 }
 
 func (d Disk) NearlyFull(ctx context.Context, machine extension.Machine) ([]extension.Finding, error) {

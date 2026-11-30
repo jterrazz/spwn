@@ -25,7 +25,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/activity` | `extensions/activity` | |
 | `__legacy__/machines/apps/engine/agents` | `core/agent/agent` | |
 | `__legacy__/machines/apps/engine/approvals` | `core/engine/permissions` | |
-| `__legacy__/machines/apps/engine/apps` | `core/machine/app` | |
+| `__legacy__/machines/apps/engine/apps` | `core/machine/plugin` | |
 | `__legacy__/machines/apps/engine/apps/adapter/apt` | `store/plugins` | what installs the others is plumbing a plugin requires, shown as a plugin flagged internal |
 | `__legacy__/machines/apps/engine/apps/adapter/brew` | `store/plugins` | the same |
 | `__legacy__/machines/apps/engine/apps/adapter/bun` | `store/plugins` | the same |
@@ -79,7 +79,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/pages/agents` | `core/agent/agent` | |
 | `__legacy__/machines/apps/engine/pages/allmachines` | `core/machine/machine` | |
 | `__legacy__/machines/apps/engine/pages/approvals` | `core/engine/permissions` | |
-| `__legacy__/machines/apps/engine/pages/apps` | `core/machine/app` | |
+| `__legacy__/machines/apps/engine/pages/apps` | `core/machine/plugin` | |
 | `__legacy__/machines/apps/engine/pages/automations` | `deleted` | automations are rebuilt as flows, on `primitives/flow` |
 | `__legacy__/machines/apps/engine/pages/awake` | `extensions/awake` | |
 | `__legacy__/machines/apps/engine/pages/background` | `extensions/automations` | |
@@ -116,7 +116,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/surface/cli/activity` | `extensions/activity` | |
 | `__legacy__/machines/apps/engine/surface/cli/agents` | `core/agent/agent` | |
 | `__legacy__/machines/apps/engine/surface/cli/approvals` | `core/engine/permissions` | |
-| `__legacy__/machines/apps/engine/surface/cli/apps` | `core/machine/app` | |
+| `__legacy__/machines/apps/engine/surface/cli/apps` | `core/machine/plugin` | |
 | `__legacy__/machines/apps/engine/surface/cli/automations` | `deleted` | automations are rebuilt as flows, on `primitives/flow` |
 | `__legacy__/machines/apps/engine/surface/cli/awake` | `extensions/awake` | |
 | `__legacy__/machines/apps/engine/surface/cli/background` | `extensions/automations` | |
@@ -161,7 +161,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/specs/usecases/activity` | `extensions/activity` | |
 | `__legacy__/machines/specs/usecases/agents` | `core/agent/agent` | |
 | `__legacy__/machines/specs/usecases/approvals` | `core/engine/permissions` | |
-| `__legacy__/machines/specs/usecases/apps` | `core/machine/app` | |
+| `__legacy__/machines/specs/usecases/apps` | `core/machine/plugin` | |
 | `__legacy__/machines/specs/usecases/automations` | `deleted` | automations are rebuilt as flows, on `primitives/flow` |
 | `__legacy__/machines/specs/usecases/awake` | `extensions/awake` | |
 | `__legacy__/machines/specs/usecases/background` | `extensions/automations` | |

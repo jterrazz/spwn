@@ -26,6 +26,7 @@ import (
 	machines "spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/overview"
+	"spwn.sh/core/machine/plugin"
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/os/project"
 	projects "spwn.sh/core/os/project/contract"
@@ -44,13 +45,15 @@ type (
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
 var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store},
+	Stores:   []record.Store{machine.Store, plugin.Store},
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
+		root := rooted(given.Made)
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys, rooted(given.Made)),
+			machinefile.Compose(given.Files, given.Keys, root),
+			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates}),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {

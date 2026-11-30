@@ -72,9 +72,14 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'What it mirrors and what it saw, until it reads them again; nothing only you can redo.',
         title: 'Reset the memory?',
     },
+    'plugins.install': {
+        detail: 'It goes on the machine with what it requires; a script among them runs what it alone says.',
+        loses: 'Nothing is removed. Type the plugin again to give the word.',
+        title: 'Install this plugin?',
+    },
     'plugins.remove': {
-        detail: 'The plugin is removed from the machine.',
-        loses: 'What it installed, and the settings it held.',
+        detail: 'What its install added is removed from the machine.',
+        loses: 'What its install added. What you changed by hand in its files stays.',
         title: 'Remove this plugin?',
     },
     'projects.apply': {
