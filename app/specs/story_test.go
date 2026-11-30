@@ -1,17 +1,10 @@
 package specs_test
 
 import (
-	"bytes"
-	"errors"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"testing"
 
 	"spwn.sh/core/machine/machine/specs/standin"
 )
-
-const root = "../.."
 
 type step struct {
 	does   string
@@ -36,17 +29,6 @@ esac
 	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
 	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",
 	"nproc": "echo 4\n",
-}
-
-func build(t *testing.T, tree string) string {
-	t.Helper()
-	binary := filepath.Join(t.TempDir(), "spwn")
-	command := exec.Command("go", "build", "-o", binary, "./app/cli")
-	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
-	if out, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("the program does not build: %v\n%s", err, out)
-	}
-	return binary
 }
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
@@ -94,22 +76,9 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"with the word, it is deleted", []string{"machines", "delete", "dev", "--yes"}, 0, `{"data":{"name":"dev"},"citation":null}` + "\n", ""},
 	}
 	for _, s := range story {
-		var stdout, stderr bytes.Buffer
-		run := exec.Command(binary, s.args...)
-		run.Dir, run.Stdout, run.Stderr = project, &stdout, &stderr
-		run.Env = apart(home, "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0")
-		if err := homeless(run.Env); err != nil {
-			t.Fatalf("%s: %v", s.does, err)
-		}
-		exit := 0
-		var exited *exec.ExitError
-		if err := run.Run(); errors.As(err, &exited) {
-			exit = exited.ExitCode()
-		} else if err != nil {
-			t.Fatal(err)
-		}
-		if exit != s.exit || stdout.String() != s.stdout || stderr.String() != s.stderr {
-			t.Fatalf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", s.does, exit, s.exit, stdout.String(), s.stdout, stderr.String(), s.stderr)
+		exit, stdout, stderr := told(t, binary, project, home, s.args, "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0")
+		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {
+			t.Fatalf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", s.does, exit, s.exit, stdout, s.stdout, stderr, s.stderr)
 		}
 	}
 }

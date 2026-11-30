@@ -898,7 +898,7 @@ func (t Tree) attested() []string {
 // value: the proofs that run the built program, or the toolchain that builds it, and why each must; a line leaves
 // when its proof no longer does.
 var runsTheProgram = map[string]string{
-	"app/specs/story_test.go":                     "it builds the program and runs it, as a person does",
+	"app/specs/home_test.go":                      "it builds the program and runs it, as a person does, in a home made for the run",
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
 }

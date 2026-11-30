@@ -720,7 +720,8 @@ func sound() map[string]string {
 		"app/extensions.go":                             "package app\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/extensions/storage\"\n)\n",
 		"app/program.go":                                "package app\n\nimport (\n\t_ \"spwn.sh/core\"\n\t_ \"spwn.sh/primitives/board\"\n)\n",
 		"app/cli/main.go":                               "package main\n\nimport (\n\t_ \"spwn.sh/app\"\n\t_ \"spwn.sh/core/kernel/command\"\n)\n",
-		"app/specs/story_test.go":                       "package specs_test\n\nimport (\n\t_ \"os/exec\"\n\t_ \"spwn.sh/core/machine/machine/specs/standin\"\n)\n\nconst story = \"accounts list dev\"\n",
+		"app/specs/home_test.go":                        "package specs_test\n\nimport _ \"os/exec\"\n",
+		"app/specs/story_test.go":                       "package specs_test\n\nimport _ \"spwn.sh/core/machine/machine/specs/standin\"\n\nconst story = \"accounts list dev\"\n",
 		"app/cli/README.md":                             bordered("cli", "It is cli."),
 		"app/cli/face.yaml":                             hostOf("cli", "living"),
 		"app/cli/commands.yaml":                         soundCommands,
@@ -1259,8 +1260,8 @@ var fixtures = []fixture{
 		f["primitives/board/specs/gatewaytest/messages.go"] = "package gatewaytest\n\nimport _ \"net\"\n"
 	}, "primitives/board/specs/gatewaytest/messages.go: imports net: a proof reaches no real machine and no network; it runs on the fakes it is handed", ""},
 	{fenced, "a listed proof that no longer runs the program", func(f map[string]string) {
-		f["app/specs/story_test.go"] = "package specs_test\n\nconst story = \"accounts list dev\"\n"
-	}, "app/specs/story_test.go: listed as a proof that runs the built program, and imports none of os/exec, net, net/http: its line leaves the list", ""},
+		f["app/specs/home_test.go"] = "package specs_test\n"
+	}, "app/specs/home_test.go: listed as a proof that runs the built program, and imports none of os/exec, net, net/http: its line leaves the list", ""},
 
 	{imports, "an extension that imports a brick of the core", func(f map[string]string) {
 		f["extensions/accounts/internal/application/signins.go"] = "package application\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n"

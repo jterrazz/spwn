@@ -1,9 +1,14 @@
 package specs_test
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
+	"os/exec"
 	"os/user"
 	"path/filepath"
 	"slices"
@@ -70,6 +75,39 @@ func homeless(env []string) error {
 	return nil
 }
 
+const root = "../.."
+
+func build(t *testing.T, tree string) string {
+	t.Helper()
+	binary := filepath.Join(t.TempDir(), "spwn")
+	command := exec.Command("go", "build", "-o", binary, "./app/cli")
+	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
+	if out, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("the program does not build: %v\n%s", err, out)
+	}
+	return binary
+}
+
+// invariant: the one way a proof runs the built program: in the project it names, with the environment `apart`
+// writes for the home it is handed and what the story adds, refused by `homeless` before anything runs. It answers
+// the exit status and both streams.
+func told(t *testing.T, program, project, home string, args []string, adds ...string) (exit int, stdout, stderr string) {
+	t.Helper()
+	var out, errs bytes.Buffer
+	run := exec.Command(program, args...)
+	run.Dir, run.Stdout, run.Stderr, run.Env = project, &out, &errs, apart(home, adds...)
+	if err := homeless(run.Env); err != nil {
+		t.Fatalf("%s: %v", strings.Join(args, " "), err)
+	}
+	var exited *exec.ExitError
+	if err := run.Run(); errors.As(err, &exited) {
+		exit = exited.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	return exit, out.String(), errs.String()
+}
+
 // value: the homes of whoever runs the proof: the one its environment names and the one the system declares.
 func ownHomes() []string {
 	var homes []string
@@ -128,6 +166,83 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 			t.Errorf("%s: %v, want passed %t", c.does, err, c.ok)
 		}
 	}
+}
+
+// invariant: the program `build` answers is run by `told` alone, so no run of it escapes the home it is handed and the
+// guard that holds it: every use of what `build` answered, in every proof of this folder, is handed to `told`.
+func TestEveryRunOfTheProgramIsTold(t *testing.T) {
+	files, err := filepath.Glob("*_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fileset := token.NewFileSet()
+	for _, file := range files {
+		parsed, err := parser.ParseFile(fileset, file, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, declared := range parsed.Decls {
+			function, ok := declared.(*ast.FuncDecl)
+			if !ok || function.Body == nil {
+				continue
+			}
+			for _, at := range untold(function) {
+				t.Errorf("%s: the program `build` answered is used outside `told`, so its run escapes the home it is handed", fileset.Position(at))
+			}
+		}
+	}
+}
+
+// value: where a function uses the program `build` answered other than as what it hands to `told`.
+func untold(function *ast.FuncDecl) []token.Pos {
+	built := map[string]bool{}
+	ast.Inspect(function.Body, func(node ast.Node) bool {
+		if assigned, ok := node.(*ast.AssignStmt); ok && len(assigned.Rhs) == 1 && calls(assigned.Rhs[0], "build") {
+			for _, name := range assigned.Lhs {
+				if ident, ok := name.(*ast.Ident); ok {
+					built[ident.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	handed := map[*ast.Ident]bool{}
+	ast.Inspect(function.Body, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.CallExpr:
+			if calls(n, "told") {
+				for _, argument := range n.Args {
+					if ident, ok := argument.(*ast.Ident); ok {
+						handed[ident] = true
+					}
+				}
+			}
+		case *ast.AssignStmt:
+			for _, name := range n.Lhs {
+				if ident, ok := name.(*ast.Ident); ok {
+					handed[ident] = true
+				}
+			}
+		}
+		return true
+	})
+	var at []token.Pos
+	ast.Inspect(function.Body, func(node ast.Node) bool {
+		if ident, ok := node.(*ast.Ident); ok && built[ident.Name] && !handed[ident] {
+			at = append(at, ident.Pos())
+		}
+		return true
+	})
+	return at
+}
+
+func calls(expression ast.Expr, name string) bool {
+	call, ok := expression.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	ident, ok := call.Fun.(*ast.Ident)
+	return ok && ident.Name == name
 }
 
 func link(t *testing.T, to string) string {
