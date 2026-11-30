@@ -17,7 +17,7 @@ It is the third extension, and the one that asks the most of the API: it does it
 3. `internal/domain/work.go`: the rules, pure: what a kernel prints of its load, its processors, its memory and its disk, read or refused; how busy a machine is; when a sample is due; what a span holds; the summary; three samples read in a row over the limit.
 4. `internal/application/work.go`: the job, the reading, the check, the line of the page. The time is the one the job is told, the history is the one the handle keeps, and a reading reads the history alone, so a page never waits on a far machine.
 5. `internal/application/gateway/meter.go`: what reads a machine, whatever its system; `specs/gatewaytest/` is the suite every adapter passes.
-6. `internal/infrastructure/kernel/` and `specs/fake/`: the programs of each system asked through the handle (`nproc`, `cat` of `/proc`, on Linux; `sysctl -n` and `vm_stat` on a Mac; `df -Pk /` on both), and the adapter of proofs.
+6. `internal/infrastructure/kernel/` and `specs/fake/`: the programs of each system asked through the handle (`nproc`, `cat` of `/proc`, on Linux; `sysctl -n` on a Mac; `df -Pk /` on both), and the adapter of proofs.
 7. `page/activity.go`, `specs/activity_test.go`: the presenter of the page, in the shape the desktop's Activity page draws, and every declared outcome, on a clock held in memory and machines on the fake systems of `specs/systems`.
 
 `extension.yaml`, `skill/SKILL.md` and `display/contract.ts` are generated from the value by `make skeleton-generate`.

@@ -1,4 +1,4 @@
-description: the load of a Linux kernel is its three averages, then the tasks that run of all of them and the last process started
+description: the load of a Linux kernel, its three averages then its tasks and its last process
 env:
     - HOME=$WORKDIR
 runs:

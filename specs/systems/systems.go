@@ -25,7 +25,6 @@ import (
 	"spwn.sh/specs/systems/programs/systemctl"
 	"spwn.sh/specs/systems/programs/tailscale"
 	"spwn.sh/specs/systems/programs/tart"
-	vmstat "spwn.sh/specs/systems/programs/vm_stat"
 )
 
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
@@ -47,7 +46,6 @@ var models = []program.Model{
 	systemctl.Model(),
 	tailscale.Model(),
 	tart.Model(),
-	vmstat.Model(),
 }
 
 // value: one system a machine runs, as a proof sees it: its name, said only in what it prints, the programs it has,
@@ -120,14 +118,14 @@ func Ubuntu() System {
 }
 
 // value: macOS, which logs its user in at its start, with Homebrew and Tailscale, which serves its tailnet nothing. Its
-// kernel is a Mac's, on eight processors, with 16 GB of memory of which 2 are free, 2 wired and 1 compressed, its root
-// on the disk of every ground.
+// kernel is a Mac's, on eight processors, with 16 GB of memory of which 2 are free, its root on the disk of every
+// ground.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "git", "mkdir", "rm", "sysctl", "tailscale", "tart", "vm_stat"}, Ground: program.State{
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "git", "mkdir", "rm", "sysctl", "tailscale", "tart"}, Ground: program.State{
 		LoginUser: user, Home: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{
 			Kernel: "Darwin", Processors: 8, Load: [3]float64{1.62, 1.83, 1.98},
-			Memory: program.Memory{Total: 17179869184, Available: 2147483648, Wired: 2147483648, Compressed: 1073741824, Purgeable: 268435456},
+			Memory: program.Memory{Total: 17179869184, Available: 2147483648},
 			Root:   root,
 		},
 	}}

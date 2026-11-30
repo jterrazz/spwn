@@ -10,7 +10,8 @@ import (
 )
 
 // value: the meter of a machine, read from what its kernel reports, each asked through the handle by a program its
-// system has. The count of its processors tells the system: `nproc` on Linux, `sysctl -n hw.ncpu` on a Mac.
+// system has. The count of its processors tells the system: `nproc` on Linux, `sysctl -n hw.ncpu` on a Mac, whose
+// memory is one more run of `sysctl -n`.
 type Meter struct{}
 
 func (Meter) Read(ctx context.Context, machine extension.Machine) (domain.Reading, error) {
@@ -29,15 +30,11 @@ func (Meter) Read(ctx context.Context, machine extension.Machine) (domain.Readin
 		return domain.Reading{}, linux
 	}
 	return read(ctx, machine, domain.MacOS, said, "sysctl -n vm.loadavg", func(ask func(string) (string, error)) (domain.Size, error) {
-		pages, err := ask("vm_stat")
+		paged, err := ask("sysctl -n " + strings.Join(domain.MacMemory, " "))
 		if err != nil {
 			return domain.Size{}, err
 		}
-		memsize, err := ask("sysctl -n hw.memsize")
-		if err != nil {
-			return domain.Size{}, err
-		}
-		return domain.Pages(pages, memsize)
+		return domain.Paged(paged)
 	})
 }
 

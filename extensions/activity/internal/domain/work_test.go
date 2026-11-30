@@ -76,22 +76,20 @@ func TestTheMemoryOfLinuxIsAllOfItLessWhatTheSystemCouldHand(t *testing.T) {
 	}
 }
 
-func TestTheMemoryOfAMacIsWhatProgramsHoldLessThePurgeableWithTheWiredAndTheCompressed(t *testing.T) {
+func TestTheMemoryOfAMacIsAllOfItLessThePagesItCouldHand(t *testing.T) {
 	mac := systems.MacOS()
-	size, err := domain.Pages(said(t, mac, "vm_stat"), said(t, mac, "sysctl -n hw.memsize"))
+	size, err := domain.Paged(said(t, mac, "sysctl -n "+strings.Join(domain.MacMemory, " ")))
 	memory := mac.Ground.Hardware.Memory
 	if want := (domain.Size{Used: memory.Total - memory.Available, Total: memory.Total}); err != nil || size != want {
 		t.Errorf("got %+v, %v, want %+v", size, err, want)
 	}
-	if _, err := domain.Pages(said(t, mac, "vm_stat"), "0"); err == nil {
-		t.Error("a Mac with no memory was read")
+	if size, err := domain.Paged("100\n10\n1\n2\n3\n4\n"); err != nil || size != (domain.Size{Used: 0, Total: 100}) {
+		t.Errorf("every page it could hand, free, speculative, backed by a file and purgeable: got %+v, %v", size, err)
 	}
-	if _, err := domain.Pages("Pages free: 1.\n", said(t, mac, "sysctl -n hw.memsize")); err == nil {
-		t.Error("pages with no page size were read")
-	}
-	head, _, _ := strings.Cut(said(t, mac, "vm_stat"), "Anonymous pages:")
-	if _, err := domain.Pages(head, said(t, mac, "sysctl -n hw.memsize")); err == nil {
-		t.Error("pages without the anonymous count were read")
+	for _, refused := range []string{"", "100\n10\n1\n2\n3\n", "0\n10\n0\n0\n0\n0\n", "100\n0\n1\n0\n0\n0\n", "100\n10\n11\n0\n0\n0\n", "100\n10\n-1\n0\n0\n0\n"} {
+		if _, err := domain.Paged(refused); err == nil {
+			t.Errorf("%q was read as a memory", refused)
+		}
 	}
 }
 

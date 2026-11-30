@@ -47,7 +47,7 @@ func TestEachSystemIsAskedByItsOwnPrograms(t *testing.T) {
 		ran    string
 	}{
 		{systems.Ubuntu(), "nproc, cat /proc/loadavg, cat /proc/meminfo, df -Pk /"},
-		{systems.MacOS(), "nproc, sysctl -n hw.ncpu, sysctl -n vm.loadavg, vm_stat, sysctl -n hw.memsize, df -Pk /"},
+		{systems.MacOS(), "nproc, sysctl -n hw.ncpu, sysctl -n vm.loadavg, sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count, df -Pk /"},
 	} {
 		machine := extensiontest.NewMachine("dev", extension.Extension{Name: "probe"}).On(c.system)
 		if _, err := (kernel.Meter{}).Read(context.Background(), machine); err != nil {

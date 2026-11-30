@@ -1,4 +1,4 @@
-description: the memory of a Linux kernel opens with all of it, what is free and what the system could hand a program, in kibibytes
+description: the memory of a Linux kernel opens with all of it, what is free and what is available
 env:
     - HOME=$WORKDIR
 runs:

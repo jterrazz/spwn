@@ -83,41 +83,33 @@ func Meminfo(said string) (Size, error) {
 	return Size{Used: total - available, Total: total}, nil
 }
 
-// invariant: the memory a Mac uses is read from `vm_stat` and its whole from `hw.memsize`: what programs hold, less
-// what they marked purgeable, with what the kernel wires and what the compressor occupies, each a count of pages of
-// the size its first line says. A page size, a count or a whole that is not there is not read, and so is a use past
-// the whole.
-func Pages(said, memsize string) (Size, error) {
+// value: what a Mac is asked of its memory, in one run of `sysctl -n`: all of it in bytes, the size of a page, then the
+// pages it could hand a program: free, speculative, backed by a file and purgeable.
+var MacMemory = []string{"hw.memsize", "hw.pagesize", "vm.page_free_count", "vm.page_speculative_count", "vm.page_pageable_external_count", "vm.page_purgeable_count"}
+
+// invariant: the memory a Mac uses is all of it less the pages it could hand a program, each value a line in the order
+// of MacMemory. A value that is not a whole number, a whole or a page of zero, or more to hand than the whole, is not
+// read.
+func Paged(said string) (Size, error) {
 	refused := errors.New("the machine did not say its memory")
-	total, err := strconv.ParseInt(strings.TrimSpace(memsize), 10, 64)
-	if err != nil || total < 1 {
+	lines := strings.Fields(said)
+	if len(lines) != len(MacMemory) {
 		return Size{}, refused
 	}
-	lines := strings.Split(said, "\n")
-	head, _, found := strings.Cut(strings.TrimPrefix(lines[0], "Mach Virtual Memory Statistics: (page size of "), " bytes)")
-	page, err := strconv.ParseInt(head, 10, 64)
-	if !found || err != nil || page < 1 {
-		return Size{}, refused
-	}
-	counts := map[string]int64{}
-	for _, line := range lines[1:] {
-		label, rest, found := strings.Cut(line, ":")
-		count, err := strconv.ParseInt(strings.TrimSuffix(strings.TrimSpace(rest), "."), 10, 64)
-		if found && err == nil {
-			counts[label] = count
-		}
-	}
-	held := []string{"Anonymous pages", "Pages purgeable", "Pages wired down", "Pages occupied by compressor"}
-	for _, label := range held {
-		if _, there := counts[label]; !there {
+	values := make([]int64, len(lines))
+	for i, line := range lines {
+		value, err := strconv.ParseInt(line, 10, 64)
+		if err != nil || value < 0 {
 			return Size{}, refused
 		}
+		values[i] = value
 	}
-	used := (counts[held[0]] - counts[held[1]] + counts[held[2]] + counts[held[3]]) * page
-	if used < 0 || used > total {
+	total, page := values[0], values[1]
+	available := (values[2] + values[3] + values[4] + values[5]) * page
+	if total < 1 || page < 1 || available > total {
 		return Size{}, refused
 	}
-	return Size{Used: used, Total: total}, nil
+	return Size{Used: total - available, Total: total}, nil
 }
 
 // invariant: the disk is read from the last line `df -Pk` prints: its size and what is used, the second and third
