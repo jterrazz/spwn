@@ -1,7 +1,6 @@
 package domain_test
 
 import (
-	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -16,12 +15,31 @@ func TestADiffDrawsWhatIsGoneBeforeWhatComes(t *testing.T) {
 	}
 }
 
-func random(r *rand.Rand) string {
-	var lines []string
-	for range r.IntN(12) {
-		lines = append(lines, string(rune('a'+r.IntN(3))))
+// value: every text of at most four lines, each line `a` or `b`, the empty text first.
+func every() []string {
+	texts := []string{""}
+	grown := []string{""}
+	for range 4 {
+		var next []string
+		for _, text := range grown {
+			for _, line := range []string{"a", "b"} {
+				next = append(next, strings.TrimPrefix(text+"\n"+line, "\n"))
+			}
+		}
+		texts, grown = append(texts, next...), next
 	}
-	return strings.Join(lines, "\n")
+	return texts
+}
+
+// value: every pair of those texts, as a case of the proofs below.
+func pairs() [][2]string {
+	var all [][2]string
+	for _, from := range every() {
+		for _, to := range every() {
+			all = append(all, [2]string{from, to})
+		}
+	}
+	return all
 }
 
 func sides(script []domain.Line) (string, string) {
@@ -41,22 +59,23 @@ func kept(script []domain.Line) int {
 	return len(slices.DeleteFunc(slices.Clone(script), func(l domain.Line) bool { return l.Op != domain.Same }))
 }
 
+func split(text string) []string {
+	if text == "" {
+		return nil
+	}
+	return strings.Split(text, "\n")
+}
+
 // invariant: on every input the script keeps as many lines as the full table does, so it is as short, and it turns the
 // first text into the second.
 func TestTheScriptIsAsShortAsTheFullTablesOnEveryInput(t *testing.T) {
-	r := rand.New(rand.NewPCG(7, 30))
-	for range 2000 {
-		from, to := random(r), random(r)
+	for _, pair := range pairs() {
+		from, to := pair[0], pair[1]
 		script := domain.Diff(from, to)
-		full := domain.Table(strings.Split(from, "\n"), strings.Split(to, "\n"))
-		if from == "" || to == "" {
-			full = domain.Diff(from, to)
-		}
-		if kept(script) != kept(full) {
-			t.Fatalf("%q to %q:\n%s\nthe full table draws\n%s", from, to, domain.Drawn(script), domain.Drawn(full))
-		}
-		if a, b := sides(script); a != from || b != to {
-			t.Fatalf("%q to %q: the script turns %q into %q", from, to, a, b)
+		full := domain.Table(split(from), split(to))
+		a, b := sides(script)
+		if kept(script) != kept(full) || a != from || b != to {
+			t.Errorf("%q to %q:\n%s\nthe full table draws\n%s", from, to, domain.Drawn(script), domain.Drawn(full))
 		}
 	}
 }
@@ -73,17 +92,21 @@ func TestAOneLineEditOfALongFileCostsNoTable(t *testing.T) {
 // invariant: the reversed diff is the diff drawn the other way: it turns the second text into the first, its lines gone
 // first at each change.
 func TestAReversedDiffIsTheDiffDrawnTheOtherWay(t *testing.T) {
-	r := rand.New(rand.NewPCG(11, 30))
-	for range 1000 {
-		from, to := random(r), random(r)
+	for _, pair := range pairs() {
+		from, to := pair[0], pair[1]
 		reversed := domain.Reversed(domain.Diff(from, to))
-		if a, b := sides(reversed); a != to || b != from {
-			t.Fatalf("%q to %q reversed turns %q into %q", from, to, a, b)
-		}
-		for i := 1; i < len(reversed); i++ {
-			if reversed[i-1].Op == domain.Come && reversed[i].Op == domain.Gone {
-				t.Fatalf("%q to %q reversed draws a line come before a line gone:\n%s", from, to, domain.Drawn(reversed))
-			}
+		a, b := sides(reversed)
+		if a != to || b != from || !goneFirst(reversed) {
+			t.Errorf("%q to %q reversed turns %q into %q:\n%s", from, to, a, b, domain.Drawn(reversed))
 		}
 	}
+}
+
+func goneFirst(script []domain.Line) bool {
+	for i := 1; i < len(script); i++ {
+		if script[i-1].Op == domain.Come && script[i].Op == domain.Gone {
+			return false
+		}
+	}
+	return true
 }
