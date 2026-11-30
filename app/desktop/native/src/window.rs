@@ -78,12 +78,12 @@ pub fn measure(words: &[String], flag: &str) -> Option<f64> {
     words.get(at + 1)?.parse().ok().filter(|size| *size > 0.0)
 }
 
-// invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size; one that
-// invariant: asks for neither opens it at the size the configuration gives.
 pub fn launched() -> Vec<String> {
     worded(DEV, std::env::args())
 }
 
+// invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size; one that
+// invariant: asks for neither opens it at the size the configuration gives.
 pub fn sized(app: &AppHandle) {
     let words = launched();
     if let (Some(window), Some(width)) = (app.get_webview_window(MAIN), measure(&words, "--width"))
