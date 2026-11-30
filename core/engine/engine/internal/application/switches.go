@@ -88,8 +88,9 @@ func (s Switches) TurnedOn(ctx context.Context, machine, name string) (bool, err
 }
 
 // invariant: a switch writes one row of the memory and nothing else: what the extension holds on the machine, its
-// histories and its files, is never reached. A machine that follows a file is refused with the line to write there,
-// and nothing is written.
+// histories and its files, is never reached. A switch of an extension the file the machine follows names is refused
+// with the line to write there, since the file wins, and nothing is written; any other is written as for a machine
+// that follows no file.
 func (s Switches) Turn(on bool) func(ctx context.Context, in contract.Turned) (contract.Switched, error) {
 	return func(ctx context.Context, in contract.Turned) (contract.Switched, error) {
 		if !slices.Contains(s.Names, in.Extension) {
@@ -101,11 +102,11 @@ func (s Switches) Turn(on bool) func(ctx context.Context, in contract.Turned) (c
 		if err := s.Fleet.Find(ctx, in.Machine); err != nil {
 			return contract.Switched{}, err
 		}
-		file, _, follows, err := s.declared(ctx, in.Machine)
+		file, declared, _, err := s.declared(ctx, in.Machine)
 		if err != nil {
 			return contract.Switched{}, err
 		}
-		if follows {
+		if _, named := declared[in.Extension]; named {
 			return contract.Switched{}, contract.Declared.Of(file + ": " + in.Extension + ": " + word(on))
 		}
 		document, err := json.Marshal(map[string]any{"kind": contract.SwitchDocument.Kind, "on": on})

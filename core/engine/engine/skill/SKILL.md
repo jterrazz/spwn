@@ -90,7 +90,7 @@ When it fails:
 
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
-- `engine.declared` (refused, exit 2): the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
@@ -112,7 +112,7 @@ When it fails:
 
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
-- `engine.declared` (refused, exit 2): the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

@@ -1,0 +1,15 @@
+description: an extension the followed file does not name is switched by hand, as with no file
+
+fixture:
+    [
+        ../__fixtures__/open/,
+        ../__fixtures__/dev-running/,
+        ../__fixtures__/follows-its-machinefile/,
+        ./__fixtures__/turns-activity-off/,
+    ]
+
+runs:
+    - command: extensions off ports --machine dev --json
+      exit: 0
+      stdout: |
+          {"data":{"extension":"ports","machine":"dev","on":false},"citation":null}

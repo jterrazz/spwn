@@ -41,7 +41,7 @@ var (
 	Declared = failure.Mode{
 		Code:   "engine.declared",
 		Type:   failure.Refused,
-		When:   "the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it",
+		When:   "the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead",
 		Repair: "write the line in the file it follows, then apply it with `spwn machinefile apply`",
 	}
 	Unnamed = failure.Mode{

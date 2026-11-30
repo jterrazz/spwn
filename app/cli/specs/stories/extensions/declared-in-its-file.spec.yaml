@@ -1,4 +1,4 @@
-description: a machine that follows a file is not switched by hand, and is told the line to write in that file
+description: an extension the followed file names is not switched by hand, and says the line to write
 
 fixture:
     [
@@ -12,5 +12,5 @@ runs:
     - command: extensions on activity --machine dev
       exit: 2
       stderr: |
-          the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it: Machinefile: activity: on
+          the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead: Machinefile: activity: on
             repair: write the line in the file it follows, then apply it with `spwn machinefile apply`

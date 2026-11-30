@@ -167,8 +167,8 @@ func TestASwitchRefusesWhatItCannotTurn(t *testing.T) {
 	}
 }
 
-// invariant: a machine that follows a file is switched by what the file declares under `extensions`, and a switch
-// asked of it is refused with the line to write, writing nothing.
+// invariant: a machine that follows a file is switched by what the file declares under `extensions`: a switch of an
+// extension the file names is refused with the line to write, writing nothing, and any other is written.
 func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
 	run, _ := composed(t, &ground{follows: "Machinefile", declared: `{"example":"off"}`})
 	if listedOn(t, run, "machine/dev/example") {
@@ -182,6 +182,12 @@ func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
 	}
 	if _, dumped, _ := run("memory", "dump"); strings.Contains(dumped, "extensions.switches") {
 		t.Errorf("a refused switch wrote %s", dumped)
+	}
+	if exit, answered, refused := run("extensions", "off", "probe", "--machine", "dev"); exit != 0 || answered != `{"extension":"probe","machine":"dev","on":false}` {
+		t.Errorf("a switch of what the file does not name: exit %d, answered %s, refused %q", exit, answered, refused)
+	}
+	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":false}` {
+		t.Errorf("the file does not name the probe, its owner turned it off, and its handle says %s", answered)
 	}
 }
 
