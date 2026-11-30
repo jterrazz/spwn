@@ -1,4 +1,4 @@
-api: 12
+api: 14
 
 Action type
 Aside type
@@ -10,9 +10,13 @@ Brief type
 Call type
 Card type
 Cell type
+Choosing type
 Client type
 CodedPage type
+Control type
 Icon type
+Item type
+ListedPage type
 Navigation type
 NavigationBack type
 NavigationEntry type
@@ -25,6 +29,7 @@ NavigationWaiting type
 Outcome type
 Page type
 PageDocument type
+PageLine type
 PageRead type
 Panel type
 Part type
@@ -35,8 +40,13 @@ Quantity type
 Question type
 Reading type
 Series type
+Setting type
+Share type
 Space type
+Stage type
 Stamp type
+Stepped type
+Switch type
 Tile type
 Tone type
 Twig type

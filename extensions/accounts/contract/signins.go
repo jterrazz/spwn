@@ -29,8 +29,8 @@ type SignedOut struct {
 
 type NoInput struct{}
 
-type ProviderInput struct {
-	Provider string `json:"provider" call:"argument" help:"the provider, by the name its entry has"`
+type ServiceInput struct {
+	Service string `json:"service" call:"argument" help:"the service, as accounts list names it"`
 }
 
 var List = extension.Declaration[NoInput, SignIns]{
@@ -40,14 +40,14 @@ var List = extension.Declaration[NoInput, SignIns]{
 	Errors:  []extension.Mode{MachineFailed},
 }
 
-var SignIn = extension.Declaration[ProviderInput, Started]{
+var SignIn = extension.Declaration[ServiceInput, Started]{
 	Name:    "accounts.sign-in",
 	Summary: "Start a sign-in on a machine, and answer the code its provider asks to be pasted.",
 	Example: "accounts sign-in dev gh",
 	Errors:  []extension.Mode{NoProvider, AlreadySignedIn, MachineFailed},
 }
 
-var SignOut = extension.Declaration[ProviderInput, SignedOut]{
+var SignOut = extension.Declaration[ServiceInput, SignedOut]{
 	Name:    "accounts.sign-out",
 	Summary: "Sign a machine out of a provider.",
 	Example: "accounts sign-out dev gh",

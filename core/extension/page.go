@@ -41,11 +41,16 @@ type (
 	Stamp    = page.Stamp
 	Cards    = page.Cards
 	Card     = page.Card
+	Shares   = page.Shares
+	Share    = page.Share
 	Figure   = page.Figure
 	Preview  = page.Preview
 	Rest     = page.Rest
 	Screen   = page.Screen
 	Trend    = page.Trend
+	Swatches = page.Swatches
+	Glyphs   = page.Glyphs
+	Sketch   = page.Sketch
 	Code     = page.Code
 	Written  = page.Written
 	Holds    = page.Holds
@@ -62,6 +67,18 @@ type (
 	Facts    = page.Facts
 	Fact     = page.Fact
 	Split    = page.Split
+	Steps    = page.Steps
+	Stage    = page.Stage
+	Stepped  = page.Stepped
+	Field    = page.Field
+	Form     = page.Form
+	Setting  = page.Setting
+	Control  = page.Control
+	Choice   = page.Choice
+	Choosing = page.Choosing
+	Switch   = page.Switch
+	List     = page.List
+	Item     = page.Item
 )
 
 const (

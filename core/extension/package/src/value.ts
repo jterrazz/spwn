@@ -72,6 +72,7 @@ export type Action =
           readonly kind: 'call';
           readonly label: string;
           readonly target?: string;
+          readonly waits?: string;
           readonly weight: 'danger' | 'plain' | 'primary';
       }
     | {
@@ -96,7 +97,12 @@ export type Pick = {
 export type Cell =
     | { readonly action: Action; readonly kind: 'action' }
     | { readonly amount: Quantity; readonly kind: 'amount' }
-    | { readonly amount: Quantity; readonly kind: 'meter'; readonly measure: number }
+    | {
+          readonly amount: Quantity;
+          readonly kind: 'meter';
+          readonly measure: number;
+          readonly whole?: boolean;
+      }
     | { readonly amount: Quantity; readonly kind: 'spark'; readonly series: Series }
     | { readonly at: string; readonly kind: 'instant' }
     | { readonly kind: 'badge'; readonly text: string; readonly tone: Tone }

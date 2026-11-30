@@ -29,12 +29,12 @@ var Patterns = []Pattern{Dashboard, Listing, Object, Gallery, Prose, Settings}
 // value: the blocks each pattern holds at the top of its page, by the word each block says of its kind. What a split
 // or a tree holds inside is held to `Sound` alone.
 var held = map[Pattern][]string{
-	Dashboard: {"notice", "tiles", "briefs", "table", "cards", "split"},
+	Dashboard: {"notice", "tiles", "briefs", "table", "cards", "split", "shares"},
 	Listing:   {"notice", "table"},
-	Object:    {"notice", "tiles", "briefs", "table", "facts", "holds", "cards", "code", "words", "split"},
+	Object:    {"notice", "tiles", "briefs", "table", "facts", "holds", "cards", "code", "words", "list", "split", "form"},
 	Gallery:   {"notice", "cards"},
 	Prose:     {"notice", "browser", "code", "words"},
-	Settings:  {"notice", "facts", "words"},
+	Settings:  {"notice", "facts", "words", "list", "form"},
 }
 
 // value: the kinds of block a pattern holds; none for a word that is no pattern.

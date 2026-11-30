@@ -1659,10 +1659,34 @@ var (
 	passedOn = regexp.MustCompile(`(?m)^\s*export\s+(?:type\s+)?(?:\*|\{[^}]*\})\s*from\b`)
 )
 
+// value: the adapters that stand in for an engine with content of their own, and reach nothing: each is one folder
+// that fills the gateway of the engine. What the owner touches and the application never import one, so a page is
+// written against the gateway and is the same page the day an engine answers it; the composition and the proofs of
+// the front compose one.
+var StandIns = []string{
+	"app/desktop/src/infrastructure/outbound/demo",
+}
+
+// value: the stand-in of the table a path is in, empty for any other path.
+func standInOf(p string) string {
+	for _, standIn := range StandIns {
+		if strings.HasPrefix(p+"/", standIn+"/") {
+			return standIn
+		}
+	}
+	return ""
+}
+
 func (t Tree) composedAlone() []string {
 	var v []string
 	for _, file := range t.zoneFiles(isScript) {
 		for _, spec := range t.scriptImports(file) {
+			standIn := standInOf(spec)
+			front, _, _ := strings.Cut(standIn, "/infrastructure/")
+			proofs := path.Dir(front) + "/specs/"
+			if standIn != "" && standInOf(file) != standIn && !strings.HasPrefix(file, front+"/composition/") && !strings.HasPrefix(file, proofs) {
+				v = append(v, fmt.Sprintf("%s: imports %s: what stands in for the engine is named by the composition alone, and everything else asks the gateway it fills", file, spec))
+			}
 			bridge := bridgeOf(spec)
 			face, _, _ := strings.Cut(bridge, "/infrastructure/")
 			if bridge != "" && bridgeOf(file) != bridge && !strings.HasPrefix(file, face+"/composition/") {
@@ -1817,10 +1841,24 @@ var (
 	givenUp = regexp.MustCompile(`\b(room|world)\b`)
 )
 
+// value: the records of the reference the desktop is measured against, and the differences decided from them: a
+// record holds what the reference said, words given up since included, and a difference names each word it replaces.
+var Recorded = []string{
+	"app/desktop/specs/website/measure/reference",
+	"app/desktop/specs/website/measure/__setup__/states.ts",
+}
+
+func recorded(p string) bool {
+	return slices.ContainsFunc(Recorded, func(r string) bool { return p == r || strings.HasPrefix(p, r+"/") })
+}
+
 func (t Tree) silent() []string {
 	var v []string
 	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
 		raw, _ := fs.ReadFile(t.FS, file)
+		if recorded(file) {
+			continue
+		}
 		if said := unspoken.FindString(string(raw)); said != "" && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %q, and the skeleton never points back", file, said))
 		}
@@ -1832,6 +1870,9 @@ func (t Tree) silent() []string {
 			}
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
+		if recorded(file) {
+			continue
+		}
 		if said := givenUp.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %q, a word the product gave up", file, said))
 		}

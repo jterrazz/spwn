@@ -387,7 +387,7 @@ var (
 	treeShapes = [][2]string{
 		{"Note", "NavigationNote"}, {"Entry", "NavigationEntry"}, {"Unread", "NavigationUnread"}, {"Group", "NavigationGroup"},
 		{"Back", "NavigationBack"}, {"Place", "NavigationPlace"}, {"Inbox", "NavigationInbox"}, {"Waiting", "NavigationWaiting"},
-		{"Navigation", "Navigation"},
+		{"Navigation", "Navigation"}, {"Line", "PageLine"}, {"Listed", "ListedPage"},
 	}
 )
 
@@ -439,10 +439,10 @@ const (
 )
 
 // invariant: the tree is one shape in both languages: each shape of it (a note, an entry, a group and why it was not
-// read, a place and its way back, the inbox, what waits, the navigation) is written by the kernel and read by the
-// package of the API under the same keys, each left out on one side exactly when it may be on the other
-// (`omitempty`, `?`), and of the same type, so a face draws the tree the engine answered and a key one side changes is
-// changed on the other in the same change.
+// read, a place and its way back, the inbox, what waits, the navigation, a page as it is listed and the line it reads)
+// is written by the kernel and read by the package of the API under the same keys, each left out on one side exactly
+// when it may be on the other (`omitempty`, `?`), and of the same type, so a face draws the tree the engine answered
+// and a key one side changes is changed on the other in the same change.
 func (t Tree) treed() []string {
 	var v []string
 	raw, _ := fs.ReadFile(t.FS, treeFile)
