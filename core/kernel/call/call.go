@@ -40,7 +40,10 @@ type Declaration[In, Out any] struct {
 // value, `true` when it is given. A flag or a switch may also be written by one letter, its `short:"m"`, as
 // `-m value`, or `-f` for a switch.
 type Input struct {
-	Name     string
+	Name string
+	// value: the input is the machine the call acts on, typed as `--on <machine>` by every command that takes it and
+	// left out for This Mac; only the core gives it, to a call it answers on a machine.
+	On       bool
 	Argument bool
 	Rest     bool
 	Optional bool

@@ -41,7 +41,7 @@ const lines = `"lines":[{"page":"lamp","title":"Lamp","says":"the lamp of dev is
 // that cannot be read saying so in its place.
 func TestEveryDeclaredOutcomeOfOverview(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", overview.Compose(needs, briefs))
-	exit, stdout, stderr := dev.Command("overview", "read", "dev")
+	exit, stdout, stderr := dev.Command("overview", "read", "--on", "dev")
 	want := `{"machine":"dev","needs":[` +
 		`{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true,"unread":false},` +
 		`{"id":"aaaa0002","check":"lights","tone":"warn","says":"the lights of dev are on","repair":"turn them off","fixes":false,"unread":false},` +
@@ -51,15 +51,15 @@ func TestEveryDeclaredOutcomeOfOverview(t *testing.T) {
 		t.Errorf("every need: exit %d\n answered %q\n     want %q\n refused %q", exit, stdout, want, stderr)
 	}
 	quiet := extensiontest.NewMachine("dev", overview.Compose(nil, nil))
-	exit, stdout, stderr = quiet.Command("overview", "read", "dev")
+	exit, stdout, stderr = quiet.Command("overview", "read", "--on", "dev")
 	if exit != 0 || stdout != `{"machine":"dev","needs":[],"lines":[]}`+"\n" || stderr != "" {
 		t.Errorf("with no need: exit %d, answered %q, refused %q", exit, stdout, stderr)
 	}
-	exit, stdout, stderr = dev.Command("overview", "brief", "dev")
+	exit, stdout, stderr = dev.Command("overview", "brief", "--on", "dev")
 	if want := `{"machine":"dev",` + lines + "}\n"; exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("the lines: exit %d\n answered %q\n     want %q\n refused %q", exit, stdout, want, stderr)
 	}
-	exit, stdout, stderr = quiet.Command("overview", "brief", "dev")
+	exit, stdout, stderr = quiet.Command("overview", "brief", "--on", "dev")
 	if exit != 0 || stdout != `{"machine":"dev","lines":[]}`+"\n" || stderr != "" {
 		t.Errorf("with no page that says a line, as a document: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}

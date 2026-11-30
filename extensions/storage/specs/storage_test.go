@@ -132,7 +132,7 @@ func TestStorageShowAnswersTheReadThroughItsCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	dev := extensiontest.NewMachine("dev", storage.Extension()).On(cached(systems.Ubuntu()))
-	exit, answered, refused := dev.Command("storage", "show", "dev")
+	exit, answered, refused := dev.Command("storage", "show", "--on", "dev")
 	want := `{"machine":"dev","used":4748,"free":24839,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3}],"unread":[{"folder":"Library/Developer/Xcode/DerivedData","why":"unreadable"}]}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
