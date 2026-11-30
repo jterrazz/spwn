@@ -23,7 +23,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `specs`          | 3      | 1       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 48     | 33      |
+| all              | 49     | 32      |
 
 ## Extension or plugin
 
