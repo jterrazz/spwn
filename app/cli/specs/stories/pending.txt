@@ -451,6 +451,7 @@ failure command.call-broke
 failure command.unknown
 failure configuration.refused
 failure engine.job-failed
+failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted
 failure extension.refused

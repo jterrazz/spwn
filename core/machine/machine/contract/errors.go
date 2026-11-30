@@ -31,7 +31,7 @@ var (
 		Code:   "machine.released",
 		Type:   failure.Refused,
 		When:   "this machine is still run by the released Spwn",
-		Repair: "start, stop or delete it from the released Spwn, which runs it",
+		Repair: "start or delete it from the released Spwn, which runs it",
 	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",

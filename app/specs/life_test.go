@@ -12,26 +12,6 @@ import (
 	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
-// value: the released Spwn's two programs, its command line writing down every line it is asked before it answers,
-// and taking the time given to list the machines, saying first that it lists them; the folder answered goes first on
-// the PATH.
-func witnessed(t *testing.T, machines map[string]string, listing time.Duration) (released, asked string) {
-	t.Helper()
-	released = mac.Programs(t, machines, nil)
-	asked = filepath.Join(released, "asked")
-	inner := filepath.Join(released, "listed")
-	if err := os.Rename(filepath.Join(released, "station"), inner); err != nil {
-		t.Fatal(err)
-	}
-	script := "#!/bin/sh\necho \"$*\" >> '" + asked + "'\n" +
-		": > '" + filepath.Join(released, "listing") + "'\nsleep " + strconv.FormatFloat(listing.Seconds(), 'f', 1, 64) + "\n" +
-		"exec '" + inner + "' \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(released, "station"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return released, asked
-}
-
 func state(t *testing.T, released, machine string) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(released, "machines", machine))
@@ -49,7 +29,7 @@ func state(t *testing.T, released, machine string) string {
 func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	released, asked := witnessed(t, map[string]string{"dev": "running"}, 0)
+	released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, 0)
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
@@ -62,7 +42,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
 		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
 		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
-			"this machine is still run by the released Spwn: dev\n  repair: start, stop or delete it from the released Spwn, which runs it\n"},
+			"another program runs this machine and keeps it, so it was not stopped and Spwn stays open: dev\n  repair: stop it from the program that runs it, or quit without --stop-machines\n"},
 		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
 		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
 	} {
@@ -106,7 +86,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 func TestRestartLosesNoCallItTook(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	released, _ := witnessed(t, map[string]string{"dev": "running"}, 1500*time.Millisecond)
+	released, _ := mac.Witnessed(t, map[string]string{"dev": "running"}, 1500*time.Millisecond)
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)

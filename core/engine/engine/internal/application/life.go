@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -18,7 +19,8 @@ import (
 // invariant: a plain quit lists no machine and asks nothing of the program that runs them, so it closes even when
 // that program does not answer. Asked to stop the machines, the quit lists them, and each one that runs is stopped
 // first, its disk kept: machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays
-// open. The process is asked to end once the call has answered.
+// open; one whose stop is refused, since another program keeps it, is said as kept. The process is asked to end once
+// the call has answered.
 func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit, error) {
 	quit := contract.Quit{Stopped: []string{}}
 	if in.StopMachines != "" {
@@ -28,6 +30,10 @@ func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit,
 		}
 		for _, name := range slices.Sorted(slices.Values(names)) {
 			stopped, err := e.Fleet.Stop(ctx, name)
+			var refused *failure.Error
+			if errors.As(err, &refused) && refused.Mode.Type == failure.Refused {
+				return contract.Quit{}, contract.MachineKept.Of(name)
+			}
 			if err != nil {
 				return contract.Quit{}, err
 			}

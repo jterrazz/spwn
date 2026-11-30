@@ -1,4 +1,4 @@
-description: quit --stop-machines asks for the word, then refuses at the first running machine the released Spwn runs, and Spwn stays open
+description: quit --stop-machines asks for the word, then a machine another program keeps refuses it
 
 fixture: ./__fixtures__/open-two-machines/
 
@@ -13,8 +13,8 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          this machine is still run by the released Spwn: dev
-            repair: start, stop or delete it from the released Spwn, which runs it
+          another program runs this machine and keeps it, so it was not stopped and Spwn stays open: dev
+            repair: stop it from the program that runs it, or quit without --stop-machines
     - command: machines list --json
       exit: 0
       stdout: |

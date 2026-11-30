@@ -36,11 +36,18 @@ var MachinesUnread = failure.Mode{
 	Repair: "run doctor, which says whether the program that runs the machines answers, then quit again",
 }
 
+var MachineKept = failure.Mode{
+	Code:   "engine.machine-kept",
+	Type:   failure.Refused,
+	When:   "another program runs this machine and keeps it, so it was not stopped and Spwn stays open",
+	Repair: "stop it from the program that runs it, or quit without --stop-machines",
+}
+
 var QuitOf = call.Declaration[QuitInput, Quit]{
 	Name:    "engine.quit",
 	Summary: "Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.",
 	Example: "quit --stop-machines --yes",
-	Errors:  []failure.Mode{MachinesUnread, host.NoMachine, host.Unreachable},
+	Errors:  []failure.Mode{MachinesUnread, MachineKept, host.NoMachine, host.Unreachable},
 	Confirm: func(in QuitInput) confirmation.Action {
 		if in.StopMachines != "" {
 			return confirmation.Action{Consequence: "every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it"}

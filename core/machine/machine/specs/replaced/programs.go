@@ -3,7 +3,9 @@ package replaced
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
+	"time"
 )
 
 const station = `#!/bin/sh
@@ -55,4 +57,23 @@ func Programs(t *testing.T, machines, inside map[string]string) string {
 		}
 	}
 	return folder
+}
+
+// value: the same two programs, the command line writing down every line it is asked in the file `asked` before it
+// answers, and taking the time given, after it touched the file `listing`; both files lie in the folder answered.
+func Witnessed(t *testing.T, machines map[string]string, listing time.Duration) (folder, asked string) {
+	t.Helper()
+	folder = Programs(t, machines, nil)
+	asked = filepath.Join(folder, "asked")
+	inner := filepath.Join(folder, "listed")
+	if err := os.Rename(filepath.Join(folder, "station"), inner); err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\necho \"$*\" >> '" + asked + "'\n" +
+		": > '" + filepath.Join(folder, "listing") + "'\nsleep " + strconv.FormatFloat(listing.Seconds(), 'f', 1, 64) + "\n" +
+		"exec '" + inner + "' \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(folder, "station"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return folder, asked
 }

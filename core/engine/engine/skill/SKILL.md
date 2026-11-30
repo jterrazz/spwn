@@ -90,6 +90,7 @@ Usage: `spwn-next engine quit [--stop-machines] [--plan] [--yes] [--json]`
 When it fails:
 
 - `engine.machines-unread` (failed, exit 1): the machines could not be listed, so none was stopped and Spwn stays open. Repair: run doctor, which says whether the program that runs the machines answers, then quit again.
+- `engine.machine-kept` (refused, exit 2): another program runs this machine and keeps it, so it was not stopped and Spwn stays open. Repair: stop it from the program that runs it, or quit without --stop-machines.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
