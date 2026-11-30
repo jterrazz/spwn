@@ -100,16 +100,23 @@ function crawled(): Record<string, null | Record<string, PageDocument>> {
 
 describe('demo', () => {
     test.runIf(!existsSync(WRITTEN))('writes every document of the demo for the kernel', () => {
+        // Given - no file of the documents yet
+        // When - every page a press reaches is read, as first asked and under each option of its pickers
         mkdirSync(new URL('.', WRITTEN), { recursive: true });
         writeFileSync(WRITTEN, `${JSON.stringify(crawled(), undefined, 4)}\n`);
 
+        // Then - the file holds a page
         expect(existsSync(WRITTEN)).toBe(true);
     });
 
     test('every page a press reaches is written by the demo, or said not built', () => {
+        // Given - every page a press reaches
         const pages = crawled();
+
+        // When - the pages with a document are counted
         const drawn = Object.values(pages).filter((given) => given !== null);
 
+        // Then - the demo draws 88 of the 123 pages it lets be pressed, and every measured state is among them
         expect([drawn.length, Object.keys(pages).length]).toStrictEqual([88, 123]);
         expect(
             STATES.map(
@@ -127,19 +134,24 @@ describe('demo', () => {
                 : [[page, given[''].says] as const],
         ),
     )('the page %s is drawn in the window, saying its sentence', async (page, says) => {
+        // Given - the desktop opened on a page a press reaches
         const result = await website.visit(
             `/proof.html?page=${encodeURIComponent(page)}`,
             async (visitor) => {
+                // When - the page is drawn
                 await visitor.see(content(says, { exact: false }));
             },
         );
 
+        // Then - nothing was refused on the way
         expect(result.errors.text).toBe('');
     });
 
     test('the plugging table has one row per method of the gateway', () => {
+        // Given - the plugging table
         const table: unknown = JSON.parse(readFileSync(PLUGGING, 'utf8'));
 
+        // When - its methods are read
         const rows: readonly unknown[] =
             typeof table === 'object' &&
             table !== null &&
@@ -155,6 +167,7 @@ describe('demo', () => {
             )
             .toSorted();
 
+        // Then - they are the methods of the gateway, each once
         expect(methods).toStrictEqual(Object.keys(METHODS).toSorted());
     });
 });
