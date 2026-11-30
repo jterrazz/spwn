@@ -1451,6 +1451,7 @@ flowchart BT
         core_kernel_page["page"]
         core_kernel_record["record"]
         core_kernel_schema["schema"]
+        core_kernel_secret["secret"]
     end
 
     subgraph core_extension["core/extension"]
@@ -1470,6 +1471,7 @@ flowchart BT
         core_engine_navigation["navigation"]
         core_engine_permissions["permissions"]
         core_engine_system["system"]
+        core_engine_vault["vault"]
     end
 
     subgraph core_machine["core/machine"]

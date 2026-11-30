@@ -2,3 +2,5 @@ device/a-mac-with-no-enclave-holds-no-device-key.md
 device/an-unattended-key-signs-with-no-presence-asked.md
 device/the-device-key-is-made-once-in-the-enclave.md
 device/the-head-is-a-keychain-item-of-its-own.md
+vault/a-grant-is-asked-at-this-mac-every-time.md
+vault/a-value-is-typed-in-a-hidden-field-and-kept-in-the-keychain.md

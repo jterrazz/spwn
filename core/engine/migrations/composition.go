@@ -30,6 +30,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"device.book": "a4459e1519e5737f"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 4,
+		Says:   "the book of the vault is kept: the name, the kind and the grants of each secret, never its value",
+		Shapes: map[string]string{"vault.book": "30f99555e48e447d"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

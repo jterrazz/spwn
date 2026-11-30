@@ -1,0 +1,27 @@
+description: with Spwn Next closed, every vault command is refused in one sentence, exit 3
+
+runs:
+    - command: vault
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: vault list
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: vault add deploy-token
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: vault remove deploy-token --yes
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: vault grant deploy-token --to build
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: vault revoke deploy-token --from build --yes
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
