@@ -72,6 +72,10 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	if !slices.Equal(kinds, page.Kinds) {
 		t.Errorf("the kinds written are %v, want %v", kinds, page.Kinds)
 	}
+	untitled := page.Document{Says: "It.", Blocks: []page.Block{page.Cards{Cards: []page.Card{{Label: "Tokens", Mark: "t1"}}}}}
+	if err := untitled.Sound(); err != nil {
+		t.Errorf("cards with no title, which stand with no head, are refused: %v", err)
+	}
 	split, _ := json.Marshal(page.Split{})
 	browser, _ := json.Marshal(page.Browser{})
 	if string(split) != `{"kind":"split","main":[],"side":[]}` {
@@ -136,7 +140,7 @@ func TestWhatABlockDoesNotHoldIsRefused(t *testing.T) {
 		}}}}},
 		`block 1: the switch of "Loud" makes no press`:        page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Loud", Control: page.Switch{}}}},
 		`block 1: the setting "Loud" is changed with nothing`: page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Loud"}}},
-		"block 1: a list has no title":                                                                                page.List{Items: []page.Item{{Label: "A", Tone: page.OK}}},
+		"block 1: a list has no title":                        page.List{Items: []page.Item{{Label: "A", Tone: page.OK}}},
 		`block 1: an item of "Steps" has no label, or the tone "loud", which is none of [bad busy new ok plain warn]`: page.List{Title: "Steps", Items: []page.Item{{Label: "A", Tone: "loud"}}},
 	} {
 		if err := (page.Document{Says: "It.", Blocks: []page.Block{block}}).Sound(); err == nil || err.Error() != want {

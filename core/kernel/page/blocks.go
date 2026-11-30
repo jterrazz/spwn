@@ -235,12 +235,12 @@ type Item struct {
 	Value Cell   `json:"value,omitempty"`
 }
 
-// value: the eleven blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
-// is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what is read of it;
-// main blocks beside side ones; a walk under its title, the step it is on beside every step, over what its foot
-// says of the whole; a form, settings under a title; a whole cut in its shares, each in its colour, then what is
-// left of it; and a list under its title, one item to a line. A block with a title may say an aside at its end: a
-// badge, or text.
+// value: the eleven blocks beside the first four: cards under a title, or under none; the lines of a file; the lines
+// of what a thing is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what
+// is read of it; main blocks beside side ones; a walk under its title, the step it is on beside every step, over what
+// its foot says of the whole; a form, settings under a title; a whole cut in its shares, each in its colour, then
+// what is left of it; and a list under its title, one item to a line. A block with a title may say an aside at its
+// end: a badge, or text.
 type (
 	Shares struct {
 		Parts []Share `json:"parts"`
@@ -502,15 +502,13 @@ func soundBlocks(blocks []Block) error {
 	return nil
 }
 
-// invariant: each of them is sound before it is sent: it says its title, a tree or an empty list says what it says
-// when it holds nothing, a line is added, changed or plain, a row of a tree is no deeper than a file, an item of a
-// list says its words under one of the tones, and what a block holds is sound in turn.
+// invariant: each of them is sound before it is sent: it says its title, but cards, which may stand with none and
+// no head; a tree or an empty list says what it says when it holds nothing, a line is added, changed or plain, a row
+// of a tree is no deeper than a file, an item of a list says its words under one of the tones, and what a block holds
+// is sound in turn.
 func soundWider(block Block) error {
 	switch b := block.(type) {
 	case Cards:
-		if b.Title == "" {
-			return fmt.Errorf("cards have no title")
-		}
 		for _, card := range b.Cards {
 			if card.Label == "" || card.Mark == "" {
 				return fmt.Errorf("a card has no label or no mark")
