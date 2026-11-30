@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# value: the story of `sshd_test.go` against a real sshd of a current OpenSSH, in a throwaway container on this
-# computer: an image of Ubuntu with openssh-server, an ed25519 host key and a P-256 device key made for the run alone,
-# the user `guest` trusting that key alone, its port on the loopback alone. The container, its image and the keys are
-# removed pass or fail; nothing reaches an ssh agent, a configuration of ssh, or a host of the network.
+# value: the story of `main.go` against a real sshd of a current OpenSSH, in a throwaway container on a Linux bench:
+# an image of Ubuntu with openssh-server, an ed25519 host key and a P-256 device key made for the run alone, the user
+# `guest` trusting that key alone, its port on the loopback alone. The container, its image and the keys are removed
+# pass or fail; nothing reaches an ssh agent, a configuration of ssh, or a host of the network.
 set -euo pipefail
+
+if [ "$(uname -s)" != Linux ]; then
+	echo "refused: the sshd story runs on a Linux bench, never on a Mac" >&2
+	exit 2
+fi
+unset SSH_AUTH_SOCK SSH_AGENT_PID
 
 name="spwn-sshd-story-$$"
 scratch="$(mktemp -d)"
@@ -31,15 +37,15 @@ CMD ["/usr/sbin/sshd", "-D", "-e"]
 EOF
 docker build -q -t "$name" "$scratch" >/dev/null
 docker run -d --name "$name" -p 127.0.0.1::22 "$name" >/dev/null
-address="$(docker port "$name" 22/tcp | head -n 1)"
+address="$(docker port "$name" 22/tcp | grep -m 1 '^127\.0\.0\.1:')"
 for _ in $(seq 1 50); do
 	docker logs "$name" 2>&1 | grep -q "Server listening" && break
 	sleep 0.1
 done
-docker exec "$name" sh -c 'ssh -V' 2>&1 || docker exec "$name" /usr/sbin/sshd -V 2>&1 || true
+docker exec "$name" /usr/sbin/sshd -V 2>&1 || true
 
 status=0
-go test -tags sshd -count=1 -v ./app/specs/sshd/ -args -address "$address" -user guest -pin "$pin" -key "$scratch/device" || status=$?
+go run ./specs/adapters/sshd -address "$address" -user guest -pin "$pin" -key "$scratch/device" || status=$?
 echo "--- sshd"
 docker logs "$name" 2>&1 | grep -E "Accepted publickey|Failed|refused|Connection closed|error" | cut -c1-200 | head -20 || true
 exit "$status"
