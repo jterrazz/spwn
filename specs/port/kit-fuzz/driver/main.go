@@ -87,15 +87,13 @@ func argv(r *rand.Rand, words []string) []string {
 	models := systems.Models()
 	model := models[r.IntN(len(models))]
 	if r.IntN(10) == 0 {
-		model = program.Model{Program: []string{"sudo", "unknown", ""}[r.IntN(3)]}
+		model = program.Model{Program: []string{words[r.IntN(len(words))], "unknown", ""}[r.IntN(3)]}
 	}
 	said := []string{model.Program}
 	if len(model.Claims) > 0 && r.IntN(2) == 0 {
 		claim := model.Claims[r.IntN(len(model.Claims))]
-		if claim.As == program.AsRoot {
-			said = []string{"sudo", "-n", model.Program}
-		}
-		for _, part := range strings.Fields(claim.Shape) {
+		said = nil
+		for _, part := range strings.Fields(claim.Name(model.Program)) {
 			if strings.HasPrefix(part, "<") && r.IntN(4) != 0 {
 				part = words[r.IntN(len(words))]
 			}
