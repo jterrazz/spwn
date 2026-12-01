@@ -44,16 +44,19 @@ The door, `native/door`, is proved twice on each system, on real sockets and rea
 
 ## On a Mac
 
-What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS and `make oracle-darwin` only builds and vets the Go module for it. It is four targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all four and is red when one is.
+What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS and `make oracle-darwin` only builds and vets the Go module for it. It is five targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all five, one after the other, and is red when one is.
 
 | Target        | Runs                                                                                                                                    |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `mac-test`    | the door built there, then `bun test` of the members on Bun, on macOS                                                                   |
+| `mac-door`    | `bun test` of `core/engine/system` through the door that ships: the one a Linux bench linked, copied to `.artifacts/door/shipped/`      |
 | `mac-stories` | the stories of the command line, `pnpm --filter @spwn/cli run test`                                                                     |
 | `mac-native`  | `cargo test` of the door, the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift |
 | `mac-menubar` | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                                           |
 
-The Go oracle's own suite on darwin, with the tests of macOS alone (`confined_darwin_test.go`, `keychain_darwin_test.go`, `peer_test.go` on `LOCAL_PEERCRED`), is `make oracle-mac-go`, apart from the four.
+The Go oracle's own suite on darwin, with the tests of macOS alone (`confined_darwin_test.go`, `keychain_darwin_test.go`, `peer_test.go` on `LOCAL_PEERCRED`), is `make oracle-mac-go`, apart from the five.
+
+The door a Mac links with Apple's linker is not the one that ships: that one is linked on a Linux bench, against the list of calls in `native/door/darwin/libSystem.tbd`. So `mac-door` loads the bench's: `make door` there leaves it in `.artifacts/door/shipped/` beside `tree`, the name git gives `native/door` at the commit it was built from, and the folder is copied to the same path of the VM's clone. The target refuses a folder that is missing, a door built from another `native/door` than the clone holds, and a door that is the Mac's own.
 
 ### Where it runs
 
@@ -65,6 +68,7 @@ zsh -l                                                              # on the VM:
 mkdir -p ~/.local/bin && corepack enable --install-directory ~/.local/bin pnpm && export PATH=~/.local/bin:$PATH
 git fetch mac.bundle <branch>:<branch> && git checkout <branch>     # in a clone of the repository
 pnpm install --frozen-lockfile
+scp -r <bench>:<clone>/.artifacts/door/shipped .artifacts/door/     # the door that ships, from the bench where make door ran, through a host that reaches both
 make -k mac
 ```
 
