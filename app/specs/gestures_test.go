@@ -1,14 +1,11 @@
 package specs_test
 
 import (
+	"encoding/json"
 	"os"
 	"regexp"
 	"slices"
 	"testing"
-
-	"spwn.sh/core/extension"
-	"spwn.sh/core/machine/machine/contract"
-	"spwn.sh/core/machine/machine/page"
 )
 
 // value: the line of the process of the desktop that names the gestures of a machine's life, and each name in it.
@@ -19,7 +16,8 @@ var (
 
 // invariant: the process lets through, by hand, exactly the gestures a machine's place offers in any state, since the
 // place is no page of a part and declares no act: a gesture added to the place and not to `LIFE` would be refused
-// by the process, and one in `LIFE` that no place offers would let a call through that no button makes.
+// by the process, and one in `LIFE` that no place offers would let a call through that no button makes. The places
+// are read from the recording, which the engine answers word for word: `dev` running, `lab` stopped.
 func TestTheProcessLetsThroughTheGesturesOfAMachinesPlace(t *testing.T) {
 	source, err := os.ReadFile(root + "/app/desktop/native/src/next.rs")
 	if err != nil {
@@ -33,13 +31,42 @@ func TestTheProcessLetsThroughTheGesturesOfAMachinesPlace(t *testing.T) {
 	for _, name := range quoted.FindAllSubmatch(line[1], -1) {
 		life = append(life, string(name[1]))
 	}
-	var offered []string
-	for _, state := range []string{"running", "stopped"} {
-		for _, button := range page.Place(contract.Detail{Name: "dev", State: state}).Actions {
-			if ask, ok := button.(extension.Ask); ok && !slices.Contains(offered, ask.Call) {
-				offered = append(offered, ask.Call)
+	raw, err := os.ReadFile(root + "/" + recording)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recorded []struct {
+		Call  string `json:"call"`
+		Input struct {
+			Page string `json:"page"`
+		} `json:"input"`
+		Told struct {
+			Answer struct {
+				Document struct {
+					Actions []struct {
+						Call string `json:"call"`
+					} `json:"actions"`
+				} `json:"document"`
+			} `json:"answer"`
+		} `json:"told"`
+	}
+	if err := json.Unmarshal(raw, &recorded); err != nil {
+		t.Fatal(err)
+	}
+	var offered, places []string
+	for _, asked := range recorded {
+		if asked.Call != "pages.read" || !slices.Contains([]string{"machine/dev", "machine/lab"}, asked.Input.Page) {
+			continue
+		}
+		places = append(places, asked.Input.Page)
+		for _, action := range asked.Told.Answer.Document.Actions {
+			if !slices.Contains(offered, action.Call) {
+				offered = append(offered, action.Call)
 			}
 		}
+	}
+	if len(places) != 2 {
+		t.Fatalf("the recording holds the places %q, want the place of dev and of lab", places)
 	}
 	slices.Sort(life)
 	slices.Sort(offered)
