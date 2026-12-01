@@ -285,7 +285,22 @@ func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, er
 	case ran.Exit != 0:
 		return contract.Made{}, refusal(from, "clone", ran)
 	}
+	if err := t.addressed(ctx, name); err != nil {
+		return contract.Made{}, err
+	}
 	return t.system(ctx, name)
+}
+
+// invariant: a guest `tart clone` made is given a hardware address of its own, drawn at random by one `tart set`,
+// before anything can boot it. `tart clone` draws one only when a guest of the folder it is told holds the address it
+// copies, so a guest fetched from a registry keeps the address the registry wrote, which a twin the released Spwn
+// fetched from that same image holds in its own folder; two guests of one address would share a lease, and `tart ip`
+// could answer the other's. A guest whose address could not be drawn is deleted, and its make fails.
+func (t *Tart) addressed(ctx context.Context, name string) error {
+	if _, err := t.ask(ctx, name, "set", name, "--random-mac"); err != nil {
+		return errors.Join(err, t.Delete(context.WithoutCancel(ctx), name))
+	}
+	return nil
 }
 
 // invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
@@ -302,6 +317,9 @@ func (t *Tart) Fetch(ctx context.Context, name, source string) (contract.Made, e
 		return contract.Made{}, contract.Taken.Of(name)
 	case ran.Exit != 0:
 		return contract.Made{}, refusal("", "clone", ran)
+	}
+	if err := t.addressed(ctx, name); err != nil {
+		return contract.Made{}, err
 	}
 	return t.system(ctx, name)
 }

@@ -147,6 +147,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		binary + " set dev --cpu 4 --disk-size 256",
 		binary + " exec dev true",
 		binary + " clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd image",
+		binary + " set image --random-mac",
 		"/sbin/route -n get default",
 	} {
 		if !runs[run] {
@@ -308,8 +309,50 @@ func TestAnImageIsFetchedByTartCloneOfItsDigest(t *testing.T) {
 		t.Fatalf("a fetch by tag = %v, ran %q; want it refused and nothing run", err, runs)
 	}
 	made, err := technology.Fetch(context.Background(), "macos", source)
-	if err != nil || made.System != contract.MacOS || len(runs) != 1 || !slices.Equal(runs[0], []string{"clone", source, "macos"}) {
+	if err != nil || made.System != contract.MacOS || len(runs) != 2 || !slices.Equal(runs[0], []string{"clone", source, "macos"}) {
 		t.Fatalf("Fetch = %v, %v, ran %q; want one clone of the digest, a guest running macOS", made, err, runs)
+	}
+}
+
+// invariant: every guest `tart clone` makes, from a guest of the folder or from a registry, is given a hardware address
+// of its own before anything can boot it. `tart clone` draws a new one only when a guest of its own folder holds the
+// one it copies, so a guest fetched from a registry keeps the address the registry wrote, which the released Spwn's
+// twin of that image holds in its own folder. A guest whose address could not be drawn is deleted, and its make fails.
+func TestEveryCloneIsGivenAHardwareAddressOfItsOwnBeforeItCanBoot(t *testing.T) {
+	const source = "ghcr.io/cirruslabs/ubuntu@sha256:5a6dcb63b71e7120ac2a08733377083232bb8cd3cc1b20e47c518b56f0f17f1f"
+	ctx := context.Background()
+	for _, c := range []struct {
+		does  string
+		make  func(technology *tart.Tart) (contract.Made, error)
+		clone []string
+	}{
+		{"a guest made from a guest of the folder", func(technology *tart.Tart) (contract.Made, error) { return technology.Create(ctx, "dev", "base") }, []string{"clone", "base", "dev"}},
+		{"a guest fetched from a registry", func(technology *tart.Tart) (contract.Made, error) { return technology.Fetch(ctx, "dev", source) }, []string{"clone", source, "dev"}},
+	} {
+		for _, refused := range []bool{false, true} {
+			var runs [][]string
+			technology := told(t, func(command system.Command) system.Ran {
+				runs = append(runs, command.Args)
+				if refused && command.Args[0] == "set" {
+					return system.Ran{Exit: 1, Errors: "Error: the configuration of dev is locked\n"}
+				}
+				return system.Ran{}
+			})
+			files := systemfake.NewFiles()
+			files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
+			technology.Reads(files)
+			made, err := c.make(technology)
+			want := [][]string{c.clone, {"set", "dev", "--random-mac"}}
+			if refused {
+				want = append(want, []string{"delete", "dev"})
+			}
+			if !slices.EqualFunc(runs, want, slices.Equal) {
+				t.Errorf("%s, its address refused %v: tart was run as %q;\nwant %q", c.does, refused, runs, want)
+			}
+			if refused != (err != nil) || (!refused && made.System != contract.Linux) {
+				t.Errorf("%s, its address refused %v: %v, %v", c.does, refused, made, err)
+			}
+		}
 	}
 }
 

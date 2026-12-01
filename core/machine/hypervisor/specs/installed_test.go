@@ -201,8 +201,8 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		if made.System != c.want || (c.want == "") != (err != nil) {
 			t.Errorf("Create with %q written = %v, %v; want %q", c.written, made, err, c.want)
 		}
-		if asked := runner.Asked(); len(asked) != 1 || !slices.Equal(asked[0].Args, []string{"clone", "base", "dev"}) {
-			t.Errorf("Create ran %v; want tart clone base dev alone", systemfake.Words(asked))
+		if asked := runner.Asked(); len(asked) != 2 || !slices.Equal(asked[0].Args, []string{"clone", "base", "dev"}) || !slices.Equal(asked[1].Args, []string{"set", "dev", "--random-mac"}) {
+			t.Errorf("Create ran %v; want tart clone base dev, then its own hardware address alone", systemfake.Words(asked))
 		}
 	}
 }
