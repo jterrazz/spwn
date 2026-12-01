@@ -698,9 +698,9 @@ func TestThePortsOfAMachineTheReleasedSpwnHoldsAreNeverServedFromHere(t *testing
 	machine.Ran = nil
 	machine.Releasing("com.example.released.")
 	for _, args := range [][]string{
-		{"share", "--on", "box", "3000", "--confirm", "3000"},
-		{"share", "--on", "box", "3000", "--to", "public", "--confirm", "3000"},
-		{"share", "--on", "box", "3000", "--to", "local", "--confirm", "3000"},
+		{"share", "--on", "box", "3000"},
+		{"share", "--on", "box", "3000", "--to", "public", "--confirm", "public"},
+		{"share", "--on", "box", "3000", "--to", "local"},
 		{"unshare", "--on", "box", "3000"},
 		{"https", "--on", "box", "off"},
 		{"https", "--on", "box", "on"},
