@@ -49,13 +49,7 @@ var (
 		Code:   "machine.unmarked",
 		Type:   failure.Refused,
 		When:   "the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed",
-		Repair: "make the file ~/.config/spwn-next/own-machines in the account meant for the engine's own machines, never the one the released Spwn runs in, or set machines.hypervisor back to released",
-	}
-	ReleasedAnswers = failure.Mode{
-		Code:   "machine.released-answers",
-		Type:   failure.Refused,
-		When:   "the released Spwn's engine answers on this Mac, and the engine never makes, starts or adopts a machine of its own while it does",
-		Repair: "quit the released Spwn and stop its engine first, or do it from the released Spwn",
+		Repair: "make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own, or set machines.hypervisor back to released",
 	}
 	TwoMacs = failure.Mode{
 		Code:   "machine.two-macs",

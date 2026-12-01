@@ -79,29 +79,11 @@ const Marker = ".config/" + configuration.Leaf + "/own-machines"
 // value: the marker as a refusal names it, from the home.
 const MarkerSaid = "~/" + Marker
 
-// value: the released Spwn's engine as the machines of this engine ask after it: whether something answers at a place
-// of its socket, the place that answered named, and nothing when none does.
-type Answering func() (place string, answers bool)
-
-// value: the released engine asked at the places of its socket the owner's environment names, read from variable,
-// each asked through answers.
-func ReleasedEngine(variable func(name string) (string, bool), answers func(path string) bool) Answering {
-	places := replaced.Sockets(variable)
-	return func() (string, bool) {
-		for _, place := range places {
-			if answers(place) {
-				return place, true
-			}
-		}
-		return "", false
-	}
-}
-
 // invariant: the machines of the engine's own are composed only in a home that holds the marker, a plain file read
-// through the door of the home with no link followed, and only while the released Spwn's engine answers nowhere: a
-// home that cannot be opened, a marker not there or not read, and an engine that answers each refuse, in a sentence
-// that names what to do, before anything of the hypervisor is composed.
-func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), released Answering) error {
+// through the door of the home with no link followed: a home that cannot be opened and a marker not there or not read
+// each refuse, in a sentence that names what to do, before anything of the hypervisor is composed. Whether the
+// released Spwn's engine answers decides nothing: its machines and these never share a folder.
+func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error)) error {
 	if home == nil {
 		return contract.Unmarked.Of(MarkerSaid)
 	}
@@ -111,9 +93,6 @@ func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), 
 	}
 	if _, err := opened.Files.Read(ctx, Marker, markerMost); err != nil {
 		return contract.Unmarked.Because(MarkerSaid, err)
-	}
-	if place, answers := released(); answers {
-		return contract.ReleasedAnswers.Of(place)
 	}
 	return nil
 }
@@ -126,17 +105,6 @@ func ReleasedOwns(command []string) bool {
 
 // value: the most the marker may hold; what it holds is never read.
 const markerMost = 1 << 10
-
-// invariant: the engine's own hypervisor is opened only while the released Spwn's engine answers nowhere, asked again
-// before every opening, so nothing of the hypervisor runs, no machine is made, started or adopted, once it answers.
-func Beside(open func(ctx context.Context) (hypervisor.Hypervisor, error), released Answering) func(ctx context.Context) (hypervisor.Hypervisor, error) {
-	return func(ctx context.Context) (hypervisor.Hypervisor, error) {
-		if place, answers := released(); answers {
-			return nil, contract.ReleasedAnswers.Of(place)
-		}
-		return open(ctx)
-	}
-}
 
 // value: the store of the machines the engine made, kept in its memory: each record is the fact that Spwn made the
 // machine of its key on this Mac, never readable from inside the machine.

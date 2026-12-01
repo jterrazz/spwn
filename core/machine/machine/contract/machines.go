@@ -87,7 +87,7 @@ var Start = call.Declaration[NameInput, Machine]{
 	Name:    "machines.start",
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
-	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Unlocked, Unpinned, Unreached, Released, ReleasedAnswers, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Unlocked, Unpinned, Unreached, Released, HostFailed},
 	Far:     true,
 }
 
@@ -105,7 +105,7 @@ var Create = call.Declaration[CreateInput, Machine]{
 	Name:    "machines.create",
 	Summary: "Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.",
 	Example: "machines create dev --image base-ubuntu --disk 100G",
-	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, BadMount, Taken, NoImage, Released, ReleasedAnswers, HostFailed},
+	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, BadMount, Taken, NoImage, Released, HostFailed},
 }
 
 type EditInput struct {

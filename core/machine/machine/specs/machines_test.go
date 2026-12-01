@@ -34,15 +34,6 @@ func (unplugged) Run(context.Context, string, []string) (string, int, error) {
 }
 func (unplugged) Console(context.Context, string, int) ([]string, error) { return nil, errUnplugged }
 
-// value: the engine's own host while the released Spwn's engine answers: its hypervisor is never opened, so it lists,
-// makes and starts nothing.
-type besideReleased struct{ unplugged }
-
-var errBeside = contract.ReleasedAnswers.Of(releasedSocket)
-
-func (besideReleased) Machines(context.Context) ([]domain.Machine, error) { return nil, errBeside }
-func (besideReleased) Create(context.Context, domain.Order) error         { return errBeside }
-
 type outcome struct {
 	call     string
 	outcome  string
@@ -125,7 +116,6 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		domain.Machine{Name: "three", State: domain.Stopped, System: domain.MacOS},
 	)
 	onMacs := machine.Over(macs, pages).Calls
-	onBeside := machine.Over(besideReleased{}, pages).Calls
 	unlocked := fake.New(domain.Machine{Name: "mac-1", State: domain.Stopped, System: domain.MacOS})
 	unlocked.Unlocked = []string{"mac-1"}
 	onUnlocked := machine.Over(unlocked, pages).Calls
@@ -179,7 +169,6 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.start", "machine.bad-name", onHost, []string{"machines", "start", "Dev"}, 2, "", badName},
 		{"machines.start", "machine.host-failed", offHost, []string{"machines", "start", "dev"}, 1, "", hostFailedDev},
 		{"machines.start", "machine.released", onReleased, []string{"machines", "start", "dev"}, 2, "", "machine.released: dev"},
-		{"machines.start", "machine.released-answers", onBeside, []string{"machines", "start", "dev"}, 2, "", "machine.released-answers: " + releasedSocket},
 
 		{"machines.watch", "done", onHost, []string{"machines", "watch"}, 0,
 			`{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"running"}]}` + "\n" + `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
@@ -213,7 +202,6 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.create", "machine.bad-name", onHost, []string{"machines", "create", "Dev", "--image", "base"}, 2, "", badName},
 		{"machines.create", "machine.host-failed", offHost, []string{"machines", "create", "box", "--image", "base"}, 1, "", "machine.host-failed: box: the host is unplugged"},
 		{"machines.create", "machine.released", onReleased, []string{"machines", "create", "box", "--image", "base"}, 2, "", "machine.released: box"},
-		{"machines.create", "machine.released-answers", onBeside, []string{"machines", "create", "box", "--image", "base"}, 2, "", "machine.released-answers: " + releasedSocket},
 		{"machines.list", "the fleet after the makes", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"new","state":"stopped","disk":50}]}` + "\n", ""},
 
 		{"machines.create", "machine.bad-size", onHost, []string{"machines", "create", "box", "--image", "base", "--memory", "8X"}, 2, "", "machine.bad-size: 8X"},

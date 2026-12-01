@@ -316,36 +316,21 @@ func marked(t *testing.T, home string) {
 	}
 }
 
-// invariant: an engine configured for its own `tart` refuses to start in a home that holds no marker, and in a marked
-// home while the released Spwn's engine answers: each draws its sentence, what it names and its repair, exits with the
-// status of a refusal, and nothing of the hypervisor
-// is placed, no machine folder made and nothing written in the owner's ssh files.
-func TestTheEnginesOwnHypervisorIsRefusedWithoutTheMarkerOrBesideTheReleasedEngine(t *testing.T) {
+// invariant: an engine configured for its own `tart` refuses to start in a home that holds no marker: it draws its
+// sentence, what it names and its repair, exits with the status of a refusal, and nothing of the hypervisor is placed,
+// no machine folder made and nothing written in the owner's ssh files.
+func TestTheEnginesOwnHypervisorIsRefusedWithoutTheMarker(t *testing.T) {
 	binary := build(t, root)
-	adds := []string{"SPWN_MACHINES_HYPERVISOR=tart"}
 	unmarked := placed(t)
-	answered := placed(t)
-	marked(t, answered.home)
-	listening(t, replaced.Socket(answered.home))
-	for _, c := range []struct {
-		does   string
-		at     place
-		exit   int
-		stderr string
-	}{
-		{"no marker", unmarked, 2, "the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed: ~/.config/spwn-next/own-machines: a folder on the way to the file is not there, and a write makes no folder: .config/spwn-next/own-machines\n" +
-			"  repair: make the file ~/.config/spwn-next/own-machines in the account meant for the engine's own machines, never the one the released Spwn runs in, or set machines.hypervisor back to released\n"},
-		{"the released engine answers", answered, 2, "the released Spwn's engine answers on this Mac, and the engine never makes, starts or adopts a machine of its own while it does: " + replaced.Socket(answered.home) + "\n" +
-			"  repair: quit the released Spwn and stop its engine first, or do it from the released Spwn\n"},
-	} {
-		exit, stdout, stderr := told(t, binary, t.TempDir(), c.at.home, nil, engine, adds...)
-		if exit != c.exit || stdout != "" || stderr != c.stderr {
-			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n stderr %q\n   want %q", c.does, exit, c.exit, stdout, stderr, c.stderr)
-		}
-		for _, left := range []string{filepath.Join(c.at.data, "tart"), c.at.machines, filepath.Join(c.at.home, ".ssh")} {
-			if _, err := os.Lstat(left); err == nil {
-				t.Errorf("%s: %s was made by an engine refused its hypervisor", c.does, left)
-			}
+	want := "the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed: ~/.config/spwn-next/own-machines: a folder on the way to the file is not there, and a write makes no folder: .config/spwn-next/own-machines\n" +
+		"  repair: make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own, or set machines.hypervisor back to released\n"
+	exit, stdout, stderr := told(t, binary, t.TempDir(), unmarked.home, nil, engine, "SPWN_MACHINES_HYPERVISOR=tart")
+	if exit != 2 || stdout != "" || stderr != want {
+		t.Errorf("exit %d, want 2\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
+	}
+	for _, left := range []string{filepath.Join(unmarked.data, "tart"), unmarked.machines, filepath.Join(unmarked.home, ".ssh")} {
+		if _, err := os.Lstat(left); err == nil {
+			t.Errorf("%s was made by an engine refused its hypervisor", left)
 		}
 	}
 }
