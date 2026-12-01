@@ -142,13 +142,12 @@ export class Machine {
         program: string,
         named: readonly string[],
     ): { readonly made: boolean; readonly model: Model } {
-        const found = program === '' ? undefined : this.found(program);
+        if (named.length === 0) {
+            return this.refuse(`an empty run on ${this.system.name}`);
+        }
+        const found = this.found(program);
         if (found === undefined) {
-            return this.refuse(
-                program === ''
-                    ? `an empty run on ${this.system.name}`
-                    : unproven(named, this.system.name),
-            );
+            return this.refuse(unproven(named, this.system.name));
         }
         if (!this.system.has([program])) {
             return this.refuse(

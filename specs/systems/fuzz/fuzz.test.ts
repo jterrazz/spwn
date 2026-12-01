@@ -1,0 +1,121 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { Machine } from '../__setup__/machine.ts';
+import { messageOf } from '../__setup__/refused.ts';
+import { grounds, macOS, ubuntu } from '../__setup__/systems.ts';
+
+// value: the Go driver of the fuzz, in the port's folder, which writes seeded sequences and the Go kit's answers.
+
+const driver = join(import.meta.dir, '..', '..', 'port', 'kit-fuzz', 'driver');
+const kit = join(import.meta.dir, '..');
+
+interface Step {
+    readonly argv?: string[];
+    readonly env?: Record<string, string>;
+    readonly error: string;
+    readonly exit: number;
+    readonly serve?: string[];
+    readonly stderr: string;
+    readonly stdin?: string;
+    readonly stdout: string;
+}
+
+interface Sequence {
+    readonly ground: string;
+    readonly observe: null | Record<string, null | string[]>;
+    readonly seed: number;
+    readonly steps: Step[];
+    readonly system: string;
+}
+
+function asked(machine: Machine, step: Step): Pick<Step, 'error' | 'exit' | 'stderr' | 'stdout'> {
+    try {
+        if (step.serve !== undefined) {
+            machine.serve(step.serve[0] ?? '', step.serve[1] ?? '', step.env ?? {});
+            return { error: '', exit: 0, stderr: '', stdout: '' };
+        }
+        const answer = machine.run(step.argv ?? [], step.stdin ?? '');
+        return { error: '', exit: answer.exit, stderr: answer.stderr, stdout: answer.stdout };
+    } catch (error) {
+        return { error: messageOf(error), exit: 0, stderr: '', stdout: '' };
+    }
+}
+
+function sorted(seen: null | Readonly<Record<string, null | readonly string[]>>): string {
+    return JSON.stringify(
+        Object.entries(seen ?? {})
+            .map(([key, lines]) => [key, lines ?? []])
+            .toSorted(([a], [b]) => (String(a) < String(b) ? -1 : 1)),
+    );
+}
+
+function written(value: unknown): value is Sequence {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'steps' in value &&
+        'system' in value &&
+        'seed' in value
+    );
+}
+
+function parsed(line: string): Sequence {
+    const read: unknown = JSON.parse(line);
+    return written(read) ? read : { ground: '', observe: null, seed: -1, steps: [], system: '' };
+}
+
+// invariant: every sequence the Go kit answered is asked again of the TypeScript kit, from the same system and
+// ground, held to no attestation as the Go kit is; each step's exit, streams and refusal, and what the machine reads
+// at the end, are the Go's, byte for byte. A difference is said with its seed and its step.
+
+function replay(file: string): string[] {
+    const all = grounds();
+    const differences: string[] = [];
+    for (const said of readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((each) => each !== '')
+        .map(parsed)) {
+        const system = said.system === 'macos' ? macOS() : ubuntu();
+        const machine = new Machine(system, system.laid(all[said.ground] ?? {}), false);
+        for (const [at, step] of said.steps.entries()) {
+            const got = JSON.stringify(asked(machine, step));
+            const want = JSON.stringify({
+                error: step.error,
+                exit: step.exit,
+                stderr: step.stderr,
+                stdout: step.stdout,
+            });
+            if (got !== want) {
+                differences.push(
+                    `seed ${said.seed} step ${at + 1} ${JSON.stringify(step.argv ?? step.serve)}: Go ${want}, TypeScript ${got}`,
+                );
+            }
+        }
+        if (sorted(machine.observe()) !== sorted(said.observe)) {
+            differences.push(
+                `seed ${said.seed} observe: Go ${sorted(said.observe)}, TypeScript ${sorted(machine.observe())}`,
+            );
+        }
+    }
+    return differences;
+}
+
+describe('fuzz', () => {
+    test('the TypeScript kit answers 2,000 seeded sequences exactly as the Go kit does', () => {
+        // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
+        const folder = mkdtempSync(join(tmpdir(), 'kit-fuzz-'));
+        const out = join(folder, 'sequences.jsonl');
+        const driven = Bun.spawnSync(
+            ['go', 'run', '-mod=mod', '.', '-seed', '1', '-n', '2000', '-kit', kit, '-out', out],
+            { cwd: driver },
+        );
+        const differences = driven.exitCode === 0 ? replay(out) : [driven.stderr.toString()];
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - the TypeScript kit says the same, step by step
+        expect(differences.slice(0, 10)).toStrictEqual([]);
+    }, 300_000);
+});
