@@ -119,7 +119,7 @@ func spaced() engine.Spaces {
 				if err := machine.Allowed(context.Background(), homed(reach.Home)); err != nil {
 					return engine.Fleet{}, err
 				}
-				open := opener(reach.Data)
+				open := machine.Beside(opener(reach.Data), system.Programs(), system.Installs(), opened(reach.Home), reach.Variable)
 				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests), spelled(reach)).Carrying(Carried(reach)).Following(reach.Renamed).Reaching(reach.Project)
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}

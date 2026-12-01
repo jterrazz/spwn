@@ -97,6 +97,21 @@ func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error)) 
 	return nil
 }
 
+// invariant: the engine's own hypervisor, as every brick of the engine opens it, makes, fetches, renames onto and boots
+// no guest under a name the released Spwn holds on this Mac: a machine of this Mac its command line lists, read as
+// `Replaced` reads it, through installs at its place in the home. A name whose holder cannot be read is refused, and
+// nothing of it reaches the hypervisor.
+func Beside(open func(ctx context.Context) (hypervisor.Hypervisor, error), runner system.Runner, installs system.Installs, home func(ctx context.Context) (string, error), variable func(name string) (string, bool)) func(ctx context.Context) (hypervisor.Hypervisor, error) {
+	names := replaced.Names{Host: &replaced.Host{Runner: runner, Installs: installs, Home: home, Env: replaced.Owner(variable), Fresh: replaced.Fresh}}
+	return func(ctx context.Context) (hypervisor.Hypervisor, error) {
+		guests, err := open(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return replaced.Beside{Hypervisor: guests, Names: names}, nil
+	}
+}
+
 // value: whether the released Spwn owns the effect of a command run on This Mac: a serve of its tailnet, or a job of
 // its own stopped or removed; the labels and the programs are `replaced`'s alone.
 func ReleasedOwns(command []string) bool {
