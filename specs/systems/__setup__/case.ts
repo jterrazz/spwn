@@ -99,13 +99,27 @@ export function text(value: unknown): string {
 function runOf(value: unknown, where: string): Run {
     const run = record(value, where, ['command', 'stdin', 'exit', 'stdout', 'stderr']);
     const { exit } = run;
+    if (exit !== undefined && exit !== null && !Number.isInteger(exit)) {
+        throw new RefusedError(
+            `${where}: exit ${typeof exit === 'number' || typeof exit === 'string' ? exit : typeof exit} is no whole number`,
+        );
+    }
     return {
-        command: text(run.command),
+        command: scalar(run.command, where),
         exit: typeof exit === 'number' ? exit : 0,
-        stderr: text(run.stderr),
-        stdin: text(run.stdin),
-        stdout: text(run.stdout),
+        stderr: scalar(run.stderr, where),
+        stdin: scalar(run.stdin, where),
+        stdout: scalar(run.stdout, where),
     };
+}
+
+// invariant: a stream of a case is one scalar, as Go's reader takes it into a string; a list or a mapping is refused.
+
+function scalar(value: unknown, where: string): string {
+    if (typeof value === 'object' && value !== null) {
+        throw new RefusedError(`${where}: a stream is a scalar, never a list or a mapping`);
+    }
+    return text(value);
 }
 
 function served(value: unknown, where: string): Record<string, Record<string, string>> {

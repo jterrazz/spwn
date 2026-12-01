@@ -207,4 +207,26 @@ describe('cases', () => {
             '__setup__/programs/git/model.ts: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state',
         ]);
     });
+
+    test('a case whose exit is no whole number, or whose stream is no scalar, is refused as Go refuses it', () => {
+        // Given - a case exiting 1.5, and one whose stdout is a list
+        const halved = verify(
+            mapTree({
+                'programs/true/cases/half.spec.yaml':
+                    'description: half\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 1.5\n',
+            }),
+        );
+        const listed = verify(
+            mapTree({
+                'programs/true/cases/list.spec.yaml':
+                    'description: list\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n      stdout: [a]\n',
+            }),
+        );
+
+        // Then - neither is read
+        expect([halved.findings, listed.findings]).toStrictEqual([
+            ['programs/true/cases/half.spec.yaml: exit 1.5 is no whole number'],
+            ['programs/true/cases/list.spec.yaml: a stream is a scalar, never a list or a mapping'],
+        ]);
+    });
 });
