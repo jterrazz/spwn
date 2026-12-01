@@ -274,7 +274,7 @@ func (t *Tart) Stop(ctx context.Context, name string) error {
 
 // invariant: a guest is made by `tart clone` from a guest of the same folder, never from a registry, and its system is
 // read from the configuration `tart` wrote for it in the engine's own folder of guests; a clone whose system cannot be
-// read is a failure, never a guess.
+// read is a failure, never a guess, and is deleted.
 func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, error) {
 	ran, err := t.run(ctx, t.command("clone", from, name))
 	switch {
@@ -285,22 +285,25 @@ func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, er
 	case ran.Exit != 0:
 		return contract.Made{}, refusal(from, "clone", ran)
 	}
-	if err := t.addressed(ctx, name); err != nil {
-		return contract.Made{}, err
-	}
-	return t.system(ctx, name)
+	return t.cloned(ctx, name)
 }
 
 // invariant: a guest `tart clone` made is given a hardware address of its own, drawn at random by one `tart set`,
 // before anything can boot it. `tart clone` draws one only when a guest of the folder it is told holds the address it
 // copies, so a guest fetched from a registry keeps the address the registry wrote, which a twin the released Spwn
 // fetched from that same image holds in its own folder; two guests of one address would share a lease, and `tart ip`
-// could answer the other's. A guest whose address could not be drawn is deleted, and its make fails.
-func (t *Tart) addressed(ctx context.Context, name string) error {
-	if _, err := t.ask(ctx, name, "set", name, "--random-mac"); err != nil {
-		return errors.Join(err, t.Delete(context.WithoutCancel(ctx), name))
+// could answer the other's. A guest whose address could not be drawn, or whose system could not be read, is deleted,
+// and its make fails: a make that fails leaves no guest.
+func (t *Tart) cloned(ctx context.Context, name string) (contract.Made, error) {
+	var made contract.Made
+	_, err := t.ask(ctx, name, "set", name, "--random-mac")
+	if err == nil {
+		made, err = t.system(ctx, name)
 	}
-	return nil
+	if err != nil {
+		return contract.Made{}, errors.Join(err, t.Delete(context.WithoutCancel(ctx), name))
+	}
+	return made, nil
 }
 
 // invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
@@ -318,10 +321,7 @@ func (t *Tart) Fetch(ctx context.Context, name, source string) (contract.Made, e
 	case ran.Exit != 0:
 		return contract.Made{}, refusal("", "clone", ran)
 	}
-	if err := t.addressed(ctx, name); err != nil {
-		return contract.Made{}, err
-	}
-	return t.system(ctx, name)
+	return t.cloned(ctx, name)
 }
 
 // invariant: the console is the file the last run of the guest wrote, read through the door of the engine's folder

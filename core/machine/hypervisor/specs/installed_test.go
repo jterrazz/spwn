@@ -176,7 +176,8 @@ func TestTheEnginesOwnTartIsPlacedFromItsPinnedReleaseAlone(t *testing.T) {
 }
 
 // invariant: a guest made is said of the system `tart` wrote in its configuration, where `tart` writes it in the
-// engine's own folder of guests; a system this build does not run, or none written, is a failure and never a guess.
+// engine's own folder of guests; a system this build does not run, or none written, is a failure and never a guess,
+// and the guest the clone made is deleted, so a make that fails leaves no guest.
 func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 	for _, c := range []struct {
 		written string
@@ -201,8 +202,16 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		if made.System != c.want || (c.want == "") != (err != nil) {
 			t.Errorf("Create with %q written = %v, %v; want %q", c.written, made, err, c.want)
 		}
-		if asked := runner.Asked(); len(asked) != 2 || !slices.Equal(asked[0].Args, []string{"clone", "base", "dev"}) || !slices.Equal(asked[1].Args, []string{"set", "dev", "--random-mac"}) {
-			t.Errorf("Create ran %v; want tart clone base dev, then its own hardware address alone", systemfake.Words(asked))
+		want := [][]string{{"clone", "base", "dev"}, {"set", "dev", "--random-mac"}}
+		if c.want == "" {
+			want = append(want, []string{"delete", "dev"})
+		}
+		ran := [][]string{}
+		for _, asked := range runner.Asked() {
+			ran = append(ran, asked.Args)
+		}
+		if !slices.EqualFunc(ran, want, slices.Equal) {
+			t.Errorf("Create with %q written ran %q; want %q: a guest whose system is not read is deleted", c.written, ran, want)
 		}
 	}
 }
