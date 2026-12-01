@@ -5,6 +5,7 @@
     "description": "The proofs of the whole repository that no zone owns, on Bun: the check of what a shipped program was built from, and the rules, the systems, the adapters and the acceptance to come.",
     "type": "module",
     "devDependencies": {
-        "@types/bun": "1.4.5"
+        "@types/bun": "1.4.5",
+        "ssh2": "1.17.0"
     }
 }
