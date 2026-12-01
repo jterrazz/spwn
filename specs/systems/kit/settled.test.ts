@@ -1,5 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix, relative } from 'node:path';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix, relative } from 'node:path';
 
 import { settled } from '../__setup__/settle.ts';
 import { kitFolder } from '../__setup__/systems.ts';
@@ -17,28 +26,73 @@ function tests(folder: string): string[] {
     });
 }
 
-function readsTheKit(file: string): boolean {
-    const from = posix.dirname(relative(tree, file));
-    return [...readFileSync(file, 'utf8').matchAll(importing)].some((found) =>
-        posix
-            .normalize(posix.join(from, found.groups?.path ?? ''))
-            .startsWith('specs/systems/__setup__/'),
-    );
+// value: a source with its comments taken out, so a line a comment holds is no code.
+
+function code(file: string): string {
+    return readFileSync(file, 'utf8')
+        .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
+        .replaceAll(/(?<kept>^|[^:])\/\/[^\n]*/gu, '$<kept>');
+}
+
+// invariant: a file reaches the kit when it imports from specs/systems/__setup__/, or imports a file of the repository
+// that does, however far down; a file outside the repository's own sources ends the walk.
+
+function reaches(root: string, file: string, seen = new Set<string>()): boolean {
+    if (seen.has(file) || !existsSync(file)) {
+        return false;
+    }
+    seen.add(file);
+    return [...code(file).matchAll(importing)].some((found) => {
+        const reached = join(dirname(file), found.groups?.path ?? '');
+        const named = posix.normalize(relative(root, reached));
+        return (
+            named.startsWith('specs/systems/__setup__/') ||
+            (!named.startsWith('..') && reaches(root, reached, seen))
+        );
+    });
+}
+
+function unsettled(root: string): string[] {
+    return tests(root)
+        .filter((file) => reaches(root, file) && !code(file).includes('afterEach(settled)'))
+        .map((file) => relative(root, file));
 }
 
 describe('settled', () => {
     afterEach(settled);
 
     test('every test file that reads the kit settles its refusals and its worlds after each test', () => {
-        // Given - every test file of the tree that imports from the kit's setup
-        const readers = tests(tree).filter(readsTheKit);
+        // Given - every test file of the tree that reaches the kit's setup
+        const readers = tests(tree).filter((file) => reaches(tree, file));
 
         // Then - each hands settled to afterEach, and the kit's own files are among them
-        expect([
-            readers
-                .filter((file) => !readFileSync(file, 'utf8').includes('afterEach(settled)'))
-                .map((file) => relative(tree, file)),
-            readers.length > 10,
-        ]).toStrictEqual([[], true]);
+        expect([unsettled(tree), readers.length > 10]).toStrictEqual([[], true]);
+    });
+
+    test('a test file that reaches the kit through a wrapper, or settles in a comment alone, is named', () => {
+        // Given - a tree whose two tests reach the kit through a wrapper, one settling in a comment, one in code
+        const root = mkdtempSync(join(tmpdir(), 'settled-'));
+        mkdirSync(join(root, 'specs', 'systems', '__setup__'), { recursive: true });
+        writeFileSync(
+            join(root, 'specs', 'systems', '__setup__', 'kit.ts'),
+            'export const kit = 1;\n',
+        );
+        writeFileSync(
+            join(root, 'specs', 'wrap.ts'),
+            "export { kit } from './systems/__setup__/kit.ts';\n",
+        );
+        writeFileSync(
+            join(root, 'specs', 'commented.test.ts'),
+            "import { kit } from './wrap.ts';\n// afterEach(settled);\n",
+        );
+        writeFileSync(
+            join(root, 'specs', 'settles.test.ts'),
+            "import { kit } from './wrap.ts';\nafterEach(settled);\n",
+        );
+        const named = unsettled(root);
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - the one that settles in a comment alone is named
+        expect(named).toStrictEqual(['specs/commented.test.ts']);
     });
 });
