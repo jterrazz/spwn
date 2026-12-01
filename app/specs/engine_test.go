@@ -724,6 +724,33 @@ func seeded(t *testing.T, home string) {
 // permissions of this Mac, and the Overview, Storage and Sign-ins of a machine.
 var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "--on", "dev"}, {"storage", "show", "--on", "dev"}, {"accounts", "list", "--on", "dev"}}
 
+// value: the looking calls refused in the released tree as `seeded` lays it, whose command line is a file no one may
+// run, and the sentence of each.
+var unrunnable = map[string]string{
+	"needs list": "the machines could not be listed, so what they need could not be read: the machines: what runs the machines on this host did not answer as expected: " +
+		notRun + "\n  repair: run `machines list` to read why, then list what needs you again\n",
+	"overview read --on dev": unreached + "dev: " + notRun + "\n  repair: check that `machines list` shows it running, then run it again\n",
+	"storage show --on dev":  unreached + "dev: " + notRun + "\n  repair: check that `machines list` shows it running, then run it again\n",
+	"accounts list --on dev": unreached + "dev: " + notRun + "\n  repair: check that `machines list` shows it running, then run it again\n",
+}
+
+// value: what the engine says of a released command line no one may run, and of a machine it could not reach.
+const (
+	notRun    = "the released command line at <home>/.local/bin/<released> is not run: <home>/.local/bin/<released> cannot be run"
+	unreached = "the machine could not be reached, so nothing was asked of it: dev: what runs the machines on this host did not answer as expected: "
+	unkeyed   = unreached + "dev: not read: it refused every key, and nothing is asked in their place"
+)
+
+// value: the looking calls refused on a Mac whose machine `dev` runs and refuses the login, and the sentence of each.
+var unlogged = map[string]string{
+	"storage show --on dev": "the disk of the machine, or the folder of its images, could not be read: dev: " + unkeyed +
+		"\n  repair: check that the machine is running, then run it again\n",
+	"accounts list --on dev": "the provider's program did not answer on the machine as its entry says it does: dev: " + unkeyed +
+		"\n  repair: check that the machine is running and holds the program, then run it again\n",
+	"engine beat dev": "a job did not do its work on the machine; every other job was run: activity.sample: " + unkeyed +
+		"\n  repair: read what the job says, check that the machine is running, then wait for the next beat\n",
+}
+
 // invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
 // nowhere else, and runs no hypervisor. A home seeded with the released tree, its socket answering and a recording
 // `tart` first on the PATH, sees the engine opened, asked every looking call, killed with no word, opened again over
@@ -740,7 +767,7 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	adds := append(defaults(home), "PATH="+hypervisor+":"+os.Getenv("PATH"))
-	trodden(t, home, looking, func(stdin io.Reader, args []string) (int, string, string) {
+	trodden(t, home, looking, unrunnable, func(stdin io.Reader, args []string) (int, string, string) {
 		return told(t, binary, t.TempDir(), home, stdin, args, adds...)
 	})
 	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
@@ -751,9 +778,11 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 // invariant: a home seeded with the released tree, its socket answering, sees the engine opened, asked every call it
 // is handed, killed with no word, opened again over the socket it left, asked its status, and closed by the end of
 // its stdin; then every seeded path is the same bytes with the same time of change, the released socket is the same
-// file and still answers, and every new path lies under one of the four `spwn-next` folders. `tell` runs the built
-// program in that home through `told`, with the stdin and the words it is handed.
-func trodden(t *testing.T, home string, calls [][]string, tell func(stdin io.Reader, args []string) (exit int, stdout, stderr string)) {
+// file and still answers, and every new path lies under one of the four `spwn-next` folders. Every call answers, or
+// is refused with the sentence `refusals` names for it, by its words; no call and no line of the engine's log says a
+// program could not be found. `tell` runs the built program in that home through `told`, with the stdin and the words
+// it is handed.
+func trodden(t *testing.T, home string, calls [][]string, refusals map[string]string, tell func(stdin io.Reader, args []string) (exit int, stdout, stderr string)) {
 	t.Helper()
 	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
 	socketBefore := listening(t, theirs)
@@ -769,8 +798,8 @@ func trodden(t *testing.T, home string, calls [][]string, tell func(stdin io.Rea
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
 	}
 	for _, call := range calls {
-		exit, stdout, stderr := tell(nil, call)
-		t.Logf("%s: exit %d\n%s%s", strings.Join(call, " "), exit, stdout, stderr)
+		exit, _, stderr := tell(nil, call)
+		said(t, strings.Join(call, " "), home, exit, stderr, refusals)
 	}
 	toldBack(t, p.socket, overviewOfEvery)
 	if err := syscall.Kill(p.pid(t), syscall.SIGKILL); err != nil {
@@ -789,12 +818,40 @@ func trodden(t *testing.T, home string, calls [][]string, tell func(stdin io.Rea
 		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
 
+	logged, err := os.ReadFile(filepath.Join(home, ".local/state/spwn-next/logs/engine.log"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(logged), unfound) {
+		t.Errorf("the engine's log says a program could not be found:\n%s", logged)
+	}
 	for _, finding := range moved(before, inventory(t, home)) {
 		t.Error(finding)
 	}
 	untouched(t, theirs, socketBefore)
 	if _, err := os.Stat(p.socket); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the engine left its socket behind: %v", err)
+	}
+}
+
+// value: what the door says of a program it was handed by a name no folder of its PATH holds.
+const unfound = "nor a name on the path"
+
+// invariant: a looking call answers, exit 0, unless `refusals` names the whole stream it is refused with, by its
+// words, the home written `<home>` and the released command line `<released>`; then it is refused with exactly that
+// stream, exit 1. A call the program does not read, a usage error, is never a refusal named here, and a program the
+// door could not find refuses its call with a stream no refusal names.
+func said(t *testing.T, call, home string, exit int, stderr string, refusals map[string]string) {
+	t.Helper()
+	refused, named := refusals[call]
+	told := strings.ReplaceAll(strings.ReplaceAll(stderr, home, "<home>"), "/"+released.Program, "/<released>")
+	switch {
+	case exit == 0 && named:
+		t.Errorf("%s answered, and the story names its refusal %q", call, refused)
+	case exit != 0 && !named:
+		t.Errorf("%s: exit %d, and the story names no refusal of it:\n%s", call, exit, told)
+	case named && (exit != 1 || told != refused):
+		t.Errorf("%s: exit %d, refused otherwise than the story names:\n%q\nwant\n%q", call, exit, told, refused)
 	}
 }
 
@@ -913,7 +970,7 @@ func TestTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads(t *te
 		}
 	}
 	adds := append(defaults(home), "PATH="+stand)
-	trodden(t, home, lookingAtAMac, func(stdin io.Reader, args []string) (int, string, string) {
+	trodden(t, home, lookingAtAMac, unlogged, func(stdin io.Reader, args []string) (int, string, string) {
 		return told(t, binary, t.TempDir(), home, stdin, args, adds...)
 	})
 	ran, err := os.ReadFile(runs)
@@ -928,12 +985,60 @@ func TestTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads(t *te
 	for line := range strings.Lines(string(ran)) {
 		line = strings.TrimSuffix(line, "\n")
 		listed = listed || line == recorded(readsOnAMac[0])
-		if !reads[line] && !slices.ContainsFunc(readsOfAFolder, func(read []string) bool { return strings.HasPrefix(line, recorded(read)+" [") }) {
+		if !reads[line] && !slices.ContainsFunc(readsOfAFolder, func(read []string) bool { return ofOneFolder(line, read) }) {
 			t.Errorf("the engine built as a Mac ran what is no read: %s", line)
 		}
 	}
 	if !listed {
 		t.Errorf("the engine built as a Mac never ran the released list; it ran:\n%s", ran)
+	}
+}
+
+// value: whether a recorded line is the read its words begin with, given exactly one folder more.
+func ofOneFolder(line string, read []string) bool {
+	folder, begun := strings.CutPrefix(line, recorded(read)+" [")
+	return begun && strings.HasSuffix(folder, "]") && !strings.Contains(folder, "] [")
+}
+
+// value: the list that pins the reads of a Mac: one line for each, its words as a recorder writes them, a tab, and
+// why it changes nothing, the released command line written `<released>`.
+const readsPinned = "footprint/reads-on-a-mac.txt"
+
+// invariant: the reads a Mac story allows grow only with their line: every read, and every read of a folder, is a
+// line of `readsPinned` with why it changes nothing, and every line is one of them; a run of `du` is of one folder.
+func TestEveryReadOnAMacIsPinnedWithWhyItChangesNothing(t *testing.T) {
+	raw, err := os.ReadFile(readsPinned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := map[string]bool{}
+	for line := range strings.Lines(string(raw)) {
+		words, why, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
+		if why == "" {
+			t.Errorf("%s: %q says no why", readsPinned, words)
+		}
+		pinned[strings.Replace(words, "<released>", released.Program, 1)] = true
+	}
+	var allowed []string
+	for _, read := range readsOnAMac {
+		allowed = append(allowed, recorded(read))
+	}
+	for _, read := range readsOfAFolder {
+		allowed = append(allowed, recorded(read)+" [<folder>]")
+	}
+	for _, read := range allowed {
+		if !pinned[read] {
+			t.Errorf("%s is allowed, and is no line of %s", read, readsPinned)
+		}
+		delete(pinned, read)
+	}
+	for read := range pinned {
+		t.Errorf("%s: %s is allowed by no story", readsPinned, read)
+	}
+	for line, one := range map[string]bool{"du [-skPx] [/Users/admin/.npm]": true, "du [-skPx] [/a] [/b]": false, "du [-skPx]": false, "du [-skPx] [/a] [-x]": false} {
+		if ofOneFolder(line, readsOfAFolder[0]) != one {
+			t.Errorf("%q read as of one folder: %t, want %t", line, !one, one)
+		}
 	}
 }
 
