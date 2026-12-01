@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 
 import { account, machineUser } from './owner.ts';
 import type { Owner } from './owner.ts';
+import { copied } from './records.ts';
 
 type Port = number;
 
@@ -107,12 +108,6 @@ export function uint16(word: string): number | undefined {
     return number <= 65_535 ? number : undefined;
 }
 
-// value: a record without one of its keys, as a run that takes a thing out of the state leaves it.
-
-export function without<T>(held: Readonly<Record<string, T>>, key: string): Record<string, T> {
-    return Object.fromEntries(Object.entries(held).filter(([named]) => named !== key));
-}
-
 // value: whether a mode lets that class of user read: its bit of 0o400 for the owner, of 0o004 for everyone.
 
 export function reads(mode: number, everyone: boolean): boolean {
@@ -169,23 +164,23 @@ const unreported: Hardware = {
 function fields(state: Fields): Fields {
     return {
         casks: [...state.casks],
-        files: { ...state.files },
-        folders: { ...state.folders },
+        files: copied(state.files),
+        folders: copied(state.folders),
         hardware: state.hardware,
         held: [...state.held],
         home: state.home,
-        jobs: { ...state.jobs },
+        jobs: copied(state.jobs),
         listening: [...state.listening],
         loginUser: state.loginUser,
-        modes: { ...state.modes },
+        modes: copied(state.modes),
         moment: state.moment,
         node: state.node,
-        owners: { ...state.owners },
-        packages: { ...state.packages },
+        owners: copied(state.owners),
+        packages: copied(state.packages),
         power: state.power,
-        services: { ...state.services },
-        shares: { ...state.shares },
-        signed: { ...state.signed },
+        services: copied(state.services),
+        shares: copied(state.shares),
+        signed: copied(state.signed),
         uid: state.uid,
         upgradable: [...state.upgradable],
         users: [...state.users],
@@ -222,6 +217,7 @@ export class State implements Fields {
 
     constructor(given: Partial<Fields> = {}) {
         Object.assign(this, given);
+        Object.assign(this, fields(this));
     }
 
     clone(): State {

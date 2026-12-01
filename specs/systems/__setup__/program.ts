@@ -1,6 +1,7 @@
 import { compare, uint16 } from './state.ts';
 import type { State } from './state.ts';
 
+export { without } from './records.ts';
 export { account, machineUser } from './owner.ts';
 export {
     active,
@@ -17,7 +18,6 @@ export {
     State,
     targetString,
     uint16,
-    without,
 } from './state.ts';
 
 // value: a process a case starts before its first run, by its word and its variables: the state it leaves while it
