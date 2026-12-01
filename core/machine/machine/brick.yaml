@@ -47,6 +47,8 @@ publishes:
         - machines.cp
         - machines.logs
         - machines.wake
+    here:
+        - machines.cp
     plans:
         - machines.start
         - machines.delete

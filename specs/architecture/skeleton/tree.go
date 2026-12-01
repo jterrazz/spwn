@@ -163,6 +163,9 @@ type Published struct {
 	Owed []string `yaml:"owed"`
 	// value: the calls of the brick a paired Mac may reach; every other is answered to this Mac alone.
 	Far []string `yaml:"far"`
+	// value: the far calls whose declaration says, by `Here`, which inputs name a path of the Mac that answers; a paired
+	// Mac is refused those inputs.
+	Here []string `yaml:"here"`
 	// value: the calls of the brick that change something, which a command can ask for the plan of.
 	Plans []string `yaml:"plans"`
 	// value: the calls that ask yes or no before they run, the ones that ask a name typed, the ones that answer for
