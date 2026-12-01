@@ -3,7 +3,7 @@ import { defineConfig } from '@jterrazz/typescript/config';
 
 export default defineConfig({
     platform: 'bun',
-    presets: [test()],
+    presets: [test({ runner: 'bun' })],
     typescript: {
         knip: {
             entry: {

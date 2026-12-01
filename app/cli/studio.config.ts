@@ -23,8 +23,6 @@ export default defineConfig({
     typescript: {
         knip: {
             entry: {
-                'main.ts':
-                    'the command line on Bun, built into its own program by `bun build --compile`',
                 'specs/stories/cli.specification.ts':
                     'the runner the literate project binds every story to, loaded by the plugin and imported by no module',
                 'specs/__setup__/stories.global-setup.ts':

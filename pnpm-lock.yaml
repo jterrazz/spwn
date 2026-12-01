@@ -9,11 +9,11 @@ importers:
   .:
     devDependencies:
       '@jterrazz/test':
-        specifier: ^19.0.1
-        version: 19.0.1(@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)
+        specifier: file:.artifacts/packages/jterrazz-test-19.2.0.tgz
+        version: file:.artifacts/packages/jterrazz-test-19.2.0.tgz(@jterrazz/typescript@file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)
       '@jterrazz/typescript':
-        specifier: ^12.3.0
-        version: 12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)
+        specifier: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz
+        version: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)
       '@tauri-apps/api':
         specifier: ^2.9.0
         version: 2.13.0
@@ -620,8 +620,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jterrazz/test@19.0.1':
-    resolution: {integrity: sha512-eS0geeVgrFt3TkTkDAsCK+L+4bWWzfTadohdjxVyi6HiXuSLKGppql6/d6pM30vCuoLY7doSJo6ctaOptpQTZA==}
+  '@jterrazz/test@file:.artifacts/packages/jterrazz-test-19.2.0.tgz':
+    resolution: {integrity: sha512-FLadHp+hv71ZgVZcSjWlGBWVkFDf2P3fXWd4O/Dr2V//v1TCGlI56leWk7U94HC9o9rIQXFvCnahiTjaWtb12A==, tarball: file:.artifacts/packages/jterrazz-test-19.2.0.tgz}
+    version: 19.2.0
     engines: {node: '>=24'}
     peerDependencies:
       '@jterrazz/typescript': ^12.0.0
@@ -667,8 +668,9 @@ packages:
       webdriverio:
         optional: true
 
-  '@jterrazz/typescript@12.3.0':
-    resolution: {integrity: sha512-9VzXPk9BoFtj9Dyd4+XFeC1AhtVbe/LA/46ijlKtkBGecWWQdTSabLJVWPKCzmySrlUGuYFcd6n0xkXisMl1oQ==}
+  '@jterrazz/typescript@file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz':
+    resolution: {integrity: sha512-aDs3kZi1xMO98WjFNczAN79AUKWKmp3roMvrfpSxPHgF+XDp1noVYvfvCQNyTl5eAiK3+WFCMStGDIN7e2BIcA==, tarball: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz}
+    version: 12.4.0
     engines: {node: '>=24.0.0'}
     hasBin: true
 
@@ -4024,9 +4026,9 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jterrazz/test@19.0.1(@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)':
+  '@jterrazz/test@file:.artifacts/packages/jterrazz-test-19.2.0.tgz(@jterrazz/typescript@file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)':
     dependencies:
-      '@jterrazz/typescript': 12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)
+      '@jterrazz/typescript': file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)
       '@oxlint/plugins': 1.89.0
       msw: 3.0.3(@types/node@26.6.5)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))
       oxc-parser: 0.150.0
@@ -4047,7 +4049,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)':
+  '@jterrazz/typescript@file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)':
     dependencies:
       '@arethetypeswrong/cli': 0.18.5
       '@ls-lint/ls-lint': 2.3.1

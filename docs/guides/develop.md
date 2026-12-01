@@ -22,6 +22,8 @@ make oracle-fix          # gofmt
 make oracle-skeleton     # the Go oracle: gofmt, vet, the build for macOS, the rules with their fixtures, every test
 ```
 
+Until their next release, `@jterrazz/typescript` 12.4.0 and `@jterrazz/test` 19.2.0 are unreleased builds of their `feat/bun-mode` branches, which the root `package.json` takes from `.artifacts/packages/`: `make install` needs both tarballs there first, packed as `@jterrazz/typescript`'s guide `install-an-unreleased-build.md` says.
+
 The program is being ported to TypeScript on Bun, each part of it a workspace member, on the one Bun `.bun-version` pins, which every Bun target checks first. The Go stays, frozen, as the oracle the port is held to; its gates are the `oracle-*` targets, and a change never edits a `.go` file.
 
 The program ships to macOS and the benches run Linux, so `make skeleton` and `make lint` both run `make darwin`, which builds each program for darwin on arm64 and refuses one whose bundler took a file of a `specs/` folder or a `fake/` (`specs/shipped/`); `make oracle-skeleton` runs `make oracle-darwin`, which builds and vets the Go module for darwin: code that compiles on Linux alone is red on any host. What only a Mac runs, the tests of macOS, the stories there, the Rust and the Swift of the desktop, is `make mac`, on a throwaway macOS VM ([test](test.md#on-a-mac)).

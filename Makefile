@@ -21,7 +21,7 @@ UNPROVED := app/desktop/specs/bench/unproved.sh
 # `specs/` folder or a `fake/` among its inputs, or cannot be read.
 BUN_VERSION := $(shell cat .bun-version)
 SHIPPED     := bun specs/shipped/__setup__/check.ts
-PROGRAMS    := engine:app/engine/main.ts spwn:app/cli/main.ts
+PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`.
 BUN_TESTS   := ./app/engine ./specs

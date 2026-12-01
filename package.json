@@ -7,8 +7,8 @@
         "lint:fix": "typescript fix"
     },
     "devDependencies": {
-        "@jterrazz/test": "^19.0.1",
-        "@jterrazz/typescript": "^12.3.0",
+        "@jterrazz/test": "file:.artifacts/packages/jterrazz-test-19.2.0.tgz",
+        "@jterrazz/typescript": "file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz",
         "@tauri-apps/api": "^2.9.0",
         "@types/node": "^26.6.5",
         "@vitest/browser-playwright": "5.0.5",

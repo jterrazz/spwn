@@ -48,7 +48,7 @@ function build(
 describe('unproved', () => {
     test('passes a program built from product code alone', () => {
         // Given - a build that took the entry of the engine alone
-        const meta = metafile(['app/engine/main.ts']);
+        const meta = metafile(['app/engine/engine.bin.ts']);
 
         // Then - nothing is refused
         expect(unproved(engine, meta)).toEqual([]);
@@ -56,7 +56,10 @@ describe('unproved', () => {
 
     test('refuses a fake under a brick of the specs', () => {
         // Given - a build that took a fake system beside the entry
-        const meta = metafile(['app/engine/main.ts', 'core/engine/system/specs/fake/system.ts']);
+        const meta = metafile([
+            'app/engine/engine.bin.ts',
+            'core/engine/system/specs/fake/system.ts',
+        ]);
 
         // Then - the fake is named as a seam of a proof
         expect(unproved(engine, meta)).toEqual([
@@ -118,7 +121,7 @@ describe('unproved', () => {
 
     test('refuses the metafile of another program', () => {
         // Given - the metafile of the command line, read for the engine
-        const meta = metafile(['app/engine/main.ts'], './spwn');
+        const meta = metafile(['app/engine/engine.bin.ts'], './spwn');
 
         // Then - it is refused as unreadable
         expect(unproved(engine, meta)).toEqual(unknown);
@@ -126,7 +129,7 @@ describe('unproved', () => {
 
     test('passes the engine as bun really built it', () => {
         // Given - the engine compiled by bun, with the metafile of that build
-        const program = build('app/engine/main.ts', 'engine');
+        const program = build('app/engine/engine.bin.ts', 'engine');
 
         // Then - nothing is refused
         expect(unproved(program.program, program.metafile)).toEqual([]);
