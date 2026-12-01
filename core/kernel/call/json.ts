@@ -130,6 +130,30 @@ export function marshal(value: unknown, escapeHTML = true): string {
     return 'null';
 }
 
+// value: two texts in the order of their UTF-8 bytes, which is the order of their code points: the order Go sorts the
+// keys of a map in.
+export function byBytes(one: string, other: string): number {
+    let at = 0;
+    while (at < one.length && at < other.length) {
+        const left = one.codePointAt(at) ?? 0;
+        const right = other.codePointAt(at) ?? 0;
+        if (left !== right) {
+            return left - right;
+        }
+        at += left > 0xff_ff ? 2 : 1;
+    }
+    return one.length - other.length;
+}
+
+// invariant: a document held as keys and values already written is written as Go's `json.Marshal` writes a map: its
+// keys sorted by their bytes, each value compacted, never in the order JavaScript would keep an object's keys.
+export function marshalMap(entries: Iterable<readonly [string, string]>): string {
+    const written = [...entries]
+        .toSorted(([one], [other]) => byBytes(one, other))
+        .map(([key, raw]) => `${quote(key)}:${compact(raw)}`);
+    return `{${written.join(',')}}`;
+}
+
 // value: one key of a document as it is written, and its value as it is written.
 export type Written = { readonly key: string; readonly raw: string };
 

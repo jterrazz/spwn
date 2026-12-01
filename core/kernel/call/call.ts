@@ -19,13 +19,12 @@ import {
 import type { Handler, Meta, Plan } from './meta.ts';
 
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
-export type { Declared, Held, How, Input, InputOf, Inputs } from './inputs.ts';
+export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export type { Handler, Meta, Plan } from './meta.ts';
 export {
     badInput,
     brick,
     field,
-    held,
     isPanic,
     isPlanning,
     planning,
@@ -34,6 +33,7 @@ export {
     unknown,
     verb,
     worded,
+    writtenOnce,
 } from './meta.ts';
 
 type Document = Readonly<Record<string, unknown>>;

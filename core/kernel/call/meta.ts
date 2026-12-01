@@ -2,7 +2,7 @@ import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
-import { inputsOf } from './inputs.ts';
+import { inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 
@@ -88,6 +88,16 @@ export function verb(meta: Meta): string {
 // value: every value a document gives the input named, in any case, in the order written.
 export function held(raw: string, name: string): readonly string[] {
     return (keys(raw) ?? []).filter((one) => fold(one.key) === fold(name)).map((one) => one.raw);
+}
+
+// invariant: the one place an input that writes one name twice in any case is refused, as bad input, before anything
+// reads it: the decode of every call, and the line the engine serves before its target and its word are read.
+export function writtenOnce(name: string, raw: string): void {
+    try {
+        once(keys(raw) ?? []);
+    } catch (error) {
+        throw badInput.because(name, error);
+    }
 }
 
 // invariant: one input of a document is read as a call decodes the document into its input: the last key that is the

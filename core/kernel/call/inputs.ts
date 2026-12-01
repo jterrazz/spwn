@@ -1,4 +1,5 @@
 import { fold, keys, twice } from './json.ts';
+import type { Written } from './json.ts';
 
 // value: how an input is typed: `argument` a positional word of the command, `argument-optional` one that may be
 // left out, after every other argument, `words` the last of them, which takes every word left, joined by one space,
@@ -8,12 +9,12 @@ export type How = 'argument' | 'argument-optional' | 'flag' | 'on' | 'switch' | 
 
 // value: what an input holds: a text, a text that may be absent (null when the flag is not given), or a list of
 // texts, a flag given as many times as there are values, each `--name value` adding one in the order typed.
-export type Held = 'list' | 'optional' | 'text';
+type Held = 'list' | 'optional' | 'text';
 
 // value: one input as a brick declares it, once: the value the command's options, the page's fields, the reference
 // and the refusals are derived from. `short` is the one small letter a flag or a switch may be written by; `path` says
 // the input may name a path of the Mac that answers the call, which a declaration then judges by its `here`.
-export type Declared = {
+type Declared = {
     readonly help?: string;
     readonly held?: Held;
     readonly how: How;
@@ -190,11 +191,21 @@ function empty(inputs: readonly Input[], declared: Inputs): Record<string, unkno
     return document;
 }
 
+// invariant: one input written twice in any case is refused before any value is read (WIRE-ONE-KEY): the oracle read
+// the last key, and what a guard read of the input was not what the call acted on.
+export function once(written: readonly Written[]): void {
+    const again = twice(written);
+    if (again !== undefined) {
+        throw new TypeError(
+            `json: the key ${JSON.stringify(again)} writes an input written before`,
+        );
+    }
+}
+
 // invariant: an input is the document the call reads or it is refused, as Go decodes it into the call's input with
 // unknown fields disallowed: a key names an input in any case, a null leaves it as it was, and a value of another kind
-// is refused. One input written twice in any case is refused too, before any value is read (WIRE-ONE-KEY): the oracle
-// read the last key, and what a guard read of the input was not what the call acted on. Every input the document
-// does not give holds its empty value, in the order declared.
+// is refused, and so is one input written twice, by `once`. Every input the document does not give holds its empty
+// value, in the order declared.
 export function decode(
     inputs: readonly Input[],
     declared: Inputs,
@@ -210,12 +221,7 @@ export function decode(
             `json: the input is ${kindOf(JSON.parse(raw) as unknown)}, not a document`,
         );
     }
-    const again = twice(written);
-    if (again !== undefined) {
-        throw new TypeError(
-            `json: the key ${JSON.stringify(again)} writes an input written before`,
-        );
-    }
+    once(written);
     for (const { key, raw: value } of written) {
         const input = inputs.find((one) => fold(one.name) === fold(key));
         if (input === undefined) {
