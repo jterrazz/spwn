@@ -10,6 +10,7 @@ A strong core, extended through one API.
 | `app/`        | the one program: its three faces, its list of extensions, the proofs of its assembly           |
 | `ui/`         | what every surface is drawn with                                                               |
 | `store/`      | everything installable by name, as data, one folder per kind; a plugin is a manifest           |
+| `native/`     | the one native code the engine loads: `door`, the calls of the system Bun cannot make          |
 | `specs/`      | the rules of the tree, the proofs that cross units, and the test-only code several units share |
 | `scripts/`    | what is shipped beside the program and is no part of it: the script that installs it           |
 | `docs/`       | the manual: [the architecture](docs/concepts/architecture.md)                                  |
@@ -30,7 +31,7 @@ A file a person writes is described once, on [`core/kernel/schema`](core/kernel/
 ## How it is proved
 
 ```sh
-make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, every bun test
+make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
 make oracle-skeleton           # the Go oracle: gofmt, vet, the build for macOS, the rules, every test, the deletion of each living extension
 make oracle-skeleton-borders   # every border of the Go, its verdict, what it protects
 make skeleton-build            # the Go program, .artifacts/go/spwn

@@ -32,24 +32,26 @@ A rule is one file of `specs/architecture/skeleton/`, named by its id, as `i01_z
 make oracle-skeleton           # all of the above but the sshd story, on the frozen Go
 make oracle-skeleton-borders   # one line per rule and per proof, with its verdict
 make oracle-test               # the Go module
-make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, every bun test
-make test                      # bun test of the members on Bun, then each member vitest runs
+make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
+make test                      # the door built and its cargo test, bun test of the members on Bun, then each member vitest runs
 make sshd-story                # the sshd story, in a throwaway container: a Linux bench with docker
 make -k mac                    # what only a Mac runs: on the throwaway macOS build VM
 ```
 
 The proofs above are the Go oracle's. A TypeScript member keeps its tests in `__tests__/` beside the module, run by `bun test` on the Bun `.bun-version` pins; the members vitest still runs, the desktop among them, are run by `pnpm -r run test`. `specs/shipped/` is the check every Bun build to ship goes through: it reads the bundler's metafile, and refuses the program when a file of a `specs/` folder or a `fake/` is among its inputs, or when the metafile cannot be read.
 
+The door, `native/door`, is proved twice on each system, on real sockets and real folders of a temporary one: `make door-test` is its `cargo test`, the verbs alone, and the tests beside the file that loads it, `core/engine/system/internal/infrastructure/local/__tests__/`, go through the addon `make door` built, one of them from inside a program compiled there. A bare `bun test` of that folder needs `make door` first.
+
 ## On a Mac
 
 What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS and `make oracle-darwin` only builds and vets the Go module for it. It is four targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all four and is red when one is.
 
-| Target        | Runs                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `mac-test`    | `bun test` of the members on Bun, on macOS                                                                    |
-| `mac-stories` | the stories of the command line, `pnpm --filter @spwn/cli run test`                                           |
-| `mac-native`  | the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift |
-| `mac-menubar` | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                 |
+| Target        | Runs                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `mac-test`    | the door built there, then `bun test` of the members on Bun, on macOS                                                                   |
+| `mac-stories` | the stories of the command line, `pnpm --filter @spwn/cli run test`                                                                     |
+| `mac-native`  | `cargo test` of the door, the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift |
+| `mac-menubar` | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                                           |
 
 The Go oracle's own suite on darwin, with the tests of macOS alone (`confined_darwin_test.go`, `keychain_darwin_test.go`, `peer_test.go` on `LOCAL_PEERCRED`), is `make oracle-mac-go`, apart from the four.
 

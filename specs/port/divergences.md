@@ -2,6 +2,17 @@
 
 Every deliberate difference between the port and its oracle, the Go frozen at `c4ea7bd6c`: one row each, with the plan row that asked for it and the test that is red on the oracle's answer.
 
+## The door
+
+What `native/door` answers that the Go's calls through `x/sys/unix` did not. Each is the door refusing more, never less.
+
+| Verb       | The oracle at `c4ea7bd6c`                                                 | Now                                                                                                                                                   | Asked by                                                                                          | Red on the oracle's answer                                                              |
+| ---------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `fchmodat` | `unix.Fchmodat` with no flag, which sets the mode of what a link names    | the name is opened with no link followed and its descriptor's mode is set: a link answers `ELOOP`, and a name its owner may not read answers `EACCES` | `PLAN-TS-2026-12-01.md` section 2.1 and section 5, T0-NATIVE (the verbs relative to a descriptor) | `a_mode_is_changed_through_no_link`, `native/door/src/verbs_test.rs`                    |
+| `readdir`  | `os.File.ReadDir`, which hands a name that is no UTF-8 as the bytes it is | a folder holding a name that is no text lists nothing and answers `EILSEQ`: JavaScript has no string for it                                           | the same                                                                                          | `a_name_that_is_no_text_lists_no_name`, `native/door/src/verbs_test.rs`, on Linux       |
+| `renameat` | `unix.Renameat` and `Renameat2` take a folder and a path on each side     | one folder and two names right under it: a name with a separator, `.` or `..` answers `EINVAL`                                                        | the same                                                                                          | `a_rename_never_leaves_the_folder_held`, the door's and `rename.test.ts`'s              |
+| `peercred` | `GetsockoptUcred` and `GetsockoptXucred` on whatever descriptor is handed | the peer is asked of a local socket alone: any other descriptor that is a socket answers `EOPNOTSUPP`                                                 | the same                                                                                          | `a_descriptor_that_is_no_local_socket_has_no_peer`, and `peer.test.ts` over the network |
+
 ## The oracle's own rules
 
 | Rule                                                                                             | The oracle at `c4ea7bd6c`                                                                                            | Now                                                                                                                                                   | Asked by                                                              | Red on the oracle's answer                                            |
