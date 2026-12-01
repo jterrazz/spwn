@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
 import path from 'node:path';
+import { test, afterEach, expect } from 'vitest';
 
 import { composed, excepted } from '../core/core.js';
-import { open, type Shelf } from '../core/engine/memory/memory.js';
+import { open } from '../core/engine/memory/memory.js';
+import type { Shelf } from '../core/engine/memory/memory.js';
 import { serve, told } from '../core/kernel/command.js';
 import { given, plain } from '../core/kernel/confirmation.js';
 import { bare, folder, replaced } from './world.js';
@@ -14,7 +16,12 @@ afterEach(() => {
     shelf = undefined;
 });
 
-function program(): { calls: ReturnType<typeof composed>; excepted: typeof excepted; name: string; shelf: Shelf } {
+function program(): {
+    calls: ReturnType<typeof composed>;
+    excepted: typeof excepted;
+    name: string;
+    shelf: Shelf;
+} {
     const at = folder();
     shelf = open(path.join(at, 'memory.db'));
     shelf.put('engine.asked', '1', '{"call":"engine.status"}');
@@ -27,7 +34,9 @@ test('a reset asks its own word, and a yes never gives it', async () => {
     const spwn = program();
     const none = await told(spwn, ['reset']);
     expect(none.exit).toBe(2);
-    expect(none.refused).toBe('confirmation.word-needed: reset: what the program remembers and fills again by itself');
+    expect(none.refused).toBe(
+        'confirmation.word-needed: reset: what the program remembers and fills again by itself',
+    );
     const yes = await told(spwn, ['reset', '--yes']);
     expect(yes.refused).toBe('command.bad-usage: spwn memory reset [--confirm reset] [--json]');
     const wrong = await told(spwn, ['reset', '--confirm', 'Reset']);
@@ -42,14 +51,21 @@ test('a reset asks its own word, and a yes never gives it', async () => {
 // read: the engine alone holds the word typed against the one the call declares.
 test('the engine alone matches the word a line carries', async () => {
     const spwn = program();
-    const yes = await serve('{"call":"memory.reset","input":{},"confirmed":true,"named":true}', spwn.calls);
+    const yes = await serve(
+        '{"call":"memory.reset","input":{},"confirmed":true,"named":true}',
+        spwn.calls,
+    );
     expect(yes).toContain('"code":"confirmation.word-needed"');
     const wrong = await serve('{"call":"memory.reset","input":{},"typed":"yes"}', spwn.calls);
     expect(wrong).toContain('"code":"confirmation.mismatch"');
     const reset = spwn.calls.find((one) => one.meta.name === 'memory.reset');
-    expect(reset?.invoke(given(plain), '{}')).rejects.toMatchObject({ mode: { code: 'confirmation.word-needed' } });
+    expect(reset?.invoke(given(plain), '{}')).rejects.toMatchObject({
+        mode: { code: 'confirmation.word-needed' },
+    });
     expect(spwn.shelf.dump('').length).toBe(1);
-    expect(await serve('{"call":"memory.reset","input":{},"typed":"reset"}', spwn.calls)).toBe('{"answer":{"emptied":["engine.asked"]}}');
+    expect(await serve('{"call":"memory.reset","input":{},"typed":"reset"}', spwn.calls)).toBe(
+        '{"answer":{"emptied":["engine.asked"]}}',
+    );
 });
 
 // invariant: a line of the wire writes the letters a page could read as markup by their number, as the engine of
@@ -57,7 +73,9 @@ test('the engine alone matches the word a line carries', async () => {
 test('a line writes the letters of markup by their number', async () => {
     const calls = composed(replaced(folder()), undefined);
     const told = await serve('{"call":"machines.start","input":{"machine":"<b>&"}}', calls);
-    const numbered = ['003c', 'b', '003e', '0026'].map((one) => (one.length === 4 ? `${'\\'}u${one}` : one)).join('');
+    const numbered = ['003c', 'b', '003e', '0026']
+        .map((one) => (one.length === 4 ? `\\u${one}` : one))
+        .join('');
     expect(told).toContain(`"subject":"${numbered}"`);
 });
 

@@ -1,6 +1,17 @@
-import { type Asked, because, type Document, type Machine, of, text } from '../../core/extension/extension.js';
-import { type Automations, NoJobManager, NotRemoved, NotYours, Outside, Released, type Removed, SpwnsOwn, Unreadable } from './contract.js';
-import { file, folder, groups, type Job, judge, own, program, read, sorted, unfolded } from './domain.js';
+import { because, of, text } from '../../core/extension/extension.js';
+import type { Asked, Document, Machine } from '../../core/extension/extension.js';
+import {
+    NoJobManager,
+    NotRemoved,
+    NotYours,
+    Outside,
+    Released,
+    SpwnsOwn,
+    Unreadable,
+} from './contract.js';
+import type { Automations, Removed } from './contract.js';
+import { file, folder, groups, judge, own, program, read, sorted, unfolded } from './domain.js';
+import type { Job } from './domain.js';
 
 // value: the exit of a shell asked for a program it does not have.
 const noProgram = 127;
@@ -10,7 +21,9 @@ async function gone(machine: Machine, job: Job): Promise<boolean> {
         return false;
     }
     try {
-        const named = program(new TextDecoder().decode(await machine.read(folder, file(job.label))));
+        const named = program(
+            new TextDecoder().decode(await machine.read(folder, file(job.label))),
+        );
         return named.startsWith('/') && !(await machine.installed(named));
     } catch {
         return false;
@@ -40,7 +53,9 @@ async function jobs(asked: Asked, machine: Machine): Promise<Job[]> {
         throw because(Unreadable, machine.name, error);
     }
     const judged = await Promise.all(
-        listed.map(async (job) => judge(job, await gone(machine, job), machine.released().owns(job.label))),
+        listed.map(async (job) =>
+            judge(job, await gone(machine, job), machine.released().owns(job.label)),
+        ),
     );
     return sorted(judged);
 }
@@ -55,7 +70,14 @@ export async function list(asked: Asked, machine: Machine, input: Document): Pro
             counted.set(job.group, (counted.get(job.group) ?? 0) + 1);
             continue;
         }
-        shown.automations.push({ label: job.label, group: job.group, app: job.app, run: job.run, pid: job.pid, exit: job.exit });
+        shown.automations.push({
+            label: job.label,
+            group: job.group,
+            app: job.app,
+            run: job.run,
+            pid: job.pid,
+            exit: job.exit,
+        });
     }
     for (const group of groups) {
         const held = counted.get(group) ?? 0;
@@ -100,11 +122,16 @@ export async function remove(asked: Asked, machine: Machine, input: Document): P
     if (user.exit !== 0 || user.output.trim() === '') {
         throw of(Unreadable, `${machine.name}: \`id -u\` answered exit ${user.exit}`);
     }
-    const out = await machine.run(asked, 'launchctl', 'bootout', `gui/${user.output.trim()}/${label}`).catch((error: unknown) => {
-        throw because(NotRemoved, machine.name, error);
-    });
+    const out = await machine
+        .run(asked, 'launchctl', 'bootout', `gui/${user.output.trim()}/${label}`)
+        .catch((error: unknown) => {
+            throw because(NotRemoved, machine.name, error);
+        });
     if (out.exit !== 0) {
-        throw of(NotRemoved, `${machine.name}: \`launchctl bootout gui/${user.output.trim()}/${label}\` answered exit ${out.exit}`);
+        throw of(
+            NotRemoved,
+            `${machine.name}: \`launchctl bootout gui/${user.output.trim()}/${label}\` answered exit ${out.exit}`,
+        );
     }
     try {
         await machine.remove(folder, named);

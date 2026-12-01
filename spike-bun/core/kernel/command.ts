@@ -1,6 +1,18 @@
-import { BadInput, brickOf, field, type Handler, type Input, keys, type Meta, Unknown as NoCall, verbOf, worded, written } from './call.js';
-import { type Asked, given, Mismatch, named, plain, typed } from './confirmation.js';
-import { because, exitOf, Failure, from, type Mode, of } from './failure.js';
+import {
+    BadInput,
+    brickOf,
+    field,
+    keys,
+    Unknown as NoCall,
+    verbOf,
+    worded,
+    written,
+} from './call.js';
+import type { Handler, Input, Meta } from './call.js';
+import { given, Mismatch, named, plain, typed } from './confirmation.js';
+import type { Asked } from './confirmation.js';
+import { because, exitOf, Failure, from, of } from './failure.js';
+import type { Mode } from './failure.js';
 
 export const TwoTargets: Mode = {
     code: 'command.two-targets',
@@ -84,7 +96,9 @@ function subject(meta: Meta): string {
         return meta.names;
     }
     const on = meta.inputs.find((one) => one.on === true);
-    const first = meta.inputs.find((one) => one.argument === true && one.optional !== true && one.rest !== true);
+    const first = meta.inputs.find(
+        (one) => one.argument === true && one.optional !== true && one.rest !== true,
+    );
     return on?.name ?? first?.name ?? '';
 }
 
@@ -149,7 +163,12 @@ export function wordedBy(asked: Asked, meta: Meta, input: string, said: Said): A
 function asLine(raw: string): Line | undefined {
     try {
         const parsed: unknown = JSON.parse(raw);
-        if (typeof parsed !== 'object' || parsed === null || !('call' in parsed) || typeof parsed.call !== 'string') {
+        if (
+            typeof parsed !== 'object' ||
+            parsed === null ||
+            !('call' in parsed) ||
+            typeof parsed.call !== 'string'
+        ) {
             return undefined;
         }
         const read = parsed as Record<string, unknown>;
@@ -168,7 +187,11 @@ function asLine(raw: string): Line | undefined {
 // invariant: one connection answers one call. The call is found among the handlers by its name, asked with the word
 // when it was given, and answered as one line, the answer or the failure. A call that throws what is no failure is
 // answered as `Broke`, naming the call and never what was thrown, which may be a secret, and the process serves on.
-export async function serve(raw: string, handlers: readonly Handler[], gone?: AbortSignal): Promise<string | undefined> {
+export async function serve(
+    raw: string,
+    handlers: readonly Handler[],
+    gone?: AbortSignal,
+): Promise<string | undefined> {
     const line = asLine(raw);
     if (line === undefined) {
         return undefined;
@@ -180,8 +203,17 @@ export async function serve(raw: string, handlers: readonly Handler[], gone?: Ab
     try {
         const sent = held(raw, 'input');
         const input = targeted(handler.meta, sent, line.target ?? '');
-        const said: Said = { named: line.typed !== '', typed: line.typed ?? '', yes: line.confirmed === true };
-        const asked = wordedBy({ ...plain, gone, planning: line.planned === true }, handler.meta, input, said);
+        const said: Said = {
+            named: line.typed !== '',
+            typed: line.typed ?? '',
+            yes: line.confirmed === true,
+        };
+        const asked = wordedBy(
+            { ...plain, gone, planning: line.planned === true },
+            handler.meta,
+            input,
+            said,
+        );
         let out: unknown;
         try {
             out = await handler.invoke(asked, input);
@@ -257,8 +289,12 @@ function parse(args: readonly string[], valueless: ReadonlySet<string>): Parsed 
 
 // invariant: the longest command wins. Two words name the call `<noun>.<verb>`; else one word the exceptions name is
 // the call they give it; else a word that stands alone is a call of the engine.
-function lookup(program: Program, words: readonly string[]): { handler: Handler; reached: number } | undefined {
-    const find = (name: string): Handler | undefined => program.calls.find((one) => one.meta.name === name);
+function lookup(
+    program: Program,
+    words: readonly string[],
+): undefined | { handler: Handler; reached: number } {
+    const find = (name: string): Handler | undefined =>
+        program.calls.find((one) => one.meta.name === name);
     const [first = '', second] = words;
     const pair = second === undefined ? undefined : find(`${first}.${second}`);
     if (pair !== undefined) {
@@ -314,7 +350,12 @@ export function usage(program: string, meta: Meta): string {
 
 // invariant: the words left after the command are its arguments in their order. `--on` is read by a call that acts
 // on a machine alone: any other command refuses it, as it refuses every flag it does not read.
-function inputOf(program: string, meta: Meta, words: readonly string[], flags: Map<string, string[]>): Record<string, string> {
+function inputOf(
+    program: string,
+    meta: Meta,
+    words: readonly string[],
+    flags: Map<string, string[]>,
+): Record<string, string> {
     const read: Record<string, string> = {};
     const left = [...words];
     for (const input of meta.inputs) {
@@ -341,12 +382,20 @@ function inputOf(program: string, meta: Meta, words: readonly string[], flags: M
     return read;
 }
 
-export type Told = { readonly answered: string; readonly exit: 0 | 1 | 2; readonly refused: string };
+export type Told = {
+    readonly answered: string;
+    readonly exit: 0 | 1 | 2;
+    readonly refused: string;
+};
 
 // invariant: a proof with no face reads of a command what a face is handed, and no drawing: the document of a call as
 // JSON, one a line; then the failure as its error says it, by its code, its subject and its cause, with the status of
 // its type.
-export async function told(program: Program, args: readonly string[], asked: Asked = plain): Promise<Told> {
+export async function told(
+    program: Program,
+    args: readonly string[],
+    asked: Asked = plain,
+): Promise<Told> {
     try {
         const { complete, flags, words } = parse(args, switches(program));
         if (!complete) {
@@ -361,7 +410,9 @@ export async function told(program: Program, args: readonly string[], asked: Ask
             throw of(UnknownCommand, words.join(' '));
         }
         const { meta } = found.handler;
-        const input = JSON.stringify(inputOf(program.name, meta, words.slice(found.reached), flags));
+        const input = JSON.stringify(
+            inputOf(program.name, meta, words.slice(found.reached), flags),
+        );
         const erases = meta.erases !== '' && field(input, meta.erases) === 'true';
         const naming = meta.names !== '' || worded(meta, input) || erases;
         if ((plan && !meta.plans) || (yes && naming) || (confirmed !== undefined && !naming)) {

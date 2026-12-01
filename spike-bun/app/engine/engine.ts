@@ -1,10 +1,12 @@
 import { chmodSync, existsSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 
-import { composed, type World } from '../../core/core.js';
-import { open, type Shelf } from '../../core/engine/memory/memory.js';
+import { composed } from '../../core/core.js';
+import type { World } from '../../core/core.js';
+import { open } from '../../core/engine/memory/memory.js';
+import type { Shelf } from '../../core/engine/memory/memory.js';
 import { peer } from '../../core/engine/system/peer.js';
-import { type Handler } from '../../core/kernel/call.js';
+import type { Handler } from '../../core/kernel/call.js';
 import { serve } from '../../core/kernel/command.js';
 
 export const socket = 'engine.sock';
@@ -14,7 +16,11 @@ type Held = { asked: string; gone: AbortController };
 export type Engine = { readonly calls: readonly Handler[]; stop: () => void };
 
 // value: who the engine answers: the user it runs as, as the kernel says the peer of each connection runs.
-export type Door = { readonly log: (line: string) => void; readonly reads: (connection: number) => number | undefined; readonly user: number };
+export type Door = {
+    readonly log: (line: string) => void;
+    readonly reads: (connection: number) => number | undefined;
+    readonly user: number;
+};
 
 export const own: Door = {
     log: (line: string): void => {
@@ -51,7 +57,11 @@ export function listen(folder: string, world: World, door: Door = own): Engine {
                 void serve(line, calls, connection.data.gone.signal).then((told) => {
                     if (told !== undefined) {
                         asked += 1;
-                        shelf.put('engine.asked', String(asked).padStart(12, '0'), JSON.stringify({ call: (JSON.parse(line) as { call: string }).call }));
+                        shelf.put(
+                            'engine.asked',
+                            String(asked).padStart(12, '0'),
+                            JSON.stringify({ call: (JSON.parse(line) as { call: string }).call }),
+                        );
                         connection.write(`${told}\n`);
                     }
                     connection.end();
@@ -61,7 +71,9 @@ export function listen(folder: string, world: World, door: Door = own): Engine {
                 connection.data = { asked: '', gone: new AbortController() };
                 const user = door.reads((connection as unknown as { fd: number }).fd);
                 if (user !== door.user) {
-                    door.log(`a connection of ${user === undefined ? 'a user that cannot be read' : `user ${user}`} was closed unanswered`);
+                    door.log(
+                        `a connection of ${user === undefined ? 'a user that cannot be read' : `user ${user}`} was closed unanswered`,
+                    );
                     connection.end();
                 }
             },

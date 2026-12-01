@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { type World } from '../../core/core.js';
+import type { World } from '../../core/core.js';
 import { listen } from './engine.js';
 
 // value: the engine as a program: the folder it holds, then the file that says what the released Spwn holds here.
@@ -10,7 +10,8 @@ if (folder === undefined) {
     console.error('usage: engine <folder> [world.json]');
     process.exit(2);
 }
-const read = described === undefined ? {} : (JSON.parse(readFileSync(described, 'utf8')) as Partial<World>);
+const read =
+    described === undefined ? {} : (JSON.parse(readFileSync(described, 'utf8')) as Partial<World>);
 const world: World = {
     labels: read.labels ?? [],
     machines: read.machines ?? {},

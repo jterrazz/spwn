@@ -1,7 +1,9 @@
 import { Database } from 'bun:sqlite';
 
-import { bind, type Declaration, type Handler, text } from '../../kernel/call.js';
-import { type Mode, of } from '../../kernel/failure.js';
+import { bind, text } from '../../kernel/call.js';
+import type { Declaration, Handler } from '../../kernel/call.js';
+import { of } from '../../kernel/failure.js';
+import type { Mode } from '../../kernel/failure.js';
 
 export type Row = { store: string; key: string; document: string };
 
@@ -37,7 +39,8 @@ export const Empty: Declaration<Reset> = {
     example: 'reset --confirm reset',
     inputs: [],
     name: 'memory.reset',
-    summary: 'Empty what the program can fill again by itself, and nothing only the owner can redo.',
+    summary:
+        'Empty what the program can fill again by itself, and nothing only the owner can redo.',
     word: 'reset',
 };
 
@@ -55,9 +58,15 @@ export type Shelf = {
 export function open(file: string): Shelf {
     const db = new Database(file, { create: true, strict: true });
     db.run('PRAGMA journal_mode = WAL');
-    db.run('CREATE TABLE IF NOT EXISTS rows (store TEXT NOT NULL, key TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY (store, key))');
-    const listed = db.query<Row, [string, string]>("SELECT store, key, document FROM rows WHERE ?1 = '' OR store = ?2 ORDER BY store, key");
-    const kept = db.query<never, [string, string, string]>('INSERT OR REPLACE INTO rows (store, key, document) VALUES (?1, ?2, ?3)');
+    db.run(
+        'CREATE TABLE IF NOT EXISTS rows (store TEXT NOT NULL, key TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY (store, key))',
+    );
+    const listed = db.query<Row, [string, string]>(
+        "SELECT store, key, document FROM rows WHERE ?1 = '' OR store = ?2 ORDER BY store, key",
+    );
+    const kept = db.query<never, [string, string, string]>(
+        'INSERT OR REPLACE INTO rows (store, key, document) VALUES (?1, ?2, ?3)',
+    );
     const emptied = db.query<never, [string]>('DELETE FROM rows WHERE store = ?1');
     return {
         close: (): void => {

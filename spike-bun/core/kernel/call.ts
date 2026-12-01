@@ -1,5 +1,7 @@
-import { type Asked, NameNeeded, Needed, WordNeeded } from './confirmation.js';
-import { because, Failure, type Mode, of } from './failure.js';
+import { NameNeeded, Needed, WordNeeded } from './confirmation.js';
+import type { Asked } from './confirmation.js';
+import { because, Failure, of } from './failure.js';
+import type { Mode } from './failure.js';
 
 // value: one field of a call's input: an argument is a positional word of the command, `rest` the last of them,
 // which takes every word left, a `switch` a `--name` that holds no value, `on` the machine the call acts on, and any
@@ -90,12 +92,13 @@ export function verbOf(meta: Meta): string {
 
 // value: a document as the wire writes it, one line: the letters a page could read as markup written by their
 // number, as the engine of this tree has always written them.
-const marked = new RegExp(`[<>&${String.fromCodePoint(0x2028, 0x2029)}]`, 'gu');
+const marked = new RegExp(`[<>&${String.fromCodePoint(0x20_28, 0x20_29)}]`, 'gu');
 
 export function written(value: unknown): string {
-    return JSON.stringify(value).replaceAll(marked, (letter) => {
-        return `\\u${letter.codePointAt(0)?.toString(16).padStart(4, '0') ?? ''}`;
-    });
+    return JSON.stringify(value).replaceAll(
+        marked,
+        (letter) => `\\u${letter.codePointAt(0)?.toString(16).padStart(4, '0') ?? ''}`,
+    );
 }
 
 const blank = new Set([' ', '\t', '\n', '\r']);
@@ -150,7 +153,7 @@ export type Written = { readonly key: string; readonly raw: string };
 
 // invariant: the keys of a document are read as they are written, in their order, a key written twice read twice:
 // what a guard reads of an input and what the call acts on are one value, however the keys are written.
-export function keys(raw: string): Written[] | undefined {
+export function keys(raw: string): undefined | Written[] {
     try {
         if (typeof JSON.parse(raw) !== 'object') {
             return undefined;
@@ -232,7 +235,11 @@ function decode(meta: Meta, raw: string): Document {
         } else if (strings(parsed) && input.many === true) {
             read[input.name] = parsed;
         } else {
-            throw because(BadInput, meta.name, new Error(`json: the input ${input.name} is no text`));
+            throw because(
+                BadInput,
+                meta.name,
+                new Error(`json: the input ${input.name} is no text`),
+            );
         }
     }
     return read;
@@ -252,13 +259,19 @@ function metaOf<Out>(declared: Declaration<Out>, plans: boolean): Meta {
     if (
         names !== '' &&
         (declared.confirm === undefined ||
-            !declared.inputs.some((one) => one.name === names && one.argument === true && one.optional !== true))
+            !declared.inputs.some(
+                (one) => one.name === names && one.argument === true && one.optional !== true,
+            ))
     ) {
-        throw new Error(`call: ${declared.name} is confirmed by "${names}", which is no argument it needs`);
+        throw new Error(
+            `call: ${declared.name} is confirmed by "${names}", which is no argument it needs`,
+        );
     }
     const said = declared.word ?? '';
     if (said !== '' && (declared.confirm === undefined || names !== '' || /[ =]|^-/u.test(said))) {
-        throw new Error(`call: ${declared.name} is confirmed by the word "${said}", which is no word one types`);
+        throw new Error(
+            `call: ${declared.name} is confirmed by the word "${said}", which is no word one types`,
+        );
     }
     return {
         acts: declared.acts ?? false,
@@ -288,7 +301,10 @@ export function bind<Out>(
 ): Handler {
     const meta = metaOf(declared, plan !== undefined);
     const listed = (raised: unknown): Failure => {
-        if (raised instanceof Failure && meta.errors.some((mode) => mode.code === raised.mode.code)) {
+        if (
+            raised instanceof Failure &&
+            meta.errors.some((mode) => mode.code === raised.mode.code)
+        ) {
             return raised;
         }
         return because(Undeclared, meta.name, raised);

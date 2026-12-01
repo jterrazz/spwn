@@ -1,7 +1,11 @@
-import { type Call, type Extension, type Machine, type Released, ThisMac } from '../../extension/extension.js';
-import { BadInput, bind, type Handler, held, keys, type Meta } from '../../kernel/call.js';
-import { type Asked, Mismatch, named } from '../../kernel/confirmation.js';
-import { because, type Mode, of } from '../../kernel/failure.js';
+import { ThisMac } from '../../extension/extension.js';
+import type { Call, Extension, Machine, Released } from '../../extension/extension.js';
+import { BadInput, bind, held, keys } from '../../kernel/call.js';
+import type { Handler, Meta } from '../../kernel/call.js';
+import { Mismatch, named } from '../../kernel/confirmation.js';
+import type { Asked } from '../../kernel/confirmation.js';
+import { because, of } from '../../kernel/failure.js';
+import type { Mode } from '../../kernel/failure.js';
 
 export const NoMachine: Mode = {
     code: 'extension.no-machine',
@@ -38,7 +42,9 @@ function acts(of_: Extension, meta: Meta): boolean {
         meta.confirms ||
         meta.plans ||
         meta.acts ||
-        of_.commands.some((one) => one.call === meta.name && (one.plans === true || one.names === true))
+        of_.commands.some(
+            (one) => one.call === meta.name && (one.plans === true || one.names === true),
+        )
     );
 }
 
@@ -52,7 +58,7 @@ function onMachine(of_: Extension, call: Call, open: Open): Handler {
             if (opened === undefined) {
                 throw of(NoMachine, ThisMac);
             }
-            return call.run(asked, opened, input);
+            return await call.run(asked, opened, input);
         });
     const own = inner(undefined).meta;
     const meta: Meta = {
@@ -60,7 +66,11 @@ function onMachine(of_: Extension, call: Call, open: Open): Handler {
         errors: [...own.errors, NoMachine, Unreachable, ReleasedHolds],
         far: own.far || of_.commands.some((one) => one.call === own.name && one.far === true),
         inputs: [
-            { help: 'the machine it acts on; This Mac, or the one spwn use chose, when it is left out', name: machine, on: true },
+            {
+                help: 'the machine it acts on; This Mac, or the one spwn use chose, when it is left out',
+                name: machine,
+                on: true,
+            },
             ...own.inputs,
         ],
     };
@@ -94,7 +104,10 @@ function onMachine(of_: Extension, call: Call, open: Open): Handler {
             if (acts(of_, own) && !worded.planning && holds(opened.released())) {
                 throw of(ReleasedHolds, own.name);
             }
-            return inner(opened).invoke(worded, `{${rest.map((pair) => `${JSON.stringify(pair.key)}:${pair.raw}`).join(',')}}`);
+            return await inner(opened).invoke(
+                worded,
+                `{${rest.map((pair) => `${JSON.stringify(pair.key)}:${pair.raw}`).join(',')}}`,
+            );
         },
         meta,
     };

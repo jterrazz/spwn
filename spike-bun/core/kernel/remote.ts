@@ -1,6 +1,7 @@
-import { type Handler, type Meta } from './call.js';
-import { type Carried, Lost } from './command.js';
-import { type Asked } from './confirmation.js';
+import type { Handler, Meta } from './call.js';
+import { Lost } from './command.js';
+import type { Carried } from './command.js';
+import type { Asked } from './confirmation.js';
 import { because, Failure } from './failure.js';
 
 // value: what opens the way to the program that answers: it is handed the one line asked and answers the one line
@@ -8,11 +9,20 @@ import { because, Failure } from './failure.js';
 export type Dial = (line: string) => Promise<string>;
 
 function failed(carried: Carried): Failure {
-    const mode = { code: carried.code, repair: carried.repair, type: carried.type, when: carried.when };
+    const mode = {
+        code: carried.code,
+        repair: carried.repair,
+        type: carried.type,
+        when: carried.when,
+    };
     if (carried.said === undefined) {
         return new Failure(mode, carried.subject ?? '');
     }
-    return new Failure(mode, carried.subject ?? '', carried.holds === undefined ? new Error(carried.said) : failed(carried.holds));
+    return new Failure(
+        mode,
+        carried.subject ?? '',
+        carried.holds === undefined ? new Error(carried.said) : failed(carried.holds),
+    );
 }
 
 // invariant: a call answered by a program in another process carries the name typed and never the match: that

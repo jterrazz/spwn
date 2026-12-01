@@ -1,6 +1,14 @@
-import { type Declaration, type Mode, text } from '../../core/extension/extension.js';
+import { text } from '../../core/extension/extension.js';
+import type { Declaration, Mode } from '../../core/extension/extension.js';
 
-export type Automation = { app: string; exit: number; group: string; label: string; pid: number; run: string };
+export type Automation = {
+    app: string;
+    exit: number;
+    group: string;
+    label: string;
+    pid: number;
+    run: string;
+};
 
 export type Folded = { group: string; jobs: number };
 
@@ -48,7 +56,7 @@ export const Released: Mode = {
 
 export const Outside: Mode = {
     code: 'automations.outside',
-    repair: 'for a job of every user, run it yourself in a terminal: `sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`; a link, or a file that is not there, is yours to look at; on a guest, the job lives outside the user\'s folder, and its admin removes it on that machine, never by `sudo rm` from here',
+    repair: "for a job of every user, run it yourself in a terminal: `sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`; a link, or a file that is not there, is yours to look at; on a guest, the job lives outside the user's folder, and its admin removes it on that machine, never by `sudo rm` from here",
     type: 'refused',
     when: "the job's file is no plain file of one name right in the user's `~/Library/LaunchAgents`: a job of every user, from `/Library/LaunchAgents`, a file that is a link or in a linked folder, or no file at all; nothing was stopped or deleted",
 };
@@ -65,14 +73,22 @@ export const List: Declaration<Automations> = {
     example: 'automations list this-mac --all',
     inputs: [{ help: 'unfold every group', name: 'all', switch: true }],
     name: 'automations.list',
-    summary: "List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.",
+    summary:
+        "List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.",
 };
 
 export const Remove: Declaration<Removed> = {
-    confirm: (input) => `the job ${text(input, 'label')}, which stops and no longer starts by itself`,
+    confirm: (input) =>
+        `the job ${text(input, 'label')}, which stops and no longer starts by itself`,
     errors: [NotYours, SpwnsOwn, Released, Outside, NoJobManager, Unreadable, NotRemoved],
     example: 'automations remove this-mac com.example.sync --confirm com.example.sync',
-    inputs: [{ argument: true, help: 'the label of the job, as automations list names it', name: 'label' }],
+    inputs: [
+        {
+            argument: true,
+            help: 'the label of the job, as automations list names it',
+            name: 'label',
+        },
+    ],
     name: 'automations.remove',
     names: 'label',
     summary: "Remove a job of the machine's user: stop it, then delete its file.",

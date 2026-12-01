@@ -1,4 +1,4 @@
-import { type Mode } from './failure.js';
+import type { Mode } from './failure.js';
 
 export const Needed: Mode = {
     code: 'confirmation.needed',
@@ -34,7 +34,7 @@ export const Mismatch: Mode = {
 // gives the word too, and a yes never gives that one.
 export type Asked = {
     readonly given: boolean;
-    readonly gone?: AbortSignal;
+    readonly gone?: AbortSignal | undefined;
     readonly named?: string;
     readonly planning: boolean;
     readonly typed?: string;

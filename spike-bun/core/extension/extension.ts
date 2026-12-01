@@ -1,6 +1,6 @@
-import { type Declaration, type Document } from '../kernel/call.js';
-import { type Asked } from '../kernel/confirmation.js';
-import { type Ran } from '../engine/system/child.js';
+import type { Ran } from '../engine/system/child.js';
+import type { Declaration, Document } from '../kernel/call.js';
+import type { Asked } from '../kernel/confirmation.js';
 
 export { type Declaration, type Document, text } from '../kernel/call.js';
 export { type Asked } from '../kernel/confirmation.js';
@@ -32,7 +32,12 @@ export type Call = {
     run: (asked: Asked, machine: Machine, input: Document) => Promise<unknown>;
 };
 
-export type Command = { readonly call: string; readonly far?: boolean; readonly names?: boolean; readonly plans?: boolean };
+export type Command = {
+    readonly call: string;
+    readonly far?: boolean;
+    readonly names?: boolean;
+    readonly plans?: boolean;
+};
 
 export type Extension = {
     readonly calls: readonly Call[];
@@ -41,7 +46,10 @@ export type Extension = {
     readonly summary: string;
 };
 
-export function bound<Out>(declared: Declaration<Out>, run: (asked: Asked, machine: Machine, input: Document) => Promise<Out>): Call {
+export function bound<Out>(
+    declared: Declaration<Out>,
+    run: (asked: Asked, machine: Machine, input: Document) => Promise<Out>,
+): Call {
     return { declared, run };
 }
 
@@ -50,7 +58,8 @@ export function bound<Out>(declared: Declaration<Out>, run: (asked: Asked, machi
 export function released(labels: readonly string[], tailnet: boolean): Released {
     return {
         labels,
-        owns: (label: string): boolean => labels.some((opening) => label.toLowerCase().startsWith(opening.toLowerCase())),
+        owns: (label: string): boolean =>
+            labels.some((opening) => label.toLowerCase().startsWith(opening.toLowerCase())),
         tailnet,
     };
 }

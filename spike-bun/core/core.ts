@@ -1,12 +1,17 @@
 import { automations } from '../extensions/automations/extension.js';
-import { calls as hosted, NoMachine, type Open } from './engine/host/host.js';
-import { calls as remembered, type Shelf, type Store } from './engine/memory/memory.js';
-import { type Room } from './engine/system/child.js';
+import { calls as hosted, NoMachine } from './engine/host/host.js';
+import type { Open } from './engine/host/host.js';
+import { calls as remembered } from './engine/memory/memory.js';
+import type { Shelf, Store } from './engine/memory/memory.js';
+import type { Room } from './engine/system/child.js';
 import { far, here } from './engine/system/local.js';
-import { type Extension, released, ThisMac } from './extension/extension.js';
-import { bind, type Declaration, type Handler } from './kernel/call.js';
+import { released, ThisMac } from './extension/extension.js';
+import type { Extension } from './extension/extension.js';
+import { bind } from './kernel/call.js';
+import type { Declaration, Handler } from './kernel/call.js';
 import { of } from './kernel/failure.js';
-import { type Fleet, machines } from './machine/machines.js';
+import { machines } from './machine/machines.js';
+import type { Fleet } from './machine/machines.js';
 
 // value: the one list of the extensions this trial composes.
 export const extensions: readonly Extension[] = [automations];
@@ -38,19 +43,25 @@ export const stores: readonly Store[] = [{ name: 'engine.asked', refilled: true 
 export function composed(world: World, shelf: Shelf | undefined): Handler[] {
     const names = Object.keys(world.machines);
     const held = released(world.labels, names.length > 0);
-    const fleet: Fleet = new Map(names.map((name) => [name, { held: true, state: world.machines[name] ?? '' }]));
+    const fleet: Fleet = new Map(
+        names.map((name) => [name, { held: true, state: world.machines[name] ?? '' }]),
+    );
     const open: Open = async (_asked, machine) => {
         if (machine === ThisMac) {
-            return Promise.resolve(here(world.room, held));
+            return await Promise.resolve(here(world.room, held));
         }
         if (!fleet.has(machine)) {
             throw of(NoMachine, machine);
         }
-        return Promise.resolve(far(world.room, machine, held));
+        return await Promise.resolve(far(world.room, machine, held));
     };
     const listed: Handler[] = [];
     listed.push(
-        bind(StatusOf, (): Status => ({ open: shelf !== undefined, calls: listed.length, machines: names })),
+        bind(StatusOf, (): Status => ({
+            open: shelf !== undefined,
+            calls: listed.length,
+            machines: names,
+        })),
         ...remembered(shelf, stores),
         ...machines(fleet),
         ...extensions.flatMap((one) => hosted(one, open)),

@@ -1,3 +1,5 @@
 node_modules/
-out/
 bun.lock
+
+# Build, test and lint artefacts (@jterrazz/typescript)
+.artifacts/

@@ -1,5 +1,7 @@
-import { bind, type Declaration, type Handler, text } from '../kernel/call.js';
-import { type Mode, of } from '../kernel/failure.js';
+import { bind, text } from '../kernel/call.js';
+import type { Declaration, Handler } from '../kernel/call.js';
+import { of } from '../kernel/failure.js';
+import type { Mode } from '../kernel/failure.js';
 
 export type Machine = { name: string; state: string };
 

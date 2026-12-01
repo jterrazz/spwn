@@ -1,4 +1,5 @@
-import { bound, type Extension } from '../../core/extension/extension.js';
+import { bound } from '../../core/extension/extension.js';
+import type { Extension } from '../../core/extension/extension.js';
 import { list, remove } from './application.js';
 import { List, Remove } from './contract.js';
 

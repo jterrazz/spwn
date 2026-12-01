@@ -8,7 +8,14 @@ export const unfolded: readonly Group[] = ['failing', 'orphan'];
 // value: the folder of the home the jobs of the machine's user are files of, and the one their removal reaches.
 export const folder = 'Library/LaunchAgents';
 
-export type Job = { app: string; exit: number; group: Group; label: string; pid: number; run: 'running' | 'waiting' };
+export type Job = {
+    app: string;
+    exit: number;
+    group: Group;
+    label: string;
+    pid: number;
+    run: 'running' | 'waiting';
+};
 
 // value: the labels of Spwn Next's own jobs, by their opening; the released Spwn's are the engine's to hand, through
 // the machine, and never written here.
@@ -53,7 +60,9 @@ export function file(label: string): string {
 // XML a property list is written in; a file in another form, or one that names no program, says none.
 export function program(plist: string): string {
     const named = /<key>\s*Program\s*<\/key>\s*<string>([^<]*)<\/string>/u.exec(plist)?.[1];
-    const first = /<key>\s*ProgramArguments\s*<\/key>\s*<array>\s*<string>([^<]*)<\/string>/u.exec(plist)?.[1];
+    const first = /<key>\s*ProgramArguments\s*<\/key>\s*<array>\s*<string>([^<]*)<\/string>/u.exec(
+        plist,
+    )?.[1];
     return (named ?? first ?? '').trim();
 }
 
@@ -81,7 +90,14 @@ export function read(listed: string): Job[] {
         if (exit === undefined) {
             throw new Error(`a status that is no number: ${JSON.stringify(line)}`);
         }
-        return { app: '', exit, group: 'unknown', label, pid, run: pid === 0 ? 'waiting' : 'running' };
+        return {
+            app: '',
+            exit,
+            group: 'unknown',
+            label,
+            pid,
+            run: pid === 0 ? 'waiting' : 'running',
+        };
     });
 }
 

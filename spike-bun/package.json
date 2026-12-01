@@ -6,8 +6,8 @@
     "type": "module",
     "scripts": {
         "test": "bun test specs",
-        "build:engine": "bun build --compile --minify app/engine/main.ts --outfile out/engine",
-        "build:cli": "bun build --compile --minify app/cli/main.ts --outfile out/spwn"
+        "build:engine": "bun build --compile --minify app/engine/main.ts --outfile .artifacts/engine",
+        "build:cli": "bun build --compile --minify app/cli/main.ts --outfile .artifacts/spwn"
     },
     "devDependencies": {
         "@types/bun": "^1.3.0"
