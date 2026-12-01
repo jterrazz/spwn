@@ -4,6 +4,7 @@ import {
     existsSync,
     mkdirSync,
     mkdtempSync,
+    openSync,
     readFileSync,
     rmSync,
     writeFileSync,
@@ -11,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { constants, open, renameat } from '../door.ts';
+import { constants, renameat } from '../door.ts';
 import { exclusive, swapped } from '../rename.ts';
 
 let root = '';
@@ -29,8 +30,7 @@ function holds(name: string): string {
 function ground(): void {
     root = mkdtempSync(join(tmpdir(), 'door-rename-'));
     mkdirSync(join(root, 'held'));
-    const opened = open(join(root, 'held'), constants.O_RDONLY + constants.O_DIRECTORY, 0);
-    dir = 'value' in opened ? opened.value : -1;
+    dir = openSync(join(root, 'held'), constants.O_RDONLY + constants.O_DIRECTORY);
 }
 
 function plain(held: number, from: string, to: string): ReturnType<typeof exclusive> {

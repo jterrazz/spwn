@@ -1,6 +1,6 @@
 use std::fs;
 use std::net::UdpSocket;
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ impl Held {
         let path = fs::canonicalize(std::env::temp_dir()).unwrap().join(name);
         fs::create_dir(&path).unwrap();
         fs::create_dir(path.join("held")).unwrap();
-        let dir = verbs::open(path.join("held").to_str().unwrap(), libc::O_RDONLY | libc::O_DIRECTORY, 0).unwrap();
+        let dir = fs::File::open(path.join("held")).unwrap().into_raw_fd();
         Held { path, dir }
     }
 
@@ -93,9 +93,8 @@ fn a_link_is_never_followed_when_it_is_opened_so() {
     assert_eq!(verbs::openat(held.dir, "link", no_link, 0), Err(libc::ELOOP));
     let through = verbs::openat(held.dir, "way", no_link | libc::O_DIRECTORY, 0);
     assert!(through == Err(libc::ELOOP) || through == Err(libc::ENOTDIR), "a link to a folder: got {through:?}");
-    let real = verbs::openat(held.dir, "real", no_link, 0).unwrap();
-    assert_eq!(kind(verbs::fstat(real).unwrap().mode), u32::from(libc::S_IFREG));
-    unsafe { libc::close(real) };
+    let real = unsafe { fs::File::from_raw_fd(verbs::openat(held.dir, "real", no_link, 0).unwrap()) };
+    assert!(real.metadata().unwrap().is_file());
 }
 
 #[test]
@@ -216,7 +215,7 @@ fn a_stat_follows_a_link_only_when_asked() {
     assert_eq!(verbs::fstatat(held.dir, held.at("real").to_str().unwrap(), 0), Err(libc::EINVAL));
     assert_eq!(verbs::fstatat(held.dir, "real", libc::AT_REMOVEDIR), Err(libc::EINVAL));
     let above = verbs::fstatat(held.dir, "../held", 0).unwrap();
-    assert_eq!((above.dev, above.ino), { let own = verbs::fstat(held.dir).unwrap(); (own.dev, own.ino) });
+    assert_eq!((above.dev, above.ino), { let own = verbs::fstatat(held.dir, ".", 0).unwrap(); (own.dev, own.ino) });
 }
 
 #[test]
@@ -310,15 +309,14 @@ fn no_descriptor_the_door_opens_is_left_to_a_program_started() {
     held.lay("file", "file");
     let closes = |fd: c_int| unsafe { libc::fcntl(fd, libc::F_GETFD) } & libc::FD_CLOEXEC != 0;
 
-    assert!(closes(held.dir));
-    let by_path = verbs::open(held.at("file").to_str().unwrap(), libc::O_RDONLY, 0).unwrap();
+    let make = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW;
     let by_name = verbs::openat(held.dir, "file", libc::O_RDONLY, 0).unwrap();
-    assert!(closes(by_path) && closes(by_name));
-    assert_eq!(verbs::open("", libc::O_RDONLY, 0), Err(libc::EINVAL));
-    assert_eq!(verbs::open(held.at("file").to_str().unwrap(), libc::O_RDONLY, 0o10000), Err(libc::EINVAL));
+    let made = verbs::openat(held.dir, "made", make, 0o600).unwrap();
+    assert!(closes(by_name) && closes(made));
+    assert_eq!(verbs::openat(held.dir, "other", make, 0o10000), Err(libc::EINVAL));
     unsafe {
-        libc::close(by_path);
         libc::close(by_name);
+        libc::close(made);
     }
 }
 

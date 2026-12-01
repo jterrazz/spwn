@@ -2,9 +2,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import {
     chmodSync,
     closeSync,
+    fstatSync,
     lstatSync,
     mkdirSync,
     mkdtempSync,
+    openSync,
     readdirSync,
     readFileSync,
     realpathSync,
@@ -23,11 +25,9 @@ import {
     fchdir,
     fchmodat,
     flock,
-    fstat,
     fstatat,
     getsid,
     mkdirat,
-    open,
     openat,
     peercred,
     readdir,
@@ -78,7 +78,7 @@ function ground(): void {
     root = realpathSync(made);
     mkdirSync(at(''));
     opened = [];
-    dir = descriptor(open(at(''), folder(), 0));
+    dir = descriptor({ value: openSync(at(''), folder()) });
     writeFileSync(at('real'), 'real');
     chmodSync(at('real'), 0o644);
     mkdirSync(at('folder'));
@@ -101,7 +101,7 @@ describe('door', () => {
         const real = descriptor(openat(dir, 'real', noLink(), 0));
         const told = {
             link: openat(dir, 'link', noLink(), 0),
-            real: fstat(real),
+            real: fstatSync(real).isFile(),
             way: openat(dir, 'way', noLink() + constants.O_DIRECTORY, 0),
         };
 
@@ -110,7 +110,7 @@ describe('door', () => {
         expect([constants.ELOOP, constants.ENOTDIR]).toContain(
             'errno' in told.way ? told.way.errno : 0,
         );
-        expect('value' in told.real && kind(told.real.value.mode)).toBe(constants.S_IFREG);
+        expect(told.real).toBe(true);
     });
 
     test('a name is one step from the folder held open', () => {
@@ -298,7 +298,7 @@ describe('door', () => {
     test('the session is read, and a folder is entered by its descriptor alone', () => {
         // Given - the folder this process works in, held open, then the held folder entered by its descriptor
         ground();
-        const came = descriptor(open('.', folder(), 0));
+        const came = descriptor({ value: openSync('.', folder()) });
         const real = descriptor(openat(dir, 'real', constants.O_RDONLY, 0));
         const entered = fchdir(dir);
         const worked = process.cwd();

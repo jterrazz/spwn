@@ -161,15 +161,9 @@ fn credentials(fd: c_int) -> Answer<u32> {
     Ok(held.cr_uid)
 }
 
-// invariant: no descriptor the door opens is left to a program this process starts.
-pub fn open(written: &str, flags: c_int, mode: u32) -> Answer<c_int> {
-    let name = path(written)?;
-    let mode = bits(mode)?;
-    ran(unsafe { libc::open(name.as_ptr(), flags | libc::O_CLOEXEC, libc::c_uint::from(mode)) })
-}
-
 // invariant: a name is opened one step from the folder held open, and a file is made right under it alone, through
 // no link: the system would make it where a link at that name points, so making is refused unless no link is followed.
+// No descriptor the door opens is left to a program this process starts.
 pub fn openat(dir: c_int, written: &str, flags: c_int, mode: u32) -> Answer<c_int> {
     let making = flags & libc::O_CREAT != 0;
     if making && flags & libc::O_NOFOLLOW == 0 {
@@ -178,12 +172,6 @@ pub fn openat(dir: c_int, written: &str, flags: c_int, mode: u32) -> Answer<c_in
     let name = if making { entry(written)? } else { step(written)? };
     let mode = bits(mode)?;
     ran(unsafe { libc::openat(dir, name.as_ptr(), flags | libc::O_CLOEXEC, libc::c_uint::from(mode)) })
-}
-
-pub fn fstat(fd: c_int) -> Answer<Stat> {
-    let mut stat: libc::stat = unsafe { mem::zeroed() };
-    done(unsafe { libc::fstat(fd, &mut stat) })?;
-    Ok(told(&stat))
 }
 
 // invariant: only what says what a file is may follow a link, and only when asked to.

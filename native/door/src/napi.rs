@@ -189,21 +189,10 @@ unsafe extern "C" fn peercred(env: Env, info: Info) -> Value {
     call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from))
 }
 
-unsafe extern "C" fn open(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    let opened = (|| verbs::open(&call.text(0)?, call.flags(1)?, call.bits(2)?))();
-    call.number(opened.map(f64::from))
-}
-
 unsafe extern "C" fn openat(env: Env, info: Info) -> Value {
     let call = Call::of(env, info);
     let opened = (|| verbs::openat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?, call.bits(3)?))();
     call.number(opened.map(f64::from))
-}
-
-unsafe extern "C" fn fstat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.stat(call.descriptor(0).and_then(verbs::fstat))
 }
 
 unsafe extern "C" fn fstatat(env: Env, info: Info) -> Value {
@@ -260,11 +249,9 @@ unsafe extern "C" fn getsid(env: Env, info: Info) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 14] = [
+const VERBS: [(&CStr, Verb); 12] = [
     (c"peercred", peercred),
-    (c"open", open),
     (c"openat", openat),
-    (c"fstat", fstat),
     (c"fstatat", fstatat),
     (c"mkdirat", mkdirat),
     (c"unlinkat", unlinkat),

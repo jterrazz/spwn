@@ -1,12 +1,12 @@
 // invariant: this file is the one place of the program that loads `native/door`, the addon that makes the calls of
 // the system Bun has no stable way to make. Every verb answers a value or the system's own number for why not, and
-// decides nothing: what a held folder is, and what is refused in it, is this brick's to say, above this file.
+// decides nothing: what a held folder is, and what is refused in it, is this brick's to say, above this file. A path
+// is opened and a descriptor described by `node:fs`, which does on both systems what the door would: the flags as
+// they are numbered here, the descriptor closed to a program started, the device and the number of a file whole.
 
 const verbs = [
     'peercred',
-    'open',
     'openat',
-    'fstat',
     'fstatat',
     'mkdirat',
     'unlinkat',
@@ -172,16 +172,8 @@ export function peercred(socket: number): Answer<number> {
     return counted(native.peercred(socket));
 }
 
-export function open(path: string, flags: number, mode: number): Answer<number> {
-    return counted(native.open(path, flags, mode));
-}
-
 export function openat(dir: number, name: string, flags: number, mode: number): Answer<number> {
     return counted(native.openat(dir, name, flags, mode));
-}
-
-export function fstat(fd: number): Answer<Stat> {
-    return stated(native.fstat(fd));
 }
 
 export function fstatat(dir: number, path: string, flags: number): Answer<Stat> {
