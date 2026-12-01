@@ -1,14 +1,5 @@
-import type { State } from './program.ts';
-import {
-    type Answer,
-    asRoot,
-    asUser,
-    type Caller,
-    keyed,
-    match,
-    type Model,
-    name,
-} from './program.ts';
+import { asRoot, asUser, keyed, match, name } from './program.ts';
+import type { Answer, Caller, Model, State } from './program.ts';
 import { RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
 
@@ -121,6 +112,32 @@ export class Machine {
         stdin: string,
     ): Given {
         const [program = '', ...args] = argv;
+        const found = this.program(program, named);
+        const claim = found.model.claims.find(
+            (each) => (each.as ?? asUser) === as && match(each, args) !== undefined,
+        );
+        const [given, next] = claim?.answer(this.state, match(claim, args) ?? {}, stdin) ?? [
+            unproven(named, this.system.name),
+            this.state,
+        ];
+        if (claim === undefined || typeof given === 'string' || given.unproven) {
+            return this.refuse(unproven(named, this.system.name));
+        }
+        const shape = name(claim, found.model.program);
+        const attested = this.held(shape, found.made, named);
+        this.state = next;
+        this.ran.push(shape);
+        return {
+            ...given,
+            attested,
+            stdout: claim.keyed === true ? keyed(given.stdout) : given.stdout,
+        };
+    }
+
+    private program(
+        program: string,
+        named: readonly string[],
+    ): { readonly made: boolean; readonly model: Model } {
         const found = program === '' ? undefined : this.found(program);
         if (found === undefined) {
             return this.refuse(
@@ -134,25 +151,7 @@ export class Machine {
                 `${this.system.name} has no ${program}: a step runs a program the system has`,
             );
         }
-        const claim = found.model.claims.find(
-            (each) => (each.as ?? asUser) === as && match(each, args) !== undefined,
-        );
-        const [given, next] = claim?.answer(this.state, match(claim, args) ?? {}, stdin) ?? [
-            undefined,
-            this.state,
-        ];
-        if (claim === undefined || given === undefined || given.unproven) {
-            return this.refuse(unproven(named, this.system.name));
-        }
-        const shape = name(claim, found.model.program);
-        const attested = this.held(shape, found.made, named);
-        this.state = next;
-        this.ran.push(shape);
-        return {
-            ...given,
-            attested,
-            stdout: claim.keyed === true ? keyed(given.stdout) : given.stdout,
-        };
+        return found;
     }
 
     // invariant: an answer is attested when a case a real run attested on this system ran its claim; one a line of

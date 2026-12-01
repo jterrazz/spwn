@@ -70,12 +70,10 @@ describe('strict', () => {
 
     test('a row whose case changed since its run attests it no more', () => {
         // Given - a row of the case's bytes, and a row of other bytes
-        const held = macOS().attestedBy(
-            attestation(mapTree({ [file]: answers, 'attested/macos.yaml': row(answers) })),
-        );
-        const stale = macOS().attestedBy(
-            attestation(mapTree({ [file]: answers, 'attested/macos.yaml': row(`${answers}\n`) })),
-        );
+        const fresh = mapTree({ [file]: answers, 'attested/macos.yaml': row(answers) });
+        const edited = mapTree({ [file]: answers, 'attested/macos.yaml': row(`${answers}\n`) });
+        const held = macOS().attestedBy(attestation(fresh));
+        const stale = macOS().attestedBy(attestation(edited));
 
         // Then - the first attests the answer, the second does not
         expect([

@@ -1,10 +1,9 @@
 import { compare, uint16 } from './state.ts';
 import type { State } from './state.ts';
 
-export { account, machineUser, Owner } from './owner.ts';
+export { account, machineUser } from './owner.ts';
 export {
     active,
-    type Activity,
     clean,
     compare,
     disabled,
@@ -13,21 +12,11 @@ export {
     type Fields,
     type Hardware,
     inactive,
-    type Job,
-    type Listener,
-    type Memory,
     octal,
-    type Port,
-    type Power,
     reads,
-    type Service,
-    type Startup,
     State,
-    type Target,
     targetString,
     uint16,
-    unreported,
-    type User,
     without,
 } from './state.ts';
 
@@ -177,12 +166,12 @@ function canonical(word: string): string | undefined {
 }
 
 function status(env: Readonly<Record<string, string>>): number | undefined {
-    const said = env.STATUS;
-    if (said === undefined) {
+    const given = env.STATUS;
+    if (given === undefined) {
         return 0;
     }
-    const http = Number(said);
-    return /^[+-]?\d+$/u.test(said) && http >= 100 && http <= 599 ? http : undefined;
+    const http = Number(given);
+    return /^[+-]?\d+$/u.test(given) && http >= 100 && http <= 599 ? http : undefined;
 }
 
 // invariant: a listener a case starts listens at the address and port it is given, and answers HTTP with the `STATUS`

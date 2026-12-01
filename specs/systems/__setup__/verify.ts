@@ -190,15 +190,10 @@ export function apart(tree: Tree): string[] {
             if (own === undefined) {
                 return [];
             }
+            const folder = posix.dirname(path);
             return [...(tree.read(path) ?? '').matchAll(importing)]
-                .map(
-                    (found) =>
-                        reaching.exec(
-                            posix.normalize(
-                                posix.join(posix.dirname(path), found.groups?.path ?? ''),
-                            ),
-                        )?.groups?.other,
-                )
+                .map((found) => posix.join(folder, found.groups?.path ?? ''))
+                .map((reached) => reaching.exec(reached)?.groups?.other)
                 .filter((other) => other !== undefined && other !== own)
                 .map(
                     (other) =>

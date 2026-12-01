@@ -60,7 +60,8 @@ async function answer(folder: string, argv: readonly string[]): Promise<number> 
         ...(Array.isArray(capabilities) ? capabilities.map(text) : []),
         ...made.own.map((model) => model.program),
     ];
-    const machine = new Machine(made, new State(fieldsOf(value(read, 'state'))), true);
+    const state = new State(fieldsOf(value(read, 'state')));
+    const machine = new Machine(made, state, true);
     const given = machine.run(argv);
     writeFileSync(
         join(folder, saved),

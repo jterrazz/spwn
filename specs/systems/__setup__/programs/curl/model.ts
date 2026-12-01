@@ -23,13 +23,15 @@ function answered(status: number): ReturnType<typeof said> {
 }
 
 const ask: Respond = (state, words) => {
-    const url = parsed(words.url ?? '');
-    const host = url?.hostname ?? '';
-    if (host.endsWith('.invalid')) {
-        return [said({ exit: 6, stderr: `curl: (6) Could not resolve host: ${host}\n` }), state];
+    const url = parsed(words.url ?? '') ?? new URL('unknown:');
+    if (url.hostname.endsWith('.invalid')) {
+        return [
+            said({ exit: 6, stderr: `curl: (6) Could not resolve host: ${url.hostname}\n` }),
+            state,
+        ];
     }
-    const port = uint16(url?.port ?? '');
-    if (url?.protocol !== 'http:' || host !== '127.0.0.1' || port === undefined) {
+    const port = uint16(url.port);
+    if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || port === undefined) {
         return [unproven, state];
     }
     return [answered(state.loopback(port)?.http ?? 0), state];

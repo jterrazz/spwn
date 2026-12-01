@@ -1,74 +1,26 @@
-import { compare, quote, said, unproven } from '../../program.ts';
-import type { Answer, Model, Process, Respond, State } from '../../program.ts';
+import { quote, said, unproven } from '../../program.ts';
+import type { Model, Process, Respond, State } from '../../program.ts';
 import { readdressed, redrawn, sha } from './config.ts';
+import {
+    config,
+    folderOf,
+    held,
+    local,
+    machines,
+    missing,
+    moved,
+    names,
+    notRunning,
+    refused,
+    there,
+} from './machines.ts';
 
-// value: where `tart` keeps its machines under the folder its own variable names, one folder per machine.
-
-const root = '.tart/vms/';
-const config = 'config.json';
 const version = '2.42.0';
 const usage = "Usage: tart <subcommand>\n  See 'tart --help' for more information.\n";
 
 // value: the moment the fake says a machine was last read, one the real disk could hold, since it reads no clock.
 
 const accessed = '2026-01-01T00:00:00Z';
-
-function folderOf(state: State, name: string): string {
-    return `${state.home}/${root}${name}/`;
-}
-
-function held(state: State, name: string): boolean {
-    return state.held.includes(`${folderOf(state, name)}${config}`);
-}
-
-// value: the machines of the state by name, each the files of its folder; a folder with no configuration is none a
-// case laid, so the whole state is then unknown.
-
-function machines(state: State): Map<string, Record<string, string>> | undefined {
-    const found = new Map<string, Record<string, string>>();
-    const prefix = `${state.home}/${root}`;
-    for (const [path, content] of Object.entries(state.files).filter(([file]) =>
-        file.startsWith(prefix),
-    )) {
-        const [machine = '', ...rest] = path.slice(prefix.length).split('/');
-        if (rest.length === 0) {
-            return undefined;
-        }
-        found.set(machine, { ...found.get(machine), [rest.join('/')]: content });
-    }
-    return [...found.values()].every((files) => config in files) ? found : undefined;
-}
-
-function names(found: ReadonlyMap<string, unknown>): string[] {
-    return [...found.keys()].toSorted(compare);
-}
-
-function local(...named: string[]): boolean {
-    return !named.some((each) => /[/:@]/u.test(each));
-}
-
-function missing(name: string): Answer {
-    return said({ exit: 2, stderr: `the specified VM ${quote(name)} does not exist\n` });
-}
-
-function notRunning(name: string): Answer {
-    return said({ exit: 2, stderr: `VM ${quote(name)} is not running\n` });
-}
-
-function moved(
-    state: State,
-    from: string,
-    to: string | undefined,
-    files: Readonly<Record<string, string>>,
-): State {
-    const next = state.clone();
-    const gone = new Set(Object.keys(files).map((file) => `${folderOf(state, from)}${file}`));
-    next.files = Object.fromEntries(Object.entries(next.files).filter(([path]) => !gone.has(path)));
-    for (const [file, content] of Object.entries(to === undefined ? {} : files)) {
-        next.files[`${folderOf(state, to ?? from)}${file}`] = content;
-    }
-    return next;
-}
 
 // invariant: a process holds the lock of a machine's configuration until the case ends, as `tart run` does: the
 // machine named by `MACHINE` is then running; one not there, or held already, is no state a case started from.
@@ -207,21 +159,6 @@ const rename: Respond = (state, words) => {
     }
     return [said({}), moved(state, named.from, named.to, source)];
 };
-
-// value: a machine a run names, once the machines are read and the name is local: unproven when they cannot be, the
-// refusal of a machine not there, or its files.
-
-function there(state: State, name: string): Answer | Record<string, string> {
-    const found = machines(state);
-    if (found === undefined || !local(name)) {
-        return unproven;
-    }
-    return found.get(name) ?? missing(name);
-}
-
-function refused(found: Answer | Record<string, string>): found is Answer {
-    return 'exit' in found && 'unproven' in found && typeof found.exit === 'number';
-}
 
 const remove: Respond = (state, words) => {
     const name = words.name ?? '';

@@ -3,18 +3,18 @@ import { posix } from 'node:path';
 import { account, machineUser } from './owner.ts';
 import type { Owner } from './owner.ts';
 
-export type Port = number;
+type Port = number;
 
 // value: a TCP port a program of the machine listens on, the address it listens at (`0.0.0.0` or `::` for every
 // interface of its family), and the status it answers HTTP with, 0 for a program that speaks no HTTP.
 
-export interface Listener {
+interface Listener {
     readonly address: string;
     readonly http: number;
     readonly port: Port;
 }
 
-export interface Memory {
+interface Memory {
     readonly available: number;
     readonly total: number;
 }
@@ -37,26 +37,26 @@ export interface Hardware {
     readonly written: number;
 }
 
-export interface Power {
+interface Power {
     readonly battery: boolean;
     readonly onBattery: boolean;
     readonly percent: number;
 }
 
-export interface Job {
+interface Job {
     readonly exit: number;
     readonly pid: number;
 }
 
-export type Activity = 'active' | 'inactive';
+type Activity = 'active' | 'inactive';
 export const active: Activity = 'active';
 export const inactive: Activity = 'inactive';
 
-export type Startup = 'disabled' | 'enabled';
+type Startup = 'disabled' | 'enabled';
 export const enabled: Startup = 'enabled';
 export const disabled: Startup = 'disabled';
 
-export interface Service {
+interface Service {
     readonly activity: Activity;
     readonly startup: Startup;
 }
@@ -64,7 +64,7 @@ export interface Service {
 // value: what a port the tailnet is served on reaches: a port of the machine's own loopback, by Funnel from the
 // internet too or from the tailnet alone, over plain http or https.
 
-export interface Target {
+interface Target {
     readonly funnel: boolean;
     readonly plain: boolean;
     readonly port: Port;
@@ -74,7 +74,7 @@ export function targetString(target: Pick<Target, 'port'>): string {
     return `http://127.0.0.1:${target.port}`;
 }
 
-export interface User {
+interface User {
     readonly home: string;
     readonly name: string;
     readonly shell: string;
@@ -155,7 +155,7 @@ export interface Fields {
 
 const nothing: Disk = { size: 0, used: 0 };
 
-export const unreported: Hardware = {
+const unreported: Hardware = {
     data: nothing,
     kernel: '',
     load: [0, 0, 0],

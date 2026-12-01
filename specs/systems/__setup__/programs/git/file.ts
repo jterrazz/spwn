@@ -18,10 +18,10 @@ interface Line {
 }
 
 function cut(line: string, separator: string): readonly [string, string, boolean] {
-    const at = line.indexOf(separator);
-    return at === -1
+    const index = line.indexOf(separator);
+    return index === -1
         ? [line, '', false]
-        : [line.slice(0, at), line.slice(at + separator.length), true];
+        : [line.slice(0, index), line.slice(index + separator.length), true];
 }
 
 function sectionOf(header: string): string {
@@ -94,19 +94,20 @@ export function removed(
     picked: (value: string) => boolean,
 ): readonly [Answer, State] {
     const wanted = split(key);
+    const gone = (l: Line): boolean =>
+        wanted !== undefined &&
+        l.key !== '' &&
+        l.section === wanted.section &&
+        l.key === wanted.key &&
+        picked(l.value);
     const blocks: Line[][] = [];
     let count = 0;
     for (const l of read(state, global)) {
         if (l.key === '' || blocks.length === 0) {
             blocks.push([]);
         }
-        const gone =
-            l.key !== '' &&
-            l.section === wanted?.section &&
-            l.key === wanted.key &&
-            picked(l.value);
-        count += gone ? 1 : 0;
-        blocks.at(-1)?.push(gone ? { ...l, key: '\u0000' } : l);
+        count += gone(l) ? 1 : 0;
+        blocks.at(-1)?.push(gone(l) ? { ...l, key: '\u0000' } : l);
     }
     const kept = blocks.flatMap((block) => {
         const emptied = block.some((l) => l.key === '\u0000');

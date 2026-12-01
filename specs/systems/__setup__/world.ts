@@ -74,7 +74,7 @@ function lines(folder: string, log: string): string[] {
 
 export async function declaredBy(module: string): Promise<readonly Model[]> {
     const loaded: unknown = await import(module);
-    const said =
+    const said: unknown =
         typeof loaded === 'object' && loaded !== null
             ? Object.getOwnPropertyDescriptor(loaded, 'models')?.value
             : undefined;
