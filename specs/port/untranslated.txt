@@ -1,0 +1,13 @@
+specs/systems/real/real_test.go::TestACaseTheGuestAgreedWithKeepsItsBytesAndLeavesThePendingListOnceEachSystemAttestedIt: the attestation runner (specs/systems/real, 856 lines) stays the Go one while ATTEST-MACOS and CLAIMS-ARGV run it on the frozen tree (PLAN-TS section 4, interleaved), and a port of it is proved only by a run in a throwaway guest; owed by T2-HYPERVISOR, whose tart adapter makes that guest
+specs/systems/real/real_test.go::TestACaseTheGuestDisagreedWithSaysWhatTheGuestSaidAndIsAttestedAsItNowIs: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestACaseOfAProgramBothSystemsHaveWaitsUntilEachAttestedIt: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestACaseEditedAfterItsRunWaitsAgain: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestTheGuestIsDeletedWhenItWasNotMadeAndWhenItsCasesDidNotRun: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestAGuestIsMadeNATOnlyOfTheSystemsImage: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestTheGuestIsHandedEveryCaseWithItsFixturesAndTheRunnerWholly: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment: as above, owed by T2-HYPERVISOR
+specs/systems/real/real_test.go::TestARunNamesWhatItNeeds: as above, owed by T2-HYPERVISOR
