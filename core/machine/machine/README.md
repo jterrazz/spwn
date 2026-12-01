@@ -60,3 +60,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - The adapters are proved against stand-ins for their programs, never against a real machine; the guest's program, the owner's ssh and `machines cp` are also proved against a real sshd in a throwaway container, by hand on a bench.
 - A watch looks at the fleet every second, every thirty on `replaced`; nothing is pushed by the host.
 - Unless its configuration says `tart`, which only the test account of the new engine will, the program composes `Replaced`: a create, a start, a stop and a delete are refused, since every machine is still the released Spwn's, and no `tart` runs.
+- Still false, beside the released Spwn (BESIDE-NAMES, left open by the orchestrator's ruling of 2026-12-01):
+    - The reverse collision: a machine the released Spwn names later under the name of one this engine already made is not refused by it, and its running guest is not stopped here; only the next start here is refused. And the list is answered again for two seconds (`Fresh`), so a name the released Spwn takes inside that window is seen at the next list.
+    - A rename that fails after its guest was renamed puts it back under the old name through the same hypervisor; when the released Spwn holds the old name by then, the way back is refused and the record stays saying the rename, which no later read puts back while the released Spwn holds that name.
+    - A guest fetched before this lot keeps the network address of its registry image: only a clone made since is given one of its own.
