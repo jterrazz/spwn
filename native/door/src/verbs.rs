@@ -1,0 +1,301 @@
+use alloc::ffi::CString;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::ffi::CStr;
+use core::mem;
+
+use libc::{c_int, c_void};
+
+// value: what a verb answers: its value, or the number the system gave for why not.
+pub type Answer<T> = Result<T, c_int>;
+
+// value: what the system says of a file: where it is, what it is, whose it is, how many names it has and how long it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stat {
+    pub dev: u64,
+    pub ino: u64,
+    pub mode: u32,
+    pub nlink: u64,
+    pub uid: u32,
+    pub size: i64,
+}
+
+// value: the two ways a rename can refuse to lose a name, as this system numbers them.
+#[cfg(target_os = "linux")]
+pub const RENAME_EXCLUSIVE: u32 = libc::RENAME_NOREPLACE;
+#[cfg(target_os = "linux")]
+pub const RENAME_SWAP: u32 = libc::RENAME_EXCHANGE;
+#[cfg(target_os = "macos")]
+pub const RENAME_EXCLUSIVE: u32 = libc::RENAME_EXCL;
+#[cfg(target_os = "macos")]
+pub const RENAME_SWAP: u32 = libc::RENAME_SWAP;
+
+// value: the nine bits of permission and the three above them: every bit a mode may hold.
+const MODE: u32 = 0o7777;
+
+#[cfg(target_os = "linux")]
+fn errno() -> *mut c_int {
+    unsafe { libc::__errno_location() }
+}
+
+#[cfg(target_os = "macos")]
+fn errno() -> *mut c_int {
+    unsafe { libc::__error() }
+}
+
+fn refused() -> c_int {
+    match unsafe { *errno() } {
+        0 => libc::EIO,
+        number => number,
+    }
+}
+
+fn ran(answer: c_int) -> Answer<c_int> {
+    if answer < 0 {
+        return Err(refused());
+    }
+    Ok(answer)
+}
+
+fn done(answer: c_int) -> Answer<()> {
+    ran(answer).map(|_| ())
+}
+
+// invariant: a path is given to the system as it was written, never cut short at a zero byte, and never empty.
+fn path(written: &str) -> Answer<CString> {
+    if written.is_empty() {
+        return Err(libc::EINVAL);
+    }
+    CString::new(written).map_err(|_| libc::EINVAL)
+}
+
+// invariant: a path below a folder held open starts at that folder: the system reads one that starts at the root from
+// the root, whatever folder is held.
+fn below(written: &str) -> Answer<CString> {
+    if written.starts_with('/') {
+        return Err(libc::EINVAL);
+    }
+    path(written)
+}
+
+// invariant: one name is one step from the folder held open: it holds no separator, so it is that folder, the one
+// above it, or something right under it, and nothing further.
+fn step(written: &str) -> Answer<CString> {
+    if written.contains('/') {
+        return Err(libc::EINVAL);
+    }
+    path(written)
+}
+
+// invariant: an entry is a name right under the folder held open: never that folder itself and never the one above it,
+// so what is made, renamed, changed or taken away is always in the folder that is held.
+fn entry(written: &str) -> Answer<CString> {
+    if written == "." || written == ".." {
+        return Err(libc::EINVAL);
+    }
+    step(written)
+}
+
+fn bits(mode: u32) -> Answer<libc::mode_t> {
+    if mode & !MODE != 0 {
+        return Err(libc::EINVAL);
+    }
+    Ok(mode as libc::mode_t)
+}
+
+fn told(stat: &libc::stat) -> Stat {
+    Stat {
+        dev: stat.st_dev as u64,
+        ino: stat.st_ino as u64,
+        mode: stat.st_mode as u32,
+        nlink: stat.st_nlink as u64,
+        uid: stat.st_uid,
+        size: stat.st_size as i64,
+    }
+}
+
+// invariant: the peer of a socket is asked of a local socket alone, and is the user the system holds for the process
+// at its other end; a descriptor that is no local socket, an answer of another size or shape, and a socket with no
+// peer answer no user.
+pub fn peercred(fd: c_int) -> Answer<u32> {
+    let mut address: libc::sockaddr_storage = unsafe { mem::zeroed() };
+    let mut size = mem::size_of::<libc::sockaddr_storage>() as libc::socklen_t;
+    done(unsafe { libc::getsockname(fd, (&raw mut address).cast::<libc::sockaddr>(), &mut size) })?;
+    if c_int::from(address.ss_family) != libc::AF_UNIX {
+        return Err(libc::EOPNOTSUPP);
+    }
+    credentials(fd)
+}
+
+#[cfg(target_os = "linux")]
+fn credentials(fd: c_int) -> Answer<u32> {
+    let mut held = libc::ucred { pid: 0, uid: u32::MAX, gid: u32::MAX };
+    let whole = mem::size_of::<libc::ucred>() as libc::socklen_t;
+    let mut size = whole;
+    done(unsafe {
+        libc::getsockopt(fd, libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut held).cast::<c_void>(), &mut size)
+    })?;
+    if size != whole || held.uid == u32::MAX {
+        return Err(libc::ENOTCONN);
+    }
+    Ok(held.uid)
+}
+
+#[cfg(target_os = "macos")]
+fn credentials(fd: c_int) -> Answer<u32> {
+    let mut held: libc::xucred = unsafe { mem::zeroed() };
+    held.cr_version = u32::MAX;
+    held.cr_uid = u32::MAX;
+    let whole = mem::size_of::<libc::xucred>() as libc::socklen_t;
+    let mut size = whole;
+    done(unsafe {
+        libc::getsockopt(fd, libc::SOL_LOCAL, libc::LOCAL_PEERCRED, (&raw mut held).cast::<c_void>(), &mut size)
+    })?;
+    if size != whole || held.cr_version != libc::XUCRED_VERSION || held.cr_uid == u32::MAX {
+        return Err(libc::ENOTCONN);
+    }
+    Ok(held.cr_uid)
+}
+
+// invariant: no descriptor the door opens is left to a program this process starts.
+pub fn open(written: &str, flags: c_int, mode: u32) -> Answer<c_int> {
+    let name = path(written)?;
+    let mode = bits(mode)?;
+    ran(unsafe { libc::open(name.as_ptr(), flags | libc::O_CLOEXEC, libc::c_uint::from(mode)) })
+}
+
+// invariant: a name is opened one step from the folder held open, and a file is made right under it alone.
+pub fn openat(dir: c_int, written: &str, flags: c_int, mode: u32) -> Answer<c_int> {
+    let name = if flags & libc::O_CREAT == 0 { step(written)? } else { entry(written)? };
+    let mode = bits(mode)?;
+    ran(unsafe { libc::openat(dir, name.as_ptr(), flags | libc::O_CLOEXEC, libc::c_uint::from(mode)) })
+}
+
+pub fn fstat(fd: c_int) -> Answer<Stat> {
+    let mut stat: libc::stat = unsafe { mem::zeroed() };
+    done(unsafe { libc::fstat(fd, &mut stat) })?;
+    Ok(told(&stat))
+}
+
+// invariant: only what says what a file is may follow a link, and only when asked to.
+pub fn fstatat(dir: c_int, written: &str, flags: c_int) -> Answer<Stat> {
+    let name = below(written)?;
+    if flags & !libc::AT_SYMLINK_NOFOLLOW != 0 {
+        return Err(libc::EINVAL);
+    }
+    let mut stat: libc::stat = unsafe { mem::zeroed() };
+    done(unsafe { libc::fstatat(dir, name.as_ptr(), &mut stat, flags) })?;
+    Ok(told(&stat))
+}
+
+pub fn mkdirat(dir: c_int, written: &str, mode: u32) -> Answer<()> {
+    let name = entry(written)?;
+    let mode = bits(mode)?;
+    done(unsafe { libc::mkdirat(dir, name.as_ptr(), mode) })
+}
+
+pub fn unlinkat(dir: c_int, written: &str, flags: c_int) -> Answer<()> {
+    let name = entry(written)?;
+    if flags & !libc::AT_REMOVEDIR != 0 {
+        return Err(libc::EINVAL);
+    }
+    done(unsafe { libc::unlinkat(dir, name.as_ptr(), flags) })
+}
+
+// invariant: a rename is between two names of the one folder held open, so nothing is renamed into it or out of it;
+// asked to be exclusive it never replaces what is at the name, and asked to swap it trades the two.
+pub fn renameat(dir: c_int, from: &str, to: &str, flags: u32) -> Answer<()> {
+    let from = entry(from)?;
+    let to = entry(to)?;
+    match flags {
+        0 => done(unsafe { libc::renameat(dir, from.as_ptr(), dir, to.as_ptr()) }),
+        RENAME_EXCLUSIVE | RENAME_SWAP => renamed(dir, &from, &to, flags),
+        _ => Err(libc::EINVAL),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn renamed(dir: c_int, from: &CStr, to: &CStr, flags: u32) -> Answer<()> {
+    done(unsafe { libc::renameat2(dir, from.as_ptr(), dir, to.as_ptr(), flags) })
+}
+
+#[cfg(target_os = "macos")]
+fn renamed(dir: c_int, from: &CStr, to: &CStr, flags: u32) -> Answer<()> {
+    done(unsafe { libc::renameatx_np(dir, from.as_ptr(), dir, to.as_ptr(), flags) })
+}
+
+// invariant: the mode of a name is changed through no link, on both systems: the name is opened with no link followed
+// and without waiting on what it is, and the mode is set on what was opened, so nothing put at the name between the
+// two is reached.
+pub fn fchmodat(dir: c_int, written: &str, mode: u32) -> Answer<()> {
+    let name = entry(written)?;
+    let mode = bits(mode)?;
+    let how = libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC;
+    let opened = ran(unsafe { libc::openat(dir, name.as_ptr(), how) })?;
+    let changed = done(unsafe { libc::fchmod(opened, mode) });
+    unsafe { libc::close(opened) };
+    changed
+}
+
+pub fn readlinkat(dir: c_int, written: &str) -> Answer<String> {
+    let name = entry(written)?;
+    let mut held = vec![0u8; libc::PATH_MAX as usize];
+    let read = unsafe { libc::readlinkat(dir, name.as_ptr(), held.as_mut_ptr().cast(), held.len()) };
+    if read < 0 {
+        return Err(refused());
+    }
+    held.truncate(read as usize);
+    String::from_utf8(held).map_err(|_| libc::EILSEQ)
+}
+
+// invariant: a folder is listed through a descriptor of its own, opened from the one held, so the place of the held
+// one in its listing never moves; a name that is no text is an answer of no names at all, never a name made up.
+pub fn readdir(fd: c_int) -> Answer<Vec<String>> {
+    let again = ran(unsafe { libc::openat(fd, c".".as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC) })?;
+    let folder = unsafe { libc::fdopendir(again) };
+    if folder.is_null() {
+        let why = refused();
+        unsafe { libc::close(again) };
+        return Err(why);
+    }
+    let listed = names(folder);
+    unsafe { libc::closedir(folder) };
+    listed
+}
+
+fn names(folder: *mut libc::DIR) -> Answer<Vec<String>> {
+    let mut listed = Vec::new();
+    loop {
+        unsafe { *errno() = 0 };
+        let entry = unsafe { libc::readdir(folder) };
+        if entry.is_null() {
+            return match unsafe { *errno() } {
+                0 => Ok(listed),
+                number => Err(number),
+            };
+        }
+        let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_bytes();
+        if name == b"." || name == b".." {
+            continue;
+        }
+        listed.push(String::from_utf8(name.to_vec()).map_err(|_| libc::EILSEQ)?);
+    }
+}
+
+// invariant: the door never waits: a lock another holds is an answer, not a pause of the whole program.
+pub fn flock(fd: c_int, operation: c_int) -> Answer<()> {
+    let known = [libc::LOCK_UN, libc::LOCK_SH | libc::LOCK_NB, libc::LOCK_EX | libc::LOCK_NB];
+    if !known.contains(&operation) {
+        return Err(libc::EINVAL);
+    }
+    done(unsafe { libc::flock(fd, operation) })
+}
+
+pub fn fchdir(fd: c_int) -> Answer<()> {
+    done(unsafe { libc::fchdir(fd) })
+}
+
+pub fn getsid(pid: c_int) -> Answer<c_int> {
+    ran(unsafe { libc::getsid(pid) })
+}

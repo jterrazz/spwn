@@ -28,7 +28,18 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
 VITEST_ONLY := '**/package/**'
 
-.PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
+# invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
+# Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
+# and the one for macOS, linked by the `rust-lld` rustup ships against the list of the system's calls the door may
+# make, `native/door/darwin/libSystem.tbd`, with no SDK of macOS. A Mac builds its own with the system's linker.
+DOOR        := native/door
+DOOR_BUILT  := .artifacts/door
+DOOR_CARGO  := CARGO_TARGET_DIR=$(CURDIR)/$(DOOR_BUILT)/target cargo
+DOOR_LINUX  := aarch64-unknown-linux-gnu
+DOOR_DARWIN := aarch64-apple-darwin
+DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS="-C linker-flavor=ld64.lld"
+
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -39,13 +50,31 @@ install: ## Install the dependencies of the workspace's members
 bun: ## Refuse any Bun but the one .bun-version pins
 	@test "$$(bun --version 2>/dev/null)" = "$(BUN_VERSION)" || { echo "refused: this host runs bun $$(bun --version 2>/dev/null || echo none), and .bun-version pins $(BUN_VERSION)" >&2; exit 2; }
 
+door: ## Build the door, the engine's one native addon: for Linux and for macOS on a Linux bench, for macOS on a Mac
+	mkdir -p $(DOOR_BUILT)
+	@case "$$(uname -s)" in \
+	Linux) \
+		echo "cargo build --release --locked --target $(DOOR_LINUX), then $(DOOR_DARWIN) by rust-lld"; \
+		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_LINUX)) || exit 1; \
+		(cd $(DOOR) && $(DOOR_CROSS) $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1; \
+		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/libdoor.so $(DOOR_BUILT)/linux-arm64.door || exit 1;; \
+	Darwin) \
+		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
+		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1;; \
+	*) echo "refused: the door is built on Linux or on macOS, and this host is $$(uname -s)" >&2; exit 2;; \
+	esac
+	cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door
+
+door-test: ## cargo test of the door, on the system that runs it: its verbs on real sockets and real folders of a temporary one
+	cd $(DOOR) && $(DOOR_CARGO) test --locked
+
 fix: ## Repair what a fixer can: every fixer of the TypeScript toolchain
 	pnpm run lint:fix
 
 lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs built for macOS
 	pnpm run lint
 
-test: bun ## Every test: bun test of the members on Bun, then each member vitest runs
+test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
 	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
@@ -54,11 +83,11 @@ stories: ## The desktop as a visitor meets it, in a real browser: its stories, a
 
 check: lint test stories ## Everything of the TypeScript
 
-skeleton: bun darwin ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the rules with their fixtures, every bun test
+skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the door's cargo test, the rules with their fixtures, every bun test
 	pnpm run lint
 	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 
-darwin: bun ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
+darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
 	@for program in $(PROGRAMS); do \
 		name=$${program%%:*}; entry=$${program#*:}; out=.artifacts/bun/darwin-arm64/$$name; \
@@ -70,23 +99,23 @@ darwin: bun ## Build each program for macOS on arm64 from whatever host runs it,
 	done
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the stories of the command
-# line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is its own target, so
+# line, the Rust of the door and of the desktop's native part, and the stories of its menu bar. Each suite is its own target, so
 # `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts. It runs in a virtual
 # Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's
 # test and the system's own programs would reach.
-mac: mac-test mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the CLI stories, cargo test of the native part, the menu bar's stories
+mac: mac-test mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the CLI stories, cargo test of the door and of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
-mac-test: mac-host bun ## On a Mac: bun test of the members on Bun
+mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through the door built there
 	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test
 
-mac-native: mac-host ## On a Mac: cargo test of the desktop's native part, the menu bar's Swift built with it
+mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
 	pnpm --filter @spwn/desktop run build:next
 	cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
 
