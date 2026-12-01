@@ -37,7 +37,8 @@ VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-
 # No Mac can link it and no VM reaches a bench: `make door` on the bench leaves it in `.artifacts/door/shipped/`
 # beside `tree`, the name git gives `native/door` at the commit it was built from, and that folder is copied to the
 # same path of the clone in the macOS VM, by scp, as the bundle of the tree is. `make mac-door` refuses a folder
-# that is missing, a door that is the Mac's own, and one built from another `native/door` than the clone holds.
+# that is missing, a door that is the Mac's own, and one built from another `native/door` than the clone holds, a
+# change not committed on either side included: `tree` says `uncommitted` when the bench built from one.
 #
 # invariant: each door is written with its sha256 beside it, `<door>.sha256`, which the program embeds with the door
 # and holds the door's bytes to before it writes them anywhere to load them (`core/engine/system`'s `placed.ts`).
@@ -74,7 +75,7 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 		mkdir -p $(DOOR_SHIPPED) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_SHIPPED)/darwin-arm64.door || exit 1; \
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.door) || exit 1; \
-		git rev-parse HEAD:$(DOOR) > $(DOOR_SHIPPED)/tree || exit 1;; \
+		{ test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" && git rev-parse HEAD:$(DOOR) || echo uncommitted; } > $(DOOR_SHIPPED)/tree || exit 1;; \
 	Darwin) \
 		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
 		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1;; \
@@ -136,6 +137,7 @@ mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
 	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/darwin-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
+	@test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" || { echo "refused: $(DOOR) in this clone differs from its commit, so the door in $(DOOR_SHIPPED)/ cannot be said to be built from it" >&2; exit 2; }
 	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }
 	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
