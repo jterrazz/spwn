@@ -199,6 +199,33 @@ func TestAShippedEngineCarriesNoSeamOfAProof(t *testing.T) {
 	}
 }
 
+// invariant: each target of the Makefile that builds the program, the specimen and every guest's own program, runs
+// the check on each program at the line after the one that built it, before anything else reads it.
+func TestEveryBuildOfTheMakefileChecksWhatItBuilt(t *testing.T) {
+	ctx := ahead(t)
+	built := regexp.MustCompile(`\bgo build (?:.* )?-o (\S+) `)
+	for _, target := range []string{"build", "guests", "skeleton-build"} {
+		out, err := in(ctx, t, root, "make", "--no-print-directory", "-n", target)
+		if err != nil {
+			t.Fatalf("make -n %s: %v\n%s", target, err, out)
+		}
+		lines, programs := strings.Split(out, "\n"), 0
+		for i, line := range lines {
+			at := built.FindStringSubmatch(line)
+			if at == nil {
+				continue
+			}
+			programs++
+			if want := "sh " + unproved + " " + at[1]; i+1 == len(lines) || lines[i+1] != want {
+				t.Errorf("make %s builds %s and does not run %q next", target, at[1], want)
+			}
+		}
+		if programs == 0 {
+			t.Errorf("make %s builds no program: its recipe was not read\n%s", target, out)
+		}
+	}
+}
+
 // invariant: the check never passes an engine it could not read: a file that is no program of Go, or a host whose
 // `go` cannot say its GOFLAGS, is refused in one sentence, since what `go` failed to print holds no seam to find.
 func TestAnEngineTheCheckCannotReadIsRefused(t *testing.T) {

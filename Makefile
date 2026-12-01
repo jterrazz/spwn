@@ -8,6 +8,10 @@ GO      := $(FOLDERS:%=./%/...)
 # module for darwin too: code that compiles only on Linux is red on the bench that never runs a Mac.
 DARWIN  := GOOS=darwin GOARCH=arm64
 
+# invariant: a program a target builds to ship is refused when a seam of a proof reached its build, or when the
+# check cannot read it, before anything else reads it.
+UNPROVED := app/desktop/specs/bench/unproved.sh
+
 .PHONY: help install build guests fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real sshd-story darwin
 
 help: ## Show this help
@@ -25,7 +29,9 @@ guests: ## Build the guest's own programs, linux and macOS on arm64, each beside
 	find app/engine/guests -mindepth 1 ! -name .gitkeep -delete
 	mkdir -p .artifacts/guests
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o .artifacts/guests/linux-arm64 ./app/cli
+	sh $(UNPROVED) .artifacts/guests/linux-arm64
 	GOOS=darwin GOARCH=arm64 go build -o .artifacts/guests/darwin-arm64 ./app/cli
+	sh $(UNPROVED) .artifacts/guests/darwin-arm64
 	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest app/engine/guests/$$guest && shasum -a 256 app/engine/guests/$$guest | cut -d' ' -f1 > app/engine/guests/$$guest.sha256; done
 
 fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolchain
@@ -63,6 +69,7 @@ skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the d
 
 skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
 	go build -o .artifacts/go/spwn ./app/cli
+	sh $(UNPROVED) .artifacts/go/spwn
 
 systems-real: ## Attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
 	go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"
