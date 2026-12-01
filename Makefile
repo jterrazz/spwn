@@ -70,12 +70,13 @@ darwin: bun ## Build each program for macOS on arm64 from whatever host runs it,
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
 
-# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the stories of the command
-# line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is its own target, so
-# `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts. It runs in a virtual
-# Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's
-# test and the system's own programs would reach.
-mac: mac-test mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the CLI stories, cargo test of the native part, the menu bar's stories
+# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
+# (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the desktop's
+# native part and the stories of its menu bar. Each suite is its own target, so `make -k mac` runs all five and fails
+# when one is red; what a run builds goes under .artifacts. It runs in a virtual Mac alone, which the kernel says by
+# `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's test and the system's own programs
+# would reach.
+mac: mac-test oracle-mac-go mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the oracle's darwin Go tests, the CLI stories, cargo test of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
