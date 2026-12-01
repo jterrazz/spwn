@@ -497,10 +497,23 @@ func (h onMachine) Meta() call.Meta {
 	if h.namesMachine(meta) {
 		meta.Names = Machine
 	}
+	if names := meta.Here; names != nil {
+		meta.Here = func(raw json.RawMessage) bool {
+			fields := map[string]json.RawMessage{}
+			if len(raw) > 0 && json.Unmarshal(raw, &fields) != nil {
+				return true
+			}
+			delete(fields, Machine)
+			rest, err := json.Marshal(fields)
+			return err != nil || names(rest)
+		}
+	}
 	return meta
 }
 
-// value: the input every call of an extension reads first, the machine it acts on.
+// value: the input every call of an extension reads first, the machine it acts on. The core adds it, so whether the
+// rest of the input names a path of the Mac that answers (`Here`) is read with it taken out, as the extension's own
+// declaration reads its input.
 const Machine = "machine"
 
 // invariant: a call whose command asks a name typed and whose declaration names none, though it asks before it runs,

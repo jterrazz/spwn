@@ -523,10 +523,33 @@ func TestAForgottenDeviceReachesNothing(t *testing.T) {
 type probe struct {
 	name  string
 	far   bool
+	here  func(json.RawMessage) bool
 	asked *[]contract.Row
 }
 
-func (p probe) Meta() call.Meta { return call.Meta{Name: p.name, Far: p.far} }
+func (p probe) Meta() call.Meta { return call.Meta{Name: p.name, Far: p.far, Here: p.here} }
+
+// invariant: the door refuses a far call whose input names a path of the Mac that answers as `device.here-only`,
+// before its handler runs, to a device paired for its channel and with the word given; the same call naming none is
+// answered.
+func TestNoDeviceReachesAPathOfTheMacThatAnswers(t *testing.T) {
+	m := newMac()
+	phone := fake.Device()
+	if _, err := m.pair(t, "phone", phone, "machines"); err != nil {
+		t.Fatal(err)
+	}
+	var asked []contract.Row
+	here := func(in json.RawMessage) bool { return strings.Contains(string(in), `"/proof/`) }
+	behind := m.brick.Door([]call.Handler{probe{name: "machines.cp", far: true, here: here, asked: &asked}})
+	far := contract.Presenting(confirmation.Given(context.Background()), phone)
+	_, err := ask(t, behind, far, "machines.cp", map[string]string{"source": "/proof/someone/.zshrc", "destination": "build:~/"})
+	if code(err) != contract.HereOnly.Code || !strings.Contains(err.Error(), "a path of the Mac that answers") || len(asked) != 0 {
+		t.Fatalf("a path of the Mac that answers, asked by a device paired for its channel: %v, reached %d", err, len(asked))
+	}
+	if out, err := ask(t, behind, far, "machines.cp", map[string]string{"source": "build:~/a", "destination": "build:~/b"}); err != nil || out != "answered" || len(asked) != 1 {
+		t.Errorf("a far call naming no path of the Mac that answers: %v, %v", out, err)
+	}
+}
 
 func (p probe) Invoke(ctx context.Context, _ json.RawMessage, _ func(any)) (any, error) {
 	device, _ := contract.AdmittedFor(ctx)

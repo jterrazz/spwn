@@ -113,6 +113,7 @@ var Create = call.Declaration[CreateInput, Shown]{
 	Example: "sandboxes create lab --agent neo --agent trinity --workspace data=/srv/data:ro --on build",
 	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, Exists, NoAgent, BadWorkspace, Unsafe, FilesFailed},
 	Far:     true,
+	Here:    func(in CreateInput) bool { return in.Machine == "" && len(in.Workspace) > 0 },
 }
 
 var Enter = call.Declaration[SandboxInput, Entered]{

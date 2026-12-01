@@ -59,7 +59,8 @@ func metasOf(tree skeleton.Tree, handlers []call.Handler) map[string][]call.Meta
 
 // invariant: everything generated is what its source generates, byte for byte: for a brick the program composes, its
 // skill and the types of its documents; for an extension, its manifest too; for the window, the displays of the
-// program's list; for the API, its exported surface.
+// program's list; for the API, its exported surface. The marks a brick.yaml writes by hand (asks, watches, `here`) are
+// held to what its calls declare.
 func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	tree, err := skeleton.Load(os.DirFS(root))
 	if err != nil {
@@ -109,6 +110,9 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 			}
 			if brick.Extension == nil && meta.Watch != tree.Watches(meta.Name) {
 				t.Errorf("%s: the call %s answers again at each change: %v, and its declaration says %v", brickPath, meta.Name, meta.Watch, tree.Watches(meta.Name))
+			}
+			if listed := slices.Contains(brick.Publishes.Here, meta.Name); brick.Extension == nil && (meta.Here != nil) != listed {
+				t.Errorf("%s: the call %s declares `Here`: %v, and its brick.yaml lists it under `here`: %v", brickPath, meta.Name, meta.Here != nil, listed)
 			}
 		}
 		if len(metas) == 0 {
@@ -1176,6 +1180,7 @@ var fixtures = slices.Concat(
 	fixturesL18,
 	fixturesL19,
 	fixturesL20,
+	fixturesL21,
 	fixturesM01,
 	fixturesM02,
 	fixturesM03,

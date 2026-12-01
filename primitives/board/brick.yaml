@@ -13,6 +13,9 @@ publishes:
     far:
         - board.post
         - board.read
+    here:
+        - board.post
+        - board.read
     inputs:
         board.post:
             - { name: channel, as: argument, takes: text, grammar: name, required: true }

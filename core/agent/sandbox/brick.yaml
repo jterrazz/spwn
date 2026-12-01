@@ -25,6 +25,8 @@ publishes:
         - sandboxes.logs
         - sandboxes.edit
         - sandboxes.delete
+    here:
+        - sandboxes.create
     plans:
         - sandboxes.create
         - sandboxes.edit

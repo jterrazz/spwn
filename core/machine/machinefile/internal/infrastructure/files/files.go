@@ -12,7 +12,6 @@ import (
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/machinefile/contract"
-	"spwn.sh/core/machine/machinefile/internal/domain"
 )
 
 // value: the most bytes of a Machinefile that is read.
@@ -67,7 +66,7 @@ type Sourced struct {
 // another kind than `machinefile` is refused, and the two are left out of what it declares. With no Library, a
 // Library name is a file nobody gives.
 func (s Sourced) Read(ctx context.Context, name string) (map[string]json.RawMessage, bool, error) {
-	if !domain.Library(name) {
+	if !contract.LibraryName(name) {
 		return s.Project.Read(ctx, strings.TrimPrefix(name, "./"))
 	}
 	if s.Library == nil {

@@ -9,6 +9,7 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/machine/hypervisor
+    - core/machine/machinefile
 publishes:
     calls:
         - images.list
@@ -22,6 +23,8 @@ publishes:
         - images.build
         - images.update
         - images.delete
+    here:
+        - images.build
     plans:
         - images.build
         - images.update

@@ -1,0 +1,8 @@
+-- a far call that takes a path of this Mac and declares no Here --
+primitives/board/brick.yaml: board.post is reached from a paired Mac and takes a place of the Mac that answers: declare `Here` on it and list it under `here`, or write why it is none in `notAPlace`
+-- a call said to name a path of this Mac that is not far --
+core/machine/machine/brick.yaml: says machines.list names a path of the Mac that answers, and it is not under `far`: only a far call is refused a path
+-- an extension's far call that takes a folder and no written reason --
+extensions/accounts/extension.yaml: accounts.list is reached from a paired Mac and takes a place: an extension cannot say `Here` in its manifest yet, so its reason is written in `notAPlace` or the call is not far
+-- a written reason for a call that is not far --
+specs/architecture/skeleton/l21_pathed.go: exempts projects.show, which is no far call that takes a place: remove its line
