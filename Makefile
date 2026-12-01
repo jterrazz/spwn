@@ -60,10 +60,13 @@ skeleton: darwin ## The Go of the tree: gofmt, vet, the build for macOS, the rul
 # invariant: what no Linux bench runs, on a Mac alone: the module's tests built for it, those of macOS among them,
 # the stories of the command line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is
 # its own target, so `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts.
-mac: mac-go mac-stories mac-native mac-menubar ## On a Mac only, the macOS build VM: darwin go test, the CLI stories, cargo test of the native part, the menu bar's stories
+# It runs in a virtual Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person uses, whose
+# account the keychain's test and the system's own programs would reach.
+mac: mac-go mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: darwin go test, the CLI stories, cargo test of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
+	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
 mac-go: mac-host ## On a Mac: every Go test of the module, the darwin-only ones among them
 	go test -count=1 ./...

@@ -38,7 +38,7 @@ make -k mac             # what only a Mac runs: on the throwaway macOS build VM
 
 ## On a Mac
 
-What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds and vets the module for macOS. It is four targets, each refusing any host but macOS, and `make -k mac` runs all four and is red when one is.
+What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds and vets the module for macOS. It is four targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all four and is red when one is.
 
 | Target        | Runs                                                                                                                                               |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ What only a Mac runs is `make mac`: the gates run on Linux benches, where `make 
 
 ### Where it runs
 
-On a throwaway macOS VM, never on a Mac a person uses, once per batch of merges and before a phase ends. The VM holds Go, Node with corepack, Rust and Xcode's command line tools, and no access to GitHub, so the tree arrives as a git bundle. On a build VM of 6 processors the Go tests take about 3 minutes and the stories half a minute; cargo and Swift take under a minute each once their dependencies are built.
+On a throwaway macOS VM, never on a Mac a person uses, which the target refuses, once per batch of merges and before a phase ends. The VM holds Go, Node with corepack, Rust and Xcode's command line tools, and no access to GitHub, so the tree arrives as a git bundle. On a build VM of 6 processors the Go tests take about 3 minutes and the stories half a minute; cargo and Swift take under a minute each once their dependencies are built.
 
 ```sh
 git bundle create mac.bundle <a commit the VM holds>..<branch>     # on the Mac that holds the branch, copied to the VM
