@@ -10,6 +10,7 @@ import (
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage"
+	"spwn.sh/extensions/storage/contract"
 	"spwn.sh/specs/systems"
 )
 
@@ -89,8 +90,11 @@ func brokenLeaving(t *testing.T, e extension.Extension, files map[string]string)
 
 const (
 	half  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
-	sweep = `rm -rf "$HOME"/.cache/*`
+	sweep = `for folder; do rm -rf -- "$HOME/$folder"; done`
 )
+
+// value: the command a free runs, as its machine is told what it prints.
+var swept = append([]string{"sh", "-c", sweep, "sh"}, contract.Rebuilt...)
 
 // invariant: every declared outcome of the four calls, once, through the command the core derives. A read runs on a
 // fake system; a cache freed runs `sh`, which no model answers yet, so its machine is told what it prints. The
@@ -99,7 +103,7 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 	t.Chdir(t.TempDir())
 	e := storage.Extension()
 	shown := extensiontest.NewMachine("dev", e).On(systems.Ubuntu())
-	freed := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/").Answer("", 0, "sh", "-c", sweep)
+	freed := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/").Answer("", 0, swept...)
 	lab := extensiontest.NewMachine("lab", e).On(systems.Ubuntu())
 	off := extensiontest.NewMachine("off", e).Unplug()
 	outcomes := []struct {
@@ -117,7 +121,7 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		{"storage.free", "confirmation.needed", freed, []string{"storage", "free", "--on", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
 		{"storage.free", "done", freed, []string{"storage", "free", "--on", "dev", "--yes"}, 0, `{"machine":"dev","free":5120}` + "\n", ""},
 		{"storage.free", "storage.not-freed", extensiontest.NewMachine("off", e), []string{"storage", "free", "--on", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
-		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "--on", "mute", "--yes"}, 1, "",
+		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, swept...), []string{"storage", "free", "--on", "mute", "--yes"}, 1, "",
 			"storage.unreadable: mute: `df` answered exit 127"},
 
 		{"storage.erase", "done", homed(t, e, npmHome), []string{"storage", "erase", "--on", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","erased":[".npm"]}` + "\n", ""},

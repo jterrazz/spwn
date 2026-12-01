@@ -20,6 +20,10 @@ var Keeps = []Kept{
 	{Plugin: "xcode", Folders: []string{"Library/Developer/Xcode/DerivedData"}},
 }
 
+// invariant: a free empties only the folders of this table, by their path from the home, each one named and none
+// matched by a pattern: what its tools fetch or build again at their next run.
+var Rebuilt = []string{".cache"}
+
 // value: a folder a plugin's tool kept in the home before it was told to keep it elsewhere, and where the tool reads
 // where it keeps it now: the file of its settings in the home, and the key that names the place.
 type Left struct {
