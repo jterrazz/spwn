@@ -38,7 +38,12 @@ VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-
 # beside `tree`, the name git gives `native/door` at the commit it was built from, and that folder is copied to the
 # same path of the clone in the macOS VM, by scp, as the bundle of the tree is. `make mac-door` refuses a folder
 # that is missing, a door that is the Mac's own, and one built from another `native/door` than the clone holds.
+#
+# invariant: each door is written with its sha256 beside it, `<door>.sha256`, which the program embeds with the door
+# and holds the door's bytes to before it writes them anywhere to load them (`core/engine/system`'s `placed.ts`).
 DOOR        := native/door
+DOOR_SUM    := $(if $(filter Darwin,$(shell uname -s)),shasum -a 256,sha256sum)
+door-sum     = $(DOOR_SUM) $(1) | cut -c1-64 > $(1).sha256
 DOOR_BUILT  := .artifacts/door
 DOOR_SHIPPED := $(DOOR_BUILT)/shipped
 DOOR_CARGO  := CARGO_TARGET_DIR=$(CURDIR)/$(DOOR_BUILT)/target cargo
@@ -65,8 +70,10 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_LINUX)) || exit 1; \
 		(cd $(DOOR) && $(DOOR_CROSS) $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/libdoor.so $(DOOR_BUILT)/linux-arm64.door || exit 1; \
+		$(call door-sum,$(DOOR_BUILT)/linux-arm64.door) || exit 1; \
 		mkdir -p $(DOOR_SHIPPED) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_SHIPPED)/darwin-arm64.door || exit 1; \
+		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.door) || exit 1; \
 		git rev-parse HEAD:$(DOOR) > $(DOOR_SHIPPED)/tree || exit 1;; \
 	Darwin) \
 		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
@@ -74,6 +81,7 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 	*) echo "refused: the door is built on Linux or on macOS, and this host is $$(uname -s)" >&2; exit 2;; \
 	esac
 	cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door
+	$(call door-sum,$(DOOR_BUILT)/darwin-arm64.door)
 
 door-test: ## cargo test of the door, on the system that runs it: its verbs on real sockets and real folders of a temporary one
 	cd $(DOOR) && $(DOOR_CARGO) test --locked
@@ -127,11 +135,11 @@ mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
-	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
+	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/darwin-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
 	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }
 	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
-	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/darwin-arm64.door
-	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; exit $$ran
+	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
+	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test

@@ -1,0 +1,128 @@
+import { createHash, randomBytes } from 'node:crypto';
+import {
+    chmodSync,
+    closeSync,
+    constants,
+    lstatSync,
+    mkdirSync,
+    openSync,
+    rmSync,
+    writeSync,
+} from 'node:fs';
+import type { Stats } from 'node:fs';
+import { join } from 'node:path';
+
+// invariant: the door is loaded from a file this process wrote, never from one it finds. The system's temporary folder
+// is not this program's alone: Bun writes an embedded addon there and loads a file of the same name and size it finds,
+// without reading its bytes. So the bytes the program carries are held to the digest its build fixed, then written,
+// under a name no one could guess, into a folder of the engine's own state folder that this user alone may enter, and
+// made there only if no file holds that name. The folder is judged on every start, and a folder that is not this
+// user's alone refuses the start.
+
+// value: where the door is put to be loaded: the file written, or the sentence that says why it is not.
+export type Placed = { readonly path: string } | { readonly refused: string };
+
+const held = 'door';
+
+function code(thrown: unknown): string {
+    const told: unknown =
+        typeof thrown === 'object' && thrown !== null ? Reflect.get(thrown, 'code') : undefined;
+    return typeof told === 'string' ? told : 'an error the system did not name';
+}
+
+function described(path: string): Stats | string {
+    try {
+        return lstatSync(path);
+    } catch (error) {
+        return `refused: the door is loaded from a folder of this user's alone, and ${path} cannot be read: ${code(error)}`;
+    }
+}
+
+// invariant: a folder is this user's alone when it is a folder, not a link to one, owned by the user this process runs
+// as, and nobody else may write in it; the door's own folder may not even be read or entered by anyone else.
+function judged(path: string, alone: (permissions: number) => boolean): string | undefined {
+    const stat = described(path);
+    if (typeof stat === 'string') {
+        return stat;
+    }
+    const user = process.getuid?.() ?? -1;
+    const permissions = stat.mode % 0o1000;
+    const said = (what: string): string =>
+        `refused: the door is loaded from a folder of this user's alone, and ${path} is ${what}`;
+    if (stat.isSymbolicLink()) {
+        return said('a link');
+    }
+    if (!stat.isDirectory()) {
+        return said('no folder');
+    }
+    if (stat.uid !== user) {
+        return said(
+            `owned by user ${String(stat.uid)}, and this program runs as user ${String(user)}`,
+        );
+    }
+    return alone(permissions)
+        ? undefined
+        : said(`open to others, mode ${permissions.toString(8).padStart(4, '0')}`);
+}
+
+const unwritable = (permissions: number): boolean =>
+    Math.floor(permissions / 0o20) % 2 === 0 && Math.floor(permissions / 0o2) % 2 === 0;
+const sealed = (permissions: number): boolean => permissions === 0o700;
+
+function made(folder: string): string | undefined {
+    try {
+        mkdirSync(folder, { mode: 0o700 });
+        chmodSync(folder, 0o700);
+    } catch (error) {
+        if (code(error) !== 'EEXIST') {
+            return `refused: the door's folder ${folder} could not be made: ${code(error)}`;
+        }
+    }
+    return undefined;
+}
+
+function filled(fd: number, bytes: Uint8Array): void {
+    try {
+        let at = 0;
+        while (at < bytes.length) {
+            at += writeSync(fd, bytes, at);
+        }
+    } finally {
+        closeSync(fd);
+    }
+}
+
+// invariant: a door written in part is taken away, so that no file but a whole door is ever left to be loaded.
+function written(path: string, bytes: Uint8Array): string | undefined {
+    let fd = -1;
+    try {
+        fd = openSync(
+            path,
+            constants.O_WRONLY + constants.O_CREAT + constants.O_EXCL + constants.O_NOFOLLOW,
+            0o600,
+        );
+        filled(fd, bytes);
+    } catch (error) {
+        if (fd >= 0) {
+            rmSync(path, { force: true });
+        }
+        return `refused: the door could not be written at ${path}: ${code(error)}`;
+    }
+    return undefined;
+}
+
+// value: the door's bytes written into the folder `door` of the state folder, after they matched the digest its
+// build fixed; or why not, in a sentence. Nothing is written when the bytes or a folder are refused.
+export function placed(state: string, bytes: Uint8Array, digest: string): Placed {
+    const carried = createHash('sha256').update(bytes).digest('hex');
+    if (carried !== digest.trim()) {
+        return {
+            refused: `refused: the door this program carries is not the one its build made: its sha256 is ${carried}, and the build fixed ${digest.trim()}`,
+        };
+    }
+    const folder = join(state, held);
+    const path = join(folder, `door-${randomBytes(16).toString('hex')}`);
+    const refused =
+        judged(state, unwritable) ?? made(folder) ?? judged(folder, sealed) ?? written(path, bytes);
+    return refused === undefined ? { path } : { refused };
+}

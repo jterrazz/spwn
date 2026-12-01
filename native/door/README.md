@@ -52,4 +52,4 @@ A path is opened, and a descriptor described, by `node:fs` too: the door holds n
 
 ## How it is built
 
-`make door` builds it into `.artifacts/door/`, as `linux-arm64.door` and `darwin-arm64.door`. A Linux bench builds both: the one for macOS is linked by the `rust-lld` rustup ships, with no SDK of macOS, against `darwin/libSystem.tbd`. A Mac builds its own with the system's linker. The crate is `libc` alone, at one exact version.
+`make door` builds it into `.artifacts/door/`, as `linux-arm64.door` and `darwin-arm64.door`, each beside its `sha256`, which the program embeds with it. The program never lets Bun load the door it carries, since Bun would write it into the system's temporary folder and load a file of that name and size it finds there: it holds the bytes to their `sha256`, writes them under a fresh name into a folder of the engine's state folder that the user alone may enter, loads that file and removes it. A Linux bench builds both: the one for macOS is linked by the `rust-lld` rustup ships, with no SDK of macOS, against `darwin/libSystem.tbd`. A Mac builds its own with the system's linker. The crate is `libc` alone, at one exact version.
