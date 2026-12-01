@@ -42,7 +42,7 @@ Beside them it hands `constants`: every number the program names a flag, a kind 
 - **The door never waits**: `flock` takes a lock that answers at once, or lets one go.
 - **The peer is asked of a local socket that has one**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user. A socket that listens has none: Linux would answer the user who listens, and the door answers `ENOTCONN` on both systems.
 - **A number is taken only whole**: an argument that is no number, has a fraction, or does not fit is refused, never rounded to a descriptor or a flag nobody gave.
-- **A name that is no text is no name**: a folder holding one lists nothing, and answers `EILSEQ`.
+- **A name that is no text is no name**, both ways, and answers `EILSEQ`: a folder holding one lists nothing, and a string of JavaScript that holds half a character is refused, never read as the character that stands for what could not be read, which is another file's name.
 
 ## Never
 

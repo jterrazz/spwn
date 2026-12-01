@@ -11,7 +11,7 @@ const HOST: [&str; 11] = [
     "napi_create_string_utf8",
     "napi_get_cb_info",
     "napi_get_value_double",
-    "napi_get_value_string_utf8",
+    "napi_get_value_string_utf16",
     "napi_set_element",
     "napi_set_named_property",
 ];

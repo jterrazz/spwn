@@ -173,6 +173,30 @@ describe('door', () => {
         expect(readdirSync(root)).toEqual(['held']);
     });
 
+    test('a name that is no text is refused, never read as another name', () => {
+        // Given - a file whose name ends in the mark of a character that could not be read, and half a character
+        ground();
+        writeFileSync(at(`a${String.fromCodePoint(0xff_fd)}`), 'other');
+        const half = `a${String.fromCodePoint(0xd8_00)}`;
+        const told = [
+            openat(dir, half, constants.O_RDONLY, 0),
+            fstatat(dir, half, 0),
+            readlinkat(dir, half),
+            renameat(dir, 'real', half, 0),
+            unlinkat(dir, half, 0),
+        ];
+
+        // Then - a name holding the half is refused as no text, and the file it would have been read as is untouched
+        expect(told).toEqual(told.map(() => ({ errno: constants.EILSEQ })));
+        expect(readdirSync(at('')).toSorted()).toEqual([
+            `a${String.fromCodePoint(0xff_fd)}`,
+            'folder',
+            'link',
+            'real',
+            'way',
+        ]);
+    });
+
     test('a stat says what a name is, and follows a link only when asked', () => {
         // Given - the stat of a link itself, of what it names, and of the file by its own name
         ground();

@@ -36,10 +36,10 @@ extern "C" {
         data: *mut *mut c_void,
     ) -> c_int;
     fn napi_get_value_double(env: Env, value: Value, result: *mut f64) -> c_int;
-    fn napi_get_value_string_utf8(
+    fn napi_get_value_string_utf16(
         env: Env,
         value: Value,
-        text: *mut c_char,
+        text: *mut u16,
         size: usize,
         result: *mut usize,
     ) -> c_int;
@@ -92,20 +92,23 @@ impl Call {
         Ok(self.whole(at, 0.0, f64::from(u32::MAX))? as u32)
     }
 
+    // invariant: a string is taken only when it is a text. JavaScript holds halves of a character that no text has,
+    // and read as bytes one becomes another character, so the name of another file: the string is read as it is
+    // held, and one that holds a half is refused.
     unsafe fn text(&self, at: usize) -> Answer<String> {
         let mut length = 0;
         if self.given[at].is_null()
-            || napi_get_value_string_utf8(self.env, self.given[at], ptr::null_mut(), 0, &mut length) != 0
+            || napi_get_value_string_utf16(self.env, self.given[at], ptr::null_mut(), 0, &mut length) != 0
         {
             return Err(libc::EINVAL);
         }
-        let mut held = vec![0u8; length + 1];
+        let mut held = vec![0u16; length + 1];
         let mut written = 0;
-        if napi_get_value_string_utf8(self.env, self.given[at], held.as_mut_ptr().cast(), held.len(), &mut written) != 0 {
+        if napi_get_value_string_utf16(self.env, self.given[at], held.as_mut_ptr(), held.len(), &mut written) != 0 {
             return Err(libc::EINVAL);
         }
         held.truncate(written);
-        String::from_utf8(held).map_err(|_| libc::EINVAL)
+        String::from_utf16(&held).map_err(|_| libc::EILSEQ)
     }
 
     // invariant: a verb answers its value, or the number of its refusal below zero; an answer that cannot be made is
