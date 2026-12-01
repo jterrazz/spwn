@@ -105,3 +105,11 @@ func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 		t.Errorf("Tailscale of dev, a machine the released Spwn runs, was asked %q", said)
 	}
 }
+
+// invariant: while no plan with an admin step can run on This Mac, the engine has no ticket of sudo to give back, and
+// hands its start nothing to run for it: no `sudo -k` touches the owner's tickets each time Spwn Next opens.
+func TestTheEngineRunsNoSudoWhileNoPlanRunsOnThisMac(t *testing.T) {
+	if !core.RootOnThisMac && app.ForgetRoot != nil {
+		t.Error("no plan with an admin step runs on This Mac, and the engine still gives the rights back at its start")
+	}
+}

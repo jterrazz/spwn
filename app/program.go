@@ -242,9 +242,14 @@ func Guest(ctx context.Context, in io.Reader, out io.Writer) error {
 var guested []call.Handler
 
 // value: what the engine runs once when it starts: it gives back the rights of an administrator a child of a plan
-// killed before its end may have left.
-func ForgetRoot(ctx context.Context) error {
-	return system.ForgetRoot(ctx)
+// killed before its end may have left; nothing while no plan with an admin step can run on This Mac.
+var ForgetRoot = forgetRoot(core.RootOnThisMac)
+
+func forgetRoot(runs bool) func(ctx context.Context) error {
+	if !runs {
+		return nil
+	}
+	return system.ForgetRoot
 }
 
 // value: what the engine reads of each peer of its agent's socket: the user it runs as, as the kernel says it.

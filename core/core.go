@@ -344,6 +344,14 @@ func homed(opened func(ctx context.Context) (engine.Home, error)) func(ctx conte
 	}
 }
 
+// value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
+// its question.
+const askpass = ""
+
+// value: whether a plan with an admin step can run on This Mac, so that a child of one may have been killed holding
+// sudo's ticket; while none can, the engine has no ticket to give back, and runs no `sudo` at its start.
+const RootOnThisMac = askpass != ""
+
 // invariant: root is reached through the one port of `core/engine/system`. This Mac is a host: no face draws its
 // question yet, so every plan with an admin step is refused there before anything runs. Every other machine is a
 // guest; whether Spwn made it is read from the record the engine of this Mac wrote when it made it, never from the
@@ -351,7 +359,7 @@ func homed(opened func(ctx context.Context) (engine.Home, error)) func(ctx conte
 func rooted(made func(ctx context.Context, name string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
 	return func(ctx context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
 		if machine.Name() == extension.ThisMac {
-			return system.Host(""), nil
+			return system.Host(askpass), nil
 		}
 		spwns, err := made(ctx, machine.Name())
 		if err != nil {

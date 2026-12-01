@@ -22,7 +22,7 @@ On a host, the one port `RootPort` of `core/engine/system` asks `sudo -A -v` onc
 - The question names every admin step of the plan and its exact command, word by word. The child builds it from the steps it will run, and runs those alone, word for word.
 - Each admin step runs behind `sudo -n --`, which never asks and reads the program as a program whatever it says. A program that opens with `-` is no name by ADR-003's rule, and refuses the plan.
 - The child runs `sudo -k` on every way out: its end, a refusal, a failure, and a signal.
-- The engine runs `sudo -k` once when it starts, for a ticket a killed child may have left.
+- The engine runs `sudo -k` once when it starts, for a ticket a killed child may have left, and only once a plan with an admin step can run on This Mac (`core.RootOnThisMac`): while no face draws the question, no child ever took a ticket, and the engine runs no `sudo` at all.
 - One plan holds root at a time; another waits for it to end.
 - A refusal gives back whatever was given, and the plan refuses before its first step.
 
