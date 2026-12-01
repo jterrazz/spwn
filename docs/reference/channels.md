@@ -6,21 +6,21 @@ A channel is one family of calls. Its mark is the hash of what its documents car
 
 The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf021085acbb735c9c39071ef28a97da97fd5de2`.
 
-- `accounts`: a channel of 1 call, marked `sha256:3b85eaea0ef345976deddba2a667554a3e8fc4105aea0e5d14ebab899aeef356`
-- `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
+- `accounts`: a channel of 1 call, marked `sha256:8cd2e1a5bc4727d72504c85cf843eca4b6aeec871067f8271441f4a602086701`
+- `activity`: a channel of 1 call, marked `sha256:a391cf0fc5accfc49d07d348f236be7c0b54662be4e9ce4e6cb1bd60a7c25427`
 - `agents`: a channel of 1 call, marked `sha256:22119addff5246b1a5218ab8b1b77022ebfbb1a42e60d6663075c231040136cb`
-- `automations`: a channel of 2 calls, marked `sha256:446393edcb8088732d8567606b4be224246d9981a1eb55f3571a2217d8c95bc6`
-- `awake`: a channel of 3 calls, marked `sha256:ae1412beddf593a4377277cbc3e2b33a8e987c3b2a7344fe4304c8062399a716`
+- `automations`: a channel of 2 calls, marked `sha256:27de9cfc5f1b08b2a1d8684c333228e6f72b88cf9fc30b03e446c0069b7a2b11`
+- `awake`: a channel of 3 calls, marked `sha256:14fc4c4cc362442f30ee39b97be95405b5c0c516f7c820815d8c769fc92b0331`
 - `board`: a channel of 2 calls, marked `sha256:c2390d72d47c38b4118ff94a1a035cf58693330e542f0059a7ed46ffe1522266`
 - `images`: a channel of 5 calls, marked `sha256:94c2c9d48397a65ea68058de176ed635ad23b18d76bd4a2e9e82668731d7c33e`
 - `journal`: a channel of 1 call, marked `sha256:af389001eb5c3e570d68c8474ee79279d6b4cfbc54191a1ad98f97426c9a1c43`
-- `machinefile`: a channel of 7 calls, marked `sha256:4c59f559873271b7fd5d6f9dd479e4fed9d8f3eeaf16d06d06954a09f661e67a`
-- `machines`: a channel of 7 calls, marked `sha256:359332a0b3e85b355caca3d9e18c0c340b74e59b0efa2b113211e45bb90a9c84`
+- `machinefile`: a channel of 7 calls, marked `sha256:c280e574ac7756e4d22a2542d0a8c95b17ea7eb02831776ca3cba9d7defcbe90`
+- `machines`: a channel of 7 calls, marked `sha256:d6bdc9e39dbbb04bf667fdb8cf4bc30a07eb5e6dcecee8a288d05786990da7d2`
 - `needs`: a channel of 2 calls, marked `sha256:0d40c1db0a23abd3653439375cd6454cc901735343435f0ad606c9d0154d0b17`
-- `overview`: a channel of 1 call, marked `sha256:2de4ed5af5c1e799ea52811c0fe2c73177a577c59227442d404406159e9875d6`
-- `ports`: a channel of 6 calls, marked `sha256:4822886404521405242d422b08990660dc8982adc102b9e0f9ac94ebeef171a0`
+- `overview`: a channel of 1 call, marked `sha256:2b62980a9b2b7f1427c6906e2f221c4a78c69c4c98fc1e4384e1d4fbd2f40eda`
+- `ports`: a channel of 6 calls, marked `sha256:e0ce570ad70409e15c91bbd51d1e4775f45bc06bb56baa84b93b18201f6accdb`
 - `sandboxes`: a channel of 7 calls, marked `sha256:7b77d04ba5136bd9be3af2b421f6af172c1d8e8a5808383ab656d3d98f1727f9`
-- `servers`: a channel of 3 calls, marked `sha256:48e32938a6cd180fbdf7f630c99f0b2b300294bd73392db8016ad09b795ff708`
-- `settings`: a channel of 3 calls, marked `sha256:067a29bae20b438b10faba297d2501fa91b969fac81b9f02a4f9bca5451b9a2f`
-- `storage`: a channel of 2 calls, marked `sha256:62834a8a67485758bd6463d73fb5067451dbe756a3eb8b51a6ad282cf201e3f8`
+- `servers`: a channel of 3 calls, marked `sha256:75f3080495fd0dfa97d70bcc5dd414f100f4e8319b7c55a567a38202a6506a16`
+- `settings`: a channel of 3 calls, marked `sha256:e9e3f911d0fff6ec512f00ecf31783c9ee263ede78ea49f4bcfcaa1f92f8ac70`
+- `storage`: a channel of 2 calls, marked `sha256:4fe1f5c16528cc04a69b4a716e4f2ffc910edf026c4acbf72998309a16f8d5c2`
 - `workflows`: a channel of 2 calls, marked `sha256:ee2233a8f71ea194d5c960f6dfa99661199a0df615f5271b5d6f0dce16666246`

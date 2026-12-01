@@ -147,6 +147,7 @@ publishes:
                 machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.bad-nightly,
+                machinefile.nightly-released,
                 machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,

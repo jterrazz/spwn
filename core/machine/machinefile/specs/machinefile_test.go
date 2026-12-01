@@ -274,6 +274,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.follow", "done, from another file", []string{"machinefile", "follow", "--on", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"quiet.yaml"}` + "\n", ""},
 		{"machinefile.follow", "machinefile.bad-nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "25:00"}, 2, "", "machinefile.bad-nightly: 25:00"},
 		{"machinefile.follow", "machinefile.bad-nightly, both", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "03:00", "--no-nightly"}, 2, "", "machinefile.bad-nightly: --nightly 03:00 --no-nightly"},
+		{"machinefile.follow", "machinefile.nightly-released", []string{"machinefile", "follow", "--on", "old", "Machinefile", "--nightly", "03:00"}, 2, "", "machinefile.nightly-released: old"},
 		{"machinefile.follow", "done, nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "03:00"}, 0, `{"machine":"fen","file":"Machinefile","was":"Machinefile","nightly":"03:00"}` + "\n", ""},
 		{"machinefile.follow", "done, the hour unchanged", []string{"machinefile", "follow", "--on", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"Machinefile","nightly":"03:00"}` + "\n", ""},
 		{"machinefile.follow", "done, no nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--no-nightly"}, 0, `{"machine":"fen","file":"Machinefile","was":"Machinefile"}` + "\n", ""},
@@ -322,12 +323,13 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	}
 	lab := extensiontest.NewMachine("lab", part).On(system)
 	fen := extensiontest.NewMachine("fen", part).On(system)
+	old := extensiontest.NewMachine("old", part).On(system).Releasing("com.example.released.")
 	if err := extension.Remember(context.Background(), lab, contract.Follows, contract.Followed{File: "Machinefile"}); err != nil {
 		t.Fatal(err)
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		on := map[string]*extensiontest.Machine{"dev": dev, "lab": lab, "fen": fen}[o.args[3]]
+		on := map[string]*extensiontest.Machine{"dev": dev, "lab": lab, "fen": fen, "old": old}[o.args[3]]
 		exit, answered, refused := on.Command(o.args...)
 		tail := o.outcome == "machinefile.bad-file" && strings.HasPrefix(refused, badFile)
 		if exit != o.exit || answered != o.answered || refused != o.refused && !tail {

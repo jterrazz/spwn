@@ -266,7 +266,7 @@ var Follow = call.Declaration[FollowInput, Following]{
 	Name:    "machinefile.follow",
 	Summary: "Make a machine follow a file from now on, and apply nothing.",
 	Example: "machinefile follow --on dev machines/dev.yaml --nightly 03:00",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly, BadExtends},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly, NightlyReleased, BadExtends},
 	Far:     true,
 }
 
@@ -373,6 +373,12 @@ var (
 		Type:   failure.Refused,
 		When:   "the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given",
 		Repair: "give --nightly an hour as 03:00, or --no-nightly alone to stop it",
+	}
+	NightlyReleased = failure.Mode{
+		Code:   "machinefile.nightly-released",
+		Type:   failure.Refused,
+		When:   "the machine is still run by the released Spwn, so no nightly update is set on it before the swap",
+		Repair: "follow the file without --nightly, or set the hour from the released Spwn",
 	}
 	NightRefused = failure.Mode{
 		Code:   "machinefile.night-refused",

@@ -134,7 +134,6 @@ option machinefile update --yes
 refusal machinefile update not-open
 refusal machinefile update needs-confirmation
 refusal machinefile explain not-open
-option machinefile follow --nightly
 option machinefile follow --no-nightly
 refusal machinefile follow not-open
 command machinefile unfollow
