@@ -104,7 +104,7 @@ fn a_name_is_one_step_from_the_folder_held() {
     fs::create_dir(held.at("folder")).unwrap();
     held.lay("folder/file", "file");
     let read = libc::O_RDONLY;
-    let make = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL;
+    let make = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW;
 
     for name in ["folder/file", "/etc/hosts", "", "fi\0le", "../held/folder"] {
         assert_eq!(verbs::openat(held.dir, name, read, 0), Err(libc::EINVAL), "opening {name:?}");
@@ -123,6 +123,24 @@ fn a_name_is_one_step_from_the_folder_held() {
         let opened = verbs::openat(held.dir, step, read | libc::O_DIRECTORY, 0).unwrap();
         unsafe { libc::close(opened) };
     }
+}
+
+#[test]
+fn a_file_is_made_through_no_link() {
+    let held = Held::new();
+    let outside = held.path.join("out");
+    symlink(&outside, held.at("dangling")).unwrap();
+    let make = libc::O_WRONLY | libc::O_CREAT;
+
+    assert_eq!(verbs::openat(held.dir, "dangling", make, 0o600), Err(libc::EINVAL));
+    assert_eq!(verbs::openat(held.dir, "dangling", make | libc::O_EXCL, 0o600), Err(libc::EINVAL));
+    assert_eq!(verbs::openat(held.dir, "free", make, 0o600), Err(libc::EINVAL));
+    assert_eq!(verbs::openat(held.dir, "dangling", make | libc::O_NOFOLLOW, 0o600), Err(libc::ELOOP));
+    assert!(!outside.exists());
+    assert!(!held.at("free").exists());
+    let made = verbs::openat(held.dir, "made", make | libc::O_NOFOLLOW, 0o600).unwrap();
+    unsafe { libc::close(made) };
+    assert_eq!(held.holds("made"), "");
 }
 
 #[test]

@@ -118,7 +118,8 @@ describe('door', () => {
         ground();
         const paths = ['folder/inner', '/etc/hosts', '', 'fold\u0000er', '../held/real'];
         const beyond = ['.', '..', 'folder/new', join(root, 'new')];
-        const make = constants.O_WRONLY + constants.O_CREAT + constants.O_EXCL;
+        const make =
+            constants.O_WRONLY + constants.O_CREAT + constants.O_EXCL + constants.O_NOFOLLOW;
 
         // Then - none is opened, and none is made, unlinked, changed or read as a link
         const refused = [
@@ -150,6 +151,26 @@ describe('door', () => {
         // Then - it is there with its bytes and its mode, and a second making of it is refused
         expect([readFileSync(at('made'), 'utf8'), permissions('made')]).toEqual(['made', 0o600]);
         expect(openat(dir, 'made', make, 0o600)).toEqual({ errno: constants.EEXIST });
+    });
+
+    test('a file is never made through a link', () => {
+        // Given - a link under the folder held open that names a place outside it where nothing is yet
+        ground();
+        symlinkSync(join(root, 'out'), at('dangling'));
+        const make = constants.O_WRONLY + constants.O_CREAT;
+        const told = [
+            openat(dir, 'dangling', make, 0o600),
+            openat(dir, 'dangling', make + constants.O_EXCL, 0o600),
+            openat(dir, 'dangling', make + constants.O_NOFOLLOW, 0o600),
+        ];
+
+        // Then - making with a link followed is refused, the link is refused as a link, and nothing is made outside
+        expect(told).toEqual([
+            { errno: constants.EINVAL },
+            { errno: constants.EINVAL },
+            { errno: constants.ELOOP },
+        ]);
+        expect(readdirSync(root)).toEqual(['held']);
     });
 
     test('a stat says what a name is, and follows a link only when asked', () => {

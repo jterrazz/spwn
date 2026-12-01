@@ -37,6 +37,7 @@ Beside them it hands `constants`: every number the program names a flag, a kind 
 
 - **No descriptor it opens is left to a program this process starts**: `open` and `openat` add `O_CLOEXEC`.
 - **A name is one step from the folder held open.** `openat` takes a name with no separator, so that folder, the one above it, or something right under it. What makes, renames, changes, unlinks or reads a link takes a name right under it alone, never `.` or `..`. `fstatat` alone takes a path, never one from the root.
+- **A file is made through no link.** The system makes a file where a link at its name points, outside the folder held open if the link says so; `openat` asked to make one without `O_NOFOLLOW` answers `EINVAL` before the system is asked.
 - **A rename never leaves its folder**: `renameat` takes one folder and two names of it.
 - **The door never waits**: `flock` takes a lock that answers at once, or lets one go.
 - **The peer is asked of a local socket that has one**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user. A socket that listens has none: Linux would answer the user who listens, and the door answers `ENOTCONN` on both systems.

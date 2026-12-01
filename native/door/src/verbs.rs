@@ -168,9 +168,14 @@ pub fn open(written: &str, flags: c_int, mode: u32) -> Answer<c_int> {
     ran(unsafe { libc::open(name.as_ptr(), flags | libc::O_CLOEXEC, libc::c_uint::from(mode)) })
 }
 
-// invariant: a name is opened one step from the folder held open, and a file is made right under it alone.
+// invariant: a name is opened one step from the folder held open, and a file is made right under it alone, through
+// no link: the system would make it where a link at that name points, so making is refused unless no link is followed.
 pub fn openat(dir: c_int, written: &str, flags: c_int, mode: u32) -> Answer<c_int> {
-    let name = if flags & libc::O_CREAT == 0 { step(written)? } else { entry(written)? };
+    let making = flags & libc::O_CREAT != 0;
+    if making && flags & libc::O_NOFOLLOW == 0 {
+        return Err(libc::EINVAL);
+    }
+    let name = if making { entry(written)? } else { step(written)? };
     let mode = bits(mode)?;
     ran(unsafe { libc::openat(dir, name.as_ptr(), flags | libc::O_CLOEXEC, libc::c_uint::from(mode)) })
 }
