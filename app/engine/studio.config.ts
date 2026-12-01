@@ -6,6 +6,10 @@ export default defineConfig({
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
         roots: {
             __tests__:
                 'the tests of the entry, beside it at the root of the face, since every folder of the tree keeps the path it has',

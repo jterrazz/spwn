@@ -21,6 +21,9 @@ export default defineConfig({
         },
     },
     typescript: {
+        commands: {
+            'spwn.bin.ts': 'the command line, built into its own program by bun build --compile',
+        },
         knip: {
             entry: {
                 'specs/stories/cli.specification.ts':

@@ -5,6 +5,10 @@ export default defineConfig({
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
         knip: {
             entry: {
                 'shipped/__setup__/check.ts':
