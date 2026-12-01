@@ -9,6 +9,10 @@ export default defineConfig({
     presets: [test({ runner: 'bun' })],
     typescript: {
         architecture: { layers: brickLayers('[^/]+/[^/]+') },
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: "core's tests run on bun test, whose globals it declares, as app/engine does",
+        },
         roots: {
             agent: 'the Agent space: an agent, placed on a machine',
             engine: 'the engine: what runs under the three spaces, holds the parts, and names no brick of a space',
