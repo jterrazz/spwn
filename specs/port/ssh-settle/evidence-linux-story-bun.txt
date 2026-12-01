@@ -1,0 +1,11 @@
+ok   a print not the sshd's is refused before any signature
+ok   the pinned print lets the device key in (curve25519-sha256 aes256-gcm@openssh.com ssh-ed25519)
+ok   a command's words reach the guest unchanged
+ok   output past the bound is kept to the bound
+ok   a command's exit is read
+ok   a command cut by its context ends at once with what it printed
+ok   a MiB and more crosses stdin byte for byte
+ok   and it comes back as it went
+ok   the owner's ssh logs in to the pinned host through the agent
+ok   a command's exit passes through ssh
+ok   a login to a host no record pins is refused before any signature
