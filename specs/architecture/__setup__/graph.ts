@@ -20,11 +20,12 @@ export type Edge = {
 };
 
 // value: what one file says of the world: its edges, the imports of a value the graph cannot read, the functions it
-// calls by an imported name, and the globals of the runtime it reaches.
+// calls by an imported name, the globals of the runtime it reaches, and the modules it exports again.
 export type Facts = {
     readonly calls: readonly { readonly module: string; readonly name: string }[];
     readonly edges: readonly Edge[];
     readonly globals: readonly string[];
+    readonly reexports: readonly Target[];
     readonly unread: readonly string[];
 };
 
@@ -45,7 +46,10 @@ const worldly = new Set([
     'setTimeout',
 ]);
 
-const objects = new Set(['Bun', 'Math', 'process']);
+const objects = new Set(['Bun', 'Math', 'module', 'process']);
+
+// value: the globals the doors judge by name, which may be reached by nothing but a dotted name.
+const guarded = new Set(['Bun', 'globalThis', 'module', 'process']);
 
 const builtins = new Set(builtinModules);
 
@@ -109,7 +113,9 @@ function inType(node: ts.Node): boolean {
 type Reading = {
     readonly bindings: Map<string, { readonly module: string; readonly name: string }>;
     readonly calls: { readonly module: string; readonly name: string }[];
+    readonly exported: string[];
     readonly globals: string[];
+    readonly reexported: string[];
     readonly said: Said[];
     readonly source: ts.SourceFile;
     readonly unread: string[];
@@ -158,15 +164,28 @@ function declaredBy(node: ts.Node): Said | undefined {
     return undefined;
 }
 
+// value: the names a file exports again from what it imported: `export { x }` and `export default x`.
+function exportedAgain(reading: Reading, node: ts.Node): void {
+    if (ts.isExportDeclaration(node) && node.moduleSpecifier === undefined && node.exportClause !== undefined && ts.isNamedExports(node.exportClause)) {
+        reading.exported.push(...node.exportClause.elements.map((element) => (element.propertyName ?? element.name).text));
+    }
+    if (ts.isExportAssignment(node) && ts.isIdentifier(node.expression)) {
+        reading.exported.push(node.expression.text);
+    }
+}
+
 function declared(reading: Reading, node: ts.Node): boolean {
     const said = declaredBy(node);
     if (said !== undefined) {
         reading.said.push(said);
         if (ts.isImportDeclaration(node)) {
             bound(reading, node, said.specifier);
+        } else if (ts.isExportDeclaration(node)) {
+            reading.reexported.push(said.specifier);
         }
         return true;
     }
+    exportedAgain(reading, node);
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
         reading.said.push({ kind: 'type', specifier: named(node.argument.literal) });
     }
@@ -204,19 +223,44 @@ function called(reading: Reading, node: ts.CallExpression): void {
     }
 }
 
-function reached(reading: Reading, node: ts.Identifier): void {
+// value: how an expression is reached from where it stands: by a dotted name, by a key, destructured, or as a value.
+function formOf(holder: ts.Expression): string {
+    const up = holder.parent;
+    if (ts.isPropertyAccessExpression(up) && up.expression === holder) {
+        return `.${up.name.text}`;
+    }
+    if (ts.isElementAccessExpression(up) && up.expression === holder) {
+        return ' by a key';
+    }
+    const destructured = ts.isVariableDeclaration(up) && up.initializer === holder && !ts.isIdentifier(up.name);
+    return destructured ? ' destructured' : ' as a value';
+}
+
+// invariant: a global the doors judge is read by its dotted name alone; reached by a key, destructured or held as a
+// value, it is said as such, so that no form of reaching it goes unseen. `globalThis.x` is `x`.
+function unjudged(reading: Reading, node: ts.Identifier): boolean {
+    const named = !ts.isShorthandPropertyAssignment(node.parent) && Reflect.get(node.parent, 'name') === node;
+    return named || inType(node) || reading.bindings.has(node.text);
+}
+
+// value: the global an identifier reaches and the expression that holds it, `globalThis.x` standing for `x`.
+function globalOf(node: ts.Identifier): { readonly holder: ts.Expression; readonly name: string } {
     const { parent } = node;
-    if (Reflect.get(parent, 'name') === node || inType(node) || reading.bindings.has(node.text)) {
+    return node.text === 'globalThis' && ts.isPropertyAccessExpression(parent) && parent.expression === node
+        ? { holder: parent, name: parent.name.text }
+        : { holder: node, name: node.text };
+}
+
+function reached(reading: Reading, node: ts.Identifier): void {
+    if (unjudged(reading, node)) {
         return;
     }
-    if (
-        objects.has(node.text) &&
-        ts.isPropertyAccessExpression(parent) &&
-        parent.expression === node
-    ) {
-        reading.globals.push(`${node.text}.${parent.name.text}`);
-    } else if (worldly.has(node.text)) {
-        reading.globals.push(node.text);
+    const { holder, name } = globalOf(node);
+    const form = guarded.has(name) || objects.has(name) ? formOf(holder) : '';
+    if (form.startsWith('.') || guarded.has(name)) {
+        reading.globals.push(`${name}${form}`);
+    } else if (worldly.has(name)) {
+        reading.globals.push(name);
     }
 }
 
@@ -256,12 +300,18 @@ export function factsOf(tree: Tree, file: string): Facts {
     const reading: Reading = {
         bindings: new Map(),
         calls: [],
+        exported: [],
         globals: [],
+        reexported: [],
         said: [],
         source,
         unread: [],
     };
     visited(reading, source);
+    const again = reading.exported.flatMap((name) => {
+        const binding = reading.bindings.get(name);
+        return binding === undefined ? [] : [binding.module];
+    });
     const facts: Facts = {
         calls: reading.calls,
         edges: reading.said.map(({ kind, specifier }) => ({
@@ -270,6 +320,7 @@ export function factsOf(tree: Tree, file: string): Facts {
             target: resolved(tree, file, specifier),
         })),
         globals: reading.globals,
+        reexports: [...reading.reexported, ...again].map((specifier) => resolved(tree, file, specifier)),
         unread: reading.unread,
     };
     known.set(file, facts);

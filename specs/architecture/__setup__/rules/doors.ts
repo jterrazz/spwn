@@ -1,6 +1,6 @@
 import { factsOf } from '../graph.ts';
 import type { Edge, Facts } from '../graph.ts';
-import { coreFile, proof, within, zoneOf, zoneScripts } from '../place.ts';
+import { coreFile, isScript, proof, within, zoneOf, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
@@ -10,7 +10,13 @@ const memoryDoor = 'core/engine/memory';
 
 // value: the one adapter that loads the native door, and the face it loads it through.
 const doorAdapter = `${systemDoor}/internal/infrastructure/local`;
-const doorFace = `${doorAdapter}/door.ts`;
+export const doorFace = `${doorAdapter}/door.ts`;
+
+// value: the modules of the runtime that load native code or make a loader of modules: the door's adapter's alone.
+const loaders = new Set(['bun:ffi', 'module', 'node:module']);
+
+// value: what is said of a global reached otherwise than by its dotted name, which no door can read.
+const keyed = 'a global of the runtime is reached by a dotted name alone, so that the doors read it';
 
 // value: what is said of each crossing, the door it goes around named.
 const run = `a program is run behind ${systemDoor} alone`;
@@ -84,21 +90,37 @@ function opens(place: Place, reach: string): boolean {
     if (reach === database) {
         return within(place.file, memoryDoor);
     }
+    if (reach === keyed) {
+        return false;
+    }
     return within(place.file, reach === loaded ? doorAdapter : systemDoor);
 }
 
 type Crossing = { readonly name: string; readonly reach: string };
 
-function byEdge(edge: Edge): Crossing | undefined {
+function native(path: string): boolean {
+    return path.endsWith('.door') || path.endsWith('.node');
+}
+
+// invariant: a file is the door when it is its face or its built file, or when it exports again, at any depth, a
+// file that is.
+function doorway(tree: Tree, path: string, seen: Set<string>): boolean {
+    if (path === doorFace || native(path)) {
+        return true;
+    }
+    if (seen.has(path) || !isScript(path)) {
+        return false;
+    }
+    seen.add(path);
+    return factsOf(tree, path).reexports.some((target) => target.kind === 'local' && doorway(tree, target.path, seen));
+}
+
+function byEdge(tree: Tree, edge: Edge): Crossing | undefined {
     const { target } = edge;
     if (target.kind === 'local') {
-        const native =
-            target.path === doorFace ||
-            target.path.endsWith('.door') ||
-            target.path.endsWith('.node');
-        return native ? { name: target.path, reach: loaded } : undefined;
+        return doorway(tree, target.path, new Set()) ? { name: target.path, reach: loaded } : undefined;
     }
-    if (edge.specifier.endsWith('.door') || edge.specifier.endsWith('.node')) {
+    if (native(edge.specifier) || loaders.has(edge.specifier)) {
         return { name: edge.specifier, reach: loaded };
     }
     if (runners.has(edge.specifier)) {
@@ -108,6 +130,15 @@ function byEdge(edge: Edge): Crossing | undefined {
         return { name: edge.specifier, reach: network };
     }
     return edge.specifier === 'bun:sqlite' ? { name: edge.specifier, reach: database } : undefined;
+}
+
+// value: what a global reaches: no door when it is reached by a key, destructured or held as a value; the native
+// door for any member of CommonJS's `module`; else what the table says, if anything.
+function reachOf(global: string): string | undefined {
+    if (/ (?:by a key|destructured|as a value)$/u.test(global)) {
+        return keyed;
+    }
+    return global.startsWith('module.') ? loaded : reachedBy[global];
 }
 
 function said(facts: Facts): readonly Crossing[] {
@@ -120,7 +151,7 @@ function said(facts: Facts): readonly Crossing[] {
             return reads.has(call.name) ? [{ name: call.name, reach: read }] : [];
         });
     const reached = facts.globals.flatMap((global) => {
-        const reach = reachedBy[global];
+        const reach = reachOf(global);
         return reach === undefined ? [] : [{ name: global, reach }];
     });
     return [...called, ...reached];
@@ -138,7 +169,7 @@ export const doors: Rule = {
                 const facts = factsOf(tree, file);
                 const imported = facts.edges
                     .flatMap((edge) => {
-                        const crossing = byEdge(edge);
+                        const crossing = byEdge(tree, edge);
                         return crossing === undefined ? [] : [crossing];
                     })
                     .filter((crossing) => !opens(place, crossing.reach))
