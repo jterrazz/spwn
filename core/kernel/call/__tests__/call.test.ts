@@ -1,0 +1,297 @@
+import { describe, expect, test } from 'bun:test';
+
+import { background } from '../../confirmation/context.ts';
+import * as failure from '../../failure/failure.ts';
+import * as call from '../call.ts';
+
+const greetInputs = {
+    name: { help: 'who is greeted', how: 'argument' },
+    voice: { help: 'how loud', how: 'flag' },
+} as const satisfies call.Inputs;
+
+type Greeting = { readonly text: string };
+
+const nobody = new failure.Mode({
+    code: 'specimen.nobody',
+    repair: 'name someone',
+    type: failure.refused,
+    when: 'no name was given',
+});
+
+const greet: call.Declaration<typeof greetInputs, Greeting> = {
+    errors: [nobody],
+    example: 'specimen greet ada',
+    inputs: greetInputs,
+    mark: 'reads',
+    name: 'specimen.greet',
+    summary: 'Greet someone.',
+};
+
+function greeter(fail?: unknown): call.Handler {
+    return call.bind(greet, async (_ctx, input) => {
+        if (fail !== undefined) {
+            throw fail;
+        }
+        return { text: `hello ${input.name}` };
+    });
+}
+
+// value: an input as the core derives it, every mark it does not name false.
+function derived(named: Partial<call.Input> & { readonly name: string }): call.Input {
+    return {
+        argument: false,
+        help: '',
+        many: false,
+        on: false,
+        optional: false,
+        rest: false,
+        short: '',
+        switch: false,
+        ...named,
+    };
+}
+
+const nothing = async (): Promise<Greeting> => ({ text: '' });
+
+const base = { errors: [], example: 'specimen turn', name: 'specimen.turn', summary: 'Turn.' } as const;
+
+// value: whether a declaration of these inputs is bound, or refused when the program is composed.
+function binds(inputs: call.Inputs): boolean {
+    try {
+        call.bind({ ...base, inputs, mark: 'reads' } as never, nothing);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function codeOf(handler: call.Handler, raw: string): Promise<string> {
+    try {
+        await handler.invoke(background(), raw);
+        return '';
+    } catch (error) {
+        return failure.from(error).mode.code;
+    }
+}
+
+describe('call', () => {
+    test('TestTheInputsAreDerivedFromTheInputType', () => {
+        // Given - the call greet, declared with an argument and a flag
+        const meta = greeter().meta();
+
+        // Then - its inputs, its brick and its verb are derived from the declaration
+        expect(meta.inputs).toEqual([
+            derived({ argument: true, help: 'who is greeted', name: 'name' }),
+            derived({ help: 'how loud', name: 'voice' }),
+        ]);
+        expect([call.brick(meta), call.verb(meta)]).toEqual(['specimen', 'greet']);
+    });
+
+    test('TestACallAnswersItsOutput', async () => {
+        // Given - greet, asked for ada
+
+        // Then - it answers its document
+        expect(await greeter().invoke(background(), '{"name":"ada"}')).toEqual({ text: 'hello ada' });
+    });
+
+    test('TestACallIsLocalUnlessItsDeclarationMarksItFar', () => {
+        // Given - greet as declared, and greet marked far
+
+        // Then - only the one marked far is reached from afar
+        expect([greeter().meta().far, call.bind({ ...greet, far: true }, nothing).meta().far]).toEqual([false, true]);
+    });
+
+    test('TestACallFailsOnlyByAModeItDeclares', async () => {
+        // Given - greet failing by a declared mode, an undeclared one, a plain error, and asked with an unknown input
+        const cases = [
+            ['a declared failure passes', '{"name":""}', nobody.of('')],
+            ['an undeclared failure is named', '{}', failure.unexpected.of('')],
+            ['a plain error is named', '{}', new Error('boom')],
+            ['an unknown input is refused', '{"colour":"red"}', undefined],
+        ] as const;
+
+        // Then - each fails by its declared code, or as undeclared, or as bad input
+        const got = await Promise.all(cases.map(async ([name, raw, fail]) => [name, await codeOf(greeter(fail), raw)]));
+        expect(got).toEqual([
+            ['a declared failure passes', nobody.code],
+            ['an undeclared failure is named', call.undeclared.code],
+            ['a plain error is named', call.undeclared.code],
+            ['an unknown input is refused', call.badInput.code],
+        ]);
+    });
+
+    test('TestALetterOfAFlagIsDerivedAndHeldAtComposition', () => {
+        // Given - a flag written by a letter, and letters no command can read
+        const lettered = { machine: { help: 'where', how: 'flag', short: 'm' } } as const satisfies call.Inputs;
+        const refused: readonly (readonly [string, call.Inputs])[] = [
+            ['an argument written by a letter', { machine: { how: 'argument', short: 'm' } }],
+            ['a flag written by two letters', { machine: { how: 'flag', short: 'mm' } }],
+            ['a flag written by a capital', { machine: { how: 'flag', short: 'M' } }],
+            ['a flag written by the letter of the help', { machine: { how: 'flag', short: 'h' } }],
+            ['two flags written by one letter', { machine: { how: 'flag', short: 'm' }, mode: { how: 'flag', short: 'm' } }],
+        ];
+
+        // Then - the letter is derived, and every other letter is refused at composition
+        expect(call.bind({ ...base, inputs: lettered, mark: 'reads' }, nothing).meta().inputs).toEqual([
+            derived({ help: 'where', name: 'machine', short: 'm' }),
+        ]);
+        expect(refused.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toEqual([]);
+    });
+
+    test('TestAFlagHeldByAPointerTellsGivenEmptyFromNotGiven', async () => {
+        // Given - a flag that may be left out, asked without it, given empty, and given a team
+        const edited = {
+            name: { how: 'argument' },
+            team: { held: 'optional', how: 'flag' },
+        } as const satisfies call.Inputs;
+        const got: (null | string)[] = [];
+        const edit = call.bind({ ...base, inputs: edited, mark: 'reads', name: 'specimen.edit' }, async (_ctx, input) => {
+            got.push(input.team);
+            return { text: '' };
+        });
+        for (const raw of ['{"name":"neo"}', '{"name":"neo","team":""}', '{"name":"neo","team":"core"}']) {
+            await edit.invoke(background(), raw);
+        }
+        const refused: readonly (readonly [string, call.Inputs])[] = [
+            ['an argument held by a pointer', { name: { held: 'optional', how: 'argument' } }],
+            ['a switch held by a pointer', { all: { held: 'optional', how: 'switch' } }],
+            ['an argument that may be left out held by a pointer', { name: { held: 'optional', how: 'argument-optional' } }],
+        ];
+
+        // Then - not given is null, given empty is the empty text, and no other input may be left out so
+        expect(edit.meta().inputs).toEqual([derived({ argument: true, name: 'name' }), derived({ name: 'team' })]);
+        expect(got).toEqual([null, '', 'core']);
+        expect(refused.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toEqual([]);
+    });
+
+    test('TestASwitchAndTheWordsAreDerivedAndHeldAtComposition', () => {
+        // Given - an argument, the words and a switch, and words with an argument after them
+        const held = {
+            part: { how: 'argument' },
+            for: { how: 'words' },
+            lid: { how: 'switch' },
+        } as const satisfies call.Inputs;
+
+        // Then - each is derived, and an argument after the words is refused at composition
+        expect(call.bind({ ...base, inputs: held, mark: 'reads' }, nothing).meta().inputs).toEqual([
+            derived({ argument: true, name: 'part' }),
+            derived({ argument: true, name: 'for', rest: true }),
+            derived({ name: 'lid', switch: true }),
+        ]);
+        expect(binds({ for: { how: 'words' }, part: { how: 'argument' } })).toBe(false);
+    });
+
+    test('TestTheMachineACallActsOnIsDerivedAndHeldAtComposition', () => {
+        // Given - a call that acts on a machine, and two machines, and a machine written by a letter
+        const placed = {
+            machine: { help: 'the machine', how: 'on' },
+            name: { how: 'argument' },
+        } as const satisfies call.Inputs;
+
+        // Then - the machine is derived, and the others are refused at composition
+        expect(call.bind({ ...base, inputs: placed, mark: 'reads' }, nothing).meta().inputs).toEqual([
+            derived({ help: 'the machine', name: 'machine', on: true }),
+            derived({ argument: true, name: 'name' }),
+        ]);
+        expect([
+            binds({ machine: { how: 'on' }, other: { how: 'on' } }),
+            binds({ machine: { how: 'on', short: 'o' } }),
+        ]).toEqual([false, false]);
+    });
+
+    test('TestAPlanReadsWhatIsThroughACallWithNoPlan', async () => {
+        // Given - a router that lists greet, a context that plans, and one that reads inside it
+        const router = new call.Router();
+        router.list(greeter());
+        const planning = call.planning(background());
+
+        // Then - asked while planning, greet is refused; asked while reading, it answers
+        expect(await call.ask(planning, router, greet, { name: 'ada', voice: '' }).catch(() => 'refused')).toBe('refused');
+        expect(await call.ask(call.reading(planning), router, greet, { name: 'ada', voice: '' })).toEqual({ text: 'hello ada' });
+        expect(call.isPlanning(call.reading(planning))).toBe(false);
+    });
+
+    test('TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition', () => {
+        // Given - an input held by a number
+
+        // Then - it is refused, by the compiler and at composition
+        // @ts-expect-error -- an input is held by text, an optional text or a list of texts, never a number
+        expect(binds({ times: { held: 'number', how: 'flag' } })).toBe(false);
+    });
+
+    test('TestOnlyTheLastArgumentsMayBeLeftOut', () => {
+        // Given - an argument that may be left out after one that may not, and the other way round
+        const copied = { from: { how: 'argument' }, to: { how: 'argument-optional' } } as const satisfies call.Inputs;
+
+        // Then - the first is derived, the second refused at composition
+        expect(call.bind({ ...base, inputs: copied, mark: 'reads' }, nothing).meta().inputs).toEqual([
+            derived({ argument: true, name: 'from' }),
+            derived({ argument: true, name: 'to', optional: true }),
+        ]);
+        expect(binds({ from: { how: 'argument-optional' }, to: { how: 'argument' } })).toBe(false);
+    });
+
+    test('an input written twice in any case is refused before anything reads it', async () => {
+        // Given - greet asked with one input written twice, in one case and in two, and once in another case
+        const cases = ['{"name":"ada","NAME":"eve"}', '{"name":"ada","name":"eve"}', '{"voice":"x","name":"a","Voice":"y"}'];
+
+        // Then - each written twice is bad input; one key in another case is read as the input
+        expect(await Promise.all(cases.map(async (raw) => codeOf(greeter(), raw)))).toEqual([
+            call.badInput.code,
+            call.badInput.code,
+            call.badInput.code,
+        ]);
+        expect(await greeter().invoke(background(), '{"Name":"ada"}')).toEqual({ text: 'hello ada' });
+    });
+
+    test('an input that is no text says so in words of its own', async () => {
+        // Given - greet asked with a number for its name, and with no document
+        const refusals = await Promise.all(
+            ['{"name":1}', '[]', '{"name":"a","NAME":"b"}'].map(async (raw) =>
+                greeter()
+                    .invoke(background(), raw)
+                    .then(() => '')
+                    .catch((error: unknown) => failure.from(error).message),
+            ),
+        );
+
+        // Then - the cause names the input and never its value
+        expect(refusals).toEqual([
+            'call.bad-input: specimen.greet: json: the input name holds a number, not text',
+            'call.bad-input: specimen.greet: json: the input is an array, not a document',
+            'call.bad-input: specimen.greet: json: the key "NAME" writes an input written before',
+        ]);
+    });
+
+    test('a declaration that changes a machine says so by its mark', () => {
+        // Given - declarations that act with no mark, or a mark they do not keep
+        const placed = { source: { how: 'argument', path: true } } as const;
+        const confirm = (): { consequence: string } => ({ consequence: 'it' });
+        const refused = [
+            // @ts-expect-error -- a declaration says what it changes: no mark is no declaration
+            (): unknown => call.bind({ ...base, inputs: {} }, nothing),
+            // @ts-expect-error -- a call marked as confirmed says what it destroys
+            (): unknown => call.bind({ ...base, inputs: {}, mark: 'confirm' }, nothing),
+            // @ts-expect-error -- a call marked as a read confirms nothing
+            (): unknown => call.bind({ ...base, confirm, inputs: {}, mark: 'reads' }, nothing),
+            // @ts-expect-error -- a call marked as planned is bound with its plan
+            (): unknown => call.bind({ ...base, inputs: {}, mark: 'plans' }, nothing),
+            // @ts-expect-error -- an input that is a path of the Mac that answers is declared with `here`
+            (): unknown => call.bind({ ...base, inputs: placed, mark: 'reads' }, nothing),
+        ];
+
+        // Then - the compiler refuses each, and so does composition
+        const bound = refused.filter((bind) => {
+            try {
+                bind();
+                return true;
+            } catch {
+                return false;
+            }
+        });
+        expect(bound).toEqual([]);
+        const here = call.bind({ ...base, here: (input) => input.source.startsWith('/'), inputs: placed, mark: 'reads' }, nothing);
+        expect([here.meta().here?.('{"source":"/tmp"}'), here.meta().here?.('{"source":"dev:/tmp"}')]).toEqual([true, false]);
+        expect(call.bind({ ...base, inputs: {}, mark: 'acts' }, nothing).meta().acts).toBe(true);
+    });
+});
