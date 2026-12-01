@@ -1,6 +1,7 @@
 package host
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -481,6 +482,56 @@ func held(released extension.Released) bool {
 	return released.Tailnet || len(released.Labels) > 0
 }
 
+// invariant: the one refusal of an act on a machine the released Spwn holds, for a call of a part and a call of a
+// brick alike: made before the handler runs, and never to a plan, which changes nothing.
+func refused(ctx context.Context, name string, acts bool) error {
+	if !acts || call.IsPlanning(ctx) {
+		return nil
+	}
+	return Released.Of(name)
+}
+
+// invariant: a call of a brick that says it acts (`Acts`) is refused, as a call of a part is, on a machine the
+// released Spwn holds: the one its input names under `machine`, and This Mac when it names none. Every other call
+// passes as it is.
+func Beside(holds func(ctx context.Context, machine string) bool, handlers ...call.Handler) []call.Handler {
+	out := make([]call.Handler, len(handlers))
+	for i, handler := range handlers {
+		out[i] = handler
+		if holds != nil && handler.Meta().Acts {
+			out[i] = beside{Handler: handler, holds: holds}
+		}
+	}
+	return out
+}
+
+type beside struct {
+	call.Handler
+	holds func(ctx context.Context, machine string) bool
+}
+
+func (b beside) Meta() call.Meta {
+	meta := b.Handler.Meta()
+	meta.Errors = append(slices.Clone(meta.Errors), Released)
+	return meta
+}
+
+func (b beside) Invoke(ctx context.Context, raw json.RawMessage, each func(any)) (any, error) {
+	meta := b.Meta()
+	named := struct {
+		Machine string `json:"machine"`
+	}{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &named); err != nil {
+			return nil, call.BadInput.Because(meta.Name, err)
+		}
+	}
+	if err := refused(ctx, meta.Name, !call.IsPlanning(ctx) && b.holds(ctx, cmp.Or(named.Machine, extension.ThisMac))); err != nil {
+		return nil, err
+	}
+	return b.Handler.Invoke(ctx, raw, each)
+}
+
 // invariant: a call acts when its declaration asks a word before it runs or says it acts, or its command says it
 // plans, asks yes or no, or asks a name: every call that changes a machine is marked one of these ways, a call of a
 // part of the core, which declares no command, by its declaration alone.
@@ -554,8 +605,8 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 	if err != nil {
 		return nil, err
 	}
-	if !call.IsPlanning(ctx) && h.acts(meta) && held(opened.Released()) {
-		return nil, Released.Of(meta.Name)
+	if err := refused(ctx, meta.Name, h.acts(meta) && held(opened.Released())); err != nil {
+		return nil, err
 	}
 	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)
 	if e := failure.From(err); err != nil && e.Mode.Code == confirmation.Needed.Code && h.namesMachine(h.bound(nil).Meta()) {

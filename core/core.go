@@ -420,7 +420,8 @@ func (h handed) Starting(folder, name string) []string {
 // agents it is handed as it is composed, above. Every call of the space joins the peers: the teams ask the agents'
 // who belongs to each, the sandboxes and the workflows whether an agent they name is one, a workflow's run places its
 // agent through `agents.start`, and the engine reads the lists of the space through them. The sandboxes ask the fleet
-// whether the machine `--on` names is one.
+// whether the machine `--on` names is one. A call of the space that says it acts is refused on a machine the released
+// Spwn holds, as a call of a part is, so a workflow's run places nothing there either.
 func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 	where := func(ctx context.Context, project string) (string, string, bool, error) {
 		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
@@ -434,7 +435,7 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		name, _, _, err := where(ctx, "")
 		return name, err
 	}
-	agents := agent.Compose(composed.Peers, yours, system.Folder, library, where)
+	agents := host.Beside(composed.Holds, agent.Compose(composed.Peers, yours, system.Folder, library, where)...)
 	composed.Peers.List(agents...)
 	known := func(ctx context.Context, name string) (bool, error) {
 		_, err := call.Ask(ctx, composed.Peers, agentcontract.Show, agentcontract.AgentInput{Agent: name})
@@ -455,7 +456,7 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		}
 		return slices.ContainsFunc(fleet.Machines, func(m machines.Machine) bool { return m.Name == machine }), nil
 	}
-	rest := slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, whose, known, place))
+	rest := host.Beside(composed.Holds, slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, whose, known, place))...)
 	composed.Peers.List(rest...)
 	return slices.Concat(agents, rest)
 }

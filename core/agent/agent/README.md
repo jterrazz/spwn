@@ -34,6 +34,7 @@ An agent is laid as the Library lays a kind: its file `agents/<name>.yaml`, whic
 - A file written over: an export never replaces what is at its name, an import never lands where something is.
 - The state of a machine: `machines` owns it; this brick asks, and keeps no copy.
 - Starting the machine for the person: the refusal names the repair, `machines start`, and stops.
+- An agent placed on a machine the released Spwn still holds, This Mac or one it runs: `agents start` says it acts (`Acts`), so the core refuses it there before this brick is asked (`extension.released`), a workflow's run among those that ask.
 - Being needed by a brick of `core/machine/`: the zones import downward only, and a rule refuses it.
 - A message posted for an agent: `primitives/board`, which an agent uses like anyone.
 

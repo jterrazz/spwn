@@ -50,9 +50,8 @@ const beat = `{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.s
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
 // each command asks it from a folder of its own. The machines are the released Spwn's, which the program lists and
-// logs into and never starts or deletes: an agent is placed on the one that runs, the machine signed in, its pages and
-// its overview read, a setting an extension gives set by the core; then the stdin is closed, and the engine ends
-// cleanly.
+// logs into and never starts or deletes: no agent is placed and no setting is set on it, its pages and its overview
+// are read, a setting an extension gives is known to the core; then the stdin is closed, and the engine ends cleanly.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
 	home, project := homed(t), t.TempDir()
@@ -75,11 +74,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 	}
 	story := []step{
 		{"the fleet holds the released Spwn's two machines, one running", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
-		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "lab"}, 2, "",
-			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
 		{"a machine the released Spwn runs is never started here", []string{"machines", "start", "lab"}, 2, "",
 			released1("lab")},
-		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null,"machine":null}` + "\n", ""},
+		{"no agent is placed on the machine the released Spwn runs, before anything is asked of it", []string{"agents", "start", "ada", "dev"}, 2, "",
+			"the machine is still run by the released Spwn, so nothing acts on it before the swap: agents.start\n  repair: do it from the released Spwn; --plan still says what it would do\n"},
 		{"the machine says its pages, the core's own first, each one blocks", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},` +

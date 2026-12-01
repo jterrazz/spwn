@@ -27,6 +27,7 @@ When it fails:
 - `agent.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `agent.machine-stopped` (refused, exit 2): the machine is not running, and an agent works only on a running machine. Repair: start it with `machines start <machine>`, then place the agent again.
 - `agent.fleet-failed` (failed, exit 1): the fleet could not be read, so the machine could not be checked. Repair: check that `machines list` answers, then run it again.
+- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## agents list
 
