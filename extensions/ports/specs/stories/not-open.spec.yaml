@@ -1,4 +1,4 @@
-description: with Spwn Next closed, every ports command is refused in one sentence, exit 3, and a public share with its word shares nothing
+description: with Spwn Next closed, every ports command, a worded public share too, is refused, exit 3
 
 runs:
     - command: ports

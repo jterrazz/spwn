@@ -120,8 +120,7 @@ describe('engine', () => {
             },
         );
 
-        // Then - no sheet asked anything, the engine's answer is said, and the page names no audience wider than the
-        // private network
+        // Then - no sheet asked anything, the engine's answer is said, and no audience wider than private is named
         expect(result.content.text).toContain(
             'the ports this machine shares are still run by the released Spwn',
         );
