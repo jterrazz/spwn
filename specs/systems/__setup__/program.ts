@@ -159,10 +159,25 @@ function canonical(word: string): string | undefined {
         return undefined;
     }
     try {
-        return new URL(`http://[${word}]/`).hostname.slice(1, -1);
+        return mapped(new URL(`http://[${word}]/`).hostname.slice(1, -1));
     } catch {
         return undefined;
     }
+}
+
+// value: an IPv4-mapped IPv6 address written as Go's netip writes it, `::ffff:1.2.3.4`, where URL writes its last
+// two groups in hex.
+
+function mapped(address: string): string {
+    const groups = /^::ffff:(?<high>[\da-f]{1,4}):(?<low>[\da-f]{1,4})$/u.exec(address)?.groups;
+    if (groups === undefined) {
+        return address;
+    }
+    const [high, low] = [
+        Number.parseInt(groups.high ?? '0', 16),
+        Number.parseInt(groups.low ?? '0', 16),
+    ];
+    return `::ffff:${Math.floor(high / 256)}.${high % 256}.${Math.floor(low / 256)}.${low % 256}`;
 }
 
 function status(env: Readonly<Record<string, string>>): number | undefined {
