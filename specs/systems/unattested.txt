@@ -68,7 +68,6 @@ ubuntu-24.04: cat /proc/meminfo
 ubuntu-24.04: cat /proc/net/dev
 ubuntu-24.04: curl -fsS -o /dev/null --max-time 5 -- <url>
 ubuntu-24.04: df -Pk /
-ubuntu-24.04: df -Pk /System/Volumes/Data
 ubuntu-24.04: gh api user --jq .login
 ubuntu-24.04: nc -z -w 5 <host> <port>
 ubuntu-24.04: npm config get cache

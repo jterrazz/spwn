@@ -25,19 +25,26 @@ describe('strict', () => {
     afterEach(settled);
 
     test('the attested files are read unchanged: each row its case, host, runner and moment', () => {
-        // Given - the kit's attested rows and pending list, read as they are
+        // Given - the kit's attested rows and pending list, read as they are, and the rows counted in their own files
         const read = attestation(kit);
+        const files = kit.files.filter((path) => path.startsWith('attested/'));
+        const written = files.flatMap((path) =>
+            (kit.read(path) ?? '').split('\n').filter((line) => line.startsWith('- case: ')),
+        );
+        const systems = new Set(
+            files.map((path) => path.slice('attested/'.length, -'.yaml'.length)),
+        );
 
-        // Then - 38 rows of Ubuntu, each with its host, runner and moment, leave exactly the pending list
+        // Then - every row of every file, each of its file's system with its host, runner and moment, leaves exactly the pending list
         expect(
             read.rows.map((each) => [
-                each.system,
+                systems.has(each.system),
                 each.host !== '',
                 /^[0-9a-f]{40}$/u.test(each.runner),
-                each.at.startsWith('2026-12-01T'),
+                !Number.isNaN(Date.parse(each.at)),
             ]),
-        ).toStrictEqual(read.rows.map(() => ['ubuntu-24.04', true, true, true]));
-        expect([read.rows.length, read.pending]).toStrictEqual([38, read.waiting]);
+        ).toStrictEqual(read.rows.map(() => [true, true, true, true]));
+        expect([read.rows.length, read.pending]).toStrictEqual([written.length, read.waiting]);
     });
 
     test('an answer no real run attested is marked so and counted', () => {

@@ -3,10 +3,9 @@ import { posix } from 'node:path';
 
 import { cases, dirTree, matches, programOf, read, text } from './case.ts';
 import type { Tree } from './case.ts';
-import { name } from './program.ts';
 import { RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
-import { all, kitFolder, models } from './systems.ts';
+import { all, kitFolder } from './systems.ts';
 import { verify } from './verify.ts';
 
 // value: one row a real run wrote, in the file of the system it ran on: the case, the hash of its bytes, and for a
@@ -71,20 +70,10 @@ function hash(bytes: string): string {
     return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
-function unattestedOf(claims: Readonly<Record<string, readonly string[]>>): string[] {
-    const found = all().flatMap((system) =>
-        models()
-            .filter((model) => system.has([model.program]))
-            .flatMap((model) => model.claims.map((claim) => name(claim, model.program)))
-            .filter((claim) => claims[system.name]?.includes(claim) !== true)
-            .map((claim) => `${system.name}: ${claim}`),
-    );
-    return [...new Set(found)].toSorted();
-}
-
 // invariant: a case is attested on a system when a row of that system's file names its path and the hash of its
-// bytes: a row attests its own system alone, and a case edited since its run is attested no more. An answer is
-// attested on a system when a case attested there ran its claim.
+// bytes: a row attests its own system alone, and a case edited since its run is attested no more. A claim is attested
+// on a system when every case that runs it there is attested; one a case runs there that is not is a line of
+// `unattested.txt`, a claim shape per system, and a claim no case runs on a system is neither, and refused there.
 
 export function attestation(tree: Tree): Attestation {
     const rows = tree.files
@@ -129,7 +118,7 @@ export function attestation(tree: Tree): Attestation {
         listed: lines(tree, 'unattested.txt'),
         pending: pending.toSorted(),
         rows,
-        unattested: unattestedOf(claims),
+        unattested: [...doubted].toSorted(),
         waiting: lines(tree, 'pending.txt'),
     };
 }
