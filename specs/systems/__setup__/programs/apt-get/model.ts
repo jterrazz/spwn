@@ -21,6 +21,7 @@ const installed: Respond = (state, words) => {
 // An install as root of a package the system does not hold, or holds an older version of, is unproven: its streams
 // carry dpkg's progress, which no case can say, and a name its archive lacks needs the archive in the state. It reads
 // nothing of a machine; what the packages are is read by `dpkg-query`.
+
 export function model(): Model {
     return {
         claims: [

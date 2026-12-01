@@ -3,6 +3,7 @@ import type { Model, Respond } from '../../program.ts';
 
 // value: where GitHub's own program keeps its sign-in, under the home: the host, the account and the token, in the
 // file it writes when its keyring is not used.
+
 const hosts = '.config/gh/hosts.yml';
 
 function token(file: string): string {
@@ -39,6 +40,7 @@ const login: Respond = (state) => {
 // value: GitHub's own program, `gh`, as far as a case has said what it answers: `api user --jq .login`, the account
 // the token of its file is taken as. With no file it asks to be signed in and exits 4; a token GitHub refuses is a 401
 // and exits 1; a token the state says GitHub takes prints its account. It reads nothing of a machine it writes.
+
 export function model(): Model {
     return { claims: [{ answer: login, shape: 'api user --jq .login' }], program: 'gh' };
 }

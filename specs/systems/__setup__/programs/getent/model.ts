@@ -18,6 +18,7 @@ const account: Respond = (state, words) => {
 // group the number of the account and its comment its name, as root's are. The machine's own user is named after the
 // account a guest was made by, and an account that is not there prints nothing and exits 2, which no case can say, so
 // both are unproven. It reads nothing of a machine.
+
 export function model(): Model {
     return { claims: [{ answer: account, shape: 'passwd <name>' }], program: 'getent' };
 }

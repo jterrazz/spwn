@@ -24,6 +24,7 @@ function mounted(device: string, on: string, disk: (hardware: Hardware) => Disk)
 // kibibytes, its size, what is used, what is left and the share used rounded up, as the state reports it: `/`, the
 // disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. A state that reports no
 // such disk is unproven. It reads nothing of a machine.
+
 export function model(): Model {
     return {
         claims: [

@@ -11,11 +11,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Model } from './program.ts';
-import { Refused } from './systems.ts';
+import { RefusedError } from './refused.ts';
 import type { System } from './systems.ts';
 
-// value: the folders a host keeps its programs in, every name of which a world shadows: a program the engine runs by
-// its name finds the world's fake, or the world's refusal, and never the host's own.
+// value: the folders a host keeps its programs in, every name of which a world shadows, so a program run by its name
+// finds the world's fake or its refusal, never the host's own.
+
 const hostFolders = [
     '/usr/local/sbin',
     '/usr/local/bin',
@@ -27,13 +28,9 @@ const hostFolders = [
     '/opt/homebrew/sbin',
 ];
 
-// value: the program every name of a world runs, and the files it keeps between two runs.
 const shim = join(import.meta.dir, 'shim.ts');
 export const saved = 'world.json';
-export const logs = ['ran', 'unattested', 'declared', 'refused'] as const;
 
-// value: what a world's runs did, once it is closed: the claims they answered by, those no real run attested, and those
-// of programs the proof declared.
 export interface Settled {
     readonly declared: string[];
     readonly ran: string[];
@@ -42,13 +39,14 @@ export interface Settled {
 
 // value: one world of fake programs on the PATH, a folder of its own: `path` is the only PATH an engine under proof is
 // handed, and `close` settles it.
+
 export interface World {
-    close(): Settled;
+    readonly close: () => Settled;
     readonly folder: string;
     readonly path: string;
 }
 
-function names(): Set<string> {
+function hostNames(): Set<string> {
     const found = new Set<string>();
     for (const folder of hostFolders) {
         try {
@@ -72,10 +70,44 @@ function lines(folder: string, log: string): string[] {
     }
 }
 
+// value: the models a module of stand-ins declares, as its `models` export.
+
+export async function declaredBy(module: string): Promise<readonly Model[]> {
+    const loaded: unknown = await import(module);
+    const said =
+        typeof loaded === 'object' && loaded !== null
+            ? Object.getOwnPropertyDescriptor(loaded, 'models')?.value
+            : undefined;
+    if (!Array.isArray(said)) {
+        throw new RefusedError(`${module} declares no models`);
+    }
+    return said.filter(
+        (model): model is Model =>
+            typeof model === 'object' && model !== null && 'program' in model && 'claims' in model,
+    );
+}
+
+function settle(folder: string): Settled {
+    const settled = {
+        declared: lines(folder, 'declared'),
+        ran: lines(folder, 'ran'),
+        unattested: lines(folder, 'unattested'),
+    };
+    const refused = lines(folder, 'refused');
+    rmSync(folder, { force: true, recursive: true });
+    if (refused.length > 0) {
+        const runs = refused.length === 1 ? 'run' : 'runs';
+        throw new RefusedError(
+            `a fake system refused ${refused.length} ${runs}: ${refused.join('; ')}`,
+        );
+    }
+    return settled;
+}
+
 // invariant: a world is one implementation of the fake programs, whatever engine runs them: each name of the system,
-// of a stand-in the proof declares, and of every program the host keeps, is the same small script, which hands its run
-// to the kit's machine of that system from the state the run before it left. So the Go engine and the TypeScript one
-// meet the same answers, and a run no model answers fails the proof at `close`, whoever made it.
+// of a stand-in the proof declares, and of every program the host keeps, is one script, which hands the run to the
+// kit's machine from the state the run before it left; a run no model answers fails the proof at `close`.
+
 export async function world(
     system: System,
     options: {
@@ -86,45 +118,26 @@ export async function world(
     const folder = mkdtempSync(join(tmpdir(), 'spwn-world-'));
     const bin = join(folder, 'bin');
     mkdirSync(bin);
-    const declared: readonly Model[] =
-        options.declared === undefined
-            ? []
-            : ((await import(options.declared)) as { models: readonly Model[] }).models;
+    const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
     const machine = system.with(...declared).boot(options.ground ?? {});
-    writeFileSync(
-        join(folder, saved),
-        JSON.stringify({
-            capabilities: system.capabilities,
-            declared: options.declared ?? '',
-            state: machine.state,
-            system: system.name,
-        }),
-    );
+    const kept = {
+        capabilities: system.capabilities,
+        declared: options.declared ?? '',
+        state: machine.state,
+        system: system.name,
+    };
+    writeFileSync(join(folder, saved), JSON.stringify(kept));
     writeFileSync(
         join(bin, '.shim'),
         `#!/bin/sh\nexec '${process.execPath}' '${shim}' '${folder}' "\${0##*/}" "$@"\n`,
         { mode: 0o755 },
     );
-    for (const name of new Set([...names(), ...machine.system.capabilities])) {
+    for (const name of new Set([
+        ...hostNames(),
+        ...system.capabilities,
+        ...declared.map((model) => model.program),
+    ])) {
         symlinkSync('.shim', join(bin, name));
     }
-    return {
-        close: () => {
-            const settled = {
-                declared: lines(folder, 'declared'),
-                ran: lines(folder, 'ran'),
-                unattested: lines(folder, 'unattested'),
-            };
-            const refused = lines(folder, 'refused');
-            rmSync(folder, { force: true, recursive: true });
-            if (refused.length > 0) {
-                throw new Refused(
-                    `a fake system refused ${refused.length} run${refused.length === 1 ? '' : 's'}: ${refused.join('; ')}`,
-                );
-            }
-            return settled;
-        },
-        folder,
-        path: bin,
-    };
+    return { close: () => settle(folder), folder, path: bin };
 }

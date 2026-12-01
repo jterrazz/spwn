@@ -9,42 +9,39 @@ function parsed(address: string): undefined | URL {
     }
 }
 
+function answered(status: number): ReturnType<typeof said> {
+    if (status >= 200 && status < 300) {
+        return said({});
+    }
+    if (status >= 400 && status < 600) {
+        return said({
+            exit: 22,
+            stderr: `curl: (22) The requested URL returned error: ${status}\n`,
+        });
+    }
+    return unproven;
+}
+
 const ask: Respond = (state, words) => {
     const url = parsed(words.url ?? '');
-    if (url === undefined) {
-        return [unproven, state];
-    }
-    const host = url.hostname;
+    const host = url?.hostname ?? '';
     if (host.endsWith('.invalid')) {
         return [said({ exit: 6, stderr: `curl: (6) Could not resolve host: ${host}\n` }), state];
     }
-    const port = uint16(url.port);
-    if (url.protocol !== 'http:' || host !== '127.0.0.1' || port === undefined) {
+    const port = uint16(url?.port ?? '');
+    if (url?.protocol !== 'http:' || host !== '127.0.0.1' || port === undefined) {
         return [unproven, state];
     }
-    const status = state.loopback(port)?.http ?? 0;
-    if (status >= 200 && status < 300) {
-        return [said({}), state];
-    }
-    if (status >= 400 && status < 600) {
-        return [
-            said({ exit: 22, stderr: `curl: (22) The requested URL returned error: ${status}\n` }),
-            state,
-        ];
-    }
-    return [unproven, state];
+    return [answered(state.loopback(port)?.http ?? 0), state];
 };
 
-// invariant: a process a case starts listens until the case ends, and answers every request over HTTP with its
-// `STATUS`, its body one byte: `- listening: { ADDRESS: 127.0.0.1, PORT: <port>, STATUS: <status> }`.
+// invariant: a listener a case starts answers every request over HTTP with its `STATUS`, which it is given.
+
 const listening: Process = (state, env) => ('STATUS' in env ? listen(state, env) : [state, false]);
 
-// value: `curl -fsS -o /dev/null --max-time 5 -- <url>`, the ask of a check that is a URL, as far as a case has said
-// what it answers: over HTTP to a port of the machine's own loopback a process listens on, nothing printed and exit 0
-// for a status of 2xx, and from 400 the failure `-f` makes of it, exit 22; a host of the reserved `.invalid` domain,
-// which no resolver resolves, exit 6. A port nobody listens on is said with the time the refusal took, which no case can
-// say byte for byte, a process that speaks no HTTP or answers 1xx or 3xx is no case yet, and any other host needs a
-// network the state does not hold: all are unproven. It reads nothing of a machine.
+// value: `curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from
+// 400; a host of `.invalid` unresolved, exit 6; anything else is unproven.
+
 export function model(): Model {
     return {
         claims: [{ answer: ask, shape: '-fsS -o /dev/null --max-time 5 -- <url>' }],

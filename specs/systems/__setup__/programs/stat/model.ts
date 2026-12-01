@@ -1,4 +1,4 @@
-import { clean, compare, said, unproven } from '../../program.ts';
+import { clean, compare, octal, said, unproven } from '../../program.ts';
 import type { Model, Respond, State } from '../../program.ts';
 
 function where(state: State, named: string): string {
@@ -13,9 +13,7 @@ const mode: Respond = (state, words) => {
     const named = words.path ?? '';
     const at = where(state, named);
     return [
-        state.exists(at)
-            ? said({ stdout: `${(state.mode(at) & 0o777).toString(8)}\n` })
-            : missing(named),
+        state.exists(at) ? said({ stdout: `${octal(state.mode(at))}\n` }) : missing(named),
         state,
     ];
 };
@@ -27,25 +25,19 @@ const owned: Respond = (state, words) => {
         return [missing(named), state];
     }
     const [account, other] = state.owner(at).account();
-    return [
-        other ? said({ stdout: `${account}:${(state.mode(at) & 0o777).toString(8)}\n` }) : unproven,
-        state,
-    ];
+    return [other ? said({ stdout: `${account}:${octal(state.mode(at))}\n` }) : unproven, state];
 };
 
 function observe(state: State): string[] {
     const named = [
         ...new Set([...Object.keys(state.modes), ...Object.keys(state.owners)]),
     ].toSorted(compare);
-    return named.map(
-        (at) => `${at} ${state.owner(at).toString()}:${(state.mode(at) & 0o777).toString(8)}`,
-    );
+    return named.map((at) => `${at} ${state.owner(at).toString()}:${octal(state.mode(at))}`);
 }
 
-// value: GNU `stat -c`, as far as a case has said what it answers: the mode of a path, in octal, and the owner beside
-// it for a path whose owner the state names. A path is named from the working directory, which is the home, or from
-// the root. The owner of a path the machine's user holds is named after the account a guest was made by, so no case
-// says it. What it reads of a machine is the owner and the mode of every path the state names one of.
+// value: GNU `stat -c`, the mode of a path in octal, and its owner beside it when the state names one; it reads the
+// owner and the mode of every path the state names one of.
+
 export function model(): Model {
     return {
         claims: [

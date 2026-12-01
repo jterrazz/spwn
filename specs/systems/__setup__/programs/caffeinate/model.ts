@@ -14,6 +14,7 @@ const watching: Respond = (state, words, stdin) =>
 // real program holds while it runs and lets go when it exits; with `-w`, it exits too once the process of that number
 // has ended, however it ended, so a hold never outlives the process it watches. It prints nothing. A term or a process
 // that is no whole number above zero is unproven. It reads nothing of a machine.
+
 export function model(): Model {
     return {
         claims: [

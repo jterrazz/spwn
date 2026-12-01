@@ -1,0 +1,207 @@
+import { describe, expect, test } from 'bun:test';
+
+import { dirTree, mapTree } from '../__setup__/case.ts';
+import { kitFolder } from '../__setup__/systems.ts';
+import { apart, unexercised, verify } from '../__setup__/verify.ts';
+
+const kit = dirTree(kitFolder);
+
+const setting =
+    'description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n';
+
+const dpkg = ['dpkg-query --show --showformat=$', String.raw`{Version}\n <name>`].join('');
+
+const claims = [
+    'apt-get install -y -qq <name>',
+    'brew list --cask',
+    'caffeinate -i -t <seconds>',
+    'caffeinate -i -w <process> -t <seconds>',
+    'cat /proc/diskstats',
+    'cat /proc/loadavg',
+    'cat /proc/meminfo',
+    'cat /proc/net/dev',
+    'curl -fsS -o /dev/null --max-time 5 -- <url>',
+    'date +%z',
+    'date -u +%Y-%m-%dT%H:%M:%SZ',
+    'defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser',
+    'df -Pk /System/Volumes/Data',
+    'df -Pk /',
+    dpkg,
+    'du -skPx <path>',
+    'getent passwd <name>',
+    'gh api user --jq .login',
+    'git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -C <copy> fetch --quiet --no-tags -- <address> HEAD',
+    'git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- <address> <into>',
+    'git config --file <path> <key> <value>',
+    'git config --global --add <key> <value>',
+    'git config --global --fixed-value --unset-all <key> <value>',
+    'git config --global --get <key>',
+    'git config --global --includes --list',
+    'git config --global --list',
+    'git config --global --unset-all <key>',
+    'git init --quiet <folder>',
+    'id -u',
+    'ioreg -r -c IOBlockStorageDriver -k Statistics',
+    'launchctl bootout <target>',
+    'launchctl list',
+    'lsof -nP -iTCP -sTCP:LISTEN -Fn',
+    'mkdir -p <path>',
+    'nc -z -w 5 <host> <port>',
+    'netstat -ib',
+    'npm config get cache',
+    'npm whoami --logs-max=0',
+    'nproc',
+    'pmset -g batt',
+    'printenv HOME',
+    'rm -f <path>',
+    'ss -Hltn',
+    'stat -c %U:%a <path>',
+    'stat -c %a <path>',
+    'sudo -n apt-get install -y -qq <name>',
+    'sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count',
+    'sysctl -n hw.ncpu',
+    'sysctl -n vm.loadavg',
+    'systemctl is-active <unit>',
+    'systemctl is-enabled <unit>',
+    'tailscale funnel --bg --https <port> <target>',
+    'tailscale funnel --https <port> off',
+    'tailscale funnel status --json',
+    'tailscale serve --bg --http <port> <target>',
+    'tailscale serve --bg --https <port> <target>',
+    'tailscale serve --http <port> off',
+    'tailscale serve --https <port> off',
+    'tailscale serve status --json',
+    'tailscale status',
+    'tart --version',
+    'tart clone <from> <to>',
+    'tart delete <name>',
+    'tart exec <name> <command>',
+    'tart ip <name> --resolver arp',
+    'tart ip <name> --wait <seconds> --resolver arp',
+    'tart ip <name> --wait <seconds>',
+    'tart ip <name>',
+    'tart list --format json',
+    'tart list --quiet',
+    'tart rename <from> <to>',
+    'tart run --no-graphics --net-bridged <interface> <name>',
+    'tart run --no-graphics <name>',
+    'tart set <name> --random-mac',
+    'tart stop --timeout <seconds> <name>',
+    'tart stop <name>',
+    'true',
+    'uname -s',
+];
+
+describe('cases', () => {
+    test('TestEveryCaseIsAnsweredByItsModelOnEverySystem', () => {
+        // Given - every case of the kit
+        const { findings } = verify(kit);
+
+        // Then - each model answers each of its cases exactly
+        expect(findings).toStrictEqual([]);
+    });
+
+    test('TestEveryClaimOfAModelIsRunByACase', () => {
+        // Given - the claims the cases ran
+        const { ran } = verify(kit);
+
+        // Then - none is left unproved
+        expect(unexercised(ran)).toStrictEqual([]);
+    });
+
+    test('TestAModelImportsNoOtherModel', () => {
+        // Given - the kit's models
+
+        // Then - none imports another
+        expect(apart(kit)).toStrictEqual([]);
+    });
+
+    test('TestATartCaseRunsWithItsOwnHomeForMachines', () => {
+        // Given - a case of tart that does not point TART_HOME under its home
+        const { findings } = verify(
+            mapTree({
+                'programs/tart/cases/version.spec.yaml':
+                    'description: version\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: --version\n      exit: 0\n      stdout: |\n          2.42.0\n',
+            }),
+        );
+
+        // Then - it is refused
+        expect(findings).toStrictEqual([
+            'programs/tart/cases/version.spec.yaml: env [HOME=$WORKDIR]: a case runs with its working directory as the home, `env: [HOME=$WORKDIR, TART_HOME=$WORKDIR/.tart]`, and nothing else',
+        ]);
+    });
+
+    test('TestACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem', () => {
+        // Given - cases git answers otherwise, or not at all
+        const { findings } = verify(
+            mapTree({
+                'programs/git/cases/__fixtures__/signed/.gitconfig': '[commit]\n\tgpgsign = true\n',
+                'programs/git/cases/absent.spec.yaml': setting.replace(
+                    'commit.gpgsign true',
+                    '--get commit.gpgsign',
+                ),
+                'programs/git/cases/refused.spec.yaml': setting.replace('exit: 0\n', 'exit: 1\n'),
+                'programs/git/cases/signed.spec.yaml':
+                    'description: signed\nfixture: ./__fixtures__/signed/\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global --get commit.gpgsign\n      exit: 0\n      stdout: |\n          false\n',
+            }),
+        );
+
+        // Then - each is refused on each system, in its words
+        expect(findings).toStrictEqual([
+            'programs/git/cases/absent.spec.yaml on macos, run 1 `config --global --get commit.gpgsign`: nobody has proven what `git config --global --get commit.gpgsign` answers on macos: add a case',
+            'programs/git/cases/absent.spec.yaml on ubuntu-24.04, run 1 `config --global --get commit.gpgsign`: nobody has proven what `git config --global --get commit.gpgsign` answers on ubuntu-24.04: add a case',
+            'programs/git/cases/refused.spec.yaml on macos, run 1 `config --global commit.gpgsign true`: exits 0, the case says 1',
+            'programs/git/cases/refused.spec.yaml on ubuntu-24.04, run 1 `config --global commit.gpgsign true`: exits 0, the case says 1',
+            'programs/git/cases/signed.spec.yaml on macos, run 1 `config --global --get commit.gpgsign`: prints "true\\n" on stdout, the case says "false\\n"',
+            'programs/git/cases/signed.spec.yaml on ubuntu-24.04, run 1 `config --global --get commit.gpgsign`: prints "true\\n" on stdout, the case says "false\\n"',
+        ]);
+    });
+
+    test('TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused', () => {
+        // Given - a case of a program no system has, one with no home, and one whose ground is elsewhere
+        const { findings } = verify(
+            mapTree({
+                'programs/git/cases/elsewhere.spec.yaml': setting.replace(
+                    'env:\n',
+                    'fixture: ../signed/\nenv:\n',
+                ),
+                'programs/git/cases/homeless.spec.yaml': setting.replace(
+                    'env:\n    - HOME=$WORKDIR\n',
+                    '',
+                ),
+                'programs/winget/cases/list.spec.yaml':
+                    'description: winget\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n',
+            }),
+        );
+
+        // Then - each is refused
+        expect(findings).toStrictEqual([
+            'programs/git/cases/elsewhere.spec.yaml: fixture "../signed/": a ground is a folder under the `__fixtures__/` beside the case, written `./__fixtures__/<name>/`',
+            'programs/git/cases/homeless.spec.yaml: env []: a case runs with its working directory as the home, `env: [HOME=$WORKDIR]`, and nothing else',
+            'programs/winget/cases/list.spec.yaml: runs winget, which no system has: a case runs on a system that has its program and its kernel',
+        ]);
+    });
+
+    test('TestAClaimNoCaseRunsIsSaid', () => {
+        // Given - one case of git alone
+        const { ran } = verify(mapTree({ 'programs/git/cases/set.spec.yaml': setting }));
+
+        // Then - every other claim is said unproved
+        expect(unexercised(ran)).toStrictEqual(
+            claims.map((claim) => `a claim nobody proved: \`${claim}\`: add a case that runs it`),
+        );
+    });
+
+    test('TestAModelThatImportsAnotherIsRefused', () => {
+        // Given - a model of git that imports the model of ssh
+        const tree = mapTree({
+            '__setup__/programs/git/model.ts': "import '../ssh/model.ts';\n",
+            '__setup__/programs/ssh/model.ts': "import '../../program.ts';\n",
+        });
+
+        // Then - it is refused
+        expect(apart(tree)).toStrictEqual([
+            '__setup__/programs/git/model.ts: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state',
+        ]);
+    });
+});

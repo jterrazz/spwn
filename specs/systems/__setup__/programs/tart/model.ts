@@ -1,55 +1,40 @@
-import { createHash } from 'node:crypto';
-
 import { compare, quote, said, unproven } from '../../program.ts';
 import type { Answer, Model, Process, Respond, State } from '../../program.ts';
+import { readdressed, redrawn, sha } from './config.ts';
 
-// value: where `tart` keeps its machines: the folder its own variable names, which a case points under the home, one
-// folder per machine holding its configuration, its disk and its firmware store.
-export const home = '.tart';
-const root = `${home}/vms/`;
+// value: where `tart` keeps its machines under the folder its own variable names, one folder per machine.
+
+const root = '.tart/vms/';
 const config = 'config.json';
-
-// value: where a guest of that name is laid under the home, by the file that makes it a machine of `tart`: the folder
-// a case's TART_HOME names stands for any folder a TART_HOME names.
-export function laid(name: string): string {
-    return `${root}${name}/${config}`;
-}
-
-// value: the release whose answers the cases are, as `tart --version` prints it.
 const version = '2.42.0';
-
-// value: what `tart` adds under an error its parser raised, word for word.
 const usage = "Usage: tart <subcommand>\n  See 'tart --help' for more information.\n";
 
-// value: the moment the fake says a machine was last read: one the real disk could hold, since the fake reads no clock.
+// value: the moment the fake says a machine was last read, one the real disk could hold, since it reads no clock.
+
 const accessed = '2026-01-01T00:00:00Z';
 
-// value: the lock `tart run` holds while its machine runs: the one of its configuration.
-function lock(state: State, name: string): string {
-    return `${state.home}/${root}${name}/${config}`;
+function folderOf(state: State, name: string): string {
+    return `${state.home}/${root}${name}/`;
 }
 
 function held(state: State, name: string): boolean {
-    return state.held.includes(lock(state, name));
+    return state.held.includes(`${folderOf(state, name)}${config}`);
 }
 
-// value: the machines of the state by name, each the files of its folder by their name there. A folder with no
-// configuration is no machine a case has laid, so the whole state is then unknown.
+// value: the machines of the state by name, each the files of its folder; a folder with no configuration is none a
+// case laid, so the whole state is then unknown.
+
 function machines(state: State): Map<string, Record<string, string>> | undefined {
     const found = new Map<string, Record<string, string>>();
     const prefix = `${state.home}/${root}`;
-    for (const [path, content] of Object.entries(state.files)) {
-        if (!path.startsWith(prefix)) {
-            continue;
-        }
-        const inside = path.slice(prefix.length);
-        const slash = inside.indexOf('/');
-        if (slash === -1) {
+    for (const [path, content] of Object.entries(state.files).filter(([file]) =>
+        file.startsWith(prefix),
+    )) {
+        const [machine = '', ...rest] = path.slice(prefix.length).split('/');
+        if (rest.length === 0) {
             return undefined;
         }
-        const files = found.get(inside.slice(0, slash)) ?? {};
-        files[inside.slice(slash + 1)] = content;
-        found.set(inside.slice(0, slash), files);
+        found.set(machine, { ...found.get(machine), [rest.join('/')]: content });
     }
     return [...found.values()].every((files) => config in files) ? found : undefined;
 }
@@ -58,7 +43,6 @@ function names(found: ReadonlyMap<string, unknown>): string[] {
     return [...found.keys()].toSorted(compare);
 }
 
-// value: a name a case has said `tart` answers for: a local machine's, never an image of a registry.
 function local(...named: string[]): boolean {
     return !named.some((each) => /[/:@]/u.test(each));
 }
@@ -67,45 +51,64 @@ function missing(name: string): Answer {
     return said({ exit: 2, stderr: `the specified VM ${quote(name)} does not exist\n` });
 }
 
-function running(name: string): Answer {
-    return said({ exit: 1, stderr: `VM ${quote(name)} is running\n` });
-}
-
 function notRunning(name: string): Answer {
     return said({ exit: 2, stderr: `VM ${quote(name)} is not running\n` });
 }
 
-// value: a process that holds the lock of a machine's configuration until the case ends, as `tart run` does while its
-// machine runs: the machine named by `MACHINE` is then running. A machine that is not there, or already held, is no
-// state a case has started from.
+function moved(
+    state: State,
+    from: string,
+    to: string | undefined,
+    files: Readonly<Record<string, string>>,
+): State {
+    const next = state.clone();
+    const gone = new Set(Object.keys(files).map((file) => `${folderOf(state, from)}${file}`));
+    next.files = Object.fromEntries(Object.entries(next.files).filter(([path]) => !gone.has(path)));
+    for (const [file, content] of Object.entries(to === undefined ? {} : files)) {
+        next.files[`${folderOf(state, to ?? from)}${file}`] = content;
+    }
+    return next;
+}
+
+// invariant: a process holds the lock of a machine's configuration until the case ends, as `tart run` does: the
+// machine named by `MACHINE` is then running; one not there, or held already, is no state a case started from.
+
 const hold: Process = (state, env) => {
     const name = env.MACHINE ?? '';
-    const found = machines(state);
-    if (found?.has(name) !== true || Object.keys(env).length !== 1 || held(state, name)) {
+    if (machines(state)?.has(name) !== true || Object.keys(env).length !== 1 || held(state, name)) {
         return [state, false];
     }
     const next = state.clone();
-    next.held.push(lock(state, name));
+    next.held.push(`${folderOf(state, name)}${config}`);
     return [next, true];
 };
 
-// invariant: `tart list --format json` writes each machine as an object of seven members, in the order of the names,
-// the members in an order it draws each run, which the claim's keyed reads away. A disk and a size of zero are what it
-// says of the empty disk and firmware a ground lays; a machine whose files hold more is no ground a case laid.
+function object(state: State, name: string): string {
+    const on = held(state, name);
+    const members = [
+        `"Accessed" : ${quote(accessed)}`,
+        '"Disk" : 0',
+        `"Name" : ${quote(name)}`,
+        `"Running" : ${on}`,
+        '"Size" : 0',
+        '"Source" : "local"',
+        `"State" : ${quote(on ? 'running' : 'stopped')}`,
+    ];
+    return `  {\n${members.map((member) => `    ${member}`).join(',\n')}\n  }`;
+}
+
+// invariant: `tart list --format json` writes each machine as seven members, in the order of the names; a machine
+// whose disk or firmware holds anything is no ground a case laid.
+
 const listed: Respond = (state) => {
     const found = machines(state);
-    if (
-        found === undefined ||
-        [...found.values()].some(
-            (files) => (files['disk.img'] ?? '') !== '' || (files['nvram.bin'] ?? '') !== '',
-        )
-    ) {
+    const full = [...(found?.values() ?? [])].some(
+        (files) => (files['disk.img'] ?? '') !== '' || (files['nvram.bin'] ?? '') !== '',
+    );
+    if (found === undefined || full) {
         return [unproven, state];
     }
-    const objects = names(found).map((name) => {
-        const on = held(state, name);
-        return `  {\n    "Accessed" : ${quote(accessed)},\n    "Disk" : 0,\n    "Name" : ${quote(name)},\n    "Running" : ${on},\n    "Size" : 0,\n    "Source" : "local",\n    "State" : ${quote(on ? 'running' : 'stopped')}\n  }`;
-    });
+    const objects = names(found).map((name) => object(state, name));
     return [
         said({ stdout: objects.length === 0 ? '[\n\n]\n' : `[\n${objects.join(',\n')}\n]\n` }),
         state,
@@ -126,222 +129,133 @@ const list: Respond = (state) => {
     ];
 };
 
-function hex(bytes: Uint8Array, count: number): string {
-    return [...bytes.subarray(0, count)]
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join(':');
-}
+// value: the pair of a clone or a rename, once the machines are read: unproven when they cannot be, when a name is an
+// image of a registry, when both names are one, or when the source is missing and the target taken.
 
-function sha(text: string | Uint8Array): Buffer {
-    return createHash('sha256').update(text).digest();
-}
-
-// value: the frame of a machine identifier as `tart` writes it, a property list holding one UUID, and where the UUID
-// sits in it.
-const frame = Buffer.concat([
-    Buffer.from('bplist00', 'latin1'),
-    Buffer.from([0xd1, 0x01, 0x02]),
-    Buffer.from('TUUIDO', 'latin1'),
-    Buffer.from([0x10, 0x10]),
-]);
-
-function cut(line: string): readonly [string, string, boolean] {
-    const at = line.indexOf(' : ');
-    return at === -1 ? [line, '', false] : [line.slice(0, at), line.slice(at + 3), true];
-}
-
-function base64(value: string): Buffer | undefined {
-    return /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(value)
-        ? Buffer.from(value, 'base64')
-        : undefined;
-}
-
-// value: the configuration of a clone: the source's, line for line, with its network address and its identifier drawn
-// from the name of the clone, a locally administered address and a UUID of version 4. A configuration without either
-// line is none a case laid.
-function redrawn(source: string, name: string): string | undefined {
-    const sum = sha(name);
-    const mac = Buffer.from(sum.subarray(0, 6));
-    mac[0] = ((mac[0] ?? 0) & 0xfe) | 0x02;
-    const id = Buffer.from(sum.subarray(6, 22));
-    id[6] = ((id[6] ?? 0) & 0x0f) | 0x40;
-    id[8] = ((id[8] ?? 0) & 0x3f) | 0x80;
-    let drawn = 0;
-    const lines = source.split('\n').map((line): string | undefined => {
-        const [key, value, found] = cut(line);
-        if (key.trim() === '"macAddress"') {
-            drawn += 1;
-            return `${key} : "${hex(mac, 6)}",`;
-        }
-        if (key.trim() !== '"machineIdentifier"') {
-            return line;
-        }
-        const raw = base64(value.replaceAll(/^[",]+|[",]+$/gu, ''));
-        if (
-            !found ||
-            raw === undefined ||
-            raw.length < frame.length + 16 ||
-            !raw.subarray(0, frame.length).equals(frame)
-        ) {
-            return undefined;
-        }
-        id.copy(raw, frame.length);
-        drawn += 1;
-        return `${key} : "${raw.toString('base64')}",`;
-    });
-    return drawn === 2 && !lines.includes(undefined) ? lines.join('\n') : undefined;
-}
-
-function refusedPair(
-    found: Map<string, Record<string, string>> | undefined,
-    from: string,
-    to: string,
-): boolean {
-    return (
+function pair(
+    state: State,
+    words: Readonly<Record<string, string>>,
+): undefined | { found: Map<string, Record<string, string>>; from: string; to: string } {
+    const from = words.from ?? '';
+    const to = words.to ?? '';
+    const found = machines(state);
+    if (
         found === undefined ||
         !local(from, to) ||
         from === to ||
         (!found.has(from) && found.has(to))
-    );
+    ) {
+        return undefined;
+    }
+    return { found, from, to };
 }
 
-// invariant: a clone is its source's folder under the new name, with the network address and the identifier of the
-// machine drawn anew, as the real clone draws them; the fake draws them from the new name, so two runs agree and no two
-// machines share an address.
+// invariant: a clone is its source's folder under the new name, its address and identifier drawn from the new name, so
+// two runs agree and no two machines share an address.
+
 const clone: Respond = (state, words) => {
-    const from = words.from ?? '';
-    const to = words.to ?? '';
-    const found = machines(state);
-    if (refusedPair(found, from, to) || found === undefined) {
-        return [unproven, state];
+    const named = pair(state, words);
+    const source = named?.found.get(named.from);
+    if (named === undefined || source === undefined) {
+        return [named === undefined ? unproven : missing(named.from), state];
     }
-    const source = found.get(from);
-    if (source === undefined) {
-        return [missing(from), state];
-    }
-    if (found.has(to)) {
+    if (named.found.has(named.to)) {
         return [
             said({
                 exit: 64,
-                stderr: `Error: VM ${quote(to)} already exists, use --overwrite to replace it\n${usage}`,
+                stderr: `Error: VM ${quote(named.to)} already exists, use --overwrite to replace it\n${usage}`,
             }),
             state,
         ];
     }
-    const drawn = redrawn(source[config] ?? '', to);
+    const drawn = redrawn(source[config] ?? '', named.to);
     if (drawn === undefined) {
         return [unproven, state];
     }
-    const next = state.clone();
-    for (const [file, content] of Object.entries(source)) {
-        next.files[`${state.home}/${root}${to}/${file}`] = content;
-    }
-    next.files[`${state.home}/${root}${to}/${config}`] = drawn;
-    return [said({}), next];
+    return [said({}), moved(state, named.to, named.to, { ...source, [config]: drawn })];
 };
 
 const rename: Respond = (state, words) => {
-    const from = words.from ?? '';
-    const to = words.to ?? '';
-    const found = machines(state);
-    if (refusedPair(found, from, to) || found === undefined) {
-        return [unproven, state];
+    const named = pair(state, words);
+    const source = named?.found.get(named.from);
+    if (named === undefined || source === undefined) {
+        return [
+            named === undefined
+                ? unproven
+                : said({
+                      exit: 64,
+                      stderr: `Error: failed to rename a non-existent local VM: ${named.from}\n${usage}`,
+                  }),
+            state,
+        ];
     }
-    const source = found.get(from);
-    if (source === undefined) {
+    const taken = named.found.has(named.to);
+    if (held(state, named.from)) {
+        return [
+            taken ? unproven : said({ exit: 1, stderr: `VM ${quote(named.from)} is running\n` }),
+            state,
+        ];
+    }
+    if (taken) {
         return [
             said({
                 exit: 64,
-                stderr: `Error: failed to rename a non-existent local VM: ${from}\n${usage}`,
+                stderr: `Error: failed to rename VM ${named.from}, target VM ${named.to} already exists, delete it first!\n${usage}`,
             }),
             state,
         ];
     }
-    if (held(state, from)) {
-        return [found.has(to) ? unproven : running(from), state];
-    }
-    if (found.has(to)) {
-        return [
-            said({
-                exit: 64,
-                stderr: `Error: failed to rename VM ${from}, target VM ${to} already exists, delete it first!\n${usage}`,
-            }),
-            state,
-        ];
-    }
-    const next = state.clone();
-    for (const [file, content] of Object.entries(source)) {
-        delete next.files[`${state.home}/${root}${from}/${file}`];
-        next.files[`${state.home}/${root}${to}/${file}`] = content;
-    }
-    return [said({}), next];
+    return [said({}), moved(state, named.from, named.to, source)];
 };
 
-// value: what a run on one machine answers once the machines are read and the name is local and there: unproven when
-// they cannot be read or the name is an image of a registry, and the refusal of a machine that is not there.
-function there(
-    state: State,
-    name: string,
-): { readonly answer: Answer } | { readonly files: Record<string, string> } {
+// value: a machine a run names, once the machines are read and the name is local: unproven when they cannot be, the
+// refusal of a machine not there, or its files.
+
+function there(state: State, name: string): Answer | Record<string, string> {
     const found = machines(state);
     if (found === undefined || !local(name)) {
-        return { answer: unproven };
+        return unproven;
     }
-    const files = found.get(name);
-    return files === undefined ? { answer: missing(name) } : { files };
+    return found.get(name) ?? missing(name);
+}
+
+function refused(found: Answer | Record<string, string>): found is Answer {
+    return 'exit' in found && 'unproven' in found && typeof found.exit === 'number';
 }
 
 const remove: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if ('answer' in found) {
-        return [found.answer, state];
+    if (refused(found)) {
+        return [found, state];
     }
-    if (held(state, name)) {
-        return [running(name), state];
-    }
-    const next = state.clone();
-    for (const file of Object.keys(found.files)) {
-        delete next.files[`${state.home}/${root}${name}/${file}`];
-    }
-    return [said({}), next];
+    return held(state, name)
+        ? [said({ exit: 1, stderr: `VM ${quote(name)} is running\n` }), state]
+        : [said({}), moved(state, name, undefined, found)];
 };
 
-// invariant: `tart set <name> --random-mac` gives a stopped machine a network address drawn anew and prints nothing:
-// tart 2.42.0 takes the name as its one argument and the flag after it (`Sources/tart/Commands/Set.swift:8-9,26-27`),
-// draws `VZMACAddress.randomLocallyAdministered()` and saves the configuration (`:89-99`). The fake draws it from the
-// address before, so two runs agree and it is never the one a clone drew. A machine not there, or held, is no case.
+// invariant: `tart set <name> --random-mac` gives a stopped machine an address drawn anew and prints nothing (tart
+// 2.42.0, `Sources/tart/Commands/Set.swift:8-9,26-27,89-99`); a machine not there, or held, is no case.
+
 const readdress: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if ('answer' in found || held(state, name)) {
-        return [unproven, state];
-    }
-    let drawn = false;
-    const lines = (found.files[config] ?? '').split('\n').map((line) => {
-        const [key, value, cutted] = cut(line);
-        if (!cutted || key.trim() !== '"macAddress"') {
-            return line;
-        }
-        const sum = sha(value);
-        sum[0] = ((sum[0] ?? 0) & 0xfe) | 0x02;
-        drawn = true;
-        return `${key} : "${hex(sum, 6)}",`;
-    });
-    if (!drawn) {
+    const drawn =
+        refused(found) || held(state, name) ? undefined : readdressed(found[config] ?? '');
+    if (drawn === undefined) {
         return [unproven, state];
     }
     const next = state.clone();
-    next.files[`${state.home}/${root}${name}/${config}`] = lines.join('\n');
+    next.files[`${folderOf(state, name)}${config}`] = drawn;
     return [said({}), next];
 };
 
-// invariant: `tart run` of a machine that is there boots it and holds it as long as it runs; no case has booted one,
-// so only the refusal of a machine that is not there is answered.
+// invariant: `tart run` of a machine that is there boots it, which no case has done; only a machine not there is said.
+
 const run: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if (!('answer' in found) || found.answer.unproven) {
+    if (!refused(found) || found.unproven) {
         return [unproven, state];
     }
     return [
@@ -350,71 +264,51 @@ const run: Respond = (state, words) => {
     ];
 };
 
-// value: the resolver that reads the address from the host's neighbour table, which `tart` says some guests do not
-// answer.
 const arp = ' (not all Linux distributions are compatible with the ARP resolver)';
 
-// value: what `tart ip` answers, whichever wait it is given: no address, for a machine stopped and for one held with
-// no guest behind it to lease one, each said its own way.
 function address(resolver: string): Respond {
     return (state, words) => {
         const name = words.name ?? '';
         const found = there(state, name);
-        if ('answer' in found) {
-            return [found.answer, state];
+        if (refused(found)) {
+            return [found, state];
         }
-        const said1 = held(state, name)
+        const found1 = held(state, name)
             ? 'no IP address found'
             : 'no IP address found, is your VM running?';
-        return [said({ exit: 1, stderr: `${said1}${resolver}\n` }), state];
+        return [said({ exit: 1, stderr: `${found1}${resolver}\n` }), state];
     };
 }
 
-// value: what `tart stop` answers: a stopped machine is refused; a held one is stopped, its process ended and the lock
-// let go, as far as a case has said, with a timeout given.
 function stop(timed: boolean): Respond {
     return (state, words) => {
         const name = words.name ?? '';
         const found = there(state, name);
-        if ('answer' in found && found.answer.unproven) {
+        const on = held(state, name);
+        if ((refused(found) && found.unproven) || (on && !timed)) {
             return [unproven, state];
         }
-        if (held(state, name) && !timed) {
-            return [unproven, state];
-        }
-        if ('answer' in found) {
-            return [found.answer, state];
-        }
-        if (!held(state, name)) {
-            return [notRunning(name), state];
+        if (refused(found) || !on) {
+            return [refused(found) ? found : notRunning(name), state];
         }
         const next = state.clone();
-        next.held = next.held.filter((path) => path !== lock(state, name));
+        next.held = next.held.filter((path) => path !== `${folderOf(state, name)}${config}`);
         return [said({}), next];
     };
 }
 
-// value: what `tart exec` answers: a stopped machine is refused, and a held one has no guest agent to reach.
+const agentless =
+    'Failed to connect to the VM using its control socket: The operation couldn’t be completed. (GRPC.GRPCConnectionPoolError error 1.), is the Tart Guest Agent running?\n';
+
 const execute: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if ('answer' in found) {
-        return [found.answer, state];
+    if (refused(found)) {
+        return [found, state];
     }
-    if (held(state, name)) {
-        return [
-            said({
-                exit: 1,
-                stderr: 'Failed to connect to the VM using its control socket: The operation couldn’t be completed. (GRPC.GRPCConnectionPoolError error 1.), is the Tart Guest Agent running?\n',
-            }),
-            state,
-        ];
-    }
-    return [notRunning(name), state];
+    return [held(state, name) ? said({ exit: 1, stderr: agentless }) : notRunning(name), state];
 };
 
-// value: the machines `tart` holds, by name, each with the bytes of its configuration: what a list reads, and what an
-// undo is held to.
 function observe(state: State): string[] {
     const found = machines(state);
     if (found === undefined) {
@@ -426,11 +320,9 @@ function observe(state: State): string[] {
     );
 }
 
-// value: `tart`, as far as a case has said what it answers: machines listed, cloned, renamed and deleted, and what it
-// says to a machine that is stopped, held or not there. A machine is running while a process holds the lock of its
-// configuration, which is what `tart run` does; a case starts that process with `serve: [- held: { MACHINE: <name> }]`,
-// so no machine is booted. A held machine has no guest behind it: it answers no address and no command. Booting a
-// machine that is there, and a machine named as an image of a registry, are unproven.
+// value: `tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to
+// one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is unproven.
+
 export function model(): Model {
     return {
         claims: [

@@ -1,0 +1,209 @@
+import { posix } from 'node:path';
+
+import { fixture, programOf, read } from './case.ts';
+import type { Case, Run, Tree } from './case.ts';
+import type { Machine } from './machine.ts';
+import { name as claimName, quote } from './program.ts';
+import { messageOf } from './refused.ts';
+import { all, models } from './systems.ts';
+import type { System } from './systems.ts';
+
+const home = 'HOME=$WORKDIR';
+
+function envOf(program: string): string[] {
+    return [
+        home,
+        ...models().flatMap((found) => (found.program === program ? (found.env ?? []) : [])),
+    ];
+}
+
+// value: what the checks of the cases found, the claims their runs answered by, and those claims case by case and
+// system by system, which is what a real run's row attests.
+
+export interface Verified {
+    readonly byCase: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+    readonly findings: string[];
+    readonly ran: string[];
+}
+
+// value: the word a stream of a case says the home by, which a fake system reads as the home of its user.
+
+export const workdir = '$WORKDIR';
+
+const moment = '{{iso8601}}';
+
+const momentWritten = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u;
+
+// invariant: a stream is what the case says, byte for byte, but where it says `{{iso8601}}`, one moment in UTC.
+
+export function same(said: string, printed: string): boolean {
+    const [first = '', ...rest] = said.split(moment);
+    if (!printed.startsWith(first)) {
+        return false;
+    }
+    let left = printed.slice(first.length);
+    for (const part of rest) {
+        const at = momentWritten.exec(left);
+        if (at === null || !left.slice(at[0].length).startsWith(part)) {
+            return false;
+        }
+        left = left.slice(at[0].length + part.length);
+    }
+    return left === '';
+}
+
+function differences(where: string, run: Run, answer: Run, system: System): string[] {
+    const homed = (said: string): string => said.replaceAll(workdir, system.ground.home);
+    return [
+        answer.exit === run.exit ? '' : `${where}: exits ${answer.exit}, the case says ${run.exit}`,
+        same(homed(run.stdout), answer.stdout)
+            ? ''
+            : `${where}: prints ${quote(answer.stdout)} on stdout, the case says ${quote(run.stdout)}`,
+        same(homed(run.stderr), answer.stderr)
+            ? ''
+            : `${where}: prints ${quote(answer.stderr)} on stderr, the case says ${quote(run.stderr)}`,
+    ].filter((finding) => finding !== '');
+}
+
+function started(machine: Machine, path: string, program: string, c: Case): string | undefined {
+    try {
+        for (const entry of c.serve) {
+            const words = Object.entries(entry);
+            if (words.length !== 1) {
+                return `${path} on ${machine.system.name}: serve: an entry is one word and its variables`;
+            }
+            for (const [word, env] of words) {
+                machine.serve(program, word, env);
+            }
+        }
+    } catch (error) {
+        return `${path} on ${machine.system.name}: ${messageOf(error)}`;
+    }
+    return undefined;
+}
+
+function runsOf(machine: Machine, system: System, path: string, c: Case): string[] {
+    const program = programOf(path);
+    const refused = started(machine, path, program, c);
+    if (refused !== undefined) {
+        return [refused];
+    }
+    const findings: string[] = [];
+    for (const [at, run] of c.runs.entries()) {
+        const where = `${path} on ${system.name}, run ${at + 1} \`${run.command}\``;
+        try {
+            const argv = [program, ...run.command.split(/\s+/u).filter((word) => word !== '')];
+            findings.push(
+                ...differences(where, run, { ...run, ...machine.run(argv, run.stdin) }, system),
+            );
+        } catch (error) {
+            findings.push(`${where}: ${messageOf(error)}`);
+            break;
+        }
+    }
+    return findings;
+}
+
+function refusal(
+    tree: Tree,
+    path: string,
+    c: Case,
+    runnable: readonly System[],
+): string | undefined {
+    const program = programOf(path);
+    const env = envOf(program);
+    if (runnable.length === 0) {
+        return `${path}: runs ${program}, which no system has: a case runs on a system that has its program and its kernel`;
+    }
+    if (c.env.join('\n') !== env.join('\n')) {
+        return `${path}: env [${c.env.join(' ')}]: a case runs with its working directory as the home, \`env: [${env.join(', ')}]\`, and nothing else`;
+    }
+    try {
+        fixture(tree, posix.dirname(path), c.fixture);
+    } catch (error) {
+        return `${path}: ${messageOf(error)}`;
+    }
+    return undefined;
+}
+
+function checked(
+    tree: Tree,
+    path: string,
+    c: Case,
+): { findings: string[]; ran: Record<string, string[]> } {
+    const runnable = all().filter((system) => system.runs(programOf(path), c.kernel));
+    const refused = refusal(tree, path, c, runnable);
+    if (refused !== undefined) {
+        return { findings: [refused], ran: {} };
+    }
+    const ground = fixture(tree, posix.dirname(path), c.fixture);
+    const findings: string[] = [];
+    const ran: Record<string, string[]> = {};
+    for (const system of runnable) {
+        const machine = system.bootUnheld(ground);
+        findings.push(...runsOf(machine, system, path, c));
+        ran[system.name] = [...machine.ran];
+    }
+    return { findings, ran };
+}
+
+// invariant: a case runs on every system that has its program, from a fresh machine with its fixture laid as the
+// home; each run is the program and the words of its command, and what it answers is the case's, exact.
+
+export function verify(tree: Tree): Verified {
+    let found: Record<string, Case>;
+    try {
+        found = read(tree);
+    } catch (error) {
+        return { byCase: {}, findings: [messageOf(error)], ran: [] };
+    }
+    const results = Object.entries(found)
+        .toSorted(([a], [b]) => (a < b ? -1 : 1))
+        .map(([path, c]) => [path, checked(tree, path, c)] as const);
+    return {
+        byCase: Object.fromEntries(results.map(([path, result]) => [path, result.ran])),
+        findings: results.flatMap(([, result]) => result.findings).toSorted(),
+        ran: [
+            ...new Set(results.flatMap(([, result]) => Object.values(result.ran).flat())),
+        ].toSorted(),
+    };
+}
+
+export function unexercised(ran: readonly string[]): string[] {
+    return models()
+        .flatMap((found) => found.claims.map((claim) => claimName(claim, found.program)))
+        .filter((claim) => !ran.includes(claim))
+        .map((claim) => `a claim nobody proved: \`${claim}\`: add a case that runs it`)
+        .toSorted();
+}
+
+const modelFiles = /^__setup__\/programs\/(?<own>[^/]+)\/[^/]+\.ts$/u;
+const reaching = /^__setup__\/programs\/(?<other>[^/]+)/u;
+const importing = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"](?<path>\.[^'"]+)['"]/gu;
+
+// invariant: a model imports no other model: two programs meet in the state alone.
+
+export function apart(tree: Tree): string[] {
+    return tree.files
+        .flatMap((path) => {
+            const own = modelFiles.exec(path)?.groups?.own;
+            if (own === undefined) {
+                return [];
+            }
+            return [...(tree.read(path) ?? '').matchAll(importing)]
+                .map(
+                    (found) =>
+                        reaching.exec(
+                            posix.normalize(
+                                posix.join(posix.dirname(path), found.groups?.path ?? ''),
+                            ),
+                        )?.groups?.other,
+                )
+                .filter((other) => other !== undefined && other !== own)
+                .map(
+                    (other) =>
+                        `${path}: imports specs/systems/programs/${other ?? ''}: a model imports no other model; two programs meet in the state`,
+                );
+        })
+        .toSorted();
+}

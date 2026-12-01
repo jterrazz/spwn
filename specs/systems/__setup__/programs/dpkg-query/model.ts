@@ -1,6 +1,10 @@
 import { compare, said } from '../../program.ts';
 import type { Model, Respond } from '../../program.ts';
 
+// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
+
+const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+
 const version: Respond = (state, words) => {
     const named = words.name ?? '';
     const held = state.packages[named];
@@ -13,16 +17,16 @@ const version: Respond = (state, words) => {
     return [said({ stdout: `${held}\n` }), state];
 };
 
-// value: `dpkg-query --show`, as far as a case has said what it answers: the version of a package the state holds, on
-// a line of its own, or, for one it does not hold, that none was found, and an exit of 1. What it reads of a machine is
-// every package and its version.
+// value: `dpkg-query --show`, the version of a package the state holds, or that none was found, exit 1; it reads every
+// package and its version.
+
 export function model(): Model {
     return {
-        claims: [{ answer: version, shape: '--show --showformat=${Version}\\n <name>' }],
+        claims: [{ answer: version, shape: `--show ${format} <name>` }],
         observe: (state) =>
-            Object.keys(state.packages)
-                .toSorted(compare)
-                .map((named) => `${named}=${state.packages[named] ?? ''}`),
+            Object.entries(state.packages)
+                .toSorted(([a], [b]) => compare(a, b))
+                .map(([named, held]) => `${named}=${held}`),
         program: 'dpkg-query',
     };
 }

@@ -20,6 +20,7 @@ const listeners: Respond = (state) => {
 // its family. The queues are constants the state does not hold, and the padding of the columns is a HYPOTHESIS of
 // 2026-11-30, settled by the first real run that starts a listener: a reader splits a line on its blanks. A case
 // starts a listener by `listening`. A kernel that is not Linux is unproven. It reads nothing of a machine.
+
 export function model(): Model {
     return {
         claims: [{ answer: listeners, shape: '-Hltn' }],

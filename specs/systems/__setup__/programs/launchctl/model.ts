@@ -1,14 +1,10 @@
-import { compare, said, unproven } from '../../program.ts';
+import { compare, said, unproven, without } from '../../program.ts';
 import type { Model, Respond } from '../../program.ts';
 
 const list: Respond = (state) => {
-    const jobs = Object.keys(state.jobs)
-        .toSorted(compare)
-        .map((label) => {
-            const job = state.jobs[label];
-            const process = job !== undefined && job.pid > 0 ? String(job.pid) : '-';
-            return `${process}\t${job?.exit ?? 0}\t${label}\n`;
-        });
+    const jobs = Object.entries(state.jobs)
+        .toSorted(([a], [b]) => compare(a, b))
+        .map(([label, job]) => `${job.pid > 0 ? String(job.pid) : '-'}\t${job.exit}\t${label}\n`);
     return [said({ stdout: `PID\tStatus\tLabel\n${jobs.join('')}` }), state];
 };
 
@@ -23,14 +19,13 @@ const bootout: Respond = (state, words) => {
         return [said({ exit: 3, stderr: 'Boot-out failed: 3: No such process\n' }), state];
     }
     const next = state.clone();
-    delete next.jobs[label];
+    next.jobs = without(next.jobs, label);
     return [said({}), next];
 };
 
-// value: `launchctl`, on the Mac alone, for the jobs it holds for the machine's user: `list`, a line of titles then one
-// line a job, sorted by label, its process or a dash and the status its last run exited with; and `bootout` of a job of
-// the user's own domain, `gui/<number>/<label>`, which takes the job out, and of one it does not hold, the failure it
-// says. A domain of another user is unproven. What it reads of a machine is the jobs it holds.
+// value: `launchctl`, on the Mac alone, for its user's jobs: `list`, and `bootout gui/<number>/<label>`; a domain of
+// another user is unproven. It reads the jobs it holds.
+
 export function model(): Model {
     return {
         claims: [

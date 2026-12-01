@@ -1,11 +1,13 @@
-import { compare, said, targetString, uint16, unproven } from '../../program.ts';
+import { compare, said, targetString, uint16, unproven, without } from '../../program.ts';
 import type { Model, Process, Respond } from '../../program.ts';
 
 // value: the ports the tailnet lets a node funnel on, and no other.
+
 const funnels = new Set([443, 8443, 10_000]);
 
 // invariant: a node is signed in to the tailnet its `NAME` says, the name it is reached at there, and nothing else is
 // given; a node signed in already is no state a case starts from.
+
 const signIn: Process = (state, env) => {
     const name = env.NAME ?? '';
     if (Object.keys(env).length !== 1 || name === '' || state.node !== '') {
@@ -28,7 +30,8 @@ const status: Respond = (state) => {
 
 // value: an object of JSON as Go's `json.MarshalIndent(value, "", "  ")` writes one: its members in the order given,
 // which is the order of the struct's fields or, for a map, of its keys as text; an empty one as `{}`.
-type Json = boolean | string | readonly (readonly [string, Json])[];
+
+type Json = boolean | readonly (readonly [string, Json])[] | string;
 
 function indented(value: Json, depth: number): string {
     if (typeof value !== 'object') {
@@ -47,6 +50,7 @@ function indented(value: Json, depth: number): string {
 // invariant: what the tailnet is served, read alike by `serve status` and `funnel status`: nothing is an empty object;
 // each port served is its listener, its handler at the root, and, for one the internet reaches, its funnel. A tailnet
 // served something on a node signed in to none is no state a case laid.
+
 const served: Respond = (state) => {
     const ports = Object.keys(state.shares).toSorted(compare);
     if (ports.length === 0) {
@@ -99,6 +103,7 @@ function portOf(word: string): number | undefined {
 // on a port the tailnet funnels on, over https or, to the tailnet alone, plain http, and prints the link it is reached
 // at; a port served already, a target that is not its loopback, and a node signed in to nothing are no runs a case has
 // said.
+
 function set(funnel: boolean, plain: boolean): Respond {
     return (state, words) => {
         const port = portOf(words.port ?? '');
@@ -131,6 +136,7 @@ function set(funnel: boolean, plain: boolean): Respond {
 
 // invariant: a port served is taken back by the verb and the scheme it was served by, and prints nothing; a port
 // served by the other verb or scheme, or not served, is no run a case has said.
+
 function off(funnel: boolean, plain: boolean): Respond {
     return (state, words) => {
         const port = portOf(words.port ?? '');
@@ -144,7 +150,7 @@ function off(funnel: boolean, plain: boolean): Respond {
             return [unproven, state];
         }
         const next = state.clone();
-        delete next.shares[String(port)];
+        next.shares = without(next.shares, String(port));
         return [said({}), next];
     };
 }
@@ -166,6 +172,7 @@ function observe(state: Parameters<Respond>[0]): string[] {
 // both. A node signed in, which a case starts by `signed-in`, and what it answers once signed in, are a HYPOTHESIS of
 // 2026-11-30 written from Tailscale's own words: no proof signs in to a tailnet, so no real run can attest them. What
 // it reads of a machine is each port served, its target, and whether the internet reaches it.
+
 export function model(): Model {
     return {
         claims: [

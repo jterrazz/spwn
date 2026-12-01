@@ -28,6 +28,7 @@ const listeners: Respond = (state) => {
 // does not hold. That a Mac prints those lines, exits 1 silent, and lists the sockets of the machine's user alone, is a
 // HYPOTHESIS of 2026-11-30, settled by the first real run with `SYSTEM=macos`. A case starts a listener by
 // `listening`. A kernel that is not a Mac's is unproven. It reads nothing of a machine.
+
 export function model(): Model {
     return {
         claims: [{ answer: listeners, shape: '-nP -iTCP -sTCP:LISTEN -Fn' }],

@@ -1,11 +1,12 @@
 import { said, unproven } from '../../program.ts';
-import type { Model, Respond, State } from '../../program.ts';
+import type { Answer, Model, Respond, State } from '../../program.ts';
 
-function linux(
-    state: State,
-    print: (state: State) => string,
-): readonly [ReturnType<typeof said>, State] {
+function linux(state: State, print: (state: State) => string): readonly [Answer, State] {
     return [state.hardware.kernel === 'Linux' ? said({ stdout: print(state) }) : unproven, state];
+}
+
+function line(key: string, bytes: number): string {
+    return `${`${key}:`.padEnd(16)}${String(Math.trunc(bytes / 1024)).padStart(8)} kB\n`;
 }
 
 const load: Respond = (state) =>
@@ -19,8 +20,6 @@ const memory: Respond = (state) => {
     if (total < 1) {
         return [unproven, state];
     }
-    const line = (key: string, bytes: number): string =>
-        `${`${key}:`.padEnd(16)}${String(Math.trunc(bytes / 1024)).padStart(8)} kB\n`;
     return linux(
         state,
         () =>
@@ -48,14 +47,10 @@ const network: Respond = (state) =>
             `  eth0:${hardware.received}  500000    0    0    0     0          0         0 20971520  200000    0    0    0     0       0          0\n`,
     );
 
-// value: `cat` of the four files of a Linux kernel a meter reads, as far as a case has said what they hold: the load,
-// its three averages then the tasks that run of all of them and the last process started, which the state does not
-// hold and which are written one of a hundred and 1000; the memory, its first three lines, all of it, what is free and
-// what the system could hand a program, in kibibytes; the disks, a loop device that wrote nothing, then one disk and
-// its one partition, each having written in sectors of 512 bytes what the state reports written; and the network, its
-// two lines of head, the loopback, then one interface whose bytes received are what the state reports. Every other
-// count is a constant the state does not hold. A kernel that is not Linux has no such file, which no case has said, so
-// it is unproven. It reads nothing of a machine.
+// value: `cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its
+// partition with what the state wrote, and the loopback and one interface with what it received; every other count a
+// constant. A kernel that is not Linux has no such file, which no case has said, so it is unproven.
+
 export function model(): Model {
     return {
         claims: [

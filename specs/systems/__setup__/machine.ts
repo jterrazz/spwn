@@ -1,0 +1,198 @@
+import type { State } from './program.ts';
+import {
+    type Answer,
+    asRoot,
+    asUser,
+    type Caller,
+    keyed,
+    match,
+    type Model,
+    name,
+} from './program.ts';
+import { RefusedError } from './refused.ts';
+import type { Held } from './refused.ts';
+
+// value: what a machine needs of its system: its name, its programs, the models a proof made up, and the attestation
+// its answers are held to, none for the checks of the cases, which read what is attested from them.
+
+export interface Host {
+    readonly attestation: Held | undefined;
+    readonly has: (needs: readonly string[]) => boolean;
+    readonly model: (
+        program: string,
+    ) => undefined | { readonly made: boolean; readonly model: Model };
+    readonly models: () => readonly Model[];
+    readonly name: string;
+}
+
+export interface Given extends Answer {
+    readonly attested: boolean;
+}
+
+function unproven(argv: readonly string[], system: string): string {
+    return `nobody has proven what \`${argv.join(' ')}\` answers on ${system}: add a case`;
+}
+
+function printed(env: Readonly<Record<string, string>>): string {
+    const pairs = Object.keys(env)
+        .toSorted()
+        .map((key) => `${key}:${env[key] ?? ''}`);
+    return `map[${pairs.join(' ')}]`;
+}
+
+// value: one fake machine of a system: its state as runs leave it, the claims they answered by, those no real run
+// attested, those of programs a proof made up, and the runs it refused.
+
+export class Machine {
+    readonly declared: string[] = [];
+    readonly ran: string[] = [];
+    readonly refused: string[] = [];
+    state: State;
+    readonly system: Host;
+    readonly unattested: string[] = [];
+    readonly #held: boolean;
+
+    constructor(system: Host, state: State, held: boolean) {
+        this.system = system;
+        this.state = state;
+        this.#held = held;
+    }
+
+    // invariant: a run behind `sudo -n` is its program's run as root, on a system that has `sudo`; a `sudo` that may
+    // ask for a password is unproven.
+
+    run(argv: readonly string[], stdin = ''): Given {
+        if (argv[0] !== 'sudo') {
+            return this.answer(asUser, argv, argv, stdin);
+        }
+        if (!this.system.has(['sudo'])) {
+            return this.refuse(
+                `${this.system.name} has no sudo: a step runs a program the system has`,
+            );
+        }
+        if (argv.length < 3 || argv[1] !== '-n') {
+            return this.refuse(unproven(argv, this.system.name));
+        }
+        return this.answer(asRoot, argv, argv.slice(2), stdin);
+    }
+
+    serve(program: string, word: string, env: Readonly<Record<string, string>>): void {
+        const process = this.found(program)?.model.serves?.[word];
+        if (process === undefined) {
+            this.refuse(`no model of ${program} starts a process called ${word}`);
+        }
+        const [next, started] = process(this.state.clone(), env);
+        if (!started) {
+            this.refuse(
+                `nobody has proven what ${program} ${word} ${printed(env)} leaves on ${this.system.name}: add a case`,
+            );
+        }
+        this.state = next;
+    }
+
+    observe(): Record<string, string[]> {
+        const seen: Record<string, string[]> = {};
+        for (const found of this.system.models()) {
+            if (found.observe !== undefined && this.system.has([found.program])) {
+                seen[found.program] = found.observe(this.state);
+            }
+        }
+        return seen;
+    }
+
+    // invariant: a run the machine refused fails the proof that made it, even when the code under proof caught it.
+
+    settle(): void {
+        if (this.refused.length > 0) {
+            const runs = this.refused.length === 1 ? 'run' : 'runs';
+            throw new RefusedError(
+                `a fake system refused ${this.refused.length} ${runs}: ${this.refused.join('; ')}`,
+            );
+        }
+    }
+
+    // invariant: a run is answered by the one claim of its program's model that matches it and runs as its caller; a
+    // program the system does not have, or a run no claim covers, is an error that names it.
+
+    private answer(
+        as: Caller,
+        named: readonly string[],
+        argv: readonly string[],
+        stdin: string,
+    ): Given {
+        const [program = '', ...args] = argv;
+        const found = program === '' ? undefined : this.found(program);
+        if (found === undefined) {
+            return this.refuse(
+                program === ''
+                    ? `an empty run on ${this.system.name}`
+                    : unproven(named, this.system.name),
+            );
+        }
+        if (!this.system.has([program])) {
+            return this.refuse(
+                `${this.system.name} has no ${program}: a step runs a program the system has`,
+            );
+        }
+        const claim = found.model.claims.find(
+            (each) => (each.as ?? asUser) === as && match(each, args) !== undefined,
+        );
+        const [given, next] = claim?.answer(this.state, match(claim, args) ?? {}, stdin) ?? [
+            undefined,
+            this.state,
+        ];
+        if (claim === undefined || given === undefined || given.unproven) {
+            return this.refuse(unproven(named, this.system.name));
+        }
+        const shape = name(claim, found.model.program);
+        const attested = this.held(shape, found.made, named);
+        this.state = next;
+        this.ran.push(shape);
+        return {
+            ...given,
+            attested,
+            stdout: claim.keyed === true ? keyed(given.stdout) : given.stdout,
+        };
+    }
+
+    // invariant: an answer is attested when a case a real run attested on this system ran its claim; one a line of
+    // `unattested.txt` waits for is given and counted; one of a program a proof made up is counted as declared; any
+    // other is more than its attested row, and refused.
+
+    private held(shape: string, made: boolean, named: readonly string[]): boolean {
+        if (made) {
+            this.declared.push(shape);
+            return false;
+        }
+        if (!this.#held) {
+            return true;
+        }
+        const system = this.system.name;
+        const { attestation } = this.system;
+        if (attestation?.claims[system]?.includes(shape) === true) {
+            return true;
+        }
+        if (attestation?.listed.includes(`${system}: ${shape}`) === true) {
+            this.unattested.push(shape);
+            return false;
+        }
+        return this.refuse(
+            `nobody attested what \`${named.join(' ')}\` answers on ${system}, and no line of specs/systems/unattested.txt waits for it: attest it on ${system}, or list it there`,
+        );
+    }
+
+    private found(program: string): undefined | { readonly made: boolean; readonly model: Model } {
+        try {
+            return this.system.model(program);
+        } catch (error) {
+            return this.refuse(
+                error instanceof Error ? error.message : 'a refusal with no message',
+            );
+        }
+    }
+
+    private refuse(message: string): never {
+        this.refused.push(message);
+        throw new RefusedError(message);
+    }
+}

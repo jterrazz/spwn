@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 
-import { clean, said, unproven } from '../../program.ts';
+import { clean, reads, said, unproven } from '../../program.ts';
 import type { Model, Respond, State } from '../../program.ts';
 
 const block = 4096;
@@ -10,6 +10,7 @@ function blocks(content: string): number {
 }
 
 // value: the folder and every folder under it the state holds, made, owned, given a mode, or holding a file, in order.
+
 function folders(state: State, at: string): string[] {
     const found = new Set([at]);
     for (const named of [
@@ -33,12 +34,11 @@ function folders(state: State, at: string): string[] {
     return [...found].toSorted();
 }
 
-// invariant: a folder is read by the machine's user when its mode lets its owner read it and that owner is the user,
-// or lets everyone read it.
+// invariant: the machine's user reads a folder its mode lets its owner read when it owns it, or lets everyone read.
+
 function readable(state: State, folder: string): boolean {
-    const mode = state.mode(folder);
     const [, other] = state.owner(folder).account();
-    return other ? (mode & 0o004) !== 0 : (mode & 0o400) !== 0;
+    return reads(state.mode(folder), other);
 }
 
 function refusal(linux: boolean, named: string, gone: boolean): string {
@@ -52,47 +52,45 @@ function refusal(linux: boolean, named: string, gone: boolean): string {
         : `du: ${named}: Permission denied\n`;
 }
 
-const size: Respond = (state, words) => {
-    const given = words.path ?? '';
-    const at = clean(posix.isAbsolute(given) ? given : posix.join(state.workdir, given));
+function folderSize(state: State, at: string, given: string): ReturnType<typeof said> {
     const linux = state.hardware.kernel === 'Linux';
-    if (!linux && state.hardware.kernel !== 'Darwin') {
-        return [unproven, state];
-    }
-    if (!state.exists(at)) {
-        return [said({ exit: 1, stderr: refusal(linux, given, true) }), state];
-    }
-    const content = state.files[at];
-    if (content !== undefined) {
-        return [said({ stdout: `${blocks(content)}\t${given}\n` }), state];
-    }
-    let kibibytes = 0;
-    const refused: string[] = [];
-    for (const folder of folders(state, at)) {
-        kibibytes += linux ? block / 1024 : 0;
-        if (!readable(state, folder)) {
-            refused.push(folder);
-        }
-    }
-    for (const [file, held] of Object.entries(state.files)) {
-        if (file.startsWith(`${at}/`) && !refused.some((folder) => file.startsWith(`${folder}/`))) {
-            kibibytes += blocks(held);
-        }
-    }
+    const within = folders(state, at);
+    const refused = within.filter((folder) => !readable(state, folder));
+    const files = Object.entries(state.files).filter(
+        ([file]) =>
+            file.startsWith(`${at}/`) && !refused.some((folder) => file.startsWith(`${folder}/`)),
+    );
+    const kibibytes =
+        (linux ? within.length * (block / 1024) : 0) +
+        files.reduce((sum, [, held]) => sum + blocks(held), 0);
     const stderr = refused
         .map((folder) => refusal(linux, given + folder.slice(at.length), false))
         .join('');
+    return said({ exit: refused.length > 0 ? 1 : 0, stderr, stdout: `${kibibytes}\t${given}\n` });
+}
+
+const size: Respond = (state, words) => {
+    const given = words.path ?? '';
+    const at = clean(posix.isAbsolute(given) ? given : posix.join(state.workdir, given));
+    const { kernel } = state.hardware;
+    if (kernel !== 'Linux' && kernel !== 'Darwin') {
+        return [unproven, state];
+    }
+    if (!state.exists(at)) {
+        return [said({ exit: 1, stderr: refusal(kernel === 'Linux', given, true) }), state];
+    }
+    const content = state.files[at];
     return [
-        said({ exit: refused.length > 0 ? 1 : 0, stderr, stdout: `${kibibytes}\t${given}\n` }),
+        content === undefined
+            ? folderSize(state, at, given)
+            : said({ stdout: `${blocks(content)}\t${given}\n` }),
         state,
     ];
 };
 
-// value: `du -skPx <path>`, the kibibytes a file or a folder takes on its disk, said before the path as it was given,
-// a relative one from the folder the run starts in. A file takes its bytes in whole blocks of 4 KiB; on Linux a folder
-// takes one block of its own, on a Mac none. A path that is not there says so and exits 1; a folder under it the user
-// cannot read is said by its path, its files are not counted, and the run exits 1 after the total. A state whose
-// kernel is neither is unproven. It reads nothing of a machine it writes.
+// value: `du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its
+// own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.
+
 export function model(): Model {
     return { claims: [{ answer: size, shape: '-skPx <path>' }], program: 'du' };
 }

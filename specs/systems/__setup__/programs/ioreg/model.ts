@@ -21,6 +21,7 @@ const statistics: Respond = (state) => {
 // the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written,
 // every other count a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of
 // a machine.
+
 export function model(): Model {
     return {
         claims: [{ answer: statistics, shape: '-r -c IOBlockStorageDriver -k Statistics' }],

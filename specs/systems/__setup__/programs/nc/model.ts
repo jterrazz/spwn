@@ -2,6 +2,7 @@ import { listen, quote, said, uint16, unproven } from '../../program.ts';
 import type { Model, Respond } from '../../program.ts';
 
 // value: the first port of the dynamic range, and the ports of it Ubuntu's `/etc/services` names.
+
 const dynamic = 49_152;
 const named = new Set([57_000, 60_177, 60_179]);
 
@@ -38,6 +39,7 @@ const ask: Respond = (state, words) => {
 // unresolved, exit 1. A port nobody listens on exits 1 and prints nothing, which the case grammar cannot say, a port
 // the table names is said by a name the state does not hold, and any other host needs a network it does not hold
 // either: all three are unproven. It reads nothing of a machine.
+
 export function model(): Model {
     return {
         claims: [{ answer: ask, shape: '-z -w 5 <host> <port>' }],

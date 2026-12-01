@@ -5,12 +5,14 @@ import type { Model, Respond } from '../../program.ts';
 
 // value: where npm keeps the token of its registry, under the home, and the key it writes it under; the key its cache
 // is set by, and the folder of the home it keeps its cache in when nothing sets it.
+
 const npmrc = '.npmrc';
 const key = '//registry.npmjs.org/:_authToken=';
 const cacheKey = 'cache';
 const cache = '.npm';
 
 // value: the value of a key of an `.npmrc`, the last line that sets it, spaces around the `=` and the value dropped.
+
 function setting(file: string, name: string): string | undefined {
     let value: string | undefined;
     for (const line of file.split('\n')) {
@@ -26,6 +28,7 @@ function setting(file: string, name: string): string | undefined {
 // whole path as it is, each made clean; with no such line it is `.npm` under the home. Any other value, relative or
 // naming a variable, is unproven. Every run of npm makes the folder of its cache and the `_logs` folder in it, where it
 // writes a log of the run, named by its moment; no case reads that log, so the state holds the folders alone.
+
 const cached: Respond = (state) => {
     const said1 = setting(state.files[`${state.home}/${npmrc}`] ?? '', cacheKey);
     let at: string;
@@ -82,6 +85,7 @@ const whoami: Respond = (state) => {
 // token of the home's `.npmrc` as, with no file of logs written, so nothing it prints names a moment. With no token it
 // needs a sign-in, a token the registry refuses is a 401, each exiting 1; a token the state says the registry takes
 // prints its account. And `config get cache`, the whole path of the folder it keeps its cache in.
+
 export function model(): Model {
     return {
         claims: [

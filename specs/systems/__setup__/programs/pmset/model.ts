@@ -17,6 +17,7 @@ const battery: Respond = (state) => {
 
 // value: `pmset -g batt`, on the Mac alone: where the Mac draws its power from, and, for a Mac with a battery, the
 // battery's charge on a line of its own. What it reads of a machine is its power.
+
 export function model(): Model {
     return {
         claims: [{ answer: battery, shape: '-g batt' }],

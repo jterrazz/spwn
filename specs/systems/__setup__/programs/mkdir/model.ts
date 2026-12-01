@@ -18,6 +18,7 @@ const made: Respond = (state, words) => {
 // value: `mkdir -p`, as far as a case has said what it answers: a folder named by its path from the working directory,
 // which is the home, is made with every folder above it, whether or not it was there, and nothing is printed. It reads
 // nothing of a machine.
+
 export function model(): Model {
     return { claims: [{ answer: made, shape: '-p <path>' }], program: 'mkdir' };
 }
