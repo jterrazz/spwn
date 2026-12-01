@@ -27,7 +27,9 @@ func orderly() extension.Extension {
 }
 
 // invariant: what a key of an extension waits on crosses the engine to the Machinefile: in a program composed whole,
-// a step of the key waited on that fails stops the key that waits, which never runs and is said with what it waited on.
+// the plan puts the key waited on first, though its name comes after. On a machine the released Spwn runs the apply
+// is refused before anything runs; what a failed key does to the key that waits is the Machinefile's own proof
+// (core/machine/machinefile/specs/waits_test.go).
 func TestAKeyOfAnExtensionThatWaitsOnAFailedKeyIsNotRun(t *testing.T) {
 	on := world(t)
 	rung := filepath.Join(t.TempDir(), "rung")
@@ -37,16 +39,16 @@ func TestAKeyOfAnExtensionThatWaitsOnAFailedKeyIsNotRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	parts := []extension.Extension{orderly()}
-	_, _, refused := run(t, on, parts, "machinefile", "apply", "--on", "dev", "--yes", "Machinefile")
-	digest, _, shown := strings.Cut(strings.TrimPrefix(refused, "machinefile.unseen: "), ",")
-	if !shown || !strings.HasPrefix(refused, "machinefile.unseen: ") {
-		t.Fatalf("no plan was shown: %s", refused)
+	_, planned, refused := run(t, on, parts, "machinefile", "plan", "--on", "dev", "Machinefile")
+	shout, ring := strings.Index(planned, "run shout"), strings.Index(planned, "run ring")
+	if refused != "" || shout < 0 || ring < shout {
+		t.Fatalf("the plan does not put the key waited on first: %s %s", planned, refused)
 	}
-	exit, _, refused := run(t, on, parts, "machinefile", "apply", "--on", "dev", "--yes", "Machinefile", "--seen", digest)
-	if want := "machinefile.step-failed: chores: run shout (exit 1); alarm: 1 step(s) not run, waiting on chores"; exit != 1 || refused != want {
-		t.Errorf("an apply whose waited key fails: exit %d, refused %q; want 1 and %q", exit, refused, want)
+	exit, _, refused := run(t, on, parts, "machinefile", "apply", "--on", "dev", "--yes", "Machinefile")
+	if exit != 2 || refused != "extension.released: machinefile.apply" {
+		t.Errorf("an apply on a machine the released Spwn runs: exit %d, refused %q", exit, refused)
 	}
 	if _, err := os.Stat(rung); !os.IsNotExist(err) {
-		t.Errorf("the key that waits ran: %v", err)
+		t.Errorf("a key ran: %v", err)
 	}
 }

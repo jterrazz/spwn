@@ -90,10 +90,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"automations","title":"Automations","icon":"layers","order":6,"pattern":"table","call":"automations.list"},` +
 				`{"id":"ports","title":"Ports","icon":"arrows","order":3,"pattern":"table","call":"ports.list"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null,"machine":null}` + "\n", ""},
-		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0,
-			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null,"machine":"dev"}` + "\n", ""},
-		{"the answer its page is drawn from says so", []string{"accounts", "list", "--on", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]},"citation":null,"machine":"dev"}` + "\n", ""},
+		{"a sign-in on the machine, which the released Spwn runs, is refused before the provider is asked", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 2, "",
+			"the machine is still run by the released Spwn, so nothing acts on it before the swap: accounts.sign-in\n  repair: do it from the released Spwn; --plan still says what it would do\n"},
+		{"the answer its page is drawn from says npm is still signed out", []string{"accounts", "list", "--on", "dev", "--json"}, 0,
+			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-out","who":""}]},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the clock beats, and the job of an extension samples the machine", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},

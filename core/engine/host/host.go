@@ -43,7 +43,7 @@ var (
 	Released = failure.Mode{
 		Code:   "extension.released",
 		Type:   failure.Refused,
-		When:   "This Mac is still run by the released Spwn, so nothing acts on it before the swap",
+		When:   "the machine is still run by the released Spwn, so nothing acts on it before the swap",
 		Repair: "do it from the released Spwn; --plan still says what it would do",
 	}
 )
@@ -540,7 +540,7 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 	if err != nil {
 		return nil, err
 	}
-	if !call.IsPlanning(ctx) && h.acts(meta) && held(opened.Released()) && !opened.Guest() {
+	if !call.IsPlanning(ctx) && h.acts(meta) && held(opened.Released()) {
 		return nil, Released.Of(meta.Name)
 	}
 	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)

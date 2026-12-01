@@ -42,10 +42,10 @@ func lamp(ran *int) extension.Extension {
 	}
 }
 
-// invariant: while the released Spwn still runs This Mac, a call that acts there is refused before its handler runs,
-// in one sentence for every extension; a call that reads is answered, a guest is acted on, and a program that runs
-// machines of its own acts on This Mac.
-func TestACallThatActsOnThisMacIsRefusedWhileTheReleasedSpwnRunsIt(t *testing.T) {
+// invariant: a call that acts on a machine the released Spwn still holds, This Mac or a machine it runs, is refused
+// before its handler runs, in one sentence for every extension; a call that reads is answered, and a machine it does
+// not hold, one the engine made, is acted on.
+func TestACallThatActsOnAMachineTheReleasedSpwnHoldsIsRefused(t *testing.T) {
 	for _, words := range [][]string{{"lamp", "light"}, {"lamp", "break", "--yes"}} {
 		ran := 0
 		exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Releasing().Command(words...)
@@ -57,8 +57,12 @@ func TestACallThatActsOnThisMacIsRefusedWhileTheReleasedSpwnRunsIt(t *testing.T)
 	if exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Releasing().Command("lamp", "look"); exit != 0 || refused != "" || !strings.Contains(answered, `"lit":true`) {
 		t.Errorf("a call that reads beside the released Spwn: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
-	if exit, _, refused := extensiontest.NewMachine("dev", lamp(&ran)).Hosted().Releasing().Command("lamp", "light", "--on", "dev"); exit != 0 || refused != "" {
-		t.Errorf("a call that acts on a guest: exit %d, refused %q", exit, refused)
+	before := ran
+	if exit, _, refused := extensiontest.NewMachine("dev", lamp(&ran)).Hosted().Releasing().Command("lamp", "light", "--on", "dev"); exit == 0 || refused != "extension.released: lamp.light" || ran != before {
+		t.Errorf("a call that acts on a machine the released Spwn runs: exit %d, refused %q, ran %d; want refused before it ran", exit, refused, ran-before)
+	}
+	if exit, _, refused := extensiontest.NewMachine("made", lamp(&ran)).Hosted().Command("lamp", "light", "--on", "made"); exit != 0 || refused != "" {
+		t.Errorf("a call that acts on a machine the engine made: exit %d, refused %q", exit, refused)
 	}
 	if exit, _, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Command("lamp", "light"); exit != 0 || refused != "" {
 		t.Errorf("a call that acts on This Mac of an engine with machines of its own: exit %d, refused %q", exit, refused)

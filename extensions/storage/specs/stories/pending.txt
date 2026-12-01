@@ -13,6 +13,7 @@ refusal storage move needs-confirmation
 failure storage.held
 failure storage.linked
 failure storage.no-data
+failure storage.no-home
 failure storage.not-erased
 failure storage.not-freed
 failure storage.not-misplaced
