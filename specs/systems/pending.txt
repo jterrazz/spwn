@@ -38,7 +38,6 @@ programs/launchctl/cases/list-of-none.spec.yaml
 programs/lsof/cases/listening.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
 programs/nc/cases/listened.spec.yaml
-programs/nc/cases/unresolved.spec.yaml
 programs/netstat/cases/received.spec.yaml
 programs/npm/cases/cache-elsewhere.spec.yaml
 programs/npm/cases/cache-moved.spec.yaml
@@ -86,4 +85,3 @@ programs/tart/cases/stop-of-none.spec.yaml
 programs/tart/cases/version.spec.yaml
 programs/true/cases/answers.spec.yaml
 programs/uname/cases/name-on-darwin.spec.yaml
-programs/uname/cases/name-on-linux.spec.yaml
