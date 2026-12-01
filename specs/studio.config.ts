@@ -23,6 +23,7 @@ export default defineConfig({
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
             systems: 'the fake systems and what real systems attested',
+            workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },
 });

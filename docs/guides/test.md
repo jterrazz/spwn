@@ -42,16 +42,15 @@ The proofs above are the Go oracle's. A TypeScript member keeps its tests in `__
 
 ## On a Mac
 
-What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS and `make oracle-darwin` only builds and vets the Go module for it. It is four targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all four and is red when one is.
+What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS and `make oracle-darwin` only builds and vets the Go module for it. It is five targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all five and is red when one is.
 
-| Target        | Runs                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `mac-test`    | `bun test` of the members on Bun, on macOS                                                                    |
-| `mac-stories` | the stories of the command line, `pnpm --filter @spwn/cli run test`                                           |
-| `mac-native`  | the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift |
-| `mac-menubar` | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                 |
-
-The Go oracle's own suite on darwin, with the tests of macOS alone (`confined_darwin_test.go`, `keychain_darwin_test.go`, `peer_test.go` on `LOCAL_PEERCRED`), is `make oracle-mac-go`, apart from the four.
+| Target          | Runs                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mac-test`      | `bun test` of the members on Bun, on macOS                                                                                                                         |
+| `oracle-mac-go` | the Go oracle's `go test ./...` on darwin, with the tests of macOS alone: `confined_darwin_test.go`, `keychain_darwin_test.go`, `peer_test.go` on `LOCAL_PEERCRED` |
+| `mac-stories`   | the stories of the command line, `pnpm --filter @spwn/cli run test`                                                                                                |
+| `mac-native`    | the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift                                                      |
+| `mac-menubar`   | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                                                                      |
 
 ### Where it runs
 
