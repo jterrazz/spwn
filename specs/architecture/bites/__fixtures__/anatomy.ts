@@ -1,4 +1,4 @@
-import type { Fixture } from '../__setup__/bites.ts';
+import type { Fixture } from '../../__setup__/bites.ts';
 
 const undeclared = 'neither a brick nor a name its zone declares';
 

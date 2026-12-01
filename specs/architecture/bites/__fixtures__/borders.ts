@@ -1,6 +1,5 @@
-import type { Fixture } from '../__setup__/bites.ts';
-
-import { brick, coreExports, member, primitivesExports, workspace } from './sound.ts';
+import { brick, coreExports, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
+import type { Fixture } from '../../__setup__/bites.ts';
 
 const contractAlone = 'a brick reaches another through its contract alone';
 
@@ -176,6 +175,12 @@ export const fixturesI10: readonly Fixture[] = [
         breaks: 'an import of what is replaced',
         patch: { 'core/kernel/call/call.ts': "import '../../../__legacy__/machines/x.ts';\n" },
         says: ['core/kernel/call/call.ts: imports __legacy__/machines/x.ts, which is not the skeleton'],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a file beside the one bridge that imports what is replaced',
+        patch: { 'app/desktop/src/infrastructure/outbound/engine.ts': "import '../../../../../__legacy__/machines/x.ts';\n" },
+        says: ['app/desktop/src/infrastructure/outbound/engine.ts: imports __legacy__/machines/x.ts, which is not the skeleton'],
     },
     {
         rule: 'I-10',

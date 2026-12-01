@@ -1,10 +1,8 @@
-import { describe, expect, test } from 'bun:test';
-
+import { member, sound } from '../__fixtures__/sound.ts';
 import { filesOf } from '../__setup__/files.ts';
 import { factsOf } from '../__setup__/graph.ts';
 import { memberOf } from '../__setup__/members.ts';
 import { load } from '../__setup__/tree.ts';
-import { member, sound } from '../__fixtures__/sound.ts';
 
 function tree(more: Readonly<Record<string, string>>): ReturnType<typeof load> {
     return load(filesOf({ ...sound(), ...more }));
@@ -21,10 +19,13 @@ const every = [
     "import h = require('./h.ts');",
 ].join('\n');
 
-describe('the graph', () => {
+describe('graph', () => {
     test('every form of an import is an edge, the type-only ones included', () => {
         // Given - a file that imports in each form TypeScript has
-        const read = factsOf(tree({ 'core/kernel/call/every.ts': every }), 'core/kernel/call/every.ts');
+        const read = factsOf(
+            tree({ 'core/kernel/call/every.ts': every }),
+            'core/kernel/call/every.ts',
+        );
 
         // Then - each is an edge of its kind, resolved to its file
         expect(read.edges.map((edge) => [edge.kind, edge.target])).toStrictEqual([
@@ -42,11 +43,15 @@ describe('the graph', () => {
 
     test('an import whose module is a value is read as unread, never skipped', () => {
         // Given - a dynamic import and a require of a name held in a value
-        const said = "const name = 'x';\nexport const a = await import(name);\nexport const b = require(`${name}`);\n";
-        const read = factsOf(tree({ 'core/kernel/call/value.ts': said }), 'core/kernel/call/value.ts');
+        const said =
+            "const name = 'x';\nexport const a = await import(name);\nexport const b = require(name + '.ts');\n";
+        const read = factsOf(
+            tree({ 'core/kernel/call/value.ts': said }),
+            'core/kernel/call/value.ts',
+        );
 
         // Then - both are named as unread, and no edge is made of them
-        expect(read.unread).toStrictEqual(['import(name)', 'require(`${name}`)']);
+        expect(read.unread).toStrictEqual(['import(name)', "require(name + '.ts')"]);
         expect(read.edges).toStrictEqual([]);
     });
 
@@ -58,8 +63,12 @@ describe('the graph', () => {
                 './plugin': { bun: './plugin/plugin.ts', default: './plugin/none.ts' },
             },
         });
-        const said = "import '@spwn/core/kernel/call';\nimport '@spwn/core/plugin';\nimport '@spwn/core/engine';\nimport 'node:fs';\nimport 'yaml';\n";
-        const read = factsOf(tree({ 'core/package.json': exported, 'primitives/board/x.ts': said }), 'primitives/board/x.ts');
+        const said =
+            "import '@spwn/core/kernel/call';\nimport '@spwn/core/plugin';\nimport '@spwn/core/engine';\nimport 'node:fs';\nimport 'yaml';\n";
+        const read = factsOf(
+            tree({ 'core/package.json': exported, 'primitives/board/x.ts': said }),
+            'primitives/board/x.ts',
+        );
 
         // Then - each lands on its file, or says why it lands nowhere
         expect(read.edges.map((edge) => edge.target)).toStrictEqual([
@@ -75,7 +84,10 @@ describe('the graph', () => {
         // Given - an import with no extension, and one of a folder
         const said = "import './call';\nimport '../command';\n";
         const read = factsOf(
-            tree({ 'core/kernel/command/index.ts': 'export {};\n', 'core/kernel/call/probe.ts': said }),
+            tree({
+                'core/kernel/command/index.ts': 'export {};\n',
+                'core/kernel/call/probe.ts': said,
+            }),
             'core/kernel/call/probe.ts',
         );
 

@@ -1,6 +1,5 @@
-import type { Fixture } from '../__setup__/bites.ts';
-
-import { brick, engineZone, osZone, product, zone } from './sound.ts';
+import { brick, engineZone, osZone, product, zone } from '../../__fixtures__/sound.ts';
+import type { Fixture } from '../../__setup__/bites.ts';
 
 const downward = 'zones import downward only';
 

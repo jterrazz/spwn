@@ -1,6 +1,5 @@
-import type { Fixture } from '../__setup__/bites.ts';
-
-import { engineComposition, localAdapter } from './sound.ts';
+import { engineComposition, localAdapter } from '../../__fixtures__/sound.ts';
+import type { Fixture } from '../../__setup__/bites.ts';
 
 const pure = 'a contract and a domain do no I/O; what needs the world is a gateway of the application, filled by an adapter';
 

@@ -1,14 +1,25 @@
-import { describe, expect, test } from 'bun:test';
-
+import { sound } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
-import { fixturesV01 } from '../__fixtures__/anatomy.ts';
-import { fixturesI04, fixturesI05, fixturesI07, fixturesI09, fixturesI10, fixturesI15 } from '../__fixtures__/borders.ts';
-import { fixturesI01, fixturesI02, fixturesI03, fixturesI13, fixturesI14 } from '../__fixtures__/declarations.ts';
-import { fixturesI06, fixturesI16, fixturesI17 } from '../__fixtures__/doors.ts';
-import { sound } from '../__fixtures__/sound.ts';
+import { fixturesV01 } from './__fixtures__/anatomy.ts';
+import {
+    fixturesI04,
+    fixturesI05,
+    fixturesI07,
+    fixturesI09,
+    fixturesI10,
+    fixturesI15,
+} from './__fixtures__/borders.ts';
+import {
+    fixturesI01,
+    fixturesI02,
+    fixturesI03,
+    fixturesI13,
+    fixturesI14,
+} from './__fixtures__/declarations.ts';
+import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 
 const fixtures: readonly Fixture[] = [
     ...fixturesI01,
@@ -28,7 +39,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesV01,
 ];
 
-describe('every rule bites', () => {
+describe('bites', () => {
     test('the sound tree is refused by no rule', () => {
         // Given - the smallest tree that keeps every rule
         const files = sound();
@@ -44,7 +55,9 @@ describe('every rule bites', () => {
 
         // Then - each id is on both sides, and no rule is crossed twice the same way
         expect(named.toSorted()).toStrictEqual(held.toSorted());
-        expect(new Set(fixtures.map((fixture) => `${fixture.rule} ${fixture.breaks}`)).size).toBe(fixtures.length);
+        expect(new Set(fixtures.map((fixture) => `${fixture.rule} ${fixture.breaks}`)).size).toBe(
+            fixtures.length,
+        );
     });
 
     test.each(fixtures.map((fixture) => [`${fixture.rule}, ${fixture.breaks}`, fixture] as const))(
@@ -62,6 +75,8 @@ describe('every rule bites', () => {
         const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };
 
         // Then - the anatomy of the TypeScript leaves it to the oracle
-        expect(said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] })).toStrictEqual([]);
+        expect(
+            said(rules, files, { breaks: '', patch: {}, rule: anatomy.id, says: [] }),
+        ).toStrictEqual([]);
     });
 });
