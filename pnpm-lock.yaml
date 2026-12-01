@@ -81,6 +81,9 @@ importers:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
 
   core:
     devDependencies:
@@ -115,6 +118,9 @@ importers:
   specs:
     devDependencies:
       '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
         specifier: 1.4.5
         version: 1.4.5
 
@@ -639,7 +645,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@jterrazz/test@file:.artifacts/packages/jterrazz-test-19.2.0.tgz':
-    resolution: {integrity: sha512-FLadHp+hv71ZgVZcSjWlGBWVkFDf2P3fXWd4O/Dr2V//v1TCGlI56leWk7U94HC9o9rIQXFvCnahiTjaWtb12A==, tarball: file:.artifacts/packages/jterrazz-test-19.2.0.tgz}
+    resolution: {integrity: sha512-yW4PJuKD3g8/xrNbvwgOszH1bf+F0o4ob+DMBO2Jt9MCHJh4NRuPjXmxl5D5qAWDcuWFZvsBE9Y/cJCZ8QW48w==, tarball: file:.artifacts/packages/jterrazz-test-19.2.0.tgz}
     version: 19.2.0
     engines: {node: '>=24'}
     peerDependencies:
@@ -687,7 +693,7 @@ packages:
         optional: true
 
   '@jterrazz/typescript@file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz':
-    resolution: {integrity: sha512-aDs3kZi1xMO98WjFNczAN79AUKWKmp3roMvrfpSxPHgF+XDp1noVYvfvCQNyTl5eAiK3+WFCMStGDIN7e2BIcA==, tarball: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz}
+    resolution: {integrity: sha512-KlusgXLcesA6SnnQFjPrcDENE8sdxHnoDffBES46vyB6C+KV1QEPlkvYPHH14AvjrOwcUdUbPd9u03uiYLbAig==, tarball: file:.artifacts/packages/jterrazz-typescript-12.4.0.tgz}
     version: 12.4.0
     engines: {node: '>=24.0.0'}
     hasBin: true

@@ -5,6 +5,7 @@
     "description": "The process of the program on Bun, built into its own single file by `bun build --compile`.",
     "type": "module",
     "devDependencies": {
-        "@types/bun": "1.4.5"
+        "@types/bun": "1.4.5",
+        "bun-types": "1.4.5"
     }
 }
