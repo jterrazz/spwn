@@ -304,6 +304,15 @@ describe('wire', () => {
         expect(there).toStrictEqual(here);
     });
 
+    test('a target given with a null input is placed in an input of its own', async () => {
+        // Given - a target and the name typed, with an input written as null, where the oracle panics
+        const line = '{"call":"specimen.erase","input":null,"target":"letter","typed":"letter"}';
+        const told = await judged([erase], [[line, '{"answer":{"name":"letter"}}']]);
+
+        // Then - the target is the input, and the name typed gives the word
+        expect(told).toStrictEqual([[line, '{"answer":{"name":"letter"}}']]);
+    });
+
     test('an input that writes one name twice in any case is refused before any name is matched', async () => {
         // Given - the line of the checkpoint's finding F1: the label written twice, the second typed
         const line =
