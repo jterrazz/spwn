@@ -3,11 +3,11 @@ import {
     mkdirSync,
     mkdtempSync,
     readFileSync,
+    realpathSync,
     rmSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { hostNames } from './hosts.ts';
@@ -23,6 +23,11 @@ export const saved = 'world.json';
 // handed to a built engine runs only where it is.
 
 export const guestMarker = '/var/tmp/spwn-proof-guest';
+
+// value: where a world's folder is made: a short folder, since a Mac's own temporary folder is so long that the socket
+// an engine opens under a home there passes the 104 bytes a Unix socket's path may hold.
+
+const shortTemporary = '/tmp';
 
 // value: the programs the Go oracle runs by a path of its own, which never meet a world's PATH, read from its code:
 // `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
@@ -147,7 +152,7 @@ export async function world(
     }
     const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
     const machine = system.with(...declared).boot(options.ground ?? {});
-    const folder = mkdtempSync(join(tmpdir(), 'spwn-world-'));
+    const folder = realpathSync(mkdtempSync(join(shortTemporary, 'spwn-world-')));
     open.add(folder);
     const bin = join(folder, 'bin');
     const home = join(folder, 'home');
