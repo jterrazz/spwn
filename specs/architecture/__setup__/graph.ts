@@ -1,17 +1,10 @@
-import { builtinModules } from 'node:module';
 import ts from 'typescript';
 
-import { exported, normal } from './members.ts';
+import { globalReached } from './globals.ts';
 import { coreFile, isScript, walk, zoneScripts } from './place.ts';
+import { resolved } from './resolve.ts';
+import type { Target } from './resolve.ts';
 import type { Tree } from './tree.ts';
-
-// value: where an import lands: a file of the tree, a module of the runtime, a library, or a subpath a member of the
-// workspace does not export.
-export type Target =
-    | { readonly kind: 'builtin'; readonly name: string }
-    | { readonly kind: 'library'; readonly name: string }
-    | { readonly kind: 'local'; readonly path: string }
-    | { readonly kind: 'unexported'; readonly member: string };
 
 export type Edge = {
     readonly kind: 'dynamic' | 'export' | 'import' | 'require' | 'type';
@@ -29,101 +22,11 @@ export type Facts = {
     readonly unread: readonly string[];
 };
 
-// value: the globals of the runtime a file reaches the world through, by value; the three objects among them are read
-// with the member they are asked for.
-const worldly = new Set([
-    'Bun',
-    'Date',
-    'WebSocket',
-    'Worker',
-    'crypto',
-    'fetch',
-    'navigator',
-    'performance',
-    'process',
-    'setImmediate',
-    'setInterval',
-    'setTimeout',
-]);
-
-const objects = new Set(['Bun', 'Math', 'module', 'process']);
-
-// value: the globals the doors judge by name, which may be reached by nothing but a dotted name.
-const guarded = new Set(['Bun', 'globalThis', 'module', 'process']);
-
-const builtins = new Set(builtinModules);
-
-function packageName(specifier: string): string {
-    const parts = specifier.split('/');
-    return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : (parts[0] ?? '');
-}
-
-// value: the sources a built file's name stands for, as Bun maps them: `.js` to `.ts` and `.tsx`, `.jsx` to `.tsx`,
-// `.mjs` to `.mts`, `.cjs` to `.cts`.
-const built: Readonly<Record<string, readonly string[]>> = {
-    '.cjs': ['.cts'],
-    '.js': ['.ts', '.tsx'],
-    '.jsx': ['.tsx'],
-    '.mjs': ['.mts'],
-};
-
-function sourcesOf(joined: string): readonly string[] {
-    const extension = /\.[cm]?jsx?$/u.exec(joined)?.[0] ?? '';
-    const stem = joined.slice(0, joined.length - extension.length);
-    return (built[extension] ?? []).map((source) => `${stem}${source}`);
-}
-
-function probed(tree: Tree, joined: string): string {
-    const candidates = [
-        joined,
-        ...sourcesOf(joined),
-        `${joined}.ts`,
-        `${joined}.tsx`,
-        `${joined}.d.ts`,
-        `${joined}/index.ts`,
-        `${joined}/index.tsx`,
-    ];
-    return candidates.find((candidate) => tree.files.read(candidate) !== undefined) ?? joined;
-}
-
-// invariant: an import is resolved as the bundler resolves it: a relative one by probing its file, a member of the
-// workspace through its `exports` alone, and anything else is the runtime's or a library.
-export function resolved(tree: Tree, file: string, specifier: string): Target {
-    if (
-        specifier.startsWith('node:') ||
-        specifier.startsWith('bun:') ||
-        specifier === 'bun' ||
-        builtins.has(specifier)
-    ) {
-        return { kind: 'builtin', name: specifier };
-    }
-    if (specifier.startsWith('.') || specifier.startsWith('/')) {
-        const folder = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
-        return { kind: 'local', path: probed(tree, normal(`${folder}/${specifier}`)) };
-    }
-    const name = packageName(specifier);
-    const member = tree.members.find((candidate) => candidate.name === name);
-    if (member === undefined) {
-        return { kind: 'library', name };
-    }
-    const path = exported(member, `.${specifier.slice(name.length)}`);
-    return path === undefined ? { kind: 'unexported', member: name } : { kind: 'local', path };
-}
-
 function literal(node: ts.Node | undefined): string | undefined {
     return node !== undefined &&
         (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
         ? node.text
         : undefined;
-}
-
-function inType(node: ts.Node): boolean {
-    for (let up: ts.Node | undefined = node.parent; up !== undefined; up = up.parent) {
-        if (ts.isTypeNode(up)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 type Reading = {
@@ -182,8 +85,17 @@ function declaredBy(node: ts.Node): Said | undefined {
 
 // value: the names a file exports again from what it imported: `export { x }` and `export default x`.
 function exportedAgain(reading: Reading, node: ts.Node): void {
-    if (ts.isExportDeclaration(node) && node.moduleSpecifier === undefined && node.exportClause !== undefined && ts.isNamedExports(node.exportClause)) {
-        reading.exported.push(...node.exportClause.elements.map((element) => (element.propertyName ?? element.name).text));
+    if (
+        ts.isExportDeclaration(node) &&
+        node.moduleSpecifier === undefined &&
+        node.exportClause !== undefined &&
+        ts.isNamedExports(node.exportClause)
+    ) {
+        reading.exported.push(
+            ...node.exportClause.elements.map(
+                (element) => (element.propertyName ?? element.name).text,
+            ),
+        );
     }
     if (ts.isExportAssignment(node) && ts.isIdentifier(node.expression)) {
         reading.exported.push(node.expression.text);
@@ -239,44 +151,10 @@ function called(reading: Reading, node: ts.CallExpression): void {
     }
 }
 
-// value: how an expression is reached from where it stands: by a dotted name, by a key, destructured, or as a value.
-function formOf(holder: ts.Expression): string {
-    const up = holder.parent;
-    if (ts.isPropertyAccessExpression(up) && up.expression === holder) {
-        return `.${up.name.text}`;
-    }
-    if (ts.isElementAccessExpression(up) && up.expression === holder) {
-        return ' by a key';
-    }
-    const destructured = ts.isVariableDeclaration(up) && up.initializer === holder && !ts.isIdentifier(up.name);
-    return destructured ? ' destructured' : ' as a value';
-}
-
-// invariant: a global the doors judge is read by its dotted name alone; reached by a key, destructured or held as a
-// value, it is said as such, so that no form of reaching it goes unseen. `globalThis.x` is `x`.
-function unjudged(reading: Reading, node: ts.Identifier): boolean {
-    const named = !ts.isShorthandPropertyAssignment(node.parent) && Reflect.get(node.parent, 'name') === node;
-    return named || inType(node) || reading.bindings.has(node.text);
-}
-
-// value: the global an identifier reaches and the expression that holds it, `globalThis.x` standing for `x`.
-function globalOf(node: ts.Identifier): { readonly holder: ts.Expression; readonly name: string } {
-    const { parent } = node;
-    return node.text === 'globalThis' && ts.isPropertyAccessExpression(parent) && parent.expression === node
-        ? { holder: parent, name: parent.name.text }
-        : { holder: node, name: node.text };
-}
-
 function reached(reading: Reading, node: ts.Identifier): void {
-    if (unjudged(reading, node)) {
-        return;
-    }
-    const { holder, name } = globalOf(node);
-    const form = guarded.has(name) || objects.has(name) ? formOf(holder) : '';
-    if (form.startsWith('.') || guarded.has(name)) {
-        reading.globals.push(`${name}${form}`);
-    } else if (worldly.has(name)) {
-        reading.globals.push(name);
+    const global = globalReached(node, reading.bindings);
+    if (global !== undefined) {
+        reading.globals.push(global);
     }
 }
 
@@ -336,7 +214,9 @@ export function factsOf(tree: Tree, file: string): Facts {
             target: resolved(tree, file, specifier),
         })),
         globals: reading.globals,
-        reexports: [...reading.reexported, ...again].map((specifier) => resolved(tree, file, specifier)),
+        reexports: [...reading.reexported, ...again].map((specifier) =>
+            resolved(tree, file, specifier),
+        ),
         unread: reading.unread,
     };
     known.set(file, facts);

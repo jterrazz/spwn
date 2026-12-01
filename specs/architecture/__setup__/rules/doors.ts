@@ -16,7 +16,8 @@ export const doorFace = `${doorAdapter}/door.ts`;
 const loaders = new Set(['bun:ffi', 'module', 'node:module']);
 
 // value: what is said of a global reached otherwise than by its dotted name, which no door can read.
-const keyed = 'a global of the runtime is reached by a dotted name alone, so that the doors read it';
+const keyed =
+    'a global of the runtime is reached by a dotted name alone, so that the doors read it';
 
 // value: what is said of each crossing, the door it goes around named.
 const run = `a program is run behind ${systemDoor} alone`;
@@ -112,13 +113,17 @@ function doorway(tree: Tree, path: string, seen: Set<string>): boolean {
         return false;
     }
     seen.add(path);
-    return factsOf(tree, path).reexports.some((target) => target.kind === 'local' && doorway(tree, target.path, seen));
+    return factsOf(tree, path).reexports.some(
+        (target) => target.kind === 'local' && doorway(tree, target.path, seen),
+    );
 }
 
 function byEdge(tree: Tree, edge: Edge): Crossing | undefined {
     const { target } = edge;
     if (target.kind === 'local') {
-        return doorway(tree, target.path, new Set()) ? { name: target.path, reach: loaded } : undefined;
+        return doorway(tree, target.path, new Set())
+            ? { name: target.path, reach: loaded }
+            : undefined;
     }
     if (native(edge.specifier) || loaders.has(edge.specifier)) {
         return { name: edge.specifier, reach: loaded };

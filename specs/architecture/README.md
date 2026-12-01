@@ -13,7 +13,8 @@ The rules on the TypeScript are the I rules and V-01, ported under the same ids 
 | `__fixtures__/sound.ts` | the smallest tree that keeps every rule                                                                                                                |
 | `bites/`                | every fixture of every rule, a sound tree with one thing wrong, and the exact lines the rule says of it                                                |
 | `graph/`                | what the graph reads: every form of an import, an import of a value, the exports of a member                                                           |
-| `rules/`                | the repository judged as it stands, and the baseline                                                                                                   |
+| `layers/`               | the toolchain's layers of a brick, held to the oracle's I-05 and I-08 fixtures                                                                         |
+| `rules/`                | the repository judged as it stands, the layer map each zone declares, and the baseline                                                                 |
 | `baseline.txt`          | the debts the rules are still owed, one line each `<rule> <file> <count> <lot> <reason>`, which only shrinks and fails when a line is stale            |
 
 What each port rule judges that its Go rule did not is in [the divergences](../port/divergences.md).
