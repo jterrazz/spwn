@@ -79,7 +79,7 @@ func reachable(pinned func(ctx context.Context, name string) (string, error)) []
 // machine of the fleet the engine makes is the engine's own.
 func TestTheReleasedSpwnHoldsThisMacAndEveryMachineItRuns(t *testing.T) {
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
-	released := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, true)
+	released := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, true, false)
 	own := machine.Own(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	for _, step := range []struct {
 		fleet   machine.Fleet
