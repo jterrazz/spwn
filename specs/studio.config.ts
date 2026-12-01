@@ -11,6 +11,8 @@ export default defineConfig({
         },
         knip: {
             entry: {
+                'systems/__setup__/shim.ts':
+                    'the program every name of a world of fake programs on the PATH runs, by its path',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
