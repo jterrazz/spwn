@@ -1,0 +1,15 @@
+{
+    "name": "@spwn/spike-bun",
+    "version": "0.0.0",
+    "private": true,
+    "description": "A trial, never merged: one vertical slice of the program in TypeScript on Bun, to be measured against the Go.",
+    "type": "module",
+    "scripts": {
+        "test": "bun test specs",
+        "build:engine": "bun build --compile --minify app/engine/main.ts --outfile out/engine",
+        "build:cli": "bun build --compile --minify app/cli/main.ts --outfile out/spwn"
+    },
+    "devDependencies": {
+        "@types/bun": "^1.3.0"
+    }
+}
