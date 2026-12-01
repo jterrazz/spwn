@@ -34,4 +34,15 @@ var fixturesV01 = []fixture{
 	{anatomy, "a file of a workspace in a brick", func(f map[string]string) {
 		f["primitives/board/tsconfig.json"] = "{}\n"
 	}, ""},
+	{anatomy, "a Go file in a folder of TypeScript", func(f map[string]string) {
+		f["core/kernel/call/specs/call.test.ts"] = "export {};\n"
+		f["core/kernel/call/specs/deep/x.go"] = "package deep\n"
+	}, ""},
+	{anatomy, "a file of a brick of the kernel that is neither Go nor TypeScript", func(f map[string]string) {
+		f["core/kernel/call/call.ts"] = "export {};\n"
+		f["core/kernel/call/notes.txt"] = "soon\n"
+	}, ""},
+	{anatomy, "a folder of a brick that holds no TypeScript", func(f map[string]string) {
+		f["core/kernel/call/notes/soon.md"] = "soon\n"
+	}, ""},
 }

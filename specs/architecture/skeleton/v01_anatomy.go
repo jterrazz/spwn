@@ -2,6 +2,7 @@ package skeleton
 
 import (
 	"fmt"
+	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -27,6 +28,32 @@ func ofTheWorkspace(folder, name string) bool {
 	return slices.Contains(workspaceMembers, folder) && slices.Contains(workspaceFiles, name)
 }
 
+// invariant: this rule judges the Go that is leaving, and the port puts its TypeScript in the same folders
+// (specs/port/divergences.md): a `.ts` or `.tsx` file is not its to judge, nor is a folder that holds TypeScript and no
+// Go file at any depth. Whatever holds Go, a folder that holds no TypeScript, and every other file are judged.
+func (t Tree) ofThePort(dir string, entry fs.DirEntry) bool {
+	if !entry.IsDir() {
+		return isTypeScript(entry.Name())
+	}
+	typed, held := false, false
+	_ = fs.WalkDir(t.FS, dir+"/"+entry.Name(), func(name string, within fs.DirEntry, err error) error {
+		if err == nil && !within.IsDir() {
+			typed, held = typed || isTypeScript(name), held || isGo(name)
+		}
+		return nil
+	})
+	return typed && !held
+}
+
+func isTypeScript(name string) bool {
+	return strings.HasSuffix(name, ".ts") || strings.HasSuffix(name, ".tsx")
+}
+
+// value: the entries of a folder this rule judges: every one but the port's.
+func (t Tree) anatomyOf(dir string) []fs.DirEntry {
+	return slices.DeleteFunc(t.entries(dir), func(entry fs.DirEntry) bool { return t.ofThePort(dir, entry) })
+}
+
 func (t Tree) anatomy() []string {
 	var v []string
 	for _, zonePath := range t.zonePaths() {
@@ -34,7 +61,7 @@ func (t Tree) anatomy() []string {
 		if zone.Program {
 			continue
 		}
-		for _, entry := range t.entries(zonePath) {
+		for _, entry := range t.anatomyOf(zonePath) {
 			name := entry.Name()
 			_, isBrick := t.Bricks[zonePath+"/"+name]
 			ofTheAPI := zone.API && !entry.IsDir() && (isGo(name) || name == "api.txt" || strings.HasSuffix(name, ".schema.json"))
@@ -45,7 +72,7 @@ func (t Tree) anatomy() []string {
 		}
 	}
 	for _, parent := range t.parents() {
-		for _, entry := range t.entries(parent) {
+		for _, entry := range t.anatomyOf(parent) {
 			composed := parent == path.Dir(coreFile) && (parent+"/"+entry.Name() == coreFile || entry.Name() == marker)
 			if _, isZone := t.Zones[parent+"/"+entry.Name()]; !isZone && entry.Name() != "README.md" && !composed && !ofTheWorkspace(parent, entry.Name()) {
 				v = append(v, fmt.Sprintf("%s/%s: sits among zones and is not one", parent, entry.Name()))
@@ -54,7 +81,7 @@ func (t Tree) anatomy() []string {
 	}
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
-		for _, entry := range t.entries(brickPath) {
+		for _, entry := range t.anatomyOf(brickPath) {
 			name := entry.Name()
 			known := slices.Contains(facets, name)
 			switch {
@@ -69,7 +96,7 @@ func (t Tree) anatomy() []string {
 				v = append(v, fmt.Sprintf("%s/%s: not a name of the anatomy", brickPath, name))
 			}
 		}
-		for _, entry := range t.entries(brickPath + "/internal") {
+		for _, entry := range t.anatomyOf(brickPath + "/internal") {
 			if !slices.Contains(layers, "internal/"+entry.Name()) {
 				v = append(v, fmt.Sprintf("%s/internal/%s: not a layer", brickPath, entry.Name()))
 			}
