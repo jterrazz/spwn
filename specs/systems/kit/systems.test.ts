@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { dirTree, mapTree, read } from '../__setup__/case.ts';
 import { grounds, macOS, ubuntu } from '../__setup__/kit.ts';
 import { keyed } from '../__setup__/program.ts';
 import type { Answer } from '../__setup__/program.ts';
 import { refusal, unproven, words } from '../__setup__/proof.ts';
+import { settled } from '../__setup__/settle.ts';
 import { kitFolder } from '../__setup__/systems.ts';
 import { same, verify } from '../__setup__/verify.ts';
 
@@ -22,6 +23,8 @@ function streams(answer: Answer): Pick<Answer, 'exit' | 'stderr' | 'stdout'> {
 }
 
 describe('systems', () => {
+    afterEach(settled);
+
     test('TestARunNoClaimCoversIsAnErrorThatNamesIt', () => {
         // Given - a fresh Ubuntu and runs of programs it has, in shapes no claim covers
         const machine = ubuntu().boot({});

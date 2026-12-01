@@ -1,6 +1,6 @@
 import { asRoot, asUser, keyed, match, name } from './program.ts';
 import type { Answer, Caller, Model, State } from './program.ts';
-import { RefusedError } from './refused.ts';
+import { messageOf, RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
 
 // value: what a machine needs of its system: its name, its programs, the models a proof made up, and the attestation
@@ -42,6 +42,7 @@ export class Machine {
     readonly system: Host;
     readonly unattested: string[] = [];
     readonly #held: boolean;
+    readonly #errors: RefusedError[] = [];
 
     constructor(system: Host, state: State, held: boolean) {
         this.system = system;
@@ -94,6 +95,9 @@ export class Machine {
     // invariant: a run the machine refused fails the proof that made it, even when the code under proof caught it.
 
     settle(): void {
+        for (const error of this.#errors) {
+            messageOf(error);
+        }
         if (this.refused.length > 0) {
             const runs = this.refused.length === 1 ? 'run' : 'runs';
             throw new RefusedError(
@@ -184,14 +188,14 @@ export class Machine {
         try {
             return this.system.model(program);
         } catch (error) {
-            return this.refuse(
-                error instanceof Error ? error.message : 'a refusal with no message',
-            );
+            return this.refuse(messageOf(error));
         }
     }
 
     private refuse(message: string): never {
+        const error = new RefusedError(message);
         this.refused.push(message);
-        throw new RefusedError(message);
+        this.#errors.push(error);
+        throw error;
     }
 }

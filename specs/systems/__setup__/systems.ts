@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { declaredList, declaredNames, hostNames } from './hosts.ts';
 import { Machine } from './machine.ts';
 import { modelled } from './modelled.ts';
 import { State } from './program.ts';
@@ -32,10 +33,26 @@ export class System {
         this.ground = ground;
     }
 
-    // invariant: a program a proof makes up is a model it declares in its own folder; the system has it beside its
-    // own, and it never stands for a program modelled here.
+    // invariant: a program a proof makes up is a model it declares in its own folder, listed in `declared.txt`; the
+    // system has it beside its own, it never stands for a program modelled here, and never for a program the host keeps.
 
     with(...own: Model[]): System {
+        const kept = hostNames();
+        const listed = declaredNames();
+        for (const { program } of own.filter(
+            (made) => !modelled.some((kit) => kit.program === made.program),
+        )) {
+            if (kept.has(program)) {
+                throw new RefusedError(
+                    `\`${program}\` is a program this host keeps: a proof declares only a program no system has`,
+                );
+            }
+            if (!listed.includes(program)) {
+                throw new RefusedError(
+                    `\`${program}\` is no line of ${declaredList}: a stand-in a proof declares is listed there`,
+                );
+            }
+        }
         const next = this.copy();
         next.own = [...this.own, ...own];
         next.capabilities = [...this.capabilities, ...own.map((made) => made.program)];
@@ -81,14 +98,7 @@ export class System {
         return new Machine(this, this.laid(ground), true);
     }
 
-    // value: a machine held to no attestation: the one the checks of the cases run, since what is attested is read
-    // from them.
-
-    bootUnheld(ground: Readonly<Record<string, string>> = {}): Machine {
-        return new Machine(this, this.laid(ground), false);
-    }
-
-    private laid(ground: Readonly<Record<string, string>>): State {
+    laid(ground: Readonly<Record<string, string>>): State {
         const state = this.ground.clone();
         for (const [file, content] of Object.entries(ground)) {
             state.files[`${this.ground.home}/${file}`] = content;

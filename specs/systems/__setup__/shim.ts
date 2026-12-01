@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { text } from './case.ts';
 import { named } from './kit.ts';
 import { Machine } from './machine.ts';
+import { modelled } from './modelled.ts';
 import { State } from './program.ts';
 import type { Fields } from './program.ts';
 import { messageOf, RefusedError } from './refused.ts';
@@ -13,7 +14,7 @@ import { declaredBy, saved } from './world.ts';
 
 const refusedExit = 127;
 
-const patience = 30_000;
+const patience = 2000;
 const step = 5;
 
 function locked(folder: string): () => void {
@@ -29,7 +30,9 @@ function locked(folder: string): () => void {
             Atomics.wait(pause, 0, 0, step);
         }
     }
-    throw new RefusedError(`the world at ${folder} stayed locked ${patience} ms`);
+    throw new RefusedError(
+        `the world at ${folder} stayed locked ${patience} ms, so this run read no state`,
+    );
 }
 
 function value(said: unknown, key: string): unknown {
@@ -44,11 +47,42 @@ function fieldsOf(said: unknown): Partial<Fields> {
         : {};
 }
 
+// invariant: a run starts in the world's home or under it, which the machine reads as its user's home; a run from
+// anywhere else is refused, since no state holds that folder.
+
+function workdir(cwd: string, home: string, fake: string): string {
+    if (cwd === home || cwd.startsWith(`${home}/`)) {
+        return `${fake}${cwd.slice(home.length)}`;
+    }
+    throw new RefusedError(
+        `a run started in ${cwd}, outside the world's home ${home}, where no state is held`,
+    );
+}
+
+// invariant: a program that finds its files by a variable of its own runs with it pointing where its model says, under
+// the world's home; a run that points it elsewhere is refused, as it would reach files no state holds.
+
+function variables(program: string, given: readonly string[], home: string): void {
+    for (const pair of modelled.find((model) => model.program === program)?.env ?? []) {
+        const [key = '', wanted = ''] = pair.split('=');
+        const expected = `${key}=${wanted.replace('$WORKDIR', home)}`;
+        const said = given.find((each) => each.startsWith(`${key}=`)) ?? `${key}=`;
+        if (said !== expected) {
+            throw new RefusedError(`${program} runs with ${expected}: this run gave ${said}`);
+        }
+    }
+}
+
 // invariant: one run of a world's program is one run of the kit's machine under the world's lock: the state is read,
 // the run answered or refused, the state written back and the run counted before the next run reads it.
 
-async function answer(folder: string, argv: readonly string[]): Promise<number> {
+async function answer(folder: string, words: readonly string[]): Promise<number> {
+    const [program = '', cwd = '', ...rest] = words;
+    const split = rest.indexOf('--');
+    const given = rest.slice(0, split);
+    const argv = [program, ...rest.slice(split + 1)];
     const read: unknown = JSON.parse(readFileSync(join(folder, saved), 'utf8'));
+    const home = text(value(read, 'home'));
     const system = named(text(value(read, 'system')));
     if (system === undefined) {
         throw new RefusedError(`no fake system is called ${text(value(read, 'system'))}`);
@@ -61,11 +95,20 @@ async function answer(folder: string, argv: readonly string[]): Promise<number> 
         ...made.own.map((model) => model.program),
     ];
     const state = new State(fieldsOf(value(read, 'state')));
+    variables(argv[0] === 'sudo' ? (argv[2] ?? '') : program, given, home);
+    state.workdir = workdir(cwd, home, state.home);
     const machine = new Machine(made, state, true);
-    const given = machine.run(argv);
+    const stdin = process.stdin.isTTY ? '' : await Bun.stdin.text();
+    const ran = machine.run(argv, stdin);
     writeFileSync(
         join(folder, saved),
-        JSON.stringify({ capabilities, declared: module, state: machine.state, system: made.name }),
+        JSON.stringify({
+            capabilities,
+            declared: module,
+            home,
+            state: { ...machine.state.toJSON(), workdir: made.ground.workdir },
+            system: made.name,
+        }),
     );
     for (const [log, said] of [
         ['ran', machine.ran],
@@ -74,15 +117,20 @@ async function answer(folder: string, argv: readonly string[]): Promise<number> 
     ] as const) {
         appendFileSync(join(folder, log), said.map((line) => `${line}\n`).join(''));
     }
-    process.stdout.write(given.stdout);
-    process.stderr.write(given.stderr);
-    return given.exit;
+    process.stdout.write(ran.stdout);
+    process.stderr.write(ran.stderr);
+    return ran.exit;
 }
 
-async function main(folder: string, argv: readonly string[]): Promise<number> {
-    const release = locked(folder);
+function unlocked(): void {
+    return undefined;
+}
+
+async function main(folder: string, words: readonly string[]): Promise<number> {
+    let release = unlocked;
     try {
-        return await answer(folder, argv);
+        release = locked(folder);
+        return await answer(folder, words);
     } catch (error) {
         appendFileSync(join(folder, 'refused'), `${messageOf(error)}\n`);
         process.stderr.write(`${messageOf(error)}\n`);
@@ -92,5 +140,5 @@ async function main(folder: string, argv: readonly string[]): Promise<number> {
     }
 }
 
-const [folder = '', ...argv] = process.argv.slice(2);
-process.exitCode = await main(folder, argv);
+const [folder = '', ...words] = process.argv.slice(2);
+process.exitCode = await main(folder, words);

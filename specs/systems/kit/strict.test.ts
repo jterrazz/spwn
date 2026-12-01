@@ -1,10 +1,12 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import { attestation } from '../__setup__/attested.ts';
 import { dirTree, mapTree } from '../__setup__/case.ts';
 import { macOS, ubuntu } from '../__setup__/kit.ts';
 import { refusal } from '../__setup__/proof.ts';
+import { unseen } from '../__setup__/refused.ts';
+import { settled } from '../__setup__/settle.ts';
 import { kitFolder } from '../__setup__/systems.ts';
 
 const kit = dirTree(kitFolder);
@@ -20,6 +22,8 @@ function row(bytes: string): string {
 }
 
 describe('strict', () => {
+    afterEach(settled);
+
     test('the attested files are read unchanged: each row its case, host, runner and moment', () => {
         // Given - the kit's attested rows and pending list, read as they are
         const read = attestation(kit);
@@ -53,10 +57,23 @@ describe('strict', () => {
     test('a claim is attested on a system only when every case that runs it there is', () => {
         // Given - curl on Ubuntu, whose unresolved host a real run attested and whose healthy server none did
         const linux = ubuntu().boot({});
-        const unresolved = linux.run(['curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--', 'http://web.invalid/']);
+        const unresolved = linux.run([
+            'curl',
+            '-fsS',
+            '-o',
+            '/dev/null',
+            '--max-time',
+            '5',
+            '--',
+            'http://web.invalid/',
+        ]);
 
         // Then - its answer is not attested, and is counted
-        expect([unresolved.exit, unresolved.attested, linux.unattested]).toStrictEqual([6, false, ['curl -fsS -o /dev/null --max-time 5 -- <url>']]);
+        expect([unresolved.exit, unresolved.attested, linux.unattested]).toStrictEqual([
+            6,
+            false,
+            ['curl -fsS -o /dev/null --max-time 5 -- <url>'],
+        ]);
     });
 
     test('every answer no real run attested is a line of unattested.txt, and an attested one is none', () => {
@@ -107,6 +124,23 @@ describe('strict', () => {
         ]).toStrictEqual([
             'nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case',
             'a fake system refused 1 run: nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case',
+        ]);
+    });
+
+    test('a refusal the code under proof swallowed is named at the end of its test, unread', () => {
+        // Given - a refusal caught and dropped by the code under proof, which never settles its machine
+        const machine = ubuntu().boot({});
+        let swallowed = 0;
+        try {
+            machine.run(['frobnicate']);
+        } catch {
+            swallowed += 1;
+        }
+
+        // Then - it is among the refusals no proof read
+        expect([swallowed, unseen()]).toStrictEqual([
+            1,
+            ['nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case'],
         ]);
     });
 });

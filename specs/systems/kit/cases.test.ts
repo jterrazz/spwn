@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { dirTree, mapTree } from '../__setup__/case.ts';
+import { settled } from '../__setup__/settle.ts';
 import { kitFolder } from '../__setup__/systems.ts';
 import { apart, unexercised, verify } from '../__setup__/verify.ts';
 
@@ -93,6 +94,8 @@ const claims = [
 ];
 
 describe('cases', () => {
+    afterEach(settled);
+
     test('TestEveryCaseIsAnsweredByItsModelOnEverySystem', () => {
         // Given - every case of the kit
         const { findings } = verify(kit);

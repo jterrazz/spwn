@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { macOS } from '../__setup__/kit.ts';
+import { settled } from '../__setup__/settle.ts';
 
 // value: the name the released Spwn keeps its files under in each root the system gives it, and the name of its
 // command line on the PATH: its own name, said here and in the `replaced` adapters alone.
@@ -42,6 +43,8 @@ const tree: Readonly<Record<string, string>> = {
 };
 
 describe('released', () => {
+    afterEach(settled);
+
     test('the released tree is a ground a Mac of the kit lays, whose tart lists its one machine', () => {
         // Given - a Mac whose home holds the released Spwn's whole tree
         const machine = macOS().boot(tree);

@@ -2,13 +2,20 @@ import { posix } from 'node:path';
 
 import { fixture, programOf, read } from './case.ts';
 import type { Case, Run, Tree } from './case.ts';
-import type { Machine } from './machine.ts';
+import { Machine } from './machine.ts';
 import { name as claimName, quote } from './program.ts';
 import { messageOf } from './refused.ts';
 import { all, models } from './systems.ts';
 import type { System } from './systems.ts';
 
 const home = 'HOME=$WORKDIR';
+
+// value: a machine held to no attestation, which only the checks of the cases boot, since what is attested is read
+// from them.
+
+function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Machine {
+    return new Machine(system, system.laid(ground), false);
+}
 
 function envOf(program: string): string[] {
     return [
@@ -140,7 +147,7 @@ function checked(
     const findings: string[] = [];
     const ran: Record<string, string[]> = {};
     for (const system of runnable) {
-        const machine = system.bootUnheld(ground);
+        const machine = bootUnheld(system, ground);
         findings.push(...runsOf(machine, system, path, c));
         ran[system.name] = [...machine.ran];
     }

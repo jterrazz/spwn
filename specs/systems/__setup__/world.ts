@@ -1,7 +1,7 @@
 import {
+    existsSync,
     mkdirSync,
     mkdtempSync,
-    readdirSync,
     readFileSync,
     rmSync,
     symlinkSync,
@@ -10,26 +10,34 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { hostNames } from './hosts.ts';
+import { modelled } from './modelled.ts';
 import type { Model } from './program.ts';
 import { RefusedError } from './refused.ts';
 import type { System } from './systems.ts';
 
-// value: the folders a host keeps its programs in, every name of which a world shadows, so a program run by its name
-// finds the world's fake or its refusal, never the host's own.
-
-const hostFolders = [
-    '/usr/local/sbin',
-    '/usr/local/bin',
-    '/usr/sbin',
-    '/usr/bin',
-    '/sbin',
-    '/bin',
-    '/opt/homebrew/bin',
-    '/opt/homebrew/sbin',
-];
-
 const shim = join(import.meta.dir, 'shim.ts');
 export const saved = 'world.json';
+
+// value: the mark a throwaway guest carries, which the real runner writes and no machine of the owner holds; a world
+// handed to a built engine runs only where it is.
+
+export const guestMarker = '/var/tmp/spwn-proof-guest';
+
+// value: the programs the Go oracle runs by a path of its own, which never meet a world's PATH, read from its code:
+// `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
+// keychain), `/usr/bin/sudo` and `/bin/sh` (the root plan seam), `/usr/bin/sandbox-exec` (sandboxes), `/usr/bin/codesign`
+// and `/usr/bin/open` (the app and its upgrade). A proof of a built engine on a world says nothing of their runs.
+
+export const pinned = [
+    '/usr/bin/ssh',
+    '/usr/bin/security',
+    '/usr/bin/sudo',
+    '/usr/bin/sandbox-exec',
+    '/usr/bin/codesign',
+    '/usr/bin/open',
+    '/bin/sh',
+];
 
 export interface Settled {
     readonly declared: string[];
@@ -38,26 +46,26 @@ export interface Settled {
 }
 
 // value: one world of fake programs on the PATH, a folder of its own: `path` is the only PATH an engine under proof is
-// handed, and `close` settles it.
+// handed, `home` the folder it runs from and is handed as its home, and `close` settles it.
 
 export interface World {
     readonly close: () => Settled;
     readonly folder: string;
+    readonly home: string;
     readonly path: string;
 }
 
-function hostNames(): Set<string> {
-    const found = new Set<string>();
-    for (const folder of hostFolders) {
-        try {
-            for (const name of readdirSync(folder)) {
-                found.add(name);
-            }
-        } catch {
-            continue;
-        }
+const open = new Set<string>();
+
+// value: the worlds a proof opened and never closed, each taken away as it is read.
+
+export function unclosed(): string[] {
+    const left = [...open];
+    for (const folder of left) {
+        rmSync(folder, { force: true, recursive: true });
+        open.delete(folder);
     }
-    return found;
+    return left;
 }
 
 function lines(folder: string, log: string): string[] {
@@ -95,6 +103,7 @@ function settle(folder: string): Settled {
     };
     const refused = lines(folder, 'refused');
     rmSync(folder, { force: true, recursive: true });
+    open.delete(folder);
     if (refused.length > 0) {
         const runs = refused.length === 1 ? 'run' : 'runs';
         throw new RefusedError(
@@ -104,40 +113,63 @@ function settle(folder: string): Settled {
     return settled;
 }
 
-// invariant: a world is one implementation of the fake programs, whatever engine runs them: each name of the system,
-// of a stand-in the proof declares, and of every program the host keeps, is one script, which hands the run to the
-// kit's machine from the state the run before it left; a run no model answers fails the proof at `close`.
+// value: the variables a model finds its files by, each named once: the script of a world hands each to the shim.
+
+const variables = [
+    ...new Set(
+        modelled.flatMap((model) => (model.env ?? []).map((pair) => pair.split('=')[0] ?? '')),
+    ),
+];
+
+function script(folder: string): string {
+    const handed = variables.map((name) => `"${name}=\${${name}-}"`).join(' ');
+    return `#!/bin/sh\nexec '${process.execPath}' '${shim}' '${folder}' "\${0##*/}" "$PWD" ${handed} -- "$@"\n`;
+}
+
+// invariant: a world is one implementation of the fake programs, whatever engine runs them: each name a host keeps,
+// each program modelled for any system, and each stand-in the proof declares, is one script that hands the run, its
+// folder, its stdin and its model's variables to the kit's machine, from the state the run before it left; a run no
+// model answers fails the proof at `close`, or at the end of its test if it is never closed. A program the engine runs
+// by a pinned path (`pinned`) never meets it. A world handed to a built engine runs only in a throwaway guest.
 
 export async function world(
     system: System,
     options: {
+        readonly built?: boolean;
         readonly declared?: string;
         readonly ground?: Readonly<Record<string, string>>;
     } = {},
 ): Promise<World> {
-    const folder = mkdtempSync(join(tmpdir(), 'spwn-world-'));
-    const bin = join(folder, 'bin');
-    mkdirSync(bin);
+    if (options.built === true && !existsSync(guestMarker)) {
+        throw new RefusedError(
+            `a world handed to a built engine runs only in a throwaway guest that carries ${guestMarker}: run it on tmp-bench3 or tmp-desktop1-build`,
+        );
+    }
     const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
     const machine = system.with(...declared).boot(options.ground ?? {});
+    const folder = mkdtempSync(join(tmpdir(), 'spwn-world-'));
+    open.add(folder);
+    const bin = join(folder, 'bin');
+    const home = join(folder, 'home');
+    mkdirSync(bin);
+    mkdirSync(home);
     const kept = {
         capabilities: system.capabilities,
         declared: options.declared ?? '',
+        home,
         state: machine.state,
         system: system.name,
     };
     writeFileSync(join(folder, saved), JSON.stringify(kept));
-    writeFileSync(
-        join(bin, '.shim'),
-        `#!/bin/sh\nexec '${process.execPath}' '${shim}' '${folder}' "\${0##*/}" "$@"\n`,
-        { mode: 0o755 },
-    );
-    for (const name of new Set([
+    writeFileSync(join(bin, '.shim'), script(folder), { mode: 0o755 });
+    const names = [
         ...hostNames(),
-        ...system.capabilities,
+        ...modelled.map((model) => model.program),
+        'sudo',
         ...declared.map((model) => model.program),
-    ])) {
+    ];
+    for (const name of new Set(names)) {
         symlinkSync('.shim', join(bin, name));
     }
-    return { close: () => settle(folder), folder, path: bin };
+    return { close: () => settle(folder), folder, home, path: bin };
 }

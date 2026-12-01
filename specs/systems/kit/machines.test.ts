@@ -1,9 +1,15 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { macOS, ubuntu } from '../__setup__/kit.ts';
 import { account, enabled, inactive, machineUser } from '../__setup__/program.ts';
 import type { Answer, Model } from '../__setup__/program.ts';
 import { refusal, unproven, words } from '../__setup__/proof.ts';
+import { settled } from '../__setup__/settle.ts';
+
+const okay: Model['claims'][number]['answer'] = (state) => [
+    { exit: 0, stderr: '', stdout: 'ok\n', unproven: false },
+    state,
+];
 
 function streams(answer: Answer): Pick<Answer, 'exit' | 'stderr' | 'stdout'> {
     return { exit: answer.exit, stderr: answer.stderr, stdout: answer.stdout };
@@ -28,6 +34,8 @@ const chime: Model = {
 };
 
 describe('machines', () => {
+    afterEach(settled);
+
     test('TestAProgramTheSystemDoesNotHaveIsAnError', () => {
         // Given - an Ubuntu with no program
         const bare = ubuntu();
@@ -197,5 +205,20 @@ describe('machines', () => {
         expect(refusal(() => ubuntu().with(git).boot({}).run(words('git status')))).toBe(
             '`git` is modelled by specs/systems: a proof models only a program it makes up',
         );
+    });
+
+    test('a stand-in never takes the name of a program the host keeps, and is a line of declared.txt', () => {
+        // Given - a made-up sh, which every host keeps, and a made-up gong, which no line lists
+        const sh: Model = { claims: [{ answer: okay, shape: '<word>' }], program: 'sh' };
+        const gong: Model = { claims: [{ answer: okay, shape: '<word>' }], program: 'gong' };
+
+        // Then - both are refused before any run
+        expect([
+            refusal(() => ubuntu().with(sh)),
+            refusal(() => ubuntu().with(gong)),
+        ]).toStrictEqual([
+            '`sh` is a program this host keeps: a proof declares only a program no system has',
+            '`gong` is no line of specs/systems/declared.txt: a stand-in a proof declares is listed there',
+        ]);
     });
 });
