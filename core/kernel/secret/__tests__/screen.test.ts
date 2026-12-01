@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-
 import { issued, kept, screen } from '../screen.ts';
 import { marker } from '../value.ts';
 
@@ -177,23 +175,25 @@ const hostile: readonly (readonly [string, string])[] = [
 ];
 
 describe('screen', () => {
-    test('TestEachShapeIsWithheldAndTheWordsAroundIt', () => {
+    test('testEachShapeIsWithheldAndTheWordsAroundIt', () => {
         // Given - one text of each shape the screen knows
 
         // Then - each is withheld, and the words around it are kept
-        expect(shapes.map(([shape, text]) => [shape, ...screen(text)])).toEqual(
+        expect(shapes.map(([shape, text]) => [shape, ...screen(text)])).toStrictEqual(
             shapes.map(([shape, , want]) => [shape, want, true]),
         );
     });
 
-    test('TestTheMachinesOwnDataIsShown', () => {
+    test('testTheMachinesOwnDataIsShown', () => {
         // Given - the data a machine writes: digests, hashes, refs, URLs, keys' public halves, names
 
         // Then - each is shown as it is
-        expect(ownData.map((text) => screen(text))).toEqual(ownData.map((text) => [text, false]));
+        expect(ownData.map((text) => screen(text))).toStrictEqual(
+            ownData.map((text) => [text, false]),
+        );
     });
 
-    test('TestAScreenKeepsItsLines', () => {
+    test('testAScreenKeepsItsLines', () => {
         // Given - three lines, the second holding a token
         const text = `line one\n\tkey ${token('g', 'ho_abc')}\nline three`;
 
@@ -201,7 +201,7 @@ describe('screen', () => {
         expect(screen(text)[0]).toBe('line one\n\tkey withheld\nline three');
     });
 
-    test('TestIssuedIsTheShapesThatNameTheirIssuer', () => {
+    test('testIssuedIsTheShapesThatNameTheirIssuer', () => {
         // Given - shapes that name their issuer, and shapes that do not
         const naming = [
             token('g', 'hs_abc'),
@@ -217,13 +217,16 @@ describe('screen', () => {
         ];
 
         // Then - Issued says yes to the first and no to the second
-        expect([naming.map((text) => issued(text)), silent.map((text) => issued(text))]).toEqual([
+        expect([
+            naming.map((text) => issued(text)),
+            silent.map((text) => issued(text)),
+        ]).toStrictEqual([
             [true, true, true, true],
             [false, false, false, false],
         ]);
     });
 
-    test('TestKeptIsScreensWordsWithoutTheFlag', () => {
+    test('testKeptIsScreensWordsWithoutTheFlag', () => {
         // Given - a text that holds a token
         const text = `key ${token('g', 'ho_abc')} after`;
 
@@ -232,12 +235,12 @@ describe('screen', () => {
         expect(kept(text)).not.toBe(text);
     });
 
-    test('TestAWordOfManyURLsIsShownWholeAndReadOnce', () => {
+    test('testAWordOfManyURLsIsShownWholeAndReadOnce', () => {
         // Given - a compact JSON of 20000 links
         const text = `{"links":[${'{"url":"https://x.dev/a","by":"a@b.com"},'.repeat(20_000)}{}]}`;
 
         // Then - its screen changes nothing
-        expect(kept(text) === text).toBe(true);
+        expect(kept(text)).toBe(text);
     });
 
     // invariant: the bound is the test's own timeout, which a linear screen keeps by far on 200 kB, and which the
@@ -260,6 +263,6 @@ describe('screen', () => {
 
         // Then - the screen withholds exactly what the oracle's pattern matches
         const differ = texts.filter((text) => kept(text) !== text.replaceAll(oracleJwt, marker));
-        expect(differ).toEqual([]);
+        expect(differ).toStrictEqual([]);
     });
 });

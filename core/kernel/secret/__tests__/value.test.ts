@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-
 import { hold, marker, Value } from '../value.ts';
 
 const plain = 'hunter2-the-plain-text';
@@ -24,7 +22,7 @@ const hex = Buffer.from(plain).toString('hex');
 const listed = [...bytes].join(',');
 
 describe('value', () => {
-    test('TestAValueNeverPrintsOrMarshalsInClear', () => {
+    test('testAValueNeverPrintsOrMarshalsInClear', () => {
         // Given - a value held under a name, and one held under none
         const values = [hold('vault:agent-password', bytes), hold('', bytes)];
 
@@ -32,12 +30,12 @@ describe('value', () => {
         const leaked = values
             .flatMap((v) => printed(v))
             .filter((s) => s.includes(plain) || s.includes(hex) || s.includes(listed));
-        expect(leaked).toEqual([]);
+        expect(leaked).toStrictEqual([]);
         const held = hold('vault:agent-password', bytes);
         expect(`${String(held)} ${JSON.stringify(held)} ${Bun.inspect(held)}`).toBe(
             'vault:agent-password "vault:agent-password" secret.Value("vault:agent-password")',
         );
-        expect([held.toString(), String(held), [held].join('')]).toEqual([
+        expect([held.toString(), String(held), [held].join('')]).toStrictEqual([
             'vault:agent-password',
             'vault:agent-password',
             'vault:agent-password',
@@ -45,7 +43,7 @@ describe('value', () => {
         expect(JSON.stringify(hold('', bytes))).toBe('"withheld"');
     });
 
-    test('TestAValueOpensOnlyThroughReveal', () => {
+    test('testAValueOpensOnlyThroughReveal', () => {
         // Given - a value held, and what Reveal returned, changed after
         const v = hold('vault:x', bytes);
         const got = v.reveal();
@@ -60,10 +58,10 @@ describe('value', () => {
             new Value().empty(),
             hold('x', new Uint8Array()).empty(),
             v.empty(),
-        ]).toEqual([undefined, true, true, false]);
+        ]).toStrictEqual([undefined, true, true, false]);
     });
 
-    test('TestAValueIsNeverReadFromADocument', () => {
+    test('testAValueIsNeverReadFromADocument', () => {
         // Given - a value that holds a secret, read from a document and from a text that hold another
         const fromDocument = hold('vault:x', bytes);
         fromDocument.unmarshalJSON(`"${plain}"`);
@@ -71,7 +69,10 @@ describe('value', () => {
         fromText.unmarshalText(plain);
 
         // Then - each holds nothing and says the marker
-        expect([fromDocument.empty(), JSON.stringify(fromDocument)]).toEqual([true, '"withheld"']);
-        expect([fromText.empty(), fromText.toString()]).toEqual([true, marker]);
+        expect([fromDocument.empty(), JSON.stringify(fromDocument)]).toStrictEqual([
+            true,
+            '"withheld"',
+        ]);
+        expect([fromText.empty(), fromText.toString()]).toStrictEqual([true, marker]);
     });
 });

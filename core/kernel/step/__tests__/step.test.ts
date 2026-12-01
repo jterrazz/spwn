@@ -1,16 +1,16 @@
-import { describe, expect, test } from 'bun:test';
-
 import { Step, writes, writesUnknown } from '../step.ts';
 
 describe('step', () => {
-    test('TestAStepIsBuiltOnlyByItsTwoConstructors', () => {
+    test('testAStepIsBuiltOnlyByItsTwoConstructors', () => {
         // Given - a step built by its constructor
 
         // Then - it has no field a literal could write
-        expect(Object.keys(writes('write the key', ['git', 'config'], '.gitconfig'))).toEqual([]);
+        expect(Object.keys(writes('write the key', ['git', 'config'], '.gitconfig'))).toStrictEqual(
+            [],
+        );
     });
 
-    test('TestAStepSaysItsWritesOrWhyItCannot', () => {
+    test('testAStepSaysItsWritesOrWhyItCannot', () => {
         // Given - a step of each kind, and steps that say too little
         const cases: readonly (readonly [string, Step, string])[] = [
             [
@@ -39,25 +39,25 @@ describe('step', () => {
         ];
 
         // Then - each is sound, or says why it is not
-        expect(cases.map(([does, given]) => [does, given.sound()?.message ?? ''])).toEqual(
+        expect(cases.map(([does, given]) => [does, given.sound()?.message ?? ''])).toStrictEqual(
             cases.map(([does, , says]) => [does, says]),
         );
     });
 
-    test('TestAStepKeepsWhatItWasBuiltWith', () => {
+    test('testAStepKeepsWhatItWasBuiltWith', () => {
         // Given - a step built from a command changed after
         const run = ['git', 'config'];
         const built = writes('write the key', run, '.gitconfig').asRoot();
         run[0] = 'rm';
 
         // Then - the step kept what it was built with
-        expect([built.run()[0], built.root(), built.files(), built.does()]).toEqual([
+        expect([built.run()[0], built.root(), built.files(), built.does()]).toStrictEqual([
             'git',
             true,
             ['.gitconfig'],
             'write the key',
         ]);
-        expect(writesUnknown('run', ['x'], 'a script').unknown()).toEqual(['a script', true]);
+        expect(writesUnknown('run', ['x'], 'a script').unknown()).toStrictEqual(['a script', true]);
         expect(built.unknown()[1]).toBe(false);
     });
 });

@@ -6,6 +6,10 @@ export default defineConfig({
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
         roots: {
             agent: 'the Agent space: an agent, placed on a machine',
             engine: 'the engine: what runs under the three spaces, holds the parts, and names no brick of a space',

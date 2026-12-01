@@ -90,6 +90,9 @@ importers:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
 
   core/extension/package:
     devDependencies:

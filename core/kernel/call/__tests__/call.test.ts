@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-
 import { background } from '../../confirmation/context.ts';
 import { refused } from '../../failure/failure.ts';
 import { from, Mode, unexpected } from '../../failure/mode.ts';
@@ -7,6 +5,7 @@ import {
     ask,
     badInput,
     bind,
+    bindPlan,
     brick,
     isPlanning,
     planning,
@@ -15,7 +14,7 @@ import {
     undeclared,
     verb,
 } from '../call.ts';
-import type { Handler, Input, Inputs, Reads } from '../call.ts';
+import type { Acts, Confirms, Handler, Input, Inputs, Plan, Reads } from '../call.ts';
 
 const greetInputs = {
     name: { help: 'who is greeted', how: 'argument' },
@@ -68,6 +67,8 @@ const nothing = async (): Promise<Greeting> => ({ text: '' });
 
 const confirm = (): { consequence: string } => ({ consequence: 'it' });
 
+const plan = async (): Promise<Plan> => ({ steps: [], writes: [] });
+
 const base = {
     errors: [],
     example: 'specimen turn',
@@ -95,38 +96,37 @@ async function codeOf(handler: Handler, raw: string): Promise<string> {
 }
 
 describe('call', () => {
-    test('TestTheInputsAreDerivedFromTheInputType', () => {
+    test('testTheInputsAreDerivedFromTheInputType', () => {
         // Given - the call greet, declared with an argument and a flag
         const meta = greeter().meta();
 
         // Then - its inputs, its brick and its verb are derived from the declaration
-        expect(meta.inputs).toEqual([
+        expect(meta.inputs).toStrictEqual([
             derived({ argument: true, help: 'who is greeted', name: 'name' }),
             derived({ help: 'how loud', name: 'voice' }),
         ]);
-        expect([brick(meta), verb(meta)]).toEqual(['specimen', 'greet']);
+        expect([brick(meta), verb(meta)]).toStrictEqual(['specimen', 'greet']);
     });
 
-    test('TestACallAnswersItsOutput', async () => {
+    test('testACallAnswersItsOutput', async () => {
         // Given - greet, asked for ada
+        const answered = await greeter().invoke(background(), '{"name":"ada"}');
 
         // Then - it answers its document
-        expect(await greeter().invoke(background(), '{"name":"ada"}')).toEqual({
-            text: 'hello ada',
-        });
+        expect(answered).toStrictEqual({ text: 'hello ada' });
     });
 
-    test('TestACallIsLocalUnlessItsDeclarationMarksItFar', () => {
+    test('testACallIsLocalUnlessItsDeclarationMarksItFar', () => {
         // Given - greet as declared, and greet marked far
 
         // Then - only the one marked far is reached from afar
-        expect([greeter().meta().far, bind({ ...greet, far: true }, nothing).meta().far]).toEqual([
-            false,
-            true,
-        ]);
+        expect([
+            greeter().meta().far,
+            bind({ ...greet, far: true }, nothing).meta().far,
+        ]).toStrictEqual([false, true]);
     });
 
-    test('TestACallFailsOnlyByAModeItDeclares', async () => {
+    test('testACallFailsOnlyByAModeItDeclares', async () => {
         // Given - greet failing by a declared mode, an undeclared one, a plain error, and asked with an unknown input
         const cases = [
             ['a declared failure passes', '{"name":""}', nobody.of('')],
@@ -139,7 +139,7 @@ describe('call', () => {
         const got = await Promise.all(
             cases.map(async ([name, raw, fail]) => [name, await codeOf(greeter(fail), raw)]),
         );
-        expect(got).toEqual([
+        expect(got).toStrictEqual([
             ['a declared failure passes', nobody.code],
             ['an undeclared failure is named', undeclared.code],
             ['a plain error is named', undeclared.code],
@@ -147,7 +147,7 @@ describe('call', () => {
         ]);
     });
 
-    test('TestALetterOfAFlagIsDerivedAndHeldAtComposition', () => {
+    test('testALetterOfAFlagIsDerivedAndHeldAtComposition', () => {
         // Given - a flag written by a letter, and letters no command can read
         const lettered = {
             machine: { help: 'where', how: 'flag', short: 'm' },
@@ -164,13 +164,15 @@ describe('call', () => {
         ];
 
         // Then - the letter is derived, and every other letter is refused at composition
-        expect(bind({ ...base, inputs: lettered, mark: 'reads' }, nothing).meta().inputs).toEqual([
-            derived({ help: 'where', name: 'machine', short: 'm' }),
-        ]);
-        expect(unbound.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toEqual([]);
+        expect(
+            bind({ ...base, inputs: lettered, mark: 'reads' }, nothing).meta().inputs,
+        ).toStrictEqual([derived({ help: 'where', name: 'machine', short: 'm' })]);
+        expect(unbound.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toStrictEqual(
+            [],
+        );
     });
 
-    test('TestAFlagHeldByAPointerTellsGivenEmptyFromNotGiven', async () => {
+    test('testAFlagHeldByAPointerTellsGivenEmptyFromNotGiven', async () => {
         // Given - a flag that may be left out, asked without it, given empty, and given a team
         const edited = {
             name: { how: 'argument' },
@@ -201,15 +203,17 @@ describe('call', () => {
         ];
 
         // Then - not given is null, given empty is the empty text, and no other input may be left out so
-        expect(edit.meta().inputs).toEqual([
+        expect(edit.meta().inputs).toStrictEqual([
             derived({ argument: true, name: 'name' }),
             derived({ name: 'team' }),
         ]);
-        expect(got).toEqual([null, '', 'core']);
-        expect(unbound.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toEqual([]);
+        expect(got).toStrictEqual([null, '', 'core']);
+        expect(unbound.filter(([, inputs]) => binds(inputs)).map(([says]) => says)).toStrictEqual(
+            [],
+        );
     });
 
-    test('TestASwitchAndTheWordsAreDerivedAndHeldAtComposition', () => {
+    test('testASwitchAndTheWordsAreDerivedAndHeldAtComposition', () => {
         // Given - an argument, the words and a switch, and words with an argument after them
         const held = {
             part: { how: 'argument' },
@@ -218,15 +222,17 @@ describe('call', () => {
         } as const satisfies Inputs;
 
         // Then - each is derived, and an argument after the words is refused at composition
-        expect(bind({ ...base, inputs: held, mark: 'reads' }, nothing).meta().inputs).toEqual([
-            derived({ argument: true, name: 'part' }),
-            derived({ argument: true, name: 'for', rest: true }),
-            derived({ name: 'lid', switch: true }),
-        ]);
+        expect(bind({ ...base, inputs: held, mark: 'reads' }, nothing).meta().inputs).toStrictEqual(
+            [
+                derived({ argument: true, name: 'part' }),
+                derived({ argument: true, name: 'for', rest: true }),
+                derived({ name: 'lid', switch: true }),
+            ],
+        );
         expect(binds({ for: { how: 'words' }, part: { how: 'argument' } })).toBe(false);
     });
 
-    test('TestTheMachineACallActsOnIsDerivedAndHeldAtComposition', () => {
+    test('testTheMachineACallActsOnIsDerivedAndHeldAtComposition', () => {
         // Given - a call that acts on a machine, and two machines, and a machine written by a letter
         const placed = {
             machine: { help: 'the machine', how: 'on' },
@@ -234,33 +240,38 @@ describe('call', () => {
         } as const satisfies Inputs;
 
         // Then - the machine is derived, and the others are refused at composition
-        expect(bind({ ...base, inputs: placed, mark: 'reads' }, nothing).meta().inputs).toEqual([
+        expect(
+            bind({ ...base, inputs: placed, mark: 'reads' }, nothing).meta().inputs,
+        ).toStrictEqual([
             derived({ help: 'the machine', name: 'machine', on: true }),
             derived({ argument: true, name: 'name' }),
         ]);
         expect([
             binds({ machine: { how: 'on' }, other: { how: 'on' } }),
             binds({ machine: { how: 'on', short: 'o' } }),
-        ]).toEqual([false, false]);
+        ]).toStrictEqual([false, false]);
     });
 
-    test('TestAPlanReadsWhatIsThroughACallWithNoPlan', async () => {
+    test('testAPlanReadsWhatIsThroughACallWithNoPlan', async () => {
         // Given - a router that lists greet, a context that plans, and one that reads inside it
         const router = new Router();
         router.list(greeter());
         const plans = planning(background());
+        let planned = '';
+        try {
+            await ask(plans, router, greet, { name: 'ada', voice: '' });
+        } catch (error) {
+            planned = from(error).mode.code;
+        }
+        const read = await ask(reading(plans), router, greet, { name: 'ada', voice: '' });
 
         // Then - asked while planning, greet is refused; asked while reading, it answers
-        expect(
-            await ask(plans, router, greet, { name: 'ada', voice: '' }).catch(() => 'refused'),
-        ).toBe('refused');
-        expect(await ask(reading(plans), router, greet, { name: 'ada', voice: '' })).toEqual({
-            text: 'hello ada',
-        });
+        expect(planned).toBe(badInput.code);
+        expect(read).toStrictEqual({ text: 'hello ada' });
         expect(isPlanning(reading(plans))).toBe(false);
     });
 
-    test('TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition', () => {
+    test('testADeclarationNothingCanBeDerivedFromIsRefusedAtComposition', () => {
         // Given - an input held by a number
 
         // Then - it is refused, by the compiler and at composition
@@ -268,7 +279,7 @@ describe('call', () => {
         expect(binds({ times: { held: 'number', how: 'flag' } })).toBe(false);
     });
 
-    test('TestOnlyTheLastArgumentsMayBeLeftOut', () => {
+    test('testOnlyTheLastArgumentsMayBeLeftOut', () => {
         // Given - an argument that may be left out after one that may not, and the other way round
         const copied = {
             from: { how: 'argument' },
@@ -276,7 +287,9 @@ describe('call', () => {
         } as const satisfies Inputs;
 
         // Then - the first is derived, the second refused at composition
-        expect(bind({ ...base, inputs: copied, mark: 'reads' }, nothing).meta().inputs).toEqual([
+        expect(
+            bind({ ...base, inputs: copied, mark: 'reads' }, nothing).meta().inputs,
+        ).toStrictEqual([
             derived({ argument: true, name: 'from' }),
             derived({ argument: true, name: 'to', optional: true }),
         ]);
@@ -291,15 +304,12 @@ describe('call', () => {
             '{"voice":"x","name":"a","Voice":"y"}',
         ];
 
+        const codes = await Promise.all(cases.map(async (raw) => await codeOf(greeter(), raw)));
+        const answered = await greeter().invoke(background(), '{"Name":"ada"}');
+
         // Then - each written twice is bad input; one key in another case is read as the input
-        expect(await Promise.all(cases.map(async (raw) => await codeOf(greeter(), raw)))).toEqual([
-            badInput.code,
-            badInput.code,
-            badInput.code,
-        ]);
-        expect(await greeter().invoke(background(), '{"Name":"ada"}')).toEqual({
-            text: 'hello ada',
-        });
+        expect(codes).toStrictEqual([badInput.code, badInput.code, badInput.code]);
+        expect(answered).toStrictEqual({ text: 'hello ada' });
     });
 
     test('an input that is no text says so in words of its own', async () => {
@@ -315,7 +325,7 @@ describe('call', () => {
         );
 
         // Then - the cause names the input and never its value
-        expect(refusals).toEqual([
+        expect(refusals).toStrictEqual([
             'call.bad-input: specimen.greet: json: the input name holds a number, not text',
             'call.bad-input: specimen.greet: json: the input is an array, not a document',
             'call.bad-input: specimen.greet: json: the key "NAME" writes an input written before',
@@ -336,6 +346,10 @@ describe('call', () => {
             (): unknown => bind({ ...base, inputs: {}, mark: 'plans' }, nothing),
             // @ts-expect-error -- an input that is a path of the Mac that answers is declared with `here`
             (): unknown => bind({ ...base, inputs: placed, mark: 'reads' }, nothing),
+            // @ts-expect-error -- a call marked as acting asks no word: it confirms nothing
+            (): unknown => bind({ ...base, confirm, inputs: {}, mark: 'acts' }, nothing),
+            // @ts-expect-error -- a plan is bound to a call marked as planned, never to a read
+            (): unknown => bindPlan({ ...base, inputs: {}, mark: 'reads' }, nothing, plan),
         ];
 
         // Then - the compiler refuses each, and so does composition
@@ -347,7 +361,7 @@ describe('call', () => {
                 return false;
             }
         });
-        expect(bound).toEqual([]);
+        expect(bound).toStrictEqual([]);
         const here = bind(
             {
                 ...base,
@@ -360,7 +374,18 @@ describe('call', () => {
         expect([
             here.meta().here?.('{"source":"/tmp"}'),
             here.meta().here?.('{"source":"dev:/tmp"}'),
-        ]).toEqual([true, false]);
-        expect(bind({ ...base, inputs: {}, mark: 'acts' }, nothing).meta().acts).toBe(true);
+        ]).toStrictEqual([true, false]);
+        const acting: Acts<Record<never, never>, Greeting> = { ...base, inputs: {}, mark: 'acts' };
+        const confirming: Confirms<Record<never, never>, Greeting> = {
+            ...base,
+            confirm,
+            inputs: {},
+            mark: 'confirm',
+        };
+        const marks = [bind(acting, nothing).meta(), bind(confirming, nothing).meta()];
+        expect(marks.map((meta) => [meta.acts, meta.confirms])).toStrictEqual([
+            [true, false],
+            [false, true],
+        ]);
     });
 });

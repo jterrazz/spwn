@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-
 import { exit, exitFailure, exitUsage, failed, notFound, refused } from '../failure.ts';
 import { from, Mode, unexpected } from '../mode.ts';
 
@@ -11,34 +9,34 @@ const full = new Mode({
 });
 
 describe('failure', () => {
-    test('TestTheExitCodeComesFromTheType', () => {
+    test('testTheExitCodeComesFromTheType', () => {
         // Given - the three types a person reads a failure by
 
         // Then - each exits by the code its type says
-        expect([refused, notFound, failed].map((type) => exit(type))).toEqual([
+        expect([refused, notFound, failed].map((type) => exit(type))).toStrictEqual([
             exitUsage,
             exitUsage,
             exitFailure,
         ]);
     });
 
-    test('TestAnErrorReadsAsItsCodeSubjectAndCause', () => {
+    test('testAnErrorReadsAsItsCodeSubjectAndCause', () => {
         // Given - a failure about some data, because of a cause
         const error = full.because('data', new Error('no space left'));
 
         // Then - it reads as its code, its subject and its cause
-        expect([error.error(), error.message]).toEqual([
+        expect([error.error(), error.message]).toStrictEqual([
             'disk.full: data: no space left',
             'disk.full: data: no space left',
         ]);
     });
 
-    test('TestFromKeepsADeclaredFailureAndNamesTheRest', () => {
+    test('testFromKeepsADeclaredFailureAndNamesTheRest', () => {
         // Given - a declared failure wrapped by another error, and a plain error
         const wrapped = new Error('while saving', { cause: full.of('data') });
 
         // Then - the declared one is kept through the wrapper, and the plain one is named unexpected
-        expect([from(wrapped).mode.code, from(new Error('boom')).mode.code]).toEqual([
+        expect([from(wrapped).mode.code, from(new Error('boom')).mode.code]).toStrictEqual([
             full.code,
             unexpected.code,
         ]);
