@@ -28,4 +28,5 @@ var Read = call.Declaration[ReadInput, Thread]{
 	Example: "board read general --lines 20 --follow",
 	Errors:  []failure.Mode{BadChannel, BadLines, NoChannel, NoProject, StoreFailed},
 	Far:     true,
+	Here:    func(in ReadInput) bool { return in.Project != "" },
 }

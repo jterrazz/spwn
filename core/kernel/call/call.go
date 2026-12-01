@@ -36,6 +36,10 @@ type Declaration[In, Out any] struct {
 	// value: a paired Mac may ask it. A call not marked is local: it is answered at this Mac alone, every far device
 	// is refused it before its handler runs, whatever it was paired for, and no channel holds it.
 	Far bool
+	// value: whether the input names a path of the Mac that answers the call; nil for a call that never names one. A
+	// far call asked with such an input is refused to every far device before its handler runs, whatever it was
+	// paired for and whatever word it gives: a path of a Mac is reached from that Mac alone.
+	Here func(in In) bool
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
@@ -100,6 +104,9 @@ type Meta struct {
 	Erases string
 	// value: a paired Mac may ask the call; one not marked is answered at this Mac alone.
 	Far bool
+	// value: whether the input, as it is sent, names a path of the Mac that answers; an input that does not read as
+	// the call's document is said to. Nil for a call that never names one; it is no document, so it never crosses a wire.
+	Here func(in json.RawMessage) bool `json:"-"`
 	// value: the call answers many times, each answer the whole document so far.
 	Watch bool
 	// value: the call answers through each, once when its input does not ask it to follow, then each new part as it
@@ -192,7 +199,24 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if d.Erases != "" && (d.Confirm == nil || d.Names != "" || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Erases && in.Switch })) {
 		panic(fmt.Sprintf("call: %s erases by %q, which is no switch it takes, or it is confirmed by no word, or by a name already", d.Name, d.Erases))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Erases: d.Erases, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Erases: d.Erases, Far: d.Far, Here: here(d.Here), Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+}
+
+func here[In any](names func(In) bool) func(json.RawMessage) bool {
+	if names == nil {
+		return nil
+	}
+	return func(raw json.RawMessage) bool {
+		var in In
+		if len(raw) > 0 {
+			decoder := json.NewDecoder(bytes.NewReader(raw))
+			decoder.DisallowUnknownFields()
+			if decoder.Decode(&in) != nil {
+				return true
+			}
+		}
+		return names(in)
+	}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {

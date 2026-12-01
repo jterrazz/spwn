@@ -22,4 +22,5 @@ var Post = call.Declaration[PostInput, Posted]{
 	Example: `board post general "the build is green"`,
 	Errors:  []failure.Mode{BadChannel, EmptyText, NoProject, StoreFailed},
 	Far:     true,
+	Here:    func(in PostInput) bool { return in.Project != "" },
 }

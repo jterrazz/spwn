@@ -94,10 +94,10 @@ func (c Copier) Copy(ctx context.Context, in contract.CopyInput) (contract.Copie
 // invariant: `<machine>:<path>` names a machine that runs, made by Spwn and pinned; a path with no machine is of this
 // Mac, below the home, a path that is not absolute read from the project.
 func (c Copier) end(ctx context.Context, raw string) (end, error) {
-	machine, at, onMachine := strings.Cut(raw, ":")
-	if !onMachine || strings.Contains(machine, "/") {
+	if contract.OfThisMac(raw) {
 		return c.mac(ctx, raw)
 	}
+	machine, at, _ := strings.Cut(raw, ":")
 	found, err := c.Machines.find(ctx, machine)
 	if err != nil {
 		return end{}, err
