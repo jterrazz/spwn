@@ -5,6 +5,7 @@ import { debtsOf, judged, owed } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
 import { filesOnDisk } from '../__setup__/files.ts';
 import { measured } from '../__setup__/graph.ts';
+import { doorFace } from '../__setup__/rules/doors.ts';
 import { load } from '../__setup__/tree.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -19,6 +20,13 @@ describe('repository', () => {
 
         // Then - every crossing is a debt of the baseline, and every debt is still a crossing
         expect(owed(verdict, baseline)).toStrictEqual([]);
+    });
+
+    test("the face of the door the doors' rule names is a file of the tree", () => {
+        // Given - the one file the native door is loaded through
+
+        // Then - it is there, so the rule judges a real face
+        expect(tree.files.read(doorFace)).toBeDefined();
     });
 
     test('the graph reads the files of the zones and the imports between them', () => {

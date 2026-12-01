@@ -20,6 +20,105 @@ const opened = 'it is opened once, and handed as `host.Home`';
 
 const opensHome = 'export const held = system.Folder(home);\n';
 
+const keyed = 'a global of the runtime is reached by a dotted name alone, so that the doors read it';
+
+const specAdapter = 'primitives/spec/internal/infrastructure/files/files.ts';
+
+const doorIndex = 'core/engine/system/internal/infrastructure/local/index.ts';
+
+const doorPath = '../../../../../core/engine/system/internal/infrastructure/local';
+
+// value: the ways around the door's rule a read found, each refused: a global reached by a binding or a key, the
+// door's own adapter exporting it again, the runtime's other loaders, and the face named by its built file.
+const unreadDoors: readonly Fixture[] = [
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that loads the door through a destructured process',
+        patch: { [specAdapter]: "const { dlopen } = process;\ndlopen({ exports: {} }, 'door.node');\n" },
+        says: [`${specAdapter}: says process destructured: ${keyed}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that loads the door through a key of process',
+        patch: { [specAdapter]: "process['dlopen']({ exports: {} }, 'door.node');\n" },
+        says: [`${specAdapter}: says process by a key: ${keyed}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that holds process as a value',
+        patch: { [specAdapter]: 'export const held = process;\n' },
+        says: [`${specAdapter}: says process as a value: ${keyed}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that loads the door through globalThis',
+        patch: { [specAdapter]: "globalThis.process.dlopen({ exports: {} }, 'door.node');\n" },
+        says: [`${specAdapter}: says process.dlopen: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that reaches a global through a key of globalThis',
+        patch: { [specAdapter]: "export const held = globalThis['Bun'];\n" },
+        says: [`${specAdapter}: says globalThis by a key: ${keyed}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that loads the door through bun:ffi',
+        patch: { [specAdapter]: "import { dlopen } from 'bun:ffi';\n" },
+        says: [`${specAdapter}: imports bun:ffi: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that loads the door through a require it made',
+        patch: {
+            [specAdapter]: "import { createRequire } from 'node:module';\ncreateRequire(import.meta.url)('./door.node');\n",
+        },
+        says: [`${specAdapter}: imports node:module: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that loads the door through the module of CommonJS',
+        patch: { [specAdapter]: "module.require('./door.node');\n" },
+        says: [`${specAdapter}: says module.require: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'a brick that runs a program through a key of Bun',
+        patch: { 'core/machine/machine/composition.ts': "Bun['spawn'](['true']);\n" },
+        says: [`core/machine/machine/composition.ts: says Bun by a key: ${keyed}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'a brick that runs a program through a destructured Bun',
+        patch: { 'core/machine/machine/composition.ts': "const { spawn } = Bun;\nspawn(['true']);\n" },
+        says: [`core/machine/machine/composition.ts: says Bun destructured: ${keyed}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: "an adapter that reaches the door through a re-export of the door's adapter",
+        patch: {
+            [doorIndex]: "export * from './door.ts';\n",
+            [localAdapter]: `import { constants } from '${doorPath}/index.ts';\n`,
+        },
+        says: [`${localAdapter}: imports ${doorIndex}: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: "an adapter that reaches the door through a binding the door's adapter exports again",
+        patch: {
+            [doorIndex]: "import { constants } from './door.ts';\nexport { constants };\n",
+            [localAdapter]: `import { constants } from '${doorPath}/index.ts';\n`,
+        },
+        says: [`${localAdapter}: imports ${doorIndex}: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that imports the face of the door by the name of its built file',
+        patch: { [localAdapter]: `import { constants } from '${doorPath}/door.js';\n` },
+        says: [`${localAdapter}: imports ${doorFace}: ${door}`],
+    },
+];
+
 export const fixturesI06: readonly Fixture[] = [
     {
         rule: 'I-06',
@@ -184,6 +283,7 @@ export const fixturesI16: readonly Fixture[] = [
         patch: { 'core/engine/system/composition.ts': "import { constants } from './internal/infrastructure/local/door.ts';\n" },
         says: [`core/engine/system/composition.ts: imports ${doorFace}: ${door}`],
     },
+    ...unreadDoors,
 ];
 
 export const fixturesI17: readonly Fixture[] = [

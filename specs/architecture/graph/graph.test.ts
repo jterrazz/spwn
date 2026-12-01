@@ -81,8 +81,8 @@ describe('graph', () => {
     });
 
     test('a relative import is probed as the bundler probes it', () => {
-        // Given - an import with no extension, and one of a folder
-        const said = "import './call';\nimport '../command';\n";
+        // Given - an import with no extension, one of a folder, and one by the name of its built file
+        const said = "import './call';\nimport '../command';\nimport './call.js';\n";
         const read = factsOf(
             tree({
                 'core/kernel/command/index.ts': 'export {};\n',
@@ -91,10 +91,11 @@ describe('graph', () => {
             'core/kernel/call/probe.ts',
         );
 
-        // Then - the file and the folder's index are found
+        // Then - the file, the folder's index and the source of the built file are found
         expect(read.edges.map((edge) => edge.target)).toStrictEqual([
             { kind: 'local', path: 'core/kernel/call/call.ts' },
             { kind: 'local', path: 'core/kernel/command/index.ts' },
+            { kind: 'local', path: 'core/kernel/call/call.ts' },
         ]);
     });
 
