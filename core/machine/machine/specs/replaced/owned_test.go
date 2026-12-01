@@ -8,8 +8,8 @@ import (
 
 // invariant: the released Spwn owns the effect of a write of the serve table of the tailnet and of a stop, a start, a
 // load or a removal of a job under its labels, by any form of the label and of the program's name, and through
-// `env`, `sudo` or a shell's `-c`; a bootout of a whole domain takes its jobs too. Reading them, the Ports read among
-// them, and this program's own label, are not its.
+// `env`, `sudo` or a shell's `-c`; a bootout of a whole domain, and a load or an unload of a whole folder or domain of
+// jobs, take its jobs too. Reading them, the Ports read among them, and this program's own label, are not its.
 func TestTheReleasedSpwnOwnsItsServesAndItsJobs(t *testing.T) {
 	for _, c := range []struct {
 		command []string
@@ -30,6 +30,12 @@ func TestTheReleasedSpwnOwnsItsServesAndItsJobs(t *testing.T) {
 		{[]string{"launchctl", "bootout", "gui/501/com.jterrazz.station.engine"}, true},
 		{[]string{"launchctl", "bootout", "gui/501"}, true},
 		{[]string{"launchctl", "bootout", "user/501"}, true},
+		{[]string{"launchctl", "bootout", "gui/501/"}, true},
+		{[]string{"launchctl", "unload", "/Users/owner/Library/LaunchAgents"}, true},
+		{[]string{"launchctl", "unload", "-w", "Library/LaunchAgents/"}, true},
+		{[]string{"launchctl", "load", "~/Library/LaunchAgents"}, true},
+		{[]string{"launchctl", "unload", "-D", "user"}, true},
+		{[]string{"launchctl", "load", "Library/LaunchAgents/sh.example.job.plist"}, false},
 		{[]string{"/bin/launchctl", "unload", "Library/LaunchAgents/com.jterrazz.station.engine.plist"}, true},
 		{[]string{"launchctl", "remove", "com.jterrazz.spwn.engine"}, true},
 		{[]string{"launchctl", "kickstart", "-k", "gui/501/COM.JTERRAZZ.STATION.ENGINE"}, true},
