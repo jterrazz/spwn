@@ -18,7 +18,7 @@ var (
 	Local = failure.Mode{
 		Code:   "link.local",
 		Type:   failure.Refused,
-		When:   "the call, or the path of this Mac its input names, is answered at this Mac alone, and never to a device that asks over a link",
+		When:   "the call, or the path of the Mac that answers its input names, is answered at this Mac alone, and never to a device that asks over a link",
 		Repair: "run it at the Mac it acts on",
 	}
 	Off = failure.Mode{

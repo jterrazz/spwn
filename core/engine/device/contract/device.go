@@ -174,7 +174,7 @@ var (
 	HereOnly = failure.Mode{
 		Code:   "device.here-only",
 		Type:   failure.Refused,
-		When:   "the call reads or changes what this Mac trusts, so it is answered at this Mac alone and never to a device",
+		When:   "the call reads or changes what this Mac trusts, or its input names a path of the Mac that answers, so it is answered at this Mac alone and never to a device",
 		Repair: "run it at this Mac itself",
 	}
 )

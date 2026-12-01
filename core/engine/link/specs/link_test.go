@@ -348,13 +348,13 @@ func TestAPathOfThisMacIsNeverReachedThroughTheLink(t *testing.T) {
 	if err := a.Link.Ask(context.Background(), ab, "files.fetch", Fetch{From: "shelf:milk"}, &out); err != nil || out.Text != "shelf:milk" {
 		t.Errorf("a far fetch that names no path of this Mac: %+v, %v", out, err)
 	}
-	for _, input := range []string{`{"from":"/Users/someone/Documents/report.pdf"}`, `{"from":"report.pdf"}`, `{}`, `{"from":1}`} {
+	for _, input := range []string{`{"from":"/proof/someone/Documents/report.pdf"}`, `{"from":"report.pdf"}`, `{}`, `{"from":1}`} {
 		answer := a.Forge(b, a.Line, "files.fetch", input)
 		if answer.Failure == nil || answer.Failure.Code != string(contract.Local.Code) {
 			t.Errorf("%s: %+v", input, answer)
 		}
 	}
-	given, err := channel.ReadAnswer(b.Link.Serve(confirmation.Given(context.Background()), a.Line, a.Counted(b, "files.fetch", `{"from":"/Users/someone/.zshrc"}`)))
+	given, err := channel.ReadAnswer(b.Link.Serve(confirmation.Given(context.Background()), a.Line, a.Counted(b, "files.fetch", `{"from":"/proof/someone/.zshrc"}`)))
 	if err != nil || given.Failure == nil || given.Failure.Code != string(contract.Local.Code) {
 		t.Errorf("a path of this Mac with the word given at the door: %+v, %v", given, err)
 	}
@@ -364,7 +364,7 @@ func TestAPathOfThisMacIsNeverReachedThroughTheLink(t *testing.T) {
 	if !slices.Equal(fetched, []string{"shelf:milk"}) {
 		t.Fatalf("the link fetched %v; want shelf:milk alone", fetched)
 	}
-	if _, err := fetch.Invoke(context.Background(), json.RawMessage(`{"from":"/Users/someone/Documents/report.pdf"}`), nil); err != nil {
+	if _, err := fetch.Invoke(context.Background(), json.RawMessage(`{"from":"/proof/someone/Documents/report.pdf"}`), nil); err != nil {
 		t.Errorf("a path of this Mac asked at this Mac: %v", err)
 	}
 }

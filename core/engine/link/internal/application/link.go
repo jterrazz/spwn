@@ -171,7 +171,7 @@ func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 	case !session.Verdict.On(meta.Brick()):
 		return refused(contract.Off.Of(l.sentence(device.Name, session.There, session.Verdict, l.theirs(line))))
 	case meta.Here != nil && meta.Here(frame.Input):
-		return refused(contract.Local.Of(meta.Name + ": its input names a path of this Mac"))
+		return refused(contract.Local.Of(meta.Name + ": its input names a path of the Mac that answers"))
 	}
 	out, err := handler.Invoke(devices.Presenting(ctx, line), frame.Input, nil)
 	if err != nil {
