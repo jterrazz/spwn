@@ -1,0 +1,8 @@
+description: with Spwn Next closed, a public share with its word shares nothing and the terminal says so
+
+runs:
+    - command: ports share 3000 --on dev --to public --confirm public
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

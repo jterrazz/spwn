@@ -2,11 +2,12 @@
 
 See what listens on a machine, and share a port beyond it.
 
-A share names who reaches a port: the machine alone (`local`), the private network its owner's machines share (`private`), or anyone on the internet (`public`). One that names none reaches the private network, as the words of `ports share` say, never the internet. A share asks nothing, as the approved command says (`spwn ports share <port> [--to <audience>]`): the internet is reached only when `--to public` is typed, so the word that widens a share is its audience, named. Beyond the machine a share goes through Tailscale on that machine: `tailscale serve` for the private network, `tailscale funnel` for the internet, on the first of 443, 8443 and 10000 that serves nothing.
+A share names who reaches a port: the machine alone (`local`), the private network its owner's machines share (`private`), or anyone on the internet (`public`). One that names none reaches the private network, as the words of `ports share` say, never the internet. A private share asks nothing, as the approved command says (`spwn ports share <port> [--to <audience>]`). A public share, which the internet reaches through the funnel, asks its audience typed again, `--confirm public`, which the engine matches like every word typed; a caller that gives no word, a paired Mac among them, is refused it. Beyond the machine a share goes through Tailscale on that machine: `tailscale serve` for the private network, `tailscale funnel` for the internet, on the first of 443, 8443 and 10000 that serves nothing.
 
 ```sh
 .artifacts/go/spwn ports share 3000 --on build                # the private network
 .artifacts/go/spwn ports share 3000 --on build --to local
+.artifacts/go/spwn ports share 3000 --on build --to public --confirm public
 .artifacts/go/spwn ports unshare 3000 --on build
 .artifacts/go/spwn ports declare 8080 --on mini --via lan
 .artifacts/go/spwn ports list --on build --all
@@ -16,11 +17,11 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 ## Read it in five minutes
 
 1. `extension.go`: the declaration: six calls, the page, the job `tailnet` and the history `ports`.
-2. `contract/ports.go`: the calls, their documents, and each way they fail and its repair.
+2. `contract/ports.go`: the calls, their documents, each way they fail and its repair, and the word a public share asks.
 3. `internal/domain/ports.go`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, which port a share may take, and what `ss` and `lsof` read as and who reaches each address.
 4. `internal/application/ports.go`: one use case per call, the beat that takes back what is owed, the line of the overview.
 5. `page/ports.go`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
-6. `specs/ports_test.go`: the conformance suite of the API, a share widened by its audience alone, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `specs/systems` and its `tailscale` model.
+6. `specs/ports_test.go`: the conformance suite of the API, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `specs/systems` and its `tailscale` model.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 

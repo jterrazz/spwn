@@ -24,6 +24,12 @@ var (
 		When:   "the call destroys what is named above, and its name was not typed again to confirm it",
 		Repair: "read what is lost, then run it again with --confirm and that name",
 	}
+	WordNeeded = failure.Mode{
+		Code:   "confirmation.word-needed",
+		Type:   failure.NeedsConfirmation,
+		When:   "the call destroys or opens what is named above, and its word was not typed after --confirm",
+		Repair: "read what is lost, then run it again with --confirm and the word its usage writes after it",
+	}
 	Mismatch = failure.Mode{
 		Code:   "confirmation.mismatch",
 		Type:   failure.Refused,

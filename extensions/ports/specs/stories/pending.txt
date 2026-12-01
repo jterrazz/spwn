@@ -1,10 +1,8 @@
 command ports list
 option ports list --all
 refusal ports list not-open
-command ports share
 option ports share --plan
-option ports share --to
-refusal ports share not-open
+refusal ports share needs-confirmation
 command ports unshare
 option ports unshare --plan
 refusal ports unshare not-open

@@ -32,6 +32,10 @@ type Declaration[In, Out any] struct {
 	// value: the word a person types after `--confirm` to give the word, for a call that destroys what no argument
 	// names: the command's own word, `reset` for `memory.reset`. Empty for a call whose word is a name or `--yes`.
 	Word string
+	// value: the input that makes the call ask its word: the call asks it only when that input holds the word, and
+	// asks nothing otherwise (the audience of a share, which asks `public` of a public share alone). Empty for a call
+	// that always asks its word.
+	When string
 	// value: the switch of a call confirmed by `--yes` that, given, makes it erase what the machine it acts on holds:
 	// then its word is that machine's name typed again after `--confirm`, and `--yes` is refused. Empty for a call
 	// whose word never changes.
@@ -101,6 +105,8 @@ type Meta struct {
 	Names string
 	// value: the word typed after `--confirm` of a call that destroys what no argument names; empty for any other.
 	Word string
+	// value: the input that, holding the word, makes the call ask it; empty when the word is always asked.
+	When string
 	// value: the switch that, given, makes the word the name of the machine typed again after `--confirm`.
 	Erases string
 	// value: a paired Mac may ask the call; one not marked is answered at this Mac alone.
@@ -115,6 +121,11 @@ type Meta struct {
 	// value: the documents the call reads and answers, for what is generated from them.
 	Reads   reflect.Type
 	Answers reflect.Type
+}
+
+// value: the call asks its word for this input: always, or when the input it is asked by holds the word.
+func (m Meta) Worded(raw json.RawMessage) bool {
+	return m.Word != "" && (m.When == "" || Field(raw, m.When) == m.Word)
 }
 
 func (m Meta) Brick() string {
@@ -200,7 +211,10 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if d.Word != "" && (d.Confirm == nil || d.Names != "" || d.Erases != "" || strings.ContainsAny(d.Word, " =") || strings.HasPrefix(d.Word, "-")) {
 		panic(fmt.Sprintf("call: %s is confirmed by the word %q, which is no word one types, or it destroys nothing, or it is confirmed by a name already", d.Name, d.Word))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Word: d.Word, Erases: d.Erases, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	if d.When != "" && (d.Word == "" || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.When && !in.Argument && !in.Switch && !in.On })) {
+		panic(fmt.Sprintf("call: %s asks its word when %q holds it, which is no flag it takes, or it declares no word", d.Name, d.When))
+	}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Word: d.Word, When: d.When, Erases: d.Erases, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {
@@ -277,13 +291,14 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 		}
 		return planned, nil
 	}
-	if b.confirm != nil && b.erases(raw) && !confirmation.IsNamed(ctx) {
+	worded := b.meta.Worded(raw)
+	switch {
+	case b.confirm == nil || b.meta.When != "" && !worded:
+	case worded && !confirmation.IsNamed(ctx):
+		return nil, confirmation.WordNeeded.Of(b.meta.Word + ": " + b.confirm(in).Consequence)
+	case (b.meta.Names != "" || b.erases(raw)) && !confirmation.IsNamed(ctx):
 		return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
-	}
-	if b.confirm != nil && !confirmation.IsGiven(ctx) {
-		if b.meta.Names != "" || b.meta.Word != "" {
-			return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
-		}
+	case !confirmation.IsGiven(ctx):
 		return nil, confirmation.Needed.Of(b.confirm(in).Consequence)
 	}
 	if each == nil {
@@ -306,27 +321,38 @@ func (b bound[In, Out]) erases(raw json.RawMessage) bool {
 // input's name in any case fills it, and a null leaves it as it was. So what a guard reads of an input and what the
 // call acts on are one value, however the keys are written.
 func Field(raw json.RawMessage, name string) string {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	if opened, err := decoder.Token(); err != nil || opened != json.Delim('{') {
-		return ""
-	}
 	value := ""
-	for decoder.More() {
-		token, err := decoder.Token()
-		if err != nil {
-			return ""
-		}
-		var held json.RawMessage
-		if err := decoder.Decode(&held); err != nil {
-			return ""
-		}
-		key, _ := token.(string)
-		if strings.EqualFold(key, name) && string(held) != "null" {
+	for _, held := range Held(raw, name) {
+		if string(held) != "null" {
 			value = ""
 			_ = json.Unmarshal(held, &value)
 		}
 	}
 	return value
+}
+
+// value: every value a document gives the input named, in the order written, each key that is its name in any case
+// counted: more than one is the input given twice.
+func Held(raw json.RawMessage, name string) []json.RawMessage {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	if opened, err := decoder.Token(); err != nil || opened != json.Delim('{') {
+		return nil
+	}
+	var values []json.RawMessage
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return values
+		}
+		var held json.RawMessage
+		if err := decoder.Decode(&held); err != nil {
+			return values
+		}
+		if key, _ := token.(string); strings.EqualFold(key, name) {
+			values = append(values, held)
+		}
+	}
+	return values
 }
 
 // invariant: a call fails only by a mode its declaration lists.

@@ -244,7 +244,8 @@ func (m *Mac) Forget(t *testing.T, name string) {
 	}
 }
 
-// value: a call of a brick asked at this Mac, with the owner's word given.
+// value: a call of a brick asked at this Mac, with the owner's word given: his yes, and for a call that asks a name,
+// that name typed again.
 func Ask(handlers []call.Handler, name string, in any) (any, error) {
 	for _, handler := range handlers {
 		if handler.Meta().Name == name {
@@ -252,7 +253,11 @@ func Ask(handlers []call.Handler, name string, in any) (any, error) {
 			if err != nil {
 				return nil, err
 			}
-			return handler.Invoke(confirmation.Given(context.Background()), raw, nil)
+			ctx := confirmation.Given(context.Background())
+			if names := handler.Meta().Names; names != "" {
+				ctx = confirmation.Named(ctx, call.Field(raw, names))
+			}
+			return handler.Invoke(ctx, raw, nil)
 		}
 	}
 	return nil, call.Unknown.Of(name)

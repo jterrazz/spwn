@@ -121,7 +121,7 @@ func TestAnUninstallIsConfirmedByItsWordTypedAgain(t *testing.T) {
 		refused string
 	}{
 		{[]string{"uninstall", "--yes"}, "command.bad-usage: spwn engine uninstall [--plan] [--confirm uninstall] [--json]"},
-		{[]string{"uninstall"}, "confirmation.name-needed: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain"},
+		{[]string{"uninstall"}, "confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain"},
 		{[]string{"uninstall", "--confirm", "reset"}, "confirmation.mismatch: reset"},
 	} {
 		if exit, _, refused := told.Told(context.Background(), said.args); exit != 2 || refused != said.refused {

@@ -7,8 +7,8 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain
-            repair: read what is lost, then run it again with --confirm and that name
+          the call destroys or opens what is named above, and its word was not typed after --confirm: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain
+            repair: read what is lost, then run it again with --confirm and the word its usage writes after it
     - command: uninstall --plan
       exit: 0
       stdout: |

@@ -97,8 +97,13 @@ var List = extension.Declaration[ListInput, Ports]{
 var Share = extension.Declaration[ShareInput, Ports]{
 	Name:    "ports.share",
 	Summary: "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.",
-	Example: "ports share 3000 --on build --to private",
+	Example: "ports share 3000 --on build --to public --confirm public",
 	Errors:  []extension.Mode{NotAPort, Reserved, UnknownAudience, NoTailscale, SignedOut, Taken, NoFunnelPort, StillShared, Refused, Unreadable},
+	Confirm: func(in ShareInput) extension.Action {
+		return extension.Action{Consequence: "port " + in.Port + " of the machine, reached by anyone on the internet once shared"}
+	},
+	Word: Public,
+	When: "to",
 }
 
 type HTTPSInput struct {

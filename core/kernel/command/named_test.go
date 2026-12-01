@@ -2,6 +2,7 @@ package command_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -88,7 +89,7 @@ func TestACallWithNoArgumentIsConfirmedByItsWordTypedAgain(t *testing.T) {
 		refused  string
 	}{
 		"its word typed":  {[]string{"specimen", "wipe", "--confirm", "wipe"}, 0, `{"text":"wiped","heard":null}` + "\n", ""},
-		"no word":         {[]string{"specimen", "wipe"}, 2, "", "confirmation.name-needed: everything"},
+		"no word":         {[]string{"specimen", "wipe"}, 2, "", "confirmation.word-needed: wipe: everything"},
 		"another word":    {[]string{"specimen", "wipe", "--confirm", "clean"}, 2, "", "confirmation.mismatch: clean"},
 		"a yes":           {[]string{"specimen", "wipe", "--yes"}, 2, "", usage},
 		"the word, empty": {[]string{"specimen", "wipe", "--confirm="}, 2, "", "confirmation.mismatch"},
@@ -100,6 +101,10 @@ func TestACallWithNoArgumentIsConfirmedByItsWordTypedAgain(t *testing.T) {
 				t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
 			}
 		}
+	}
+	err := command.Program{Name: "demo", Calls: across([]call.Handler{wipe})}.Answer(context.Background(), []string{"specimen", "wipe"}, func(command.Answer) {})
+	if said := failure.From(err); said.Subject != "wipe: everything" || !strings.Contains(said.Mode.Repair, "--confirm and the word its usage writes") {
+		t.Errorf("no word, the refusal says %q, %q", said.Subject, said.Mode.Repair)
 	}
 	if help := command.Help("demo", wipe.Meta()); !strings.Contains(help, "  --confirm: type wipe again to confirm what the call destroys") {
 		t.Errorf("the help does not say how the word confirms:\n%s", help)
@@ -124,6 +129,22 @@ func TestACallWithNoArgumentIsConfirmedByItsWordTypedAgain(t *testing.T) {
 			}()
 			bind()
 		}()
+	}
+}
+
+// invariant: a yes handed by any surface never gives the word of a call whose word is a name or a word typed: only a
+// name matched does.
+func TestAYesNeverGivesTheWordOfACallThatAsksANameTyped(t *testing.T) {
+	for name, asked := range map[string]struct {
+		handler call.Handler
+		input   string
+	}{
+		"a name": {erase, `{"name":"letter"}`},
+		"a word": {wipe, `{}`},
+	} {
+		if _, err := asked.handler.Invoke(confirmation.Given(context.Background()), json.RawMessage(asked.input), nil); err == nil || failure.From(err).Mode.Type != failure.NeedsConfirmation {
+			t.Errorf("%s: a yes gave the word: %v", name, err)
+		}
 	}
 }
 

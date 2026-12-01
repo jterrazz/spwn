@@ -62,6 +62,9 @@ func ask(t *testing.T, handlers []call.Handler, ctx context.Context, name string
 	}
 	for _, handler := range handlers {
 		if handler.Meta().Name == name {
+			if names := handler.Meta().Names; names != "" && confirmation.IsGiven(ctx) {
+				ctx = confirmation.Named(ctx, call.Field(raw, names))
+			}
 			return handler.Invoke(ctx, raw, nil)
 		}
 	}

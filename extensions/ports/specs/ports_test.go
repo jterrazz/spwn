@@ -109,22 +109,30 @@ func TestTheExtensionConformsToTheAPI(t *testing.T) {
 	extensiontest.Conforms(t, ports.Extension())
 }
 
-// invariant: a share asks nothing, as the approved command says (`spwn ports share <port> [--to <audience>]`): the
-// internet is reached only when `--to public` is typed, so the word that widens a share is its audience, named.
-// `--confirm` is no word of the command, and runs nothing.
-func TestAShareIsWidenedOnlyByItsAudienceTyped(t *testing.T) {
+// invariant: a private share asks nothing, as the approved command says (`spwn ports share <port> [--to <audience>]`);
+// a public share, which the internet reaches, asks its audience typed again, `--confirm public`, matched by the
+// engine like every word: with no word, or another, or a yes, nothing is served, so a caller that gives no word, a
+// paired Mac among them, shares nothing to the internet. A private share takes no `--confirm`.
+func TestAPublicShareAsksItsAudienceTypedAgain(t *testing.T) {
 	machine := signedIn(nil)
-	for _, word := range [][]string{{"--confirm", "3000"}, {"--confirm", "public"}} {
-		exit, _, refused := machine.Command(append([]string{"ports", "share", "--on", "box", "3000", "--to", "public"}, word...)...)
-		if exit == 0 || !strings.Contains(refused, "command.bad-usage") {
-			t.Errorf("%q: exit %d, %q", word, exit, refused)
+	for _, said := range []struct{ words, refused []string }{
+		{[]string{"--to", "public"}, []string{"confirmation.word-needed: public", "anyone on the internet"}},
+		{[]string{"--to", "public", "--confirm", "3000"}, []string{"confirmation.mismatch: 3000"}},
+		{[]string{"--to", "public", "--yes"}, []string{"command.bad-usage"}},
+		{[]string{"--to", "private", "--confirm", "public"}, []string{"command.bad-usage"}},
+	} {
+		exit, _, refused := machine.Command(append([]string{"ports", "share", "--on", "box", "3000"}, said.words...)...)
+		for _, part := range said.refused {
+			if exit == 0 || !strings.Contains(refused, part) {
+				t.Errorf("%q: exit %d, %q, want %q in it", said.words, exit, refused, part)
+			}
 		}
 	}
 	if got := tailnet(t, machine); len(got) != 0 {
 		t.Fatalf("a share refused is served: %q", got)
 	}
-	if exit, answered, refused := machine.Command("ports", "share", "--on", "box", "3000", "--to", "public"); exit != 0 || !strings.Contains(answered, `"link":"https://box.tail0.ts.net/"`) {
-		t.Errorf("--to public: exit %d, %q, %q", exit, answered, refused)
+	if exit, answered, refused := machine.Command("ports", "share", "--on", "box", "3000", "--to", "public", "--confirm", "public"); exit != 0 || !strings.Contains(answered, `"link":"https://box.tail0.ts.net/"`) {
+		t.Errorf("--to public --confirm public: exit %d, %q, %q", exit, answered, refused)
 	}
 	if got := tailnet(t, machine); !slices.Equal(got, []string{"443 http://127.0.0.1:3000 funnel"}) {
 		t.Errorf("the tailnet serves %q", got)

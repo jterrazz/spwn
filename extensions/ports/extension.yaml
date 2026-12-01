@@ -26,6 +26,7 @@ commands:
       on: machine
       far: true
       plans: true
+      names: true
       inputs:
           - name: port
             as: argument
@@ -49,6 +50,10 @@ commands:
           - ports.still-shared
           - ports.refused
           - ports.unreadable
+      question:
+          title: 'Share this port with the internet?'
+          detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.'
+          loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.'
     - call: ports.unshare
       on: machine
       far: true

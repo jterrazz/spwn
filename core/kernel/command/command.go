@@ -79,7 +79,7 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		return err
 	}
 	erases := meta.Erases != "" && document[meta.Erases] == "true"
-	naming := meta.Names != "" || meta.Word != "" || erases
+	naming := meta.Names != "" || meta.Worded(in) || erases
 	if plan && !meta.Plans || yes && naming || named && !naming {
 		return BadUsage.Of(Usage(p.Name, meta))
 	}
@@ -401,6 +401,8 @@ func Help(program string, meta call.Meta) string {
 	switch {
 	case meta.Names != "":
 		fmt.Fprintf(&b, "  --confirm: type <%s> again to confirm what the call destroys; without it the call lists the loss and stops\n", meta.Names)
+	case meta.When != "":
+		fmt.Fprintf(&b, "  --confirm: with --%s %s, type %s again to confirm what it opens; without it the call lists what it opens and stops\n", meta.When, meta.Word, meta.Word)
 	case meta.Word != "":
 		fmt.Fprintf(&b, "  --confirm: type %s again to confirm what the call destroys; without it the call lists the loss and stops\n", meta.Word)
 	case meta.Erases != "":
