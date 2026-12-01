@@ -3,7 +3,7 @@ import { defineConfig } from '@jterrazz/typescript/config';
 
 export default defineConfig({
     kind: 'cli',
-    platform: 'node',
+    platform: 'bun',
     presets: [test()],
     test: {
         projects: {
@@ -21,6 +21,9 @@ export default defineConfig({
         },
     },
     typescript: {
+        commands: {
+            'spwn.bin.ts': 'the command line, built into its own program by bun build --compile',
+        },
         knip: {
             entry: {
                 'specs/stories/cli.specification.ts':

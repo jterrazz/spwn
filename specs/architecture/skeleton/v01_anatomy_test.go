@@ -25,4 +25,13 @@ var fixturesV01 = []fixture{
 	{anatomy, "a second file beside the one that composes the core", func(f map[string]string) {
 		f["core/spaces.go"] = "package core\n"
 	}, ""},
+	{anatomy, "a fourth file of a workspace at the root of a member", func(f map[string]string) {
+		f["extensions/bunfig.toml"] = "\n"
+	}, ""},
+	{anatomy, "a file of a workspace at the root of a zone of core", func(f map[string]string) {
+		f["core/kernel/package.json"] = "{}\n"
+	}, ""},
+	{anatomy, "a file of a workspace in a brick", func(f map[string]string) {
+		f["primitives/board/tsconfig.json"] = "{}\n"
+	}, ""},
 }

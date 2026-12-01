@@ -135,7 +135,7 @@ A configuration key that takes the name of a setting or a key is refused.
 
 ## What breaks if you cross a border
 
-`specs/architecture/skeleton/borders.md` prints, from the real rules run on a tree with one thing wrong, what each crossing says. `make skeleton-borders` gives the verdict of every rule and every proof on the repository.
+`specs/architecture/skeleton/borders.md` prints, from the real rules run on a tree with one thing wrong, what each crossing says. `make oracle-skeleton-borders` gives the verdict of every rule and every proof on the repository.
 
 ## For the owner to judge
 

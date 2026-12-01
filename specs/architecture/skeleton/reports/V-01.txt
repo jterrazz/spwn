@@ -14,3 +14,9 @@ extensions/storage/composition: not a name of the anatomy
 app/composition: not a name of the anatomy
 -- a second file beside the one that composes the core --
 core/spaces.go: sits among zones and is not one
+-- a fourth file of a workspace at the root of a member --
+extensions/bunfig.toml: neither a brick nor a name its zone declares
+-- a file of a workspace at the root of a zone of core --
+core/kernel/package.json: neither a brick nor a name its zone declares
+-- a file of a workspace in a brick --
+primitives/board/tsconfig.json: not a name of the anatomy

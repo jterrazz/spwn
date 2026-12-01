@@ -1,0 +1,29 @@
+import { test } from '@jterrazz/test/config';
+import { defineConfig } from '@jterrazz/typescript/config';
+
+export default defineConfig({
+    platform: 'bun',
+    presets: [test({ runner: 'bun' })],
+    typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
+        knip: {
+            entry: {
+                'shipped/__setup__/check.ts':
+                    'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
+            },
+        },
+        roots: {
+            acceptance: 'the measures on real machines, each a page and the script that attests it',
+            adapters: 'the stories of a real adapter, the real sshd among them',
+            architecture: 'the rules of the tree, each with the fixtures that prove it bites',
+            port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
+            shipped:
+                'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
+            systems: 'the fake systems and what real systems attested',
+            workspace: 'the proofs of the workspace itself: the one Bun every target runs',
+        },
+    },
+});
