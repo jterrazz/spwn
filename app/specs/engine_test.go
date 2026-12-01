@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"spwn.sh/core/extension"
+	"spwn.sh/specs/systems"
 	"spwn.sh/specs/systems/released"
 )
 
@@ -720,7 +722,34 @@ func seeded(t *testing.T, home string) {
 
 // value: the looking calls of the pages the desktop draws from the engine: its status, what needs the owner, the
 // permissions of this Mac, and the Overview, Storage and Sign-ins of a machine.
-var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "dev"}, {"storage", "show", "dev"}, {"accounts", "list", "dev"}}
+var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "--on", "dev"}, {"storage", "show", "--on", "dev"}, {"accounts", "list", "--on", "dev"}}
+
+// value: the looking calls refused in the released tree as `seeded` lays it, whose command line is a file no one may
+// run, and the sentence of each.
+var unrunnable = map[string]string{
+	"needs list": "the machines could not be listed, so what they need could not be read: the machines: what runs the machines on this host did not answer as expected: " +
+		notRun + "\n  repair: run `machines list` to read why, then list what needs you again\n",
+	"overview read --on dev": unreached + "dev: " + notRun + "\n  repair: check that `machines list` shows it running, then run it again\n",
+	"storage show --on dev":  unreached + "dev: " + notRun + "\n  repair: check that `machines list` shows it running, then run it again\n",
+	"accounts list --on dev": unreached + "dev: " + notRun + "\n  repair: check that `machines list` shows it running, then run it again\n",
+}
+
+// value: what the engine says of a released command line no one may run, and of a machine it could not reach.
+const (
+	notRun    = "the released command line at <home>/.local/bin/<released> is not run: <home>/.local/bin/<released> cannot be run"
+	unreached = "the machine could not be reached, so nothing was asked of it: dev: what runs the machines on this host did not answer as expected: "
+	unkeyed   = unreached + "dev: not read: it refused every key, and nothing is asked in their place"
+)
+
+// value: the looking calls refused on a Mac whose machine `dev` runs and refuses the login, and the sentence of each.
+var unlogged = map[string]string{
+	"storage show --on dev": "the disk of the machine, or the folder of its images, could not be read: dev: " + unkeyed +
+		"\n  repair: check that the machine is running, then run it again\n",
+	"accounts list --on dev": "the provider's program did not answer on the machine as its entry says it does: dev: " + unkeyed +
+		"\n  repair: check that the machine is running and holds the program, then run it again\n",
+	"engine beat dev": "a job did not do its work on the machine; every other job was run: activity.sample: " + unkeyed +
+		"\n  repair: read what the job says, check that the machine is running, then wait for the next beat\n",
+}
 
 // invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
 // nowhere else, and runs no hypervisor. A home seeded with the released tree, its socket answering and a recording
@@ -732,55 +761,289 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	binary := build(t, root)
 	home := homed(t)
 	seeded(t, home)
-	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
-	socketBefore := listening(t, theirs)
-	before := inventory(t, home)
-	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
 	hypervisor := t.TempDir()
 	ran := filepath.Join(hypervisor, "tart-ran")
 	if err := os.WriteFile(filepath.Join(hypervisor, "tart"), []byte("#!/bin/sh\necho \"$@\" >> '"+ran+"'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	adds := append(defaults(home), "PATH="+hypervisor+":"+os.Getenv("PATH"))
+	trodden(t, home, looking, unrunnable, func(stdin io.Reader, args []string) (int, string, string) {
+		return told(t, binary, t.TempDir(), home, stdin, args, adds...)
+	})
+	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the engine ran tart: %q", asked)
+	}
+}
+
+// invariant: a home seeded with the released tree, its socket answering, sees the engine opened, asked every call it
+// is handed, killed with no word, opened again over the socket it left, asked its status, and closed by the end of
+// its stdin; then every seeded path is the same bytes with the same time of change, the released socket is the same
+// file and still answers, and every new path lies under one of the four `spwn-next` folders. Every call answers, or
+// is refused with the sentence `refusals` names for it, by its words; no call and no line of the engine's log says a
+// program could not be found. `tell` runs the built program in that home through `told`, with the stdin and the words
+// it is handed.
+func trodden(t *testing.T, home string, calls [][]string, refusals map[string]string, tell func(stdin io.Reader, args []string) (exit int, stdout, stderr string)) {
+	t.Helper()
+	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
+	socketBefore := listening(t, theirs)
+	before := inventory(t, home)
+	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
 
 	first := held(t, func(stdin io.Reader) (int, string) {
-		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		exit, _, stderr := tell(stdin, engine)
 		return exit, stderr
 	})
 	p.opened(t)
-	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
+	if exit, _, stderr := tell(nil, []string{"status"}); exit != 0 {
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
 	}
-	for _, call := range looking {
-		told(t, binary, t.TempDir(), home, nil, call, adds...)
+	for _, call := range calls {
+		exit, _, stderr := tell(nil, call)
+		said(t, strings.Join(call, " "), home, exit, stderr, refusals)
 	}
+	toldBack(t, p.socket, overviewOfEvery)
 	if err := syscall.Kill(p.pid(t), syscall.SIGKILL); err != nil {
 		t.Fatal(err)
 	}
 	first()
 	second := held(t, func(stdin io.Reader) (int, string) {
-		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		exit, _, stderr := tell(stdin, engine)
 		return exit, stderr
 	})
 	p.opened(t)
-	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
+	if exit, _, stderr := tell(nil, []string{"status"}); exit != 0 {
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
 	}
 	if exit, stderr := ended(t, p.pid(t), second); exit != 0 {
 		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
 
+	logged, err := os.ReadFile(filepath.Join(home, ".local/state/spwn-next/logs/engine.log"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(logged), unfound) {
+		t.Errorf("the engine's log says a program could not be found:\n%s", logged)
+	}
 	for _, finding := range moved(before, inventory(t, home)) {
 		t.Error(finding)
-	}
-	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the engine ran tart: %q", asked)
 	}
 	untouched(t, theirs, socketBefore)
 	if _, err := os.Stat(p.socket); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the engine left its socket behind: %v", err)
 	}
 }
+
+// value: what the door says of a program it was handed by a name no folder of its PATH holds.
+const unfound = "nor a name on the path"
+
+// invariant: a looking call answers, exit 0, unless `refusals` names the whole stream it is refused with, by its
+// words, the home written `<home>` and the released command line `<released>`; then it is refused with exactly that
+// stream, exit 1. A call the program does not read, a usage error, is never a refusal named here, and a program the
+// door could not find refuses its call with a stream no refusal names.
+func said(t *testing.T, call, home string, exit int, stderr string, refusals map[string]string) {
+	t.Helper()
+	refused, named := refusals[call]
+	told := strings.ReplaceAll(strings.ReplaceAll(stderr, home, "<home>"), "/"+released.Program, "/<released>")
+	switch {
+	case exit == 0 && named:
+		t.Errorf("%s answered, and the story names its refusal %q", call, refused)
+	case exit != 0 && !named:
+		t.Errorf("%s: exit %d, and the story names no refusal of it:\n%s", call, exit, told)
+	case named && (exit != 1 || told != refused):
+		t.Errorf("%s: exit %d, refused otherwise than the story names:\n%q\nwant\n%q", call, exit, told, refused)
+	}
+}
+
+// value: the looking calls of the pages a Mac draws of itself, beside those of every computer: its Overview, Storage,
+// Sign-ins, Activity, Automations, Awake, Ports and Servers, and the beat of its clock the window gives it.
+var lookingAtAMac = slices.Concat(looking, [][]string{{"overview", "read", "--on", extension.ThisMac}, {"storage", "show", "--on", extension.ThisMac},
+	{"accounts", "list", "--on", extension.ThisMac}, {"activity", "show", "--on", extension.ThisMac}, {"automations", "list", "--on", extension.ThisMac, "--all"},
+	{"awake", "show", "--on", extension.ThisMac}, {"ports", "list", "--on", extension.ThisMac}, {"servers", "list", "--on", extension.ThisMac},
+	{"engine", "beat", extension.ThisMac}, {"engine", "beat", "dev"}})
+
+// value: every program a path of the engine on a Mac runs by its name, stood in for by a recorder first on the PATH:
+// the ones of the Mac's own pages, the keychain and the sheet, the permissions, the power and the names of the Mac, its
+// jobs, its tailnet, the released Spwn's hypervisor, and every shell or escalation a step could reach for.
+var onAMac = []string{"security", "osascript", "tccutil", "sqlite3", "pmset", "scutil", "sysctl", "caffeinate", "ioreg", "defaults", "launchctl", "id",
+	"tailscale", "tart", "df", "du", "lsof", "netstat", "stat", "uname", "open", "codesign", "git", "npm", "brew", "curl", "sh", "bash", "zsh", "sudo",
+	"doas", "pkexec", "su", "kill", "rm", "mv", "cp", "mkdir", "chmod", "ln", "gh", "ps", "top", "vm_stat", "iostat", "sw_vers", "system_profiler",
+	"diskutil", "networksetup", "softwareupdate", "mdfind", "fdesetup", "spctl", "date", "printenv", "cat", "echo", "true", "ls", "find", "nproc", "getent",
+	"ss"}
+
+// value: every run the engine makes on a Mac while it is only looked at, by its words, each a read that changes
+// nothing: the released Spwn's list of its machines; on This Mac the signed-in accounts, the disk, the power, the
+// clock, the home, the jobs, the kernel, the listeners, the processors, the load, the memory and the disks' counters;
+// and the same reads in a machine, through a login the recording `ssh` refuses.
+var readsOnAMac = [][]string{
+	{released.Program, "machines", "--this-mac", "--json"},
+	{"gh", "api", "user", "--jq", ".login"},
+	{"npm", "whoami", "--logs-max=0"},
+	{"df", "-Pk", "/"},
+	{"df", "-Pk", "/System/Volumes/Data"},
+	{"pmset", "-g", "batt"},
+	{"date", "-u", "+%Y-%m-%dT%H:%M:%SZ"},
+	{"printenv", "HOME"},
+	{"launchctl", "list"},
+	{"uname", "-s"},
+	{"lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fn"},
+	{"sysctl", "-n", "hw.ncpu"},
+	{"sysctl", "-n", "vm.loadavg"},
+	{"sysctl", "-n", "hw.memsize", "hw.pagesize", "vm.page_free_count", "vm.page_speculative_count", "vm.page_pageable_external_count", "vm.page_purgeable_count"},
+	{"ioreg", "-r", "-c", "IOBlockStorageDriver", "-k", "Statistics"},
+	{"netstat", "-ib"},
+	loggedInto("dev", "df", "-Pk", "/"),
+	loggedInto("dev", "gh", "api", "user", "--jq", ".login"),
+	loggedInto("dev", "uname", "-s"),
+}
+
+// value: the reads whose last word is a folder, any of them: the size of a folder Storage measures.
+var readsOfAFolder = [][]string{{"du", "-skPx"}}
+
+// value: a login into a machine that runs one command, each word quoted as the engine quotes it.
+func loggedInto(machine string, command ...string) []string {
+	quoted := make([]string, len(command))
+	for i, word := range command {
+		quoted[i] = "'" + word + "'"
+	}
+	return []string{"ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", machine, "--", strings.Join(quoted, " ")}
+}
+
+// value: a run as a recorder writes it down: the name of its program, then each word in brackets.
+func recorded(argv []string) string {
+	line := argv[0]
+	for _, word := range argv[1:] {
+		line += " [" + word + "]"
+	}
+	return line
+}
+
+// value: the lines of a recorder that write its run down in the file of runs, as `recorded` says it.
+func writes(runs string) string {
+	return `line="${0##*/}"; for word in "$@"; do line="$line [$word]"; done; printf '%s\n' "$line" >> '` + runs + "'\n"
+}
+
+func shellQuoted(text string) string { return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'" }
+
+// invariant: the stand-in of a program writes its run down, then answers each read of it what the model of the program
+// on a fresh Mac of `specs/systems` answers, and nothing to any other run: no answer here is typed by the proof.
+func stoodIn(runs, program string) string {
+	mac := systems.MacOS().Boot(nil)
+	script := "#!/bin/sh\n" + writes(runs) + "case \"$*\" in\n"
+	for _, read := range readsOnAMac {
+		if read[0] != program {
+			continue
+		}
+		answer, err := mac.Run(read, "")
+		if err != nil {
+			continue
+		}
+		script += shellQuoted(strings.Join(read[1:], " ")) + ") printf '%s' " + shellQuoted(answer.Stdout) + "; printf '%s' " + shellQuoted(answer.Stderr) +
+			" >&2; exit " + strconv.Itoa(answer.Exit) + " ;;\n"
+	}
+	return script + "esac\n"
+}
+
+// invariant: built as a Mac, the engine of this tree, open beside the released Spwn's whole tree, writes in its own
+// four folders and nowhere else, and runs only reads. With a recorder for every program a Mac path runs by its name
+// as the whole PATH, the released command line and the `ssh` of a login recording at their place in the home, it is
+// trodden as `trodden` treads it with every looking call of a Mac; then the released command line ran, and every line
+// it ran, of any program, is one of the reads.
+func TestTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads(t *testing.T) {
+	binary := builtAsAMac(t, root)
+	home := homed(t)
+	seeded(t, home)
+	stand := t.TempDir()
+	runs := filepath.Join(t.TempDir(), "runs")
+	for _, program := range onAMac {
+		if err := os.WriteFile(filepath.Join(stand, program), []byte(stoodIn(runs, program)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for at, script := range map[string]string{released.Program: writes(runs) + listsDevRunning, "ssh": writes(runs) + "echo 'Permission denied (publickey).' >&2\nexit 255\n"} {
+		recorder := filepath.Join(stationed(t, home), at)
+		if err := os.WriteFile(recorder, []byte("#!/bin/sh\n"+script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(recorder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	adds := append(defaults(home), "PATH="+stand)
+	trodden(t, home, lookingAtAMac, unlogged, func(stdin io.Reader, args []string) (int, string, string) {
+		return told(t, binary, t.TempDir(), home, stdin, args, adds...)
+	})
+	ran, err := os.ReadFile(runs)
+	if err != nil {
+		t.Fatalf("the engine built as a Mac ran nothing, not even the released list: %v", err)
+	}
+	reads := map[string]bool{}
+	for _, read := range readsOnAMac {
+		reads[recorded(read)] = true
+	}
+	listed := false
+	for line := range strings.Lines(string(ran)) {
+		line = strings.TrimSuffix(line, "\n")
+		listed = listed || line == recorded(readsOnAMac[0])
+		if !reads[line] && !slices.ContainsFunc(readsOfAFolder, func(read []string) bool { return ofOneFolder(line, read) }) {
+			t.Errorf("the engine built as a Mac ran what is no read: %s", line)
+		}
+	}
+	if !listed {
+		t.Errorf("the engine built as a Mac never ran the released list; it ran:\n%s", ran)
+	}
+}
+
+// value: whether a recorded line is the read its words begin with, given exactly one folder more.
+func ofOneFolder(line string, read []string) bool {
+	folder, begun := strings.CutPrefix(line, recorded(read)+" [")
+	return begun && strings.HasSuffix(folder, "]") && !strings.Contains(folder, "] [")
+}
+
+// value: the list that pins the reads of a Mac: one line for each, its words as a recorder writes them, a tab, and
+// why it changes nothing, the released command line written `<released>`.
+const readsPinned = "footprint/reads-on-a-mac.txt"
+
+// invariant: the reads a Mac story allows grow only with their line: every read, and every read of a folder, is a
+// line of `readsPinned` with why it changes nothing, and every line is one of them; a run of `du` is of one folder.
+func TestEveryReadOnAMacIsPinnedWithWhyItChangesNothing(t *testing.T) {
+	raw, err := os.ReadFile(readsPinned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := map[string]bool{}
+	for line := range strings.Lines(string(raw)) {
+		words, why, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
+		if why == "" {
+			t.Errorf("%s: %q says no why", readsPinned, words)
+		}
+		pinned[strings.Replace(words, "<released>", released.Program, 1)] = true
+	}
+	var allowed []string
+	for _, read := range readsOnAMac {
+		allowed = append(allowed, recorded(read))
+	}
+	for _, read := range readsOfAFolder {
+		allowed = append(allowed, recorded(read)+" [<folder>]")
+	}
+	for _, read := range allowed {
+		if !pinned[read] {
+			t.Errorf("%s is allowed, and is no line of %s", read, readsPinned)
+		}
+		delete(pinned, read)
+	}
+	for read := range pinned {
+		t.Errorf("%s: %s is allowed by no story", readsPinned, read)
+	}
+	for line, one := range map[string]bool{"du [-skPx] [/Users/admin/.npm]": true, "du [-skPx] [/a] [/b]": false, "du [-skPx]": false, "du [-skPx] [/a] [-x]": false} {
+		if ofOneFolder(line, readsOfAFolder[0]) != one {
+			t.Errorf("%q read as of one folder: %t, want %t", line, !one, one)
+		}
+	}
+}
+
+// value: the released command line's answer when this Mac runs one machine, `dev`, running.
+const listsDevRunning = `printf '{"macs":[{"name":"this","this_mac":true,"vms":[{"name":"dev","state":"running"}]}]}\n'` + "\n"
 
 // value: the one line the desktop asks to draw the Overview of every machine, on a connection of its own.
 const overviewOfEvery = `{"call":"pages.read","input":{"page":"machine/overview"}}`

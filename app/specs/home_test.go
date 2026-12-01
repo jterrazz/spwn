@@ -106,12 +106,27 @@ const root = "../.."
 // `.local/bin/ssh`, so a login of the program it builds never runs the system's.
 func build(t *testing.T, tree string, program ...string) string {
 	t.Helper()
+	return compiled(t, tree, "no-mac", program...)
+}
+
+// invariant: the program built as `build` builds it, but told this computer is a Mac whatever system the proof runs
+// on, so the paths a Mac takes compose and run on Linux too.
+func builtAsAMac(t *testing.T, tree string) string {
+	t.Helper()
+	return compiled(t, tree, "mac")
+}
+
+// value: the functions of this folder that answer a program they built.
+var builders = []string{"build", "builtAsAMac"}
+
+func compiled(t *testing.T, tree, computer string, program ...string) string {
+	t.Helper()
 	binary := filepath.Join(t.TempDir(), "spwn")
 	target := "./app/cli"
 	if len(program) > 0 {
 		target = program[0]
 	}
-	command := exec.Command("go", "build", "-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home", "-o", binary, target)
+	command := exec.Command("go", "build", "-ldflags=-X spwn.sh/app.computer="+computer+" -X spwn.sh/app.ssh=home", "-o", binary, target)
 	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
 	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)
@@ -318,9 +333,10 @@ func stray(t *testing.T, prefix string, mode os.FileMode) string {
 	return folder
 }
 
-// value: the functions of this folder that may start a process: `build` runs the Go toolchain, `told` the built
-// program, `following` the built program while it keeps answering, `in` the toolchain over a copy of the tree.
-var starters = []string{"build", "told", "following", "in"}
+// value: the functions of this folder that may start a process: `compiled` runs the Go toolchain for the builders,
+// `told` the built program, `following` the built program while it keeps answering, `in` the toolchain over a copy of
+// the tree.
+var starters = []string{"compiled", "told", "following", "in"}
 
 // value: the functions that run the built program in the home they are handed, under the guard that holds it.
 var runners = []string{"told", "following"}
@@ -350,9 +366,11 @@ func TestEveryRunOfTheProgramIsTold(t *testing.T) {
 	}{
 		{"a run through told", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\ttold(t, binary, project, home, nil)\n}\n", nil},
 		{"a process a proof starts itself", "package specs_test\n\nfunc journey(t *testing.T) {\n\t_ = exec.Command(\"/tmp/spwn\", \"machines\", \"list\").Run()\n}\n",
-			[]string{"journey.go:4:6: journey starts a process: only build, told, following, in do, so a run of the program goes through told and its home"}},
+			[]string{"journey.go:4:6: journey starts a process: only compiled, told, following, in do, so a run of the program goes through told and its home"}},
 		{"a run that keeps answering, through following", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\tfollowing(t, binary, project, home, nil)\n}\n", nil},
 		{"the built program handed to another helper", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\tin(t, project, binary, \"machines\", \"list\")\n}\n",
+			[]string{"journey.go:5:17: the program `build` answered is used outside `told`, so its run escapes the home it is handed"}},
+		{"the program built as a Mac handed to another helper", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := builtAsAMac(t, root)\n\tin(t, project, binary, \"machines\", \"list\")\n}\n",
 			[]string{"journey.go:5:17: the program `build` answered is used outside `told`, so its run escapes the home it is handed"}},
 	} {
 		parsed, err := parser.ParseFile(fileset, "journey.go", c.source, 0)
@@ -393,7 +411,7 @@ func bypasses(fileset *token.FileSet, parsed *ast.File) []string {
 func untold(function *ast.FuncDecl) []token.Pos {
 	built := map[string]bool{}
 	ast.Inspect(function.Body, func(node ast.Node) bool {
-		if assigned, ok := node.(*ast.AssignStmt); ok && len(assigned.Rhs) == 1 && calls(assigned.Rhs[0], "build") {
+		if assigned, ok := node.(*ast.AssignStmt); ok && len(assigned.Rhs) == 1 && slices.ContainsFunc(builders, func(builder string) bool { return calls(assigned.Rhs[0], builder) }) {
 			for _, name := range assigned.Lhs {
 				if ident, ok := name.(*ast.Ident); ok {
 					built[ident.Name] = true
