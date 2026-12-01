@@ -81,6 +81,7 @@ programs/tart/cases/rename-onto-a-taken-name.spec.yaml
 programs/tart/cases/rename-then-list.spec.yaml
 programs/tart/cases/run-bridged-of-none.spec.yaml
 programs/tart/cases/run-of-none.spec.yaml
+programs/tart/cases/set-random-mac.spec.yaml
 programs/tart/cases/stop-of-a-stopped-machine.spec.yaml
 programs/tart/cases/stop-of-none.spec.yaml
 programs/tart/cases/version.spec.yaml

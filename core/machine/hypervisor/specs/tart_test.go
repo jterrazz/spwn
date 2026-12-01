@@ -356,6 +356,43 @@ func TestEveryCloneIsGivenAHardwareAddressOfItsOwnBeforeItCanBoot(t *testing.T) 
 	}
 }
 
+// invariant: a guest is made on the model of `tart` whole: listed, cloned, then given an address of its own by `tart
+// set <name> --random-mac`, every run one the model answers; the address it ends with is neither its source's nor the
+// one the clone alone drew.
+func TestAGuestIsMadeOnTheModelOfTart(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := func(machine *systems.Machine, name string) string {
+		config := machine.State.Files[machine.State.Home+"/"+tartmodel.Laid(name)]
+		at := strings.Index(config, `"macAddress"`)
+		if at < 0 {
+			t.Fatalf("%s: no address in %q", name, config)
+		}
+		line, _, _ := strings.Cut(config[at:], "\n")
+		return line
+	}
+	m := &modelled{machine: systems.MacOS().Boot(grounds["tart/two"])}
+	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: m.answer}}}, data, binary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := systemfake.NewFiles()
+	files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
+	made, err := technology.Reads(files).Create(context.Background(), "dev", "alpha")
+	if err != nil || made.System != contract.Linux || len(m.findings) != 0 {
+		t.Fatalf("Create on the model = %v, %v; the model answered no run of %q", made, err, m.findings)
+	}
+	cloned := systems.MacOS().Boot(grounds["tart/two"])
+	if _, err := cloned.Run([]string{"tart", "clone", "alpha", "dev"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if mine := address(m.machine, "dev"); mine == address(m.machine, "alpha") || mine == address(cloned, "dev") {
+		t.Fatalf("dev holds %s; want an address neither alpha's nor the clone's alone", mine)
+	}
+}
+
 // value: the line that lists the guests, and an answer of `tart` with no guest to list and nothing else to say.
 var listing = []string{"list", "--format", "json"}
 
