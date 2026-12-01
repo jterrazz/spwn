@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"spwn.sh/core/extension"
+	"spwn.sh/specs/systems"
 	"spwn.sh/specs/systems/released"
 )
 
@@ -720,7 +722,7 @@ func seeded(t *testing.T, home string) {
 
 // value: the looking calls of the pages the desktop draws from the engine: its status, what needs the owner, the
 // permissions of this Mac, and the Overview, Storage and Sign-ins of a machine.
-var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "dev"}, {"storage", "show", "dev"}, {"accounts", "list", "dev"}}
+var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "--on", "dev"}, {"storage", "show", "--on", "dev"}, {"accounts", "list", "--on", "dev"}}
 
 // invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
 // nowhere else, and runs no hypervisor. A home seeded with the released tree, its socket answering and a recording
@@ -732,38 +734,55 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	binary := build(t, root)
 	home := homed(t)
 	seeded(t, home)
-	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
-	socketBefore := listening(t, theirs)
-	before := inventory(t, home)
-	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
 	hypervisor := t.TempDir()
 	ran := filepath.Join(hypervisor, "tart-ran")
 	if err := os.WriteFile(filepath.Join(hypervisor, "tart"), []byte("#!/bin/sh\necho \"$@\" >> '"+ran+"'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	adds := append(defaults(home), "PATH="+hypervisor+":"+os.Getenv("PATH"))
+	trodden(t, home, looking, func(stdin io.Reader, args []string) (int, string, string) {
+		return told(t, binary, t.TempDir(), home, stdin, args, adds...)
+	})
+	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the engine ran tart: %q", asked)
+	}
+}
+
+// invariant: a home seeded with the released tree, its socket answering, sees the engine opened, asked every call it
+// is handed, killed with no word, opened again over the socket it left, asked its status, and closed by the end of
+// its stdin; then every seeded path is the same bytes with the same time of change, the released socket is the same
+// file and still answers, and every new path lies under one of the four `spwn-next` folders. `tell` runs the built
+// program in that home through `told`, with the stdin and the words it is handed.
+func trodden(t *testing.T, home string, calls [][]string, tell func(stdin io.Reader, args []string) (exit int, stdout, stderr string)) {
+	t.Helper()
+	theirs := filepath.Join(home, ".local/state", released.Leaf, "engine.sock")
+	socketBefore := listening(t, theirs)
+	before := inventory(t, home)
+	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
 
 	first := held(t, func(stdin io.Reader) (int, string) {
-		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		exit, _, stderr := tell(stdin, engine)
 		return exit, stderr
 	})
 	p.opened(t)
-	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
+	if exit, _, stderr := tell(nil, []string{"status"}); exit != 0 {
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
 	}
-	for _, call := range looking {
-		told(t, binary, t.TempDir(), home, nil, call, adds...)
+	for _, call := range calls {
+		exit, stdout, stderr := tell(nil, call)
+		t.Logf("%s: exit %d\n%s%s", strings.Join(call, " "), exit, stdout, stderr)
 	}
+	toldBack(t, p.socket, overviewOfEvery)
 	if err := syscall.Kill(p.pid(t), syscall.SIGKILL); err != nil {
 		t.Fatal(err)
 	}
 	first()
 	second := held(t, func(stdin io.Reader) (int, string) {
-		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
+		exit, _, stderr := tell(stdin, engine)
 		return exit, stderr
 	})
 	p.opened(t)
-	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
+	if exit, _, stderr := tell(nil, []string{"status"}); exit != 0 {
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
 	}
 	if exit, stderr := ended(t, p.pid(t), second); exit != 0 {
@@ -773,14 +792,153 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	for _, finding := range moved(before, inventory(t, home)) {
 		t.Error(finding)
 	}
-	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the engine ran tart: %q", asked)
-	}
 	untouched(t, theirs, socketBefore)
 	if _, err := os.Stat(p.socket); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the engine left its socket behind: %v", err)
 	}
 }
+
+// value: the looking calls of the pages a Mac draws of itself, beside those of every computer: its Overview, Storage,
+// Sign-ins, Activity, Automations, Awake, Ports and Servers, and the beat of its clock the window gives it.
+var lookingAtAMac = slices.Concat(looking, [][]string{{"overview", "read", "--on", extension.ThisMac}, {"storage", "show", "--on", extension.ThisMac},
+	{"accounts", "list", "--on", extension.ThisMac}, {"activity", "show", "--on", extension.ThisMac}, {"automations", "list", "--on", extension.ThisMac, "--all"},
+	{"awake", "show", "--on", extension.ThisMac}, {"ports", "list", "--on", extension.ThisMac}, {"servers", "list", "--on", extension.ThisMac},
+	{"engine", "beat", extension.ThisMac}, {"engine", "beat", "dev"}})
+
+// value: every program a path of the engine on a Mac runs by its name, stood in for by a recorder first on the PATH:
+// the ones of the Mac's own pages, the keychain and the sheet, the permissions, the power and the names of the Mac, its
+// jobs, its tailnet, the released Spwn's hypervisor, and every shell or escalation a step could reach for.
+var onAMac = []string{"security", "osascript", "tccutil", "sqlite3", "pmset", "scutil", "sysctl", "caffeinate", "ioreg", "defaults", "launchctl", "id",
+	"tailscale", "tart", "df", "du", "lsof", "netstat", "stat", "uname", "open", "codesign", "git", "npm", "brew", "curl", "sh", "bash", "zsh", "sudo",
+	"doas", "pkexec", "su", "kill", "rm", "mv", "cp", "mkdir", "chmod", "ln", "gh", "ps", "top", "vm_stat", "iostat", "sw_vers", "system_profiler",
+	"diskutil", "networksetup", "softwareupdate", "mdfind", "fdesetup", "spctl", "date", "printenv", "cat", "echo", "true", "ls", "find", "nproc", "getent",
+	"ss"}
+
+// value: every run the engine makes on a Mac while it is only looked at, by its words, each a read that changes
+// nothing: the released Spwn's list of its machines; on This Mac the signed-in accounts, the disk, the power, the
+// clock, the home, the jobs, the kernel, the listeners, the processors, the load, the memory and the disks' counters;
+// and the same reads in a machine, through a login the recording `ssh` refuses.
+var readsOnAMac = [][]string{
+	{released.Program, "machines", "--this-mac", "--json"},
+	{"gh", "api", "user", "--jq", ".login"},
+	{"npm", "whoami", "--logs-max=0"},
+	{"df", "-Pk", "/"},
+	{"df", "-Pk", "/System/Volumes/Data"},
+	{"pmset", "-g", "batt"},
+	{"date", "-u", "+%Y-%m-%dT%H:%M:%SZ"},
+	{"printenv", "HOME"},
+	{"launchctl", "list"},
+	{"uname", "-s"},
+	{"lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fn"},
+	{"sysctl", "-n", "hw.ncpu"},
+	{"sysctl", "-n", "vm.loadavg"},
+	{"sysctl", "-n", "hw.memsize", "hw.pagesize", "vm.page_free_count", "vm.page_speculative_count", "vm.page_pageable_external_count", "vm.page_purgeable_count"},
+	{"ioreg", "-r", "-c", "IOBlockStorageDriver", "-k", "Statistics"},
+	{"netstat", "-ib"},
+	loggedInto("dev", "df", "-Pk", "/"),
+	loggedInto("dev", "gh", "api", "user", "--jq", ".login"),
+	loggedInto("dev", "uname", "-s"),
+}
+
+// value: the reads whose last word is a folder, any of them: the size of a folder Storage measures.
+var readsOfAFolder = [][]string{{"du", "-skPx"}}
+
+// value: a login into a machine that runs one command, each word quoted as the engine quotes it.
+func loggedInto(machine string, command ...string) []string {
+	quoted := make([]string, len(command))
+	for i, word := range command {
+		quoted[i] = "'" + word + "'"
+	}
+	return []string{"ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", machine, "--", strings.Join(quoted, " ")}
+}
+
+// value: a run as a recorder writes it down: the name of its program, then each word in brackets.
+func recorded(argv []string) string {
+	line := argv[0]
+	for _, word := range argv[1:] {
+		line += " [" + word + "]"
+	}
+	return line
+}
+
+// value: the lines of a recorder that write its run down in the file of runs, as `recorded` says it.
+func writes(runs string) string {
+	return `line="${0##*/}"; for word in "$@"; do line="$line [$word]"; done; printf '%s\n' "$line" >> '` + runs + "'\n"
+}
+
+func shellQuoted(text string) string { return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'" }
+
+// invariant: the stand-in of a program writes its run down, then answers each read of it what the model of the program
+// on a fresh Mac of `specs/systems` answers, and nothing to any other run: no answer here is typed by the proof.
+func stoodIn(runs, program string) string {
+	mac := systems.MacOS().Boot(nil)
+	script := "#!/bin/sh\n" + writes(runs) + "case \"$*\" in\n"
+	for _, read := range readsOnAMac {
+		if read[0] != program {
+			continue
+		}
+		answer, err := mac.Run(read, "")
+		if err != nil {
+			continue
+		}
+		script += shellQuoted(strings.Join(read[1:], " ")) + ") printf '%s' " + shellQuoted(answer.Stdout) + "; printf '%s' " + shellQuoted(answer.Stderr) +
+			" >&2; exit " + strconv.Itoa(answer.Exit) + " ;;\n"
+	}
+	return script + "esac\n"
+}
+
+// invariant: built as a Mac, the engine of this tree, open beside the released Spwn's whole tree, writes in its own
+// four folders and nowhere else, and runs only reads. With a recorder for every program a Mac path runs by its name
+// as the whole PATH, the released command line and the `ssh` of a login recording at their place in the home, it is
+// trodden as `trodden` treads it with every looking call of a Mac; then the released command line ran, and every line
+// it ran, of any program, is one of the reads.
+func TestTheEngineBuiltAsAMacWritesNothingOutsideItsFolderAndRunsOnlyReads(t *testing.T) {
+	binary := builtAsAMac(t, root)
+	home := homed(t)
+	seeded(t, home)
+	stand := t.TempDir()
+	runs := filepath.Join(t.TempDir(), "runs")
+	for _, program := range onAMac {
+		if err := os.WriteFile(filepath.Join(stand, program), []byte(stoodIn(runs, program)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for at, script := range map[string]string{released.Program: writes(runs) + listsDevRunning, "ssh": writes(runs) + "echo 'Permission denied (publickey).' >&2\nexit 255\n"} {
+		recorder := filepath.Join(stationed(t, home), at)
+		if err := os.WriteFile(recorder, []byte("#!/bin/sh\n"+script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(recorder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	adds := append(defaults(home), "PATH="+stand)
+	trodden(t, home, lookingAtAMac, func(stdin io.Reader, args []string) (int, string, string) {
+		return told(t, binary, t.TempDir(), home, stdin, args, adds...)
+	})
+	ran, err := os.ReadFile(runs)
+	if err != nil {
+		t.Fatalf("the engine built as a Mac ran nothing, not even the released list: %v", err)
+	}
+	reads := map[string]bool{}
+	for _, read := range readsOnAMac {
+		reads[recorded(read)] = true
+	}
+	listed := false
+	for line := range strings.Lines(string(ran)) {
+		line = strings.TrimSuffix(line, "\n")
+		listed = listed || line == recorded(readsOnAMac[0])
+		if !reads[line] && !slices.ContainsFunc(readsOfAFolder, func(read []string) bool { return strings.HasPrefix(line, recorded(read)+" [") }) {
+			t.Errorf("the engine built as a Mac ran what is no read: %s", line)
+		}
+	}
+	if !listed {
+		t.Errorf("the engine built as a Mac never ran the released list; it ran:\n%s", ran)
+	}
+}
+
+// value: the released command line's answer when this Mac runs one machine, `dev`, running.
+const listsDevRunning = `printf '{"macs":[{"name":"this","this_mac":true,"vms":[{"name":"dev","state":"running"}]}]}\n'` + "\n"
 
 // value: the one line the desktop asks to draw the Overview of every machine, on a connection of its own.
 const overviewOfEvery = `{"call":"pages.read","input":{"page":"machine/overview"}}`
