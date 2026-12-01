@@ -1,10 +1,11 @@
-description: a configuration that asks for the engine's own tart, in a home with no marker of its owner, is refused and names the marker
+description: the engine's own tart is refused in a home with no marker of its owner, and names it
 
 fixture: ./__fixtures__/own-unmarked/
 
 runs:
     - command: machines list
-      exit: 1
+      exit: 2
       stdout: ''
       stderr: |
-          error: machine.unmarked: ~/.config/spwn-next/own-machines: system.no-folder: .config/spwn-next/own-machines
+          the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed: ~/.config/spwn-next/own-machines: a folder on the way to the file is not there, and a write makes no folder: .config/spwn-next/own-machines
+            repair: make the file ~/.config/spwn-next/own-machines in the account meant for the engine's own machines, never the one the released Spwn runs in, or set machines.hypervisor back to released

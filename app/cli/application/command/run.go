@@ -256,7 +256,8 @@ func (r Run) closed(args []string) bool {
 	return false
 }
 
-// invariant: a process of the program that ends before any command runs, the engine refused its socket, tells why
+// invariant: a process of the program that ends before any command runs, its composition refused or the engine
+// refused its socket, tells why
 // as a command tells a refusal, drawn, and exits with its status; one that ends with nothing to tell exits 0.
 func (r Run) Tell(err error) int {
 	if err == nil {

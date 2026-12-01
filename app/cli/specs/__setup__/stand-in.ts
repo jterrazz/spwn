@@ -160,5 +160,7 @@ exit "$said"
 
 // value: the stand-in of Spwn Next a story runs through, for the program, the node and the lost engine it is handed.
 export function standIn(program: string, node: string, engine: string): string {
-    return homed(program, node) + LOGGED + HOMED + lost(node, engine) + released(node, engine) + OPENED;
+    return (
+        homed(program, node) + LOGGED + HOMED + lost(node, engine) + released(node, engine) + OPENED
+    );
 }

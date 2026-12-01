@@ -317,7 +317,8 @@ func marked(t *testing.T, home string) {
 }
 
 // invariant: an engine configured for its own `tart` refuses to start in a home that holds no marker, and in a marked
-// home while the released Spwn's engine answers: each says its code and what it names, and nothing of the hypervisor
+// home while the released Spwn's engine answers: each draws its sentence, what it names and its repair, exits with the
+// status of a refusal, and nothing of the hypervisor
 // is placed, no machine folder made and nothing written in the owner's ssh files.
 func TestTheEnginesOwnHypervisorIsRefusedWithoutTheMarkerOrBesideTheReleasedEngine(t *testing.T) {
 	binary := build(t, root)
@@ -332,8 +333,10 @@ func TestTheEnginesOwnHypervisorIsRefusedWithoutTheMarkerOrBesideTheReleasedEngi
 		exit   int
 		stderr string
 	}{
-		{"no marker", unmarked, 1, "error: machine.unmarked: ~/.config/spwn-next/own-machines: system.no-folder: .config/spwn-next/own-machines\n"},
-		{"the released engine answers", answered, 1, "error: machine.released-answers: " + replaced.Socket(answered.home) + "\n"},
+		{"no marker", unmarked, 2, "the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed: ~/.config/spwn-next/own-machines: a folder on the way to the file is not there, and a write makes no folder: .config/spwn-next/own-machines\n" +
+			"  repair: make the file ~/.config/spwn-next/own-machines in the account meant for the engine's own machines, never the one the released Spwn runs in, or set machines.hypervisor back to released\n"},
+		{"the released engine answers", answered, 2, "the released Spwn's engine answers on this Mac, and the engine never makes, starts or adopts a machine of its own while it does: " + replaced.Socket(answered.home) + "\n" +
+			"  repair: quit the released Spwn and stop its engine first, or do it from the released Spwn\n"},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), c.at.home, nil, engine, adds...)
 		if exit != c.exit || stdout != "" || stderr != c.stderr {

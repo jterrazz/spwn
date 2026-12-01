@@ -1,4 +1,4 @@
-description: while the released Spwn still runs This Mac, applying a Machinefile there is refused before anything runs
+description: a Machinefile applied on This Mac is refused while the released Spwn still runs it
 
 fixture: [../__fixtures__/open/]
 

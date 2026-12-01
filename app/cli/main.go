@@ -51,18 +51,19 @@ func main() {
 		}
 		os.Exit(0)
 	}
+	said, err := terminal.Messages(messages, app.Program)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	asData := data.JSON{Out: os.Stdout}
+	drawn := &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said}
 	life, log := &held.Life{}, &held.Log{}
 	at, bundle, _ := held.Installed(app.Inside)
 	composed, err := app.Compose(life, log, at, bundle, held.Shipped())
 	life.State, log.State = composed.State, composed.State
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
-	}
-	said, err := terminal.Messages(messages, app.Program)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
+		os.Exit(command.Run{Drawn: drawn}.Tell(err))
 	}
 	excepted, closed, err := terminal.Commands(commands, composed.Bare)
 	if err != nil {
@@ -79,13 +80,12 @@ func main() {
 	for _, q := range composed.Questions {
 		asks = append(asks, gateway.Question{Call: q.Call, Refused: q.Refused, Input: q.Input})
 	}
-	asData := data.JSON{Out: os.Stdout}
 	sessions := system.Sessions()
 	run := command.Run{
 		Name:      app.Program,
 		Engine:    engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}, Path: composed.Socket},
 		Desktop:   desktop.Opener{Program: composed.CLI.Desktop, App: composed.CLI.App},
-		Drawn:     &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
+		Drawn:     drawn,
 		Data:      asData,
 		NotOpen:   said["not-open"],
 		Opening:   said["opening"],
