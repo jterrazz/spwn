@@ -70,7 +70,8 @@ fi
 
 // invariant: in a ground that holds `home/`, each file under it is laid at the same path in the run's home, once, before
 // invariant: the first run of the story, every folder it makes and the file closed to writes by others: the released
-// invariant: Spwn's command line among them, which the engine runs from its place in the home alone, never the PATH.
+// invariant: Spwn's command line among them, which the engine runs from its place in the home alone, never the PATH,
+// invariant: and the `ssh` the stories' build logs in by, beside it.
 const HOMED = `if [ -d home ]; then
     (cd home && find . -type f) | while IFS= read -r laid; do
         [ -e "$HOME/$laid" ] && continue

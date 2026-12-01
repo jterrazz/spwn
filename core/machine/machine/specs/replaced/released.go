@@ -39,12 +39,22 @@ type Released struct {
 	now               map[string]int
 }
 
-// value: the computer of the host: the command line at its place in the owner's home, and `ssh` on the owner's path.
+// value: the computer of the host: the command line at its place in the owner's home, and `ssh` at the system's own
+// place.
 func (r *Released) Runner() *systemfake.Runner {
 	return &systemfake.Runner{Programs: map[string]systemfake.Program{
-		Station:        {Answers: r.list},
-		"/usr/bin/ssh": {Answers: r.login},
+		Station: {Answers: r.list},
+		SSH:     {Answers: r.login},
 	}}
+}
+
+// value: the place of the system's own `ssh`, the one a login is ever run by.
+const SSH = "/usr/bin/ssh"
+
+// value: the system's `ssh` as the door reads it: root's alone, as its folder is.
+var Login = system.Installed{
+	Path: SSH, Owner: system.Root, Permissions: 0o755, Head: []byte{0xcf, 0xfa, 0xed, 0xfe},
+	File: system.Identity{Device: 1, Inode: 11}, Folder: system.Identity{Device: 1, Inode: 10}, FolderOwner: system.Root, FolderPermissions: 0o755,
 }
 
 // value: the owner's home the engine opened, and the released command line in it, where the released Spwn installs
@@ -54,9 +64,10 @@ const (
 	Station = Owned + "/.local/bin/station"
 )
 
-// value: the door that reads the released command line before it runs, as it stands in the home.
+// value: the door that reads the two programs before they run: the released command line as it stands in the home,
+// and the system's `ssh`.
 func (r *Released) Installs() systemfake.Installs {
-	return systemfake.Installs{Station: Installed}
+	return systemfake.Installs{Station: Installed, SSH: Login}
 }
 
 // value: the command line as the door reads it at its place: the owner's alone, as its folder is.

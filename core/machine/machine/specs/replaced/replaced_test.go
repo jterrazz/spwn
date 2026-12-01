@@ -70,7 +70,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 	}
 	want := []system.Command{
 		{Program: mac.Station, Args: []string{"machines", "--this-mac", "--json"}, Env: mac.Owner, Most: 4 << 20},
-		{Program: "ssh", Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "'uname'"}, Env: mac.Owner},
+		{Program: mac.SSH, Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "'uname'"}, Env: mac.Owner},
 	}
 	if got := asked(); !slices.EqualFunc(got, want, same) {
 		t.Errorf("asked:\n got %v\nwant %v", systems.Words(got), systems.Words(want))
@@ -224,6 +224,98 @@ func TestTheReleasedCommandLineIsRunAtItsPlaceAlone(t *testing.T) {
 		}
 		if asked := runner.Asked(); len(asked) != 1 {
 			t.Errorf("ran %d lists, want the first alone", len(asked))
+		}
+	})
+}
+
+// invariant: a login is run by the system's own `ssh` at `/usr/bin/ssh` alone, whatever the PATH holds first: an
+// `ssh` first on the owner's PATH never runs. That file is read through the door before every login: only when it and
+// its folder are root's and no one else can change them, and while it is the file the first login read; anything
+// else, nothing there included, is refused in one sentence, and nothing runs.
+func TestALoginIsRunByTheSystemsSSHAlone(t *testing.T) {
+	ctx := context.Background()
+	refusedAt := "the login program at " + mac.SSH + " is not run: "
+
+	t.Run("an ssh first on the PATH never runs", func(t *testing.T) {
+		world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "zeta", State: "running"}}}
+		runner := world.Runner()
+		first := "/proof/first/ssh"
+		runner.Programs[first] = systems.Program{Says: "Linux\n"}
+		env := []string{"HOME=" + mac.Owned, "PATH=/proof/first:/usr/bin:/bin"}
+		host := &replaced.Host{Runner: runner, Installs: world.Installs(), Home: mac.Home, Env: env}
+		if output, _, err := host.Run(ctx, "zeta", []string{"uname"}); err != nil || output != "Linux\n" {
+			t.Errorf("got %q, %v", output, err)
+		}
+		if asked := runner.Asked(); len(asked) != 1 || asked[0].Program != mac.SSH {
+			t.Errorf("ran %v, want %s alone", systems.Words(asked), mac.SSH)
+		}
+	})
+
+	with := func(change func(*system.Installed)) systems.Installs {
+		login := mac.Login
+		change(&login)
+		return systems.Installs{mac.Station: mac.Installed, mac.SSH: login}
+	}
+	for _, c := range []struct {
+		name     string
+		installs systems.Installs
+		said     string
+	}{
+		{"the engine's account's", with(func(i *system.Installed) { i.Owner = system.Self }), refusedAt + mac.SSH + " is not owned by root"},
+		{"another account's", with(func(i *system.Installed) { i.Owner = system.Other }), refusedAt + mac.SSH + " is not owned by root"},
+		{"its group can change it", with(func(i *system.Installed) { i.Permissions = 0o775 }), refusedAt + mac.SSH + " can be changed by others than its owner"},
+		{"it cannot run", with(func(i *system.Installed) { i.Permissions = 0o644 }), refusedAt + mac.SSH + " cannot be run"},
+		{"its folder is the engine's account's", with(func(i *system.Installed) { i.FolderOwner = system.Self }), refusedAt + "/usr/bin is not owned by root"},
+		{"anyone can change its folder", with(func(i *system.Installed) { i.FolderPermissions = 0o757 }), refusedAt + "/usr/bin can be changed by others than its owner"},
+		{"nothing there", systems.Installs{mac.Station: mac.Installed}, refusedAt + "nothing is installed there"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "zeta", State: "running"}}}
+			runner := world.Runner()
+			host := &replaced.Host{Runner: runner, Installs: c.installs, Home: mac.Home, Env: mac.Owner}
+			if _, _, err := host.Run(ctx, "zeta", []string{"uname"}); err == nil || err.Error() != c.said {
+				t.Errorf("got %v, want %q", err, c.said)
+			}
+			if asked := runner.Asked(); len(asked) != 0 {
+				t.Errorf("ran %v", systems.Words(asked))
+			}
+		})
+	}
+
+	t.Run("a file swapped since the first login is refused", func(t *testing.T) {
+		world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "zeta", State: "running"}}}
+		runner := world.Runner()
+		installs := world.Installs()
+		host := &replaced.Host{Runner: runner, Installs: installs, Home: mac.Home, Env: mac.Owner}
+		if _, _, err := host.Run(ctx, "zeta", []string{"uname"}); err != nil {
+			t.Fatal(err)
+		}
+		swapped := mac.Login
+		swapped.File.Inode++
+		installs[mac.SSH] = swapped
+		want := refusedAt + mac.SSH + " is not the file it was when the engine first read it"
+		if _, _, err := host.Run(ctx, "zeta", []string{"uname"}); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+		if asked := runner.Asked(); len(asked) != 1 {
+			t.Errorf("ran %d logins, want the first alone", len(asked))
+		}
+	})
+
+	t.Run("a proof that says so runs the one at its place in the home, the engine's account's", func(t *testing.T) {
+		world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "zeta", State: "running"}}}
+		runner := world.Runner()
+		proved := mac.Owned + "/.local/bin/ssh"
+		runner.Programs[proved] = runner.Programs[mac.SSH]
+		delete(runner.Programs, mac.SSH)
+		login := mac.Installed
+		login.Path, login.File.Inode = proved, 12
+		host := &replaced.Host{Runner: runner, Installs: systems.Installs{mac.Station: mac.Installed, proved: login}, Home: mac.Home, Env: mac.Owner, ProvedSSH: true}
+		if output, _, err := host.Run(ctx, "zeta", []string{"uname"}); err != nil || output != "Linux\n" {
+			t.Errorf("got %q, %v", output, err)
+		}
+		if asked := runner.Asked(); len(asked) != 1 || asked[0].Program != proved {
+			t.Errorf("ran %v, want %s", systems.Words(asked), proved)
 		}
 	})
 }

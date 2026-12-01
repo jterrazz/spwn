@@ -12,7 +12,7 @@ var ruleT03 = Rule{ID: "T-03", Name: "a proof reaches no real machine and no net
 // when its proof no longer does.
 var runsTheProgram = map[string]string{
 	"app/specs/home_test.go":                       "it builds the program and runs it, as a person does, in a home made for the run",
-	"app/specs/deletion_test.go":                   "it builds the program with each extension deleted",
+	"app/specs/deletion_test.go":                   "it builds the program with each extension deleted, and as a shipped build to read what its build carries",
 	"app/specs/engine_test.go":                     "it asks the engine's socket, and stands one that answers beside it",
 	"specs/architecture/skeleton/borders/main.go":  "it runs the proof of each border, as the gate does",
 	"specs/architecture/skeleton/rewrites/main.go": "it reads the history of a range with git, as the gate does",

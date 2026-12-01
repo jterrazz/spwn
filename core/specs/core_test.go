@@ -60,7 +60,7 @@ func world(t *testing.T) bench {
 	return bench{
 		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
-		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}, Computer: core.NoMac},
+		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}, Computer: core.NoMac, ProvedSSH: true},
 		memory: t.TempDir(),
 	}
 }

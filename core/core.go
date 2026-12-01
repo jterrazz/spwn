@@ -115,7 +115,7 @@ func spaced() engine.Spaces {
 			for i, given := range reach.Pages {
 				shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 			}
-			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
+			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer), reach.ProvedSSH), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				released := machine.ReleasedEngine(reach.Variable, system.Answers)
 				if err := machine.Allowed(context.Background(), homed(reach.Home), released); err != nil {

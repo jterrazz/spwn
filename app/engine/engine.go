@@ -81,8 +81,8 @@ type Process struct {
 	// value: the ssh agent served on `agent.sock` beside the engine's socket, over each connection of its own user;
 	// none serves no agent.
 	Agent func(ctx context.Context, conn io.ReadWriter) error
-	// value: the user the peer of a connection to the agent runs as, as the kernel says it; none reads no peer, so the
-	// agent answers none.
+	// value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none reads
+	// no peer, so neither answers any.
 	Peer func(raw syscall.RawConn) (int, error)
 }
 
@@ -742,6 +742,9 @@ func (p Process) unbound(folder int, listener io.Closer, made identity) {
 	}
 }
 
+// invariant: beside the socket's mode, a connection is answered only when the kernel says its peer runs as the
+// engine's own user, as the agent's are: a peer of another user, one whose user cannot be read, or any peer when no
+// reader of a peer is handed, is closed unanswered, and the log says so in one line.
 // invariant: one call runs at a time, a watch excepted, which answers beside the others until it ends. Every
 // connection taken is counted until it has answered, so an end asked by a call waits for each call taken before it
 // to answer whole: once the call that asked has answered, `asked` is closed, and the engine takes no other.
@@ -757,6 +760,11 @@ func (p Process) serve(ctx, watching context.Context, listener net.Listener, log
 		conn, err := listener.Accept()
 		if err != nil {
 			return
+		}
+		if !p.owned(conn) {
+			_ = conn.Close()
+			write(log, "engine", "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered")
+			continue
 		}
 		taken.Add(1)
 		go func() {
