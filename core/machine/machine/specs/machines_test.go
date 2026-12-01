@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
@@ -72,6 +73,29 @@ func reachable(pinned func(ctx context.Context, name string) (string, error)) []
 		Config:  "/state/ssh/config",
 	}}
 	return []call.Handler{call.Bind(contract.SSH, machines.SSH), call.Bind(contract.Exec, machines.Exec)}
+}
+
+// invariant: the released Spwn holds This Mac whatever runs the machines, and every machine of the fleet it runs; a
+// machine of the fleet the engine makes is the engine's own.
+func TestTheReleasedSpwnHoldsThisMacAndEveryMachineItRuns(t *testing.T) {
+	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+	released := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, true)
+	own := machine.Own(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	for _, step := range []struct {
+		fleet   machine.Fleet
+		name    string
+		holds   bool
+		because string
+	}{
+		{released, extension.ThisMac, true, "This Mac beside the released Spwn's machines"},
+		{released, "dev", true, "a machine the released Spwn runs"},
+		{own, extension.ThisMac, true, "This Mac beside the engine's own machines"},
+		{own, "dev", false, "a machine the engine makes"},
+	} {
+		if got := step.fleet.Holds(step.name); got != step.holds {
+			t.Errorf("%s: held %v, want %v", step.because, got, step.holds)
+		}
+	}
 }
 
 // invariant: every declared outcome of every call of the brick, once, through the command derived from its

@@ -307,6 +307,55 @@ func TestSpwnsOwnJobIsNeverRemovedFromHere(t *testing.T) {
 	}
 }
 
+// value: the opening of the labels of the jobs the released Spwn owns on the machine of a proof, and its engine's job,
+// which waits after a last run that failed, laid with its file in the user's jobs.
+const (
+	releasedOpening = "com.example.released."
+	releasedEngine  = releasedOpening + "engine"
+)
+
+func beside(t *testing.T) (ground, *extensiontest.Machine) {
+	t.Helper()
+	g := mac(t)
+	g.system.Ground.Jobs[releasedEngine] = program.Job{Exit: 1}
+	g.lay(t, filepath.Join(g.home, "Library", "LaunchAgents", releasedEngine+".plist"), plist(backup))
+	return g, g.on().Releasing(releasedOpening)
+}
+
+// invariant: a job the released Spwn owns on the machine is refused before anything runs, in the sentence that it is
+// still run by the released Spwn: it is never stopped, and its file stays.
+func TestAJobOfTheReleasedSpwnIsNeverRemovedFromHere(t *testing.T) {
+	g, machine := beside(t)
+	exit, answered, refused := machine.Command("automations", "remove", "--on", "mac", releasedEngine, "--confirm", releasedEngine)
+	if exit != 2 || answered != "" || refused != "automations.released: "+releasedEngine || len(machine.Ran) != 0 {
+		t.Errorf("exit %d, answered %q, refused %q, ran %q", exit, answered, refused, machine.Ran)
+	}
+	if _, err := os.Lstat(filepath.Join(g.home, "Library", "LaunchAgents", releasedEngine+".plist")); err != nil {
+		t.Errorf("the released Spwn's file is gone: %v", err)
+	}
+	if contract.Released.When != "the job is still run by the released Spwn" {
+		t.Errorf("the refusal says %q", contract.Released.When)
+	}
+}
+
+// invariant: the list judges a job of the released Spwn Spwn's own, failing or not, and the page never offers its
+// removal: it offers it for the four jobs of the owner's and no other.
+func TestThePageNeverOffersTheRemovalOfAJobOfTheReleasedSpwn(t *testing.T) {
+	_, machine := beside(t)
+	_, answered, _ := machine.Command("automations", "list", "--on", "mac", "--all")
+	if !strings.Contains(answered, `{"label":"`+releasedEngine+`","group":"spwn","app":"","run":"waiting","pid":0,"exit":1}`) {
+		t.Errorf("the released Spwn's job is not Spwn's own: %s", answered)
+	}
+	document, err := automations.Extension().Pages[0].Blocks(json.RawMessage(answered))
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawn, _ := json.Marshal(document)
+	if removals := strings.Count(string(drawn), `"call":"automations.remove"`); removals != 4 || strings.Contains(string(drawn), `"label":"`+releasedEngine+`"}`) {
+		t.Errorf("%d removals offered, want 4, none of the released Spwn's: %s", removals, drawn)
+	}
+}
+
 // invariant: the page is one table of the jobs the list said whole, in its order, with the groups it folded beside
 // it, and offers removal, asking the label typed again, for every job but Spwn's own.
 func TestThePageOffersRemovalForEveryJobItSaysButSpwnsOwn(t *testing.T) {

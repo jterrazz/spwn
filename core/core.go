@@ -142,15 +142,17 @@ func spaced() engine.Spaces {
 					stopped, err := fleet.Stop(ctx, name)
 					return stopped, said(name, err)
 				},
-				Made:   fleet.Made,
-				Pinned: fleet.Pinned,
-				Spell:  fleet.Spell,
-				Unled:  fleet.Unled,
+				Made:     fleet.Made,
+				Pinned:   fleet.Pinned,
+				Spell:    fleet.Spell,
+				Unled:    fleet.Unled,
+				Released: fleet.Holds,
 			}
 		},
-		Mac:  system.Programs(),
-		Root: rooted,
-		Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+		Mac:      system.Programs(),
+		Root:     rooted,
+		Released: machine.Released,
+		Here:     func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
 		Lists: []engine.List{
 			{ID: "agents", Title: "Agents", Mark: "agent", Group: "Workforce", Order: 1, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(agentcontract.List, agentcontract.ListInput{}), Blocks: agentpage.Agents},
 			{ID: "teams", Title: "Teams", Mark: "team", Group: "Workforce", Order: 2, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(teams.List, teams.ListInput{}), Blocks: teampage.Teams},

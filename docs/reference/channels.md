@@ -9,7 +9,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 - `accounts`: a channel of 1 call, marked `sha256:3b85eaea0ef345976deddba2a667554a3e8fc4105aea0e5d14ebab899aeef356`
 - `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
 - `agents`: a channel of 1 call, marked `sha256:22119addff5246b1a5218ab8b1b77022ebfbb1a42e60d6663075c231040136cb`
-- `automations`: a channel of 2 calls, marked `sha256:7c7404345c024dcea6bfe1d1762b8fcd533a845738f285f792a5846dc3c2df2b`
+- `automations`: a channel of 2 calls, marked `sha256:446393edcb8088732d8567606b4be224246d9981a1eb55f3571a2217d8c95bc6`
 - `awake`: a channel of 3 calls, marked `sha256:ae1412beddf593a4377277cbc3e2b33a8e987c3b2a7344fe4304c8062399a716`
 - `board`: a channel of 2 calls, marked `sha256:c2390d72d47c38b4118ff94a1a035cf58693330e542f0059a7ed46ffe1522266`
 - `images`: a channel of 5 calls, marked `sha256:94c2c9d48397a65ea68058de176ed635ad23b18d76bd4a2e9e82668731d7c33e`
@@ -18,7 +18,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 - `machines`: a channel of 7 calls, marked `sha256:359332a0b3e85b355caca3d9e18c0c340b74e59b0efa2b113211e45bb90a9c84`
 - `needs`: a channel of 2 calls, marked `sha256:0d40c1db0a23abd3653439375cd6454cc901735343435f0ad606c9d0154d0b17`
 - `overview`: a channel of 1 call, marked `sha256:2de4ed5af5c1e799ea52811c0fe2c73177a577c59227442d404406159e9875d6`
-- `ports`: a channel of 6 calls, marked `sha256:1076a171e5b8a1fd0d21e2c9a8ba4670b1adb267eee7760c242433d4788b3076`
+- `ports`: a channel of 6 calls, marked `sha256:4822886404521405242d422b08990660dc8982adc102b9e0f9ac94ebeef171a0`
 - `sandboxes`: a channel of 7 calls, marked `sha256:7b77d04ba5136bd9be3af2b421f6af172c1d8e8a5808383ab656d3d98f1727f9`
 - `servers`: a channel of 3 calls, marked `sha256:48e32938a6cd180fbdf7f630c99f0b2b300294bd73392db8016ad09b795ff708`
 - `settings`: a channel of 3 calls, marked `sha256:067a29bae20b438b10faba297d2501fa91b969fac81b9f02a4f9bca5451b9a2f`

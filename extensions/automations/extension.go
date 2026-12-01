@@ -27,7 +27,7 @@ func Extension() extension.Extension {
 			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"automations.no-job-manager", "automations.unreadable"}, Inputs: []extension.Input{
 				{Name: "all", As: extension.AsSwitch},
 			}},
-			{Call: contract.Remove.Name, On: extension.OnMachine, Question: extension.Question{Title: "Remove this automation?", Detail: "The automation no longer runs on the machine.", Loses: "Its schedule and its history."}, Far: true, Plans: true, Names: true, Refuses: []string{"automations.not-yours", "automations.spwns-own", "automations.outside", "automations.no-job-manager", "automations.unreadable", "automations.not-removed"}, Inputs: []extension.Input{
+			{Call: contract.Remove.Name, On: extension.OnMachine, Question: extension.Question{Title: "Remove this automation?", Detail: "The automation no longer runs on the machine.", Loses: "Its schedule and its history."}, Far: true, Plans: true, Names: true, Refuses: []string{"automations.not-yours", "automations.spwns-own", "automations.released", "automations.outside", "automations.no-job-manager", "automations.unreadable", "automations.not-removed"}, Inputs: []extension.Input{
 				{Name: "label", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true},
 			}},
 		},
