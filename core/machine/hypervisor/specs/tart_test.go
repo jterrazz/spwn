@@ -299,7 +299,7 @@ func TestAnImageIsFetchedByTartCloneOfItsDigest(t *testing.T) {
 	var runs [][]string
 	technology := told(t, func(command system.Command) system.Ran {
 		runs = append(runs, command.Args)
-		return system.Ran{}
+		return none(command)
 	})
 	files := systemfake.NewFiles()
 	_ = files.Make(context.Background(), path.Dir(configured("macos")))
@@ -309,7 +309,7 @@ func TestAnImageIsFetchedByTartCloneOfItsDigest(t *testing.T) {
 		t.Fatalf("a fetch by tag = %v, ran %q; want it refused and nothing run", err, runs)
 	}
 	made, err := technology.Fetch(context.Background(), "macos", source)
-	if err != nil || made.System != contract.MacOS || len(runs) != 2 || !slices.Equal(runs[0], []string{"clone", source, "macos"}) {
+	if err != nil || made.System != contract.MacOS || len(runs) != 3 || !slices.Equal(runs[1], []string{"clone", source, "macos"}) {
 		t.Fatalf("Fetch = %v, %v, ran %q; want one clone of the digest, a guest running macOS", made, err, runs)
 	}
 }
@@ -336,13 +336,13 @@ func TestEveryCloneIsGivenAHardwareAddressOfItsOwnBeforeItCanBoot(t *testing.T) 
 				if refused && command.Args[0] == "set" {
 					return system.Ran{Exit: 1, Errors: "Error: the configuration of dev is locked\n"}
 				}
-				return system.Ran{}
+				return none(command)
 			})
 			files := systemfake.NewFiles()
 			files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
 			technology.Reads(files)
 			made, err := c.make(technology)
-			want := [][]string{c.clone, {"set", "dev", "--random-mac"}}
+			want := [][]string{listing, c.clone, {"set", "dev", "--random-mac"}}
 			if refused {
 				want = append(want, []string{"delete", "dev"})
 			}
@@ -351,6 +351,73 @@ func TestEveryCloneIsGivenAHardwareAddressOfItsOwnBeforeItCanBoot(t *testing.T) 
 			}
 			if refused != (err != nil) || (!refused && made.System != contract.Linux) {
 				t.Errorf("%s, its address refused %v: %v, %v", c.does, refused, made, err)
+			}
+		}
+	}
+}
+
+// value: the line that lists the guests, and an answer of `tart` with no guest to list and nothing else to say.
+var listing = []string{"list", "--format", "json"}
+
+func none(command system.Command) system.Ran {
+	if slices.Equal(command.Args, listing) {
+		return system.Ran{Output: "[]"}
+	}
+	return system.Ran{}
+}
+
+// invariant: a clone that fails leaves no guest of its making: a guest the clone put in place before it failed, by an
+// exit or by its run, is deleted, while a guest that stood under the name before the clone is never touched, the
+// make refused as the name taken before `tart clone` runs.
+func TestAFailedCloneLeavesNoGuestOfItsMaking(t *testing.T) {
+	const source = "ghcr.io/cirruslabs/ubuntu@sha256:5a6dcb63b71e7120ac2a08733377083232bb8cd3cc1b20e47c518b56f0f17f1f"
+	ctx := context.Background()
+	dev := `[{"Name":"dev","Source":"local","Running":false,"Disk":50}]`
+	for _, c := range []struct {
+		does   string
+		clone  func(command system.Command) system.Ran
+		before string
+		want   [][]string
+		taken  bool
+	}{
+		{"a clone that exits 1 once its guest is in place", func(system.Command) system.Ran {
+			return system.Ran{Exit: 1, Errors: "Error: pruning the cache failed\n"}
+		}, "[]", [][]string{{"delete", "dev"}}, false},
+		{"a clone whose run fails once its guest is in place", func(system.Command) system.Ran {
+			return system.Ran{Output: strings.Repeat("x", 2<<20)}
+		}, "[]", [][]string{{"delete", "dev"}}, false},
+		{"a clone onto a guest there before", func(system.Command) system.Ran {
+			return system.Ran{Exit: 1, Errors: "Error: VM \"dev\" already exists, use --overwrite to replace it\n"}
+		}, dev, nil, true},
+	} {
+		for _, makes := range []func(technology *tart.Tart) (contract.Made, error){
+			func(technology *tart.Tart) (contract.Made, error) { return technology.Create(ctx, "dev", "base") },
+			func(technology *tart.Tart) (contract.Made, error) { return technology.Fetch(ctx, "dev", source) },
+		} {
+			cloned, acted := false, [][]string{}
+			technology := told(t, func(command system.Command) system.Ran {
+				switch command.Args[0] {
+				case "list":
+					if cloned {
+						return system.Ran{Output: dev}
+					}
+					return system.Ran{Output: c.before}
+				case "clone":
+					cloned = true
+					return c.clone(command)
+				}
+				acted = append(acted, command.Args)
+				return system.Ran{}
+			})
+			_, err := makes(technology)
+			if err == nil || c.taken != (codeOf(err) == string(contract.Taken.Code)) {
+				t.Errorf("%s: %v; want it failed, taken %v", c.does, err, c.taken)
+			}
+			if !slices.EqualFunc(acted, c.want, slices.Equal) {
+				t.Errorf("%s: tart was then run as %q; want %q", c.does, acted, c.want)
+			}
+			if c.taken && cloned {
+				t.Errorf("%s: tart clone ran over a guest there before", c.does)
 			}
 		}
 	}

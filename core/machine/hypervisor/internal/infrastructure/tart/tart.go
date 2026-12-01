@@ -276,16 +276,43 @@ func (t *Tart) Stop(ctx context.Context, name string) error {
 // read from the configuration `tart` wrote for it in the engine's own folder of guests; a clone whose system cannot be
 // read is a failure, never a guess, and is deleted.
 func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, error) {
-	ran, err := t.run(ctx, t.command("clone", from, name))
-	switch {
-	case err != nil:
+	return t.clone(ctx, from, name, from)
+}
+
+// invariant: `tart clone` runs only onto a name no guest holds, a name taken refused before it runs; a clone that
+// fails, by its exit or by its run, leaves no guest of its making: one the clone put in place before it failed is
+// deleted, while a guest there before the clone is never touched.
+func (t *Tart) clone(ctx context.Context, source, name, subject string) (contract.Made, error) {
+	before, err := t.Guests(ctx)
+	if err != nil {
 		return contract.Made{}, err
-	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
+	}
+	if slices.ContainsFunc(before, func(g contract.Guest) bool { return g.Name == name }) {
 		return contract.Made{}, contract.Taken.Of(name)
-	case ran.Exit != 0:
-		return contract.Made{}, refusal(from, "clone", ran)
+	}
+	ran, err := t.run(ctx, t.command("clone", source, name))
+	switch {
+	case err == nil && ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
+		return contract.Made{}, contract.Taken.Of(name)
+	case err == nil && ran.Exit != 0:
+		err = refusal(subject, "clone", ran)
+	}
+	if err != nil {
+		return contract.Made{}, errors.Join(err, t.leftover(context.WithoutCancel(ctx), name))
 	}
 	return t.cloned(ctx, name)
+}
+
+// value: the guest a failed clone left under the name, deleted; nothing when none stands there.
+func (t *Tart) leftover(ctx context.Context, name string) error {
+	after, err := t.Guests(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(after, func(g contract.Guest) bool { return g.Name == name }) {
+		return nil
+	}
+	return t.Delete(ctx, name)
 }
 
 // invariant: a guest `tart clone` made is given a hardware address of its own, drawn at random by one `tart set`,
@@ -312,16 +339,7 @@ func (t *Tart) Fetch(ctx context.Context, name, source string) (contract.Made, e
 	if !domain.Pinned(source) {
 		return contract.Made{}, contract.Unpinned.Of(source)
 	}
-	ran, err := t.run(ctx, t.command("clone", source, name))
-	switch {
-	case err != nil:
-		return contract.Made{}, err
-	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
-		return contract.Made{}, contract.Taken.Of(name)
-	case ran.Exit != 0:
-		return contract.Made{}, refusal("", "clone", ran)
-	}
-	return t.cloned(ctx, name)
+	return t.clone(ctx, source, name, "")
 }
 
 // invariant: the console is the file the last run of the guest wrote, read through the door of the engine's folder

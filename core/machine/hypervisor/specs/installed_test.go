@@ -193,7 +193,7 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		if c.written != "" {
 			files.Lay(configured("dev"), []byte(c.written), 0o644)
 		}
-		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {}}}
+		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: none}}}
 		technology, err := tart.New(runner, data, binary)
 		if err != nil {
 			t.Fatal(err)
@@ -202,7 +202,7 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		if made.System != c.want || (c.want == "") != (err != nil) {
 			t.Errorf("Create with %q written = %v, %v; want %q", c.written, made, err, c.want)
 		}
-		want := [][]string{{"clone", "base", "dev"}, {"set", "dev", "--random-mac"}}
+		want := [][]string{listing, {"clone", "base", "dev"}, {"set", "dev", "--random-mac"}}
 		if c.want == "" {
 			want = append(want, []string{"delete", "dev"})
 		}
