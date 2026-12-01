@@ -1173,25 +1173,10 @@
         "told": {
             "answer": {
                 "document": {
-                    "actions": [
-                        {
-                            "kind": "call",
-                            "arguments": {
-                                "machine": "dev"
-                            },
-                            "asks": {
-                                "kind": "name",
-                                "input": "port"
-                            },
-                            "call": "ports.share",
-                            "label": "Share a port",
-                            "weight": "plain"
-                        }
-                    ],
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": ["Port", "Reached by", "Link"],
+                            "columns": ["Port", "Reached by", "Link", ""],
                             "none": "Nothing is shared.",
                             "rows": [
                                 [
@@ -1209,6 +1194,22 @@
                                         "kind": "text",
                                         "quiet": true,
                                         "text": "listens on every interface"
+                                    },
+                                    {
+                                        "kind": "action",
+                                        "action": {
+                                            "kind": "call",
+                                            "arguments": {
+                                                "machine": "dev",
+                                                "port": "22"
+                                            },
+                                            "asks": {
+                                                "kind": "none"
+                                            },
+                                            "call": "ports.share",
+                                            "label": "Share",
+                                            "weight": "plain"
+                                        }
                                     }
                                 ]
                             ],
@@ -1776,9 +1777,8 @@
         "call": "ports.share",
         "input": {
             "machine": "dev",
-            "port": "3000"
+            "port": "22"
         },
-        "typed": "3000",
         "told": {
             "failure": {
                 "code": "ports.released",
