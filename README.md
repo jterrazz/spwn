@@ -30,10 +30,13 @@ A file a person writes is described once, on [`core/kernel/schema`](core/kernel/
 ## How it is proved
 
 ```sh
-make skeleton           # gofmt, vet, the build for macOS, the rules, every test, the deletion of each living extension
-make skeleton-borders   # every border, its verdict, what it protects
-make skeleton-build     # .artifacts/go/spwn
+make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, every bun test
+make oracle-skeleton           # the Go oracle: gofmt, vet, the build for macOS, the rules, every test, the deletion of each living extension
+make oracle-skeleton-borders   # every border of the Go, its verdict, what it protects
+make skeleton-build            # the Go program, .artifacts/go/spwn
 ```
+
+The program is being ported from Go to TypeScript on Bun: the Go stays, frozen, as the oracle the port is held to, and its gates are the `oracle-*` targets.
 
 Nothing that exists only for tests sits unmarked among product code. In Go the mark is a folder named `specs`; a TypeScript member keeps `__tests__/`.
 

@@ -1,6 +1,10 @@
 .DEFAULT_GOAL := help
 
-# invariant: the repository is one Go module, `spwn.sh`, and one pnpm workspace of the members that hold TypeScript.
+# invariant: the repository is one pnpm workspace whose zones are its members, the program's on the one Bun of
+# `.bun-version`; beside them the Go module `spwn.sh` is the oracle the port is held to, frozen, and its gates are the
+# `oracle-*` targets. Six Go targets keep their names until the Go goes: `build`, `guests` and `skeleton-build`, whose
+# recipes the oracle's own test reads by name; `skeleton-generate`, which every page it generates names; and the two
+# runners the lots beside the port still call by name, `systems-real` and `sshd-story`.
 FOLDERS := core primitives extensions store app specs
 GO      := $(FOLDERS:%=./%/...)
 
@@ -12,64 +16,70 @@ DARWIN  := GOOS=darwin GOARCH=arm64
 # check cannot read it, before anything else reads it.
 UNPROVED := app/desktop/specs/bench/unproved.sh
 
-.PHONY: help install build guests fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real sshd-story darwin mac mac-host mac-go mac-stories mac-native mac-menubar
+# invariant: every Bun target runs the Bun `.bun-version` pins and refuses any other before it runs anything; a
+# program it builds is refused, before anything else reads it, when the metafile of its build names a file of a
+# `specs/` folder or a `fake/` among its inputs, or cannot be read.
+BUN_VERSION := $(shell cat .bun-version)
+SHIPPED     := bun specs/shipped/__setup__/check.ts
+PROGRAMS    := engine:app/engine/main.ts spwn:app/cli/main.ts
+
+# invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`.
+BUN_TESTS   := ./app/engine ./specs
+
+.PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
 
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-install: ## Install the dependencies of the TypeScript members
+install: ## Install the dependencies of the workspace's members
 	pnpm install --frozen-lockfile
 
-build: guests skeleton-build ## Build the program, the guest's own programs embedded in it
+bun: ## Refuse any Bun but the one .bun-version pins
+	@test "$$(bun --version 2>/dev/null)" = "$(BUN_VERSION)" || { echo "refused: this host runs bun $$(bun --version 2>/dev/null || echo none), and .bun-version pins $(BUN_VERSION)" >&2; exit 2; }
 
-# invariant: each guest's program is this program built for the system of a guest and the arm64 of Apple silicon,
-# with no guest's program inside it, and is laid beside the sum of its bytes, which the program it is embedded in holds
-# it to before it ships it.
-guests: ## Build the guest's own programs, linux and macOS on arm64, each beside its sum, into app/engine/guests
-	find app/engine/guests -mindepth 1 ! -name .gitkeep -delete
-	mkdir -p .artifacts/guests
-	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o .artifacts/guests/linux-arm64 ./app/cli
-	sh $(UNPROVED) .artifacts/guests/linux-arm64
-	GOOS=darwin GOARCH=arm64 go build -o .artifacts/guests/darwin-arm64 ./app/cli
-	sh $(UNPROVED) .artifacts/guests/darwin-arm64
-	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest app/engine/guests/$$guest && shasum -a 256 app/engine/guests/$$guest | cut -d' ' -f1 > app/engine/guests/$$guest.sha256; done
-
-fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolchain
-	gofmt -w $(FOLDERS)
+fix: ## Repair what a fixer can: every fixer of the TypeScript toolchain
 	pnpm run lint:fix
 
-lint: darwin ## gofmt, go vet, the build for macOS, and every gate of the TypeScript toolchain
-	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
-	go vet $(GO)
+lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs built for macOS
 	pnpm run lint
 
-test: ## Every test: the Go module, then each TypeScript member
-	go test -count=1 $(GO)
+test: bun ## Every test: bun test of the members on Bun, then each member vitest runs
+	bun test $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
 	pnpm --filter @spwn/desktop run test:stories
 
-check: lint test stories ## Everything
+check: lint test stories ## Everything of the TypeScript
 
-skeleton: darwin ## The Go of the tree: gofmt, vet, the build for macOS, the rules with their fixtures, every test, the deletion of each extension
-	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
-	go vet $(GO)
-	go test -count=1 $(GO)
+skeleton: bun darwin ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the rules with their fixtures, every bun test
+	pnpm run lint
+	bun test $(BUN_TESTS)
 
-# invariant: what no Linux bench runs, on a Mac alone: the module's tests built for it, those of macOS among them,
-# the stories of the command line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is
-# its own target, so `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts.
-# It runs in a virtual Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person uses, whose
-# account the keychain's test and the system's own programs would reach.
-mac: mac-go mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: darwin go test, the CLI stories, cargo test of the native part, the menu bar's stories
+darwin: bun ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
+	mkdir -p .artifacts/bun/darwin-arm64
+	@for program in $(PROGRAMS); do \
+		name=$${program%%:*}; entry=$${program#*:}; out=.artifacts/bun/darwin-arm64/$$name; \
+		rm -f $$out $$out.json; \
+		echo "bun build --compile --target=bun-darwin-arm64 --metafile=$$out.json --outfile=$$out $$entry"; \
+		bun build --compile --target=bun-darwin-arm64 --metafile=$$out.json --outfile=$$out $$entry > /dev/null || exit 1; \
+		echo "$(SHIPPED) $$out $$out.json"; \
+		$(SHIPPED) $$out $$out.json || exit 1; \
+	done
+
+# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the stories of the command
+# line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is its own target, so
+# `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts. It runs in a virtual
+# Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's
+# test and the system's own programs would reach.
+mac: mac-test mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the CLI stories, cargo test of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
-mac-go: mac-host ## On a Mac: every Go test of the module, the darwin-only ones among them
-	go test -count=1 ./...
+mac-test: mac-host bun ## On a Mac: bun test of the members on Bun
+	bun test $(BUN_TESTS)
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test
@@ -81,28 +91,62 @@ mac-native: mac-host ## On a Mac: cargo test of the desktop's native part, the m
 mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of its panel
 	cd app/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories
 
-darwin: ## Build and vet the module for macOS on arm64, from whatever host runs it
-	$(DARWIN) go build $(GO)
-	$(DARWIN) go vet $(GO)
+build: guests skeleton-build ## The oracle: build the Go program, the guest's own programs embedded in it
 
-skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
-	@go run ./specs/architecture/skeleton/borders
+# invariant: each guest's program is this program built for the system of a guest and the arm64 of Apple silicon,
+# with no guest's program inside it, and is laid beside the sum of its bytes, which the program it is embedded in holds
+# it to before it ships it.
+guests: ## The oracle: build the guest's own Go programs, linux and macOS on arm64, each beside its sum, into app/engine/guests
+	find app/engine/guests -mindepth 1 ! -name .gitkeep -delete
+	mkdir -p .artifacts/guests
+	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o .artifacts/guests/linux-arm64 ./app/cli
+	sh $(UNPROVED) .artifacts/guests/linux-arm64
+	GOOS=darwin GOARCH=arm64 go build -o .artifacts/guests/darwin-arm64 ./app/cli
+	sh $(UNPROVED) .artifacts/guests/darwin-arm64
+	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest app/engine/guests/$$guest && shasum -a 256 app/engine/guests/$$guest | cut -d' ' -f1 > app/engine/guests/$$guest.sha256; done
 
-skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface and the page of each of the two APIs, their coverage, the page of the borders, the reports of the rules, the map of every unit
+skeleton-generate: ## The oracle: rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface and the page of each of the two APIs, their coverage, the page of the borders, the reports of the rules, the map of every unit
 	go test -count=1 -run 'TestWhatIsGeneratedIsFresh|TestEveryRuleBites' ./specs/architecture/skeleton -update
 
-skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
+skeleton-build: ## The oracle: build the specimen Go binary into .artifacts/go/spwn
 	go build -o .artifacts/go/spwn ./app/cli
 	sh $(UNPROVED) .artifacts/go/spwn
 
-systems-real: ## Attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
+systems-real: ## The oracle: attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
 	go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"
 
 sshd-story: ## A guest reached under its pinned host key, its program kept, and the owner's OpenSSH let in through Spwn's agent to a pinned host alone, against a real sshd in a throwaway container removed pass or fail: a Linux bench with docker, no ssh agent
 	bash specs/adapters/sshd/story.sh
 
-rules: ## The rules of the tree as tests, the history of the branch for the goldens it rewrote, then the code rules in golangci-lint built with them as a module plugin
+oracle-fix: ## The oracle: gofmt
+	gofmt -w $(FOLDERS)
+
+oracle-lint: oracle-darwin ## The oracle: gofmt, go vet, the build for macOS
+	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
+	go vet $(GO)
+
+oracle-test: ## The oracle: every test of the Go module
+	go test -count=1 $(GO)
+
+oracle-check: oracle-lint oracle-test ## The oracle: the Go half of what `make check` was before the port
+
+oracle-skeleton: oracle-darwin ## The oracle: gofmt, vet, the build for macOS, the rules with their fixtures, every test, the deletion of each extension
+	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
+	go vet $(GO)
+	go test -count=1 $(GO)
+
+oracle-darwin: ## The oracle: build and vet the module for macOS on arm64, from whatever host runs it
+	$(DARWIN) go build $(GO)
+	$(DARWIN) go vet $(GO)
+
+oracle-skeleton-borders: ## The oracle: print every border, its verdict, its fixtures, what it protects; then run the proofs that build the program
+	@go run ./specs/architecture/skeleton/borders
+
+oracle-rules: ## The oracle: the rules of the tree as tests, the history of the branch for the goldens it rewrote, then the code rules in golangci-lint built with them as a module plugin
 	go test -count=1 ./specs/architecture/skeleton
 	go run ./specs/architecture/skeleton/rewrites
 	golangci-lint custom
 	.artifacts/go/spwn-lint run ./...
+
+oracle-mac-go: mac-host ## The oracle, on a Mac: every Go test of the module, the darwin-only ones among them
+	go test -count=1 ./...
