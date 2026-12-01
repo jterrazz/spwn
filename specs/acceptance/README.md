@@ -18,6 +18,8 @@ The built program on a real machine, story by story, before a release.
 ```text
 specs/acceptance/
   <brick>/<story>.md     one story: where it runs, what is given, what is done, what is expected
+  beside-today/          the engine's footprint beside the released Spwn: its story, and measure.sh with the
+                         dtrace script measure.d, which run it in a throwaway macOS guest
   pending.txt            the stories no real run has passed yet
 ```
 
