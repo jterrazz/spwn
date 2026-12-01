@@ -1,5 +1,3 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-
 import { dirTree, mapTree, read } from '../__setup__/case.ts';
 import { grounds, macOS, ubuntu } from '../__setup__/kit.ts';
 import { keyed } from '../__setup__/program.ts';
@@ -25,7 +23,7 @@ function streams(answer: Answer): Pick<Answer, 'exit' | 'stderr' | 'stdout'> {
 describe('systems', () => {
     afterEach(settled);
 
-    test('TestARunNoClaimCoversIsAnErrorThatNamesIt', () => {
+    test('testARunNoClaimCoversIsAnErrorThatNamesIt', () => {
         // Given - a fresh Ubuntu and runs of programs it has, in shapes no claim covers
         const machine = ubuntu().boot({});
         const runs = [
@@ -46,7 +44,7 @@ describe('systems', () => {
         );
     });
 
-    test('TestTartAnswersNothingThatNeedsARunningMachine', () => {
+    test('testTartAnswersNothingThatNeedsARunningMachine', () => {
         // Given - a Mac holding one stopped machine
         const machine = macOS().boot(ground('tart/one'));
         const runs = [
@@ -65,7 +63,7 @@ describe('systems', () => {
         );
     });
 
-    test('TestAHeldMachineAnswersNoBootNoUntimedStopAndIsHeldOnce', () => {
+    test('testAHeldMachineAnswersNoBootNoUntimedStopAndIsHeldOnce', () => {
         // Given - a Mac whose one machine a process holds
         const machine = macOS().boot(ground('tart/one'));
         machine.serve('tart', 'held', { MACHINE: 'zeta' });
@@ -92,7 +90,7 @@ describe('systems', () => {
         ).toBe('no model of tart starts a process called booted');
     });
 
-    test('TestTheRealJSONListReadInOrderIsTheCaseAndAnotherOrderIsNot', () => {
+    test('testTheRealJSONListReadInOrderIsTheCaseAndAnotherOrderIsNot', () => {
         // Given - what the real list printed, its members in the order that run drew
         const said = read(kit)['programs/tart/cases/held-list.spec.yaml']?.runs[1]?.stdout ?? '';
         const { findings } = verify(
@@ -113,7 +111,7 @@ describe('systems', () => {
         ]);
     });
 
-    test('TestAMomentStandsForOneTimeToTheSecond', () => {
+    test('testAMomentStandsForOneTimeToTheSecond', () => {
         // Given - four printed moments
         const shown = [
             '"at" : "2026-11-30T00:12:28Z"\n',
@@ -131,7 +129,7 @@ describe('systems', () => {
         ]);
     });
 
-    test('TestAMacThatLogsNoUserInIsUnproven', () => {
+    test('testAMacThatLogsNoUserInIsUnproven', () => {
         // Given - a Mac that logs no account in
         const mac = macOS();
         mac.ground.loginUser = '';
@@ -141,7 +139,7 @@ describe('systems', () => {
         expect(refusal(() => mac.boot({}).run(words(argv)))).toBe(unproven(argv, 'macos'));
     });
 
-    test('TestTartIsAProgramOfTheMacAlone', () => {
+    test('testTartIsAProgramOfTheMacAlone', () => {
         // Given - a fresh Ubuntu
         const machine = ubuntu().boot({});
 
@@ -151,7 +149,7 @@ describe('systems', () => {
         );
     });
 
-    test('TestAFolderOfMachinesNoCaseLaidIsUnknown', () => {
+    test('testAFolderOfMachinesNoCaseLaidIsUnknown', () => {
         // Given - a folder of machines with no configuration
         const machine = macOS().boot({ '.tart/vms/zeta/disk.img': '' });
 
@@ -161,7 +159,7 @@ describe('systems', () => {
         );
     });
 
-    test('TestACloneDrawsItsOwnAddressAndIdentifier', () => {
+    test('testACloneDrawsItsOwnAddressAndIdentifier', () => {
         // Given - two clones of one machine
         const machine = macOS().boot(ground('tart/two'));
         machine.run(words('tart clone alpha beta'));
@@ -182,7 +180,7 @@ describe('systems', () => {
         );
     });
 
-    test('TestDuSizesAFolderFromWhereTheRunStartsAndSaysWhatItCouldNotRead', () => {
+    test('testDuSizesAFolderFromWhereTheRunStartsAndSaysWhatItCouldNotRead', () => {
         // Given - a folder of a file and a folder, on each system, from the home, from the root, and shut
         const laid = { 'cache/a': 'x'.repeat(5000), 'cache/kept/b': 'y' };
         const sized = [ubuntu, macOS].map((make) => {

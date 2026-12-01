@@ -1,4 +1,3 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import { attestation } from '../__setup__/attested.ts';
