@@ -95,7 +95,7 @@ func TestAnUninstallWhileSpwnIsOpenTakesNothing(t *testing.T) {
 	apps, local := uninstallable(t)
 	keys := kept(t)
 	told := uninstalling(t, ending{&ended}, t.TempDir(), apps, local, keys)
-	exit, _, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+	exit, _, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 	if exit == 0 || !strings.Contains(refused, "engine.still-open") {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
@@ -110,6 +110,35 @@ func TestAnUninstallWhileSpwnIsOpenTakesNothing(t *testing.T) {
 	}
 }
 
+// invariant: an uninstall is confirmed by its own word typed again, `--confirm uninstall`, as the approved command
+// says, and by nothing else: `--yes` is no word for it, and no word or another word takes nothing away.
+func TestAnUninstallIsConfirmedByItsWordTypedAgain(t *testing.T) {
+	apps, local := uninstallable(t)
+	keys := kept(t)
+	told := uninstalling(t, closed{}, t.TempDir(), apps, local, keys)
+	for _, said := range []struct {
+		args    []string
+		refused string
+	}{
+		{[]string{"uninstall", "--yes"}, "command.bad-usage: spwn engine uninstall [--plan] [--confirm uninstall] [--json]"},
+		{[]string{"uninstall"}, "confirmation.word-needed: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain"},
+		{[]string{"uninstall", "--confirm", "reset"}, "confirmation.mismatch: reset"},
+	} {
+		if exit, _, refused := told.Told(context.Background(), said.args); exit != 2 || refused != said.refused {
+			t.Errorf("%q: exit %d, refused %q\n want %q", said.args, exit, refused, said.refused)
+		}
+	}
+	if names := apps.Names("."); !slices.Equal(names, []string{"Other.app", "Spwn Next.app"}) {
+		t.Fatalf("an uninstall nobody confirmed took the apps to %v", names)
+	}
+	if exit, _, refused := told.Told(context.Background(), []string{"uninstall", "--confirm", "uninstall"}); exit != 0 {
+		t.Errorf("confirmed: exit %d, refused %q", exit, refused)
+	}
+	if names := apps.Names("."); !slices.Equal(names, []string{"Other.app"}) {
+		t.Errorf("confirmed, the apps are %v", names)
+	}
+}
+
 // invariant: an uninstall takes away the link to its app, its state, its app and the items of its service in the
 // keychain, and nothing else: another program's links, state and items, another app and the disks of the machines
 // stay, and the disks are said where they are. Run again, it finds nothing left to take and says so with no error.
@@ -117,7 +146,7 @@ func TestAnUninstallLeavesNothingButWhatIsNotItsOwn(t *testing.T) {
 	apps, local := uninstallable(t)
 	home, keys := t.TempDir(), kept(t)
 	told := uninstalling(t, closed{}, home, apps, local, keys)
-	exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+	exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 	disks := `{"path":"` + home + `/.local/share/spwn-next","why":"the disks of your machines and what they hold; remove it by hand once you no longer want them"}`
 	want := `{"removed":["` + home + `/.local/bin/spwn-next","` + home + `/.local/state/spwn-next","/Applications/Spwn Next.app","keychain: sh.spwn.next"],"left":[` + disks + "]}\n"
 	if exit != 0 || answered != want {
@@ -138,7 +167,7 @@ func TestAnUninstallLeavesNothingButWhatIsNotItsOwn(t *testing.T) {
 	if items := keys.Items(); len(items) != 0 || !untouched(keys) {
 		t.Errorf("the keychain holds %v of Spwn's, and %v of others'", items, keys.Others)
 	}
-	exit, answered, refused = told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+	exit, answered, refused = told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 	if again := `{"removed":[],"left":[` + disks + "]}\n"; exit != 0 || answered != again {
 		t.Errorf("run again: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
@@ -172,7 +201,7 @@ func TestAnUninstallSaysThePartItCouldNotTakeAway(t *testing.T) {
 	apps, local := uninstallable(t)
 	home := t.TempDir()
 	told := uninstalling(t, closed{}, home, doors.ReadOnly(apps, "the apps"), local, kept(t))
-	exit, _, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+	exit, _, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 	if exit == 0 || !strings.Contains(refused, "engine.unremoved: /Applications/Spwn Next.app") {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
@@ -196,7 +225,7 @@ func TestAnUninstallKeepsWhatAnotherPutAtItsCommand(t *testing.T) {
 		put(local)
 		home := t.TempDir()
 		told := uninstalling(t, closed{}, home, apps, local, kept(t))
-		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 		if exit != 0 || !strings.Contains(answered, `{"path":"`+home+`/.local/bin/spwn-next","why":"it is no link Spwn made to its app, so it was kept as it is"}`) {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, refused)
 		}
@@ -234,7 +263,7 @@ func TestAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed(t *testing.T) {
 			t.Fatal(err)
 		}
 		told := command.Program{Name: "spwn", Calls: composed.Calls}
-		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 		asked := mac.Asked()
 		if c.reached == "" {
 			if len(asked) != 0 || !strings.Contains(answered, `"path":"keychain: sh.spwn.next"`) {
@@ -268,7 +297,7 @@ func TestAnUninstallForgetsSpwnsItemsThroughTheVaultAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	told := command.Program{Name: "spwn", Calls: composed.Calls}
-	exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+	exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 	if exit != 0 || !strings.Contains(answered, `"keychain: sh.spwn.next"]`) {
 		t.Fatalf("exit %d, answered %q, refused %q", exit, answered, refused)
 	}
@@ -299,7 +328,7 @@ func TestAnUninstallSaysTheKeychainItemsItLeft(t *testing.T) {
 		apps, local := uninstallable(t)
 		home := t.TempDir()
 		told := uninstalling(t, closed{}, home, apps, local, c.keys)
-		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"})
 		why := `{"path":"keychain: sh.spwn.next","why":"the keychain could not be reached, or did not let them go, so the items Spwn keeps there are left; remove them in Keychain Access"}`
 		if exit != 0 || !strings.Contains(answered, why) || strings.Contains(answered, `"keychain: sh.spwn.next"]`) {
 			t.Errorf("%s: exit %d, answered %q, refused %q", c.does, exit, answered, refused)
@@ -378,7 +407,7 @@ func TestAnUninstallOnASharedHomeLeavesEveryOtherEntryAsItWas(t *testing.T) {
 		t.Fatal(err)
 	}
 	told := uninstallingAt(t, closed{}, home, filepath.Join(home, "Applications"), apps, local, kept(t))
-	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"}); exit != 0 {
+	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"}); exit != 0 {
 		t.Fatalf("exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 	want := without(before, ".local/bin/spwn-next", ".local/state/spwn-next", "Applications/Spwn Next.app")
@@ -459,7 +488,7 @@ func TestAnUpgradeAndAnUninstallOnASharedHomeLeaveTheReleasedSpwnAsItWas(t *test
 	alike(t, without(before, "Applications/Spwn Next.app"), without(upgraded, "Applications/Spwn Next.app", "Applications/.Spwn Next.app.prev"))
 
 	told = uninstallingAt(t, closed{}, home, at, apps, local, kept(t))
-	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"}); exit != 0 {
+	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"}); exit != 0 {
 		t.Fatalf("uninstall: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 	alike(t, without(before, ".local/bin/spwn-next", ".local/state/spwn-next", "Applications/Spwn Next.app"), held(t, home))

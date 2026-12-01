@@ -55,10 +55,12 @@ func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 		{"accounts.sign-in", "accounts.no-provider", dev, []string{"accounts", "sign-in", "--on", "dev", "eas"}, 2, "", noProvider},
 		{"accounts.sign-in", "accounts.machine-failed", off, []string{"accounts", "sign-in", "--on", "off", "gh"}, 1, "", unplugged},
 
-		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "--on", "dev", "gh"}, 0, `{"machine":"dev","provider":"gh"}` + "\n", ""},
-		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "--on", "dev", "npm"}, 2, "", "accounts.not-signed-in: npm"},
-		{"accounts.sign-out", "accounts.no-provider", dev, []string{"accounts", "sign-out", "--on", "dev", "eas"}, 2, "", noProvider},
-		{"accounts.sign-out", "accounts.machine-failed", off, []string{"accounts", "sign-out", "--on", "off", "gh"}, 1, "", unplugged},
+		{"accounts.sign-out", "no word, nobody signed out", dev, []string{"accounts", "sign-out", "--on", "dev", "gh"}, 2, "",
+			"confirmation.needed: the sign-in to gh on the machine, until it is signed in again"},
+		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "--on", "dev", "gh", "--yes"}, 0, `{"machine":"dev","provider":"gh"}` + "\n", ""},
+		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "--on", "dev", "npm", "--yes"}, 2, "", "accounts.not-signed-in: npm"},
+		{"accounts.sign-out", "accounts.no-provider", dev, []string{"accounts", "sign-out", "--on", "dev", "eas", "--yes"}, 2, "", noProvider},
+		{"accounts.sign-out", "accounts.machine-failed", off, []string{"accounts", "sign-out", "--on", "off", "gh", "--yes"}, 1, "", unplugged},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

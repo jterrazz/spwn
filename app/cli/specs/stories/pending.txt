@@ -2,10 +2,7 @@ command overview
 option overview --all
 refusal overview not-open
 refusal quit needs-confirmation
-command reset
 option reset --plan
-option reset --confirm
-refusal reset not-open
 refusal reset needs-confirmation
 refusal uninstall needs-confirmation
 refusal configuration show not-open
@@ -186,9 +183,8 @@ option settings set --all-machines
 refusal settings set not-open
 refusal settings set needs-terminal
 refusal settings set one-machine-or-all
-command settings unset
 option settings unset --plan
-refusal settings unset not-open
+refusal settings unset needs-confirmation
 command images list
 refusal images list not-open
 command images show

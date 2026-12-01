@@ -109,26 +109,23 @@ describe('engine', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('a share asks the port typed in its sheet, names the private network, and says the engine refusing it on a machine the released Spwn runs', async () => {
+    test('a share is pressed on the row of a port that listens, asks nothing, and says the engine refusing it on a machine the released Spwn runs', async () => {
         // Given - the Ports of a machine, drawn from the engine
         const result = await website.visit(
             '/proof.html?source=engine&page=machine/dev/ports',
             async (visitor) => {
-                // When - Share a port is pressed, the port is typed in its sheet and the sheet answered
-                await visitor.click(button('Share a port'));
-                const sheet = dialog('Share this port?');
-                const said = content('the private network when none is', { exact: false });
-                await visitor.see(within(sheet, said));
-                await visitor.fill(within(sheet, field('The port')), '3000');
-                await visitor.click(within(sheet, button('Share a port')));
+                // When - Share is pressed on the row of the port that listens
+                await visitor.click(button('Share'));
                 await visitor.see(content('still run by the released Spwn', { exact: false }));
             },
         );
 
-        // Then - the engine's answer is said, and the page names no audience wider than the private network
+        // Then - no sheet asked anything, the engine's answer is said, and the page names no audience wider than the
+        // private network
         expect(result.content.text).toContain(
             'the ports this machine shares are still run by the released Spwn',
         );
+        expect(result.content.text).not.toContain('Share this port');
         expect(result.content.text).not.toContain('Public');
         expect(result.errors.text).toBe('');
     });

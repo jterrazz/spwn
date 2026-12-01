@@ -5,6 +5,7 @@ language: go
 needs:
     - core/engine/system
     - core/kernel/call
+    - core/kernel/confirmation
     - core/kernel/failure
 publishes:
     calls:
@@ -22,6 +23,8 @@ publishes:
         - settings.diff
     plans:
         - settings.set
+        - settings.unset
+    confirms:
         - settings.unset
     fans:
         - settings.list
@@ -79,3 +82,8 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
+    questions:
+        settings.unset:
+            title: 'Take this setting back?'
+            detail: 'What Spwn wrote for the setting is taken back from the machine, as far as it is still as Spwn wrote it.'
+            loses: 'The setting on the machine, until it is set again; a file you edited keeps your edit.'

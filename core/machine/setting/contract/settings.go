@@ -2,6 +2,7 @@ package contract
 
 import (
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
 
@@ -52,7 +53,10 @@ var Get = call.Declaration[NameInput, Setting]{
 var Unset = call.Declaration[NameInput, Cleared]{
 	Name:    "settings.unset",
 	Summary: "Take a setting back from a machine, and say what was undone.",
-	Example: "settings unset dev timezone",
+	Example: "settings unset timezone --on dev --yes",
 	Errors:  []failure.Mode{UnknownSetting, NotSet, NotApplied, NotHere, NoHome, Damaged, StoreFailed},
-	Far:     true,
+	Confirm: func(in NameInput) confirmation.Action {
+		return confirmation.Action{Consequence: "the setting " + in.Name + " on the machine, taken back as far as it is still exactly Spwn's"}
+	},
+	Far: true,
 }

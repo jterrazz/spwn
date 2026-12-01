@@ -27,9 +27,9 @@ var listener = map[string]extension.Badge{
 // invariant: the presenter is pure: it folds what `ports.list` answered into the Ports page of one machine, one row a
 // port: each share with who reaches it and its link, each port declared public with its route, each entry the
 // private network did not take back yet, said public or private as it is still reached, and each other port that
-// listens with who reaches it and where it listens. It asks for nothing. Its one button shares a port with the private
-// network, the audience a share that names none takes, once the port is typed: the engine holds the name typed against
-// the port it shares, as `--confirm` does, and no button widens a port to the internet.
+// listens with who reaches it and where it listens. It asks for nothing. Each port that listens, neither shared nor
+// declared, carries a Share that asks nothing and names its machine and its port: the share takes the private network,
+// the audience a share that names none takes, which asks no word, and no button widens a port to the internet.
 func Ports(answer json.RawMessage) (extension.Document, error) {
 	var ports contract.Ports
 	if err := json.Unmarshal(answer, &ports); err != nil {
@@ -41,6 +41,7 @@ func Ports(answer json.RawMessage) (extension.Document, error) {
 			extension.Text{Text: strconv.Itoa(share.Port)},
 			audience[share.To],
 			extension.Text{Quiet: true, Text: share.Link},
+			extension.Text{},
 		})
 	}
 	for _, declared := range ports.Declared {
@@ -48,6 +49,7 @@ func Ports(answer json.RawMessage) (extension.Document, error) {
 			extension.Text{Text: strconv.Itoa(declared.Port)},
 			extension.Badge{Text: "Public · declared", Tone: extension.Warn},
 			extension.Text{Quiet: true, Text: declared.Via + " " + declared.URL},
+			extension.Text{},
 		})
 	}
 	for _, owed := range ports.Owed {
@@ -55,6 +57,7 @@ func Ports(answer json.RawMessage) (extension.Document, error) {
 			extension.Text{Text: strconv.Itoa(owed.Port)},
 			extension.Badge{Text: audience[owed.To].Text + " · still served", Tone: extension.Warn},
 			extension.Text{Quiet: true, Text: "taken back at the next beat, on " + strconv.Itoa(owed.Served)},
+			extension.Text{},
 		})
 	}
 	for _, port := range ports.Listening {
@@ -69,15 +72,13 @@ func Ports(answer json.RawMessage) (extension.Document, error) {
 			extension.Text{Text: strconv.Itoa(port.Port)},
 			listener[port.Reach],
 			extension.Text{Quiet: true, Text: "listens on " + strings.Join(on, ", ")},
+			extension.Pressed{Action: extension.Ask{Call: contract.Share.Name, Label: "Share", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksNothing}, Arguments: map[string]string{"machine": ports.Machine, "port": strconv.Itoa(port.Port)}}},
 		})
 	}
 	return extension.Document{
 		Says: "Who can reach each port that listens, Spwn shares or was told of. A share reaches the private network unless it names another audience.",
-		Actions: []extension.Button{
-			extension.Ask{Call: contract.Share.Name, Label: "Share a port", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksName, Input: "port"}, Arguments: map[string]string{"machine": ports.Machine}},
-		},
 		Blocks: []extension.Block{extension.Table{
-			Columns: []string{"Port", "Reached by", "Link"},
+			Columns: []string{"Port", "Reached by", "Link", ""},
 			None:    "Nothing is shared.",
 			Rows:    rows,
 		}},

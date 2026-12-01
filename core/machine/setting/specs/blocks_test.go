@@ -129,7 +129,7 @@ func TestTheOwnersLinesAroundTheBlockStayTheSameBytes(t *testing.T) {
 	if got, _ := os.ReadFile(file); string(got) != before+block(4)+after {
 		t.Errorf("set: the file holds\n%s\nwant\n%s", got, before+block(4)+after)
 	}
-	if exit, _, refused := dev.Command("settings", "unset", "--on", "dev", "key"); exit != 0 {
+	if exit, _, refused := dev.Command("settings", "unset", "--on", "dev", "key", "--yes"); exit != 0 {
 		t.Fatalf("unset: exit %d: %s", exit, refused)
 	}
 	got, _ := os.ReadFile(file)
@@ -179,7 +179,7 @@ func TestAKeyIsWrittenClosedAndOnlyThroughTheDoor(t *testing.T) {
 	if err := os.WriteFile(file, []byte(strings.Replace(string(edited), "owner@mac", "edited@mac", 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	exit, answered, refused := dev.Command("settings", "unset", "--on", "dev", "key")
+	exit, answered, refused := dev.Command("settings", "unset", "--on", "dev", "key", "--yes")
 	if want := `{"machine":"dev","name":"key","effect":"leave the block of .ssh/authorized_keys, which the owner edited"}` + "\n"; exit != 0 || answered != want {
 		t.Errorf("unset over an edited block: exit %d\n%s%s", exit, answered, refused)
 	}

@@ -5710,7 +5710,7 @@
                             {
                                 "action": {
                                     "asks": {
-                                        "kind": "none"
+                                        "kind": "yes"
                                     },
                                     "call": "accounts.sign-out",
                                     "kind": "call",
@@ -5755,7 +5755,7 @@
                             {
                                 "action": {
                                     "asks": {
-                                        "kind": "none"
+                                        "kind": "yes"
                                     },
                                     "call": "accounts.sign-out",
                                     "kind": "call",
@@ -6058,7 +6058,7 @@
                             {
                                 "action": {
                                     "asks": {
-                                        "kind": "none"
+                                        "kind": "yes"
                                     },
                                     "call": "accounts.sign-out",
                                     "kind": "call",
@@ -6103,7 +6103,7 @@
                             {
                                 "action": {
                                     "asks": {
-                                        "kind": "none"
+                                        "kind": "yes"
                                     },
                                     "call": "accounts.sign-out",
                                     "kind": "call",
@@ -6342,7 +6342,7 @@
                             {
                                 "action": {
                                     "asks": {
-                                        "kind": "none"
+                                        "kind": "yes"
                                     },
                                     "call": "accounts.sign-out",
                                     "kind": "call",
@@ -6600,7 +6600,7 @@
                             {
                                 "action": {
                                     "asks": {
-                                        "kind": "none"
+                                        "kind": "yes"
                                     },
                                     "call": "accounts.sign-out",
                                     "kind": "call",

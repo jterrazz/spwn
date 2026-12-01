@@ -40,6 +40,7 @@ const SIGN_INS: readonly {
             pressed(
                 call('Sign out', 'accounts.sign-out', {
                     arguments: { service: 'github' },
+                    asks: { kind: 'yes' },
                     target: 'This Mac',
                 }),
             ),
@@ -55,6 +56,7 @@ const SIGN_INS: readonly {
             pressed(
                 call('Sign out', 'accounts.sign-out', {
                     arguments: { service: 'claude' },
+                    asks: { kind: 'yes' },
                     target: 'linux-dev',
                 }),
             ),

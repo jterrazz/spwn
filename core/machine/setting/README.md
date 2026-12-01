@@ -7,8 +7,10 @@ What makes a name a setting comes from outside, from a plugin of the store: its 
 ```sh
 .artifacts/go/spwn settings set dev timezone utc
 .artifacts/go/spwn settings show dev timezone --json
-.artifacts/go/spwn settings unset dev timezone
+.artifacts/go/spwn settings unset timezone --on dev --yes
 ```
+
+Taking a setting back asks a yes, `--yes`, as the approved command says (`spwn settings unset <setting>... [--yes]`); a paired Mac, which can give no word, cannot take one back.
 
 ## Read it in five minutes
 

@@ -77,7 +77,7 @@ func TestAnErasingSwitchAsksTheMachinesNameTypedAgain(t *testing.T) {
 	if _, err := tidy.Invoke(confirmation.Given(context.Background()), json.RawMessage(`{"name":"letter","remove":"true"}`), nil); err == nil || !strings.HasPrefix(err.Error(), "confirmation.name-needed") {
 		t.Errorf("a yes handed by another surface erased: %v", err)
 	}
-	if _, err := tidy.Invoke(confirmation.Named(context.Background()), json.RawMessage(`{"name":"letter","remove":"true"}`), nil); err != nil {
+	if _, err := tidy.Invoke(confirmation.Named(context.Background(), "dev"), json.RawMessage(`{"name":"letter","remove":"true"}`), nil); err != nil {
 		t.Errorf("the name typed again did not confirm the erasing switch: %v", err)
 	}
 	if help := command.Help("demo", machined{tidy}.Meta()); !strings.Contains(help, "--confirm: with --remove, type <machine> again") {

@@ -13,7 +13,8 @@ import (
 // invariant: the memory is the engine's own, and a reset reaches nothing else. In a home seeded with the released
 // tree, `memory dump` with Spwn closed answers an empty memory and adds no path, and `reset` says that Spwn is not
 // open; the engine opened makes its memory at 0600 in its own folder alone; `memory dump` answers, `reset` and
-// `memory reset` both reach `memory.reset`, which empties what the program fills again; every seeded path is the same
+// `memory reset` both reach `memory.reset`, confirmed by `--confirm reset` and never by `--yes` or another word, which
+// empties what the program fills again; every seeded path is the same
 // bytes with the same time of change, and every path the engine made lies in the folder of its state, but the folder
 // of its machines, made empty in the folder of its data. Each reset is an act the journal keeps, and no reset reaches
 // the journal. Once the engine is closed, `memory dump` reads the two lines and moves nothing in the home: no path
@@ -32,7 +33,7 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 		t.Fatalf("memory dump with Spwn closed and no memory:\n exit %d, want 0\n stdout %q\n stderr %q", exit, stdout, stderr)
 	}
 	unchanged(t, before, inventory(t, home))
-	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"reset", "--yes"}, adds...); exit != 3 || stderr != "Spwn is not open. Open it: spwn-next open\n" {
+	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"reset", "--confirm", "reset"}, adds...); exit != 3 || stderr != "Spwn is not open. Open it: spwn-next open\n" {
 		t.Fatalf("reset with Spwn closed: exit %d, want 3\n%s", exit, stderr)
 	}
 	unchanged(t, before, inventory(t, home))
@@ -49,7 +50,12 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	if err != nil || !memory.Mode().IsRegular() || memory.Mode().Perm() != 0o600 {
 		t.Fatalf("the memory is not a file of the engine's own at 0600: %v, %v", memory, err)
 	}
-	for _, asked := range [][]string{{"memory", "dump"}, {"reset", "--yes"}, {"memory", "reset", "--yes"}, {"memory", "dump"}} {
+	for _, asked := range [][]string{{"reset", "--yes"}, {"memory", "reset", "--confirm", "memory"}} {
+		if exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, asked, adds...); exit != 2 {
+			t.Fatalf("spwn-next %s, which is no word for a reset: exit %d, want 2\n%s%s", strings.Join(asked, " "), exit, stdout, stderr)
+		}
+	}
+	for _, asked := range [][]string{{"memory", "dump"}, {"reset", "--confirm", "reset"}, {"memory", "reset", "--confirm", "reset"}, {"memory", "dump"}} {
 		if exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, asked, adds...); exit != 0 {
 			t.Fatalf("spwn-next %s: exit %d\n%s%s", strings.Join(asked, " "), exit, stdout, stderr)
 		}

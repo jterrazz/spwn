@@ -28,7 +28,7 @@ func Extension() extension.Extension {
 				{Name: "all", As: extension.AsSwitch},
 			}},
 			{Call: contract.Share.Name, On: extension.OnMachine, Far: true, Plans: true, Names: true,
-				Question: extension.Question{Title: "Share this port?", Detail: "The port is reached by the audience named, the private network when none is.", Loses: "Who could not reach the port can reach it once shared."},
+				Question: extension.Question{Title: "Share this port with the internet?", Detail: "Anyone on the internet reaches the port once it is shared; a private share asks nothing.", Loses: "Who could not reach the port, anyone on the internet, can reach it once shared."},
 				Refuses:  []string{"ports.not-a-port", "ports.reserved", "ports.unknown-audience", "ports.no-tailscale", "ports.signed-out", "ports.taken", "ports.no-funnel-port", "ports.still-shared", "ports.refused", "ports.unreadable", "ports.released"},
 				Inputs: []extension.Input{
 					port,

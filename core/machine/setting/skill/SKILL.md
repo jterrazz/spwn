@@ -63,13 +63,14 @@ When it fails:
 Take a setting back from a machine, and say what was undone.
 
 ```sh
-spwn-next settings unset dev timezone
+spwn-next settings unset timezone --on dev --yes
 ```
 
-Usage: `spwn-next settings unset <name> [--on <machine>] [--json]`
+Usage: `spwn-next settings unset <name> [--on <machine>] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

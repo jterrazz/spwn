@@ -33,15 +33,15 @@ When it fails:
 Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.
 
 ```sh
-spwn-next ports share 3000 --on build --to private --confirm 3000
+spwn-next ports share 3000 --on build --to public --confirm public
 ```
 
-Usage: `spwn-next ports share <port> [--on <machine>] [--to <to>] [--confirm <port>] [--json]`
+Usage: `spwn-next ports share <port> [--on <machine>] [--to <to>] [--confirm public] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 - `--to`: who may reach it: local, private or public; private when not said
-- `--confirm`: type `<port>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: with `--to public`, type `public` again to confirm what it opens. Without it the call lists what it opens and stops: ask the person first.
 
 When it fails:
 

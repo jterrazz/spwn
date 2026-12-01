@@ -30,9 +30,10 @@ func Extension() extension.Extension {
 			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true, Refuses: []string{"accounts.no-provider", "accounts.already-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
 				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
 			}},
-			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Refuses: []string{"accounts.no-provider", "accounts.not-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
-				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
-			}},
+			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Confirms: true, Refuses: []string{"accounts.no-provider", "accounts.not-signed-in", "accounts.machine-failed"},
+				Question: extension.Question{Title: "Sign out of this service?", Detail: "The machine is signed out of the service, by the sign-out the service gives.", Loses: "The sign-in on the machine, until it is signed in again."}, Inputs: []extension.Input{
+					{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
+				}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("signins", signins.Plan)},
 		Pages:  []extension.Page{{ID: "sign-ins", Title: "Sign-ins", Icon: extension.KeyIcon, Order: 4, Pattern: extension.Listing, Answers: contract.List.Name, Acts: []string{contract.SignIn.Name, contract.SignOut.Name}, Blocks: page.SignIns}},

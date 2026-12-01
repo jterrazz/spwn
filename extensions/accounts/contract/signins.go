@@ -50,8 +50,11 @@ var SignIn = extension.Declaration[ServiceInput, Started]{
 var SignOut = extension.Declaration[ServiceInput, SignedOut]{
 	Name:    "accounts.sign-out",
 	Summary: "Sign a machine out of a provider.",
-	Example: "accounts sign-out dev gh",
+	Example: "accounts sign-out gh --on dev --yes",
 	Errors:  []extension.Mode{NoProvider, NotSignedIn, MachineFailed},
+	Confirm: func(in ServiceInput) extension.Action {
+		return extension.Action{Consequence: "the sign-in to " + in.Service + " on the machine, until it is signed in again"}
+	},
 }
 
 var (

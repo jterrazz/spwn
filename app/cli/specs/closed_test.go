@@ -139,7 +139,7 @@ func TestACommandDeclaredClosedIsAnsweredWithSpwnClosed(t *testing.T) {
 		{[]string{"memory", "dump", "--json"}, 0, true},
 		{[]string{"memory", "dump", "--store", "probe.one"}, 0, true},
 		{[]string{"machines", "list"}, 3, false},
-		{[]string{"memory", "reset", "--yes"}, 3, false},
+		{[]string{"memory", "reset", "--confirm", "reset"}, 3, false},
 	} {
 		var out, errs bytes.Buffer
 		asData := data.JSON{Out: &out}

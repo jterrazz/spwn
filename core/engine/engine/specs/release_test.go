@@ -311,7 +311,7 @@ func TestAnUpgradeKeepsOneBuildBeforeAndTheUninstallTakesIt(t *testing.T) {
 	}
 	_, local := uninstallable(t)
 	told := uninstalling(t, closed{}, t.TempDir(), apps, local, nil)
-	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"}); exit != 0 || !strings.Contains(answered, `"/Applications/.Spwn Next.app.prev"`) {
+	if exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--confirm", "uninstall"}); exit != 0 || !strings.Contains(answered, `"/Applications/.Spwn Next.app.prev"`) {
 		t.Fatalf("uninstall: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 	if names := apps.Names("."); !slices.Equal(names, []string{"Spwn.app"}) {

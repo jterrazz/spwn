@@ -2,6 +2,11 @@ import type { Question } from '@spwn/extension';
 
 /** The question each call that asks says before it runs, by the name of the call; written by `make skeleton-generate` from the declarations. */
 export const questions: Readonly<Record<string, Question>> = {
+    'accounts.sign-out': {
+        detail: 'The machine is signed out of the service, by the sign-out the service gives.',
+        loses: 'The sign-in on the machine, until it is signed in again.',
+        title: 'Sign out of this service?',
+    },
     'agents.delete': {
         detail: 'The agent stops and is removed from its machine.',
         loses: 'Its conversation, and the work it had not saved.',
@@ -88,9 +93,9 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this plugin?',
     },
     'ports.share': {
-        detail: 'The port is reached by the audience named, the private network when none is.',
-        loses: 'Who could not reach the port can reach it once shared.',
-        title: 'Share this port?',
+        detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.',
+        loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
+        title: 'Share this port with the internet?',
     },
     'projects.apply': {
         detail: 'The steps of the plan are run for the project.',
@@ -111,6 +116,11 @@ export const questions: Readonly<Record<string, Question>> = {
         detail: 'Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
         loses: 'Nothing: what the machine exposes widens, and `servers disable` takes it back.',
         title: 'Make this machine a server?',
+    },
+    'settings.unset': {
+        detail: 'What Spwn wrote for the setting is taken back from the machine, as far as it is still as Spwn wrote it.',
+        loses: 'The setting on the machine, until it is set again; a file you edited keeps your edit.',
+        title: 'Take this setting back?',
     },
     'skills.delete': {
         detail: 'The skill is removed from the project.',

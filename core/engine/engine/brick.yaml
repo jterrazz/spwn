@@ -49,6 +49,7 @@ publishes:
         - engine.uninstall
     confirms:
         - engine.quit
+    names:
         - engine.uninstall
     watches:
         - engine.notices

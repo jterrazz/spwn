@@ -31,12 +31,12 @@ When it fails:
 Empty what the program can fill again by itself, and nothing only the owner can redo.
 
 ```sh
-spwn-next reset --yes
+spwn-next reset --confirm reset
 ```
 
-Usage: `spwn-next memory reset [--yes] [--json]`
+Usage: `spwn-next memory reset [--confirm reset] [--json]`
 
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `reset` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

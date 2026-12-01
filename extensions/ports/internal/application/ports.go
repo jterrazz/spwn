@@ -109,8 +109,9 @@ func (p *Ports) listeners(ctx context.Context, machine extension.Machine) ([]dom
 }
 
 // invariant: a share reaches the audience it names, and the private network when it names none, as the command's
-// words say: a default never reaches the internet. It is asked by the port's number typed again (`--confirm <port>`),
-// which the call refuses to run without. A port already shared to that audience changes nothing. A share that was served before
+// words say: a default never reaches the internet, which a share reaches only once `--confirm public` gave its word.
+// A port already shared to
+// that audience changes nothing. A share that was served before
 // is taken back from the private network in the mode it was served in, before anything else is set: when the network
 // does not take it back, nothing changes and the share is still what it was. A share beyond the machine needs Tailscale
 // signed in, reads what the network serves before it takes a port, and never takes a port the network serves anything

@@ -53,13 +53,14 @@ When it fails:
 Sign a machine out of a provider.
 
 ```sh
-spwn-next accounts sign-out dev gh
+spwn-next accounts sign-out gh --on dev --yes
 ```
 
-Usage: `spwn-next accounts sign-out <service> [--on <machine>] [--json]`
+Usage: `spwn-next accounts sign-out <service> [--on <machine>] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<service>`: the service, as accounts list names it
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

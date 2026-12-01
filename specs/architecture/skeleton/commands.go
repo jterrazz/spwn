@@ -247,6 +247,16 @@ func (t Tree) Asks(name string) bool {
 	return slices.Contains(slices.Concat(owner.Publishes.Confirms, owner.Publishes.Names), name)
 }
 
+// value: the call asks a name or a word typed after `--confirm` before it runs, as its brick declares it.
+func (t Tree) Names(name string) bool {
+	return slices.Contains(t.Bricks[t.OwnerOf(name)].Publishes.Names, name)
+}
+
+// value: the call takes `--yes` before it runs, as its brick declares it.
+func (t Tree) Yes(name string) bool {
+	return slices.Contains(t.Bricks[t.OwnerOf(name)].Publishes.Confirms, name)
+}
+
 func (t Tree) Watches(name string) bool {
 	return slices.Contains(t.Bricks[t.OwnerOf(name)].Publishes.Watches, name)
 }
