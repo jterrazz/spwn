@@ -105,8 +105,8 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 }
 
 // invariant: the released command line runs once for every ask that comes while its last list is fresh, which they
-// are all answered; once the list is no longer fresh it runs again, and a list that failed is never kept. A name the
-// engine's own words refuse is left out of the fleet, never failing the list, and kept among the names listed.
+// are all answered; once the list is no longer fresh it runs again, and a list that failed is never kept. A machine
+// whose name the engine's own words refuse never fails the list: it is listed, saying why nothing is done to it here.
 func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 	ctx := context.Background()
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
@@ -128,8 +128,9 @@ func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 	}
 	world.Listed = []mac.Listed{{Name: "Not A Name", State: "running"}}
 	at = at.Add(replaced.Fresh)
-	if fleet, err := host.Machines(ctx); err != nil || len(fleet) != 0 {
-		t.Fatalf("a list holding a name the engine's words refuse = %+v, %v; want it answered without that name", fleet, err)
+	refused := []domain.Machine{{Name: "Not A Name", State: domain.Running, Refused: replaced.Unnamed}}
+	if fleet, err := host.Machines(ctx); err != nil || !slices.Equal(fleet, refused) {
+		t.Fatalf("a list holding a name the engine's words refuse = %+v, %v; want it answered, that machine shown with why nothing is done to it here", fleet, err)
 	}
 	if names, err := host.Listed(ctx); err != nil || !slices.Equal(names, []string{"Not A Name"}) {
 		t.Fatalf("the names listed = %q, %v; want the name kept as the command line said it", names, err)

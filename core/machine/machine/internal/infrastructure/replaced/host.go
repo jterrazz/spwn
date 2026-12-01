@@ -239,8 +239,8 @@ func untrusted(found system.Installed, owner system.Owner) string {
 	return ""
 }
 
-// invariant: a machine whose name the engine's own words refuse is left out of the fleet, never failing the list, and
-// kept among the names listed.
+// invariant: a machine whose name the engine's own words refuse never fails the list and is never missing from it: it
+// is listed as the command line names it, saying why no act of this engine reaches it, and kept among the names listed.
 func (h *Host) list(ctx context.Context) ([]domain.Machine, []string, error) {
 	program, err := h.station(ctx)
 	if err != nil || program == "" {
@@ -275,11 +275,10 @@ func (h *Host) list(ctx context.Context) ([]domain.Machine, []string, error) {
 		}
 		for _, vm := range mac.VMs {
 			names = append(names, vm.Name)
-			name, err := domain.Named(vm.Name)
-			if err != nil {
-				continue
+			machine := domain.Machine{Name: vm.Name, State: domain.Stopped}
+			if _, err := domain.Named(vm.Name); err != nil {
+				machine.Refused = Unnamed
 			}
-			machine := domain.Machine{Name: name, State: domain.Stopped}
 			if vm.State == string(domain.Running) {
 				machine.State = domain.Running
 			}

@@ -9,6 +9,7 @@ import (
 
 	system "spwn.sh/core/engine/system/contract"
 	systemfake "spwn.sh/core/engine/system/specs/fake"
+	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
@@ -134,8 +135,15 @@ func TestNoGuestIsMadeOrBootedUnderANameTheReleasedSpwnHolds(t *testing.T) {
 	if why, err := held.Holds(ctx, "far"); err != nil || why != "" {
 		t.Errorf("Holds(far) = %q, %v; want it free: the released Spwn runs it on another Mac", why, err)
 	}
-	listed, err := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, false, false).Names(ctx)
-	if err != nil || !slices.Equal(listed, []string{"dev"}) {
-		t.Errorf("the released Spwn's fleet = %v, %v; want dev alone: a name the engine's words refuse is left out of the list", listed, err)
+	released := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, false, false)
+	if names, err := released.Names(ctx); err != nil || !slices.Equal(names, []string{"dev"}) {
+		t.Errorf("the names acted on = %v, %v; want dev alone: no act reaches a name the engine's words refuse", names, err)
+	}
+	router := &call.Router{}
+	router.List(released.Calls...)
+	fleet, err := call.Ask(ctx, router, contract.List, contract.FleetInput{})
+	shownLab := contract.Machine{Name: "Lab", State: "stopped", Refused: machine.Unnamed}
+	if err != nil || !fleet.Refused || len(fleet.Machines) != 2 || fleet.Machines[0] != shownLab || fleet.Machines[1].Name != "dev" {
+		t.Errorf("the released Spwn's fleet = %+v, %v; want Lab shown, saying why nothing is done to it here, then dev", fleet, err)
 	}
 }

@@ -13,6 +13,9 @@ type Names struct {
 	Host *Host
 }
 
+// value: why a machine the released Spwn lists under a name Spwn Next's own words refuse is shown and never acted on.
+const Unnamed = "its name is not one Spwn Next takes, so it is shown here and only the released Spwn acts on it"
+
 // value: why a name is the released Spwn's, as a refusal says it.
 const runs = "the released Spwn runs a machine of that name on this Mac"
 

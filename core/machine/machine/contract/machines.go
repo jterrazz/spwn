@@ -14,6 +14,8 @@ type Machine struct {
 	// value: the size of its disk in gigabytes; left out when the host said none.
 	Disk      int  `json:"disk,omitempty"`
 	Ephemeral bool `json:"ephemeral,omitempty"`
+	// value: why no act of Spwn Next reaches the machine, which is shown and never acted on; left out for every other.
+	Refused string `json:"refused,omitempty"`
 }
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
@@ -24,6 +26,8 @@ type Cleaned struct {
 
 type Fleet struct {
 	Machines []Machine `json:"machines"`
+	// value: whether a machine of the list is shown with why no act reaches it; left out when none is.
+	Refused bool `json:"refused,omitempty"`
 }
 
 type Deleted struct {

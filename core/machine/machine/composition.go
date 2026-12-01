@@ -97,6 +97,9 @@ func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error)) 
 	return nil
 }
 
+// value: why a machine the released Spwn lists under a name this engine's words refuse is shown and never acted on.
+const Unnamed = replaced.Unnamed
+
 // value: the names the released Spwn holds on this Mac, the one source the engine's own machines and images are held
 // to: the machines of this Mac its command line lists, read as `Replaced` reads them, through installs at its place
 // in the home.
@@ -360,15 +363,18 @@ func (f Fleet) Find(ctx context.Context, name string) error {
 	return f.machines.Find(ctx, name)
 }
 
-// value: the names of the machines that are there, in the order the host lists them.
+// value: the names of the machines that are there and that an act may reach, in the order the host lists them; a
+// machine shown with why no act reaches it is none of them.
 func (f Fleet) Names(ctx context.Context) ([]string, error) {
 	fleet, err := f.machines.List(ctx, contract.FleetInput{})
 	if err != nil {
 		return nil, err
 	}
-	names := make([]string, len(fleet.Machines))
-	for i, listed := range fleet.Machines {
-		names[i] = listed.Name
+	names := []string{}
+	for _, listed := range fleet.Machines {
+		if listed.Refused == "" {
+			names = append(names, listed.Name)
+		}
 	}
 	return names, nil
 }

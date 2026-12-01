@@ -15,11 +15,19 @@ func fleet(document any) (ui.View, bool) {
 	if !is {
 		return ui.View{}, false
 	}
+	columns := []string{"name", "state"}
+	if answered.Refused {
+		columns = append(columns, "note")
+	}
 	var rows [][]ui.Cell
 	for _, m := range answered.Machines {
-		rows = append(rows, []ui.Cell{{Text: m.Name, Tone: ui.Strong}, state(m.State)})
+		row := []ui.Cell{{Text: m.Name, Tone: ui.Strong}, state(m.State)}
+		if answered.Refused {
+			row = append(row, ui.Cell{Text: m.Refused})
+		}
+		rows = append(rows, row)
 	}
-	return ui.View{Blocks: []ui.Block{ui.Table{Columns: []string{"name", "state"}, Rows: rows}}}, true
+	return ui.View{Blocks: []ui.Block{ui.Table{Columns: columns, Rows: rows}}}, true
 }
 
 func machine(document any) (ui.View, bool) {
