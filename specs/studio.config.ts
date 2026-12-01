@@ -5,6 +5,10 @@ export default defineConfig({
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
         knip: {
             entry: {
                 'systems/__setup__/shim.ts':
@@ -21,6 +25,7 @@ export default defineConfig({
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
             systems: 'the fake systems and what real systems attested',
+            workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },
 });

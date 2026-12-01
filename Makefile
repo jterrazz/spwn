@@ -24,9 +24,9 @@ SHIPPED     := bun specs/shipped/__setup__/check.ts
 PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
-# among them the ones nested in a zone of Bun, which `bun test` leaves by their folder's name.
+# among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
-VITEST_ONLY := '**/package/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**'
 
 .PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
 
@@ -46,7 +46,7 @@ lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs bui
 	pnpm run lint
 
 test: bun ## Every test: bun test of the members on Bun, then each member vitest runs
-	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
+	bun test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
@@ -56,32 +56,34 @@ check: lint test stories ## Everything of the TypeScript
 
 skeleton: bun darwin ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the rules with their fixtures, every bun test
 	pnpm run lint
-	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
+	bun test $(VITEST_ONLY) $(BUN_TESTS)
+
+# value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
+define shipped
+rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
+bun build --compile --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
+$(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
+
+endef
 
 darwin: bun ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
-	@for program in $(PROGRAMS); do \
-		name=$${program%%:*}; entry=$${program#*:}; out=.artifacts/bun/darwin-arm64/$$name; \
-		rm -f $$out $$out.json; \
-		echo "bun build --compile --target=bun-darwin-arm64 --metafile=$$out.json --outfile=$$out $$entry"; \
-		bun build --compile --target=bun-darwin-arm64 --metafile=$$out.json --outfile=$$out $$entry > /dev/null || exit 1; \
-		echo "$(SHIPPED) $$out $$out.json"; \
-		$(SHIPPED) $$out $$out.json || exit 1; \
-	done
+	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
 
-# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the stories of the command
-# line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is its own target, so
-# `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts. It runs in a virtual
-# Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's
-# test and the system's own programs would reach.
-mac: mac-test mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the CLI stories, cargo test of the native part, the menu bar's stories
+# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
+# (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the desktop's
+# native part and the stories of its menu bar. Each suite is its own target, so `make -k mac` runs all five and fails
+# when one is red; what a run builds goes under .artifacts. It runs in a virtual Mac alone, which the kernel says by
+# `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's test and the system's own programs
+# would reach.
+mac: mac-test oracle-mac-go mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the oracle's darwin Go tests, the CLI stories, cargo test of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
 mac-test: mac-host bun ## On a Mac: bun test of the members on Bun
-	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
+	bun test $(VITEST_ONLY) $(BUN_TESTS)
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test
