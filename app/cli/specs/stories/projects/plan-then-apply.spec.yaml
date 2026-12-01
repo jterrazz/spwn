@@ -1,4 +1,4 @@
-description: a plan says what apply would write, and beside the released Spwn the apply is refused and writes nothing
+description: a plan says what apply would write, and beside the released Spwn the apply writes nothing
 
 fixture: [../__fixtures__/open/, ./__fixtures__/site/]
 
