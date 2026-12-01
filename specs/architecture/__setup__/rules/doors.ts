@@ -26,6 +26,7 @@ const database = `the database is opened under ${memoryDoor} alone`;
 const written = `a file is written behind ${systemDoor} alone`;
 const read = `a file is read behind ${systemDoor} alone`;
 const loaded = `the native door is loaded by ${doorAdapter} alone`;
+const aside = `a member of the module of files is called where it is named, behind ${systemDoor} alone, so that the doors read what it does`;
 
 const runners = new Set(['child_process', 'node:child_process']);
 const sockets = new Set([
@@ -182,7 +183,10 @@ export const doors: Rule = {
                 const spoken = said(facts)
                     .filter((crossing) => !opens(place, crossing.reach))
                     .map((crossing) => `${file}: says ${crossing.name}: ${crossing.reach}`);
-                return [...new Set([...imported, ...spoken])];
+                const holds = facts.held
+                    .filter((member) => fileModules.has(member.module) && !opens(place, aside))
+                    .map((member) => `${file}: holds ${member.name}: ${aside}`);
+                return [...new Set([...imported, ...spoken, ...holds])];
             });
     },
     id: 'I-16',

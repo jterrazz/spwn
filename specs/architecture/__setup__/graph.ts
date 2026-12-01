@@ -13,11 +13,13 @@ export type Edge = {
 };
 
 // value: what one file says of the world: its edges, the imports of a value the graph cannot read, the functions it
-// calls by an imported name, the globals of the runtime it reaches, and the modules it exports again.
+// calls by an imported name, the globals of the runtime it reaches, the members of a namespace it holds as values,
+// and the modules it exports again.
 export type Facts = {
     readonly calls: readonly { readonly module: string; readonly name: string }[];
     readonly edges: readonly Edge[];
     readonly globals: readonly string[];
+    readonly held: readonly { readonly module: string; readonly name: string }[];
     readonly reexports: readonly Target[];
     readonly unread: readonly string[];
 };
@@ -34,6 +36,7 @@ type Reading = {
     readonly calls: { readonly module: string; readonly name: string }[];
     readonly exported: string[];
     readonly globals: string[];
+    readonly held: { readonly module: string; readonly name: string }[];
     readonly reexported: string[];
     readonly said: Said[];
     readonly source: ts.SourceFile;
@@ -158,12 +161,27 @@ function reached(reading: Reading, node: ts.Identifier): void {
     }
 }
 
+// invariant: a member of a module's namespace or default import is called where it is named; one taken as a value
+// is held, so that what it does is never called under another name unseen.
+function held(reading: Reading, node: ts.PropertyAccessExpression): void {
+    const space = ts.isIdentifier(node.expression)
+        ? reading.bindings.get(node.expression.text)
+        : undefined;
+    const callee = ts.isCallExpression(node.parent) && node.parent.expression === node;
+    if (space?.name === '*' && !callee) {
+        reading.held.push({ module: space.module, name: node.name.text });
+    }
+}
+
 function visited(reading: Reading, node: ts.Node): void {
     if (declared(reading, node)) {
         return;
     }
     if (ts.isCallExpression(node)) {
         called(reading, node);
+    }
+    if (ts.isPropertyAccessExpression(node)) {
+        held(reading, node);
     }
     if (ts.isIdentifier(node)) {
         reached(reading, node);
@@ -196,6 +214,7 @@ export function factsOf(tree: Tree, file: string): Facts {
         calls: [],
         exported: [],
         globals: [],
+        held: [],
         reexported: [],
         said: [],
         source,
@@ -214,6 +233,7 @@ export function factsOf(tree: Tree, file: string): Facts {
             target: resolved(tree, file, specifier),
         })),
         globals: reading.globals,
+        held: reading.held,
         reexports: [...reading.reexported, ...again].map((specifier) =>
             resolved(tree, file, specifier),
         ),

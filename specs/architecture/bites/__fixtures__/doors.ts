@@ -22,6 +22,9 @@ const opensHome = 'export const held = system.Folder(home);\n';
 
 const keyed = 'a global of the runtime is reached by a dotted name alone, so that the doors read it';
 
+const aside =
+    'a member of the module of files is called where it is named, behind core/engine/system alone, so that the doors read what it does';
+
 const specAdapter = 'primitives/spec/internal/infrastructure/files/files.ts';
 
 const doorIndex = 'core/engine/system/internal/infrastructure/local/index.ts';
@@ -110,6 +113,18 @@ const unreadDoors: readonly Fixture[] = [
             [localAdapter]: `import { constants } from '${doorPath}/index.ts';\n`,
         },
         says: [`${localAdapter}: imports ${doorIndex}: ${door}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that holds a member of the namespace of the files as a value',
+        patch: { [localAdapter]: "import * as fs from 'node:fs';\nconst w = fs.writeFileSync;\nw('kept', '');\n" },
+        says: [`${localAdapter}: holds writeFileSync: ${aside}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'an adapter that holds a member of the default import of the files as a value',
+        patch: { [localAdapter]: "import fs from 'node:fs';\nconst r = fs.readFileSync;\nr('kept');\n" },
+        says: [`${localAdapter}: holds readFileSync: ${aside}`],
     },
     {
         rule: 'I-16',
