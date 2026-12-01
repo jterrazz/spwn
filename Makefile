@@ -58,16 +58,17 @@ skeleton: bun darwin ## The TypeScript of the tree: the toolchain's gates, the p
 	pnpm run lint
 	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 
+# value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
+define shipped
+rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
+bun build --compile --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
+$(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
+
+endef
+
 darwin: bun ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
-	@for program in $(PROGRAMS); do \
-		name=$${program%%:*}; entry=$${program#*:}; out=.artifacts/bun/darwin-arm64/$$name; \
-		rm -f $$out $$out.json; \
-		echo "bun build --compile --target=bun-darwin-arm64 --metafile=$$out.json --outfile=$$out $$entry"; \
-		bun build --compile --target=bun-darwin-arm64 --metafile=$$out.json --outfile=$$out $$entry > /dev/null || exit 1; \
-		echo "$(SHIPPED) $$out $$out.json"; \
-		$(SHIPPED) $$out $$out.json || exit 1; \
-	done
+	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the stories of the command
 # line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is its own target, so
