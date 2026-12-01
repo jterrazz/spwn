@@ -1,3 +1,4 @@
+import type { Span } from './issued.ts';
 import { marker } from './value.ts';
 
 // value: a pure lowercase hex segment of exactly these lengths is a git object or a sha256 and is shown; every other
@@ -29,47 +30,25 @@ const digits = '0123456789';
 const uppers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const lowers = 'abcdefghijklmnopqrstuvwxyz';
 
-// value: the shapes that name their issuer (GitHub, GitLab, Anthropic and any `sk-` key, Stripe, npm, a container
-// registry, DigitalOcean, Slack, a Google API key, an AWS access key), the JWT aside: it is read by `jwtAt`. None is
-// ever a machine's own data. The npm and registry prefixes are spelt with a class so the word reads as the token's
-// prefix, not as the tool.
-const issuers: readonly string[] = [
-    String.raw`\bgh[opusr]_[A-Za-z0-9_]+`,
-    String.raw`\bgithub_pat_[A-Za-z0-9_]+`,
-    String.raw`\bsk-ant-[A-Za-z0-9_-]+`,
-    String.raw`\bsk-[A-Za-z0-9_-]{16,}`,
-    String.raw`\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}`,
-    String.raw`\b[n]pm_[A-Za-z0-9]{36}\b`,
-    String.raw`\bglpat-[A-Za-z0-9_-]{20,}`,
-    String.raw`\b[d]ckr_pat_[A-Za-z0-9_-]{20,}`,
-    String.raw`\bdop_v1_[a-f0-9]{64}\b`,
-    String.raw`\bAIza[0-9A-Za-z_-]{35}`,
-    String.raw`\bxox[abposr]-[A-Za-z0-9-]+`,
-    String.raw`\bxapp-[A-Za-z0-9-]+`,
-    String.raw`\bAKIA[0-9A-Z]{16}\b`,
-    '-----BEGIN [A-Z ]*PRIVATE KEY-----',
-];
-
 // invariant: each pattern reads as the oracle's RE2 pattern reads it: `\s` is written out as RE2's four blanks and
-// the space, a case-folded pattern takes the `iu` flags so that the long s and the Kelvin sign fold as Go folds them,
-// and `\b`, `\w` and `\d` stay ASCII in every other pattern, which takes no `u`.
-const issued = new RegExp(issuers.join('|'), 'g');
-export const privateKey = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
-export const header = /(authorization["']?[\t\n\f\r ]*[:=][\t\n\f\r ]*["']?(?:bearer|basic|token)[\t\n\f\r ]+)[^\t\n\f\r "',]+/giu;
-const port = /^\d+(?:\/|["'>][,;})\]>])/;
-const listPort = /^\d+,/;
-const dottedName = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+// the space, a case-folded pattern takes the `i` flag beside `u`, so that the long s and the Kelvin sign fold as Go
+// folds them, and `\b`, `\w` and `\d` stay ASCII in every other pattern, which takes `u` alone.
+export const privateKey =
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/gu;
+export const header =
+    /(?<named>authorization["']?[\t\n\f\r ]*[:=][\t\n\f\r ]*["']?(?:bearer|basic|token)[\t\n\f\r ]+)[^\t\n\f\r "',]+/giu;
+const port = /^\d+(?:\/|["'>][,;})\]>])/u;
+const listPort = /^\d+,/u;
+const dottedName = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/u;
 export const query =
-    /([?&](?:[\w.-]*(?:token|secret|password|passwd|pwd|signature|sig|credential)s?|(?:x-(?:amz-|goog-)?)?(?:(?:api|access|app|application|auth|client|encryption|id|license|master|private|refresh|secret|security|session|signing|subscription)[_.-]?keys?|key))=)[^&\t\n\f\r #"']+/giu;
-const identifier = /^(?:Test|Benchmark|Example|Fuzz)(?:[A-Z][a-z]+)+(?:\d{1,4}(?:[A-Z][a-z]+)*)?$/;
-export const run = new RegExp(`${runClass}{${String(runMin)},}`, 'g');
-const uuid = /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g;
+    /(?<named>[?&](?:[\w.-]*(?:token|secret|password|passwd|pwd|signature|sig|credential)s?|(?:x-(?:amz-|goog-)?)?(?:(?:api|access|app|application|auth|client|encryption|id|license|master|private|refresh|secret|security|session|signing|subscription)[_.-]?keys?|key))=)[^&\t\n\f\r #"']+/giu;
+const identifier = /^(?:Test|Benchmark|Example|Fuzz)(?:[A-Z][a-z]+)+(?:\d{1,4}(?:[A-Z][a-z]+)*)?$/u;
+export const run = new RegExp(`${runClass}{${String(runMin)},}`, 'gu');
+const uuid = /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/gu;
 const digest = /sha(?:1|256|384|512):$/iu;
-const integrity = /^sha(?:1|256|384|512)-/;
+const integrity = /^sha(?:1|256|384|512)-/u;
 const scheme = /(?:^|[^a-z])(?:https?|git|[Ss]sh|file)$/iu;
-const publicKey = /(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|521)) $/;
-
-type Span = readonly [number, number];
+const publicKey = /(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|521)) $/u;
 
 function containsAny(text: string, chars: string): boolean {
     for (const letter of text) {
@@ -110,110 +89,20 @@ function trimAll(text: string, chars: string): string {
     return text.slice(start, end);
 }
 
-function isTokenLetter(code: number): boolean {
-    return isWordLetter(code) || code === 0x2d;
-}
-
-function isWordLetter(code: number): boolean {
-    return (
-        (code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a) || code === 0x5f
-    );
-}
-
-function runEnd(text: string, from: number): number {
-    let at = from;
-    while (at < text.length && isTokenLetter(text.charCodeAt(at))) {
-        at += 1;
-    }
-    return at;
-}
-
-function jwtStart(text: string, from: number, to: number): number {
-    for (let at = from; at + 3 <= to; at += 1) {
-        if (text.startsWith('eyJ', at) && (at === 0 || !isWordLetter(text.charCodeAt(at - 1)))) {
-            return at;
-        }
-    }
-    return -1;
-}
-
-// invariant: the oracle's JWT shape, `\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`, read in one pass: its
-// first part runs to the end of its run of token letters, since a dot is none of them, so a match is a run that holds
-// `eyJ` at a word's start, then a dot, a run that is not empty, a dot, and the run after it. The leftmost such start
-// at or after `from` is the oracle's leftmost match. A backtracking engine reads the pattern in quadratic time on a
-// text of many starts; this scan reads each letter at most twice.
-function jwtAt(text: string, from: number): Span | undefined {
-    let start = from;
-    while (start < text.length) {
-        if (!isTokenLetter(text.charCodeAt(start))) {
-            start += 1;
-            continue;
-        }
-        const end = runEnd(text, start);
-        const second = text.charAt(end) === '.' ? runEnd(text, end + 1) : end;
-        if (second > end + 1 && text.charAt(second) === '.') {
-            const at = jwtStart(text, start, end);
-            if (at >= 0) {
-                return [at, runEnd(text, second + 1)];
-            }
-        }
-        start = end;
-    }
-    return undefined;
-}
-
-function issuedAt(text: string, from: number): Span | undefined {
-    issued.lastIndex = from;
-    const found = issued.exec(text);
-    return found === null ? undefined : [found.index, found.index + found[0].length];
-}
-
-// value: every shape that names its issuer, leftmost first and apart, as the oracle's one pattern finds them; the
-// next match of each reader is kept while it lies ahead, so the text is read once.
-export function issuedSpans(text: string): readonly Span[] {
-    const spans: Span[] = [];
-    let from = 0;
-    let byPattern = issuedAt(text, from);
-    let byScan = jwtAt(text, from);
-    while (byPattern !== undefined || byScan !== undefined) {
-        const next = byScan === undefined || (byPattern !== undefined && byPattern[0] < byScan[0]) ? byPattern : byScan;
-        if (next === undefined) {
-            break;
-        }
-        spans.push(next);
-        from = Math.max(next[1], next[0] + 1);
-        if (byPattern !== undefined && byPattern[0] < from) {
-            byPattern = issuedAt(text, from);
-        }
-        if (byScan !== undefined && byScan[0] < from) {
-            byScan = jwtAt(text, from);
-        }
-    }
-    return spans;
-}
-
-export function replaced(text: string, spans: readonly Span[]): string {
-    if (spans.length === 0) {
-        return text;
-    }
-    let kept = '';
-    let last = 0;
-    for (const [start, end] of spans) {
-        kept += text.slice(last, start) + marker;
-        last = end;
-    }
-    return kept + text.slice(last);
+// invariant: a pattern ending at `$` reads 32 letters before a run, more than its longest match, as it reads them all.
+function before(text: string, end: number): string {
+    return text.slice(Math.max(0, end - 32), end);
 }
 
 // value: a word's last `@`, and its last `@` that does not follow a `/`.
 function lastAts(text: string, start: number, end: number): Span {
     let at = -1;
     let free = -1;
-    for (let index = end - 1; index >= start && free < 0; index -= 1) {
+    for (let index = end - 1; index >= start && free === -1; index -= 1) {
         if (text.charAt(index) !== '@') {
             continue;
         }
-        if (at < 0) {
+        if (at === -1) {
             at = index;
         }
         if (text.charAt(index - 1) !== '/') {
@@ -233,8 +122,8 @@ function tokenUser(user: string): boolean {
 
 function userinfo(info: string): boolean {
     const colon = info.indexOf(':');
-    const user = colon < 0 ? info : info.slice(0, colon);
-    const password = colon < 0 ? '' : info.slice(colon + 1);
+    const user = colon === -1 ? info : info.slice(0, colon);
+    const password = colon === -1 ? '' : info.slice(colon + 1);
     if (containsAny(user, userEnds)) {
         return false;
     }
@@ -252,41 +141,45 @@ function userinfo(info: string): boolean {
 // `,` after a dotted host name; any other password that opens with digits is withheld. Each word's `@`s are read
 // once, whatever number of `://` it holds, so the scan is linear in the text.
 export function credentials(text: string): string {
-    let kept = '';
+    let words = '';
     let last = 0;
     let end = -1;
     let ats: Span = [-1, -1];
-    let from = 0;
-    for (;;) {
-        const found = text.indexOf('://', from);
-        if (found < 0) {
-            break;
-        }
+    for (
+        let found = text.indexOf('://');
+        found !== -1;
+        found = text.indexOf('://', Math.max(found + 3, last))
+    ) {
         const start = found + 3;
-        from = start;
         if (start > end) {
             const blank = indexAny(text, blanks, start);
-            end = blank < 0 ? text.length : blank;
+            end = blank === -1 ? text.length : blank;
             ats = lastAts(text, start, end);
         }
         const [at, free] = ats;
         const info = free >= start ? free : at >= start ? at : -1;
-        if (info < 0 || !userinfo(text.slice(start, info))) {
+        if (info === -1 || !userinfo(text.slice(start, info))) {
             continue;
         }
-        kept += text.slice(last, start) + marker;
+        words += text.slice(last, start) + marker;
         last = info;
-        from = info;
     }
-    return last === 0 ? text : kept + text.slice(last);
+    return last === 0 ? text : words + text.slice(last);
 }
 
 function shown(text: string): boolean {
-    return shownHex.some((length) => text.length === length && trimAll(text, '0123456789abcdef') === '');
+    return shownHex.some(
+        (length) => text.length === length && trimAll(text, '0123456789abcdef') === '',
+    );
 }
 
 function tokenSegment(segment: string): boolean {
-    return segment.length >= segmentMin && hasLetter(segment) && containsAny(segment, digits) && !shown(segment);
+    return (
+        segment.length >= segmentMin &&
+        hasLetter(segment) &&
+        containsAny(segment, digits) &&
+        !shown(segment)
+    );
 }
 
 function mixed(text: string): boolean {
@@ -299,7 +192,7 @@ function mixed(text: string): boolean {
 function inPath(text: string, at: number): boolean {
     const start = lastIndexAny(text, wordEdges, at) + 1;
     const edge = indexAny(text, wordEdges, start);
-    const word = text.slice(start, edge < 0 ? text.length : edge);
+    const word = text.slice(start, edge === -1 ? text.length : edge);
     if (!word.startsWith('/') && !word.startsWith('~')) {
         return false;
     }
@@ -315,10 +208,10 @@ function inPath(text: string, at: number): boolean {
 function wordOfAPath(segment: string): boolean {
     const upper = containsAny(segment, uppers);
     const digit = containsAny(segment, digits);
-    return (
-        shown(segment) ||
-        !(segment === '' || segment.length >= segmentMin || (upper && digit) || (digit && hasLetter(segment) && segment.length >= urlSegmentMin))
-    );
+    const long =
+        segment.length >= segmentMin ||
+        (digit && hasLetter(segment) && segment.length >= urlSegmentMin);
+    return shown(segment) || !(segment === '' || long || (upper && digit));
 }
 
 // invariant: a run in a URL's path (after an http, https, git, ssh or file scheme's `://`, before any `?` or `#`) is
@@ -331,7 +224,7 @@ function urlWords(text: string, at: Span): boolean {
         start === 0 ||
         text.charAt(start - 1) !== ':' ||
         !text.startsWith('//', start) ||
-        !scheme.test(text.slice(0, start - 1)) ||
+        !scheme.test(before(text, start - 1)) ||
         containsAny(text.slice(start, at[0]), '?#')
     ) {
         return false;
@@ -341,11 +234,10 @@ function urlWords(text: string, at: Span): boolean {
 }
 
 function named(text: string, at: Span, found: string): boolean {
-    const before = text.slice(0, at[0]);
     return (
-        digest.test(before) ||
+        digest.test(before(text, at[0])) ||
         integrity.test(found) ||
-        (publicKey.test(before) && found.startsWith('AAAA')) ||
+        (publicKey.test(before(text, at[0])) && found.startsWith('AAAA')) ||
         identifier.test(found) ||
         urlWords(text, at)
     );

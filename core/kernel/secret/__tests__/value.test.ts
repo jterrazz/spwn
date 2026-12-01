@@ -13,8 +13,9 @@ function printed(v: Value): readonly string[] {
         Bun.inspect(form),
         Bun.inspect(form, { depth: 8 }),
         String(form),
-        `${String(form)}`,
-        JSON.stringify(form instanceof Map ? Object.fromEntries(form) : form instanceof Set ? [...form] : form),
+        JSON.stringify(
+            form instanceof Map ? Object.fromEntries(form) : form instanceof Set ? [...form] : form,
+        ),
         new Error(`apply: ${String(form)}`).message,
     ]);
 }
@@ -36,7 +37,7 @@ describe('value', () => {
         expect(`${String(held)} ${JSON.stringify(held)} ${Bun.inspect(held)}`).toBe(
             'vault:agent-password "vault:agent-password" secret.Value("vault:agent-password")',
         );
-        expect([held.toString(), `${held}`, String(held)]).toEqual([
+        expect([held.toString(), String(held), [held].join('')]).toEqual([
             'vault:agent-password',
             'vault:agent-password',
             'vault:agent-password',
@@ -54,12 +55,12 @@ describe('value', () => {
         // Then - it opened whole, the change touched nothing held, and only a held value is not empty
         expect(first).toBe(plain);
         expect(new TextDecoder().decode(v.reveal())).toBe(plain);
-        expect([new Value().reveal(), new Value().empty(), hold('x', new Uint8Array()).empty(), v.empty()]).toEqual([
-            undefined,
-            true,
-            true,
-            false,
-        ]);
+        expect([
+            new Value().reveal(),
+            new Value().empty(),
+            hold('x', new Uint8Array()).empty(),
+            v.empty(),
+        ]).toEqual([undefined, true, true, false]);
     });
 
     test('TestAValueIsNeverReadFromADocument', () => {
