@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
@@ -458,6 +459,99 @@ func TestAFailedCloneLeavesNoGuestOfItsMaking(t *testing.T) {
 			}
 		}
 	}
+}
+
+// invariant: two makes of one name at once never undo each other: the second waits for the first, then finds its guest
+// and is refused as the name taken, so a clone that fails is never followed by the delete of the guest the other made.
+func TestTwoMakesOfOneNameAtOnceKeepTheGuestTheFirstMade(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		folder := &oneGuest{}
+		gate, placed := make(chan struct{}), make(chan struct{})
+		technology := told(t, func(command system.Command) system.Ran {
+			switch command.Args[0] {
+			case "list":
+				return folder.list()
+			case "clone":
+				if folder.cloned() == 1 {
+					<-gate
+					folder.place()
+					close(placed)
+					return system.Ran{}
+				}
+				<-placed
+				return system.Ran{Exit: 1, Errors: "Error: the registry did not answer\n"}
+			case "delete":
+				folder.remove()
+			}
+			return system.Ran{}
+		})
+		files := systemfake.NewFiles()
+		files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
+		technology.Reads(files)
+		first, second := make(chan error, 1), make(chan error, 1)
+		go func() {
+			_, err := technology.Create(ctx, "dev", "base")
+			first <- err
+		}()
+		synctest.Wait()
+		go func() {
+			_, err := technology.Create(ctx, "dev", "base")
+			second <- err
+		}()
+		synctest.Wait()
+		close(gate)
+		if err := <-first; err != nil {
+			t.Fatalf("the first make: %v", err)
+		}
+		refused := <-second
+		if there, deletes := folder.read(); !there || deletes != 0 || refused == nil {
+			t.Fatalf("after two makes of dev at once: the guest there %v, %d deletes, the second %v; want the first's guest kept, the second refused", there, deletes, refused)
+		}
+	})
+}
+
+// value: a folder of `tart` that may hold one guest, `dev`, and what was asked of it.
+type oneGuest struct {
+	mu      sync.Mutex
+	there   bool
+	clones  int
+	deletes int
+}
+
+func (g *oneGuest) list() system.Ran {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.there {
+		return system.Ran{Output: `[{"Name":"dev","Source":"local","Running":false,"Disk":50}]`}
+	}
+	return system.Ran{Output: "[]"}
+}
+
+func (g *oneGuest) cloned() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.clones++
+	return g.clones
+}
+
+func (g *oneGuest) place() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.there = true
+}
+
+func (g *oneGuest) remove() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.deletes++
+	g.there = false
+}
+
+func (g *oneGuest) read() (bool, int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.there, g.deletes
 }
 
 func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) {

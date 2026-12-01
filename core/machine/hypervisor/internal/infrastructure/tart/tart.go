@@ -38,6 +38,8 @@ type Tart struct {
 	// value: what `tart run` said of the last run of each guest that ended, held in the engine's memory alone.
 	mu   sync.Mutex
 	said map[string]string
+	// value: one lock per name a make holds from its first list to its last cleanup.
+	making map[string]chan struct{}
 }
 
 // value: how long a run's answer may grow while its guest lives, and how many looks a boot takes before it is late.
@@ -283,6 +285,9 @@ func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, er
 // fails, by its exit or by its run, leaves no guest of its making: one the clone put in place before it failed is
 // deleted, while a guest there before the clone is never touched.
 func (t *Tart) clone(ctx context.Context, source, name, subject string) (contract.Made, error) {
+	one := t.one(name)
+	one <- struct{}{}
+	defer func() { <-one }()
 	before, err := t.Guests(ctx)
 	if err != nil {
 		return contract.Made{}, err
@@ -301,6 +306,23 @@ func (t *Tart) clone(ctx context.Context, source, name, subject string) (contrac
 		return contract.Made{}, errors.Join(err, t.leftover(context.WithoutCancel(ctx), name))
 	}
 	return t.cloned(ctx, name)
+}
+
+// invariant: two makes of one name run one after the other, each from its first list to its last cleanup, so the
+// second finds the first's guest and is refused as the name taken, and never deletes it. Nothing above serializes
+// them: the fleet's record refuses a second make of a machine, but an image's fetch amends its own record whatever is
+// there, and a machine and an image are kept in two stores; one engine runs per account, so a lock of this process
+// is enough. The lock is a channel of one place, held by the make that put a word in it.
+func (t *Tart) one(name string) chan struct{} {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.making == nil {
+		t.making = map[string]chan struct{}{}
+	}
+	if t.making[name] == nil {
+		t.making[name] = make(chan struct{}, 1)
+	}
+	return t.making[name]
 }
 
 // value: the guest a failed clone left under the name, deleted; nothing when none stands there.
