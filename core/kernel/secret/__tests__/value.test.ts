@@ -1,0 +1,76 @@
+import { describe, expect, test } from 'bun:test';
+
+import { hold, marker, Value } from '../value.ts';
+
+const plain = 'hunter2-the-plain-text';
+const bytes = new TextEncoder().encode(plain);
+
+// value: every form a value is printed in, each handed to a printer as a caller that does not know it holds a secret
+// hands it: inspected, as text, in a template, as JSON, alone and inside a record, a list and a map.
+function printed(v: Value): readonly string[] {
+    const forms: readonly unknown[] = [v, { shown: v }, [v], new Map([['k', v]]), new Set([v])];
+    return forms.flatMap((form) => [
+        Bun.inspect(form),
+        Bun.inspect(form, { depth: 8 }),
+        String(form),
+        `${String(form)}`,
+        JSON.stringify(form instanceof Map ? Object.fromEntries(form) : form instanceof Set ? [...form] : form),
+        new Error(`apply: ${String(form)}`).message,
+    ]);
+}
+
+const hex = Buffer.from(plain).toString('hex');
+const listed = [...bytes].join(',');
+
+describe('value', () => {
+    test('TestAValueNeverPrintsOrMarshalsInClear', () => {
+        // Given - a value held under a name, and one held under none
+        const values = [hold('vault:agent-password', bytes), hold('', bytes)];
+
+        // Then - no printer shows its bytes, as text, as hex or as numbers, and each shows the name or the marker
+        const leaked = values
+            .flatMap((v) => printed(v))
+            .filter((s) => s.includes(plain) || s.includes(hex) || s.includes(listed));
+        expect(leaked).toEqual([]);
+        const held = hold('vault:agent-password', bytes);
+        expect(`${String(held)} ${JSON.stringify(held)} ${Bun.inspect(held)}`).toBe(
+            'vault:agent-password "vault:agent-password" secret.Value("vault:agent-password")',
+        );
+        expect([held.toString(), `${held}`, String(held)]).toEqual([
+            'vault:agent-password',
+            'vault:agent-password',
+            'vault:agent-password',
+        ]);
+        expect(JSON.stringify(hold('', bytes))).toBe('"withheld"');
+    });
+
+    test('TestAValueOpensOnlyThroughReveal', () => {
+        // Given - a value held, and what Reveal returned, changed after
+        const v = hold('vault:x', bytes);
+        const got = v.reveal();
+        const first = new TextDecoder().decode(got);
+        got?.set([88], 0);
+
+        // Then - it opened whole, the change touched nothing held, and only a held value is not empty
+        expect(first).toBe(plain);
+        expect(new TextDecoder().decode(v.reveal())).toBe(plain);
+        expect([new Value().reveal(), new Value().empty(), hold('x', new Uint8Array()).empty(), v.empty()]).toEqual([
+            undefined,
+            true,
+            true,
+            false,
+        ]);
+    });
+
+    test('TestAValueIsNeverReadFromADocument', () => {
+        // Given - a value that holds a secret, read from a document and from a text that hold another
+        const fromDocument = hold('vault:x', bytes);
+        fromDocument.unmarshalJSON(`"${plain}"`);
+        const fromText = hold('vault:x', bytes);
+        fromText.unmarshalText(plain);
+
+        // Then - each holds nothing and says the marker
+        expect([fromDocument.empty(), JSON.stringify(fromDocument)]).toEqual([true, '"withheld"']);
+        expect([fromText.empty(), fromText.toString()]).toEqual([true, marker]);
+    });
+});
