@@ -40,6 +40,8 @@ make -k mac                    # what only a Mac runs: on the throwaway macOS bu
 
 The proofs above are the Go oracle's. A TypeScript member keeps its tests in `__tests__/` beside the module, run by `bun test` on the Bun `.bun-version` pins; the members vitest still runs, the desktop among them, are run by `pnpm -r run test`. `specs/shipped/` is the check every Bun build to ship goes through: it reads the bundler's metafile, and refuses the program when a file of a `specs/` folder or a `fake/` is among its inputs, or when the metafile cannot be read.
 
+The rules of the TypeScript tree are `specs/architecture/` beside the oracle's, run by `bun test` in `make skeleton`: the I rules and V-01 on the import graph the TypeScript compiler's parser reads, each fixture the sound tree with one thing wrong and the exact lines its rule says, and the repository judged against `specs/architecture/baseline.txt`. The direction of a brick's layers is the toolchain's layer map instead, declared in the `studio.config.ts` of `core`, `extensions` and `primitives`. Its [README](../../specs/architecture/README.md) maps the folder.
+
 ## On a Mac
 
 What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS and `make oracle-darwin` only builds and vets the Go module for it. It is five targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all five and is red when one is.
