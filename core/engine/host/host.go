@@ -461,22 +461,24 @@ func Keeps(e extension.Extension, history string) (int, error) {
 
 // value: the calls of an extension as the program hears them: each reads the machine `--on` names first, This Mac
 // when none is named, opens it, and hands the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
-// value: released says This Mac is still run by the released Spwn, as the machines are while the engine runs none of
-// its own: then a call that acts is refused on This Mac.
-func Calls(e extension.Extension, open Open, here Here, released bool) []call.Handler {
+func Calls(e extension.Extension, open Open, here Here) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
-		handlers[i] = onMachine{of: e, bound: bound, open: open, here: here, released: released}
+		handlers[i] = onMachine{of: e, bound: bound, open: open, here: here}
 	}
 	return handlers
 }
 
 type onMachine struct {
-	of       extension.Extension
-	bound    extension.Call
-	open     Open
-	here     Here
-	released bool
+	of    extension.Extension
+	bound extension.Call
+	open  Open
+	here  Here
+}
+
+// value: whether the released Spwn still holds the machine a handle opens, as the engine hands what it holds there.
+func held(released extension.Released) bool {
+	return released.Tailnet || len(released.Labels) > 0
 }
 
 // invariant: a call acts when its declaration asks a word before it runs, or its command says it plans, asks yes or
@@ -534,15 +536,11 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 		ctx = matched
 	}
 	meta := h.bound(nil).Meta()
-	refused := h.released && !call.IsPlanning(ctx) && h.acts(meta)
-	if refused && machine == extension.ThisMac {
-		return nil, Released.Of(meta.Name)
-	}
 	opened, err := h.open(ctx, machine)
 	if err != nil {
 		return nil, err
 	}
-	if refused && !opened.Guest() {
+	if !call.IsPlanning(ctx) && h.acts(meta) && held(opened.Released()) && !opened.Guest() {
 		return nil, Released.Of(meta.Name)
 	}
 	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)

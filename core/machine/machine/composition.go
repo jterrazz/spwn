@@ -7,6 +7,7 @@ import (
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/record"
@@ -52,6 +53,16 @@ type Configured struct {
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
 
+// value: the openings of the labels of the jobs the released Spwn owns, read by the adapter that alone names what it
+// owns: it holds them until Spwn Next replaces it here.
+var Released = slices.Clone(replaced.Labels)
+
+// invariant: the released Spwn still holds This Mac, whatever runs the machines, until Spwn Next replaces it there,
+// and every machine of a fleet the engine did not make, which `replaced` lists; a machine the engine made is its own.
+func (f Fleet) Holds(name string) bool {
+	return f.host == nil || name == extension.ThisMac
+}
+
 // value: whether the program was built for macOS, where this computer is a Mac unless a proof says otherwise.
 const BuiltForAMac = replaced.OnAMac
 
@@ -70,11 +81,11 @@ const MarkerSaid = "~/" + Marker
 
 // value: the released Spwn's engine as the machines of this engine ask after it: whether something answers at a place
 // of its socket, the place that answered named, and nothing when none does.
-type Released func() (place string, answers bool)
+type Answering func() (place string, answers bool)
 
 // value: the released engine asked at the places of its socket the owner's environment names, read from variable,
 // each asked through answers.
-func ReleasedEngine(variable func(name string) (string, bool), answers func(path string) bool) Released {
+func ReleasedEngine(variable func(name string) (string, bool), answers func(path string) bool) Answering {
 	places := replaced.Sockets(variable)
 	return func() (string, bool) {
 		for _, place := range places {
@@ -90,7 +101,7 @@ func ReleasedEngine(variable func(name string) (string, bool), answers func(path
 // through the door of the home with no link followed, and only while the released Spwn's engine answers nowhere: a
 // home that cannot be opened, a marker not there or not read, and an engine that answers each refuse, in a sentence
 // that names what to do, before anything of the hypervisor is composed.
-func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), released Released) error {
+func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), released Answering) error {
 	if home == nil {
 		return contract.Unmarked.Of(MarkerSaid)
 	}
@@ -118,7 +129,7 @@ const markerMost = 1 << 10
 
 // invariant: the engine's own hypervisor is opened only while the released Spwn's engine answers nowhere, asked again
 // before every opening, so nothing of the hypervisor runs, no machine is made, started or adopted, once it answers.
-func Beside(open func(ctx context.Context) (hypervisor.Hypervisor, error), released Released) func(ctx context.Context) (hypervisor.Hypervisor, error) {
+func Beside(open func(ctx context.Context) (hypervisor.Hypervisor, error), released Answering) func(ctx context.Context) (hypervisor.Hypervisor, error) {
 	return func(ctx context.Context) (hypervisor.Hypervisor, error) {
 		if place, answers := released(); answers {
 			return nil, contract.ReleasedAnswers.Of(place)

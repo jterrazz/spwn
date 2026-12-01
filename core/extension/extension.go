@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"io/fs"
+	"slices"
+	"strings"
 	"time"
 
 	"spwn.sh/core/kernel/call"
@@ -14,7 +16,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 30
+const API = 31
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -140,6 +142,10 @@ type Machine interface {
 	// invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
 	// machine of the fleet but `This Mac`, the computer the engine runs on.
 	Guest() bool
+	// invariant: what the released Spwn still holds on this machine, handed by the adapter that reads its machines:
+	// on This Mac and on every machine the released Spwn runs, until Spwn Next replaces it there; nothing on a machine
+	// Spwn Next made. A part acts on none of it.
+	Released() Released
 	// invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
 	// that declares the grant `host-files`. Only This Mac's home is reached so; every other machine answers an error,
 	// and its files are reached by its commands.
@@ -159,6 +165,24 @@ type Machine interface {
 	// invariant: whether a program is at an absolute path of the machine, its links followed, read through the one
 	// door and never run. A machine whose files the engine holds no door to refuses.
 	Installed(ctx context.Context, path string) (bool, error)
+}
+
+// value: what the released Spwn still holds on a machine before Spwn Next replaces it there. A machine it does not
+// hold says nothing of it.
+type Released struct {
+	// value: the openings of the labels of the jobs it owns there, its engine's among them.
+	Labels []string
+	// value: whether the table of Tailscale the machine serves from is the released Spwn's to write: This Mac's, which
+	// it shares with Spwn Next, and the one of each machine it runs. No part writes it.
+	Tailnet bool
+}
+
+// invariant: a job is the released Spwn's when its label opens with one of the openings it owns, whatever the case of
+// either, so a label typed in capitals names the same job.
+func (r Released) Owns(label string) bool {
+	return slices.ContainsFunc(r.Labels, func(opening string) bool {
+		return strings.HasPrefix(strings.ToLower(label), strings.ToLower(opening))
+	})
 }
 
 // value: the files of a home, each named by a clean path below it, never absolute and never climbing: what is outside

@@ -2,7 +2,7 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "30"
+            "api": "31"
         },
         "told": {
             "answer": {
@@ -13,12 +13,12 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "31"
+            "api": "32"
         },
         "told": {
             "answer": {
                 "compatible": false,
-                "says": "The engine speaks extension API 30, older than the 31 this app speaks. Nothing is read until they match: update Spwn."
+                "says": "The engine speaks extension API 31, older than the 32 this app speaks. Nothing is read until they match: update Spwn."
             }
         }
     },
@@ -1781,10 +1781,10 @@
         "typed": "3000",
         "told": {
             "failure": {
-                "code": "ports.no-tailscale",
+                "code": "ports.released",
                 "type": "refused",
-                "when": "sharing beyond the machine goes through Tailscale, which the machine does not have",
-                "repair": "add the plugin tailscale to the machine, sign it in, then share the port again",
+                "when": "the ports this machine shares are still run by the released Spwn",
+                "repair": "share it from the released Spwn, which runs this machine's table of Tailscale until Spwn Next replaces it, or share a port of a machine Spwn Next made",
                 "subject": "dev"
             }
         }

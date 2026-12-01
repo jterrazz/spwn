@@ -51,8 +51,9 @@ func server() extension.Extension {
 	}
 }
 
-// invariant: a command the released Spwn owns the effect of is refused on This Mac before it runs, whatever part asks
-// it and however the part marks its call; any other command runs, and the same command runs on a guest.
+// invariant: a command the released Spwn owns the effect of is refused on a machine it holds, This Mac here, before it
+// runs, whatever part asks it and however the part marks its call; any other command runs, and the same command runs
+// on a machine it does not hold.
 func TestThisMacRunsNoCommandTheReleasedSpwnOwns(t *testing.T) {
 	var ran [][]string
 	spaces := engine.Spaces{Fleet: func(engine.Reach) (engine.Fleet, error) {
@@ -68,7 +69,8 @@ func TestThisMacRunsNoCommandTheReleasedSpwnOwns(t *testing.T) {
 				ran = append(ran, words)
 				return "", 0, nil
 			},
-			Refuses: func(words []string) bool { return slices.Equal(words[:2], []string{"tailscale", "serve"}) },
+			Released: func(name string) bool { return name == extension.ThisMac },
+			Refuses:  func(words []string) bool { return slices.Equal(words[:2], []string{"tailscale", "serve"}) },
 		}, nil
 	}}
 	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, server())

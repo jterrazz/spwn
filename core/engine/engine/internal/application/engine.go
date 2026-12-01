@@ -172,7 +172,9 @@ type Handle struct {
 	Homed    func() (host.Held, error)
 	Port     func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
 	Installs system.Installs
-	// value: whether a command run here does what the released Spwn owns; nil refuses none.
+	// value: what the released Spwn still holds on the Mac the engine runs on, handed on that machine alone.
+	Holds extension.Released
+	// value: whether a command run here does what the released Spwn owns, on a machine it holds; nil refuses none.
 	Refuses func(command []string) bool
 }
 
@@ -214,6 +216,8 @@ func (h Handle) Installed(ctx context.Context, path string) (bool, error) {
 func (h Handle) Engine() int { return h.Process }
 
 func (h Handle) Guest() bool { return h.Machine != extension.ThisMac }
+
+func (h Handle) Released() extension.Released { return h.Holds }
 
 func (h Handle) Home(context.Context) (extension.Home, error) {
 	if h.Machine != extension.ThisMac || h.Homed == nil {
@@ -280,10 +284,10 @@ func (h Handle) Configuration() extension.Values { return h.Values }
 
 func (h Handle) Name() string { return h.Machine }
 
-// invariant: a command the released Spwn owns the effect of is refused on This Mac before it runs, whatever part asks
-// it, in the one sentence of a call refused there.
+// invariant: a command the released Spwn owns the effect of is refused on a machine it holds before it runs, whatever
+// part asks it, in the one sentence of a call refused there.
 func (h Handle) Run(ctx context.Context, command ...string) (extension.Ran, error) {
-	if h.Machine == extension.ThisMac && h.Refuses != nil && h.Refuses(command) {
+	if h.Refuses != nil && h.Refuses(command) {
 		return extension.Ran{}, host.Released.Of(strings.Join(command, " "))
 	}
 	output, exit, err := h.Fleet.Run(ctx, h.Machine, command)

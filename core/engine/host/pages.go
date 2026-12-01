@@ -75,7 +75,7 @@ func row(ctx context.Context, e extension.Extension, shown extension.Page, open 
 }
 
 func answered(ctx context.Context, e extension.Extension, shown extension.Page, open Open, machine, span string) ([]byte, error) {
-	for _, handler := range Calls(e, open, nil, false) {
+	for _, handler := range Calls(e, open, nil) {
 		if handler.Meta().Name != shown.Answers {
 			continue
 		}

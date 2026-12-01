@@ -39,6 +39,7 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 - Sharing the machine's ssh, 22, or a port of the system, below 1024.
 - Serving a share again by itself: a share whose entry the network no longer serves is forgotten at the next beat, so a share never outlives the machine that served it.
 - Reading or writing the port records of the released product: its leases and declarations are its own, and stay where they are (`specs/ports_test.go` proves the released tree untouched).
+- Writing the table of Tailscale of a machine the released Spwn still holds (`Machine.Released().Tailnet`): This Mac, which shares that table with it, and every machine it runs, until Spwn Next replaces it: a share, an unshare and `ports https` are refused as `ports.released` before Tailscale is asked anything, and a beat asks nothing of it.
 
 ## What is a seed here
 

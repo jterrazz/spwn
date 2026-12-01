@@ -18,7 +18,7 @@ import (
 )
 
 // value: a released engine of the proofs, which answers at its one place while answering says so.
-func releasedAt(place string, answering *bool) machine.Released {
+func releasedAt(place string, answering *bool) machine.Answering {
 	return func() (string, bool) {
 		if *answering {
 			return place, true

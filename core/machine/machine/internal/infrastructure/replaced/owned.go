@@ -6,11 +6,8 @@ import (
 	"strings"
 )
 
-// value: the launch labels the released Spwn holds as its own: every label under its two bundles, but this program's.
-var (
-	ownedPrefixes = []string{"com.jterrazz.station.", "com.jterrazz.spwn."}
-	notOwned      = "com.jterrazz.spwn.next"
-)
+// value: the one label under the openings of `Labels` that is this program's, never the released Spwn's.
+const notOwned = "com.jterrazz.spwn.next"
 
 // value: what `launchctl` is told that stops, unloads or removes a job.
 var unloading = []string{"bootout", "unload", "remove", "disable", "kill", "stop"}
@@ -37,5 +34,5 @@ func Owns(command []string) bool {
 
 func labelled(arg string) bool {
 	label := strings.TrimSuffix(filepath.Base(arg), ".plist")
-	return label != notOwned && slices.ContainsFunc(ownedPrefixes, func(prefix string) bool { return strings.HasPrefix(label, prefix) })
+	return label != notOwned && slices.ContainsFunc(Labels, func(prefix string) bool { return strings.HasPrefix(label, prefix) })
 }

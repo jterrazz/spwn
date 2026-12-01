@@ -12,7 +12,7 @@ import (
 // before a program runs.
 func TestServersChangeNothingOnThisMacWhileTheReleasedSpwnRunsIt(t *testing.T) {
 	for _, words := range [][]string{{"servers", "enable"}, {"servers", "disable", "--yes"}} {
-		mac := extensiontest.NewMachine(extension.ThisMac, servers.Extension()).BesideReleased()
+		mac := extensiontest.NewMachine(extension.ThisMac, servers.Extension()).Releasing()
 		exit, _, refused := mac.Command(words...)
 		if exit == 0 || refused != "extension.released: servers."+words[1] || len(mac.Ran) != 0 {
 			t.Errorf("%v: exit %d, refused %q, ran %q; want extension.released and nothing run", words, exit, refused, mac.Ran)

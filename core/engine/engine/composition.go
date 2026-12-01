@@ -318,11 +318,11 @@ type Fleet struct {
 	Pinned func(ctx context.Context, hostKey string) bool
 	Spell  func(ctx context.Context) error
 	Unled  func(ctx context.Context) error
-	// value: the machines are the released Spwn's, read only, and This Mac with them: no call of a part acts on This
-	// Mac before the swap. False where the engine runs machines of its own, and where no space gives machines.
-	Released bool
-	// value: whether a command run on This Mac does what the released Spwn owns, refused whatever part asks it; nil
-	// refuses none.
+	// value: whether the released Spwn still holds the machine of that name, which every part is then told; nil says
+	// it holds none.
+	Released func(machine string) bool
+	// value: whether a command run on a machine the released Spwn holds does what it owns, refused there whatever part
+	// asks it; nil refuses none.
 	Refuses func(command []string) bool
 }
 
@@ -433,6 +433,9 @@ type Spaces struct {
 	Here func(shelf record.Shelf) host.Here
 	// value: the pages that list what a brick of a space keeps, each read once for its whole space.
 	Lists []List
+	// value: the openings of the labels of the jobs the released Spwn owns, which every part is handed on each machine
+	// the fleet says the released Spwn holds, and acts on none of.
+	Released []string
 }
 
 // value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
@@ -581,6 +584,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			if name == extension.ThisMac {
 				handle.Process, handle.Homed = world.PID, homed
 				handle.Installs = system.Installs()
+			}
+			if fleet.given.Released != nil && fleet.given.Released(name) {
+				handle.Holds = extension.Released{Labels: slices.Clone(spaces.Released), Tailnet: true}
 				handle.Refuses = fleet.given.Refuses
 			}
 			return host.Scoped(part, handle), nil
@@ -904,7 +910,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	var shown []navigation.Page
 	for _, part := range parts {
-		calls = append(calls, host.Calls(part, open(part), here, fleet.given.Released)...)
+		calls = append(calls, host.Calls(part, open(part), here)...)
 		on := switched(*switches, part)
 		for _, given := range part.Pages {
 			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), Every: host.Every(part, given, open(part)), On: on})

@@ -53,7 +53,7 @@ var Remove = extension.Declaration[RemoveInput, Removed]{
 	Name:    "automations.remove",
 	Summary: "Remove a job of the machine's user: stop it, then delete its file.",
 	Example: "automations remove this-mac com.example.sync --confirm com.example.sync",
-	Errors:  []extension.Mode{NotYours, SpwnsOwn, Outside, NoJobManager, Unreadable, NotRemoved},
+	Errors:  []extension.Mode{NotYours, SpwnsOwn, Released, Outside, NoJobManager, Unreadable, NotRemoved},
 	Names:   "label",
 	Confirm: func(in RemoveInput) extension.Action {
 		return extension.Action{Consequence: "the job " + in.Label + ", which stops and no longer starts by itself"}
@@ -84,6 +84,12 @@ var (
 		Type:   extension.Refused,
 		When:   "the job is Spwn's own, which Spwn starts and ends itself",
 		Repair: "quit Spwn to end it, or uninstall Spwn to remove it",
+	}
+	Released = extension.Mode{
+		Code:   "automations.released",
+		Type:   extension.Refused,
+		When:   "the job is still run by the released Spwn",
+		Repair: "end or remove it from the released Spwn, which runs it until Spwn Next replaces it on this Mac",
 	}
 	Outside = extension.Mode{
 		Code:   "automations.outside",

@@ -48,16 +48,16 @@ func lamp(ran *int) extension.Extension {
 func TestACallThatActsOnThisMacIsRefusedWhileTheReleasedSpwnRunsIt(t *testing.T) {
 	for _, words := range [][]string{{"lamp", "light"}, {"lamp", "break", "--yes"}} {
 		ran := 0
-		exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).BesideReleased().Command(words...)
+		exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Releasing().Command(words...)
 		if exit == 0 || answered != "" || refused != "extension.released: lamp."+words[1] || ran != 0 {
 			t.Errorf("%s beside the released Spwn: exit %d, answered %q, refused %q, ran %d; want refused before it ran", strings.Join(words, " "), exit, answered, refused, ran)
 		}
 	}
 	ran := 0
-	if exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).BesideReleased().Command("lamp", "look"); exit != 0 || refused != "" || !strings.Contains(answered, `"lit":true`) {
+	if exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Releasing().Command("lamp", "look"); exit != 0 || refused != "" || !strings.Contains(answered, `"lit":true`) {
 		t.Errorf("a call that reads beside the released Spwn: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
-	if exit, _, refused := extensiontest.NewMachine("dev", lamp(&ran)).Hosted().BesideReleased().Command("lamp", "light", "--on", "dev"); exit != 0 || refused != "" {
+	if exit, _, refused := extensiontest.NewMachine("dev", lamp(&ran)).Hosted().Releasing().Command("lamp", "light", "--on", "dev"); exit != 0 || refused != "" {
 		t.Errorf("a call that acts on a guest: exit %d, refused %q", exit, refused)
 	}
 	if exit, _, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Command("lamp", "light"); exit != 0 || refused != "" {

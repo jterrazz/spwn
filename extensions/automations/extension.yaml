@@ -1,6 +1,6 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 30
+api: 31
 status: living
 space: machine
 grants:
@@ -34,6 +34,7 @@ commands:
       refuses:
           - automations.not-yours
           - automations.spwns-own
+          - automations.released
           - automations.outside
           - automations.no-job-manager
           - automations.unreadable
