@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, refusal, Heard, Word};
+use super::{ask, refusal, Heard, Word, ACTS};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -71,16 +71,20 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the five reads of the gateway and the four gestures of a machine are asked, each with an object for
-// its input; a read carries no word.
+// invariant: only the five reads of the gateway, the gestures of a machine and the acts the pages of the program
+// declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
-fn only_the_reads_of_the_gateway_and_the_acts_of_a_machine_are_asked() {
+fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     assert_eq!(refusal("pages.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "api": "19" }), &none), None);
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
+    for act in ACTS {
+        assert_eq!(refusal(act, &json!({ "machine": "dev" }), &yes), None);
+    }
+    assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.read", &json!({}), &yes), Some(String::from("pages.read is a read, and a read carries no word")));
     assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
     assert_eq!(refusal("machines.create", &json!({}), &yes), Some(String::from("machines.create is no call this desktop asks the engine")));

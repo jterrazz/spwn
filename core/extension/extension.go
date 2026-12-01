@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 29
+const API = 30
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -446,6 +446,11 @@ type Page struct {
 	Pattern Pattern
 	// invariant: the name of a call of this extension that changes nothing.
 	Answers string
+	// value: the calls the buttons of the page make, by name: the acts a face lets through for the program.
+	// invariant: an extension's page declares calls of this extension alone; a part of the core's may declare a call the
+	// program answers of another brick of the core, never an extension's. A document of the page whose button makes a call it did not
+	// declare is refused before it reaches a face.
+	Acts []string
 	// value: the presenter: what the call answered, in; the document of the page, out. It is pure: it asks nothing,
 	// reads no clock, and says nothing the answer did not give.
 	// invariant: nil exactly when `Code` is said.

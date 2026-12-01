@@ -27,7 +27,9 @@ var listener = map[string]extension.Badge{
 // invariant: the presenter is pure: it folds what `ports.list` answered into the Ports page of one machine, one row a
 // port: each share with who reaches it and its link, each port declared public with its route, each entry the
 // private network did not take back yet, said public or private as it is still reached, and each other port that
-// listens with who reaches it and where it listens. It asks for nothing.
+// listens with who reaches it and where it listens. It asks for nothing. Its one button shares a port with the private
+// network, the audience a share that names none takes, once the port is typed: the engine holds the name typed against
+// the port it shares, as `--confirm` does, and no button widens a port to the internet.
 func Ports(answer json.RawMessage) (extension.Document, error) {
 	var ports contract.Ports
 	if err := json.Unmarshal(answer, &ports); err != nil {
@@ -71,6 +73,9 @@ func Ports(answer json.RawMessage) (extension.Document, error) {
 	}
 	return extension.Document{
 		Says: "Who can reach each port that listens, Spwn shares or was told of. A share reaches the private network unless it names another audience.",
+		Actions: []extension.Button{
+			extension.Ask{Call: contract.Share.Name, Label: "Share a port", Weight: "plain", Asks: extension.Asks{Kind: extension.AsksName, Input: "port"}, Arguments: map[string]string{"machine": ports.Machine}},
+		},
 		Blocks: []extension.Block{extension.Table{
 			Columns: []string{"Port", "Reached by", "Link"},
 			None:    "Nothing is shared.",

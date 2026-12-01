@@ -158,13 +158,51 @@ func TestThePageSaysWhatWasReadAndNamesWhatWasNot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB","target":"dev","weight":"primary"},{"kind":"call","asks":{"kind":"none"},"call":"storage.move","label":"Move a folder","waits":"Waits for the sheet that picks the folder to move.","weight":"plain"}],` +
+	want := `{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB","target":"dev","weight":"primary"},{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"storage.move","label":"Move a folder","weight":"plain"}],` +
 		`"blocks":[{"kind":"shares","parts":[{"amount":{"unit":"GB","value":3},"label":"Caches"},{"amount":{"unit":"GB","value":2},"label":"Not sorted yet"}],"rest":{"amount":{"unit":"GB","value":5},"label":"Free"}},` +
 		`{"kind":"table","aside":{"kind":"text","quiet":true,"text":"by plugin · nothing of yours is lost · not read: Library/Developer/Xcode/DerivedData · too slow to size: .npm/_cacache"},"columns":["Plugin","What goes","Size",""],"none":"Nothing can be rebuilt.",` +
-		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":"npm cache"},{"kind":"amount","amount":{"unit":"GB","value":3}},{"kind":"action","action":{"kind":"call","asks":{"kind":"none"},"call":"storage.free","label":"Free","target":"npm","weight":"plain"}}]],"title":"Can be rebuilt"}],` +
+		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":"npm cache"},{"kind":"amount","amount":{"unit":"GB","value":3}},{"kind":"action","action":{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free","waits":"Waits for storage free to free one plugin alone.","weight":"plain"}}]],"title":"Can be rebuilt"},` +
+		`{"kind":"table","aside":{"kind":"text","quiet":true,"text":"what a plugin keeps in the home · nothing rebuilds it"},"columns":["Plugin","What goes",""],"none":"Nothing to erase.",` +
+		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":".npm"},` +
+		`{"kind":"action","action":{"kind":"call","arguments":{"machine":"dev"},"asks":{"kind":"name","input":"plugin"},"call":"storage.erase","label":"Erase data","target":"npm","weight":"danger"}}]],"title":"Erased for good"}],` +
 		`"says":"dev · 5 GB used of 10 GB"}`
 	if string(drawn) != want {
 		t.Errorf("the page:\n got %s\nwant %s", drawn, want)
+	}
+}
+
+// invariant: an erase takes what nothing rebuilds, so it is offered under words that say so, never in a table whose
+// title promises a rebuild or whose aside says nothing of the owner's is lost.
+func TestAnEraseIsNeverOfferedAsSomethingRebuilt(t *testing.T) {
+	answer := json.RawMessage(`{"machine":"dev","used":5120,"free":5120,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3072}],"unread":[]}`)
+	document, err := storage.Extension().Pages[0].Blocks(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	erases := 0
+	for _, block := range document.Blocks {
+		table, ok := block.(extension.Table)
+		if !ok {
+			continue
+		}
+		aside, _ := table.Aside.(extension.Text)
+		for _, row := range table.Rows {
+			for _, cell := range row {
+				pressed, ok := cell.(extension.Pressed)
+				if !ok {
+					continue
+				}
+				if ask, ok := pressed.Action.(extension.Ask); ok && ask.Call == contract.Erase.Name {
+					erases++
+					if strings.Contains(strings.ToLower(table.Title), "rebuilt") || strings.Contains(aside.Text, "nothing of yours is lost") {
+						t.Errorf("the erase of %s is offered in the table %q, said %q", ask.Target, table.Title, aside.Text)
+					}
+				}
+			}
+		}
+	}
+	if erases != 1 {
+		t.Errorf("the page offers %d erases of npm, want 1", erases)
 	}
 }
 

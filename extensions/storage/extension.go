@@ -41,7 +41,7 @@ func Extension() extension.Extension {
 			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("storage", disk.Plan)},
-		Pages:  []extension.Page{{ID: "storage", Title: "Storage", Icon: extension.DatabaseIcon, Order: 2, Pattern: extension.Dashboard, Answers: contract.UsageOf.Name, Blocks: page.Storage}},
+		Pages:  []extension.Page{{ID: "storage", Title: "Storage", Icon: extension.DatabaseIcon, Order: 2, Pattern: extension.Dashboard, Answers: contract.UsageOf.Name, Acts: []string{contract.Free.Name, contract.Erase.Name, contract.Move.Name}, Blocks: page.Storage}},
 		Checks: []extension.Check{{Name: "nearly-full", Read: disk.NearlyFull}},
 
 		Configuration: extension.Configured[contract.Configuration]("How storage runs on this host."),

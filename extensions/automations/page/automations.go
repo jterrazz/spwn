@@ -24,7 +24,8 @@ var groups = map[string]struct {
 
 // invariant: the presenter is pure: it folds what `automations.list` answered into one table of the machine's jobs,
 // in the order it answered them, and says the groups it folded beside it; a job of a group no row says is refused,
-// Spwn's own is never offered for removal, and a removal asks the label typed again.
+// Spwn's own is never offered for removal, and a removal is made on its job, the label its target, on the machine it
+// names, and asks the label typed again.
 func Automations(answer json.RawMessage) (extension.Document, error) {
 	var listed contract.Automations
 	if err := json.Unmarshal(answer, &listed); err != nil {
@@ -42,7 +43,7 @@ func Automations(answer json.RawMessage) (extension.Document, error) {
 		}
 		var act extension.Cell = extension.Text{Quiet: true, Text: ""}
 		if group.removable {
-			act = extension.Pressed{Action: extension.Ask{Call: contract.Remove.Name, Label: "Remove", Weight: "danger", Asks: extension.Asks{Kind: extension.AsksName, Input: "label"}, Arguments: map[string]string{"label": job.Label}, Target: listed.Machine}}
+			act = extension.Pressed{Action: extension.Ask{Call: contract.Remove.Name, Label: "Remove", Weight: "danger", Asks: extension.Asks{Kind: extension.AsksName, Input: "label"}, Arguments: map[string]string{"machine": listed.Machine}, Target: job.Label}}
 		}
 		rows[i] = []extension.Cell{
 			extension.Named{Label: job.Label, Mark: "layers"},

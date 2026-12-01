@@ -450,8 +450,8 @@ type List struct {
 }
 
 // invariant: a list is read as a page of a part is: its call is asked, its answer is written as the wire writes it,
-// and its presenter is handed those bytes alone; a document that is not sound, or that its pattern does not hold, is
-// refused here and reaches no face.
+// and its presenter is handed those bytes alone; a document that is not sound, that its pattern does not hold, or
+// whose button makes a call, since a list declares no act, is refused here and reaches no face.
 func (l List) whole(peers *call.Router) func(ctx context.Context) (extension.Document, error) {
 	if l.Answer == nil {
 		return nil
@@ -474,6 +474,9 @@ func (l List) whole(peers *call.Router) func(ctx context.Context) (extension.Doc
 		}
 		if err := document.Fits(l.Pattern); err != nil {
 			return extension.Document{}, fmt.Errorf("the page %s: %w", l.ID, err)
+		}
+		if err := host.Offers(l.ID, nil, document); err != nil {
+			return extension.Document{}, err
 		}
 		return document, nil
 	}
@@ -920,6 +923,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, remembered.Calls...)
 	calls = append(calls, devices.Calls...)
 	calls = append(calls, secrets.Calls...)
+	if wrong := host.Unanswered(parts, calls); wrong != "" {
+		return Core{}, host.Refused.Of(wrong)
+	}
 	for _, handler := range calls {
 		if family := handler.Meta().Brick(); handler.Meta().Far && !slices.Contains(families, family) {
 			families = append(families, family)
