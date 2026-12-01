@@ -78,8 +78,6 @@ export const lineOf = (blob: Buffer): string => {
     return `${type?.toString() ?? ''} ${blob.toString('base64')}`;
 };
 
-export const blobOf = (line: string): Buffer => Buffer.from(line.split(' ')[1] ?? '', 'base64');
-
 export const typeOf = (blob: Buffer): string => new Reader(blob).text()?.toString() ?? '';
 
 // value: the print ssh writes of a key: `SHA256:` and the unpadded base64 of its blob's SHA-256.

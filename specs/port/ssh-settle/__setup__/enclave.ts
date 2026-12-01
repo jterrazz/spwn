@@ -1,6 +1,6 @@
 import { createPrivateKey, generateKeyPairSync, type KeyObject, sign } from 'node:crypto';
 
-import { blobOf, fingerprintOf, lineOf, marshal, mpint, Reader, typeOf } from './wire.ts';
+import { fingerprintOf, lineOf, marshal, mpint } from './wire.ts';
 
 // value: a device key of the harness, made for the run and held in its memory, signing as an enclave does: the
 // SHA-256 of the message, in ASN.1; `signed` counts each signature, as the Go story's enclave does.
@@ -45,7 +45,3 @@ export const sshSignature = (der: Buffer): Buffer => {
     const s = integer(der, r.end);
     return marshal('ecdsa-sha2-nistp256', Buffer.concat([mpint(r.value), mpint(s.value)]));
 };
-
-export const isP256Line = (line: string): boolean => typeOf(blobOf(line)) === 'ecdsa-sha2-nistp256';
-
-export const signatureFormat = (signature: Buffer): string => new Reader(signature).text()?.toString() ?? '';
