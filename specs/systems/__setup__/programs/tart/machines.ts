@@ -1,4 +1,4 @@
-import { compare, quote, said, unproven } from '../../program.ts';
+import { compare, quote, said, unproven, without } from '../../program.ts';
 import type { Answer, State } from '../../program.ts';
 
 // value: where `tart` keeps its machines under the folder its own variable names, one folder per machine.
@@ -26,7 +26,14 @@ export function machines(state: State): Map<string, Record<string, string>> | un
         if (rest.length === 0) {
             return undefined;
         }
-        found.set(machine, { ...found.get(machine), [rest.join('/')]: content });
+        const files = found.get(machine) ?? without({}, '');
+        Object.defineProperty(files, rest.join('/'), {
+            configurable: true,
+            enumerable: true,
+            value: content,
+            writable: true,
+        });
+        found.set(machine, files);
     }
     return [...found.values()].every((files) => config in files) ? found : undefined;
 }

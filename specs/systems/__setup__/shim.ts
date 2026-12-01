@@ -63,7 +63,10 @@ function workdir(cwd: string, home: string, fake: string): string {
 // the world's home; a run that points it elsewhere is refused, as it would reach files no state holds.
 
 function variables(program: string, given: readonly string[], home: string): void {
-    for (const pair of modelled.find((model) => model.program === program)?.env ?? []) {
+    for (const pair of [
+        'HOME=$WORKDIR',
+        ...(modelled.find((model) => model.program === program)?.env ?? []),
+    ]) {
         const [key = '', wanted = ''] = pair.split('=');
         const expected = `${key}=${wanted.replace('$WORKDIR', home)}`;
         const said = given.find((each) => each.startsWith(`${key}=`)) ?? `${key}=`;
@@ -76,7 +79,7 @@ function variables(program: string, given: readonly string[], home: string): voi
 // invariant: one run of a world's program is one run of the kit's machine under the world's lock: the state is read,
 // the run answered or refused, the state written back and the run counted before the next run reads it.
 
-async function answer(folder: string, words: readonly string[]): Promise<number> {
+async function answer(folder: string, words: readonly string[], stdin: string): Promise<number> {
     const [program = '', cwd = '', ...rest] = words;
     const split = rest.indexOf('--');
     const given = rest.slice(0, split);
@@ -98,7 +101,6 @@ async function answer(folder: string, words: readonly string[]): Promise<number>
     variables(argv[0] === 'sudo' ? (argv[2] ?? '') : program, given, home);
     state.workdir = workdir(cwd, home, state.home);
     const machine = new Machine(made, state, true);
-    const stdin = process.stdin.isTTY ? '' : await Bun.stdin.text();
     const ran = machine.run(argv, stdin);
     writeFileSync(
         join(folder, saved),
@@ -129,8 +131,9 @@ function unlocked(): void {
 async function main(folder: string, words: readonly string[]): Promise<number> {
     let release = unlocked;
     try {
+        const stdin = process.stdin.isTTY ? '' : await Bun.stdin.text();
         release = locked(folder);
-        return await answer(folder, words);
+        return await answer(folder, words, stdin);
     } catch (error) {
         appendFileSync(join(folder, 'refused'), `${messageOf(error)}\n`);
         process.stderr.write(`${messageOf(error)}\n`);

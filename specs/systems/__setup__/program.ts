@@ -44,10 +44,37 @@ export function said(answer: Partial<Answer>): Answer {
 
 export const unproven: Answer = said({ unproven: true });
 
-// value: a string as Go's `%q` writes one of printable ASCII.
+// value: the escapes Go's `strconv.Quote` writes for a control character, every other one written `\xNN`.
+
+const escapes: Readonly<Record<string, string>> = {
+    '\u0007': String.raw`\a`,
+    '\b': String.raw`\b`,
+    '\f': String.raw`\f`,
+    '\n': String.raw`\n`,
+    '\r': String.raw`\r`,
+    '\t': String.raw`\t`,
+    '\u000B': String.raw`\v`,
+    '"': String.raw`\"`,
+    '\\': String.raw`\\`,
+};
+
+// value: a string as Go's `%q` writes it: between double quotes, a quote and a backslash escaped, a control character
+// by its escape or as `\xNN`, every printable character as it is.
 
 export function quote(text: string): string {
-    return JSON.stringify(text);
+    let written = '';
+    for (const character of text) {
+        const code = character.codePointAt(0) ?? 0;
+        if (Object.hasOwn(escapes, character)) {
+            written += escapes[character] ?? character;
+        } else {
+            written +=
+                code < 0x20 || code === 0x7f
+                    ? `\\x${code.toString(16).padStart(2, '0')}`
+                    : character;
+        }
+    }
+    return `"${written}"`;
 }
 
 export type Caller = 0 | 1;

@@ -133,8 +133,21 @@ function served(value: unknown, where: string): Record<string, Record<string, st
     );
 }
 
+// value: a plain scalar of a field a case holds as text, as `exit: 0` is no such field: written as Go's reader keeps it
+// in a string, its own characters (`1.0` stays `1.0`), where Bun's reader would read a number.
+
+const plain =
+    /^(?<head>\s*(?:-\s+)?(?:command|stdin|stdout|stderr|description|fixture):[ \t]+)(?<value>[^\s'"|>[{&*!#][^\n]*?)[ \t]*$/gmu;
+
+function textual(raw: string): string {
+    return raw.replaceAll(
+        plain,
+        (_line, head: string, value: string) => `${head}'${value.replaceAll("'", "''")}'`,
+    );
+}
+
 function parsed(path: string, raw: string): Case {
-    const document = record(Bun.YAML.parse(raw), path, [
+    const document = record(Bun.YAML.parse(textual(raw)), path, [
         'description',
         'fixture',
         'env',

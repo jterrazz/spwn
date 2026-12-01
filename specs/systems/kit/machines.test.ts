@@ -1,5 +1,3 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-
 import { macOS, ubuntu } from '../__setup__/kit.ts';
 import { account, enabled, inactive, machineUser } from '../__setup__/program.ts';
 import type { Answer, Model } from '../__setup__/program.ts';
@@ -36,7 +34,7 @@ const chime: Model = {
 describe('machines', () => {
     afterEach(settled);
 
-    test('TestAProgramTheSystemDoesNotHaveIsAnError', () => {
+    test('testAProgramTheSystemDoesNotHaveIsAnError', () => {
         // Given - an Ubuntu with no program
         const bare = ubuntu();
         bare.capabilities = [];
@@ -47,7 +45,7 @@ describe('machines', () => {
         ).toBe('ubuntu-24.04 has no git: a step runs a program the system has');
     });
 
-    test('TestAPathNoOwnerIsNamedForIsTheMachineUsersAndANamedOneIsItsAccounts', () => {
+    test('testAPathNoOwnerIsNamedForIsTheMachineUsersAndANamedOneIsItsAccounts', () => {
         // Given - a file laid by the machine's user, and the accounts file
         const { state } = ubuntu().boot({ laid: '' });
         const argv = 'stat -c %U:%a laid';
@@ -63,7 +61,7 @@ describe('machines', () => {
         );
     });
 
-    test('TestAServiceInAStateNoCaseHasSaidIsUnproven', () => {
+    test('testAServiceInAStateNoCaseHasSaidIsUnproven', () => {
         // Given - a service that is inactive and starts with the system
         const system = ubuntu();
         system.ground.services = { cron: { activity: inactive, startup: enabled } };
@@ -76,7 +74,7 @@ describe('machines', () => {
         expect(system.boot({}).observe().systemctl).toStrictEqual(['cron inactive enabled']);
     });
 
-    test('TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget', () => {
+    test('testATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget', () => {
         // Given - a Mac signed in to no tailnet that serves a port
         const mac = macOS();
         mac.ground.shares = { 443: { funnel: false, plain: false, port: 5173 } };
@@ -87,7 +85,7 @@ describe('machines', () => {
         expect(mac.boot({}).observe().tailscale).toStrictEqual(['443 http://127.0.0.1:5173']);
     });
 
-    test('TestACheckNoCaseCanSayIsUnproven', () => {
+    test('testACheckNoCaseCanSayIsUnproven', () => {
         // Given - listeners at loopbacks, every interface, a named port and IPv6
         const system = ubuntu();
         system.ground.listening = [
@@ -114,7 +112,7 @@ describe('machines', () => {
         expect(system.boot({}).run(words('nc -z -w 5 127.0.0.1 50432')).exit).toBe(0);
     });
 
-    test('TestASignedInNodeServesAPortOnceAndTakesItBackByTheVerbItWasServedBy', () => {
+    test('testASignedInNodeServesAPortOnceAndTakesItBackByTheVerbItWasServedBy', () => {
         // Given - a node signed in that funnels a port
         const machine = ubuntu().boot({});
         machine.serve('tailscale', 'signed-in', { NAME: 'box.tail0.ts.net' });
@@ -143,7 +141,7 @@ describe('machines', () => {
         ).not.toBe('answered');
     });
 
-    test('TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo', () => {
+    test('testARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo', () => {
         // Given - an install as root of a package held at its archive's newest
         const machine = ubuntu().boot({});
         const installed = streams(machine.run(words('sudo -n apt-get install -y -qq tailscale')));
@@ -168,7 +166,7 @@ describe('machines', () => {
         );
     });
 
-    test('TestAProgramAProofMakesUpIsAnsweredByItsModelFromTheStateItsRunsLeave', () => {
+    test('testAProgramAProofMakesUpIsAnsweredByItsModelFromTheStateItsRunsLeave', () => {
         // Given - a program a proof made up, run twice on each system
         const answered = [ubuntu, macOS].map((make) => {
             const machine = make().with(chime).boot({});
@@ -186,7 +184,7 @@ describe('machines', () => {
         );
     });
 
-    test('TestAProgramAProofMakesUpNeverStandsForOneModelledHere', () => {
+    test('testAProgramAProofMakesUpNeverStandsForOneModelledHere', () => {
         // Given - a made-up git
         const git: Model = {
             claims: [
@@ -219,6 +217,21 @@ describe('machines', () => {
         ]).toStrictEqual([
             '`sh` is a program this host keeps: a proof declares only a program no system has',
             '`gong` is no line of specs/systems/declared.txt: a stand-in a proof declares is listed there',
+        ]);
+    });
+
+    test('a name with a control character is quoted as Go quotes it', () => {
+        // Given - a Mac asked to delete machines named with a NUL, a tab and an escape
+        const machine = macOS().boot({ '.tart/vms/zeta/config.json': '{}\n' });
+        const said = ['a\u0000b', 'a\tb', 'a\u001Bb'].map(
+            (name) => machine.run(['tart', 'delete', name]).stderr,
+        );
+
+        // Then - each is written as Go's %q writes it
+        expect(said).toStrictEqual([
+            `${String.raw`the specified VM "a\x00b" does not exist`}\n`,
+            `${String.raw`the specified VM "a\tb" does not exist`}\n`,
+            `${String.raw`the specified VM "a\x1bb" does not exist`}\n`,
         ]);
     });
 });

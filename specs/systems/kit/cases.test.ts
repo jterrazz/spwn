@@ -1,5 +1,3 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-
 import { dirTree, mapTree } from '../__setup__/case.ts';
 import { settled } from '../__setup__/settle.ts';
 import { kitFolder } from '../__setup__/systems.ts';
@@ -96,7 +94,7 @@ const claims = [
 describe('cases', () => {
     afterEach(settled);
 
-    test('TestEveryCaseIsAnsweredByItsModelOnEverySystem', () => {
+    test('testEveryCaseIsAnsweredByItsModelOnEverySystem', () => {
         // Given - every case of the kit
         const { findings } = verify(kit);
 
@@ -104,7 +102,7 @@ describe('cases', () => {
         expect(findings).toStrictEqual([]);
     });
 
-    test('TestEveryClaimOfAModelIsRunByACase', () => {
+    test('testEveryClaimOfAModelIsRunByACase', () => {
         // Given - the claims the cases ran
         const { ran } = verify(kit);
 
@@ -112,14 +110,14 @@ describe('cases', () => {
         expect(unexercised(ran)).toStrictEqual([]);
     });
 
-    test('TestAModelImportsNoOtherModel', () => {
+    test('testAModelImportsNoOtherModel', () => {
         // Given - the kit's models
 
         // Then - none imports another
         expect(apart(kit)).toStrictEqual([]);
     });
 
-    test('TestATartCaseRunsWithItsOwnHomeForMachines', () => {
+    test('testATartCaseRunsWithItsOwnHomeForMachines', () => {
         // Given - a case of tart that does not point TART_HOME under its home
         const { findings } = verify(
             mapTree({
@@ -134,7 +132,7 @@ describe('cases', () => {
         ]);
     });
 
-    test('TestACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem', () => {
+    test('testACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem', () => {
         // Given - cases git answers otherwise, or not at all
         const { findings } = verify(
             mapTree({
@@ -160,7 +158,7 @@ describe('cases', () => {
         ]);
     });
 
-    test('TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused', () => {
+    test('testACaseNoSystemCanRunOrOutsideItsHomeIsRefused', () => {
         // Given - a case of a program no system has, one with no home, and one whose ground is elsewhere
         const { findings } = verify(
             mapTree({
@@ -185,7 +183,7 @@ describe('cases', () => {
         ]);
     });
 
-    test('TestAClaimNoCaseRunsIsSaid', () => {
+    test('testAClaimNoCaseRunsIsSaid', () => {
         // Given - one case of git alone
         const { ran } = verify(mapTree({ 'programs/git/cases/set.spec.yaml': setting }));
 
@@ -195,7 +193,7 @@ describe('cases', () => {
         );
     });
 
-    test('TestAModelThatImportsAnotherIsRefused', () => {
+    test('testAModelThatImportsAnotherIsRefused', () => {
         // Given - a model of git that imports the model of ssh
         const tree = mapTree({
             '__setup__/programs/git/model.ts': "import '../ssh/model.ts';\n",
@@ -205,6 +203,22 @@ describe('cases', () => {
         // Then - it is refused
         expect(apart(tree)).toStrictEqual([
             '__setup__/programs/git/model.ts: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state',
+        ]);
+    });
+
+    test('a stream a case writes as a plain number is read as its characters, as Go reads it', () => {
+        // Given - a case of true whose stdout is written 1.0
+        const { findings } = verify(
+            mapTree({
+                'programs/true/cases/number.spec.yaml':
+                    'description: number\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n      stdout: 1.0\n',
+            }),
+        );
+
+        // Then - the case says "1.0", which true does not print
+        expect(findings.map((finding) => finding.split('the case says ')[1])).toStrictEqual([
+            '"1.0"',
+            '"1.0"',
         ]);
     });
 

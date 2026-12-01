@@ -69,7 +69,8 @@ export class Machine {
     }
 
     serve(program: string, word: string, env: Readonly<Record<string, string>>): void {
-        const process = this.found(program)?.model.serves?.[word];
+        const serves = this.found(program)?.model.serves ?? {};
+        const process = Object.hasOwn(serves, word) ? serves[word] : undefined;
         if (process === undefined) {
             this.refuse(`no model of ${program} starts a process called ${word}`);
         }
