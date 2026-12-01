@@ -16,7 +16,8 @@ How a change is made: where it goes, and the loop that carries it.
 make install             # the members of the workspace
 make skeleton-generate   # manifests, skills, types, displays, the references, the surfaces, the borders, from the Go
 make fix                 # every fixer of the TypeScript toolchain
-make skeleton            # the toolchain's gates, the programs built for macOS, every bun test
+make door                # the engine's one native addon, native/door, for Linux and for macOS
+make skeleton            # the toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
 make lint                # the toolchain's gates and the programs built for macOS
 make oracle-fix          # gofmt
 make oracle-skeleton     # the Go oracle: gofmt, vet, the build for macOS, the rules with their fixtures, every test
@@ -26,6 +27,6 @@ Until their next release, `@jterrazz/typescript` 12.4.0 and `@jterrazz/test` 19.
 
 The program is being ported to TypeScript on Bun, each part of it a workspace member, on the one Bun `.bun-version` pins, which every Bun target checks first. The Go stays, frozen, as the oracle the port is held to; its gates are the `oracle-*` targets, and a change edits no `.go` file but those `specs/port/divergences.md` names.
 
-The program ships to macOS and the benches run Linux, so `make skeleton` and `make lint` both run `make darwin`, which builds each program for darwin on arm64 and refuses one whose bundler took a file of a `specs/` folder or a `fake/` (`specs/shipped/`); `make oracle-skeleton` runs `make oracle-darwin`, which builds and vets the Go module for darwin: code that compiles on Linux alone is red on any host. What only a Mac runs, the tests of macOS, the stories there, the Rust and the Swift of the desktop, is `make mac`, on a throwaway macOS VM ([test](test.md#on-a-mac)).
+The program ships to macOS and the benches run Linux, so `make skeleton` and `make lint` both run `make darwin`, which builds each program for darwin on arm64 and refuses one whose bundler took a file of a `specs/` folder or a `fake/` (`specs/shipped/`); `make oracle-skeleton` runs `make oracle-darwin`, which builds and vets the Go module for darwin: code that compiles on Linux alone is red on any host. `make darwin` builds the door first, [`native/door`](../../native/door/README.md), the one native code the engine loads: a Linux bench builds both its addons with Rust's `aarch64-unknown-linux-gnu` and `aarch64-apple-darwin` targets and the `rust-lld` rustup ships, and a call of macOS the door's list does not name fails that build. What only a Mac runs, the tests of macOS, the stories there, the Rust of the door and of the desktop, the desktop's Swift, is `make mac`, on a throwaway macOS VM ([test](test.md#on-a-mac)).
 
 What is generated is committed, and checked fresh by `make oracle-skeleton`. A unit declares its section of the configuration and is handed it: nothing reads the environment but the engine's adapter.

@@ -1,0 +1,123 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import {
+    closeSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    openSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { constants, renameat } from '../door.ts';
+import { exclusive, swapped } from '../rename.ts';
+
+let root = '';
+let dir = -1;
+
+function lay(name: string, data: string): void {
+    writeFileSync(join(root, 'held', name), data);
+}
+
+function holds(name: string): string {
+    const at = join(root, 'held', name);
+    return existsSync(at) ? readFileSync(at, 'utf8') : '<absent>';
+}
+
+function ground(): void {
+    root = mkdtempSync(join(tmpdir(), 'door-rename-'));
+    mkdirSync(join(root, 'held'));
+    dir = openSync(join(root, 'held'), constants.O_RDONLY + constants.O_DIRECTORY);
+}
+
+function plain(held: number, from: string, to: string): ReturnType<typeof exclusive> {
+    return renameat(held, from, to, 0);
+}
+
+afterEach(() => {
+    closeSync(dir);
+    rmSync(root, { force: true, recursive: true });
+});
+
+describe('rename', () => {
+    test('a rename never replaces', () => {
+        // Given - a new file and a file of theirs, a folder made and a folder kept, under one folder held open
+        ground();
+        lay('new', 'new');
+        lay('theirs', 'theirs');
+        mkdirSync(join(root, 'held', 'made'));
+        mkdirSync(join(root, 'held', 'kept'));
+        lay('made/a', 'a');
+        lay('kept/b', 'b');
+
+        // Then - a file onto a file and a folder onto a folder are refused, both left as they were
+        const onto = {
+            file: exclusive(dir, 'new', 'theirs'),
+            folder: exclusive(dir, 'made', 'kept'),
+        };
+        expect(onto.file).toEqual({ errno: constants.EEXIST });
+        expect([constants.EEXIST, constants.ENOTEMPTY]).toContain(
+            'errno' in onto.folder ? onto.folder.errno : 0,
+        );
+        expect([holds('new'), holds('theirs'), holds('made/a'), holds('kept/b')]).toEqual([
+            'new',
+            'theirs',
+            'a',
+            'b',
+        ]);
+
+        // Then - a name nothing holds is taken
+        expect(exclusive(dir, 'new', 'free')).toEqual({ value: undefined });
+        expect([holds('free'), holds('new')]).toEqual(['new', '<absent>']);
+    });
+
+    test('a rename never leaves the folder held', () => {
+        // Given - a file under the folder held open, a folder beside it, and a place outside
+        ground();
+        lay('new', 'new');
+        mkdirSync(join(root, 'held', 'folder'));
+        lay('folder/inner', 'inner');
+        const outside = join(root, 'out');
+        const onto = ['../out', 'folder/new', outside, '..', '.', ''];
+        const from = ['folder/inner', '../held/new', '..', '.'];
+
+        // Then - each rename whose name is more than a name of that folder is refused, by every kind of rename
+        const refused = [plain, exclusive, swapped].flatMap((rename) => [
+            ...onto.map((name) => rename(dir, 'new', name)),
+            ...from.map((name) => rename(dir, name, 'taken')),
+        ]);
+        expect(refused).toEqual(refused.map(() => ({ errno: constants.EINVAL })));
+
+        // Then - nothing moved, inside or out
+        expect([holds('new'), holds('folder/inner'), holds('taken'), existsSync(outside)]).toEqual([
+            'new',
+            'inner',
+            '<absent>',
+            false,
+        ]);
+    });
+
+    test('two names of one folder trade places, and trade back', () => {
+        // Given - two files under the folder held open
+        ground();
+        lay('one', 'one');
+        lay('other', 'other');
+
+        // Then - a swap trades what the two names hold, and a second swap puts each back
+        expect(swapped(dir, 'one', 'other')).toEqual({ value: undefined });
+        expect([holds('one'), holds('other')]).toEqual(['other', 'one']);
+        expect(swapped(dir, 'one', 'other')).toEqual({ value: undefined });
+        expect([holds('one'), holds('other')]).toEqual(['one', 'other']);
+
+        // Then - a swap with a name nothing holds is refused, both left as they were
+        expect(swapped(dir, 'one', 'absent')).toEqual({ errno: constants.ENOENT });
+        expect([holds('one'), holds('other'), holds('absent')]).toEqual([
+            'one',
+            'other',
+            '<absent>',
+        ]);
+    });
+});
