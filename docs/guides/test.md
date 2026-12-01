@@ -36,7 +36,11 @@ make skeleton                  # the TypeScript: its toolchain's gates, the prog
 make test                      # bun test of the members on Bun, then each member vitest runs
 make sshd-story                # the sshd story, in a throwaway container: a Linux bench with docker
 make -k mac                    # what only a Mac runs: on the throwaway macOS build VM
+make oracle-world              # the Go oracle's engine on a world of fake programs: on tmp-bench3 or tmp-desktop1-build alone
+make kit-fuzz-long SEED=100001 # on demand: the TypeScript fake systems against the Go ones, 300,000 seeded sequences
 ```
+
+`make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`specs/systems/__setup__/world.ts`): a world handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no world shadows. Every other target leaves its tests out.
 
 The proofs above are the Go oracle's. A TypeScript member keeps its tests in `__tests__/` beside the module, run by `bun test` on the Bun `.bun-version` pins; the members vitest still runs, the desktop among them, are run by `pnpm -r run test`. `specs/shipped/` is the check every Bun build to ship goes through: it reads the bundler's metafile, and refuses the program when a file of a `specs/` folder or a `fake/` is among its inputs, or when the metafile cannot be read.
 

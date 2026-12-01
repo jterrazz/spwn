@@ -26,9 +26,14 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='specs/systems/oracle/**'
 
-.PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
+# invariant: the proofs that hand a world of fake programs to a built engine run in a marked throwaway guest alone
+# (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
+# world shadows. Every other target leaves them by their path above.
+GUEST_TESTS := ./specs/systems/oracle
+
+.PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -84,6 +89,14 @@ mac-host:
 
 mac-test: mac-host bun ## On a Mac: bun test of the members on Bun
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
+
+oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs
+	bun test $(GUEST_TESTS)
+
+kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
+	mkdir -p .artifacts/kit-fuzz
+	cd specs/port/kit-fuzz/driver && go run -mod=mod . -seed $(or $(SEED),100001) -n 300000 -kit ../../../systems -out ../../../../.artifacts/kit-fuzz/long.jsonl
+	bun test ./specs/systems/fuzz; status=$$?; rm -rf .artifacts/kit-fuzz; exit $$status
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test

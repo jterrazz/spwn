@@ -1,4 +1,3 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -25,10 +24,10 @@ describe('oracle', () => {
 
     test('the Go oracle built as it ships runs its programs through a world, and its pinned ones past it', async () => {
         // Given - the oracle built, its engine opened on a world of Ubuntu alone, and a source added over https
-        const linux = await world(ubuntu(), { built: true });
-        if (!existsSync(oracle)) {
-            expect(Bun.spawnSync(['make', 'skeleton-build'], { cwd: tree }).exitCode).toBe(0);
-        }
+        const linux = await world(ubuntu());
+        const built =
+            existsSync(oracle) ||
+            Bun.spawnSync(['make', 'skeleton-build'], { cwd: tree }).exitCode === 0;
         const env = { HOME: linux.home, PATH: linux.path };
         const engine = Bun.spawn([oracle, 'internal', 'engine'], {
             cwd: linux.home,
@@ -54,7 +53,7 @@ describe('oracle', () => {
 
         // Then - its git clone reached the world and was refused there, and the pinned ssh ran the host's own unseen
         expect([
-            opened,
+            built && opened,
             added.exit,
             added.stderr.includes('nobody has proven what `git -c core.hooksPath=/dev/null'),
         ]).toStrictEqual([true, 1, true]);

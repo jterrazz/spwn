@@ -24,6 +24,16 @@ export const saved = 'world.json';
 
 export const guestMarker = '/var/tmp/spwn-proof-guest';
 
+// value: what the marker of a throwaway guest says, as P/toolkit/t0/BENCHES.md writes it: the guest's name, one of
+// the two the owner's rulings name, and the lot that marked it.
+
+const marked =
+    /^(?:tmp-bench3|tmp-desktop1-build) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
+
+export function guest(marker: string): boolean {
+    return existsSync(marker) && marked.test(readFileSync(marker, 'utf8'));
+}
+
 // value: where a world's folder is made: a short folder, since a Mac's own temporary folder is so long that the socket
 // an engine opens under a home there passes the 104 bytes a Unix socket's path may hold.
 
@@ -127,7 +137,7 @@ const variables = [
 ];
 
 function script(folder: string): string {
-    const handed = variables.map((name) => `"${name}=\${${name}-}"`).join(' ');
+    const handed = ['HOME', ...variables].map((name) => `"${name}=\${${name}-}"`).join(' ');
     return `#!/bin/sh\nexec '${process.execPath}' '${shim}' '${folder}' "\${0##*/}" "$PWD" ${handed} -- "$@"\n`;
 }
 
@@ -135,19 +145,20 @@ function script(folder: string): string {
 // each program modelled for any system, and each stand-in the proof declares, is one script that hands the run, its
 // folder, its stdin and its model's variables to the kit's machine, from the state the run before it left; a run no
 // model answers fails the proof at `close`, or at the end of its test if it is never closed. A program the engine runs
-// by a pinned path (`pinned`) never meets it. A world handed to a built engine runs only in a throwaway guest.
+// by a pinned path (`pinned`) never meets it, so a world opens only in a marked throwaway guest, but for a proof that
+// says it hands the world to scripts of its own alone (`scripted`).
 
 export async function world(
     system: System,
     options: {
-        readonly built?: boolean;
         readonly declared?: string;
         readonly ground?: Readonly<Record<string, string>>;
+        readonly scripted?: boolean;
     } = {},
 ): Promise<World> {
-    if (options.built === true && !existsSync(guestMarker)) {
+    if (options.scripted !== true && !guest(guestMarker)) {
         throw new RefusedError(
-            `a world handed to a built engine runs only in a throwaway guest that carries ${guestMarker}: run it on tmp-bench3 or tmp-desktop1-build`,
+            `a world handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench3 or tmp-desktop1-build, by make oracle-world`,
         );
     }
     const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
