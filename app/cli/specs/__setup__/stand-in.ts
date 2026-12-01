@@ -4,8 +4,8 @@
 // the runner's home, never the link, so a story reads its own home exactly, each whole line passed on as it is
 // printed, so a command that keeps answering is read before it is stopped. Each stream is read by the path of its
 // FIFO, never as node's stdin, whose end node on macOS never sees once the command closes it; while the command and
-// its readers run, the shell's own errors go nowhere, so the line the `sh` of macOS writes of a process a stop
-// killed is never read as the command's. A short home it did not make, one `mktemp` failed or answered outside
+// its readers run, the shell's own errors alone go nowhere, so the line the `sh` of macOS writes of a process a stop
+// killed is never read as the command's, while what a reader itself writes to its stderr still reaches the run's. A short home it did not make, one `mktemp` failed or answered outside
 // `/tmp/s.`, or one that is no folder of its own, refuses the run before anything is removed. The command runs as a
 // terminal runs it, installed: a link `spwn-next` to the program is last on its PATH, unless the ground holds
 // `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
@@ -24,9 +24,9 @@ named='let kept = ""; const [, from, to, fifo] = process.argv; const read = requ
 told() {
     mkfifo "$short/stdout" "$short/stderr"
     exec 4>&2 2> /dev/null
-    '${node}' -e "$named" "$HOME" "$runner" "$short/stdout" 4>&- &
+    '${node}' -e "$named" "$HOME" "$runner" "$short/stdout" 2>&4 4>&- &
     out=$!
-    '${node}' -e "$named" "$HOME" "$runner" "$short/stderr" >&4 4>&- &
+    '${node}' -e "$named" "$HOME" "$runner" "$short/stderr" >&4 2>&4 4>&- &
     err=$!
     PATH="$called" "$program" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
     said=$?
