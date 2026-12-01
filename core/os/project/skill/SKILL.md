@@ -101,6 +101,7 @@ When it fails:
 - `project.invalid` (refused, exit 2): a rule of the project blocks it, so nothing was written. Repair: run `spwn projects plan` and repair each issue that blocks.
 - `project.not-written` (failed, exit 1): a file of a run folder could not be written or removed; the changes before it were made, and the record says so. Repair: read the cause, repair it, then apply again.
 - `project.not-recorded` (failed, exit 1): the run folders were written, and the record of what was written could not be; the record before stays whole. Repair: read the cause, repair it, then apply again: what is already there is no change.
+- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## projects diff
 

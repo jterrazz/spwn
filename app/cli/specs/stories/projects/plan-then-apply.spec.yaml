@@ -1,4 +1,4 @@
-description: a plan says what apply writes, apply asks first and writes it, then nothing is left to change
+description: a plan says what apply would write, and beside the released Spwn the apply is refused and writes nothing
 
 fixture: [../__fixtures__/open/, ./__fixtures__/site/]
 
@@ -11,24 +11,16 @@ runs:
       exit: 0
       stdout: |
           {"data":{"steps":["add .spwn/agents/neo/CLAUDE.md","add .spwn/agents/rev/CLAUDE.md"],"writes":[".spwn/agents/neo/CLAUDE.md",".spwn/agents/rev/CLAUDE.md",".spwn/applied.json"]},"citation":null,"machine":null}
-    - command: projects apply
+    - command: projects apply --yes
       exit: 2
       stderr: |
-          the call destroys what is named above, and nothing confirmed it: each file the plan overwrites or removes in the agents' run folders is lost, a file edited by hand among them
-            repair: read what is lost, then run it again with --yes
-    - command: projects apply --yes --json
-      exit: 0
-      stdout: |
-          {"data":{"project":"site","adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null,"machine":null}
+          the machine is still run by the released Spwn, so nothing acts on it before the swap: projects.apply
+            repair: do it from the released Spwn; --plan still says what it would do
     - command: projects plan --json
       exit: 0
       stdout: |
-          {"data":{"project":"site","valid":true,"issues":[],"adds":[],"overwrites":[],"removes":[]},"citation":null,"machine":null}
-    - command: projects diff --json
-      exit: 0
-      stdout: |
-          {"data":{"project":"site","rows":[]},"citation":null,"machine":null}
+          {"data":{"project":"site","valid":true,"issues":[],"adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null,"machine":null}
     - command: projects list --json
       exit: 0
       stdout: |
-          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":true}]},"citation":null,"machine":null}
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null,"machine":null}
