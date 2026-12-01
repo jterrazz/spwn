@@ -105,7 +105,7 @@ describe('door', () => {
         };
 
         // Then - the link to the file is refused as a link, the link to the folder is refused, the file is opened
-        expect(told.link).toEqual({ errno: constants.ELOOP });
+        expect(told.link).toStrictEqual({ errno: constants.ELOOP });
         expect([constants.ELOOP, constants.ENOTDIR]).toContain(
             'errno' in told.way ? told.way.errno : 0,
         );
@@ -131,12 +131,12 @@ describe('door', () => {
                 readlinkat(dir, name),
             ]),
         ];
-        expect(refused).toEqual(refused.map(() => ({ errno: constants.EINVAL })));
+        expect(refused).toStrictEqual(refused.map(() => ({ errno: constants.EINVAL })));
         expect([
             readdirSync(at('')).toSorted(),
             readdirSync(at('folder')),
             readdirSync(root),
-        ]).toEqual([['folder', 'link', 'real', 'way'], ['inner'], ['held']]);
+        ]).toStrictEqual([['folder', 'link', 'real', 'way'], ['inner'], ['held']]);
     });
 
     test('a file is made, written and read through the descriptor the door answers', () => {
@@ -148,8 +148,11 @@ describe('door', () => {
         writeSync(made, 'made');
 
         // Then - it is there with its bytes and its mode, and a second making of it is refused
-        expect([readFileSync(at('made'), 'utf8'), permissions('made')]).toEqual(['made', 0o600]);
-        expect(openat(dir, 'made', make, 0o600)).toEqual({ errno: constants.EEXIST });
+        expect([readFileSync(at('made'), 'utf8'), permissions('made')]).toStrictEqual([
+            'made',
+            0o600,
+        ]);
+        expect(openat(dir, 'made', make, 0o600)).toStrictEqual({ errno: constants.EEXIST });
     });
 
     test('a file is never made through a link', () => {
@@ -164,12 +167,12 @@ describe('door', () => {
         ];
 
         // Then - making with a link followed is refused, the link is refused as a link, and nothing is made outside
-        expect(told).toEqual([
+        expect(told).toStrictEqual([
             { errno: constants.EINVAL },
             { errno: constants.EINVAL },
             { errno: constants.ELOOP },
         ]);
-        expect(readdirSync(root)).toEqual(['held']);
+        expect(readdirSync(root)).toStrictEqual(['held']);
     });
 
     test('a name that is no text is refused, never read as another name', () => {
@@ -186,8 +189,8 @@ describe('door', () => {
         ];
 
         // Then - a name holding the half is refused as no text, and the file it would have been read as is untouched
-        expect(told).toEqual(told.map(() => ({ errno: constants.EILSEQ })));
-        expect(readdirSync(at('')).toSorted()).toEqual([
+        expect(told).toStrictEqual(told.map(() => ({ errno: constants.EILSEQ })));
+        expect(readdirSync(at('')).toSorted()).toStrictEqual([
             `a${String.fromCodePoint(0xff_fd)}`,
             'folder',
             'link',
@@ -206,8 +209,8 @@ describe('door', () => {
 
         // Then - the link is a link, what it names is the file, and the file is what node says it is
         expect('value' in itself && kind(itself.value.mode)).toBe(constants.S_IFLNK);
-        expect(named).toEqual(real);
-        expect(real).toEqual({
+        expect(named).toStrictEqual(real);
+        expect(real).toStrictEqual({
             value: {
                 dev: node.dev,
                 ino: node.ino,
@@ -221,7 +224,7 @@ describe('door', () => {
             fstatat(dir, 'absent', 0),
             fstatat(dir, at('real'), 0),
             fstatat(dir, 'real', constants.AT_REMOVEDIR),
-        ]).toEqual([
+        ]).toStrictEqual([
             { errno: constants.ENOENT },
             { errno: constants.EINVAL },
             { errno: constants.EINVAL },
@@ -238,11 +241,11 @@ describe('door', () => {
         const file = readdir(real);
 
         // Then - both listings hold every name and neither of the two every folder has; a file lists nothing
-        expect(listed).toEqual([
+        expect(listed).toStrictEqual([
             ['folder', 'link', 'real', 'way'],
             ['folder', 'link', 'real', 'way'],
         ]);
-        expect(file).toEqual({ errno: constants.ENOTDIR });
+        expect(file).toStrictEqual({ errno: constants.ENOTDIR });
     });
 
     test('a lock another holds is an answer, never a wait', () => {
@@ -254,12 +257,12 @@ describe('door', () => {
         const held = flock(one, exclusive);
 
         // Then - the second is told the lock is held, a lock that would wait is refused, and a lock let go is taken
-        expect([held, flock(other, exclusive), flock(other, constants.LOCK_EX)]).toEqual([
+        expect([held, flock(other, exclusive), flock(other, constants.LOCK_EX)]).toStrictEqual([
             { value: undefined },
             { errno: constants.EWOULDBLOCK },
             { errno: constants.EINVAL },
         ]);
-        expect([flock(one, constants.LOCK_UN), flock(other, exclusive)]).toEqual([
+        expect([flock(one, constants.LOCK_UN), flock(other, exclusive)]).toStrictEqual([
             { value: undefined },
             { value: undefined },
         ]);
@@ -273,7 +276,7 @@ describe('door', () => {
         const changed = fchmodat(dir, 'real', 0o600);
 
         // Then - the link is refused and the file left as it was, then the file alone is changed
-        expect([through, before, changed, permissions('real')]).toEqual([
+        expect([through, before, changed, permissions('real')]).toStrictEqual([
             { errno: constants.ELOOP },
             0o644,
             { value: undefined },
@@ -285,13 +288,13 @@ describe('door', () => {
             readlinkat(dir, 'link'),
             readlinkat(dir, 'real'),
             unlinkat(dir, 'link', 0),
-        ]).toEqual([{ value: 'real' }, { errno: constants.EINVAL }, { value: undefined }]);
+        ]).toStrictEqual([{ value: 'real' }, { errno: constants.EINVAL }, { value: undefined }]);
         expect(readFileSync(at('real'), 'utf8')).toBe('real');
         expect([
             mkdirat(dir, 'empty', 0o700),
             unlinkat(dir, 'empty', constants.AT_REMOVEDIR),
             unlinkat(dir, 'empty', constants.AT_REMOVEDIR),
-        ]).toEqual([{ value: undefined }, { value: undefined }, { errno: constants.ENOENT }]);
+        ]).toStrictEqual([{ value: undefined }, { value: undefined }, { errno: constants.ENOENT }]);
     });
 
     test('the session is read, and a folder is entered by its descriptor alone', () => {
@@ -304,13 +307,13 @@ describe('door', () => {
         const back = fchdir(came);
 
         // Then - the process worked in the folder held open and is back where it came from; a file is no folder
-        expect([entered, worked, back]).toEqual([
+        expect([entered, worked, back]).toStrictEqual([
             { value: undefined },
             at(''),
             { value: undefined },
         ]);
-        expect(fchdir(real)).toEqual({ errno: constants.ENOTDIR });
-        expect(getsid(0)).toEqual(getsid(process.pid));
+        expect(fchdir(real)).toStrictEqual({ errno: constants.ENOTDIR });
+        expect(getsid(0)).toStrictEqual(getsid(process.pid));
         expect('value' in getsid(0)).toBe(true);
     });
 
@@ -325,8 +328,8 @@ describe('door', () => {
             renamed,
             readFileSync(at('real'), 'utf8'),
             readdirSync(at('')).includes('new'),
-        ]).toEqual([{ value: undefined }, 'new', false]);
-        expect(renameat(dir, 'real', 'other', 64)).toEqual({ errno: constants.EINVAL });
+        ]).toStrictEqual([{ value: undefined }, 'new', false]);
+        expect(renameat(dir, 'real', 'other', 64)).toStrictEqual({ errno: constants.EINVAL });
     });
 
     test('the peer is asked of a local socket alone, by a whole descriptor', () => {
@@ -335,7 +338,7 @@ describe('door', () => {
         const given = [dir, Number.NaN, 0.5, -1, 2 ** 31, Number.POSITIVE_INFINITY];
 
         // Then - the folder is refused by the kernel, and each number before the kernel is asked
-        expect(given.map((socket) => peercred(socket))).toEqual([
+        expect(given.map((socket) => peercred(socket))).toStrictEqual([
             { errno: constants.ENOTSOCK },
             ...given.slice(1).map(() => ({ errno: constants.EINVAL })),
         ]);
@@ -358,8 +361,8 @@ describe('door', () => {
         const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
 
         // Then - it was built from the one door of this system, and with an empty environment it lists and is refused
-        expect([build.exitCode, doors(`${program}.json`)]).toEqual([0, [`${system}.door`]]);
-        expect([run.stdout.toString(), run.stderr.toString(), run.exitCode]).toEqual([
+        expect([build.exitCode, doors(`${program}.json`)]).toStrictEqual([0, [`${system}.door`]]);
+        expect([run.stdout.toString(), run.stderr.toString(), run.exitCode]).toStrictEqual([
             `${process.platform}: the folder holds folder,link,real,way; the link is refused as a link\n`,
             '',
             0,

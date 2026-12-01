@@ -41,7 +41,7 @@ describe('peer', () => {
         listener.stop(true);
 
         // Then - the kernel says the peer of each end runs as the user this process runs as
-        expect(told).toEqual({ far: { value: user }, near: { value: user } });
+        expect(told).toStrictEqual({ far: { value: user }, near: { value: user } });
     });
 
     test('a socket that listens has no peer', () => {
@@ -54,7 +54,7 @@ describe('peer', () => {
         listener.stop(true);
 
         // Then - no user is answered for it, the one who listens least of all
-        expect(told).toEqual({ errno: constants.ENOTCONN });
+        expect(told).toStrictEqual({ errno: constants.ENOTCONN });
     });
 
     test('a connection over the network has no peer', async () => {
@@ -75,7 +75,7 @@ describe('peer', () => {
         listener.stop(true);
 
         // Then - no user is answered for either end, as neither is a local socket
-        expect(told).toEqual({
+        expect(told).toStrictEqual({
             far: { errno: constants.EOPNOTSUPP },
             near: { errno: constants.EOPNOTSUPP },
         });
@@ -93,7 +93,7 @@ describe('peer', () => {
         ];
 
         // Then - none is asked of the kernel as a descriptor it was never given
-        expect(given.map((connection) => peer(connection))).toEqual([
+        expect(given.map((connection) => peer(connection))).toStrictEqual([
             { errno: constants.EBADF },
             { errno: constants.EBADF },
             { errno: constants.EINVAL },

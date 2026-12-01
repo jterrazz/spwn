@@ -57,11 +57,11 @@ describe('rename', () => {
             file: exclusive(dir, 'new', 'theirs'),
             folder: exclusive(dir, 'made', 'kept'),
         };
-        expect(onto.file).toEqual({ errno: constants.EEXIST });
+        expect(onto.file).toStrictEqual({ errno: constants.EEXIST });
         expect([constants.EEXIST, constants.ENOTEMPTY]).toContain(
             'errno' in onto.folder ? onto.folder.errno : 0,
         );
-        expect([holds('new'), holds('theirs'), holds('made/a'), holds('kept/b')]).toEqual([
+        expect([holds('new'), holds('theirs'), holds('made/a'), holds('kept/b')]).toStrictEqual([
             'new',
             'theirs',
             'a',
@@ -69,8 +69,8 @@ describe('rename', () => {
         ]);
 
         // Then - a name nothing holds is taken
-        expect(exclusive(dir, 'new', 'free')).toEqual({ value: undefined });
-        expect([holds('free'), holds('new')]).toEqual(['new', '<absent>']);
+        expect(exclusive(dir, 'new', 'free')).toStrictEqual({ value: undefined });
+        expect([holds('free'), holds('new')]).toStrictEqual(['new', '<absent>']);
     });
 
     test('a rename never leaves the folder held', () => {
@@ -88,15 +88,15 @@ describe('rename', () => {
             ...onto.map((name) => rename(dir, 'new', name)),
             ...from.map((name) => rename(dir, name, 'taken')),
         ]);
-        expect(refused).toEqual(refused.map(() => ({ errno: constants.EINVAL })));
+        expect(refused).toStrictEqual(refused.map(() => ({ errno: constants.EINVAL })));
 
         // Then - nothing moved, inside or out
-        expect([holds('new'), holds('folder/inner'), holds('taken'), existsSync(outside)]).toEqual([
-            'new',
-            'inner',
-            '<absent>',
-            false,
-        ]);
+        expect([
+            holds('new'),
+            holds('folder/inner'),
+            holds('taken'),
+            existsSync(outside),
+        ]).toStrictEqual(['new', 'inner', '<absent>', false]);
     });
 
     test('two names of one folder trade places, and trade back', () => {
@@ -106,14 +106,21 @@ describe('rename', () => {
         lay('other', 'other');
 
         // Then - a swap trades what the two names hold, and a second swap puts each back
-        expect(swapped(dir, 'one', 'other')).toEqual({ value: undefined });
-        expect([holds('one'), holds('other')]).toEqual(['other', 'one']);
-        expect(swapped(dir, 'one', 'other')).toEqual({ value: undefined });
-        expect([holds('one'), holds('other')]).toEqual(['one', 'other']);
+        expect(swapped(dir, 'one', 'other')).toStrictEqual({ value: undefined });
+        expect([holds('one'), holds('other')]).toStrictEqual(['other', 'one']);
+        expect(swapped(dir, 'one', 'other')).toStrictEqual({ value: undefined });
+        expect([holds('one'), holds('other')]).toStrictEqual(['one', 'other']);
+    });
+
+    test('a swap with a name nothing holds leaves both names as they were', () => {
+        // Given - two files under the folder held open
+        ground();
+        lay('one', 'one');
+        lay('other', 'other');
 
         // Then - a swap with a name nothing holds is refused, both left as they were
-        expect(swapped(dir, 'one', 'absent')).toEqual({ errno: constants.ENOENT });
-        expect([holds('one'), holds('other'), holds('absent')]).toEqual([
+        expect(swapped(dir, 'one', 'absent')).toStrictEqual({ errno: constants.ENOENT });
+        expect([holds('one'), holds('other'), holds('absent')]).toStrictEqual([
             'one',
             'other',
             '<absent>',
