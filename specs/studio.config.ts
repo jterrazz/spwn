@@ -1,0 +1,23 @@
+import { test } from '@jterrazz/test/config';
+import { defineConfig } from '@jterrazz/typescript/config';
+
+export default defineConfig({
+    platform: 'bun',
+    presets: [test()],
+    typescript: {
+        knip: {
+            entry: {
+                'shipped/__setup__/check.ts':
+                    'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
+            },
+        },
+        roots: {
+            acceptance: 'the measures on real machines, each a page and the script that attests it',
+            adapters: 'the stories of a real adapter, the real sshd among them',
+            architecture: 'the rules of the tree, each with the fixtures that prove it bites',
+            shipped:
+                'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
+            systems: 'the fake systems and what real systems attested',
+        },
+    },
+});

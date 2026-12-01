@@ -1,0 +1,10 @@
+{
+    "name": "@spwn/engine",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The process of the program on Bun, built into its own single file by `bun build --compile`.",
+    "type": "module",
+    "devDependencies": {
+        "@types/bun": "1.4.5"
+    }
+}

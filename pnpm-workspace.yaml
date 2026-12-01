@@ -4,6 +4,8 @@ packages:
     - 'ui/*/package'
     - 'app/cli'
     - 'app/desktop'
+    - 'app/engine'
+    - 'specs'
 
 minimumReleaseAgeExclude:
     - '@jterrazz/*'
