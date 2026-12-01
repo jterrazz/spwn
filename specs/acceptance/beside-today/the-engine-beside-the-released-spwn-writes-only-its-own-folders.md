@@ -14,13 +14,13 @@
 
 In `tmp-desktop1-build` (macOS 26.6.2, 6 vCPU, NAT), at `1006c5dad`, by the run this script was drawn from (the same steps, the same trace, its summary counted by a script of the run's own); the binary's sha256 `16da62a6…0b45`. Idle 30.1 minutes (60 periods, 120 beats, all exit 0), then 5.0 minutes of 145 page reads (all exit 0).
 
-| Program the engine ran | Idle, 30.1 min | Pages, 5.0 min |
-| --- | --- | --- |
-| `~/.local/bin/station machines --this-mac --json` | 60 (120 an hour: once per period of two beats) | 145 (1,734 an hour: once per page read) |
-| `/bin/df` | 30 | 145 |
-| `/usr/sbin/sysctl` | 90 | 0 |
-| `/usr/bin/uname`, `/usr/sbin/ioreg`, `/usr/sbin/netstat` | 30 each | 0 |
-| `/usr/bin/pmset`, `/bin/date` | 0 | 145 each |
+| Program the engine ran                                   | Idle, 30.1 min                                 | Pages, 5.0 min                          |
+| -------------------------------------------------------- | ---------------------------------------------- | --------------------------------------- |
+| `~/.local/bin/station machines --this-mac --json`        | 60 (120 an hour: once per period of two beats) | 145 (1,734 an hour: once per page read) |
+| `/bin/df`                                                | 30                                             | 145                                     |
+| `/usr/sbin/sysctl`                                       | 90                                             | 0                                       |
+| `/usr/bin/uname`, `/usr/sbin/ioreg`, `/usr/sbin/netstat` | 30 each                                        | 0                                       |
+| `/usr/bin/pmset`, `/bin/date`                            | 0                                              | 145 each                                |
 
 At the start, once: the list, and `/usr/bin/sudo -k`. Nothing else ran: no `tart`, `security`, `osascript`, `launchctl`, `tailscale` or `ssh`.
 

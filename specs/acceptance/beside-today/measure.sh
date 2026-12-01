@@ -93,9 +93,11 @@ for part in home tmp real; do diff $R/$part-before.txt $R/$part-after.txt > $R/$
   print "== the released command line's runs, by its words"
   sort $R/station-runs.txt | uniq -c
   print "== the calls of the run, by exit"
-  awk '{c[$2" "$3" "$4" "$5]++} END{for(k in c) print c[k], k}' $R/calls.txt | sort -k3
+  awk '{$1=""; c[$0]++} END{for(k in c) print c[k], "exit" k}' $R/calls.txt | sort -k3
   print "== every write, removal, folder made, change of mode (all processes followed)"
-  awk '$2!="fork" && $2!="argv" && $2!="connect" && $2!="bind" && $2!="listen" && $0 !~ /dtracehelper/ {$1=""; $3=""; print}' $R/trace.txt | sort | uniq -c
+  awk 'NF>3 && $2!="fork" && $2!="argv" && $0 !~ /dtracehelper/ {$1=""; $3=""; print}' $R/trace.txt | sort | uniq -c
+  print "== binds, listens and connects of the engine and its clients"
+  awk '$2=="bind" || $2=="listen" || $2=="connect" {print $2}' $R/trace.txt | sort | uniq -c
   print "== TCP of the engine, start and end"
   cat $R/tcp-start.txt $R/tcp-end.txt
   print "== the fake home, /tmp and the account's own folders: before against after"
