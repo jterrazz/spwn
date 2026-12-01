@@ -113,13 +113,21 @@ function runOf(value: unknown, where: string): Run {
     };
 }
 
-// invariant: a stream of a case is one scalar, as Go's reader takes it into a string; a list or a mapping is refused.
+// invariant: a stream of a case is text: a list or a mapping is refused as Go's reader refuses it, and a plain scalar
+// YAML reads as a number, a boolean or null is refused too, since Go would keep its characters where this reader cannot:
+// stricter than Go, never different from it.
 
 function scalar(value: unknown, where: string): string {
+    if (value === undefined || typeof value === 'string') {
+        return value ?? '';
+    }
     if (typeof value === 'object' && value !== null) {
         throw new RefusedError(`${where}: a stream is a scalar, never a list or a mapping`);
     }
-    return text(value);
+    const parsedAs = typeof value === 'number' || typeof value === 'boolean' ? value : null;
+    throw new RefusedError(
+        `${where}: a stream reads as ${parsedAs === null ? 'null' : typeof parsedAs}: quote it, as '${String(parsedAs)}'`,
+    );
 }
 
 function served(value: unknown, where: string): Record<string, Record<string, string>> {
@@ -133,21 +141,8 @@ function served(value: unknown, where: string): Record<string, Record<string, st
     );
 }
 
-// value: a plain scalar of a field a case holds as text, as `exit: 0` is no such field: written as Go's reader keeps it
-// in a string, its own characters (`1.0` stays `1.0`), where Bun's reader would read a number.
-
-const plain =
-    /^(?<head>\s*(?:-\s+)?(?:command|stdin|stdout|stderr|description|fixture):[ \t]+)(?<value>[^\s'"|>[{&*!#][^\n]*?)[ \t]*$/gmu;
-
-function textual(raw: string): string {
-    return raw.replaceAll(
-        plain,
-        (_line, head: string, value: string) => `${head}'${value.replaceAll("'", "''")}'`,
-    );
-}
-
 function parsed(path: string, raw: string): Case {
-    const document = record(Bun.YAML.parse(textual(raw)), path, [
+    const document = record(Bun.YAML.parse(raw), path, [
         'description',
         'fixture',
         'env',

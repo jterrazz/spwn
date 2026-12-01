@@ -1,4 +1,4 @@
-import { dirTree, mapTree } from '../__setup__/case.ts';
+import { dirTree, mapTree, read } from '../__setup__/case.ts';
 import { settled } from '../__setup__/settle.ts';
 import { kitFolder } from '../__setup__/systems.ts';
 import { apart, unexercised, verify } from '../__setup__/verify.ts';
@@ -206,19 +206,52 @@ describe('cases', () => {
         ]);
     });
 
-    test('a stream a case writes as a plain number is read as its characters, as Go reads it', () => {
-        // Given - a case of true whose stdout is written 1.0
-        const { findings } = verify(
+    test('a stream YAML reads as a number, a boolean or null is refused, with the quoting it asks for', () => {
+        // Given - cases of true whose stdout is written 1.0, true, and ~
+        const head =
+            'description: plain\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n      stdout: ';
+        const found = ['1.0', 'true', '~'].map(
+            (written) =>
+                verify(mapTree({ 'programs/true/cases/plain.spec.yaml': `${head}${written}\n` }))
+                    .findings,
+        );
+
+        // Then - each is refused, never read otherwise than Go reads it
+        expect(found).toStrictEqual([
+            ["programs/true/cases/plain.spec.yaml: a stream reads as number: quote it, as '1'"],
+            ["programs/true/cases/plain.spec.yaml: a stream reads as boolean: quote it, as 'true'"],
+            ["programs/true/cases/plain.spec.yaml: a stream reads as null: quote it, as 'null'"],
+        ]);
+    });
+
+    test('a block scalar holding a field name, and a comment after a stream, are read as Go reads them', () => {
+        // Given - a stderr block whose line says stdout:, and a stdout followed by a comment
+        const head =
+            'description: plain\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n';
+        const block = read(
             mapTree({
-                'programs/true/cases/number.spec.yaml':
-                    'description: number\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n      stdout: 1.0\n',
+                'programs/true/cases/block.spec.yaml': `${head}      stderr: |\n          stdout: plain inside a block\n`,
+            }),
+        );
+        const noted = read(
+            mapTree({
+                'programs/true/cases/noted.spec.yaml': `${head}      stdout: said # note\n`,
             }),
         );
 
-        // Then - the case says "1.0", which true does not print
-        expect(findings.map((finding) => finding.split('the case says ')[1])).toStrictEqual([
-            '"1.0"',
-            '"1.0"',
+        // Then - the block keeps its line, and the comment is dropped
+        expect([
+            block['programs/true/cases/block.spec.yaml']?.runs[0],
+            noted['programs/true/cases/noted.spec.yaml']?.runs[0]?.stdout,
+        ]).toStrictEqual([
+            {
+                command: '',
+                exit: 0,
+                stderr: 'stdout: plain inside a block\n',
+                stdin: '',
+                stdout: '',
+            },
+            'said',
         ]);
     });
 
