@@ -1715,11 +1715,11 @@
         "confirmed": true,
         "told": {
             "failure": {
-                "code": "machinefile.follows-none",
+                "code": "extension.released",
                 "type": "refused",
-                "when": "no file was named, and the machine follows none",
-                "repair": "make it follow one with `spwn machinefile follow \u003cfile\u003e`, or name the file",
-                "subject": "dev"
+                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+                "repair": "do it from the released Spwn; --plan still says what it would do",
+                "subject": "machinefile.apply"
             }
         }
     },
@@ -1732,19 +1732,11 @@
         "typed": "npm",
         "told": {
             "failure": {
-                "code": "storage.no-home",
+                "code": "extension.released",
                 "type": "refused",
-                "when": "the files of a home are erased and moved on This Mac alone",
-                "repair": "run it for This Mac",
-                "subject": "dev",
-                "said": "extension.no-home: dev",
-                "holds": {
-                    "code": "extension.no-home",
-                    "type": "refused",
-                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
-                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
-                    "subject": "dev"
-                }
+                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+                "repair": "do it from the released Spwn; --plan still says what it would do",
+                "subject": "storage.move"
             }
         }
     },
@@ -1757,19 +1749,11 @@
         "typed": "npm",
         "told": {
             "failure": {
-                "code": "storage.no-home",
+                "code": "extension.released",
                 "type": "refused",
-                "when": "the files of a home are erased and moved on This Mac alone",
-                "repair": "run it for This Mac",
-                "subject": "dev",
-                "said": "extension.no-home: dev",
-                "holds": {
-                    "code": "extension.no-home",
-                    "type": "refused",
-                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
-                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
-                    "subject": "dev"
-                }
+                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+                "repair": "do it from the released Spwn; --plan still says what it would do",
+                "subject": "storage.erase"
             }
         }
     },
@@ -1781,11 +1765,11 @@
         },
         "told": {
             "failure": {
-                "code": "ports.released",
+                "code": "extension.released",
                 "type": "refused",
-                "when": "the ports this machine shares are still run by the released Spwn",
-                "repair": "share it from the released Spwn, which runs this machine's table of Tailscale until Spwn Next replaces it, or share a port of a machine Spwn Next made",
-                "subject": "dev"
+                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+                "repair": "do it from the released Spwn; --plan still says what it would do",
+                "subject": "ports.share"
             }
         }
     },
@@ -1795,9 +1779,12 @@
         "target": "dev",
         "confirmed": true,
         "told": {
-            "answer": {
-                "machine": "dev",
-                "free": 740
+            "failure": {
+                "code": "extension.released",
+                "type": "refused",
+                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+                "repair": "do it from the released Spwn; --plan still says what it would do",
+                "subject": "storage.free"
             }
         }
     },
@@ -1810,11 +1797,11 @@
         "typed": "com.example.sync",
         "told": {
             "failure": {
-                "code": "automations.no-job-manager",
+                "code": "extension.released",
                 "type": "refused",
-                "when": "the machine has no `launchctl`: only a Mac's jobs are read yet",
-                "repair": "list the automations of a Mac",
-                "subject": "dev"
+                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+                "repair": "do it from the released Spwn; --plan still says what it would do",
+                "subject": "automations.remove"
             }
         }
     }

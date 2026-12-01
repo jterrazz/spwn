@@ -98,11 +98,11 @@ func (ending) First(string, []string) (string, bool) { return "", false }
 
 // value: the machines, as a fleet that cannot list them gives them, counting each time it was asked.
 func unlisted(asked *int) engine.Spaces {
-	return engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
+	return engine.Spaces{Fleet: func(engine.Reach) (engine.Fleet, error) {
 		return engine.Fleet{Names: func(context.Context) ([]string, error) {
 			*asked++
 			return nil, errors.New("tart: the machines could not be listed")
-		}}
+		}}, nil
 	}}
 }
 
@@ -151,8 +151,8 @@ func TestTheDoctorSaysNoSecretTheFleetSaid(t *testing.T) {
 		errors.New("tart: the registry refused " + token),
 		&failure.Error{Mode: failure.Unexpected, Subject: "the registry refused " + token},
 	} {
-		spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
-			return engine.Fleet{Names: func(context.Context) ([]string, error) { return nil, said }}
+		spaces := engine.Spaces{Fleet: func(engine.Reach) (engine.Fleet, error) {
+			return engine.Fleet{Names: func(context.Context) ([]string, error) { return nil, said }}, nil
 		}}
 		ended := false
 		composed, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir(), Process: ending{&ended}}, spaces)

@@ -230,6 +230,9 @@ type Core struct {
 	// engine took on its socket: this Mac's device key alone, for a session bound to a host key pinned for a machine
 	// of this Mac, and nothing else.
 	Agent func(ctx context.Context, conn io.ReadWriter) error
+	// value: whether the released Spwn still holds the machine of that name, which a brick above puts its calls that
+	// act behind (`host.Beside`).
+	Holds func(ctx context.Context, machine string) bool
 }
 
 // value: the notice the engine tells of an act that ended, and whether it tells one: what `engine.notices` sends.
@@ -321,6 +324,9 @@ type Fleet struct {
 	// value: whether the released Spwn still holds the machine of that name, which every part is then told; nil says
 	// it holds none.
 	Released func(machine string) bool
+	// value: whether a command run on a machine the released Spwn holds does what it owns, refused there whatever part
+	// asks it; nil refuses none.
+	Refuses func(command []string) bool
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -408,10 +414,11 @@ type Declared = application.Declared
 // was given it, read by name, what every part shows on a machine, what the file a machine follows declares, and the
 // calls of a space that answer on no machine, over the files of the project.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
-// machine, no machine that follows a file, and no call of a space.
+// machine, no machine that follows a file, and no call of a space. Machines a space refuses to compose refuse the
+// engine, in the space's own words.
 type Spaces struct {
 	Parts    func(Given) []extension.Extension
-	Fleet    func(Reach) Fleet
+	Fleet    func(Reach) (Fleet, error)
 	Declared func(Given) Declared
 	Calls    func(Given) []call.Handler
 	// value: the stores the bricks of the spaces keep in the memory, and the sections of the configuration they read,
@@ -583,6 +590,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 			if fleet.given.Released != nil && fleet.given.Released(name) {
 				handle.Holds = extension.Released{Labels: slices.Clone(spaces.Released), Tailnet: true}
+				handle.Refuses = fleet.given.Refuses
 			}
 			return host.Scoped(part, handle), nil
 		}
@@ -827,7 +835,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				told.Tell(contract.Notice{Kind: contract.MacAnswers, Title: title, Body: body})
 			}
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell, ProvedSSH: world.ProvedSSH})
+		fleet.given, err = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Carries: carries, Project: world.Project, Renamed: followed, State: state, Self: world.Self, Paired: pairedMac, Tell: tell, ProvedSSH: world.ProvedSSH})
+		if err != nil {
+			return Core{}, err
+		}
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
@@ -893,7 +904,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	})
 	handed.Home, handed.Data = home, data
 	if spaces.Calls != nil {
-		calls = append(calls, spaces.Calls(handed)...)
+		calls = append(calls, host.Beside(fleet.Holds, spaces.Calls(handed)...)...)
 	}
 	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var here host.Here
@@ -978,7 +989,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Prepare: prepared(homed), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends, Ended: notices.Ended, Agent: agented}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Prepare: prepared(homed), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends, Ended: notices.Ended, Agent: agented, Holds: fleet.Holds}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -1106,6 +1117,12 @@ func (r *reached) Made(ctx context.Context, name string) (bool, error) {
 		return false, nil
 	}
 	return r.given.Made(ctx, name)
+}
+
+// value: whether the released Spwn still holds the machine of that name, as the space that gave the machines says:
+// This Mac, or a machine the fleet finds; a name it does not find is left to the call, which says so in its words.
+func (r *reached) Holds(ctx context.Context, name string) bool {
+	return r.given.Released != nil && r.given.Released(name) && (name == extension.ThisMac || r.Find(ctx, name) == nil)
 }
 
 func (r *reached) Stop(ctx context.Context, name string) (bool, error) {

@@ -81,7 +81,7 @@ func watched(t *testing.T, s *sayer) (engine.Core, <-chan contract.Notice) {
 // value: the engine with the noticer on This Mac alone.
 func noticed(t *testing.T, s *sayer) engine.Core {
 	t.Helper()
-	spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
+	spaces := engine.Spaces{Fleet: func(engine.Reach) (engine.Fleet, error) {
 		return engine.Fleet{
 			Names: func(context.Context) ([]string, error) { return []string{extension.ThisMac}, nil },
 			Find: func(_ context.Context, name string) error {
@@ -90,7 +90,7 @@ func noticed(t *testing.T, s *sayer) engine.Core {
 				}
 				return nil
 			},
-		}
+		}, nil
 	}}
 	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, noticer(s))
 	if err != nil {

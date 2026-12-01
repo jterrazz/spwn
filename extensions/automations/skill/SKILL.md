@@ -28,6 +28,7 @@ When it fails:
 - `automations.unreadable` (failed, exit 1): the job manager did not say its jobs as a Mac's says them. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## automations remove
 
@@ -54,3 +55,4 @@ When it fails:
 - `automations.not-removed` (failed, exit 1): the job manager did not take the job out, or its file could not be deleted. Repair: run it again; `automations list` says whether the job is still there.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.

@@ -48,7 +48,7 @@ func Replaced(runner system.Runner, installs system.Installs, home func(ctx cont
 // value: how the program runs its machines: `released`, the machines the released Spwn runs, read only, or `tart`,
 // the machines this engine makes itself, in its own folder, through `core/machine/hypervisor`.
 type Configured struct {
-	Hypervisor string `json:"hypervisor" default:"released" help:"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"`
+	Hypervisor string `json:"hypervisor" default:"released" help:"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in an account whose owner made ~/.config/spwn-next/own-machines"`
 }
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
@@ -71,6 +71,40 @@ const BuiltForAMac = replaced.OnAMac
 func Composes(values configuration.Values) bool {
 	return configuration.Read[Configured](values).Hypervisor == "tart"
 }
+
+// value: the file the owner makes, in the folder of the program's settings in his home, in the one account whose
+// engine may run machines of its own; nothing in the program ever writes it.
+const Marker = ".config/" + configuration.Leaf + "/own-machines"
+
+// value: the marker as a refusal names it, from the home.
+const MarkerSaid = "~/" + Marker
+
+// invariant: the machines of the engine's own are composed only in a home that holds the marker, a plain file read
+// through the door of the home with no link followed: a home that cannot be opened and a marker not there or not read
+// each refuse, in a sentence that names what to do, before anything of the hypervisor is composed. Whether the
+// released Spwn's engine answers decides nothing: its machines and these never share a folder.
+func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error)) error {
+	if home == nil {
+		return contract.Unmarked.Of(MarkerSaid)
+	}
+	opened, err := home(ctx)
+	if err != nil {
+		return contract.Unmarked.Because(MarkerSaid, err)
+	}
+	if _, err := opened.Files.Read(ctx, Marker, markerMost); err != nil {
+		return contract.Unmarked.Because(MarkerSaid, err)
+	}
+	return nil
+}
+
+// value: whether the released Spwn owns the effect of a command run on This Mac: a serve of its tailnet, or a job of
+// its own stopped or removed; the labels and the programs are `replaced`'s alone.
+func ReleasedOwns(command []string) bool {
+	return replaced.Owns(command)
+}
+
+// value: the most the marker may hold; what it holds is never read.
+const markerMost = 1 << 10
 
 // value: the store of the machines the engine made, kept in its memory: each record is the fact that Spwn made the
 // machine of its key on this Mac, never readable from inside the machine.

@@ -131,7 +131,6 @@ option machinefile update --yes
 refusal machinefile update not-open
 refusal machinefile update needs-confirmation
 refusal machinefile explain not-open
-option machinefile follow --nightly
 option machinefile follow --no-nightly
 refusal machinefile follow not-open
 command machinefile unfollow
@@ -446,10 +445,12 @@ failure machinefile.follows-none
 failure machinefile.key-refused
 failure machinefile.night-refused
 failure machinefile.no-key
+failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
+failure machinefile.unseen
 failure machinefile.waits-on-itself
 failure memory.closed
 failure memory.foreign
@@ -480,6 +481,7 @@ failure plugins.step-failed
 failure plugins.unfit
 failure plugins.unknown
 failure plugins.unknown-writes
+failure project.invalid
 failure project.not-recorded
 failure project.not-written
 failure project.unreadable

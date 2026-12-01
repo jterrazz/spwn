@@ -85,15 +85,10 @@ impl Sink for Channel<Message> {
     }
 }
 
+// invariant: the socket is the engine's own place under the home, as the engine the app starts is given HOME and
+// invariant: nothing else, so no variable of the app's own environment moves it.
 pub fn socket_path() -> PathBuf {
-    if let Some(path) = env::var_os(SOCKET_VARIABLE).filter(|v| !v.is_empty()) {
-        return PathBuf::from(path);
-    }
-    if let Some(state) = env::var_os("XDG_STATE_HOME").filter(|v| !v.is_empty()) {
-        return PathBuf::from(state).join(SOCKET_UNDER_STATE);
-    }
-    let home = env::var_os("HOME").unwrap_or_default();
-    PathBuf::from(home).join(SOCKET_UNDER_HOME)
+    PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(SOCKET_UNDER_HOME)
 }
 
 // invariant: every command runs off the main thread (Tauri 2 runs a command that is not async on it), so an

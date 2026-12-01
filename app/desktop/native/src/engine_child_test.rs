@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
@@ -8,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use super::{bundled, quit, start, Ended, Held, GRACE, UNDER_RESOURCES};
+use super::{bundled, handed, quit, start, Ended, Held, GRACE, UNDER_RESOURCES};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -139,6 +140,72 @@ fn a_bundle_reached_through_a_link_or_that_others_can_write_places_no_engine() {
 
     // Then - none places one
     assert_eq!(placed, vec![None; 6]);
+}
+
+#[test]
+fn the_engine_is_handed_home_lang_and_the_fixed_path_and_nothing_else_of_the_app() {
+    // Given - an app handed a home, a language, its own PATH, a variable that would choose the engine's hypervisor, a
+    // root of state, and a configuration's folder
+    let app = [
+        ("SPWN_MACHINES_HYPERVISOR", "tart"),
+        ("HOME", "/Users/owner"),
+        ("PATH", "/Users/owner/.local/bin:/usr/bin"),
+        ("XDG_STATE_HOME", "/tmp/elsewhere"),
+        ("LANG", "fr_FR.UTF-8"),
+        ("SPWN_ENGINE_SOCKET", "/tmp/elsewhere/engine.sock"),
+    ]
+    .map(|(name, value)| (OsString::from(name), OsString::from(value)));
+
+    // When - the engine's environment is drawn from it
+    let env = handed(app);
+
+    // Then - only the home and the language pass, and the PATH is the fixed one
+    let said: Vec<(&str, &str)> = env
+        .iter()
+        .map(|(name, value)| (name.to_str().unwrap(), value.to_str().unwrap()))
+        .collect();
+    assert_eq!(
+        said,
+        [("HOME", "/Users/owner"), ("LANG", "fr_FR.UTF-8"), ("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")]
+    );
+}
+
+#[test]
+fn the_engine_starts_in_the_systems_root_with_none_of_the_apps_environment() {
+    // Given - a stand-in that writes the folder it runs in and its environment, then holds its stdin; the tests run
+    // with cargo's variables, which the app's own environment stands for
+    let at = folder("handed");
+    let (folder_file, env_file, done) = (at.join("folder"), at.join("env"), at.join("done"));
+    let (program, pid_file) = stand_in(
+        "handed",
+        &format!(
+            "pwd -P > '{}'\n/usr/bin/env > '{}'\n: > '{}'\ncat > /dev/null",
+            folder_file.display(),
+            env_file.display(),
+            done.display()
+        ),
+    );
+    assert!(std::env::vars_os().any(|(name, _)| name.to_string_lossy().starts_with("CARGO")));
+
+    // When - the app starts it as it starts the engine
+    let held = start(&program).unwrap();
+    started_pid(&pid_file);
+    let until = Instant::now() + Duration::from_secs(5);
+    while !done.exists() && Instant::now() < until {
+        thread::sleep(Duration::from_millis(20));
+    }
+    held.end(GRACE);
+
+    // Then - it ran in the system's root, with HOME, LANG and the fixed PATH at most, beside what the shell sets itself
+    assert_eq!(std::fs::read_to_string(&folder_file).unwrap(), "/\n");
+    let env = std::fs::read_to_string(&env_file).unwrap();
+    let names: Vec<&str> = env
+        .lines()
+        .filter_map(|line| line.split_once('=').map(|(name, _)| name))
+        .filter(|name| !["PWD", "OLDPWD", "SHLVL", "_"].contains(name))
+        .collect();
+    assert!(names.iter().all(|name| ["HOME", "LANG", "PATH"].contains(name)), "handed {names:?}");
+    assert!(env.lines().any(|line| line == "PATH=/usr/bin:/bin:/usr/sbin:/sbin"), "handed {env}");
 }
 
 #[test]

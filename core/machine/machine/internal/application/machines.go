@@ -183,7 +183,7 @@ func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Ma
 	}
 	fleet, err := m.Host.Machines(ctx)
 	if err != nil {
-		return contract.Machine{}, contract.HostFailed.Because(name, err)
+		return contract.Machine{}, hosted(name, err)
 	}
 	machine, err := domain.Find(fleet, name)
 	if err != nil {

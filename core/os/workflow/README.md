@@ -20,6 +20,7 @@ A workflow starts by one trigger: `on: {clock: <cron>}`, or `on: {watch: <folder
 
 - A run outside the project: a watched folder that is absolute or climbs is refused before anything is placed.
 - A file written: a run reads the workflow and asks the agent brick; it writes nothing of its own.
+- A run on a machine the released Spwn still holds: the agent brick's `agents start` is refused there (`extension.released`), and the run says so as `workflow.not-placed` with that cause.
 
 ## What is a seed here
 

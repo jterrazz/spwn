@@ -41,7 +41,7 @@ func TestWhatTheReleasedSpwnHoldsIsHandedOnEachMachineItHolds(t *testing.T) {
 	machines := []string{extension.ThisMac, "dev", "made"}
 	spaces := engine.Spaces{
 		Released: []string{"com.example.released.", "com.example.setting"},
-		Fleet: func(engine.Reach) engine.Fleet {
+		Fleet: func(engine.Reach) (engine.Fleet, error) {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return machines, nil },
 				Find: func(_ context.Context, name string) error {
@@ -51,7 +51,7 @@ func TestWhatTheReleasedSpwnHoldsIsHandedOnEachMachineItHolds(t *testing.T) {
 					return nil
 				},
 				Released: func(name string) bool { return name != "made" },
-			}
+			}, nil
 		},
 	}
 	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, holding())

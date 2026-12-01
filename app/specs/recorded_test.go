@@ -49,13 +49,12 @@ type asking struct {
 // value: running one; each list of the Agent and OS spaces. Then each gesture of a machine's life its pages offer, made
 // value: as the sheet makes it, with the code the engine refuses it with: with no word, with the yes, with the name
 // value: typed right and wrong; before the swap, an act given all it asks is refused on a machine the released Spwn
-// value: runs, `machine.released`, and the apply of a machine that follows no file is refused for that, before
-// value: anything is planned. Then the acts of the pages of the extensions as their sheets send them: a move whose
-// value: plugin's name was typed and an erase made on its row's plugin, which the engine refuses on a machine that is
-// value: not This Mac; a share pressed on its port's row, asking nothing, which the engine refuses on a machine the
-// value: released Spwn runs; a free confirmed by its yes; a removal made on its job's label, typed again, on its
-// value: machine. The engine judges the extension API this tree speaks, and the next one, which a desktop newer than
-// value: the engine would speak.
+// value: runs, `machine.released`, and so is an apply there, `extension.released`, before anything is planned. Then
+// value: the acts of the pages of the extensions as their sheets send them, each on `dev`, a machine the released Spwn
+// value: runs, so each refused `extension.released` before its part is asked: a move whose plugin's name was typed and
+// value: an erase made on its row's plugin; a share pressed on its port's row, asking nothing; a free confirmed by its
+// value: yes; a removal made on its job's label, typed again. The engine judges the extension API this tree speaks,
+// value: and the next one, which a desktop newer than the engine would speak.
 var askings = []struct {
 	call, input, target string
 	confirmed           bool
@@ -86,12 +85,12 @@ var askings = []struct {
 	{call: "machines.delete", input: `{}`, target: "lab", confirmed: true, refused: "confirmation.name-needed"},
 	{call: "machines.delete", input: `{}`, target: "lab", typed: "dev", refused: "confirmation.mismatch"},
 	{call: "machines.delete", input: `{}`, target: "lab", typed: "lab", refused: "machine.released"},
-	{call: "machinefile.apply", input: `{"seen":"6f5fd6b874e3a3ad"}`, target: "dev", confirmed: true, refused: "machinefile.follows-none"},
-	{call: "storage.move", input: `{"machine":"dev","plugin":"npm"}`, typed: "npm", refused: "storage.no-home"},
-	{call: "storage.erase", input: `{"machine":"dev"}`, target: "npm", typed: "npm", refused: "storage.no-home"},
-	{call: "ports.share", input: `{"machine":"dev","port":"22"}`, refused: "ports.released"},
-	{call: "storage.free", input: `{}`, target: "dev", confirmed: true},
-	{call: "automations.remove", input: `{"machine":"dev"}`, target: "com.example.sync", typed: "com.example.sync", refused: "automations.no-job-manager"},
+	{call: "machinefile.apply", input: `{"seen":"6f5fd6b874e3a3ad"}`, target: "dev", confirmed: true, refused: "extension.released"},
+	{call: "storage.move", input: `{"machine":"dev","plugin":"npm"}`, typed: "npm", refused: "extension.released"},
+	{call: "storage.erase", input: `{"machine":"dev"}`, target: "npm", typed: "npm", refused: "extension.released"},
+	{call: "ports.share", input: `{"machine":"dev","port":"22"}`, refused: "extension.released"},
+	{call: "storage.free", input: `{}`, target: "dev", confirmed: true, refused: "extension.released"},
+	{call: "automations.remove", input: `{"machine":"dev"}`, target: "com.example.sync", typed: "com.example.sync", refused: "extension.released"},
 }
 
 // value: the project the engine of the recording runs in, by the path of each of its files: the project `site`, two

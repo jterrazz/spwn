@@ -1,5 +1,6 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
+use std::ffi::{OsStr, OsString};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
@@ -73,11 +74,42 @@ pub enum Ended {
     Killed,
 }
 
+// value: the one PATH the engine is handed: the system's own folders, the PATH launchd hands an app opened from the
+// value: Finder, whatever the app was handed.
+pub const PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
+
+// value: the folder the engine runs in: the system's root, which only the system writes, so no file of a
+// value: configuration is ever laid where the engine reads one.
+pub const FOLDER: &str = "/";
+
+// value: the names of the app's environment the engine is handed as the app was handed them.
+const PASSED: [&str; 2] = ["HOME", "LANG"];
+
+// invariant: the engine is handed the app's HOME and LANG, where the app has them, and the fixed PATH, and nothing
+// invariant: else of the app's environment: no `SPWN_` variable, no XDG root, nothing a shell exported reaches it.
+pub fn handed<I>(app: I) -> Vec<(OsString, OsString)>
+where
+    I: IntoIterator<Item = (OsString, OsString)>,
+{
+    let mut env: Vec<(OsString, OsString)> = app
+        .into_iter()
+        .filter(|(name, _)| PASSED.iter().any(|passed| name.as_os_str() == OsStr::new(passed)))
+        .collect();
+    env.sort();
+    env.dedup_by(|one, other| one.0 == other.0);
+    env.push((OsString::from("PATH"), OsString::from(PATH)));
+    env
+}
+
 // invariant: the engine runs on a pipe for stdin, whose write end only the app holds: whatever way the app ends, the
-// invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log.
+// invariant: pipe closes and the engine ends with it. Its output goes nowhere: the engine writes its own log. It runs
+// invariant: in `FOLDER`, with the environment `handed` draws from the app's and nothing else.
 pub fn start(program: &Path) -> io::Result<Held> {
     let mut child = Command::new(program)
         .args(WORDS)
+        .env_clear()
+        .envs(handed(std::env::vars_os()))
+        .current_dir(FOLDER)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

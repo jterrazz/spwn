@@ -1,6 +1,7 @@
 package host
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -39,6 +40,12 @@ var (
 		Type:   failure.Failed,
 		When:   "the machine could not be reached, so nothing was asked of it",
 		Repair: "check that `machines list` shows it running, then run it again",
+	}
+	Released = failure.Mode{
+		Code:   "extension.released",
+		Type:   failure.Refused,
+		When:   "the machine is still run by the released Spwn, so nothing acts on it before the swap",
+		Repair: "do it from the released Spwn; --plan still says what it would do",
 	}
 )
 
@@ -470,10 +477,74 @@ type onMachine struct {
 	here  Here
 }
 
+// value: whether the released Spwn still holds the machine a handle opens, as the engine hands what it holds there.
+func held(released extension.Released) bool {
+	return released.Tailnet || len(released.Labels) > 0
+}
+
+// invariant: the one refusal of an act on a machine the released Spwn holds, for a call of a part and a call of a
+// brick alike: made before the handler runs, and never to a plan, which changes nothing.
+func refused(ctx context.Context, name string, acts bool) error {
+	if !acts || call.IsPlanning(ctx) {
+		return nil
+	}
+	return Released.Of(name)
+}
+
+// invariant: a call of a brick that says it acts (`Acts`) is refused, as a call of a part is, on a machine the
+// released Spwn holds: the one its input names under `machine`, and This Mac when it names none. Every other call
+// passes as it is.
+func Beside(holds func(ctx context.Context, machine string) bool, handlers ...call.Handler) []call.Handler {
+	out := make([]call.Handler, len(handlers))
+	for i, handler := range handlers {
+		out[i] = handler
+		if holds != nil && handler.Meta().Acts {
+			out[i] = beside{Handler: handler, holds: holds}
+		}
+	}
+	return out
+}
+
+type beside struct {
+	call.Handler
+	holds func(ctx context.Context, machine string) bool
+}
+
+func (b beside) Meta() call.Meta {
+	meta := b.Handler.Meta()
+	meta.Errors = append(slices.Clone(meta.Errors), Released)
+	return meta
+}
+
+func (b beside) Invoke(ctx context.Context, raw json.RawMessage, each func(any)) (any, error) {
+	meta := b.Meta()
+	named := struct {
+		Machine string `json:"machine"`
+	}{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &named); err != nil {
+			return nil, call.BadInput.Because(meta.Name, err)
+		}
+	}
+	if err := refused(ctx, meta.Name, !call.IsPlanning(ctx) && b.holds(ctx, cmp.Or(named.Machine, extension.ThisMac))); err != nil {
+		return nil, err
+	}
+	return b.Handler.Invoke(ctx, raw, each)
+}
+
+// invariant: a call acts when its declaration asks a word before it runs or says it acts, or its command says it
+// plans, asks yes or no, or asks a name: every call that changes a machine is marked one of these ways, a call of a
+// part of the core, which declares no command, by its declaration alone.
+func (h onMachine) acts(meta call.Meta) bool {
+	return meta.Confirms || meta.Plans || meta.Acts || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool {
+		return c.Call == meta.Name && (c.Plans || c.Confirms || c.Names)
+	})
+}
+
 func (h onMachine) Meta() call.Meta {
 	meta := h.bound(nil).Meta()
 	meta.Inputs = append([]call.Input{{Name: "machine", On: true, Help: "the machine it acts on; This Mac, or the one spwn use chose, when it is left out"}}, meta.Inputs...)
-	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
+	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable, Released)
 	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
 	if h.namesMachine(meta) {
 		meta.Names = Machine
@@ -536,8 +607,12 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 		}
 		ctx = matched
 	}
+	meta := h.bound(nil).Meta()
 	opened, err := h.open(ctx, machine)
 	if err != nil {
+		return nil, err
+	}
+	if err := refused(ctx, meta.Name, h.acts(meta) && held(opened.Released())); err != nil {
 		return nil, err
 	}
 	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)

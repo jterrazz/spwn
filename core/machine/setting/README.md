@@ -40,6 +40,7 @@ Adding either leaves this brick untouched.
 ## Never
 
 - A file of this Mac, by steps or by blocks, before Spwn Next replaces the released Spwn here: those files, its configuration of git and its keys among them, are the released Spwn's (`settings.not-here-yet`).
+- A setting set or taken back on a machine the released Spwn still holds, This Mac or one it runs: `set` and `unset` say they act (`Acts`), so the core refuses them there before this brick is called (`extension.released`).
 
 - The name of a setting, or what one does: a plugin of the store, and its effect.
 - Whether the machine exists or runs: the core opens it before this brick is called, and hands it the machine.

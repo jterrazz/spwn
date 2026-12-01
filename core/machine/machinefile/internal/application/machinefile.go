@@ -251,6 +251,12 @@ func (f Machinefiles) Diff(ctx context.Context, machine extension.Machine, in co
 	return diff, nil
 }
 
+// value: whether the released Spwn still holds the machine, as the engine hands what it holds there.
+func releasedHolds(machine extension.Machine) bool {
+	held := machine.Released()
+	return held.Tailnet || len(held.Labels) > 0
+}
+
 // invariant: a machine follows a file once the file reads as a document of keys this build owns; following it applies
 // nothing, runs nothing, and never writes the file: what is kept is its path, in the history of the machine.
 // The hour of the nightly update is kept beside the path: `--nightly` sets it, `--no-nightly` clears it, and neither
@@ -267,6 +273,9 @@ func (f Machinefiles) Follow(ctx context.Context, machine extension.Machine, in 
 	case in.Nightly != nil:
 		if err := hourOf(*in.Nightly); err != nil {
 			return contract.Following{}, err
+		}
+		if releasedHolds(machine) {
+			return contract.Following{}, contract.NightlyReleased.Of(machine.Name())
 		}
 		nightly = *in.Nightly
 	case in.NoNightly == "true":
@@ -289,8 +298,12 @@ func (f Machinefiles) Follow(ctx context.Context, machine extension.Machine, in 
 // wakes for it. A machine that follows a file with an hour takes each night once (`due`), and the night is
 // written before anything runs, so a night that fails is not run again at the next beat. What it runs is the plan of
 // the file the machine follows, as `machinefile plan` answers it then, and nothing is taken back; a plan with an admin
-// step runs nothing at night, since nobody is there to give the rights.
+// step runs nothing at night, since nobody is there to give the rights. On a machine the released Spwn still holds no
+// night is taken: the released Spwn runs it until the swap.
 func (f Machinefiles) Nightly(ctx context.Context, machine extension.Machine, at time.Time) error {
+	if releasedHolds(machine) {
+		return nil
+	}
 	follows, err := f.last(ctx, machine)
 	if err != nil || follows.File == "" || follows.Nightly == "" {
 		return err

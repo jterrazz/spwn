@@ -46,7 +46,7 @@ func handed(t *testing.T, effects ...plugin.Effect) (engine.Given, error) {
 			given = g
 			return nil
 		},
-		Fleet: func(engine.Reach) engine.Fleet {
+		Fleet: func(engine.Reach) (engine.Fleet, error) {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return []string{"dev"}, nil },
 				Find: func(_ context.Context, name string) error {
@@ -56,7 +56,7 @@ func handed(t *testing.T, effects ...plugin.Effect) (engine.Given, error) {
 					return nil
 				},
 				Made: func(_ context.Context, name string) (bool, error) { return name == "dev", nil },
-			}
+			}, nil
 		},
 	}
 	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir(), Effects: effects}, spaces, climber())
@@ -247,8 +247,8 @@ func rootCore(t *testing.T, root func(context.Context, extension.Machine) (syste
 	t.Helper()
 	spaces := engine.Spaces{Root: func(func(context.Context, string) (bool, error)) func(context.Context, extension.Machine) (systemfiles.RootPort, error) {
 		return root
-	}, Fleet: func(engine.Reach) engine.Fleet {
-		return engine.Fleet{Find: func(context.Context, string) error { return nil }}
+	}, Fleet: func(engine.Reach) (engine.Fleet, error) {
+		return engine.Fleet{Find: func(context.Context, string) error { return nil }}, nil
 	}}
 	return engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, part)
 }

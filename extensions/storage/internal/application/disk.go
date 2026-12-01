@@ -15,7 +15,7 @@ import (
 
 var (
 	measure = []string{"df", "-Pk", "/"}
-	clean   = []string{"sh", "-c", `rm -rf "$HOME"/.cache/*`}
+	clean   = append([]string{"sh", "-c", `for folder; do rm -rf -- "$HOME/$folder"; done`, "sh"}, contract.Rebuilt...)
 )
 
 // value: the use cases of a machine's disk: the host's images, and how long one folder may take to size.

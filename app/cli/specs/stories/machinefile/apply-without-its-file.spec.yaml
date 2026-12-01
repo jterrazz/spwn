@@ -1,14 +1,14 @@
-description: applying a file the project does not hold is refused, in words and as data
+description: the plan of a file the project does not hold is refused, in words and as data
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
 runs:
-    - command: machinefile apply --on dev absent.yaml --yes
+    - command: machinefile plan --on dev absent.yaml
       exit: 2
       stderr: |
           the project holds no file of that name: absent.yaml
             repair: write the file, or name another
-    - command: machinefile apply --on dev absent.yaml --yes --json
+    - command: machinefile plan --on dev absent.yaml --json
       exit: 2
       stdout: |
           {"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another"}}

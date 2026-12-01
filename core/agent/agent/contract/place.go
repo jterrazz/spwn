@@ -21,6 +21,7 @@ var Place = call.Declaration[PlaceInput, Placement]{
 	Example: "agents start ada dev",
 	Errors:  []failure.Mode{NoMachine, MachineStopped, FleetFailed},
 	Far:     true,
+	Acts:    true,
 }
 
 var (

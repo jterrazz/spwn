@@ -689,8 +689,9 @@ func TestTheReleasedTreeAndItsPortRecordsAreUntouched(t *testing.T) {
 }
 
 // invariant: on a machine the released Spwn still holds, whose table of Tailscale it shares, a share to any audience,
-// an unshare and a switch of scheme are refused in the sentence that the ports are still run by the released Spwn,
-// before anything runs: Tailscale is asked nothing, no `serve` nor `funnel`, and a beat asks nothing either, even of a
+// an unshare and a switch of scheme are refused before anything runs, by the core's refusal of a call that acts on a
+// machine the released Spwn holds, or, for a call that does not say it acts, in the sentence that the ports are still
+// run by the released Spwn: Tailscale is asked nothing, no `serve` nor `funnel`, and a beat asks nothing either, even of a
 // share served beyond the machine that its table still holds.
 func TestThePortsOfAMachineTheReleasedSpwnHoldsAreNeverServedFromHere(t *testing.T) {
 	p, machine := application.New(), signedIn(nil)
@@ -706,7 +707,7 @@ func TestThePortsOfAMachineTheReleasedSpwnHoldsAreNeverServedFromHere(t *testing
 		{"https", "--on", "box", "on"},
 	} {
 		exit, answered, refused := machine.Command(append([]string{"ports"}, args...)...)
-		if exit != 2 || answered != "" || refused != "ports.released: box" {
+		if exit != 2 || answered != "" || (refused != "ports.released: box" && refused != "extension.released: ports."+args[0]) {
 			t.Errorf("%s: exit %d, answered %q, refused %q", strings.Join(args, " "), exit, answered, refused)
 		}
 	}

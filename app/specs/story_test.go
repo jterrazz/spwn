@@ -50,9 +50,8 @@ const beat = `{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.s
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
 // each command asks it from a folder of its own. The machines are the released Spwn's, which the program lists and
-// logs into and never starts or deletes: an agent is placed on the one that runs, the machine signed in, its pages and
-// its overview read, a setting an extension gives set by the core; then the stdin is closed, and the engine ends
-// cleanly.
+// logs into and never starts or deletes: no agent is placed and no setting is set on it, its pages and its overview
+// are read, a setting an extension gives is known to the core; then the stdin is closed, and the engine ends cleanly.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
 	home, project := homed(t), t.TempDir()
@@ -75,11 +74,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 	}
 	story := []step{
 		{"the fleet holds the released Spwn's two machines, one running", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
-		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "lab"}, 2, "",
-			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
 		{"a machine the released Spwn runs is never started here", []string{"machines", "start", "lab"}, 2, "",
 			released1("lab")},
-		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null,"machine":null}` + "\n", ""},
+		{"no agent is placed on the machine the released Spwn runs, before anything is asked of it", []string{"agents", "start", "ada", "dev"}, 2, "",
+			"the machine is still run by the released Spwn, so nothing acts on it before the swap: agents.start\n  repair: do it from the released Spwn; --plan still says what it would do\n"},
 		{"the machine says its pages, the core's own first, each one blocks", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},` +
@@ -90,10 +88,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"automations","title":"Automations","icon":"layers","order":6,"pattern":"table","call":"automations.list"},` +
 				`{"id":"ports","title":"Ports","icon":"arrows","order":3,"pattern":"table","call":"ports.list"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null,"machine":null}` + "\n", ""},
-		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0,
-			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null,"machine":"dev"}` + "\n", ""},
-		{"the answer its page is drawn from says so", []string{"accounts", "list", "--on", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]},"citation":null,"machine":"dev"}` + "\n", ""},
+		{"a sign-in on the machine, which the released Spwn runs, is refused before the provider is asked", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 2, "",
+			"the machine is still run by the released Spwn, so nothing acts on it before the swap: accounts.sign-in\n  repair: do it from the released Spwn; --plan still says what it would do\n"},
+		{"the answer its page is drawn from says npm is still signed out", []string{"accounts", "list", "--on", "dev", "--json"}, 0,
+			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-out","who":""}]},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the clock beats, and the job of an extension samples the machine", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
@@ -105,8 +103,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"f0ce25c3","check":"overloaded","tone":"warn","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it","fixes":false,"unread":false},` +
 				`{"id":"2a5ca54f","check":"nearly-full","tone":"warn","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `","fixes":false,"unread":false}],` +
 				`"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"},{"page":"ports","title":"Ports","says":"Nothing shared"}]},"citation":null,"machine":"dev"}` + "\n", ""},
-		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "--on", "dev", "git-signing", "on"}, 0,
-			`{"data":{"machine":"dev","name":"git-signing","value":"on","effect":"make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys"},"citation":null,"machine":"dev"}` + "\n", ""},
+		{"the effect of a plugin of the store is a setting the core knows", []string{"settings", "show", "--on", "dev", "git-signing"}, 2, "",
+			"the setting was never set on this machine: git-signing\n  repair: set it first with `settings set`\n"},
+		{"and setting it on the machine the released Spwn runs is refused before it runs", []string{"settings", "set", "--on", "dev", "git-signing", "on"}, 2, "",
+			"the machine is still run by the released Spwn, so nothing acts on it before the swap: settings.set\n  repair: do it from the released Spwn; --plan still says what it would do\n"},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "--on", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",

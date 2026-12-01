@@ -116,7 +116,7 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 		`{"name":"upgrade","summary":"How Spwn learns of a newer version of itself.","keys":[` +
 		`{"name":"ask","kind":"yes-or-no","value":"true","variable":"SPWN_UPGRADE_ASK","secret":false,"summary":"whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking"}]},` +
 		`{"name":"machines","summary":"What runs the machines of this Mac.","keys":[` +
-		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"}]}]}` + "\n"
+		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in an account whose owner made ~/.config/spwn-next/own-machines"}]}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
 	}
@@ -183,8 +183,8 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "--on", "dev"}, 0, `{"machine":"dev","greeting":"hello","answer":"welcome","word":"welcome"}` + "\n", ""},
 		{"a check, read by the needs brick for the overview, beside the line of its page", []string{"overview", "read", "--on", "dev"}, 0,
 			`{"machine":"dev","needs":[],"lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
-		{"the effect of a plugin of the store, set by the core", []string{"settings", "set", "--on", "dev", "example-mode", "on"}, 0,
-			`{"machine":"dev","name":"example-mode","value":"on","effect":"say the word of welcome"}` + "\n", ""},
+		{"the effect of a plugin of the store, a setting the core knows", []string{"settings", "show", "--on", "dev", "example-mode"}, 2, "", "settings.not-set: example-mode"},
+		{"and set on the machine the released Spwn runs, refused before it runs", []string{"settings", "set", "--on", "dev", "example-mode", "on"}, 2, "", "extension.released: settings.set"},
 		{"a machine this host does not have", []string{"example", "read", "--on", "ghost"}, 2, "", "extension.no-machine: ghost"},
 		{"a machine that is stopped", []string{"example", "read", "--on", "lab"}, 1, "",
 			"example.unanswered: lab: extension.machine-unreachable: lab: machine.not-running: lab"},

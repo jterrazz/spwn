@@ -97,13 +97,13 @@ describe('engine', () => {
                 await visitor.see(disabled(move));
                 await visitor.fill(within(sheet, field('The plugin')), 'npm');
                 await visitor.click(move);
-                await visitor.see(content('moved on This Mac alone', { exact: false }));
+                await visitor.see(content('nothing acts on it before the swap', { exact: false }));
             },
         );
 
         // Then - the window says the engine's refusal, as the engine wrote it, and nothing was judged by the window
         expect(result.content.text).toContain(
-            'the files of a home are erased and moved on This Mac alone',
+            'the machine is still run by the released Spwn, so nothing acts on it before the swap',
         );
         expect(result.content.text).toContain('dev · 9.3 GB used of 10 GB');
         expect(result.errors.text).toBe('');
@@ -122,14 +122,14 @@ describe('engine', () => {
 
         // Then - no sheet asked anything, the engine's answer is said, and no audience wider than private is named
         expect(result.content.text).toContain(
-            'the ports this machine shares are still run by the released Spwn',
+            'the machine is still run by the released Spwn, so nothing acts on it before the swap',
         );
         expect(result.content.text).not.toContain('Share this port');
         expect(result.content.text).not.toContain('Public');
         expect(result.errors.text).toBe('');
     });
 
-    test('free asks a yes, and the engine makes it on the machine its button names', async () => {
+    test('free asks a yes, and the engine refuses it on the machine the released Spwn runs', async () => {
         // Given - the Storage of a machine, drawn from the engine
         const result = await website.visit(
             '/proof.html?source=engine&page=machine/dev/storage',
@@ -137,12 +137,14 @@ describe('engine', () => {
                 // When - Free is pressed, and its sheet is answered yes
                 await visitor.click(button('Free 0 GB'));
                 await visitor.click(within(dialog('Free this space?'), button('Free 0 GB')));
-                await visitor.see(content('storage.free on dev: done'));
+                await visitor.see(content('nothing acts on it before the swap', { exact: false }));
             },
         );
 
-        // Then - the engine's outcome is said
-        expect(result.content.text).toContain('storage.free on dev: done');
+        // Then - the engine's refusal is said
+        expect(result.content.text).toContain(
+            'the machine is still run by the released Spwn, so nothing acts on it before the swap',
+        );
         expect(result.errors.text).toBe('');
     });
 

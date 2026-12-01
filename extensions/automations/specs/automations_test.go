@@ -322,12 +322,12 @@ func beside(t *testing.T) (ground, *extensiontest.Machine) {
 	return g, g.on().Releasing(releasedOpening)
 }
 
-// invariant: a job the released Spwn owns on the machine is refused before anything runs, in the sentence that it is
-// still run by the released Spwn: it is never stopped, and its file stays.
+// invariant: a job the released Spwn owns on the machine is refused before anything runs, by the core's refusal of a
+// call that acts on a machine the released Spwn holds: it is never stopped, and its file stays.
 func TestAJobOfTheReleasedSpwnIsNeverRemovedFromHere(t *testing.T) {
 	g, machine := beside(t)
 	exit, answered, refused := machine.Command("automations", "remove", "--on", "mac", releasedEngine, "--confirm", releasedEngine)
-	if exit != 2 || answered != "" || refused != "automations.released: "+releasedEngine || len(machine.Ran) != 0 {
+	if exit != 2 || answered != "" || refused != "extension.released: automations.remove" || len(machine.Ran) != 0 {
 		t.Errorf("exit %d, answered %q, refused %q, ran %q", exit, answered, refused, machine.Ran)
 	}
 	if _, err := os.Lstat(filepath.Join(g.home, "Library", "LaunchAgents", releasedEngine+".plist")); err != nil {

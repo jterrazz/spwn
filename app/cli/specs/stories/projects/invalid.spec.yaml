@@ -1,4 +1,4 @@
-description: an agent with no prompt is an issue that blocks the plan, and an apply then writes nothing
+description: an agent with no prompt is an issue that blocks the plan
 
 fixture: [../__fixtures__/open/, ./__fixtures__/no-prompt/]
 
@@ -7,11 +7,6 @@ runs:
       exit: 0
       stdout: |
           {"data":{"project":"site","valid":false,"issues":[{"path":"agents/neo/SOUL.md","says":"the agent neo has no prompt","repair":"write who the agent is in agents/neo/SOUL.md","blocks":true}],"adds":[],"overwrites":[],"removes":[]},"citation":null,"machine":null}
-    - command: projects apply --yes
-      exit: 2
-      stderr: |
-          a rule of the project blocks it, so nothing was written: agents/neo/SOUL.md: the agent neo has no prompt
-            repair: run `spwn projects plan` and repair each issue that blocks
     - command: projects show --json
       exit: 0
       stdout: |

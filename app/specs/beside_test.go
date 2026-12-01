@@ -77,17 +77,10 @@ func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 		t.Errorf("the list: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 	before := asked()
-	for _, step := range []struct{ label, code string }{
-		{mac.Engine, "automations.released"},
-		{mac.Bundled, "automations.released"},
-		{mac.Claimed, "automations.released"},
-		{strings.ToUpper(mac.Engine), "automations.released"},
-		{mac.Engine + ".", "automations.released"},
-		{"com.jterrazz.spwn.next", "automations.spwns-own"},
-	} {
-		exit, answered, refused := told("automations", "remove", "--on", extension.ThisMac, step.label, "--confirm", step.label)
-		if exit != 2 || answered != "" || refused != step.code+": "+step.label || asked() != before {
-			t.Errorf("the job %s: exit %d, answered %q, refused %q, want %s, asked %q after %q", step.label, exit, answered, refused, step.code, asked(), before)
+	for _, label := range []string{mac.Engine, mac.Bundled, mac.Claimed, strings.ToUpper(mac.Engine), mac.Engine + ".", "com.jterrazz.spwn.next"} {
+		exit, answered, refused := told("automations", "remove", "--on", extension.ThisMac, label, "--confirm", label)
+		if exit != 2 || answered != "" || refused != "extension.released: automations.remove" || asked() != before {
+			t.Errorf("the job %s: exit %d, answered %q, refused %q, want extension.released, asked %q after %q", label, exit, answered, refused, asked(), before)
 		}
 	}
 	if _, err := os.Lstat(filepath.Join(jobs, mac.Engine+".plist")); err != nil {
@@ -100,7 +93,7 @@ func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 			{"ports", "unshare", "3000", "--on", machine},
 			{"ports", "https", "off", "--on", machine},
 		} {
-			if exit, answered, refused := told(args...); exit != 2 || answered != "" || refused != "ports.released: "+machine {
+			if exit, answered, refused := told(args...); exit != 2 || answered != "" || (refused != "ports.released: "+machine && refused != "extension.released: ports."+args[1]) {
 				t.Errorf("%s: exit %d, answered %q, refused %q", strings.Join(args, " "), exit, answered, refused)
 			}
 		}

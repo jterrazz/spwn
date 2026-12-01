@@ -122,6 +122,7 @@ var Enter = call.Declaration[SandboxInput, Entered]{
 	Example: "sandboxes enter lab --on build",
 	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, NotFound, NotRunning, Unsafe, FilesFailed},
 	Far:     true,
+	Acts:    true,
 }
 
 var LogsOf = call.Declaration[LogsInput, Logs]{

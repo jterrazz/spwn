@@ -69,7 +69,8 @@ const (
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
-// the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
+// the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`,
+// composed only in a home that holds the owner's marker.
 // An image is built from a file of the project or of the Library, its image phase carried out by the Machinefile's own apply, composed
 // with the parts, on a build guest the fleet writes down as Spwn's: the parts are composed before the fleet, so a
 // build reaches them once both stand.
@@ -108,13 +109,16 @@ func spaced() engine.Spaces {
 		Calls: func(given engine.Given) []call.Handler {
 			return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
 		},
-		Fleet: func(reach engine.Reach) engine.Fleet {
+		Fleet: func(reach engine.Reach) (engine.Fleet, error) {
 			shown := make([]machines.Page, len(reach.Pages))
 			for i, given := range reach.Pages {
 				shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 			}
 			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer), reach.ProvedSSH), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
+				if err := machine.Allowed(context.Background(), homed(reach.Home)); err != nil {
+					return engine.Fleet{}, err
+				}
 				open := opener(reach.Data)
 				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests), spelled(reach)).Carrying(Carried(reach)).Following(reach.Renamed).Reaching(reach.Project)
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
@@ -147,7 +151,8 @@ func spaced() engine.Spaces {
 				Spell:    fleet.Spell,
 				Unled:    fleet.Unled,
 				Released: fleet.Holds,
-			}
+				Refuses:  machine.ReleasedOwns,
+			}, nil
 		},
 		Mac:      system.Programs(),
 		Root:     rooted,
@@ -415,7 +420,8 @@ func (h handed) Starting(folder, name string) []string {
 // agents it is handed as it is composed, above. Every call of the space joins the peers: the teams ask the agents'
 // who belongs to each, the sandboxes and the workflows whether an agent they name is one, a workflow's run places its
 // agent through `agents.start`, and the engine reads the lists of the space through them. The sandboxes ask the fleet
-// whether the machine `--on` names is one.
+// whether the machine `--on` names is one. A call of the space that says it acts is refused on a machine the released
+// Spwn holds, as a call of a part is, so a workflow's run places nothing there either.
 func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 	where := func(ctx context.Context, project string) (string, string, bool, error) {
 		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
@@ -429,7 +435,7 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		name, _, _, err := where(ctx, "")
 		return name, err
 	}
-	agents := agent.Compose(composed.Peers, yours, system.Folder, library, where)
+	agents := host.Beside(composed.Holds, agent.Compose(composed.Peers, yours, system.Folder, library, where)...)
 	composed.Peers.List(agents...)
 	known := func(ctx context.Context, name string) (bool, error) {
 		_, err := call.Ask(ctx, composed.Peers, agentcontract.Show, agentcontract.AgentInput{Agent: name})
@@ -450,7 +456,7 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		}
 		return slices.ContainsFunc(fleet.Machines, func(m machines.Machine) bool { return m.Name == machine }), nil
 	}
-	rest := slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, whose, known, place))
+	rest := host.Beside(composed.Holds, slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, whose, known, place))...)
 	composed.Peers.List(rest...)
 	return slices.Concat(agents, rest)
 }

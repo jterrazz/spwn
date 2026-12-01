@@ -45,6 +45,12 @@ var (
 		When:   "this machine is still run by the released Spwn",
 		Repair: "do it from the released Spwn, which runs the machines of this Mac",
 	}
+	Unmarked = failure.Mode{
+		Code:   "machine.unmarked",
+		Type:   failure.Refused,
+		When:   "the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed",
+		Repair: "make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own, or set machines.hypervisor back to released",
+	}
 	TwoMacs = failure.Mode{
 		Code:   "machine.two-macs",
 		Type:   failure.Refused,

@@ -141,6 +141,7 @@ var Apply = call.Declaration[None, Applied]{
 	Confirm: func(None) confirmation.Action {
 		return confirmation.Action{Consequence: "each file the plan overwrites or removes in the agents' run folders is lost, a file edited by hand among them"}
 	},
+	Acts: true,
 }
 
 var Diff = call.Declaration[None, Drift]{

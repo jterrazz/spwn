@@ -98,6 +98,7 @@ When it fails:
 - `sandbox.not-running` (refused, exit 2): the sandbox does not run: no agent was started in it. Repair: start its agents in it with `agents start <agent> --sandbox <sandbox>`.
 - `sandbox.unsafe` (refused, exit 2): a link, a file of two names or of another owner, or a folder others can write is on the way, and nothing is read or written through it. Repair: put the sandboxes folder back as a plain folder of yours, then run it again.
 - `sandbox.files-failed` (failed, exit 1): the files of the project could not be read or written. Repair: run it again, and report the message above if it fails the same way.
+- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## sandboxes logs
 

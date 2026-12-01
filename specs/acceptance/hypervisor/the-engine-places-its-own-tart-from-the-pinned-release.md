@@ -1,6 +1,6 @@
 # The engine places its own tart from the release it pins, and nothing else
 
-- Where: the test account of the new engine, never an account of the owner, with a configuration that composes the hypervisor (`machines.hypervisor: tart`), and nothing at `~/.local/share/spwn-next/tart`.
+- Where: the test account of the new engine, never an account of the owner, with a configuration that composes the hypervisor (`machines.hypervisor: tart`), the owner's marker `~/.config/spwn-next/own-machines` made in that account, no released Spwn's engine answering, and nothing at `~/.local/share/spwn-next/tart`.
 - Given: `ls -la ~/.local/share/spwn-next`; the listing of the folder of machines the released Spwn's script forces as its TART_HOME; Spwn Next not open.
 - Do: open Spwn Next, then a call of the engine that lists its own machines.
 - Expect:

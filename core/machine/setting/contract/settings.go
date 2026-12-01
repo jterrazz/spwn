@@ -40,6 +40,7 @@ var Set = call.Declaration[SetInput, Applied]{
 	Example: "settings set dev timezone utc",
 	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, NotHere, NoHome, OwnersBlock, DeletedBlock, Damaged, StoreFailed},
 	Far:     true,
+	Acts:    true,
 }
 
 var Get = call.Declaration[NameInput, Setting]{
@@ -58,5 +59,6 @@ var Unset = call.Declaration[NameInput, Cleared]{
 	Confirm: func(in NameInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the setting " + in.Name + " on the machine, taken back as far as it is still exactly Spwn's"}
 	},
-	Far: true,
+	Far:  true,
+	Acts: true,
 }
