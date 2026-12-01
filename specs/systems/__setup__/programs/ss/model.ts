@@ -1,0 +1,29 @@
+import { listen, said, unproven } from '../../program.ts';
+import type { Model, Respond } from '../../program.ts';
+
+const listeners: Respond = (state) => {
+    if (state.hardware.kernel !== 'Linux') {
+        return [unproven, state];
+    }
+    const lines = state.listeners().map((listener) => {
+        const six = listener.address.includes(':');
+        const local = six
+            ? `[${listener.address}]:${listener.port}`
+            : `${listener.address}:${listener.port}`;
+        return `LISTEN 0      4096   ${local.padEnd(27)} ${six ? '[::]:*' : '0.0.0.0:*'}\n`;
+    });
+    return [said({ stdout: lines.join('') }), state];
+};
+
+// value: `ss -Hltn`, on Ubuntu, the TCP sockets of the machine that listen, one line each and no head: its state, its
+// two queues, the address and port it listens at, an IPv6 address in brackets, and the peer it waits for, any port of
+// its family. The queues are constants the state does not hold, and the padding of the columns is a HYPOTHESIS of
+// 2026-11-30, settled by the first real run that starts a listener: a reader splits a line on its blanks. A case
+// starts a listener by `listening`. A kernel that is not Linux is unproven. It reads nothing of a machine.
+export function model(): Model {
+    return {
+        claims: [{ answer: listeners, shape: '-Hltn' }],
+        program: 'ss',
+        serves: { listening: listen },
+    };
+}

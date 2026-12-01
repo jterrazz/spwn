@@ -1,17 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 
-import { apart, dirTree, mapTree, read, same, unexercised, verify } from './case.ts';
-import {
-    type Answer,
-    type Model,
-    account,
-    asRoot,
-    enabled,
-    inactive,
-    keyed,
-    machineUser,
-} from './program/program.ts';
-import { all, grounds, macOS, type Machine, type System, ubuntu } from './systems.ts';
+import { apart, dirTree, mapTree, read, same, unexercised, verify } from './__setup__/case.ts';
+import { account, asRoot, enabled, inactive, keyed, machineUser } from './__setup__/program.ts';
+import type { Answer, Model } from './__setup__/program.ts';
+import { all, grounds, macOS, ubuntu } from './__setup__/systems.ts';
+import type { Machine, System } from './__setup__/systems.ts';
 
 const kit = dirTree(import.meta.dir);
 
@@ -57,8 +50,11 @@ function chime(): Model {
                 answer: (state, said) => {
                     const next = state.clone();
                     const at = `${state.home}/.chimed`;
-                    next.files[at] = `${next.files[at] ?? ''}${said['word'] ?? ''}\n`;
-                    return [{ exit: 0, stderr: '', stdout: next.files[at] ?? '', unproven: false }, next];
+                    next.files[at] = `${next.files[at] ?? ''}${said.word ?? ''}\n`;
+                    return [
+                        { exit: 0, stderr: '', stdout: next.files[at] ?? '', unproven: false },
+                        next,
+                    ];
                 },
                 shape: '<word>',
             },
@@ -144,7 +140,9 @@ describe('systems', () => {
             }),
         );
         expect(findings).toHaveLength(1);
-        expect(findings[0]).toContain('list.spec.yaml on macos, run 1 `list --format json`: prints');
+        expect(findings[0]).toContain(
+            'list.spec.yaml on macos, run 1 `list --format json`: prints',
+        );
     });
 
     test('TestAMomentStandsForOneTimeToTheSecond', () => {
@@ -228,12 +226,22 @@ describe('systems', () => {
             },
         ]) {
             const machine = booted(c.make(), laid);
-            expect(quiet(machine.run(words('du -skPx cache')))).toEqual({ exit: 0, stderr: '', stdout: c.sized });
-            expect(quiet(machine.run(words('du -skPx none')))).toEqual({ exit: 1, stderr: c.gone, stdout: '' });
+            expect(quiet(machine.run(words('du -skPx cache')))).toEqual({
+                exit: 0,
+                stderr: '',
+                stdout: c.sized,
+            });
+            expect(quiet(machine.run(words('du -skPx none')))).toEqual({
+                exit: 1,
+                stderr: c.gone,
+                stdout: '',
+            });
             const elsewhere = c.make();
             elsewhere.ground.workdir = '/';
             expect(booted(elsewhere, laid).run(words('du -skPx cache')).exit).toBe(1);
-            expect(booted(elsewhere, laid).run(words(`du -skPx ${elsewhere.ground.home}/cache`)).exit).toBe(0);
+            expect(
+                booted(elsewhere, laid).run(words(`du -skPx ${elsewhere.ground.home}/cache`)).exit,
+            ).toBe(0);
             const shut = c.make();
             shut.ground.modes = { [`${shut.ground.home}/cache/kept`]: 0 };
             expect(quiet(booted(shut, laid).run(words('du -skPx cache')))).toEqual({
@@ -247,9 +255,9 @@ describe('systems', () => {
     test('TestAProgramTheSystemDoesNotHaveIsAnError', () => {
         const bare = ubuntu();
         bare.capabilities = [];
-        expect(refusal(() => booted(bare).run(words('git config --global --get commit.gpgsign')))).toBe(
-            'ubuntu-24.04 has no git: a step runs a program the system has',
-        );
+        expect(
+            refusal(() => booted(bare).run(words('git config --global --get commit.gpgsign'))),
+        ).toBe('ubuntu-24.04 has no git: a step runs a program the system has');
     });
 
     test('TestAPathNoOwnerIsNamedForIsTheMachineUsersAndANamedOneIsItsAccounts', () => {
@@ -268,7 +276,7 @@ describe('systems', () => {
         system.ground.services = { cron: { activity: inactive, startup: enabled } };
         const argv = 'systemctl is-active cron';
         expect(refusal(() => booted(system).run(words(argv)))).toBe(unproven(argv, 'ubuntu-24.04'));
-        expect(booted(system).observe()['systemctl']).toEqual(['cron inactive enabled']);
+        expect(booted(system).observe().systemctl).toEqual(['cron inactive enabled']);
     });
 
     test('TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget', () => {
@@ -276,7 +284,7 @@ describe('systems', () => {
         mac.ground.shares = { 443: { funnel: false, plain: false, port: 5173 } };
         const argv = 'tailscale serve status --json';
         expect(refusal(() => booted(mac).run(words(argv)))).toBe(unproven(argv, 'macos'));
-        expect(booted(mac).observe()['tailscale']).toEqual(['443 http://127.0.0.1:5173']);
+        expect(booted(mac).observe().tailscale).toEqual(['443 http://127.0.0.1:5173']);
     });
 
     test('TestACheckNoCaseCanSayIsUnproven', () => {
@@ -297,7 +305,9 @@ describe('systems', () => {
             'nc -z -w 5 127.0.0.1 57000',
             'nc -z -w 5 web.example 50432',
         ]) {
-            expect(refusal(() => booted(system).run(words(argv)))).toBe(unproven(argv, 'ubuntu-24.04'));
+            expect(refusal(() => booted(system).run(words(argv)))).toBe(
+                unproven(argv, 'ubuntu-24.04'),
+            );
         }
         expect(booted(system).run(words('nc -z -w 5 127.0.0.1 50432')).exit).toBe(0);
     });
@@ -305,8 +315,10 @@ describe('systems', () => {
     test('TestASignedInNodeServesAPortOnceAndTakesItBackByTheVerbItWasServedBy', () => {
         const machine = booted(ubuntu());
         machine.serve('tailscale', 'signed-in', { NAME: 'box.tail0.ts.net' });
-        expect(machine.run(words('tailscale funnel --bg --https 443 http://127.0.0.1:8080')).exit).toBe(0);
-        expect(machine.observe()['tailscale']).toEqual(['443 http://127.0.0.1:8080 funnel']);
+        expect(
+            machine.run(words('tailscale funnel --bg --https 443 http://127.0.0.1:8080')).exit,
+        ).toBe(0);
+        expect(machine.observe().tailscale).toEqual(['443 http://127.0.0.1:8080 funnel']);
         for (const argv of [
             'tailscale serve --bg --https 443 http://127.0.0.1:9090',
             'tailscale serve --https 443 off',
@@ -315,9 +327,9 @@ describe('systems', () => {
         ]) {
             expect(refusal(() => machine.run(words(argv)))).toBe(unproven(argv, 'ubuntu-24.04'));
         }
-        expect(refusal(() => machine.serve('tailscale', 'signed-in', { NAME: 'other.tail0.ts.net' }))).not.toBe(
-            'answered',
-        );
+        expect(
+            refusal(() => machine.serve('tailscale', 'signed-in', { NAME: 'other.tail0.ts.net' })),
+        ).not.toBe('answered');
     });
 
     test('TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo', () => {
@@ -357,7 +369,10 @@ describe('systems', () => {
         const git: Model = {
             claims: [
                 {
-                    answer: (state) => [{ exit: 0, stderr: '', stdout: 'made up\n', unproven: false }, state],
+                    answer: (state) => [
+                        { exit: 0, stderr: '', stdout: 'made up\n', unproven: false },
+                        state,
+                    ],
                     shape: '<word>',
                 },
             ],
@@ -372,7 +387,10 @@ describe('systems', () => {
         const { findings } = verify(
             mapTree({
                 'programs/git/cases/__fixtures__/signed/.gitconfig': '[commit]\n\tgpgsign = true\n',
-                'programs/git/cases/absent.spec.yaml': setting.replace('commit.gpgsign true', '--get commit.gpgsign'),
+                'programs/git/cases/absent.spec.yaml': setting.replace(
+                    'commit.gpgsign true',
+                    '--get commit.gpgsign',
+                ),
                 'programs/git/cases/refused.spec.yaml': setting.replace('exit: 0\n', 'exit: 1\n'),
                 'programs/git/cases/signed.spec.yaml':
                     'description: signed\nfixture: ./__fixtures__/signed/\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global --get commit.gpgsign\n      exit: 0\n      stdout: |\n          false\n',
@@ -391,8 +409,14 @@ describe('systems', () => {
     test('TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused', () => {
         const { findings } = verify(
             mapTree({
-                'programs/git/cases/elsewhere.spec.yaml': setting.replace('env:\n', 'fixture: ../signed/\nenv:\n'),
-                'programs/git/cases/homeless.spec.yaml': setting.replace('env:\n    - HOME=$WORKDIR\n', ''),
+                'programs/git/cases/elsewhere.spec.yaml': setting.replace(
+                    'env:\n',
+                    'fixture: ../signed/\nenv:\n',
+                ),
+                'programs/git/cases/homeless.spec.yaml': setting.replace(
+                    'env:\n    - HOME=$WORKDIR\n',
+                    '',
+                ),
                 'programs/winget/cases/list.spec.yaml':
                     'description: winget\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n',
             }),
@@ -494,12 +518,12 @@ describe('systems', () => {
         expect(
             apart(
                 mapTree({
-                    'programs/git/model.ts': "import '../ssh/model.ts';\n",
-                    'programs/ssh/model.ts': "import '../../program/program.ts';\n",
+                    '__setup__/programs/git/model.ts': "import '../ssh/model.ts';\n",
+                    '__setup__/programs/ssh/model.ts': "import '../../program.ts';\n",
                 }),
             ),
         ).toEqual([
-            'programs/git/model.ts: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state',
+            '__setup__/programs/git/model.ts: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state',
         ]);
     });
 });

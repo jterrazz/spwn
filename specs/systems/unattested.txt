@@ -1,0 +1,81 @@
+macos: brew list --cask
+macos: caffeinate -i -t <seconds>
+macos: caffeinate -i -w <process> -t <seconds>
+macos: curl -fsS -o /dev/null --max-time 5 -- <url>
+macos: date +%z
+macos: date -u +%Y-%m-%dT%H:%M:%SZ
+macos: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
+macos: df -Pk /
+macos: df -Pk /System/Volumes/Data
+macos: du -skPx <path>
+macos: gh api user --jq .login
+macos: git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -C <copy> fetch --quiet --no-tags -- <address> HEAD
+macos: git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- <address> <into>
+macos: git config --file <path> <key> <value>
+macos: git config --global --add <key> <value>
+macos: git config --global --fixed-value --unset-all <key> <value>
+macos: git config --global --get <key>
+macos: git config --global --includes --list
+macos: git config --global --list
+macos: git config --global --unset-all <key>
+macos: git config --global <key> <value>
+macos: git init --quiet <folder>
+macos: id -u
+macos: ioreg -r -c IOBlockStorageDriver -k Statistics
+macos: launchctl bootout <target>
+macos: launchctl list
+macos: lsof -nP -iTCP -sTCP:LISTEN -Fn
+macos: mkdir -p <path>
+macos: netstat -ib
+macos: npm config get cache
+macos: npm whoami --logs-max=0
+macos: pmset -g batt
+macos: printenv HOME
+macos: rm -f <path>
+macos: sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count
+macos: sysctl -n hw.ncpu
+macos: sysctl -n vm.loadavg
+macos: tailscale funnel --bg --https <port> <target>
+macos: tailscale funnel --https <port> off
+macos: tailscale funnel status --json
+macos: tailscale serve --bg --http <port> <target>
+macos: tailscale serve --bg --https <port> <target>
+macos: tailscale serve --http <port> off
+macos: tailscale serve --https <port> off
+macos: tailscale serve status --json
+macos: tailscale status
+macos: tart --version
+macos: tart clone <from> <to>
+macos: tart delete <name>
+macos: tart exec <name> <command>
+macos: tart ip <name>
+macos: tart ip <name> --resolver arp
+macos: tart ip <name> --wait <seconds>
+macos: tart ip <name> --wait <seconds> --resolver arp
+macos: tart list --format json
+macos: tart list --quiet
+macos: tart rename <from> <to>
+macos: tart run --no-graphics --net-bridged <interface> <name>
+macos: tart run --no-graphics <name>
+macos: tart set <name> --random-mac
+macos: tart stop --timeout <seconds> <name>
+macos: tart stop <name>
+macos: true
+macos: uname -s
+ubuntu-24.04: cat /proc/diskstats
+ubuntu-24.04: cat /proc/loadavg
+ubuntu-24.04: cat /proc/meminfo
+ubuntu-24.04: cat /proc/net/dev
+ubuntu-24.04: df -Pk /
+ubuntu-24.04: df -Pk /System/Volumes/Data
+ubuntu-24.04: gh api user --jq .login
+ubuntu-24.04: npm config get cache
+ubuntu-24.04: npm whoami --logs-max=0
+ubuntu-24.04: nproc
+ubuntu-24.04: ss -Hltn
+ubuntu-24.04: tailscale funnel --bg --https <port> <target>
+ubuntu-24.04: tailscale funnel --https <port> off
+ubuntu-24.04: tailscale serve --bg --http <port> <target>
+ubuntu-24.04: tailscale serve --bg --https <port> <target>
+ubuntu-24.04: tailscale serve --http <port> off
+ubuntu-24.04: tailscale serve --https <port> off

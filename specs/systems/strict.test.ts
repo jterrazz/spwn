@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
-import { attestation } from './attested.ts';
-import { dirTree, mapTree } from './case.ts';
-import { macOS, ubuntu } from './systems.ts';
+import { attestation } from './__setup__/attested.ts';
+import { dirTree, mapTree } from './__setup__/case.ts';
+import { macOS, ubuntu } from './__setup__/systems.ts';
 
 const kit = dirTree(import.meta.dir);
 
@@ -16,7 +16,8 @@ function refusal(act: () => unknown): string {
     return 'answered';
 }
 
-const answers = 'description: true answers\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n';
+const answers =
+    'description: true answers\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n';
 
 function row(file: string, bytes: string): string {
     const hash = createHash('sha256').update(bytes).digest('hex');
@@ -64,9 +65,13 @@ describe('a fake answers only what a real run attested or a line declares', () =
         );
         expect(held.boot({}).run(['true']).attested).toBe(true);
         const stale = macOS().attestedBy(
-            attestation(mapTree({ [file]: answers, 'attested/macos.yaml': row(file, `${answers}\n`) })),
+            attestation(
+                mapTree({ [file]: answers, 'attested/macos.yaml': row(file, `${answers}\n`) }),
+            ),
         );
-        expect(refusal(() => stale.boot({}).run(['true']))).toContain('nobody attested what `true` answers on macos');
+        expect(refusal(() => stale.boot({}).run(['true']))).toContain(
+            'nobody attested what `true` answers on macos',
+        );
     });
 
     test('a run refused inside a proof fails it, though the code that ran it caught the refusal', () => {

@@ -1,4 +1,4 @@
-import type { Model } from '../../program/program.ts';
+import type { Model } from '../__setup__/program.ts';
 
 // value: a program no system has, as a proof makes one up: `chime <word>` prints every word it was given, its own last.
 export const models: readonly Model[] = [
