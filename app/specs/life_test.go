@@ -280,7 +280,7 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	pid := p.pid(t)
 	for _, s := range []step{
 		{"no machine is made under the name of one the released Spwn runs", []string{"machines", "create", "lab", "--image", "base"}, 2, "",
-			"a machine of that name is there already, so none is made over it: lab: the released Spwn runs a machine of that name on this Mac\n  repair: name the new machine another way, or delete the one there first\n"},
+			"this machine is still run by the released Spwn: lab: the released Spwn runs a machine of that name on this Mac\n  repair: do it from the released Spwn, which runs the machines of this Mac\n"},
 		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, `{"data":{"name":"dev","state":"stopped","disk":50},"citation":null,"machine":null}` + "\n", ""},
 		{"it is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
 		{"it is listed running", []string{"machines", "list"}, 0, "dev\trunning\n", ""},

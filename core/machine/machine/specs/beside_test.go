@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -65,18 +66,19 @@ func failureNames(err error, subject string) bool {
 }
 
 // invariant: the engine's own hypervisor makes, fetches, renames onto and boots no guest under a name the released
-// Spwn holds on this Mac, a machine its command line lists for this Mac, running or stopped. Each refusal names the
-// released Spwn, and nothing of it reaches the hypervisor; a name it holds on another Mac is free, and a list that
-// cannot be read, or a home not opened, refuses every make and boot, saying why.
+// Spwn holds on this Mac, a machine its command line lists for this Mac, running or stopped, in any case, a name its
+// own words would refuse included. Each refusal is `machine.released` and says the released Spwn runs a machine of
+// that name, and nothing of it reaches the hypervisor; a name it holds on another Mac is free, and a list that cannot
+// be read, or a home not opened, refuses every make and boot, `machine.host-failed`, saying why.
 func TestNoGuestIsMadeOrBootedUnderANameTheReleasedSpwnHolds(t *testing.T) {
 	ctx := context.Background()
 	const source = "ghcr.io/cirruslabs/ubuntu@sha256:5a6dcb63b71e7120ac2a08733377083232bb8cd3cc1b20e47c518b56f0f17f1f"
-	world := &mac.Released{Listed: []mac.Listed{{Name: "dev", State: "running"}, {Name: "lab", State: "stopped"}, {Name: "far", State: "running", Elsewhere: true}}}
+	world := &mac.Released{Listed: []mac.Listed{{Name: "dev", State: "running"}, {Name: "Lab", State: "stopped"}, {Name: "far", State: "running", Elsewhere: true}}}
 	technology := hypervisorfake.New(guests.Guest{Name: "base"}, guests.Guest{Name: "mine"}, guests.Guest{Name: "dev"}).Registry(source, guests.Linux)
 	beside := func(runner system.Runner, home func(context.Context) (string, error)) guests.Hypervisor {
-		open := machine.Beside(func(context.Context) (guests.Hypervisor, error) {
+		open := machine.Beside(runner, world.Installs(), home, mac.Variable).Over(func(context.Context) (guests.Hypervisor, error) {
 			return hypervisorfake.Hypervisor{Technology: technology}, nil
-		}, runner, world.Installs(), home, mac.Variable)
+		})
 		opened, err := open(ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -96,12 +98,8 @@ func TestNoGuestIsMadeOrBootedUnderANameTheReleasedSpwnHolds(t *testing.T) {
 	opened := beside(world.Runner(), mac.Home)
 	for _, name := range []string{"dev", "lab"} {
 		for act, err := range acts(opened, name) {
-			want := string(guests.Taken.Code)
-			if act == "booted" {
-				want = string(contract.Released.Code)
-			}
-			if codeOf(err) != want || !strings.Contains(err.Error(), "the released Spwn runs a machine of that name on this Mac") {
-				t.Errorf("a guest %s under %s, which the released Spwn runs: %v; want %s naming the released Spwn", act, name, err, want)
+			if codeOf(err) != string(contract.Released.Code) || !strings.Contains(err.Error(), "the released Spwn runs a machine of that name on this Mac") {
+				t.Errorf("a guest %s under %s, which the released Spwn runs: %v; want %s naming the released Spwn", act, name, err, contract.Released.Code)
 			}
 		}
 	}
@@ -121,12 +119,23 @@ func TestNoGuestIsMadeOrBootedUnderANameTheReleasedSpwnHolds(t *testing.T) {
 		"no home was opened":     beside(world.Runner(), homeless),
 	} {
 		for act, err := range acts(opened, "other") {
-			if err == nil || !strings.Contains(err.Error(), "the released Spwn") {
-				t.Errorf("a guest %s under other while %s: %v; want it refused, naming the released Spwn", act, unread, err)
+			if codeOf(err) != string(contract.HostFailed.Code) || !strings.Contains(err.Error(), "the released Spwn") {
+				t.Errorf("a guest %s under other while %s: %v; want %s, naming the released Spwn", act, unread, err, contract.HostFailed.Code)
 			}
 		}
 	}
 	if asked := technology.Asked(); len(asked) != 2 {
 		t.Errorf("the hypervisor was asked %q; want far made and booted alone", asked)
+	}
+	held := machine.Beside(world.Runner(), world.Installs(), mac.Home, mac.Variable)
+	if why, err := held.Holds(ctx, "LAB"); err != nil || !strings.Contains(why, "the released Spwn runs a machine of that name") {
+		t.Errorf("Holds(LAB) = %q, %v; want the released Spwn's Lab named", why, err)
+	}
+	if why, err := held.Holds(ctx, "far"); err != nil || why != "" {
+		t.Errorf("Holds(far) = %q, %v; want it free: the released Spwn runs it on another Mac", why, err)
+	}
+	listed, err := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, nil, false, false).Names(ctx)
+	if err != nil || !slices.Equal(listed, []string{"dev"}) {
+		t.Errorf("the released Spwn's fleet = %v, %v; want dev alone: a name the engine's words refuse is left out of the list", listed, err)
 	}
 }

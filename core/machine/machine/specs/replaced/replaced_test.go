@@ -105,7 +105,8 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 }
 
 // invariant: the released command line runs once for every ask that comes while its last list is fresh, which they
-// are all answered; once the list is no longer fresh it runs again, and a list that failed is never kept.
+// are all answered; once the list is no longer fresh it runs again, and a list that failed is never kept. A name the
+// engine's own words refuse is left out of the fleet, never failing the list, and kept among the names listed.
 func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 	ctx := context.Background()
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
@@ -127,16 +128,25 @@ func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 	}
 	world.Listed = []mac.Listed{{Name: "Not A Name", State: "running"}}
 	at = at.Add(replaced.Fresh)
-	if _, err := host.Machines(ctx); err == nil {
-		t.Fatal("a list the engine cannot read was answered")
+	if fleet, err := host.Machines(ctx); err != nil || len(fleet) != 0 {
+		t.Fatalf("a list holding a name the engine's words refuse = %+v, %v; want it answered without that name", fleet, err)
 	}
+	if names, err := host.Listed(ctx); err != nil || !slices.Equal(names, []string{"Not A Name"}) {
+		t.Fatalf("the names listed = %q, %v; want the name kept as the command line said it", names, err)
+	}
+	host.Runner = &systems.Runner{}
+	at = at.Add(replaced.Fresh)
+	if _, err := host.Machines(ctx); err == nil {
+		t.Fatal("a list the engine cannot run was answered")
+	}
+	host.Runner = runner
 	world.Listed = []mac.Listed{{Name: "lab", State: "stopped"}}
 	fleet, err := host.Machines(ctx)
 	if err != nil || !slices.Equal(fleet, []domain.Machine{{Name: "lab", State: domain.Stopped}}) {
 		t.Errorf("after a list that failed: got %+v, %v", fleet, err)
 	}
 	if n := lists(); n != 3 {
-		t.Errorf("ran %d lists, want 3: the first, the one that failed, and the one after it", n)
+		t.Errorf("ran %d lists, want 3: the first, the one with a name refused, and the one after the list that failed", n)
 	}
 }
 
