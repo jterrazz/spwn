@@ -257,10 +257,10 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(p.data, "tart", "tart.sum"), []byte(hex.EncodeToString(summed[:])), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(p.machines, "base"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(p.machines, "vms", "base"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(p.machines, "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(p.machines, "vms", "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	marked(t, p.home)

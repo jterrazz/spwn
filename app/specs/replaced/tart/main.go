@@ -22,13 +22,14 @@ func main() {
 	if home == "" || len(args) == 0 {
 		os.Exit(9)
 	}
-	at := func(name string) string { return filepath.Join(home, name) }
+	machines := filepath.Join(home, "vms")
+	at := func(name string) string { return filepath.Join(machines, name) }
 	there := func(name string) bool { _, err := os.Stat(at(name)); return err == nil }
 	running := func(name string) bool { _, err := os.Stat(filepath.Join(at(name), "running")); return err == nil }
 	refuse := func(said string) { fmt.Fprintln(os.Stderr, said); os.Exit(1) }
 	switch args[0] {
 	case "list":
-		entries, _ := os.ReadDir(home)
+		entries, _ := os.ReadDir(machines)
 		listed := []string{}
 		for _, entry := range entries {
 			listed = append(listed, fmt.Sprintf("{\"Name\":%q,\"Source\":\"local\",\"Running\":%v,\"Disk\":50}", entry.Name(), running(entry.Name())))

@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"path"
 	"runtime"
 	"slices"
 	"strings"
@@ -174,8 +175,8 @@ func TestTheEnginesOwnTartIsPlacedFromItsPinnedReleaseAlone(t *testing.T) {
 	}
 }
 
-// invariant: a guest made is said of the system `tart` wrote in its configuration, in the engine's own folder of
-// guests; a system this build does not run, or none written, is a failure and never a guess.
+// invariant: a guest made is said of the system `tart` wrote in its configuration, where `tart` writes it in the
+// engine's own folder of guests; a system this build does not run, or none written, is a failure and never a guess.
 func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 	for _, c := range []struct {
 		written string
@@ -187,9 +188,9 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		{``, ""},
 	} {
 		files := systemfake.NewFiles()
-		files.Folder("vms/dev")
+		files.Folder(path.Dir(configured("dev")))
 		if c.written != "" {
-			files.Lay("vms/dev/config.json", []byte(c.written), 0o644)
+			files.Lay(configured("dev"), []byte(c.written), 0o644)
 		}
 		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {}}}
 		technology, err := tart.New(runner, data, binary)

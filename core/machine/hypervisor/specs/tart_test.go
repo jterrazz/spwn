@@ -2,6 +2,7 @@ package specs_test
 
 import (
 	"context"
+	"path"
 	"slices"
 	"strings"
 	"sync"
@@ -27,6 +28,12 @@ const (
 	guests = data + "/vms"
 	binary = data + "/tart/tart.app/Contents/MacOS/tart"
 )
+
+// value: where `tart` writes the configuration of the guest of that name, from the engine's folder of data: under the
+// folder of machines it is told, at the place the model of `specs/systems` lays it under its own.
+func configured(name string) string {
+	return path.Join(path.Base(guests), strings.TrimPrefix(tartmodel.Laid(name), tartmodel.Home+"/"))
+}
 
 // value: a door whose `tart` is the model of `specs/systems`, on a Mac of its fakes: a run is answered by the model
 // only when it is told the engine's own folder of guests and nothing else of its environment, and any other run, or
@@ -294,8 +301,8 @@ func TestAnImageIsFetchedByTartCloneOfItsDigest(t *testing.T) {
 		return system.Ran{}
 	})
 	files := systemfake.NewFiles()
-	_ = files.Make(context.Background(), "vms/macos")
-	_ = files.Write(context.Background(), "vms/macos/config.json", []byte(`{"os":"darwin"}`), 0o600, system.Seen{})
+	_ = files.Make(context.Background(), path.Dir(configured("macos")))
+	_ = files.Write(context.Background(), configured("macos"), []byte(`{"os":"darwin"}`), 0o600, system.Seen{})
 	technology.Reads(files)
 	if _, err := technology.Fetch(context.Background(), "macos", "ghcr.io/cirruslabs/macos-tahoe-base:latest"); err == nil || len(runs) != 0 {
 		t.Fatalf("a fetch by tag = %v, ran %q; want it refused and nothing run", err, runs)

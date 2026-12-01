@@ -324,6 +324,10 @@ func (t *Tart) Console(ctx context.Context, name string) (string, string, error)
 	return "", "", err
 }
 
+// value: the folder `tart` keeps one folder per guest in, inside the folder of machines it is told: a guest's
+// configuration is `vms/<name>/config.json` there.
+const kept = "vms"
+
 // value: the systems `tart` writes in a guest's configuration, by the word it writes.
 var systems = map[string]contract.System{"darwin": contract.MacOS, "linux": contract.Linux}
 
@@ -331,7 +335,7 @@ func (t *Tart) system(ctx context.Context, name string) (contract.Made, error) {
 	if t.files == nil {
 		return contract.Made{}, fmt.Errorf("tart clone %s: no folder of data to read its system in", name)
 	}
-	read, err := t.files.Read(ctx, filepath.Join(configuration.Machines, name, "config.json"), configBound)
+	read, err := t.files.Read(ctx, filepath.Join(configuration.Machines, kept, name, "config.json"), configBound)
 	if err != nil {
 		return contract.Made{}, fmt.Errorf("tart clone %s: %w", name, err)
 	}
