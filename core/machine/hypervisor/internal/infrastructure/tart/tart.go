@@ -38,6 +38,8 @@ type Tart struct {
 	// value: what `tart run` said of the last run of each guest that ended, held in the engine's memory alone.
 	mu   sync.Mutex
 	said map[string]string
+	// value: one lock per name a make holds from its first list to its last cleanup.
+	making map[string]chan struct{}
 }
 
 // value: how long a run's answer may grow while its guest lives, and how many looks a boot takes before it is late.
@@ -274,18 +276,83 @@ func (t *Tart) Stop(ctx context.Context, name string) error {
 
 // invariant: a guest is made by `tart clone` from a guest of the same folder, never from a registry, and its system is
 // read from the configuration `tart` wrote for it in the engine's own folder of guests; a clone whose system cannot be
-// read is a failure, never a guess.
+// read is a failure, never a guess, and is deleted.
 func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, error) {
-	ran, err := t.run(ctx, t.command("clone", from, name))
-	switch {
-	case err != nil:
+	return t.clone(ctx, from, name, from)
+}
+
+// invariant: `tart clone` runs only onto a name no guest holds, a name taken refused before it runs; a clone that
+// fails, by its exit or by its run, leaves no guest of its making: one the clone put in place before it failed is
+// deleted, while a guest there before the clone is never touched.
+func (t *Tart) clone(ctx context.Context, source, name, subject string) (contract.Made, error) {
+	one := t.one(name)
+	one <- struct{}{}
+	defer func() { <-one }()
+	before, err := t.Guests(ctx)
+	if err != nil {
 		return contract.Made{}, err
-	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
-		return contract.Made{}, contract.Taken.Of(name)
-	case ran.Exit != 0:
-		return contract.Made{}, refusal(from, "clone", ran)
 	}
-	return t.system(ctx, name)
+	if slices.ContainsFunc(before, func(g contract.Guest) bool { return g.Name == name }) {
+		return contract.Made{}, contract.Taken.Of(name)
+	}
+	ran, err := t.run(ctx, t.command("clone", source, name))
+	switch {
+	case err == nil && ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
+		return contract.Made{}, contract.Taken.Of(name)
+	case err == nil && ran.Exit != 0:
+		err = refusal(subject, "clone", ran)
+	}
+	if err != nil {
+		return contract.Made{}, errors.Join(err, t.leftover(context.WithoutCancel(ctx), name))
+	}
+	return t.cloned(ctx, name)
+}
+
+// invariant: two makes of one name run one after the other, each from its first list to its last cleanup, so the
+// second finds the first's guest and is refused as the name taken, and never deletes it. Nothing above serializes
+// them: the fleet's record refuses a second make of a machine, but an image's fetch amends its own record whatever is
+// there, and a machine and an image are kept in two stores; one engine runs per account, so a lock of this process
+// is enough. The lock is a channel of one place, held by the make that put a word in it.
+func (t *Tart) one(name string) chan struct{} {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.making == nil {
+		t.making = map[string]chan struct{}{}
+	}
+	if t.making[name] == nil {
+		t.making[name] = make(chan struct{}, 1)
+	}
+	return t.making[name]
+}
+
+// value: the guest a failed clone left under the name, deleted; nothing when none stands there.
+func (t *Tart) leftover(ctx context.Context, name string) error {
+	after, err := t.Guests(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(after, func(g contract.Guest) bool { return g.Name == name }) {
+		return nil
+	}
+	return t.Delete(ctx, name)
+}
+
+// invariant: a guest `tart clone` made is given a hardware address of its own, drawn at random by one `tart set`,
+// before anything can boot it. `tart clone` draws one only when a guest of the folder it is told holds the address it
+// copies, so a guest fetched from a registry keeps the address the registry wrote, which a twin the released Spwn
+// fetched from that same image holds in its own folder; two guests of one address would share a lease, and `tart ip`
+// could answer the other's. A guest whose address could not be drawn, or whose system could not be read, is deleted,
+// and its make fails: a make that fails leaves no guest.
+func (t *Tart) cloned(ctx context.Context, name string) (contract.Made, error) {
+	var made contract.Made
+	_, err := t.ask(ctx, name, "set", name, "--random-mac")
+	if err == nil {
+		made, err = t.system(ctx, name)
+	}
+	if err != nil {
+		return contract.Made{}, errors.Join(err, t.Delete(context.WithoutCancel(ctx), name))
+	}
+	return made, nil
 }
 
 // invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
@@ -294,16 +361,7 @@ func (t *Tart) Fetch(ctx context.Context, name, source string) (contract.Made, e
 	if !domain.Pinned(source) {
 		return contract.Made{}, contract.Unpinned.Of(source)
 	}
-	ran, err := t.run(ctx, t.command("clone", source, name))
-	switch {
-	case err != nil:
-		return contract.Made{}, err
-	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
-		return contract.Made{}, contract.Taken.Of(name)
-	case ran.Exit != 0:
-		return contract.Made{}, refusal("", "clone", ran)
-	}
-	return t.system(ctx, name)
+	return t.clone(ctx, source, name, "")
 }
 
 // invariant: the console is the file the last run of the guest wrote, read through the door of the engine's folder
@@ -324,6 +382,10 @@ func (t *Tart) Console(ctx context.Context, name string) (string, string, error)
 	return "", "", err
 }
 
+// value: the folder `tart` keeps one folder per guest in, inside the folder of machines it is told: a guest's
+// configuration is `vms/<name>/config.json` there.
+const kept = "vms"
+
 // value: the systems `tart` writes in a guest's configuration, by the word it writes.
 var systems = map[string]contract.System{"darwin": contract.MacOS, "linux": contract.Linux}
 
@@ -331,7 +393,7 @@ func (t *Tart) system(ctx context.Context, name string) (contract.Made, error) {
 	if t.files == nil {
 		return contract.Made{}, fmt.Errorf("tart clone %s: no folder of data to read its system in", name)
 	}
-	read, err := t.files.Read(ctx, filepath.Join(configuration.Machines, name, "config.json"), configBound)
+	read, err := t.files.Read(ctx, filepath.Join(configuration.Machines, kept, name, "config.json"), configBound)
 	if err != nil {
 		return contract.Made{}, fmt.Errorf("tart clone %s: %w", name, err)
 	}

@@ -66,12 +66,13 @@ func (m Machines) List(ctx context.Context, _ contract.FleetInput) (contract.Fle
 	document := contract.Fleet{Machines: make([]contract.Machine, len(fleet))}
 	for i, machine := range fleet {
 		document.Machines[i] = shown(machine)
+		document.Refused = document.Refused || machine.Refused != ""
 	}
 	return document, nil
 }
 
 func shown(machine domain.Machine) contract.Machine {
-	return contract.Machine{Name: machine.Name, State: string(machine.State), Disk: machine.Disk, Ephemeral: machine.Ephemeral}
+	return contract.Machine{Name: machine.Name, State: string(machine.State), Disk: machine.Disk, Ephemeral: machine.Ephemeral, Refused: machine.Refused}
 }
 
 // invariant: a size is read before anything is asked of the host, so a size that does not read changes nothing.

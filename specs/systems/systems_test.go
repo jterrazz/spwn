@@ -522,6 +522,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart rename <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart run --no-graphics --net-bridged <interface> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
+		"a claim nobody proved: `tart set <name> --random-mac`: add a case that runs it",
 		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
 		"a claim nobody proved: `true`: add a case that runs it",

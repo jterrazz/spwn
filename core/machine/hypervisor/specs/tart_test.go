@@ -2,10 +2,12 @@ package specs_test
 
 import (
 	"context"
+	"path"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
@@ -27,6 +29,12 @@ const (
 	guests = data + "/vms"
 	binary = data + "/tart/tart.app/Contents/MacOS/tart"
 )
+
+// value: where `tart` writes the configuration of the guest of that name, from the engine's folder of data: under the
+// folder of machines it is told, at the place the model of `specs/systems` lays it under its own.
+func configured(name string) string {
+	return path.Join(path.Base(guests), strings.TrimPrefix(tartmodel.Laid(name), tartmodel.Home+"/"))
+}
 
 // value: a door whose `tart` is the model of `specs/systems`, on a Mac of its fakes: a run is answered by the model
 // only when it is told the engine's own folder of guests and nothing else of its environment, and any other run, or
@@ -140,6 +148,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		binary + " set dev --cpu 4 --disk-size 256",
 		binary + " exec dev true",
 		binary + " clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd image",
+		binary + " set image --random-mac",
 		"/sbin/route -n get default",
 	} {
 		if !runs[run] {
@@ -291,19 +300,258 @@ func TestAnImageIsFetchedByTartCloneOfItsDigest(t *testing.T) {
 	var runs [][]string
 	technology := told(t, func(command system.Command) system.Ran {
 		runs = append(runs, command.Args)
-		return system.Ran{}
+		return none(command)
 	})
 	files := systemfake.NewFiles()
-	_ = files.Make(context.Background(), "vms/macos")
-	_ = files.Write(context.Background(), "vms/macos/config.json", []byte(`{"os":"darwin"}`), 0o600, system.Seen{})
+	_ = files.Make(context.Background(), path.Dir(configured("macos")))
+	_ = files.Write(context.Background(), configured("macos"), []byte(`{"os":"darwin"}`), 0o600, system.Seen{})
 	technology.Reads(files)
 	if _, err := technology.Fetch(context.Background(), "macos", "ghcr.io/cirruslabs/macos-tahoe-base:latest"); err == nil || len(runs) != 0 {
 		t.Fatalf("a fetch by tag = %v, ran %q; want it refused and nothing run", err, runs)
 	}
 	made, err := technology.Fetch(context.Background(), "macos", source)
-	if err != nil || made.System != contract.MacOS || len(runs) != 1 || !slices.Equal(runs[0], []string{"clone", source, "macos"}) {
+	if err != nil || made.System != contract.MacOS || len(runs) != 3 || !slices.Equal(runs[1], []string{"clone", source, "macos"}) {
 		t.Fatalf("Fetch = %v, %v, ran %q; want one clone of the digest, a guest running macOS", made, err, runs)
 	}
+}
+
+// invariant: every guest `tart clone` makes, from a guest of the folder or from a registry, is given a hardware address
+// of its own before anything can boot it. `tart clone` draws a new one only when a guest of its own folder holds the
+// one it copies, so a guest fetched from a registry keeps the address the registry wrote, which the released Spwn's
+// twin of that image holds in its own folder. A guest whose address could not be drawn is deleted, and its make fails.
+func TestEveryCloneIsGivenAHardwareAddressOfItsOwnBeforeItCanBoot(t *testing.T) {
+	const source = "ghcr.io/cirruslabs/ubuntu@sha256:5a6dcb63b71e7120ac2a08733377083232bb8cd3cc1b20e47c518b56f0f17f1f"
+	ctx := context.Background()
+	for _, c := range []struct {
+		does  string
+		make  func(technology *tart.Tart) (contract.Made, error)
+		clone []string
+	}{
+		{"a guest made from a guest of the folder", func(technology *tart.Tart) (contract.Made, error) { return technology.Create(ctx, "dev", "base") }, []string{"clone", "base", "dev"}},
+		{"a guest fetched from a registry", func(technology *tart.Tart) (contract.Made, error) { return technology.Fetch(ctx, "dev", source) }, []string{"clone", source, "dev"}},
+	} {
+		for _, refused := range []bool{false, true} {
+			var runs [][]string
+			technology := told(t, func(command system.Command) system.Ran {
+				runs = append(runs, command.Args)
+				if refused && command.Args[0] == "set" {
+					return system.Ran{Exit: 1, Errors: "Error: the configuration of dev is locked\n"}
+				}
+				return none(command)
+			})
+			files := systemfake.NewFiles()
+			files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
+			technology.Reads(files)
+			made, err := c.make(technology)
+			want := [][]string{listing, c.clone, {"set", "dev", "--random-mac"}}
+			if refused {
+				want = append(want, []string{"delete", "dev"})
+			}
+			if !slices.EqualFunc(runs, want, slices.Equal) {
+				t.Errorf("%s, its address refused %v: tart was run as %q;\nwant %q", c.does, refused, runs, want)
+			}
+			if refused != (err != nil) || (!refused && made.System != contract.Linux) {
+				t.Errorf("%s, its address refused %v: %v, %v", c.does, refused, made, err)
+			}
+		}
+	}
+}
+
+// invariant: a guest is made on the model of `tart` whole: listed, cloned, then given an address of its own by `tart
+// set <name> --random-mac`, every run one the model answers; the address it ends with is neither its source's nor the
+// one the clone alone drew.
+func TestAGuestIsMadeOnTheModelOfTart(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := func(machine *systems.Machine, name string) string {
+		config := machine.State.Files[machine.State.Home+"/"+tartmodel.Laid(name)]
+		at := strings.Index(config, `"macAddress"`)
+		if at < 0 {
+			t.Fatalf("%s: no address in %q", name, config)
+		}
+		line, _, _ := strings.Cut(config[at:], "\n")
+		return line
+	}
+	m := &modelled{machine: systems.MacOS().Boot(grounds["tart/two"])}
+	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: m.answer}}}, data, binary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := systemfake.NewFiles()
+	files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
+	made, err := technology.Reads(files).Create(context.Background(), "dev", "alpha")
+	if err != nil || made.System != contract.Linux || len(m.findings) != 0 {
+		t.Fatalf("Create on the model = %v, %v; the model answered no run of %q", made, err, m.findings)
+	}
+	cloned := systems.MacOS().Boot(grounds["tart/two"])
+	if _, err := cloned.Run([]string{"tart", "clone", "alpha", "dev"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if mine := address(m.machine, "dev"); mine == address(m.machine, "alpha") || mine == address(cloned, "dev") {
+		t.Fatalf("dev holds %s; want an address neither alpha's nor the clone's alone", mine)
+	}
+}
+
+// value: the line that lists the guests, and an answer of `tart` with no guest to list and nothing else to say.
+var listing = []string{"list", "--format", "json"}
+
+func none(command system.Command) system.Ran {
+	if slices.Equal(command.Args, listing) {
+		return system.Ran{Output: "[]"}
+	}
+	return system.Ran{}
+}
+
+// invariant: a clone that fails leaves no guest of its making: a guest the clone put in place before it failed, by an
+// exit or by its run, is deleted, while a guest that stood under the name before the clone is never touched, the
+// make refused as the name taken before `tart clone` runs.
+func TestAFailedCloneLeavesNoGuestOfItsMaking(t *testing.T) {
+	const source = "ghcr.io/cirruslabs/ubuntu@sha256:5a6dcb63b71e7120ac2a08733377083232bb8cd3cc1b20e47c518b56f0f17f1f"
+	ctx := context.Background()
+	dev := `[{"Name":"dev","Source":"local","Running":false,"Disk":50}]`
+	for _, c := range []struct {
+		does   string
+		clone  func(command system.Command) system.Ran
+		before string
+		want   [][]string
+		taken  bool
+	}{
+		{"a clone that exits 1 once its guest is in place", func(system.Command) system.Ran {
+			return system.Ran{Exit: 1, Errors: "Error: pruning the cache failed\n"}
+		}, "[]", [][]string{{"delete", "dev"}}, false},
+		{"a clone whose run fails once its guest is in place", func(system.Command) system.Ran {
+			return system.Ran{Output: strings.Repeat("x", 2<<20)}
+		}, "[]", [][]string{{"delete", "dev"}}, false},
+		{"a clone onto a guest there before", func(system.Command) system.Ran {
+			return system.Ran{Exit: 1, Errors: "Error: VM \"dev\" already exists, use --overwrite to replace it\n"}
+		}, dev, nil, true},
+	} {
+		for _, makes := range []func(technology *tart.Tart) (contract.Made, error){
+			func(technology *tart.Tart) (contract.Made, error) { return technology.Create(ctx, "dev", "base") },
+			func(technology *tart.Tart) (contract.Made, error) { return technology.Fetch(ctx, "dev", source) },
+		} {
+			cloned, acted := false, [][]string{}
+			technology := told(t, func(command system.Command) system.Ran {
+				switch command.Args[0] {
+				case "list":
+					if cloned {
+						return system.Ran{Output: dev}
+					}
+					return system.Ran{Output: c.before}
+				case "clone":
+					cloned = true
+					return c.clone(command)
+				}
+				acted = append(acted, command.Args)
+				return system.Ran{}
+			})
+			_, err := makes(technology)
+			if err == nil || c.taken != (codeOf(err) == string(contract.Taken.Code)) {
+				t.Errorf("%s: %v; want it failed, taken %v", c.does, err, c.taken)
+			}
+			if !slices.EqualFunc(acted, c.want, slices.Equal) {
+				t.Errorf("%s: tart was then run as %q; want %q", c.does, acted, c.want)
+			}
+			if c.taken && cloned {
+				t.Errorf("%s: tart clone ran over a guest there before", c.does)
+			}
+		}
+	}
+}
+
+// invariant: two makes of one name at once never undo each other: the second waits for the first, then finds its guest
+// and is refused as the name taken, so a clone that fails is never followed by the delete of the guest the other made.
+func TestTwoMakesOfOneNameAtOnceKeepTheGuestTheFirstMade(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		folder := &oneGuest{}
+		gate, placed := make(chan struct{}), make(chan struct{})
+		technology := told(t, func(command system.Command) system.Ran {
+			switch command.Args[0] {
+			case "list":
+				return folder.list()
+			case "clone":
+				if folder.cloned() == 1 {
+					<-gate
+					folder.place()
+					close(placed)
+					return system.Ran{}
+				}
+				<-placed
+				return system.Ran{Exit: 1, Errors: "Error: the registry did not answer\n"}
+			case "delete":
+				folder.remove()
+			}
+			return system.Ran{}
+		})
+		files := systemfake.NewFiles()
+		files.Lay(configured("dev"), []byte(`{"os":"linux"}`), 0o600)
+		technology.Reads(files)
+		first, second := make(chan error, 1), make(chan error, 1)
+		go func() {
+			_, err := technology.Create(ctx, "dev", "base")
+			first <- err
+		}()
+		synctest.Wait()
+		go func() {
+			_, err := technology.Create(ctx, "dev", "base")
+			second <- err
+		}()
+		synctest.Wait()
+		close(gate)
+		if err := <-first; err != nil {
+			t.Fatalf("the first make: %v", err)
+		}
+		refused := <-second
+		if there, deletes := folder.read(); !there || deletes != 0 || refused == nil {
+			t.Fatalf("after two makes of dev at once: the guest there %v, %d deletes, the second %v; want the first's guest kept, the second refused", there, deletes, refused)
+		}
+	})
+}
+
+// value: a folder of `tart` that may hold one guest, `dev`, and what was asked of it.
+type oneGuest struct {
+	mu      sync.Mutex
+	there   bool
+	clones  int
+	deletes int
+}
+
+func (g *oneGuest) list() system.Ran {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.there {
+		return system.Ran{Output: `[{"Name":"dev","Source":"local","Running":false,"Disk":50}]`}
+	}
+	return system.Ran{Output: "[]"}
+}
+
+func (g *oneGuest) cloned() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.clones++
+	return g.clones
+}
+
+func (g *oneGuest) place() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.there = true
+}
+
+func (g *oneGuest) remove() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.deletes++
+	g.there = false
+}
+
+func (g *oneGuest) read() (bool, int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.there, g.deletes
 }
 
 func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) {

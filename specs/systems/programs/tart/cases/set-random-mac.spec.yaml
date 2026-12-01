@@ -1,0 +1,13 @@
+description: a machine given a random network address says nothing, and is still listed with the others
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: set alpha --random-mac
+      exit: 0
+    - command: list --quiet
+      exit: 0
+      stdout: |
+          alpha
+          zeta

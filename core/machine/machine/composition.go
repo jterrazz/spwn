@@ -97,6 +97,39 @@ func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error)) 
 	return nil
 }
 
+// value: why a machine the released Spwn lists under a name this engine's words refuse is shown and never acted on.
+const Unnamed = replaced.Unnamed
+
+// value: the names the released Spwn holds on this Mac, the one source the engine's own machines and images are held
+// to: the machines of this Mac its command line lists, read as `Replaced` reads them, through installs at its place
+// in the home.
+type Held struct {
+	names replaced.Names
+}
+
+func Beside(runner system.Runner, installs system.Installs, home func(ctx context.Context) (string, error), variable func(name string) (string, bool)) Held {
+	return Held{names: replaced.Names{Host: &replaced.Host{Runner: runner, Installs: installs, Home: home, Env: replaced.Owner(variable), Fresh: replaced.Fresh}}}
+}
+
+// invariant: the engine's own hypervisor, as every brick of the engine opens it, makes, fetches, renames onto and boots
+// no guest under a name the released Spwn holds on this Mac, `machine.released`; a name whose holder cannot be read is
+// refused, `machine.host-failed`, and nothing of it reaches the hypervisor.
+func (h Held) Over(open func(ctx context.Context) (hypervisor.Hypervisor, error)) func(ctx context.Context) (hypervisor.Hypervisor, error) {
+	return func(ctx context.Context) (hypervisor.Hypervisor, error) {
+		guests, err := open(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return replaced.Beside{Hypervisor: guests, Names: h.names}, nil
+	}
+}
+
+// value: why the released Spwn holds the name on this Mac, empty when it holds none, which a brick asks before it
+// deletes anything to make a guest of that name.
+func (h Held) Holds(ctx context.Context, name string) (string, error) {
+	return h.names.Holds(ctx, name)
+}
+
 // value: whether the released Spwn owns the effect of a command run on This Mac: a serve of its tailnet, or a job of
 // its own stopped or removed; the labels and the programs are `replaced`'s alone.
 func ReleasedOwns(command []string) bool {
@@ -330,15 +363,18 @@ func (f Fleet) Find(ctx context.Context, name string) error {
 	return f.machines.Find(ctx, name)
 }
 
-// value: the names of the machines that are there, in the order the host lists them.
+// value: the names of the machines that are there and that an act may reach, in the order the host lists them; a
+// machine shown with why no act reaches it is none of them.
 func (f Fleet) Names(ctx context.Context) ([]string, error) {
 	fleet, err := f.machines.List(ctx, contract.FleetInput{})
 	if err != nil {
 		return nil, err
 	}
-	names := make([]string, len(fleet.Machines))
-	for i, listed := range fleet.Machines {
-		names[i] = listed.Name
+	names := []string{}
+	for _, listed := range fleet.Machines {
+		if listed.Refused == "" {
+			names = append(names, listed.Name)
+		}
 	}
 	return names, nil
 }
