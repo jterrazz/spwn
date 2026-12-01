@@ -8,7 +8,7 @@ export default defineConfig({
     typescript: {
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
-            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+            reason: "core's tests run on bun test, whose globals it declares, as app/engine does",
         },
         roots: {
             agent: 'the Agent space: an agent, placed on a machine',
