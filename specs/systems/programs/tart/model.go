@@ -48,6 +48,7 @@ func Model() program.Model {
 			{Shape: "clone <from> <to>", Answer: clone},
 			{Shape: "rename <from> <to>", Answer: rename},
 			{Shape: "delete <name>", Answer: remove},
+			{Shape: "set <name> --random-mac", Answer: readdress},
 			{Shape: "run --no-graphics <name>", Answer: run},
 			{Shape: "run --no-graphics --net-bridged <interface> <name>", Answer: run},
 			{Shape: "ip <name>", Answer: address("")},
@@ -239,6 +240,37 @@ func remove(state program.State, words map[string]string, _ string) (program.Ans
 	for file := range found[name] {
 		delete(next.Files, state.Home+"/"+root+name+"/"+file)
 	}
+	return program.Answer{}, next
+}
+
+// invariant: `tart set <name> --random-mac` gives a stopped machine a network address drawn anew and prints nothing:
+// tart 2.42.0 takes the name as its one argument and the flag after it (`Sources/tart/Commands/Set.swift:8-9,26-27`),
+// draws `VZMACAddress.randomLocallyAdministered()` and saves the configuration (`:89-99`). The fake draws it from the
+// address before, so two runs agree and it is never the one a clone drew. A machine not there, or held, is no case.
+func readdress(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+	name := words["name"]
+	found, ok := machines(state)
+	files, there := found[name]
+	if !ok || !local(name) || !there || held(state, name) {
+		return unproven, state
+	}
+	lines := strings.Split(files[config], "\n")
+	drawn := false
+	for i, line := range lines {
+		key, value, ok := strings.Cut(line, " : ")
+		if !ok || strings.TrimSpace(key) != `"macAddress"` {
+			continue
+		}
+		sum := sha256.Sum256([]byte(value))
+		sum[0] = sum[0]&0xfe | 0x02
+		lines[i] = key + fmt.Sprintf(` : "%02x:%02x:%02x:%02x:%02x:%02x",`, sum[0], sum[1], sum[2], sum[3], sum[4], sum[5])
+		drawn = true
+	}
+	if !drawn {
+		return unproven, state
+	}
+	next := state.Clone()
+	next.Files[state.Home+"/"+root+name+"/"+config] = strings.Join(lines, "\n")
 	return program.Answer{}, next
 }
 

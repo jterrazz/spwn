@@ -481,6 +481,7 @@ failure plugins.step-failed
 failure plugins.unfit
 failure plugins.unknown
 failure plugins.unknown-writes
+failure project.invalid
 failure project.not-recorded
 failure project.not-written
 failure project.unreadable

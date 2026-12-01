@@ -553,7 +553,7 @@ func (h *Host) Resize(ctx context.Context, name string, size domain.Size) error 
 func refused(name, image string, err error) error {
 	switch {
 	case is(err, hypervisor.Taken):
-		return contract.Taken.Of(name)
+		return contract.Taken.Because(name, failure.From(err).Cause)
 	case is(err, hypervisor.Missing):
 		return contract.NoImage.Of(image)
 	}
@@ -834,7 +834,7 @@ func renamed(from, to string, err error) error {
 	case is(err, hypervisor.Running):
 		return contract.Running.Of(from)
 	case is(err, hypervisor.Taken):
-		return contract.Taken.Of(to)
+		return contract.Taken.Because(to, failure.From(err).Cause)
 	case is(err, hypervisor.Missing):
 		return contract.NoMachine.Of(from)
 	}

@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"path"
 	"runtime"
 	"slices"
 	"strings"
@@ -174,8 +175,9 @@ func TestTheEnginesOwnTartIsPlacedFromItsPinnedReleaseAlone(t *testing.T) {
 	}
 }
 
-// invariant: a guest made is said of the system `tart` wrote in its configuration, in the engine's own folder of
-// guests; a system this build does not run, or none written, is a failure and never a guess.
+// invariant: a guest made is said of the system `tart` wrote in its configuration, where `tart` writes it in the
+// engine's own folder of guests; a system this build does not run, or none written, is a failure and never a guess,
+// and the guest the clone made is deleted, so a make that fails leaves no guest.
 func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 	for _, c := range []struct {
 		written string
@@ -187,11 +189,11 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		{``, ""},
 	} {
 		files := systemfake.NewFiles()
-		files.Folder("vms/dev")
+		files.Folder(path.Dir(configured("dev")))
 		if c.written != "" {
-			files.Lay("vms/dev/config.json", []byte(c.written), 0o644)
+			files.Lay(configured("dev"), []byte(c.written), 0o644)
 		}
-		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {}}}
+		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: none}}}
 		technology, err := tart.New(runner, data, binary)
 		if err != nil {
 			t.Fatal(err)
@@ -200,8 +202,16 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 		if made.System != c.want || (c.want == "") != (err != nil) {
 			t.Errorf("Create with %q written = %v, %v; want %q", c.written, made, err, c.want)
 		}
-		if asked := runner.Asked(); len(asked) != 1 || !slices.Equal(asked[0].Args, []string{"clone", "base", "dev"}) {
-			t.Errorf("Create ran %v; want tart clone base dev alone", systemfake.Words(asked))
+		want := [][]string{listing, {"clone", "base", "dev"}, {"set", "dev", "--random-mac"}}
+		if c.want == "" {
+			want = append(want, []string{"delete", "dev"})
+		}
+		ran := [][]string{}
+		for _, asked := range runner.Asked() {
+			ran = append(ran, asked.Args)
+		}
+		if !slices.EqualFunc(ran, want, slices.Equal) {
+			t.Errorf("Create with %q written ran %q; want %q: a guest whose system is not read is deleted", c.written, ran, want)
 		}
 	}
 }

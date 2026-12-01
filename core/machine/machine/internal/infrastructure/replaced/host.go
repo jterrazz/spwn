@@ -72,6 +72,7 @@ type Host struct {
 
 	listing sync.Mutex
 	kept    []domain.Machine
+	names   []string
 	keptAt  time.Time
 	read    *system.Installed
 }
@@ -110,6 +111,18 @@ func (h *Host) env() []string {
 // invariant: the command line runs one list at a time, and an ask that comes while the last list is fresh is answered
 // that list without a run; a list that failed is never kept.
 func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
+	fleet, _, err := h.fresh(ctx)
+	return fleet, err
+}
+
+// value: every name of a machine of this Mac the command line lists, as it lists it, a name the engine's own words
+// refuse included, which the fleet leaves out.
+func (h *Host) Listed(ctx context.Context) ([]string, error) {
+	_, names, err := h.fresh(ctx)
+	return names, err
+}
+
+func (h *Host) fresh(ctx context.Context) ([]domain.Machine, []string, error) {
 	now := h.Now
 	if now == nil {
 		now = time.Now
@@ -117,14 +130,14 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 	h.listing.Lock()
 	defer h.listing.Unlock()
 	if h.kept != nil && now().Sub(h.keptAt) < h.Fresh {
-		return slices.Clone(h.kept), nil
+		return slices.Clone(h.kept), slices.Clone(h.names), nil
 	}
-	fleet, err := h.list(ctx)
+	fleet, names, err := h.list(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	h.kept, h.keptAt = append([]domain.Machine{}, fleet...), now()
-	return fleet, nil
+	h.kept, h.names, h.keptAt = append([]domain.Machine{}, fleet...), append([]string{}, names...), now()
+	return fleet, names, nil
 }
 
 // invariant: the command line is never looked for by its name on a PATH, which an app opened from the Finder is
@@ -226,19 +239,21 @@ func untrusted(found system.Installed, owner system.Owner) string {
 	return ""
 }
 
-func (h *Host) list(ctx context.Context) ([]domain.Machine, error) {
+// invariant: a machine whose name the engine's own words refuse never fails the list and is never missing from it: it
+// is listed as the command line names it, saying why no act of this engine reaches it, and kept among the names listed.
+func (h *Host) list(ctx context.Context) ([]domain.Machine, []string, error) {
 	program, err := h.station(ctx)
 	if err != nil || program == "" {
-		return nil, err
+		return nil, nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, listing)
 	defer cancel()
 	ran, err := h.Runner.Run(ctx, system.Command{Program: program, Args: roster, Env: h.env(), Most: 4 << 20})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if ran.Exit != 0 {
-		return nil, fmt.Errorf("station machines: exit %d: %s", ran.Exit, strings.TrimSpace(ran.Errors))
+		return nil, nil, fmt.Errorf("station machines: exit %d: %s", ran.Exit, strings.TrimSpace(ran.Errors))
 	}
 	var listed struct {
 		Macs []struct {
@@ -250,19 +265,20 @@ func (h *Host) list(ctx context.Context) ([]domain.Machine, error) {
 		} `json:"macs"`
 	}
 	if err := json.Unmarshal([]byte(ran.Output), &listed); err != nil {
-		return nil, fmt.Errorf("station machines: %w", err)
+		return nil, nil, fmt.Errorf("station machines: %w", err)
 	}
 	var fleet []domain.Machine
+	var names []string
 	for _, mac := range listed.Macs {
 		if !mac.ThisMac {
 			continue
 		}
 		for _, vm := range mac.VMs {
-			name, err := domain.Named(vm.Name)
-			if err != nil {
-				return nil, fmt.Errorf("station machines: %w", err)
+			names = append(names, vm.Name)
+			machine := domain.Machine{Name: vm.Name, State: domain.Stopped}
+			if _, err := domain.Named(vm.Name); err != nil {
+				machine.Refused = Unnamed
 			}
-			machine := domain.Machine{Name: name, State: domain.Stopped}
 			if vm.State == string(domain.Running) {
 				machine.State = domain.Running
 			}
@@ -270,7 +286,7 @@ func (h *Host) list(ctx context.Context) ([]domain.Machine, error) {
 		}
 	}
 	slices.SortFunc(fleet, func(a, b domain.Machine) int { return cmp.Compare(a.Name, b.Name) })
-	return fleet, nil
+	return fleet, names, nil
 }
 
 func (h *Host) Start(_ context.Context, name string) error {

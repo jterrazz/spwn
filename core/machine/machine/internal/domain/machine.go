@@ -27,6 +27,8 @@ type Machine struct {
 	Disk int
 	// value: a throwaway, which `machines cleanup` deletes once it is stopped; any other machine is kept.
 	Ephemeral bool
+	// value: why no act of this engine reaches the machine, which is shown and never acted on; empty for every other.
+	Refused string
 }
 
 // value: what a machine is given to run: processors, memory in megabytes, disk in gigabytes; zero leaves each as the

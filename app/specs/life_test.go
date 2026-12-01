@@ -13,6 +13,7 @@ import (
 
 	"spwn.sh/app/specs/replaced"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
+	"spwn.sh/specs/systems/released"
 )
 
 func state(t *testing.T, released, machine string) string {
@@ -238,7 +239,8 @@ func TestDoctorNamesALeftoverSocket(t *testing.T) {
 
 // invariant: a machine's whole life, made, started, listed, stopped by its own shutdown and deleted, runs on the
 // engine's own `tart` in the engine's own folder of machines, with a record of Spwn's making, and leaves the tree of
-// the released Spwn in the home byte for byte as it was: its machines, their disks and its `tart` unchanged.
+// the released Spwn in the home byte for byte as it was: its machines, their disks and its `tart` unchanged. No machine
+// is made under the name of one its command line lists.
 func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -257,14 +259,17 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(p.data, "tart", "tart.sum"), []byte(hex.EncodeToString(summed[:])), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(p.machines, "base"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(p.machines, "vms", "base"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(p.machines, "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(p.machines, "vms", "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	marked(t, p.home)
 	seeded := replaced.Tree(t, p.home)
+	if err := os.WriteFile(filepath.Join(stationed(t, p.home), released.Program), []byte("#!/bin/sh\n"+listsLab), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	before := inventory(t, p.home)
 	adds := []string{"SPWN_MACHINES_HYPERVISOR=tart"}
 	closed := held(t, func(stdin io.Reader) (int, string) {
@@ -274,6 +279,8 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	p.opened(t)
 	pid := p.pid(t)
 	for _, s := range []step{
+		{"no machine is made under the name of one the released Spwn runs", []string{"machines", "create", "lab", "--image", "base"}, 2, "",
+			"this machine is still run by the released Spwn: lab: the released Spwn runs a machine of that name on this Mac\n  repair: do it from the released Spwn, which runs the machines of this Mac\n"},
 		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, `{"data":{"name":"dev","state":"stopped","disk":50},"citation":null,"machine":null}` + "\n", ""},
 		{"it is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
 		{"it is listed running", []string{"machines", "list"}, 0, "dev\trunning\n", ""},

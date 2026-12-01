@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,9 +32,10 @@ func images(technology *hypervisorfake.Technology, shelf *record.Process) applic
 	technology.Registry(pinned, guests.MacOS).Registry(older, guests.MacOS)
 	opened := hypervisorfake.Hypervisor{Technology: technology}
 	return application.Images{Known: domain.Fetched, Store: own.Images{
-		Open:  func(context.Context) (guests.Hypervisor, error) { return opened, nil },
-		Book:  record.Open(own.Store, own.Document, shelf),
-		Clock: func() time.Time { return fetched },
+		Open:   func(context.Context) (guests.Hypervisor, error) { return opened, nil },
+		Book:   record.Open(own.Store, own.Document, shelf),
+		Clock:  func() time.Time { return fetched },
+		Builds: own.Builds{Held: holding()},
 	}}
 }
 
@@ -177,14 +179,57 @@ func TestAnImageThisBuildDoesNotKnowIsRefusedBeforeAnyFetch(t *testing.T) {
 	asked(t, technology)
 }
 
+// invariant: an image is never fetched again under a name the released Spwn runs a machine of: the update is refused,
+// naming the released Spwn, before the image held at another digest is deleted, and it stays with its record.
+func TestNoImageIsFetchedUnderANameTheReleasedSpwnRuns(t *testing.T) {
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	i := images(technology, shelf)
+	store := i.Store.(own.Images)
+	store.Builds.Held = func(_ context.Context, name string) (string, error) {
+		if name == "macos" {
+			return "the released Spwn runs a machine of that name on this Mac", nil
+		}
+		return "", nil
+	}
+	i.Store = store
+	if _, err := (hypervisorfake.Hypervisor{Technology: technology}).Fetch(ctx, "macos", older); err != nil {
+		t.Fatal(err)
+	}
+	document, _ := own.Written(own.Record{Name: "macos", Source: older, Fetched: "2026-10-01T09:00:00Z"})
+	shelf.Plant(own.Store.Name, "macos", document)
+	_, err := i.Update(ctx, contract.UpdateInput{Image: "macos"})
+	if code(err) != contract.Released.Code || !strings.Contains(err.Error(), "the released Spwn runs a machine of that name") {
+		t.Fatalf("Update while the released Spwn runs macos = %v; want %s naming it", err, contract.Released.Code)
+	}
+	asked(t, technology, "fetch macos "+older)
+	if _, found, _ := record.Open(own.Store, own.Document, shelf).Get(ctx, "macos"); !found {
+		t.Fatal("the image held before lost its record")
+	}
+}
+
+// invariant: images handed no way to read what the released Spwn holds fetch and build nothing: every such act is
+// refused, `image.host-failed`, before anything is deleted or fetched.
+func TestImagesHandedNoHolderFetchNothing(t *testing.T) {
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	i := images(technology, shelf)
+	store := i.Store.(own.Images)
+	store.Builds.Held = nil
+	i.Store = store
+	if _, err := i.Update(ctx, contract.UpdateInput{Image: "macos"}); code(err) != contract.HostFailed.Code || !strings.Contains(err.Error(), "the released Spwn") {
+		t.Fatalf("Update with no holder = %v; want %s naming the released Spwn", err, contract.HostFailed.Code)
+	}
+	asked(t, technology)
+}
+
 // invariant: a fetch that fails leaves neither a guest nor a record.
 func TestAFetchThatFailsLeavesNoEntry(t *testing.T) {
 	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
 	opened := hypervisorfake.Hypervisor{Technology: technology}
 	i := application.Images{Known: []domain.Known{{Name: "macos", System: "macos", Source: older[:len(older)-1] + "2"}}, Store: own.Images{
-		Open:  func(context.Context) (guests.Hypervisor, error) { return opened, nil },
-		Book:  record.Open(own.Store, own.Document, shelf),
-		Clock: func() time.Time { return fetched },
+		Open:   func(context.Context) (guests.Hypervisor, error) { return opened, nil },
+		Book:   record.Open(own.Store, own.Document, shelf),
+		Clock:  func() time.Time { return fetched },
+		Builds: own.Builds{Held: holding()},
 	}}
 	if _, err := i.Update(ctx, contract.UpdateInput{Image: "macos"}); code(err) != contract.HostFailed.Code {
 		t.Fatalf("Update of an image no registry holds = %v; want %s", err, contract.HostFailed.Code)
