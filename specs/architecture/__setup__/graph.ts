@@ -58,9 +58,25 @@ function packageName(specifier: string): string {
     return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : (parts[0] ?? '');
 }
 
+// value: the sources a built file's name stands for, as Bun maps them: `.js` to `.ts` and `.tsx`, `.jsx` to `.tsx`,
+// `.mjs` to `.mts`, `.cjs` to `.cts`.
+const built: Readonly<Record<string, readonly string[]>> = {
+    '.cjs': ['.cts'],
+    '.js': ['.ts', '.tsx'],
+    '.jsx': ['.tsx'],
+    '.mjs': ['.mts'],
+};
+
+function sourcesOf(joined: string): readonly string[] {
+    const extension = /\.[cm]?jsx?$/u.exec(joined)?.[0] ?? '';
+    const stem = joined.slice(0, joined.length - extension.length);
+    return (built[extension] ?? []).map((source) => `${stem}${source}`);
+}
+
 function probed(tree: Tree, joined: string): string {
     const candidates = [
         joined,
+        ...sourcesOf(joined),
         `${joined}.ts`,
         `${joined}.tsx`,
         `${joined}.d.ts`,
