@@ -13,11 +13,19 @@ describe('step', () => {
     test('TestAStepSaysItsWritesOrWhyItCannot', () => {
         // Given - a step of each kind, and steps that say too little
         const cases: readonly (readonly [string, Step, string])[] = [
-            ['a step that writes a file', writes('write the key', ['git', 'config'], '.gitconfig'), ''],
+            [
+                'a step that writes a file',
+                writes('write the key', ['git', 'config'], '.gitconfig'),
+                '',
+            ],
             ['a step that writes nothing', writes('say hello', ['echo', 'hello']), ''],
             [
                 'a step whose writes cannot be said',
-                writesUnknown('run the script', ['bash', '-c', 'x'], 'a script says nothing of what it writes'),
+                writesUnknown(
+                    'run the script',
+                    ['bash', '-c', 'x'],
+                    'a script says nothing of what it writes',
+                ),
                 '',
             ],
             // @ts-expect-error -- a step is built by writes and writesUnknown alone

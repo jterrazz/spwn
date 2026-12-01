@@ -24,29 +24,31 @@ const short = new Map([
     ['\\', String.raw`\\`],
 ]);
 
-function isLone(text: string, at: number): boolean {
-    const code = text.charCodeAt(at);
-    if (code >= 0xd8_00 && code <= 0xdb_ff) {
-        const next = text.charCodeAt(at + 1);
-        return !(next >= 0xdc_00 && next <= 0xdf_ff);
-    }
-    if (code >= 0xdc_00 && code <= 0xdf_ff) {
-        const before = text.charCodeAt(at - 1);
-        return !(before >= 0xd8_00 && before <= 0xdb_ff);
-    }
-    return false;
+const lineSeparator = String.fromCodePoint(0x20_28);
+const paragraphSeparator = String.fromCodePoint(0x20_29);
+const replacement = escaped(String.fromCodePoint(0xff_fd));
+const kelvin = String.fromCodePoint(0x21_2a);
+const longS = String.fromCodePoint(0x01_7f);
+
+function isLone(letter: string): boolean {
+    const code = letter.codePointAt(0) ?? 0;
+    return letter.length === 1 && code >= 0xd8_00 && code <= 0xdf_ff;
 }
 
-function letterOf(text: string, at: number, escapeHTML: boolean): string {
-    const letter = text.charAt(at);
+function letterOf(letter: string, escapeHTML: boolean): string {
     const named = short.get(letter);
     if (named !== undefined) {
         return named;
     }
-    if (letter < ' ' || letter === ' ' || letter === ' ' || (escapeHTML && html.has(letter))) {
+    if (
+        letter < ' ' ||
+        letter === lineSeparator ||
+        letter === paragraphSeparator ||
+        (escapeHTML && html.has(letter))
+    ) {
         return escaped(letter);
     }
-    return isLone(text, at) ? String.raw`�` : letter;
+    return isLone(letter) ? replacement : letter;
 }
 
 // invariant: a text is quoted as Go's encoding/json quotes it: `\b`, `\f`, `\n`, `\r`, `\t` short, every other
@@ -54,10 +56,17 @@ function letterOf(text: string, at: number, escapeHTML: boolean): string {
 // surrogate, which Go holds as invalid UTF-8, as U+FFFD.
 export function quote(text: string, escapeHTML = true): string {
     let quoted = '"';
-    for (let at = 0; at < text.length; at += 1) {
-        quoted += letterOf(text, at, escapeHTML);
+    for (const letter of text) {
+        quoted += letterOf(letter, escapeHTML);
     }
     return `${quoted}"`;
+}
+
+function escapedInText(letter: string, escapeHTML: boolean): string {
+    const escapes =
+        escapeHTML &&
+        (html.has(letter) || letter === lineSeparator || letter === paragraphSeparator);
+    return escapes ? escaped(letter) : letter;
 }
 
 // invariant: a written document is compacted as Go compacts a `json.RawMessage`: no blank outside a text, and inside
@@ -68,8 +77,7 @@ export function compact(raw: string, escapeHTML = true): string {
     for (let at = 0; at < raw.length; at += 1) {
         const letter = raw.charAt(at);
         if (inText) {
-            const escapes = escapeHTML && (html.has(letter) || letter === ' ' || letter === ' ');
-            out += escapes ? escaped(letter) : letter;
+            out += escapedInText(letter, escapeHTML);
             if (letter === '\\') {
                 out += raw.charAt(at + 1);
                 at += 1;
@@ -115,7 +123,9 @@ export function marshal(value: unknown, escapeHTML = true): string {
         return `[${value.map((one: unknown) => marshal(one, escapeHTML)).join(',')}]`;
     }
     if (typeof value === 'object') {
-        return hasToJSON(value) ? marshal(value.toJSON(), escapeHTML) : marshalObject(value, escapeHTML);
+        return hasToJSON(value)
+            ? marshal(value.toJSON(), escapeHTML)
+            : marshalObject(value, escapeHTML);
     }
     return 'null';
 }
@@ -141,33 +151,41 @@ function textEnd(raw: string, from: number): number {
     return at + 1;
 }
 
-function valueEnd(raw: string, from: number): number {
+function scalarEnd(raw: string, from: number): number {
+    let at = from;
+    while (at < raw.length && !',}] \t\n\r'.includes(raw.charAt(at))) {
+        at += 1;
+    }
+    return at;
+}
+
+function nestedEnd(raw: string, from: number): number {
     let depth = 0;
-    for (let at = from; at < raw.length; ) {
+    let at = from;
+    while (at < raw.length) {
         const letter = raw.charAt(at);
         if (letter === '"') {
             at = textEnd(raw, at);
-            if (depth === 0) {
-                return at;
-            }
             continue;
         }
-        if (letter === '{' || letter === '[') {
-            depth += 1;
-        } else if (letter === '}' || letter === ']') {
-            if (depth === 0) {
-                return at;
-            }
-            depth -= 1;
-            if (depth === 0) {
-                return at + 1;
-            }
-        } else if (depth === 0 && (letter === ',' || blank.has(letter))) {
+        depth += letter === '{' || letter === '[' ? 1 : 0;
+        depth -= letter === '}' || letter === ']' ? 1 : 0;
+        at += 1;
+        if (depth === 0) {
             return at;
         }
-        at += 1;
     }
     return raw.length;
+}
+
+// value: where a value that opens at `from` ends: past its text, past its closing bracket, or before the comma, blank
+// or bracket after a number or a word.
+function valueEnd(raw: string, from: number): number {
+    const opening = raw.charAt(from);
+    if (opening === '"') {
+        return textEnd(raw, from);
+    }
+    return opening === '{' || opening === '[' ? nestedEnd(raw, from) : scalarEnd(raw, from);
 }
 
 function parses(raw: string): unknown {
@@ -206,7 +224,10 @@ export function keys(raw: string): readonly Written[] | undefined {
 // by `bytes.EqualFold`: ASCII letters fold, and so do the two letters Unicode folds into ASCII, the Kelvin sign into
 // `k` and the long s into `s`.
 export function fold(key: string): string {
-    return key.replaceAll('K', 'k').replaceAll('ſ', 's').replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase());
+    return key
+        .replaceAll(kelvin, 'k')
+        .replaceAll(longS, 's')
+        .replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase());
 }
 
 // value: the first key of a document that names an input a key before it already named, in any case; none when each

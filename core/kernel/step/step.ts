@@ -1,76 +1,79 @@
+type Said = {
+    readonly does: string;
+    readonly files: readonly string[] | undefined;
+    readonly root: boolean;
+    readonly run: readonly string[];
+    readonly unknown: string;
+};
+
 // value: one thing to do on a machine, as a document: the words a person approves, the command that is run once
 // approved, and the files it may change. It is built by `writes` or `writesUnknown` and by nothing else: no field of
 // it is open, so a step that says nothing of its writes cannot be written.
 export class Step {
-    readonly #does: string;
-    readonly #run: readonly string[];
-    readonly #root: boolean;
-    readonly #files: readonly string[] | undefined;
-    readonly #unknown: string;
+    readonly #said: Said;
 
-    private constructor(
-        does = '',
-        run: readonly string[] = [],
-        files: readonly string[] | undefined = undefined,
-        unknown = '',
-        root = false,
-    ) {
-        this.#does = does;
-        this.#run = [...run];
-        this.#files = files === undefined ? undefined : [...files];
-        this.#unknown = unknown;
-        this.#root = root;
+    private constructor(said: Partial<Said> = {}) {
+        this.#said = {
+            does: said.does ?? '',
+            files: said.files === undefined ? undefined : [...said.files],
+            root: said.root ?? false,
+            run: [...(said.run ?? [])],
+            unknown: said.unknown ?? '',
+        };
     }
 
-    // value: a step whose writes are said: every file the command may change, each a path from the home of the user it
-    // runs as, or from the root when it opens with `/`. None named is a step that changes no file.
-    static writes(does: string, run: readonly string[], ...files: readonly string[]): Step {
-        return new Step(does, run, files);
+    static writes(does: string, run: readonly string[], files: readonly string[]): Step {
+        return new Step({ does, files, run });
     }
 
-    // value: a step whose writes cannot be said, with the reason why, which a plan shows and asks about on its own.
     static writesUnknown(does: string, run: readonly string[], why: string): Step {
-        return new Step(does, run, undefined, why);
+        return new Step({ does, run, unknown: why });
     }
 
-    // value: the same step, claiming to be an admin step, which runs as root. A claim alone grants nothing: it holds
-    // only where the manifest of its plugin says `needs: sudo`, or in a plan an extension declares in `Admin`, which
-    // the engine alone runs, and is refused everywhere else.
+    // value: the same step, claiming to run as root: a claim the manifest's `needs: sudo` or an admin plan holds.
     asRoot(): Step {
-        return new Step(this.#does, this.#run, this.#files, this.#unknown, true);
+        return new Step({ ...this.#said, root: true });
     }
 
     does(): string {
-        return this.#does;
+        return this.#said.does;
     }
 
     run(): string[] {
-        return [...this.#run];
+        return [...this.#said.run];
     }
 
     root(): boolean {
-        return this.#root;
+        return this.#said.root;
     }
 
     files(): string[] {
-        return [...(this.#files ?? [])];
+        return [...(this.#said.files ?? [])];
     }
 
     unknown(): readonly [why: string, unknown: boolean] {
-        return [this.#unknown, this.#unknown !== ''];
+        return [this.#said.unknown, this.#said.unknown !== ''];
     }
 
     // invariant: a step that can be run says what it does, runs a command, and, when its writes cannot be said, says
     // why. A step built by neither constructor says nothing, and is refused.
     sound(): Error | undefined {
-        if (this.#does === '' || this.#run.length === 0) {
+        if (this.#said.does === '' || this.#said.run.length === 0) {
             return new Error('it says or runs nothing');
         }
-        if (this.#unknown === '' && this.#files === undefined) {
+        if (this.#said.unknown === '' && this.#said.files === undefined) {
             return new Error('it was built by neither Writes nor WritesUnknown');
         }
         return undefined;
     }
 }
 
-export const { writes, writesUnknown } = Step;
+// value: a step whose writes are said, each a path from the home of the user it runs as, or from the root at `/`.
+export function writes(does: string, run: readonly string[], ...files: readonly string[]): Step {
+    return Step.writes(does, run, files);
+}
+
+// value: a step whose writes cannot be said, with the reason why, which a plan shows and asks about on its own.
+export function writesUnknown(does: string, run: readonly string[], why: string): Step {
+    return Step.writesUnknown(does, run, why);
+}

@@ -1,35 +1,36 @@
-import * as failure from '../failure/failure.ts';
+import { needsConfirmation, refused } from '../failure/failure.ts';
+import { Mode } from '../failure/mode.ts';
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
 // value: what a call is about to destroy, as the words a person reads before saying yes.
 export type Action = { readonly consequence: string };
 
-export const needed = new failure.Mode({
+export const needed = new Mode({
     code: 'confirmation.needed',
     repair: 'read what is lost, then run it again with --yes',
-    type: failure.needsConfirmation,
+    type: needsConfirmation,
     when: 'the call destroys what is named above, and nothing confirmed it',
 });
 
-export const nameNeeded = new failure.Mode({
+export const nameNeeded = new Mode({
     code: 'confirmation.name-needed',
     repair: 'read what is lost, then run it again with --confirm and that name',
-    type: failure.needsConfirmation,
+    type: needsConfirmation,
     when: 'the call destroys what is named above, and its name was not typed again to confirm it',
 });
 
-export const wordNeeded = new failure.Mode({
+export const wordNeeded = new Mode({
     code: 'confirmation.word-needed',
     repair: 'read what is lost, then run it again with --confirm and the word its usage writes after it',
-    type: failure.needsConfirmation,
+    type: needsConfirmation,
     when: 'the call destroys or opens what is named above, and its word was not typed after --confirm',
 });
 
-export const mismatch = new failure.Mode({
+export const mismatch = new Mode({
     code: 'confirmation.mismatch',
     repair: 'type after --confirm the very name the command acts on',
-    type: failure.refused,
+    type: refused,
     when: 'the name typed after --confirm is not the one the command acts on, so nothing ran',
 });
 
@@ -46,9 +47,7 @@ export function isGiven(context: Context): boolean {
     return value(context, givenKey) === true;
 }
 
-// invariant: a name typed again after `--confirm`, and matched against what the call destroys by the process that
-// holds the call, gives the word too; a yes never gives this one. The name is kept, for a call asked of another
-// process carries the name typed and never the match: that process matches it again.
+// invariant: a name typed again after `--confirm` and matched by the process that holds the call gives the word too.
 export function named(context: Context, name: string): Context {
     return withValue(given(context), namedKey, name);
 }
@@ -57,14 +56,13 @@ export function isNamed(context: Context): boolean {
     return typeof value(context, namedKey) === 'string';
 }
 
+// invariant: the name is kept, for a call asked of another process carries the name typed, never the match.
 export function namedOf(context: Context): string {
     const name = value(context, namedKey);
     return typeof name === 'string' ? name : '';
 }
 
-// invariant: a name typed after `--confirm` for a call on This Mac, which the surface cannot match since it does not
-// know This Mac's name, is carried as typed and gives no word: the core that opens This Mac matches it, and gives the
-// word by `named` alone when it is This Mac's name.
+// invariant: a name typed for This Mac, which no surface can match, is carried as typed and gives no word.
 export function typed(context: Context, name: string): Context {
     return withValue(context, typedKey, name);
 }

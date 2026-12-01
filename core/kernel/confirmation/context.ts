@@ -10,8 +10,8 @@ export function background(): Context {
     return { signal: new AbortController().signal, values: new Map() };
 }
 
-export function withValue(context: Context, key: symbol, value: unknown): Context {
-    return { signal: context.signal, values: new Map([...context.values, [key, value]]) };
+export function withValue(context: Context, key: symbol, held: unknown): Context {
+    return { signal: context.signal, values: new Map([...context.values, [key, held]]) };
 }
 
 export function value(context: Context, key: symbol): unknown {

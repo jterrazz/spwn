@@ -1,8 +1,8 @@
-import type * as confirmation from '../confirmation/confirmation.ts';
 import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
-import * as failure from '../failure/failure.ts';
-import { decode, inputsOf } from './inputs.ts';
+import { failed, notFound, refused } from '../failure/failure.ts';
+import { Mode } from '../failure/mode.ts';
+import { inputsOf } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 
@@ -14,7 +14,7 @@ export type Meta = {
     readonly acts: boolean;
     readonly confirms: boolean;
     readonly erases: string;
-    readonly errors: readonly failure.Mode[];
+    readonly errors: readonly Mode[];
     readonly example: string;
     readonly far: boolean;
     readonly follows: boolean;
@@ -40,24 +40,24 @@ export type Handler = {
     meta: () => Meta;
 };
 
-export const badInput = new failure.Mode({
+export const badInput = new Mode({
     code: 'call.bad-input',
     repair: "send only the inputs the call's help lists",
-    type: failure.refused,
+    type: refused,
     when: 'the input is not the document the call reads',
 });
 
-export const undeclared = new failure.Mode({
+export const undeclared = new Mode({
     code: 'call.undeclared-failure',
     repair: 'report it: the brick owes this failure a declared code and a repair',
-    type: failure.failed,
+    type: failed,
     when: 'the call failed in a way its declaration does not list',
 });
 
-export const unknown = new failure.Mode({
+export const unknown = new Mode({
     code: 'call.unknown',
     repair: "list the brick that owns the call in the program's composition",
-    type: failure.notFound,
+    type: notFound,
     when: 'the program lists no brick that answers this call',
 });
 
@@ -85,8 +85,7 @@ export function verb(meta: Meta): string {
     return meta.name.slice(meta.name.indexOf('.') + 1);
 }
 
-// value: every value a document gives the input named, in the order written, each key that is its name in any case
-// counted: more than one is the input given twice.
+// value: every value a document gives the input named, in any case, in the order written.
 export function held(raw: string, name: string): readonly string[] {
     return (keys(raw) ?? []).filter((one) => fold(one.key) === fold(name)).map((one) => one.raw);
 }
@@ -122,14 +121,15 @@ export function isPanic(thrown: unknown): boolean {
     );
 }
 
-// value: a declaration as composition reads it, whatever its mark.
+// value: a declaration as composition reads it, whatever its mark: whether it says what it destroys, and whether it
+// judges a path of the Mac that answers.
 export type Shape = {
-    readonly confirm?: (input: never) => confirmation.Action;
+    readonly confirms: boolean;
     readonly erases?: string;
-    readonly errors: readonly failure.Mode[];
+    readonly errors: readonly Mode[];
     readonly example: string;
     readonly far?: boolean;
-    readonly here?: (input: never) => boolean;
+    readonly here: boolean;
     readonly inputs: Inputs;
     readonly mark?: string;
     readonly name: string;
@@ -151,79 +151,115 @@ function flagTaken(inputs: readonly Input[], name: string): boolean {
     return inputs.some((one) => one.name === name && !one.argument && !one.switch && !one.on);
 }
 
+function namesRefusal(d: Shape, inputs: readonly Input[]): string {
+    const names = d.names ?? '';
+    if (names !== '' && (!d.confirms || !argumentNeeded(inputs, names))) {
+        return `is confirmed by ${JSON.stringify(names)}, which is no argument it needs, or it destroys nothing`;
+    }
+    return '';
+}
+
+function erasesRefusal(d: Shape, inputs: readonly Input[]): string {
+    const erases = d.erases ?? '';
+    if (erases !== '' && (!d.confirms || (d.names ?? '') !== '' || !switchTaken(inputs, erases))) {
+        return `erases by ${JSON.stringify(erases)}, which is no switch it takes, or it is confirmed by no word, or by a name already`;
+    }
+    return '';
+}
+
+function typedWordRefusal(d: Shape): string {
+    const word = d.word ?? '';
+    const another = (d.names ?? '') !== '' || (d.erases ?? '') !== '';
+    if (word !== '' && (!d.confirms || another || /[ =]/u.test(word) || word.startsWith('-'))) {
+        return `is confirmed by the word ${JSON.stringify(word)}, which is no word one types, or it destroys nothing, or it is confirmed by a name already`;
+    }
+    return '';
+}
+
+function whenRefusal(d: Shape, inputs: readonly Input[]): string {
+    const when = d.when ?? '';
+    if (when !== '' && ((d.word ?? '') === '' || !flagTaken(inputs, when))) {
+        return `asks its word when ${JSON.stringify(when)} holds it, which is no flag it takes, or it declares no word`;
+    }
+    return '';
+}
+
 // invariant: a call that asks a word asks it one way, and only of what it takes: a name of an argument it needs, a word
 // one types alone, the switch it takes, a flag that holds the word. A call that destroys nothing asks none.
 export function wordRefusal(d: Shape, inputs: readonly Input[]): string {
-    const confirms = d.confirm !== undefined;
-    const names = d.names ?? '';
-    const erases = d.erases ?? '';
-    const word = d.word ?? '';
-    if (names !== '' && (!confirms || !argumentNeeded(inputs, names))) {
-        return `is confirmed by ${JSON.stringify(names)}, which is no argument it needs, or it destroys nothing`;
+    return (
+        namesRefusal(d, inputs) ||
+        erasesRefusal(d, inputs) ||
+        typedWordRefusal(d) ||
+        whenRefusal(d, inputs)
+    );
+}
+
+function keptMark(d: Shape): boolean {
+    const asks =
+        d.confirms || [d.names, d.word, d.when, d.erases].some((one) => (one ?? '') !== '');
+    switch (d.mark) {
+        case 'confirm': {
+            return d.confirms;
+        }
+        case 'reads':
+        case 'acts': {
+            return !asks;
+        }
+        default: {
+            return d.mark === 'plans';
+        }
     }
-    if (erases !== '' && (!confirms || names !== '' || !switchTaken(inputs, erases))) {
-        return `erases by ${JSON.stringify(erases)}, which is no switch it takes, or it is confirmed by no word, or by a name already`;
-    }
-    if (word !== '' && (!confirms || names !== '' || erases !== '' || /[ =]/u.test(word) || word.startsWith('-'))) {
-        return `is confirmed by the word ${JSON.stringify(word)}, which is no word one types, or it destroys nothing, or it is confirmed by a name already`;
-    }
-    if ((d.when ?? '') !== '' && (word === '' || !flagTaken(inputs, d.when ?? ''))) {
-        return `asks its word when ${JSON.stringify(d.when)} holds it, which is no flag it takes, or it declares no word`;
-    }
-    return '';
 }
 
 // invariant: the mark a declaration carries is the one it keeps, read again at composition for a caller the compiler
 // did not see: a mark there is, `confirm` with what it destroys, `reads` and `acts` with no word, `plans` with its
 // plan, and `here` beside every input that may be a path of the Mac that answers.
 export function markRefusal(d: Shape, plans: boolean): string {
-    const worded = d.confirm !== undefined || [d.names, d.word, d.when, d.erases].some((one) => (one ?? '') !== '');
     const paths = Object.values(d.inputs).some((one) => one.path === true);
-    if (d.mark === 'confirm' ? d.confirm === undefined : d.mark === 'reads' || d.mark === 'acts' ? worded : d.mark !== 'plans') {
+    if (!keptMark(d)) {
         return `is marked ${JSON.stringify(d.mark ?? '')}, which says nothing it keeps`;
     }
     if ((d.mark === 'plans') !== plans) {
-        return plans ? 'is bound with a plan, and is not marked plans' : 'is marked plans, and is bound with no plan';
+        return plans
+            ? 'is bound with a plan, and is not marked plans'
+            : 'is marked plans, and is bound with no plan';
     }
-    return paths && d.here === undefined ? 'takes a path of the Mac that answers, and says no `here`' : '';
+    return paths && !d.here ? 'takes a path of the Mac that answers, and says no `here`' : '';
 }
 
 function nameRefusal(name: string): string {
     const dot = name.indexOf('.');
-    return dot <= 0 || dot === name.length - 1 ? `${JSON.stringify(name)} is not named <brick>.<verb>` : '';
-}
-
-function hereOf(d: Shape, inputs: readonly Input[]): ((raw: string) => boolean) | undefined {
-    const judge = d.here as ((input: unknown) => boolean) | undefined;
-    if (judge === undefined) {
-        return undefined;
-    }
-    return (raw) => {
-        try {
-            return judge(decode(inputs, d.inputs, raw));
-        } catch {
-            return true;
-        }
-    };
+    return dot <= 0 || dot === name.length - 1
+        ? `${JSON.stringify(name)} is not named <brick>.<verb>`
+        : '';
 }
 
 // invariant: a declaration that cannot be derived from is refused when the program is composed, never when a user
 // runs the call.
-export function metaOf(d: Shape, how: { readonly plans: boolean; readonly watch: boolean }): Meta {
-    const [inputs, refused] = inputsOf(d.inputs);
-    const refusal = refused || nameRefusal(d.name) || wordRefusal(d, inputs) || markRefusal(d, how.plans);
+export function metaOf(
+    d: Shape,
+    how: {
+        readonly here: ((raw: string) => boolean) | undefined;
+        readonly plans: boolean;
+        readonly watch: boolean;
+    },
+): Meta {
+    const [inputs, underived] = inputsOf(d.inputs);
+    const refusal =
+        underived || nameRefusal(d.name) || wordRefusal(d, inputs) || markRefusal(d, how.plans);
     if (refusal !== '') {
         throw new Error(`call: ${d.name}: ${refusal}`);
     }
     return {
         acts: d.mark === 'acts',
-        confirms: d.confirm !== undefined,
+        confirms: d.confirms,
         erases: d.erases ?? '',
         errors: d.errors,
         example: d.example,
         far: d.far ?? false,
         follows: false,
-        here: hereOf(d, inputs),
+        here: how.here,
         inputs,
         name: d.name,
         names: d.names ?? '',

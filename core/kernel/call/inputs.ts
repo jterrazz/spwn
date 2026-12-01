@@ -25,7 +25,7 @@ export type Declared = {
 export type Inputs = Readonly<Record<string, Declared>>;
 
 type ValueOf<D extends Declared> = D extends { readonly held: 'list' }
-    ? readonly string[] | null
+    ? null | readonly string[]
     : D extends { readonly held: 'optional' }
       ? null | string
       : string;
@@ -72,7 +72,11 @@ function letterRefusal(name: string, declared: Declared, before: readonly Input[
     if (declared.how === 'on') {
         return `input ${name} is a second machine the call acts on, or is written by a letter`;
     }
-    if (declared.how === 'argument' || declared.how === 'argument-optional' || declared.how === 'words') {
+    if (
+        declared.how === 'argument' ||
+        declared.how === 'argument-optional' ||
+        declared.how === 'words'
+    ) {
         return `input ${name} is written by a letter and is no flag`;
     }
     if (!/^[a-z]$/u.test(short)) {
@@ -81,11 +85,16 @@ function letterRefusal(name: string, declared: Declared, before: readonly Input[
     if (reserved.has(short)) {
         return `input ${name} is written by -${short}, which every command takes for itself`;
     }
-    return before.some((one) => one.short === short) ? `input ${name} is written by -${short}, as another input of the call is` : '';
+    return before.some((one) => one.short === short)
+        ? `input ${name} is written by -${short}, as another input of the call is`
+        : '';
 }
 
 function placeRefusal(name: string, declared: Declared, before: readonly Input[]): string {
-    const argument = declared.how === 'argument' || declared.how === 'argument-optional' || declared.how === 'words';
+    const argument =
+        declared.how === 'argument' ||
+        declared.how === 'argument-optional' ||
+        declared.how === 'words';
     if (!hows.has(declared.how)) {
         return `input ${name} is none of argument, words, flag, switch and on`;
     }
@@ -105,12 +114,17 @@ function nameRefusal(name: string): string {
     if (name === '') {
         return 'an input has no name';
     }
-    return /^\d+$/u.test(name) ? `input ${name} is named by a number, which a document does not keep in its place` : '';
+    return /^\d+$/u.test(name)
+        ? `input ${name} is named by a number, which a document does not keep in its place`
+        : '';
 }
 
 function inputOf(name: string, declared: Declared): Input {
     return {
-        argument: declared.how === 'argument' || declared.how === 'argument-optional' || declared.how === 'words',
+        argument:
+            declared.how === 'argument' ||
+            declared.how === 'argument-optional' ||
+            declared.how === 'words',
         help: declared.help ?? '',
         many: declared.held === 'list',
         name,
@@ -152,9 +166,12 @@ function kindOf(value: unknown): string {
 
 function heldValue(input: Input, value: unknown): unknown {
     if (input.many) {
-        const listed = Array.isArray(value) && value.every((one) => one === null || typeof one === 'string');
+        const listed =
+            Array.isArray(value) && value.every((one) => one === null || typeof one === 'string');
         if (!listed) {
-            throw new TypeError(`json: the input ${input.name} holds ${kindOf(value)}, not a list of texts`);
+            throw new TypeError(
+                `json: the input ${input.name} holds ${kindOf(value)}, not a list of texts`,
+            );
         }
         return value.map((one: unknown) => (typeof one === 'string' ? one : ''));
     }
@@ -178,18 +195,26 @@ function empty(inputs: readonly Input[], declared: Inputs): Record<string, unkno
 // is refused. One input written twice in any case is refused too, before any value is read (WIRE-ONE-KEY): the oracle
 // read the last key, and what a guard read of the input was not what the call acted on. Every input the document
 // does not give holds its empty value, in the order declared.
-export function decode(inputs: readonly Input[], declared: Inputs, raw: string): Record<string, unknown> {
+export function decode(
+    inputs: readonly Input[],
+    declared: Inputs,
+    raw: string,
+): Record<string, unknown> {
     const document = empty(inputs, declared);
     if (raw === '' || raw.trim() === 'null') {
         return document;
     }
     const written = keys(raw);
     if (written === undefined) {
-        throw new TypeError(`json: the input is ${kindOf(JSON.parse(raw) as unknown)}, not a document`);
+        throw new TypeError(
+            `json: the input is ${kindOf(JSON.parse(raw) as unknown)}, not a document`,
+        );
     }
     const again = twice(written);
     if (again !== undefined) {
-        throw new TypeError(`json: the key ${JSON.stringify(again)} writes an input written before`);
+        throw new TypeError(
+            `json: the key ${JSON.stringify(again)} writes an input written before`,
+        );
     }
     for (const { key, raw: value } of written) {
         const input = inputs.find((one) => fold(one.name) === fold(key));

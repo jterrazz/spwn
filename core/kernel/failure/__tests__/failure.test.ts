@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
-import * as failure from '../failure.ts';
+import { exit, exitFailure, exitUsage, failed, notFound, refused } from '../failure.ts';
+import { from, Mode, unexpected } from '../mode.ts';
 
-const full = new failure.Mode({
+const full = new Mode({
     code: 'disk.full',
     repair: 'free some space',
-    type: failure.refused,
+    type: refused,
     when: 'the disk is full',
 });
 
@@ -14,10 +15,10 @@ describe('failure', () => {
         // Given - the three types a person reads a failure by
 
         // Then - each exits by the code its type says
-        expect([failure.refused, failure.notFound, failure.failed].map((type) => failure.exit(type))).toEqual([
-            failure.exitUsage,
-            failure.exitUsage,
-            failure.exitFailure,
+        expect([refused, notFound, failed].map((type) => exit(type))).toEqual([
+            exitUsage,
+            exitUsage,
+            exitFailure,
         ]);
     });
 
@@ -26,8 +27,10 @@ describe('failure', () => {
         const error = full.because('data', new Error('no space left'));
 
         // Then - it reads as its code, its subject and its cause
-        expect(error.error()).toBe('disk.full: data: no space left');
-        expect(error.message).toBe('disk.full: data: no space left');
+        expect([error.error(), error.message]).toEqual([
+            'disk.full: data: no space left',
+            'disk.full: data: no space left',
+        ]);
     });
 
     test('TestFromKeepsADeclaredFailureAndNamesTheRest', () => {
@@ -35,17 +38,22 @@ describe('failure', () => {
         const wrapped = new Error('while saving', { cause: full.of('data') });
 
         // Then - the declared one is kept through the wrapper, and the plain one is named unexpected
-        expect([failure.from(wrapped).mode.code, failure.from(new Error('boom')).mode.code]).toEqual([
+        expect([from(wrapped).mode.code, from(new Error('boom')).mode.code]).toEqual([
             full.code,
-            failure.unexpected.code,
+            unexpected.code,
         ]);
     });
 
     test('a failure screens its subject and its cause', () => {
         // Given - a failure whose subject and cause hold a password in a URL
-        const error = full.because('https://bot:hunter2@host/x', new Error('said https://bot:hunter2@host/x'));
+        const error = full.because(
+            'https://bot:hunter2@host/x',
+            new Error('said https://bot:hunter2@host/x'),
+        );
 
         // Then - no word of it holds the password
-        expect(error.message).toBe('disk.full: https://withheld@host/x: said https://withheld@host/x');
+        expect(error.message).toBe(
+            'disk.full: https://withheld@host/x: said https://withheld@host/x',
+        );
     });
 });
