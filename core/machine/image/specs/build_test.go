@@ -46,6 +46,7 @@ type built struct {
 
 func (b *built) builds() own.Builds {
 	return own.Builds{
+		Held: holding(),
 		Mark: func(_ context.Context, guest, from string) error {
 			if _, taken := b.made[guest]; taken {
 				return errors.New(guest + " is taken")

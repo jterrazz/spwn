@@ -135,7 +135,7 @@ func building(t *testing.T, machinefiles map[string]string) *builds {
 		raw, held := machinefiles[name]
 		return []byte(raw), held && strings.HasPrefix(raw, "kind: machinefile\n"), nil
 	}
-	b.router.List(image.Own(open, b.shelf, clock, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: machinefile.Baked(project, library, keys, root, handle), Seal: fleet.Seal}, machinefile.Resolved(project, library))...)
+	b.router.List(image.Own(open, b.shelf, clock, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: machinefile.Baked(project, library, keys, root, handle), Seal: fleet.Seal, Held: func(context.Context, string) (string, error) { return "", nil }}, machinefile.Resolved(project, library))...)
 	return b
 }
 

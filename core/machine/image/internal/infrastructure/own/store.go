@@ -72,18 +72,18 @@ type Builds struct {
 	Bake   func(ctx context.Context, guest, machinefile string) error
 	Seal   func(ctx context.Context, guest string, system hypervisor.System) error
 	// value: why the released Spwn holds a name on this Mac, empty when it holds none, asked of every image and build
-	// guest before anything is deleted or made for it; none holds no name.
+	// guest before anything is deleted or made for it; with none, nothing is fetched or built.
 	Held func(ctx context.Context, name string) (string, error)
 }
 
 // invariant: no image is fetched or built, and none held before is deleted for it, under a name the released Spwn holds
 // on this Mac, nor through a build guest of such a name: the act is refused `image.released`, saying why, before
-// anything is deleted, fetched or marked; a holder that cannot be read refuses it `image.host-failed`.
+// anything is deleted, fetched or marked; a holder that cannot be read, or none handed, refuses it `image.host-failed`.
 func (s Images) free(ctx context.Context, names ...string) error {
-	if s.Builds.Held == nil {
-		return nil
-	}
 	for _, name := range names {
+		if s.Builds.Held == nil {
+			return contract.HostFailed.Because(name, errors.New("the images were handed no way to read what the released Spwn holds on this Mac"))
+		}
 		why, err := s.Builds.Held(ctx, name)
 		switch {
 		case err != nil:

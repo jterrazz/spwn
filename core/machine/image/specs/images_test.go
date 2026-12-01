@@ -32,9 +32,10 @@ func images(technology *hypervisorfake.Technology, shelf *record.Process) applic
 	technology.Registry(pinned, guests.MacOS).Registry(older, guests.MacOS)
 	opened := hypervisorfake.Hypervisor{Technology: technology}
 	return application.Images{Known: domain.Fetched, Store: own.Images{
-		Open:  func(context.Context) (guests.Hypervisor, error) { return opened, nil },
-		Book:  record.Open(own.Store, own.Document, shelf),
-		Clock: func() time.Time { return fetched },
+		Open:   func(context.Context) (guests.Hypervisor, error) { return opened, nil },
+		Book:   record.Open(own.Store, own.Document, shelf),
+		Clock:  func() time.Time { return fetched },
+		Builds: own.Builds{Held: holding()},
 	}}
 }
 
@@ -206,14 +207,29 @@ func TestNoImageIsFetchedUnderANameTheReleasedSpwnRuns(t *testing.T) {
 	}
 }
 
+// invariant: images handed no way to read what the released Spwn holds fetch and build nothing: every such act is
+// refused, `image.host-failed`, before anything is deleted or fetched.
+func TestImagesHandedNoHolderFetchNothing(t *testing.T) {
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	i := images(technology, shelf)
+	store := i.Store.(own.Images)
+	store.Builds.Held = nil
+	i.Store = store
+	if _, err := i.Update(ctx, contract.UpdateInput{Image: "macos"}); code(err) != contract.HostFailed.Code || !strings.Contains(err.Error(), "the released Spwn") {
+		t.Fatalf("Update with no holder = %v; want %s naming the released Spwn", err, contract.HostFailed.Code)
+	}
+	asked(t, technology)
+}
+
 // invariant: a fetch that fails leaves neither a guest nor a record.
 func TestAFetchThatFailsLeavesNoEntry(t *testing.T) {
 	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
 	opened := hypervisorfake.Hypervisor{Technology: technology}
 	i := application.Images{Known: []domain.Known{{Name: "macos", System: "macos", Source: older[:len(older)-1] + "2"}}, Store: own.Images{
-		Open:  func(context.Context) (guests.Hypervisor, error) { return opened, nil },
-		Book:  record.Open(own.Store, own.Document, shelf),
-		Clock: func() time.Time { return fetched },
+		Open:   func(context.Context) (guests.Hypervisor, error) { return opened, nil },
+		Book:   record.Open(own.Store, own.Document, shelf),
+		Clock:  func() time.Time { return fetched },
+		Builds: own.Builds{Held: holding()},
 	}}
 	if _, err := i.Update(ctx, contract.UpdateInput{Image: "macos"}); code(err) != contract.HostFailed.Code {
 		t.Fatalf("Update of an image no registry holds = %v; want %s", err, contract.HostFailed.Code)
