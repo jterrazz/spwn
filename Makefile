@@ -12,7 +12,7 @@ DARWIN  := GOOS=darwin GOARCH=arm64
 # check cannot read it, before anything else reads it.
 UNPROVED := app/desktop/specs/bench/unproved.sh
 
-.PHONY: help install build guests fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real sshd-story darwin
+.PHONY: help install build guests fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real sshd-story darwin mac mac-host mac-go mac-stories mac-native mac-menubar
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -56,6 +56,27 @@ skeleton: darwin ## The Go of the tree: gofmt, vet, the build for macOS, the rul
 	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
 	go vet $(GO)
 	go test -count=1 $(GO)
+
+# invariant: what no Linux bench runs, on a Mac alone: the module's tests built for it, those of macOS among them,
+# the stories of the command line, the Rust of the desktop's native part and the stories of its menu bar. Each suite is
+# its own target, so `make -k mac` runs all four and fails when one is red; what a run builds goes under .artifacts.
+mac: mac-go mac-stories mac-native mac-menubar ## On a Mac only, the macOS build VM: darwin go test, the CLI stories, cargo test of the native part, the menu bar's stories
+
+mac-host:
+	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
+
+mac-go: mac-host ## On a Mac: every Go test of the module, the darwin-only ones among them
+	go test -count=1 ./...
+
+mac-stories: mac-host ## On a Mac: the stories of the command line
+	pnpm --filter @spwn/cli run test
+
+mac-native: mac-host ## On a Mac: cargo test of the desktop's native part, the menu bar's Swift built with it
+	pnpm --filter @spwn/desktop run build:next
+	cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
+
+mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of its panel
+	cd app/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories
 
 darwin: ## Build and vet the module for macOS on arm64, from whatever host runs it
 	$(DARWIN) go build $(GO)
