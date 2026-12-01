@@ -1,4 +1,4 @@
-description: a machine the released Spwn runs follows a file, and an apply there, with a digest or none, is refused
+description: a machine of the released Spwn follows a file, and its apply, with a digest or none, is refused
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
 

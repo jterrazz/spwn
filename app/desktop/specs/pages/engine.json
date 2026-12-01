@@ -481,11 +481,7 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [
-                                            200,
-                                            200,
-                                            200
-                                        ]
+                                        "points": [200, 200, 200]
                                     },
                                     "title": "CPU"
                                 },
@@ -502,11 +498,7 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [
-                                            0,
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0, 0]
                                     },
                                     "title": "Memory"
                                 },
@@ -523,10 +515,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Disk"
                                 },
@@ -543,10 +532,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Network"
                                 }
@@ -554,13 +540,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Kind",
-                                "CPU",
-                                "Memory",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -585,11 +565,7 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [
-                                                200,
-                                                200,
-                                                200
-                                            ]
+                                            "points": [200, 200, 200]
                                         }
                                     },
                                     {
@@ -641,12 +617,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Process",
-                                "Machine",
-                                "CPU",
-                                "Memory"
-                            ],
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -719,11 +690,7 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [
-                                            200,
-                                            200,
-                                            200
-                                        ]
+                                        "points": [200, 200, 200]
                                     },
                                     "title": "CPU"
                                 },
@@ -740,11 +707,7 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [
-                                            0,
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0, 0]
                                     },
                                     "title": "Memory"
                                 },
@@ -761,10 +724,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Disk"
                                 },
@@ -781,10 +741,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Network"
                                 }
@@ -792,13 +749,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Kind",
-                                "CPU",
-                                "Memory",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -823,11 +774,7 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [
-                                                200,
-                                                200,
-                                                200
-                                            ]
+                                            "points": [200, 200, 200]
                                         }
                                     },
                                     {
@@ -850,12 +797,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Process",
-                                "Machine",
-                                "CPU",
-                                "Memory"
-                            ],
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -940,11 +882,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Needs",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Needs", "State"],
                             "none": "No machine is listed.",
                             "rows": [
                                 [
@@ -1063,12 +1001,7 @@
                                 "quiet": true,
                                 "text": "by plugin · nothing of yours is lost"
                             },
-                            "columns": [
-                                "Plugin",
-                                "What goes",
-                                "Size",
-                                ""
-                            ],
+                            "columns": ["Plugin", "What goes", "Size", ""],
                             "none": "Nothing can be rebuilt.",
                             "rows": [],
                             "title": "Can be rebuilt"
@@ -1080,11 +1013,7 @@
                                 "quiet": true,
                                 "text": "what a plugin keeps in the home · nothing rebuilds it"
                             },
-                            "columns": [
-                                "Plugin",
-                                "What goes",
-                                ""
-                            ],
+                            "columns": ["Plugin", "What goes", ""],
                             "none": "Nothing to erase.",
                             "rows": [],
                             "title": "Erased for good"
@@ -1132,14 +1061,7 @@
                                 "quiet": true,
                                 "text": "2 on 1 machine"
                             },
-                            "columns": [
-                                "Service",
-                                "Machine",
-                                "Scopes",
-                                "Signed in",
-                                "State",
-                                ""
-                            ],
+                            "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                             "none": "Nothing on this machine is signed in to a service.",
                             "rows": [
                                 [
@@ -1269,11 +1191,7 @@
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": [
-                                "Port",
-                                "Reached by",
-                                "Link"
-                            ],
+                            "columns": ["Port", "Reached by", "Link"],
                             "none": "Nothing is shared.",
                             "rows": [
                                 [
@@ -1452,12 +1370,7 @@
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": [
-                                "Agent",
-                                "Team",
-                                "Runs in",
-                                "Says"
-                            ],
+                            "columns": ["Agent", "Team", "Runs in", "Says"],
                             "none": "No agent yet: `spwn agents create \u003cname\u003e` makes one.",
                             "rows": [
                                 [
@@ -1528,12 +1441,7 @@
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": [
-                                "Team",
-                                "Title",
-                                "Agents",
-                                "Says"
-                            ],
+                            "columns": ["Team", "Title", "Agents", "Says"],
                             "none": "No team yet: a team is a file of the project's `teams` folder.",
                             "rows": [
                                 [
@@ -1581,11 +1489,7 @@
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": [
-                                "Sandbox",
-                                "Agents",
-                                "State"
-                            ],
+                            "columns": ["Sandbox", "Agents", "State"],
                             "none": "No sandbox yet: `spwn sandboxes create \u003cname\u003e` makes one.",
                             "rows": [
                                 [
@@ -1628,12 +1532,7 @@
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": [
-                                "Project",
-                                "Folder",
-                                "Agents",
-                                "Files"
-                            ],
+                            "columns": ["Project", "Folder", "Agents", "Files"],
                             "none": "No project yet: `spwn projects create \u003cname\u003e` makes one.",
                             "rows": [
                                 [
@@ -1681,12 +1580,7 @@
                     "blocks": [
                         {
                             "kind": "table",
-                            "columns": [
-                                "Workflow",
-                                "Agent",
-                                "Machine",
-                                "Starts"
-                            ],
+                            "columns": ["Workflow", "Agent", "Machine", "Starts"],
                             "none": "No workflow yet: a workflow is a file of the project's `workflows` folder.",
                             "rows": [
                                 [
