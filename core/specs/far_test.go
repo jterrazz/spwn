@@ -2,9 +2,11 @@ package specs_test
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"spwn.sh/core"
@@ -61,7 +63,8 @@ func linkedCore(t *testing.T, names ...string) (a, b *linktest.Mac, calls []call
 
 // invariant: the program's `machines cp`, asked by a paired Mac with an end on the Mac that answers, is refused as
 // `link.local` before it runs, whichever end it is and whether `--overwrite` is given; a copy between two of that Mac's
-// machines is served to it; the same copy asked at this Mac is not refused so.
+// machines is served to it, and answered as this world answers it: the released Spwn's machines take no copy; the same
+// copy asked at this Mac runs to that same answer.
 func TestAPairedMacNeverCopiesAPathOfThisMac(t *testing.T) {
 	a, b, calls := linkedCore(t, machines.Copy.Name)
 	ab, _, err, _ := linktest.Join(t, a, b)
@@ -70,13 +73,13 @@ func TestAPairedMacNeverCopiesAPathOfThisMac(t *testing.T) {
 	}
 	var copied machines.Copied
 	err = a.Link.Ask(context.Background(), ab, machines.Copy.Name, machines.CopyInput{Source: "dev:~/notes.txt", Destination: "lab:~/"}, &copied)
-	if code(err) == links.Local.Code {
-		t.Errorf("a copy between two machines of the far Mac is refused as %v", err)
+	if err == nil || !strings.Contains(err.Error(), string(machines.Released.Code)+": dev") {
+		t.Errorf("a copy between two machines of the far Mac, served: %v; want the handler's machine.released", err)
 	}
 	for _, input := range []string{
-		`{"source":"dev:~/notes.txt","destination":"/Users/someone/Documents/report.pdf","overwrite":"true"}`,
+		`{"source":"dev:~/notes.txt","destination":"/proof/someone/Documents/report.pdf","overwrite":"true"}`,
 		`{"source":"dev:~/notes.txt","destination":"Documents/","overwrite":"true"}`,
-		`{"source":"/Users/someone/Documents/report.pdf","destination":"dev:~/"}`,
+		`{"source":"/proof/someone/Documents/report.pdf","destination":"dev:~/"}`,
 		`{"source":"report.pdf","destination":"lab:~/"}`,
 	} {
 		answer := a.Forge(b, a.Line, machines.Copy.Name, input)
@@ -84,9 +87,40 @@ func TestAPairedMacNeverCopiesAPathOfThisMac(t *testing.T) {
 			t.Errorf("%s: %s", input, said(answer))
 		}
 	}
-	_, err = calls[0].Invoke(context.Background(), []byte(`{"source":"dev:~/notes.txt","destination":"/Users/someone/Documents/"}`), nil)
-	if code(err) == links.Local.Code {
-		t.Errorf("a copy asked at this Mac is refused as %v", err)
+	_, err = calls[0].Invoke(context.Background(), []byte(`{"source":"dev:~/notes.txt","destination":"/proof/someone/Documents/"}`), nil)
+	if code(err) != machines.Released.Code || !strings.Contains(err.Error(), "dev") {
+		t.Errorf("a copy toward this Mac, asked at this Mac: %v; want the handler's machine.released for dev", err)
+	}
+}
+
+// invariant: the program's Machinefile calls and `images build`, asked by a paired Mac with a file of the project,
+// a path of the Mac that answers, are refused as `link.local` before the file is read, so no byte of it reaches the
+// far Mac in a refusal and no path is kept to follow; with no file named, or a Library name, they are served.
+func TestAPairedMacNeverNamesAFileOfTheProjectOfThisMac(t *testing.T) {
+	names := []string{"machinefile.plan", "machinefile.apply", "machinefile.update", "machinefile.diff", "machinefile.follow", "images.build"}
+	a, b, _ := linkedCore(t, names...)
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, served := range map[string]json.RawMessage{
+		"machinefile.plan": json.RawMessage(`{"machine":"dev"}`),
+		"images.build":     json.RawMessage(`{"machinefile":"dev @studio/base"}`),
+	} {
+		var out json.RawMessage
+		if err := a.Link.Ask(context.Background(), ab, name, served, &out); err != nil && strings.Contains(err.Error(), string(links.Local.Code)) {
+			t.Errorf("%s %s, asked by a paired Mac, is refused at the door: %v", name, served, err)
+		}
+	}
+	for _, name := range names {
+		input := `{"machine":"dev","machinefile":"machines/dev.yaml"}`
+		if name == "images.build" {
+			input = `{"machinefile":"dev ../../.ssh/config"}`
+		}
+		answer := a.Forge(b, a.Line, name, input)
+		if answer.Failure == nil || answer.Failure.Code != string(links.Local.Code) {
+			t.Errorf("%s %s, asked by a paired Mac: %s", name, input, said(answer))
+		}
 	}
 }
 
@@ -108,14 +142,14 @@ func TestAPairedMacNeverSharesAFolderOfThisMac(t *testing.T) {
 		t.Fatalf("a sandbox that shares nothing, asked by a paired Mac: %+v, %v", bare, err)
 	}
 	home := filepath.Join(filepath.Dir(bare.File), "home.yaml")
-	answer := a.Forge(b, a.Line, sandboxes.Create.Name, `{"name":"home","workspace":["/Users/someone"]}`)
+	answer := a.Forge(b, a.Line, sandboxes.Create.Name, `{"name":"home","workspace":["/proof/someone"]}`)
 	if answer.Failure == nil || answer.Failure.Code != string(links.Local.Code) {
 		t.Errorf("a folder of this Mac shared for a paired Mac: %s", said(answer))
 	}
 	if made(home) {
 		t.Fatal("a sandbox refused to a paired Mac was written")
 	}
-	if _, err := calls[0].Invoke(confirmation.Given(context.Background()), []byte(`{"name":"home","workspace":["/Users/someone"]}`), nil); err != nil || !made(home) {
+	if _, err := calls[0].Invoke(confirmation.Given(context.Background()), []byte(`{"name":"home","workspace":["/proof/someone"]}`), nil); err != nil || !made(home) {
 		t.Errorf("the same sandbox asked at this Mac: %v, made %t", err, made(home))
 	}
 }

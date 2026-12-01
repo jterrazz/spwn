@@ -2,11 +2,27 @@ package contract
 
 import (
 	"encoding/json"
+	"regexp"
+	"strings"
 
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
+
+var bare = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+
+// invariant: a word names a file of the Library when it says its source, `@<source>/<name>`, or is a bare name, small
+// letters, digits and dashes with no dot and no slash, the owner's own; any other word is a path of the project, so
+// `./dev` names the project's file where `dev` names his Library's. A path of the project is a path of the Mac that
+// answers, refused to a paired Mac; a Library name is not.
+func LibraryName(word string) bool {
+	return strings.HasPrefix(word, "@") || bare.MatchString(word)
+}
+
+// value: whether a call that reads a file of the project by the word given names a path of the Mac that answers: any
+// word given does, since these calls read the project alone; none given is the file the machine follows.
+func projectPath(file string) bool { return file != "" }
 
 // value: one thing a plan would do: the key that asked for it, the words a person approves, the command, and whether
 // it is an admin step, which runs as root.
@@ -216,6 +232,7 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 	Example: "machinefile plan --on dev",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase, WaitsOnItself, BadExtends},
 	Far:     true,
+	Here:    func(in FileInput) bool { return projectPath(in.Machinefile) },
 }
 
 var Apply = call.Declaration[ApplyInput, Applied]{
@@ -238,6 +255,7 @@ var Apply = call.Declaration[ApplyInput, Applied]{
 		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + removes + ", and by nothing else"}
 	},
 	Erases: "remove",
+	Here:   func(in ApplyInput) bool { return projectPath(in.Machinefile) },
 }
 
 var Update = call.Declaration[UpdateInput, Applied]{
@@ -252,6 +270,7 @@ var Update = call.Declaration[UpdateInput, Applied]{
 		}
 		return confirmation.Action{Consequence: "the machine is changed by the update " + *in.Seen + " of " + named(in.Machinefile) + ", and by nothing else; the file is not written"}
 	},
+	Here: func(in UpdateInput) bool { return projectPath(in.Machinefile) },
 }
 
 var DiffOf = call.Declaration[DiffInput, Diff]{
@@ -260,6 +279,7 @@ var DiffOf = call.Declaration[DiffInput, Diff]{
 	Example: "machinefile diff --on dev --files",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, WaitsOnItself, BadExtends},
 	Far:     true,
+	Here:    func(in DiffInput) bool { return projectPath(in.Machinefile) },
 }
 
 var Follow = call.Declaration[FollowInput, Following]{
@@ -268,6 +288,7 @@ var Follow = call.Declaration[FollowInput, Following]{
 	Example: "machinefile follow --on dev machines/dev.yaml --nightly 03:00",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly, BadExtends},
 	Far:     true,
+	Here:    func(in FollowInput) bool { return projectPath(in.Machinefile) },
 }
 
 var Unfollow = call.Declaration[UnfollowInput, Following]{

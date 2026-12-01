@@ -1,9 +1,13 @@
 package contract
 
 import (
+	"slices"
+	"strings"
+
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
+	machinefiles "spwn.sh/core/machine/machinefile/contract"
 )
 
 // value: one image this build knows, as this Mac holds it: its name, the system its machines run, where it is
@@ -86,6 +90,9 @@ var Build = call.Declaration[BuildInput, Built]{
 	Example: "images build machines/development-linux.yaml",
 	Errors:  []failure.Mode{NoRecipe, Unpinned, BuildFailed, Running, Released, HostFailed},
 	Far:     true,
+	Here: func(in BuildInput) bool {
+		return slices.ContainsFunc(strings.Fields(in.Machinefiles), func(word string) bool { return !machinefiles.LibraryName(word) })
+	},
 }
 
 var Delete = call.Declaration[ImageInput, Deleted]{
