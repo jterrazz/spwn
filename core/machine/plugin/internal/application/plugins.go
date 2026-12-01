@@ -316,7 +316,7 @@ func (p Plugins) Move(ctx context.Context, machine extension.Machine, in contrac
 	if to == nil {
 		return contract.Changed{}, contract.NoWay.Of(in.Plugin + " by " + in.To)
 	}
-	removed, err := p.Remove(confirmation.Given(ctx), machine, contract.PluginsInput{Plugins: in.Plugin})
+	removed, err := p.Remove(ctx, machine, contract.PluginsInput{Plugins: in.Plugin})
 	if err != nil {
 		return removed, err
 	}

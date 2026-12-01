@@ -81,11 +81,12 @@ var Print = call.Declaration[DumpInput, Dump]{
 var Empty = call.Declaration[ResetInput, Reset]{
 	Name:    "memory.reset",
 	Summary: "Empty what the program can fill again by itself, and nothing only the owner can redo.",
-	Example: "reset --yes",
+	Example: "reset --confirm reset",
 	Errors:  []failure.Mode{Closed},
 	Confirm: func(ResetInput) confirmation.Action {
 		return confirmation.Action{Consequence: "what the program remembers and fills again by itself"}
 	},
+	Word: "reset",
 }
 
 // value: one numbered step that brings the documents of the memory from one shape to the next, forward only. It

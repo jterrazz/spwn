@@ -88,8 +88,8 @@ func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 	}
 	for _, machine := range []string{extension.ThisMac, "dev"} {
 		for _, args := range [][]string{
-			{"ports", "share", "3000", "--on", machine, "--confirm", "3000"},
-			{"ports", "share", "3000", "--on", machine, "--to", "public", "--confirm", "3000"},
+			{"ports", "share", "3000", "--on", machine},
+			{"ports", "share", "3000", "--on", machine, "--to", "public", "--confirm", "public"},
 			{"ports", "unshare", "3000", "--on", machine},
 			{"ports", "https", "off", "--on", machine},
 		} {

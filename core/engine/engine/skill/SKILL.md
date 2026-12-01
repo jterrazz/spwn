@@ -190,13 +190,13 @@ When it fails:
 Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
 
 ```sh
-spwn-next uninstall --yes
+spwn-next uninstall --confirm uninstall
 ```
 
-Usage: `spwn-next engine uninstall [--plan] [--yes] [--json]`
+Usage: `spwn-next engine uninstall [--plan] [--confirm uninstall] [--json]`
 
 - `--plan`: say the steps it would take and the files it would write, and change nothing.
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `uninstall` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

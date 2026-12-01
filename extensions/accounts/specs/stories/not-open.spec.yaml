@@ -1,0 +1,8 @@
+description: with Spwn Next closed, a sign-out with a yes signs no machine out and the terminal says so
+
+runs:
+    - command: accounts sign-out gh --on dev --yes
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

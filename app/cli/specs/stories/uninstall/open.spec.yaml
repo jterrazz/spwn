@@ -3,7 +3,7 @@ description: with Spwn Next open, uninstall takes nothing away and says to quit 
 fixture: ../__fixtures__/open/
 
 runs:
-    - command: uninstall --yes
+    - command: uninstall --confirm uninstall
       exit: 2
       stdout: ''
       stderr: |

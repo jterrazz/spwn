@@ -1,0 +1,8 @@
+description: with Spwn Next closed, a setting taken back with a yes is taken from no machine
+
+runs:
+    - command: settings unset timezone --on dev --yes
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

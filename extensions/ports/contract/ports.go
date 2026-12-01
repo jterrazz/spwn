@@ -97,23 +97,13 @@ var List = extension.Declaration[ListInput, Ports]{
 var Share = extension.Declaration[ShareInput, Ports]{
 	Name:    "ports.share",
 	Summary: "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.",
-	Example: "ports share 3000 --on build --to private --confirm 3000",
+	Example: "ports share 3000 --on build --to public --confirm public",
 	Errors:  []extension.Mode{NotAPort, Reserved, UnknownAudience, NoTailscale, SignedOut, Taken, NoFunnelPort, StillShared, Refused, Unreadable, Released},
-	Names:   "port",
 	Confirm: func(in ShareInput) extension.Action {
-		to := in.To
-		if to == "" {
-			to = Unnamed
-		}
-		return extension.Action{Consequence: "port " + in.Port + " of the machine, reached by " + Reach[to] + " once shared"}
+		return extension.Action{Consequence: "port " + in.Port + " of the machine, reached by anyone on the internet once shared"}
 	},
-}
-
-// value: who an audience lets reach a port, in the words a person reads before saying yes.
-var Reach = map[string]string{
-	Local:   "the machine itself alone",
-	Private: "every machine of the private network",
-	Public:  "anyone on the internet",
+	Word: Public,
+	When: "to",
 }
 
 type HTTPSInput struct {

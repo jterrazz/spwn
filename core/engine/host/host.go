@@ -571,7 +571,7 @@ const Machine = "machine"
 // invariant: a call whose command asks a name typed and whose declaration names none, though it asks before it runs,
 // asks the machine's: what it changes is the machine itself, and the name typed again is the one `--on` gives.
 func (h onMachine) namesMachine(meta call.Meta) bool {
-	return meta.Confirms && meta.Names == "" && slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Names })
+	return meta.Confirms && meta.Names == "" && meta.Word == "" && slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Names })
 }
 
 func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(any)) (any, error) {
@@ -583,12 +583,19 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 		}
 	}
 	machine := extension.ThisMac
-	if given, named := fields["machine"]; named {
-		if err := json.Unmarshal(given, &machine); err != nil {
+	switch given := call.Held(raw, Machine); {
+	case len(given) > 1:
+		return nil, call.BadInput.Of(name + ": the machine is named twice")
+	case len(given) == 1 && string(given[0]) != "null":
+		if err := json.Unmarshal(given[0], &machine); err != nil {
 			return nil, call.BadInput.Because(name, err)
 		}
 	}
-	delete(fields, "machine")
+	for key := range fields {
+		if strings.EqualFold(key, Machine) {
+			delete(fields, key)
+		}
+	}
 	rest, err := json.Marshal(fields)
 	if err != nil {
 		return nil, call.BadInput.Because(name, err)
@@ -631,5 +638,5 @@ func (h onMachine) named(ctx context.Context, typed string) (context.Context, er
 	if typed != name && (found || typed != extension.ThisMac) {
 		return nil, confirmation.Mismatch.Of(typed)
 	}
-	return confirmation.Named(ctx), nil
+	return confirmation.Named(ctx, typed), nil
 }
