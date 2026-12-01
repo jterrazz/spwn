@@ -277,6 +277,73 @@ func TestAGuestMadeByHandIsNeverTakenByABuild(t *testing.T) {
 	}
 }
 
+// value: the names the released Spwn runs a machine of on this Mac, as the builds are handed them.
+func holding(names ...string) func(ctx context.Context, name string) (string, error) {
+	return func(_ context.Context, name string) (string, error) {
+		if slices.Contains(names, name) {
+			return "the released Spwn runs a machine of that name on this Mac", nil
+		}
+		return "", nil
+	}
+}
+
+// invariant: an image is neither rebuilt nor built under a name the released Spwn runs a machine of, nor through a
+// build guest of such a name: the build is refused, naming the released Spwn, before anything is deleted, fetched or
+// marked, so the image held before stays whole with its record.
+func TestNoImageIsBuiltUnderANameTheReleasedSpwnRuns(t *testing.T) {
+	ctx := context.Background()
+	for _, held := range []string{"dev", devGuest} {
+		technology, shelf, files := hypervisorfake.New(), record.InProcess(), project{devFile: from(base)}
+		i, b := builder(technology, shelf, files)
+		if _, err := i.Build(ctx, contract.BuildInput{Machinefiles: devFile}); err != nil {
+			t.Fatal(err)
+		}
+		files[devFile]["plugins"] = json.RawMessage(`["git","node"]`)
+		before := len(technology.Asked())
+		store := i.Store.(own.Images)
+		store.Builds.Held = holding(held)
+		i.Store = store
+		_, err := i.Build(ctx, contract.BuildInput{Machinefiles: devFile})
+		if code(err) != contract.Released.Code || !strings.Contains(err.Error(), "the released Spwn runs a machine of that name") {
+			t.Errorf("a rebuild while the released Spwn runs %s = %v; want %s naming it", held, err, contract.Released.Code)
+		}
+		if asked := technology.Asked()[before:]; len(asked) != 0 || len(b.made) != 0 {
+			t.Errorf("while the released Spwn runs %s: asked %q and marked %v; want nothing", held, asked, b.made)
+		}
+		if _, found, _ := record.Open(own.Store, own.Document, shelf).Get(ctx, "dev"); !found {
+			t.Errorf("while the released Spwn runs %s: the image held before lost its record", held)
+		}
+	}
+}
+
+// value: a hypervisor that refuses every make as the name taken, as one beside the released Spwn refuses a name it
+// runs a machine of.
+type takenOnCreate struct{ hypervisorfake.Hypervisor }
+
+func (takenOnCreate) Create(_ context.Context, name, _ string) (guests.Made, error) {
+	return guests.Made{}, guests.Taken.Of(name)
+}
+
+// invariant: a build whose image the hypervisor refuses as taken leaves no build guest and no record of it: only a
+// build guest whose own name is taken is left where it stands, since that guest is not the build's.
+func TestABuildWhoseImageIsTakenLeavesNoBuildGuest(t *testing.T) {
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	i, b := builder(technology, shelf, project{devFile: from(base)})
+	store := i.Store.(own.Images)
+	opened := takenOnCreate{hypervisorfake.Hypervisor{Technology: technology}}
+	store.Open = func(context.Context) (guests.Hypervisor, error) { return opened, nil }
+	i.Store = store
+	if _, err := i.Build(ctx, contract.BuildInput{Machinefiles: devFile}); err == nil {
+		t.Fatal("a build whose image was refused as taken built it")
+	}
+	if left, _ := technology.Guests(ctx); len(left) != 0 {
+		t.Fatalf("a build whose image was refused as taken left %v", left)
+	}
+	if len(b.made) != 0 {
+		t.Fatalf("it left the record of its build guest: %v", b.made)
+	}
+}
+
 // invariant: while the released Spwn keeps the images of this Mac, a build is refused and no file is read.
 func TestABuildIsRefusedWhileTheImagesAreTheReleasedSpwns(t *testing.T) {
 	i := application.Images{Known: domain.Fetched, Store: own.Released{}}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -175,6 +176,34 @@ func TestAnImageThisBuildDoesNotKnowIsRefusedBeforeAnyFetch(t *testing.T) {
 		t.Fatalf("Update naming an unknown image = %v; want %s", err, contract.NoImage.Code)
 	}
 	asked(t, technology)
+}
+
+// invariant: an image is never fetched again under a name the released Spwn runs a machine of: the update is refused,
+// naming the released Spwn, before the image held at another digest is deleted, and it stays with its record.
+func TestNoImageIsFetchedUnderANameTheReleasedSpwnRuns(t *testing.T) {
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	i := images(technology, shelf)
+	store := i.Store.(own.Images)
+	store.Builds.Held = func(_ context.Context, name string) (string, error) {
+		if name == "macos" {
+			return "the released Spwn runs a machine of that name on this Mac", nil
+		}
+		return "", nil
+	}
+	i.Store = store
+	if _, err := (hypervisorfake.Hypervisor{Technology: technology}).Fetch(ctx, "macos", older); err != nil {
+		t.Fatal(err)
+	}
+	document, _ := own.Written(own.Record{Name: "macos", Source: older, Fetched: "2026-10-01T09:00:00Z"})
+	shelf.Plant(own.Store.Name, "macos", document)
+	_, err := i.Update(ctx, contract.UpdateInput{Image: "macos"})
+	if code(err) != contract.Released.Code || !strings.Contains(err.Error(), "the released Spwn runs a machine of that name") {
+		t.Fatalf("Update while the released Spwn runs macos = %v; want %s naming it", err, contract.Released.Code)
+	}
+	asked(t, technology, "fetch macos "+older)
+	if _, found, _ := record.Open(own.Store, own.Document, shelf).Get(ctx, "macos"); !found {
+		t.Fatal("the image held before lost its record")
+	}
 }
 
 // invariant: a fetch that fails leaves neither a guest nor a record.

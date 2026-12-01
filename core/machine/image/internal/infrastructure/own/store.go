@@ -71,6 +71,28 @@ type Builds struct {
 	Unmark func(ctx context.Context, guest string) error
 	Bake   func(ctx context.Context, guest, machinefile string) error
 	Seal   func(ctx context.Context, guest string, system hypervisor.System) error
+	// value: why the released Spwn holds a name on this Mac, empty when it holds none, asked of every image and build
+	// guest before anything is deleted or made for it; none holds no name.
+	Held func(ctx context.Context, name string) (string, error)
+}
+
+// invariant: no image is fetched or built, and none held before is deleted for it, under a name the released Spwn holds
+// on this Mac, nor through a build guest of such a name: the act is refused `image.released`, saying why, before
+// anything is deleted, fetched or marked; a holder that cannot be read refuses it `image.host-failed`.
+func (s Images) free(ctx context.Context, names ...string) error {
+	if s.Builds.Held == nil {
+		return nil
+	}
+	for _, name := range names {
+		why, err := s.Builds.Held(ctx, name)
+		switch {
+		case err != nil:
+			return contract.HostFailed.Because(name, err)
+		case why != "":
+			return contract.Released.Because(name, errors.New(why))
+		}
+	}
+	return nil
 }
 
 func (s Images) guest(ctx context.Context, name string) (hypervisor.Hypervisor, *hypervisor.Guest, error) {
@@ -139,6 +161,10 @@ func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
 	if s.Builds.Mark == nil || s.Builds.Unmark == nil || s.Builds.Bake == nil || s.Builds.Seal == nil {
 		return contract.BuildFailed.Of(recipe.Name + ": this engine is handed no way to build an image")
 	}
+	guest := recipe.Guest()
+	if err := s.free(ctx, recipe.Name, guest); err != nil {
+		return err
+	}
 	opened, image, err := s.guest(ctx, recipe.Name)
 	if err != nil {
 		return err
@@ -153,7 +179,6 @@ func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
 	if image != nil && image.Running {
 		return contract.Running.Of(recipe.Name)
 	}
-	guest := recipe.Guest()
 	if _, there, err := s.guest(ctx, guest); err != nil || there != nil {
 		if err != nil {
 			return err
@@ -177,7 +202,7 @@ func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
 			}
 			why = errors.Join(why, s.Book.Delete(ctx, recipe.Name))
 		}
-		if !is(cause, hypervisor.Taken) {
+		if !is(cause, hypervisor.Taken) || failure.From(cause).Subject != guest {
 			if _, left, _ := s.guest(ctx, guest); left != nil {
 				_ = opened.Stop(ctx, guest)
 				if err := opened.Delete(ctx, guest); err != nil {
@@ -234,6 +259,9 @@ func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
 // held at another source is deleted first, only once its guest is stopped. A guest of that name made by hand, with no
 // record, is never deleted for it: the fetch is refused as the name taken.
 func (s Images) Fetch(ctx context.Context, image domain.Known) error {
+	if err := s.free(ctx, image.Name); err != nil {
+		return err
+	}
 	opened, guest, err := s.guest(ctx, image.Name)
 	if err != nil {
 		return err
