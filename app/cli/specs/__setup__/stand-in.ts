@@ -2,10 +2,13 @@
 // made for the run and removed after it, since a socket under the run's folder would pass the 104 bytes a socket path
 // may hold on macOS; what the run writes in its home still lands in the runner's, and what the command prints names
 // the runner's home, never the link, so a story reads its own home exactly, each whole line passed on as it is
-// printed, so a command that keeps answering is read before it is stopped. A short home it did not make, one
-// `mktemp` failed or answered outside `/tmp/s.`, or one that is no folder of its own, refuses the run before anything
-// is removed. The command runs as a terminal runs it, installed: a link `spwn-next` to the program is last on its PATH,
-// unless the ground holds `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
+// printed, so a command that keeps answering is read before it is stopped. Each stream is read by the path of its
+// FIFO, never as node's stdin, whose end node on macOS never sees once the command closes it; while the command and
+// its readers run, the shell's own errors alone go nowhere, so the line the `sh` of macOS writes of a process a stop
+// killed is never read as the command's, while what a reader itself writes to its stderr still reaches the run's. A short home it did not make, one `mktemp` failed or answered outside
+// `/tmp/s.`, or one that is no folder of its own, refuses the run before anything is removed. The command runs as a
+// terminal runs it, installed: a link `spwn-next` to the program is last on its PATH, unless the ground holds
+// `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
 // engine alike, as the defaults of the stories say; one that holds `called/` puts its programs first on the PATH of
 // the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
 // Spwn Next.
@@ -17,16 +20,18 @@ if [ -d called ]; then
     called="$(pwd -P)/called:$called"
 fi
 runner="$HOME"
-named='let kept = ""; const [, from, to] = process.argv; process.stdin.setEncoding("utf8"); process.stdin.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(kept.slice(0, whole).replaceAll(from, to)); kept = kept.slice(whole); }); process.stdin.on("end", () => process.stdout.write(kept.replaceAll(from, to)))'
+named='let kept = ""; const [, from, to, fifo] = process.argv; const read = require("node:fs").createReadStream(fifo, { encoding: "utf8" }); read.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(kept.slice(0, whole).replaceAll(from, to)); kept = kept.slice(whole); }); read.on("end", () => process.stdout.write(kept.replaceAll(from, to)))'
 told() {
     mkfifo "$short/stdout" "$short/stderr"
-    '${node}' -e "$named" "$HOME" "$runner" < "$short/stdout" &
+    exec 4>&2 2> /dev/null
+    '${node}' -e "$named" "$HOME" "$runner" "$short/stdout" 2>&4 4>&- &
     out=$!
-    '${node}' -e "$named" "$HOME" "$runner" < "$short/stderr" >&2 &
+    '${node}' -e "$named" "$HOME" "$runner" "$short/stderr" >&4 2>&4 4>&- &
     err=$!
-    PATH="$called" "$program" "$@" > "$short/stdout" 2> "$short/stderr"
+    PATH="$called" "$program" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
     said=$?
     wait "$out" "$err"
+    exec 2>&4 4>&-
     return "$said"
 }
 refused() {

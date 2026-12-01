@@ -33,7 +33,38 @@ make skeleton           # all of the above but the sshd story
 make skeleton-borders   # one line per rule and per proof, with its verdict
 make test               # the Go module, then each TypeScript member
 make sshd-story         # the sshd story, in a throwaway container: a Linux bench with docker
+make -k mac             # what only a Mac runs: on the throwaway macOS build VM
 ```
+
+## On a Mac
+
+What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds and vets the module for macOS. It is four targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all four and is red when one is.
+
+| Target        | Runs                                                                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mac-go`      | `go test ./...` on darwin, with the tests of macOS alone: `confined_darwin_test.go`, `keychain_darwin_test.go`, `peer_test.go` on `LOCAL_PEERCRED` |
+| `mac-stories` | the stories of the command line, `pnpm --filter @spwn/cli run test`                                                                                |
+| `mac-native`  | the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift                                      |
+| `mac-menubar` | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                                                      |
+
+### Where it runs
+
+On a throwaway macOS VM, never on a Mac a person uses, which the target refuses, once per batch of merges and before a phase ends. The VM holds Go, Node with corepack, Rust and Xcode's command line tools, and no access to GitHub, so the tree arrives as a git bundle. On a build VM of 6 processors the Go tests take about 3 minutes and the stories half a minute; cargo and Swift take under a minute each once their dependencies are built.
+
+```sh
+git bundle create mac.bundle <a commit the VM holds>..<branch>     # on the Mac that holds the branch, copied to the VM
+zsh -l                                                              # on the VM: a login shell puts Homebrew's tools on the PATH
+mkdir -p ~/.local/bin && corepack enable --install-directory ~/.local/bin pnpm && export PATH=~/.local/bin:$PATH
+git fetch mac.bundle <branch>:<branch> && git checkout <branch>     # in a clone of the repository
+pnpm install --frozen-lockfile
+make -k mac
+```
+
+The `pnpm` on the PATH is corepack's, which serves the version `package.json` pins: another major, as Homebrew's, downloads that version through `devEngines` and rewrites `pnpm-lock.yaml` on its way.
+
+### What it leaves
+
+What the suites build goes under `.artifacts/`, and the `gen/` that Tauri writes beside the native part is removed. No suite reaches the home of the account it runs in: the Go tests and the stories run in folders of their own, the keychain's test makes its keychain there and deletes it with the search list left as it was, and the confined test runs only what the sandbox refuses.
 
 A machine in a proof is a stand-in: the released Spwn's two programs of `core/machine/machine/specs/replaced` for the built binary, `extensiontest.NewMachine` for an extension, put `On` a fake system of `specs/systems` so that its models answer each command. No test types what a program answers (rule F-08): a program a proof makes up is a model it declares in its own folder and hands the system by `System.With`, and the proofs that still hand the kit an `Answer` for a real program are the lines of `specs/systems/typed.txt`, each with the lot that owes its models, a list that only shrinks.
 
