@@ -481,10 +481,11 @@ func held(released extension.Released) bool {
 	return released.Tailnet || len(released.Labels) > 0
 }
 
-// invariant: a call acts when its declaration asks a word before it runs, or its command says it plans, asks yes or
-// no, or asks a name: every call that changes a machine is marked so, since its plan is asked first.
+// invariant: a call acts when its declaration asks a word before it runs or says it acts, or its command says it
+// plans, asks yes or no, or asks a name: every call that changes a machine is marked one of these ways, a call of a
+// part of the core, which declares no command, by its declaration alone.
 func (h onMachine) acts(meta call.Meta) bool {
-	return meta.Confirms || meta.Plans || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool {
+	return meta.Confirms || meta.Plans || meta.Acts || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool {
 		return c.Call == meta.Name && (c.Plans || c.Confirms || c.Names)
 	})
 }

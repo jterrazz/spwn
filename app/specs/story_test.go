@@ -105,8 +105,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"f0ce25c3","check":"overloaded","tone":"warn","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it","fixes":false,"unread":false},` +
 				`{"id":"2a5ca54f","check":"nearly-full","tone":"warn","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `","fixes":false,"unread":false}],` +
 				`"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"},{"page":"ports","title":"Ports","says":"Nothing shared"}]},"citation":null,"machine":"dev"}` + "\n", ""},
-		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "--on", "dev", "git-signing", "on"}, 0,
-			`{"data":{"machine":"dev","name":"git-signing","value":"on","effect":"make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys"},"citation":null,"machine":"dev"}` + "\n", ""},
+		{"the effect of a plugin of the store is a setting the core knows", []string{"settings", "show", "--on", "dev", "git-signing"}, 2, "",
+			"the setting was never set on this machine: git-signing\n  repair: set it first with `settings set`\n"},
+		{"and setting it on the machine the released Spwn runs is refused before it runs", []string{"settings", "set", "--on", "dev", "git-signing", "on"}, 2, "",
+			"the machine is still run by the released Spwn, so nothing acts on it before the swap: settings.set\n  repair: do it from the released Spwn; --plan still says what it would do\n"},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "--on", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",

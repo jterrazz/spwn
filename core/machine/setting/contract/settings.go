@@ -39,6 +39,7 @@ var Set = call.Declaration[SetInput, Applied]{
 	Example: "settings set dev timezone utc",
 	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, NotHere, NoHome, OwnersBlock, DeletedBlock, Damaged, StoreFailed},
 	Far:     true,
+	Acts:    true,
 }
 
 var Get = call.Declaration[NameInput, Setting]{
@@ -55,4 +56,5 @@ var Unset = call.Declaration[NameInput, Cleared]{
 	Example: "settings unset dev timezone",
 	Errors:  []failure.Mode{UnknownSetting, NotSet, NotApplied, NotHere, NoHome, Damaged, StoreFailed},
 	Far:     true,
+	Acts:    true,
 }

@@ -21,10 +21,11 @@ var (
 	lampLight = extension.Declaration[lampInput, lampState]{Name: "lamp.light", Summary: "Light the lamp.", Example: "lamp light"}
 	lampBreak = extension.Declaration[lampInput, lampState]{Name: "lamp.break", Summary: "Break the lamp.", Example: "lamp break --yes",
 		Confirm: func(lampInput) confirmation.Action { return confirmation.Action{Consequence: "the lamp"} }}
+	lampWire = extension.Declaration[lampInput, lampState]{Name: "lamp.wire", Summary: "Wire the lamp.", Example: "lamp wire", Acts: true}
 )
 
-// value: an extension of the proofs with a call that reads, one whose command plans, and one that asks a word, each
-// counting its runs.
+// value: an extension of the proofs with a call that reads, one whose command plans, one that asks a word, and one
+// whose declaration alone says it acts, as a part of the core says it, each counting its runs.
 func lamp(ran *int) extension.Extension {
 	run := func(context.Context, extension.Machine, lampInput) (lampState, error) {
 		*ran++
@@ -33,11 +34,12 @@ func lamp(ran *int) extension.Extension {
 	return extension.Extension{
 		Name:    "lamp",
 		Summary: "A lamp.",
-		Calls:   []extension.Call{extension.Bind(lampLook, run), extension.Bind(lampLight, run), extension.Bind(lampBreak, run)},
+		Calls:   []extension.Call{extension.Bind(lampLook, run), extension.Bind(lampLight, run), extension.Bind(lampBreak, run), extension.Bind(lampWire, run)},
 		Commands: []extension.Command{
 			{Call: lampLook.Name, On: extension.OnMachine, Refuses: []string{}},
 			{Call: lampLight.Name, On: extension.OnMachine, Plans: true, Refuses: []string{}},
 			{Call: lampBreak.Name, On: extension.OnMachine, Confirms: true, Refuses: []string{}},
+			{Call: lampWire.Name, On: extension.OnMachine, Refuses: []string{}},
 		},
 	}
 }
@@ -46,7 +48,7 @@ func lamp(ran *int) extension.Extension {
 // before its handler runs, in one sentence for every extension; a call that reads is answered, and a machine it does
 // not hold, one the engine made, is acted on.
 func TestACallThatActsOnAMachineTheReleasedSpwnHoldsIsRefused(t *testing.T) {
-	for _, words := range [][]string{{"lamp", "light"}, {"lamp", "break", "--yes"}} {
+	for _, words := range [][]string{{"lamp", "light"}, {"lamp", "break", "--yes"}, {"lamp", "wire"}} {
 		ran := 0
 		exit, answered, refused := extensiontest.NewMachine(extension.ThisMac, lamp(&ran)).Releasing().Command(words...)
 		if exit == 0 || answered != "" || refused != "extension.released: lamp."+words[1] || ran != 0 {

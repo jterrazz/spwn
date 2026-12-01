@@ -133,6 +133,7 @@ var Update = call.Declaration[UpdateInput, Changed]{
 	Summary: "Update the plugins that have a newer version; bare, all of them.",
 	Example: "plugins update",
 	Errors:  acting,
+	Acts:    true,
 }
 
 var Remove = call.Declaration[PluginsInput, Changed]{
@@ -150,4 +151,5 @@ var Move = call.Declaration[MoveInput, Changed]{
 	Summary: "Switch an installed plugin to another of its install methods, installing the new copy before removing the old.",
 	Example: "plugins move @spwn/git --to brew",
 	Errors:  append([]failure.Mode{NoWay}, acting...),
+	Acts:    true,
 }

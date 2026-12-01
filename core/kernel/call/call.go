@@ -40,6 +40,9 @@ type Declaration[In, Out any] struct {
 	// far call asked with such an input is refused to every far device before its handler runs, whatever it was
 	// paired for and whatever word it gives: a path of a Mac is reached from that Mac alone.
 	Here func(in In) bool
+	// value: the call changes the machine it is asked on though it asks no word and answers no plan: a machine the
+	// released Spwn still holds refuses it, as it refuses every call that asks or plans.
+	Acts bool
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
@@ -114,6 +117,8 @@ type Meta struct {
 	Follows bool
 	// value: the call answers its plan instead, and changes nothing, when it is asked in a context that plans.
 	Plans bool
+	// value: the call changes the machine it is asked on, though it may ask no word and answer no plan.
+	Acts bool
 	// value: the documents the call reads and answers, for what is generated from them.
 	Reads   reflect.Type
 	Answers reflect.Type
@@ -199,7 +204,7 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if d.Erases != "" && (d.Confirm == nil || d.Names != "" || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Erases && in.Switch })) {
 		panic(fmt.Sprintf("call: %s erases by %q, which is no switch it takes, or it is confirmed by no word, or by a name already", d.Name, d.Erases))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Erases: d.Erases, Far: d.Far, Here: here(d.Here), Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Erases: d.Erases, Far: d.Far, Here: here(d.Here), Acts: d.Acts, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func here[In any](names func(In) bool) func(json.RawMessage) bool {
