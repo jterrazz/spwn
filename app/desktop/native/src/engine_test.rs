@@ -20,6 +20,19 @@ fn refused() -> Failed {
     }
 }
 
+// invariant: the window finds the engine it reads under the home alone, as the engine the app starts is given HOME
+// invariant: and nothing else; a variable of the app's own environment never moves it.
+#[test]
+fn the_window_finds_the_socket_under_the_home_alone() {
+    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    std::env::set_var("SPWN_ENGINE_SOCKET", "/elsewhere/engine.sock");
+    std::env::set_var("XDG_STATE_HOME", "/elsewhere/state");
+    let found = super::socket_path();
+    std::env::remove_var("SPWN_ENGINE_SOCKET");
+    std::env::remove_var("XDG_STATE_HOME");
+    assert_eq!(found, home.join(super::SOCKET_UNDER_HOME));
+}
+
 fn socket_path() -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let n = NEXT.fetch_add(1, Ordering::SeqCst);

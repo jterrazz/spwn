@@ -142,13 +142,10 @@ fn main() {
         ),
     )
     .expect("the bridged list is written");
-    let socket = [
-        ("SOCKET_VARIABLE", "/socket/variable"),
-        ("SOCKET_UNDER_STATE", "/socket/underState"),
-        ("SOCKET_UNDER_HOME", "/socket/underHome"),
-    ]
-    .map(|(name, pointer)| format!("const {name}: &str = {:?};\n", one_line(&reached, pointer)))
-    .concat();
+    let socket = format!(
+        "const SOCKET_UNDER_HOME: &str = {:?};\n",
+        one_line(&reached, "/socket/underHome")
+    );
     fs::write(Path::new(&dir).join("socket.rs"), socket).expect("the socket's place is written");
     stories(Path::new(&dir));
     panel(Path::new(&dir));
