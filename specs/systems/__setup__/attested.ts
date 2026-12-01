@@ -99,7 +99,8 @@ export function attestation(tree: Tree): Attestation {
                 row.case === file &&
                 row.hash === hash(tree.read(file) ?? ''),
         );
-    const claims: Record<string, string[]> = {};
+    const held = new Set<string>();
+    const doubted = new Set<string>();
     const pending: string[] = [];
     for (const file of tree.files.filter((path) => matches(path, cases))) {
         const runnable = all().filter((system) =>
@@ -108,13 +109,21 @@ export function attestation(tree: Tree): Attestation {
         if (runnable.some((system) => !attestedOn(system.name, file))) {
             pending.push(file);
         }
-        for (const system of runnable.filter((each) => attestedOn(each.name, file))) {
-            claims[system.name] = [
-                ...(claims[system.name] ?? []),
-                ...(byCase[file]?.[system.name] ?? []),
-            ];
+        for (const system of runnable) {
+            const into = attestedOn(system.name, file) ? held : doubted;
+            for (const claim of byCase[file]?.[system.name] ?? []) {
+                into.add(`${system.name}: ${claim}`);
+            }
         }
     }
+    const claims = Object.fromEntries(
+        all().map((system) => [
+            system.name,
+            [...held]
+                .filter((line) => !doubted.has(line) && line.startsWith(`${system.name}: `))
+                .map((line) => line.slice(system.name.length + 2)),
+        ]),
+    );
     return {
         claims,
         listed: lines(tree, 'unattested.txt'),

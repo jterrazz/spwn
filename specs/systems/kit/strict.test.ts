@@ -50,6 +50,15 @@ describe('strict', () => {
         ]).toStrictEqual([true, [], false, ['true']]);
     });
 
+    test('a claim is attested on a system only when every case that runs it there is', () => {
+        // Given - curl on Ubuntu, whose unresolved host a real run attested and whose healthy server none did
+        const linux = ubuntu().boot({});
+        const unresolved = linux.run(['curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--', 'http://web.invalid/']);
+
+        // Then - its answer is not attested, and is counted
+        expect([unresolved.exit, unresolved.attested, linux.unattested]).toStrictEqual([6, false, ['curl -fsS -o /dev/null --max-time 5 -- <url>']]);
+    });
+
     test('every answer no real run attested is a line of unattested.txt, and an attested one is none', () => {
         // Given - what the files attest
         const read = attestation(kit);
