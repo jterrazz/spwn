@@ -1,0 +1,19 @@
+import { test } from '@jterrazz/test/config';
+import { defineConfig } from '@jterrazz/typescript/config';
+
+export default defineConfig({
+    kind: 'library',
+    platform: 'bun',
+    presets: [test({ runner: 'bun' })],
+    typescript: {
+        roots: {
+            agent: 'the Agent space: an agent, placed on a machine',
+            engine: 'the engine: what runs under the three spaces, holds the parts, and names no brick of a space',
+            extension: 'THE API: the one surface an extension imports',
+            kernel: 'the vocabulary every contract speaks, and the machinery that derives a program from it',
+            machine: 'the Machine space: the machine, its settings, its Machinefile, its overview',
+            os: 'the OS space: what composes primitives, machines and agents',
+            plugin: 'the plugin API: the manifest a plugin of the store is, and what its code is written with',
+        },
+    },
+});

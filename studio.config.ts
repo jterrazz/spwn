@@ -18,11 +18,6 @@ export default defineConfig({
                 verbatim: true,
             },
             app: 'the one program: its three faces, its list of extensions and the proofs of its assembly, in the root Go module `spwn.sh`',
-            core: 'what the product is with nothing added: the kernel, the API of extensions, the plugin API, the Machine core and the Agent core, in the root Go module `spwn.sh`',
-            extensions:
-                'everything the product can lose, each a folder that gives the core one value through the API',
-            primitives:
-                'the bricks that stand alone, each declared by its `brick.yaml`, a README alone until it goes live',
             scripts:
                 'what is shipped beside the program and is no part of it: the script that installs it, read before it is run',
             store: 'the built-in source of everything installable by name, one folder and one `entry.yaml` per entry, a plugin a manifest of the plugin API',

@@ -1,0 +1,11 @@
+{
+    "name": "@spwn/core",
+    "version": "0.1.0",
+    "private": true,
+    "description": "What the product is with nothing added: the kernel, the engine, the three spaces, the API of extensions and the plugin API, on Bun.",
+    "type": "module",
+    "exports": {},
+    "devDependencies": {
+        "@types/bun": "1.4.5"
+    }
+}

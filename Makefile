@@ -23,8 +23,10 @@ BUN_VERSION := $(shell cat .bun-version)
 SHIPPED     := bun specs/shipped/__setup__/check.ts
 PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 
-# invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`.
-BUN_TESTS   := ./app/engine ./specs
+# invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
+# among them the ones nested in a zone of Bun, which `bun test` leaves by their folder's name.
+BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
+VITEST_ONLY := '**/package/**'
 
 .PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
 
@@ -44,7 +46,7 @@ lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs bui
 	pnpm run lint
 
 test: bun ## Every test: bun test of the members on Bun, then each member vitest runs
-	bun test $(BUN_TESTS)
+	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
@@ -54,7 +56,7 @@ check: lint test stories ## Everything of the TypeScript
 
 skeleton: bun darwin ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the rules with their fixtures, every bun test
 	pnpm run lint
-	bun test $(BUN_TESTS)
+	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 
 darwin: bun ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
@@ -79,7 +81,7 @@ mac-host:
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
 mac-test: mac-host bun ## On a Mac: bun test of the members on Bun
-	bun test $(BUN_TESTS)
+	bun test --path-ignore-patterns=$(VITEST_ONLY) $(BUN_TESTS)
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test
