@@ -15,6 +15,7 @@ export default defineConfig({
             acceptance: 'the measures on real machines, each a page and the script that attests it',
             adapters: 'the stories of a real adapter, the real sshd among them',
             architecture: 'the rules of the tree, each with the fixtures that prove it bites',
+            port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
             systems: 'the fake systems and what real systems attested',

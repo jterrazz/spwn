@@ -18,6 +18,15 @@ extensionFacets = []string{"README.md", "extension.yaml", "extension.go", "contr
 var // value: the names the folder of the program may hold, beside its faces.
 programFacets = []string{"README.md", programFile, programsList, "program.go", "specs"}
 
+var // value: the three files that make a folder a member of the port's workspace, and the three folders they may make one.
+workspaceFiles, workspaceMembers = []string{"package.json", "studio.config.ts", "tsconfig.json"}, []string{"core", "extensions", "primitives"}
+
+// invariant: the port to TypeScript puts its workspace at the roots of `core`, `extensions` and `primitives`
+// (specs/port/divergences.md), so each of those three holds the three files of a member, and no other folder does.
+func ofTheWorkspace(folder, name string) bool {
+	return slices.Contains(workspaceMembers, folder) && slices.Contains(workspaceFiles, name)
+}
+
 func (t Tree) anatomy() []string {
 	var v []string
 	for _, zonePath := range t.zonePaths() {
@@ -30,7 +39,7 @@ func (t Tree) anatomy() []string {
 			_, isBrick := t.Bricks[zonePath+"/"+name]
 			ofTheAPI := zone.API && !entry.IsDir() && (isGo(name) || name == "api.txt" || strings.HasSuffix(name, ".schema.json"))
 			ofTheSource := zone.Effects != nil && name == storesList
-			if !isBrick && !ofTheAPI && !ofTheSource && name != "README.md" && name != "zone.yaml" && !slices.Contains(zone.Holds, name) && !zone.kind(name) {
+			if !isBrick && !ofTheAPI && !ofTheSource && name != "README.md" && name != "zone.yaml" && !slices.Contains(zone.Holds, name) && !zone.kind(name) && !ofTheWorkspace(zonePath, name) {
 				v = append(v, fmt.Sprintf("%s/%s: neither a brick nor a name its zone declares", zonePath, name))
 			}
 		}
@@ -38,7 +47,7 @@ func (t Tree) anatomy() []string {
 	for _, parent := range t.parents() {
 		for _, entry := range t.entries(parent) {
 			composed := parent == path.Dir(coreFile) && (parent+"/"+entry.Name() == coreFile || entry.Name() == marker)
-			if _, isZone := t.Zones[parent+"/"+entry.Name()]; !isZone && entry.Name() != "README.md" && !composed {
+			if _, isZone := t.Zones[parent+"/"+entry.Name()]; !isZone && entry.Name() != "README.md" && !composed && !ofTheWorkspace(parent, entry.Name()) {
 				v = append(v, fmt.Sprintf("%s/%s: sits among zones and is not one", parent, entry.Name()))
 			}
 		}
