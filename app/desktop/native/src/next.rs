@@ -17,10 +17,13 @@ use tauri::State;
 // the extension API it speaks among them.
 pub const ASKED: [&str; 5] = ["engine.judge", "engine.status", "navigation.read", "pages.list", "pages.read"];
 
-// value: the calls that act the desktop may make: the gestures of a machine's life its pages offer, and the apply of
-// the plan its Machinefile page shows. The engine judges each one; before the swap it refuses each one on a machine
-// the released Spwn runs.
-pub const ACTS: [&str; 4] = ["machines.start", "machines.stop", "machines.delete", "machinefile.apply"];
+// value: the gestures of a machine's life the place of a machine offers, which no part's page declares. The engine
+// judges each one; before the swap it refuses each one on a machine the released Spwn runs.
+pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
+
+#[path = "acts.generated.rs"]
+mod acts;
+pub use acts::ACTS;
 
 // value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
 // word, which the engine holds against it. A read carries none.
@@ -68,10 +71,10 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED` or of `ACTS`, with an input that is an object; a read
-// carries no word, so nothing read is ever confirmed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE` or `ACTS`, the acts the pages of the program
+// declare, with an input that is an object; a read carries no word, so nothing read is ever confirmed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
-    if !ASKED.contains(&call) && !ACTS.contains(&call) {
+    if !ASKED.contains(&call) && !LIFE.contains(&call) && !ACTS.contains(&call) {
         return Some(format!("{call} is no call this desktop asks the engine"));
     }
     if ASKED.contains(&call) && word.carried() {

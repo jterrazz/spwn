@@ -176,17 +176,11 @@ function reading(
     });
 }
 
-// invariant: a call is made as its document declared it: its arguments are its input as they are, what it is made on
-// invariant: is its target alone, and what the owner answered is the word: the yes, or the name typed, which the
-// invariant: engine holds against the target; a call made on nothing named carries the name it asked among its
-// invariant: arguments, and no word. The adapter judges none of it: whatever the engine refuses, a name typed wrong
-// invariant: or a machine it does not run among them, is the outcome in the engine's sentence.
+// invariant: what a call is made on is its target alone, and the owner's answer is its word, the yes or the name
+// invariant: typed; the engine holds the name against the target, or against the argument it was typed for.
 function wordOf(call: Call): Word {
-    if (call.target === undefined) {
-        return call.confirmed.kind === 'yes' ? { confirmed: true } : {};
-    }
     return {
-        target: call.target,
+        ...(call.target === undefined ? {} : { target: call.target }),
         ...(call.confirmed.kind === 'yes' ? { confirmed: true } : {}),
         ...(call.confirmed.kind === 'name' ? { typed: call.confirmed.name } : {}),
     };

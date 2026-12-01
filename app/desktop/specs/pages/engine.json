@@ -2,7 +2,7 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "29"
+            "api": "30"
         },
         "told": {
             "answer": {
@@ -13,12 +13,12 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "30"
+            "api": "31"
         },
         "told": {
             "answer": {
                 "compatible": false,
-                "says": "The engine speaks extension API 29, older than the 30 this app speaks. Nothing is read until they match: update Spwn."
+                "says": "The engine speaks extension API 30, older than the 31 this app speaks. Nothing is read until they match: update Spwn."
             }
         }
     },
@@ -955,12 +955,15 @@
                         },
                         {
                             "kind": "call",
+                            "arguments": {
+                                "machine": "dev"
+                            },
                             "asks": {
-                                "kind": "none"
+                                "kind": "name",
+                                "input": "plugin"
                             },
                             "call": "storage.move",
                             "label": "Move a folder",
-                            "waits": "Waits for the sheet that picks the folder to move.",
                             "weight": "plain"
                         }
                     ],
@@ -1002,6 +1005,18 @@
                             "none": "Nothing can be rebuilt.",
                             "rows": [],
                             "title": "Can be rebuilt"
+                        },
+                        {
+                            "kind": "table",
+                            "aside": {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "what a plugin keeps in the home · nothing rebuilds it"
+                            },
+                            "columns": ["Plugin", "What goes", ""],
+                            "none": "Nothing to erase.",
+                            "rows": [],
+                            "title": "Erased for good"
                         }
                     ],
                     "says": "dev · 9.3 GB used of 10 GB"
@@ -1035,7 +1050,7 @@
                                 "target": "dev",
                                 "weight": "primary"
                             },
-                            "detail": "Its sign-in no longer works. Sign in again from here: the link and the code come to this window.",
+                            "detail": "Its sign-in no longer works. Sign in again from here.",
                             "title": "dev is signed out of GitHub",
                             "tone": "warn"
                         },
@@ -1144,6 +1159,63 @@
                         }
                     ],
                     "says": "Who is signed in on each machine"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/dev/ports"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "actions": [
+                        {
+                            "kind": "call",
+                            "arguments": {
+                                "machine": "dev"
+                            },
+                            "asks": {
+                                "kind": "name",
+                                "input": "port"
+                            },
+                            "call": "ports.share",
+                            "label": "Share a port",
+                            "weight": "plain"
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Port", "Reached by", "Link"],
+                            "none": "Nothing is shared.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "22"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Needs you",
+                                        "tone": "bad"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "listens on every interface"
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "Who can reach each port that listens, Spwn shares or was told of. A share reaches the private network unless it names another audience."
                 },
                 "kept": false,
                 "state": "read"
@@ -1646,6 +1718,102 @@
                 "type": "refused",
                 "when": "no file was named, and the machine follows none",
                 "repair": "make it follow one with `spwn machinefile follow \u003cfile\u003e`, or name the file",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "storage.move",
+        "input": {
+            "machine": "dev",
+            "plugin": "npm"
+        },
+        "typed": "npm",
+        "told": {
+            "failure": {
+                "code": "storage.no-home",
+                "type": "refused",
+                "when": "the files of a home are erased and moved on This Mac alone",
+                "repair": "run it for This Mac",
+                "subject": "dev",
+                "said": "extension.no-home: dev",
+                "holds": {
+                    "code": "extension.no-home",
+                    "type": "refused",
+                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
+                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
+                    "subject": "dev"
+                }
+            }
+        }
+    },
+    {
+        "call": "storage.erase",
+        "input": {
+            "machine": "dev"
+        },
+        "target": "npm",
+        "typed": "npm",
+        "told": {
+            "failure": {
+                "code": "storage.no-home",
+                "type": "refused",
+                "when": "the files of a home are erased and moved on This Mac alone",
+                "repair": "run it for This Mac",
+                "subject": "dev",
+                "said": "extension.no-home: dev",
+                "holds": {
+                    "code": "extension.no-home",
+                    "type": "refused",
+                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
+                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
+                    "subject": "dev"
+                }
+            }
+        }
+    },
+    {
+        "call": "ports.share",
+        "input": {
+            "machine": "dev",
+            "port": "3000"
+        },
+        "typed": "3000",
+        "told": {
+            "failure": {
+                "code": "ports.no-tailscale",
+                "type": "refused",
+                "when": "sharing beyond the machine goes through Tailscale, which the machine does not have",
+                "repair": "add the plugin tailscale to the machine, sign it in, then share the port again",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "storage.free",
+        "input": {},
+        "target": "dev",
+        "confirmed": true,
+        "told": {
+            "answer": {
+                "machine": "dev",
+                "free": 740
+            }
+        }
+    },
+    {
+        "call": "automations.remove",
+        "input": {
+            "machine": "dev"
+        },
+        "target": "com.example.sync",
+        "typed": "com.example.sync",
+        "told": {
+            "failure": {
+                "code": "automations.no-job-manager",
+                "type": "refused",
+                "when": "the machine has no `launchctl`: only a Mac's jobs are read yet",
+                "repair": "list the automations of a Mac",
                 "subject": "dev"
             }
         }

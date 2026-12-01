@@ -31,6 +31,6 @@ func Extension() extension.Extension {
 				{Name: "label", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true},
 			}},
 		},
-		Pages: []extension.Page{{ID: "automations", Title: "Automations", Icon: extension.LayersIcon, Order: 6, Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.Automations}},
+		Pages: []extension.Page{{ID: "automations", Title: "Automations", Icon: extension.LayersIcon, Order: 6, Pattern: extension.Listing, Answers: contract.List.Name, Acts: []string{contract.Remove.Name}, Blocks: page.Automations}},
 	}
 }

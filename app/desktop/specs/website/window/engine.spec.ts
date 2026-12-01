@@ -85,6 +85,71 @@ describe('engine', () => {
         },
     );
 
+    test('a move asks the plugin typed in its sheet, a bare yes never acts, and the engine refuses it in its own words', async () => {
+        // Given - the Storage of a machine, drawn from the engine
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/storage',
+            async (visitor) => {
+                // When - Move is pressed, its sheet waits for the name, then the plugin is typed and the sheet answered
+                await visitor.click(button('Move a folder'));
+                const sheet = dialog('Move the folder this plugin left?');
+                const move = within(sheet, button('Move a folder'));
+                await visitor.see(disabled(move));
+                await visitor.fill(within(sheet, field('The plugin')), 'npm');
+                await visitor.click(move);
+                await visitor.see(content('moved on This Mac alone', { exact: false }));
+            },
+        );
+
+        // Then - the window says the engine's refusal, as the engine wrote it, and nothing was judged by the window
+        expect(result.content.text).toContain(
+            'the files of a home are erased and moved on This Mac alone',
+        );
+        expect(result.content.text).toContain('dev · 9.3 GB used of 10 GB');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a share asks the port typed in its sheet, names the private network, and says the engine refusing it on a machine with no Tailscale', async () => {
+        // Given - the Ports of a machine, drawn from the engine
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/ports',
+            async (visitor) => {
+                // When - Share a port is pressed, the port is typed in its sheet and the sheet answered
+                await visitor.click(button('Share a port'));
+                const sheet = dialog('Share this port?');
+                const said = content('the private network when none is', { exact: false });
+                await visitor.see(within(sheet, said));
+                await visitor.fill(within(sheet, field('The port')), '3000');
+                await visitor.click(within(sheet, button('Share a port')));
+                await visitor.see(content('goes through Tailscale', { exact: false }));
+            },
+        );
+
+        // Then - the engine's answer is said, and the page names no audience wider than the private network
+        expect(result.content.text).toContain(
+            'sharing beyond the machine goes through Tailscale, which the machine does not have',
+        );
+        expect(result.content.text).not.toContain('Public');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('free asks a yes, and the engine makes it on the machine its button names', async () => {
+        // Given - the Storage of a machine, drawn from the engine
+        const result = await website.visit(
+            '/proof.html?source=engine&page=machine/dev/storage',
+            async (visitor) => {
+                // When - Free is pressed, and its sheet is answered yes
+                await visitor.click(button('Free 0 GB'));
+                await visitor.click(within(dialog('Free this space?'), button('Free 0 GB')));
+                await visitor.see(content('storage.free on dev: done'));
+            },
+        );
+
+        // Then - the engine's outcome is said
+        expect(result.content.text).toContain('storage.free on dev: done');
+        expect(result.errors.text).toBe('');
+    });
+
     test('a machine the released Spwn runs is stopped only through its sheet, which names it, and the engine refuses it in its own sentence', async () => {
         // Given - the place of the running machine, drawn from the engine of this tree
         const result = await website.visit(

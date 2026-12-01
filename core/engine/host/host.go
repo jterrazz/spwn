@@ -79,6 +79,9 @@ func Validate(extensions ...extension.Extension) error {
 			places[at] = shown.ID + " of " + e.Name
 		}
 	}
+	if wrong := coreActs(extensions); wrong != "" {
+		return Refused.Of(wrong)
+	}
 	for _, e := range extensions {
 		for _, key := range configured(e) {
 			if other, taken := owners["the key "+key]; taken {
@@ -87,6 +90,52 @@ func Validate(extensions ...extension.Extension) error {
 		}
 	}
 	return nil
+}
+
+// invariant: a part of the core declares as an act a call named `<brick>.<verb>`, its own or another brick's of the
+// core, never an extension's: an extension's call is offered by the extension's pages alone.
+func coreActs(parts []extension.Extension) string {
+	spaced := map[string]bool{}
+	for _, e := range parts {
+		if e.Space != "" {
+			spaced[e.Name] = true
+		}
+	}
+	for _, e := range parts {
+		if e.Space != "" {
+			continue
+		}
+		for _, shown := range e.Pages {
+			for _, act := range shown.Acts {
+				brick, verb, named := strings.Cut(act, ".")
+				switch {
+				case !named || !noun.MatchString(brick) || verb == "":
+					return fmt.Sprintf("%s: the page %s offers the act %q, which is no call named <brick>.<verb>", e.Name, shown.ID, act)
+				case spaced[brick]:
+					return fmt.Sprintf("%s: the page %s offers the act %q, the call of the extension %s: a part of the core declares the calls of the core alone", e.Name, shown.ID, act, brick)
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// invariant: an act a part of the core declares is a call the program answers, its own or another brick's: a part
+// alone does not know the bricks beside it, so this is held once every call of the program is composed.
+func Unanswered(parts []extension.Extension, calls []call.Handler) string {
+	for _, e := range parts {
+		if e.Space != "" {
+			continue
+		}
+		for _, shown := range e.Pages {
+			for _, act := range shown.Acts {
+				if !slices.ContainsFunc(calls, func(h call.Handler) bool { return h.Meta().Name == act }) {
+					return fmt.Sprintf("%s: the page %s offers the act %q, which no brick of the program answers", e.Name, shown.ID, act)
+				}
+			}
+		}
+	}
+	return ""
 }
 
 // value: the keys of the configuration an extension declares, or will.
@@ -261,6 +310,11 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the page %s is read over every machine and is no page of blocks: only a presenter folds the rows", shown.ID)
 		case shown.Code != "" && !display.MatchString(shown.Code):
 			return fmt.Sprintf("the page %s is drawn by the code %q, which is no name of a file of `display/`", shown.ID, shown.Code)
+		}
+		for _, act := range shown.Acts {
+			if e.Space != "" && !slices.Contains(calls, act) {
+				return fmt.Sprintf("the page %s offers the act %q, which is no call of the extension", shown.ID, act)
+			}
 		}
 	}
 	if wrong := misplaced(Listed(e)); wrong != "" {

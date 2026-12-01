@@ -38,7 +38,7 @@ func Compose(project system.Files, keys []extension.Key, root func(ctx context.C
 			extension.Bind(contract.Explain, machinefiles.Explain),
 			extension.Bind(contract.List, machinefiles.List),
 		},
-		Pages: []extension.Page{{ID: "machinefile", Title: "Machinefile", Icon: extension.ChecklistIcon, Order: 2, Pattern: extension.Object, Answers: contract.PlanOf.Name, Blocks: page.Plan}},
+		Pages: []extension.Page{{ID: "machinefile", Title: "Machinefile", Icon: extension.ChecklistIcon, Order: 2, Pattern: extension.Object, Answers: contract.PlanOf.Name, Acts: []string{contract.Apply.Name}, Blocks: page.Plan}},
 	}
 }
 

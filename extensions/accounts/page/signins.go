@@ -52,7 +52,7 @@ func SignIns(answer json.RawMessage) (extension.Document, error) {
 			if account.State == "expired" {
 				blocks = append(blocks, extension.Notice{
 					Title:  offered.Machine + " is signed out of " + account.Label,
-					Detail: "Its sign-in no longer works. Sign in again from here: the link and the code come to this window.",
+					Detail: "Its sign-in no longer works. Sign in again from here.",
 					Tone:   extension.Warn,
 					Action: ask,
 				})

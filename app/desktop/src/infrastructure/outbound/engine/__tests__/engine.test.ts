@@ -342,6 +342,25 @@ describe('nextEngine', () => {
         expect(on.asked.every((each) => each.hung)).toBe(true);
     });
 
+    test('a name typed for a call made on nothing named is its argument and its word', async () => {
+        // Given - a move whose plugin's name was typed in its sheet
+        const on = bench();
+        const moved = nextEngine(on.transport, on.timer).act({
+            arguments: { machine: 'dev', plugin: 'npm' },
+            call: 'shelf.move',
+            confirmed: { kind: 'name', name: 'npm' },
+        });
+
+        // When - the engine answers it
+        on.asked[0]?.tell(line({ answer: { machine: 'dev', plugin: 'npm' } }));
+
+        // Then - the move carried the name typed as its word, for the engine to hold, and is done
+        expect(on.asked.map(({ call, word }) => ({ call, word }))).toStrictEqual([
+            { call: 'shelf.move', word: { typed: 'npm' } },
+        ]);
+        await expect(moved).resolves.toStrictEqual({ says: 'shelf.move: done', state: 'done' });
+    });
+
     test('a watch stopped hangs up its call and asks nothing more', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();
