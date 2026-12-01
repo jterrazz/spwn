@@ -2,7 +2,7 @@ use std::fs;
 use std::net::UdpSocket;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{symlink, PermissionsExt};
-use std::os::unix::net::{UnixDatagram, UnixStream};
+use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -71,7 +71,14 @@ fn a_descriptor_that_is_no_local_socket_has_no_peer() {
 #[test]
 fn a_local_socket_with_no_peer_has_none() {
     let alone = UnixDatagram::unbound().unwrap();
-    assert!(verbs::peercred(alone.as_raw_fd()).is_err());
+    assert_eq!(verbs::peercred(alone.as_raw_fd()), Err(libc::ENOTCONN));
+}
+
+#[test]
+fn a_socket_that_listens_has_no_peer() {
+    let held = Held::new();
+    let listening = UnixListener::bind(held.at("listening.sock")).unwrap();
+    assert_eq!(verbs::peercred(listening.as_raw_fd()), Err(libc::ENOTCONN));
 }
 
 #[test]

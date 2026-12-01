@@ -45,6 +45,19 @@ describe('peer', () => {
         expect(told).toEqual({ far: { value: user }, near: { value: user } });
     });
 
+    test('a socket that listens has no peer', () => {
+        // Given - a local socket this process listens on, which no one has connected to
+        const listener = Bun.listen({
+            socket: accepting(() => undefined),
+            unix: join(folder, 'listening.sock'),
+        });
+        const told = peer(listener);
+        listener.stop(true);
+
+        // Then - no user is answered for it, the one who listens least of all
+        expect(told).toEqual({ errno: constants.ENOTCONN });
+    });
+
     test('a connection over the network has no peer', async () => {
         // Given - a connection of this process to itself over the loopback
         const far = Promise.withResolvers<object>();

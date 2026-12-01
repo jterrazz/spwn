@@ -115,16 +115,19 @@ fn told(stat: &libc::stat) -> Stat {
     }
 }
 
-// invariant: the peer of a socket is asked of a local socket alone, and is the user the system holds for the process
-// at its other end; a descriptor that is no local socket, an answer of another size or shape, and a socket with no
-// peer answer no user.
+// invariant: the peer is asked of a local socket that has one, and is the user the system holds for the process at
+// its other end. A descriptor that is no local socket answers no user; so does a socket the system names no peer
+// of, one that listens among them, which Linux would answer by the user who listens.
 pub fn peercred(fd: c_int) -> Answer<u32> {
     let mut address: libc::sockaddr_storage = unsafe { mem::zeroed() };
-    let mut size = mem::size_of::<libc::sockaddr_storage>() as libc::socklen_t;
+    let whole = mem::size_of::<libc::sockaddr_storage>() as libc::socklen_t;
+    let mut size = whole;
     done(unsafe { libc::getsockname(fd, (&raw mut address).cast::<libc::sockaddr>(), &mut size) })?;
     if c_int::from(address.ss_family) != libc::AF_UNIX {
         return Err(libc::EOPNOTSUPP);
     }
+    size = whole;
+    done(unsafe { libc::getpeername(fd, (&raw mut address).cast::<libc::sockaddr>(), &mut size) })?;
     credentials(fd)
 }
 

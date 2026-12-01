@@ -14,22 +14,22 @@ It is a Rust library built into an addon of Node-API, one per system, which a pr
 
 ## The verbs
 
-| Verb         | Answers                                                                                      | The call of the system                          |
-| ------------ | -------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `peercred`   | the user the peer of a local socket runs as                                                  | `getsockopt`, `SO_PEERCRED` or `LOCAL_PEERCRED` |
-| `open`       | a descriptor of a path                                                                       | `open`                                          |
-| `openat`     | a descriptor of a name one step from a folder held open                                      | `openat`                                        |
-| `fstat`      | what a descriptor is: its device, its number, its mode, its names, its owner, its size       | `fstat`                                         |
-| `fstatat`    | the same of a path below a folder held open, a link followed only when asked                 | `fstatat`                                       |
-| `mkdirat`    | nothing: a folder is made right under a folder held open                                     | `mkdirat`                                       |
-| `unlinkat`   | nothing: a name right under a folder held open is taken away                                 | `unlinkat`                                      |
-| `renameat`   | nothing: one name of a folder held open becomes another, plainly, never replacing, or traded | `renameat`, `renameat2` or `renameatx_np`       |
-| `fchmodat`   | nothing: the mode of a name right under a folder held open is set, through no link           | `openat` then `fchmod`                          |
-| `readlinkat` | what a link right under a folder held open names                                             | `readlinkat`                                    |
-| `readdir`    | the names a folder held open holds                                                           | `openat`, `fdopendir`, `readdir`                |
-| `flock`      | nothing: a lock on a descriptor is taken or let go                                           | `flock`                                         |
-| `fchdir`     | nothing: the process works in a folder held open                                             | `fchdir`                                        |
-| `getsid`     | the session of a process                                                                     | `getsid`                                        |
+| Verb         | Answers                                                                                      | The call of the system                                                             |
+| ------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `peercred`   | the user the peer of a connected local socket runs as                                        | `getsockname`, `getpeername`, then `getsockopt`, `SO_PEERCRED` or `LOCAL_PEERCRED` |
+| `open`       | a descriptor of a path                                                                       | `open`                                                                             |
+| `openat`     | a descriptor of a name one step from a folder held open                                      | `openat`                                                                           |
+| `fstat`      | what a descriptor is: its device, its number, its mode, its names, its owner, its size       | `fstat`                                                                            |
+| `fstatat`    | the same of a path below a folder held open, a link followed only when asked                 | `fstatat`                                                                          |
+| `mkdirat`    | nothing: a folder is made right under a folder held open                                     | `mkdirat`                                                                          |
+| `unlinkat`   | nothing: a name right under a folder held open is taken away                                 | `unlinkat`                                                                         |
+| `renameat`   | nothing: one name of a folder held open becomes another, plainly, never replacing, or traded | `renameat`, `renameat2` or `renameatx_np`                                          |
+| `fchmodat`   | nothing: the mode of a name right under a folder held open is set, through no link           | `openat` then `fchmod`                                                             |
+| `readlinkat` | what a link right under a folder held open names                                             | `readlinkat`                                                                       |
+| `readdir`    | the names a folder held open holds                                                           | `openat`, `fdopendir`, `readdir`                                                   |
+| `flock`      | nothing: a lock on a descriptor is taken or let go                                           | `flock`                                                                            |
+| `fchdir`     | nothing: the process works in a folder held open                                             | `fchdir`                                                                           |
+| `getsid`     | the session of a process                                                                     | `getsid`                                                                           |
 
 Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes or closes goes through `node:fs`, which takes a descriptor as it is.
 
@@ -39,7 +39,7 @@ Beside them it hands `constants`: every number the program names a flag, a kind 
 - **A name is one step from the folder held open.** `openat` takes a name with no separator, so that folder, the one above it, or something right under it. What makes, renames, changes, unlinks or reads a link takes a name right under it alone, never `.` or `..`. `fstatat` alone takes a path, never one from the root.
 - **A rename never leaves its folder**: `renameat` takes one folder and two names of it.
 - **The door never waits**: `flock` takes a lock that answers at once, or lets one go.
-- **The peer is asked of a local socket alone**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user.
+- **The peer is asked of a local socket that has one**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user. A socket that listens has none: Linux would answer the user who listens, and the door answers `ENOTCONN` on both systems.
 - **A number is taken only whole**: an argument that is no number, has a fraction, or does not fit is refused, never rounded to a descriptor or a flag nobody gave.
 - **A name that is no text is no name**: a folder holding one lists nothing, and answers `EILSEQ`.
 

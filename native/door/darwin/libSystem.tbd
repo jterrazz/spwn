@@ -7,7 +7,7 @@ exports:
   - targets:     [ arm64-macos ]
     symbols:     [ dyld_stub_binder,
                    ___error,
-                   _close, _closedir, _fchdir, _fchmod, _fdopendir, _flock, _fstat, _fstatat, _getsid,
+                   _close, _closedir, _fchdir, _fchmod, _fdopendir, _flock, _fstat, _fstatat, _getpeername, _getsid,
                    _getsockname, _getsockopt, _mkdirat, _open, _openat, _readdir, _readlinkat, _renameat,
                    _renameatx_np, _unlinkat,
                    _abort, _calloc, _free, _malloc, _memcpy, _realloc, _strlen ]
