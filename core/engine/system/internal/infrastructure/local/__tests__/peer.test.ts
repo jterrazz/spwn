@@ -2,14 +2,18 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { constants } from '../door.ts';
-import { peer } from '../peer.ts';
+import { peer as asked } from '../peer.ts';
+import { loadedDoor } from './__setup__/door.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'door-peer-'));
 const user = process.getuid?.() ?? -1;
+const { door, state } = loadedDoor();
+const { constants } = door;
+const peer = (connection: object): ReturnType<typeof asked> => asked(door, connection);
 
 afterAll(() => {
     rmSync(folder, { force: true, recursive: true });
+    rmSync(state, { force: true, recursive: true });
 });
 
 function accepting(accepted: (connection: object) => void): {

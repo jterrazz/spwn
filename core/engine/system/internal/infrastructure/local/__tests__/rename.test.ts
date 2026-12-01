@@ -11,8 +11,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { constants, renameat } from '../door.ts';
-import { exclusive, swapped } from '../rename.ts';
+import { exclusive as landed, swapped as traded } from '../rename.ts';
+import { loadedDoor } from './__setup__/door.ts';
+
+const { door, state } = loadedDoor();
+const { constants, renameat } = door;
+const exclusive = (at: number, from: string, to: string): ReturnType<typeof landed> =>
+    landed(door, at, from, to);
+const swapped = (at: number, one: string, other: string): ReturnType<typeof traded> =>
+    traded(door, at, one, other);
 
 let root = '';
 let dir = -1;
@@ -39,6 +46,10 @@ function plain(held: number, from: string, to: string): ReturnType<typeof exclus
 afterEach(() => {
     closeSync(dir);
     rmSync(root, { force: true, recursive: true });
+});
+
+afterAll(() => {
+    rmSync(state, { force: true, recursive: true });
 });
 
 describe('rename', () => {

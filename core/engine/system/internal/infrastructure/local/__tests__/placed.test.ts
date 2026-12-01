@@ -1,0 +1,224 @@
+import { createHash } from 'node:crypto';
+import {
+    chmodSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    statSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { opened } from '../door.ts';
+import { placed } from '../placed.ts';
+
+const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
+const built = fileURLToPath(
+    new URL(`../../../../../../../.artifacts/door/${system}`, import.meta.url),
+);
+const bytes = readFileSync(`${built}.door`);
+const digest = readFileSync(`${built}.door.sha256`, 'utf8').trim();
+const user = process.getuid?.() ?? -1;
+
+let root = '';
+
+function at(name: string): string {
+    return join(root, name);
+}
+
+// value: a folder of the test's own under the system's temporary one, holding `state`, a state folder of this user's
+// alone, as the engine's is, `temporary`, the program's own temporary folder, and `held`, a folder holding one link.
+function ground(): string {
+    const made = mkdtempSync(join(tmpdir(), 'door-load-'));
+    root = realpathSync(made);
+    mkdirSync(at('state'), { mode: 0o700 });
+    mkdirSync(at('temporary'));
+    mkdirSync(at('held'));
+    symlinkSync('absent', at('held/link'));
+    return at('state');
+}
+
+function sha(given: Uint8Array): string {
+    return createHash('sha256').update(given).digest('hex');
+}
+
+function said(path: string, what: string): { readonly refused: string } {
+    return {
+        refused: `refused: the door is loaded from a folder of this user's alone, and ${path} is ${what}`,
+    };
+}
+
+// value: the door with one of its names changed by one letter: a file of the same size and owner, other bytes.
+function planted(): Buffer {
+    const copy = Buffer.from(bytes);
+    copy.write('X', copy.indexOf('peercred') + 'peercre'.length);
+    return copy;
+}
+
+function doors(metafile: string): readonly string[] {
+    const meta: unknown = JSON.parse(readFileSync(metafile, 'utf8'));
+    const inputs: unknown =
+        typeof meta === 'object' && meta !== null ? Reflect.get(meta, 'inputs') : undefined;
+    return Object.keys(typeof inputs === 'object' && inputs !== null ? inputs : {})
+        .filter((input) => input.endsWith('.door'))
+        .map((input) => basename(input));
+}
+
+// value: a fixture compiled into one file of the test's folder, beside the metafile of its build.
+function compiled(name: string): { readonly built: null | number; readonly program: string } {
+    const program = at(name);
+    const entry = fileURLToPath(new URL(`__fixtures__/${name}.ts`, import.meta.url));
+    const build = Bun.spawnSync([
+        process.execPath,
+        'build',
+        '--compile',
+        `--metafile=${program}.json`,
+        `--outfile=${program}`,
+        entry,
+    ]);
+    return { built: build.exitCode, program };
+}
+
+function ran(program: string): readonly [string, string, null | number] {
+    const run = Bun.spawnSync([program, at('held'), at('state')], {
+        env: { TMPDIR: at('temporary') },
+    });
+    return [run.stdout.toString(), run.stderr.toString(), run.exitCode];
+}
+
+const listed = `${process.platform}: the folder holds link; the link is refused as a link\n`;
+
+afterEach(() => {
+    rmSync(root, { force: true, recursive: true });
+});
+
+describe('placed', () => {
+    test('a compiled program carries the door of its system alone, and writes nothing in its temporary folder', () => {
+        // Given - a program that goes through the door, compiled into one file, run with no environment but TMPDIR
+        ground();
+        const { built: exit, program } = compiled('program');
+        const told = ran(program);
+
+        // Then - it was built from the one door of this system, it lists and is refused, and left no file anywhere
+        expect([exit, doors(`${program}.json`)]).toStrictEqual([0, [`${system}.door`]]);
+        expect(told).toStrictEqual([listed, '', 0]);
+        expect([readdirSync(at('temporary')), readdirSync(at('state/door'))]).toStrictEqual([
+            [],
+            [],
+        ]);
+    }, 30_000);
+
+    test('a door planted where Bun would put an embedded addon is never loaded', () => {
+        // Given - the name Bun gives the door, learned from a program that lets Bun load it, then a file planted there
+        ground();
+        const extracted = compiled('extracted');
+        const { program } = compiled('program');
+        const bun = Bun.spawnSync([extracted.program], { env: { TMPDIR: at('temporary') } });
+        const names = readdirSync(at('temporary'));
+        const name = join(at('temporary'), names[0] ?? 'none');
+        writeFileSync(name, planted());
+        const told = ran(program);
+        const left = readFileSync(name);
+
+        // Then - Bun did put the door there under one name, the program loaded its own, and the planted file is as it was
+        expect([bun.stdout.toString(), names.length]).toStrictEqual(['loaded by Bun\n', 1]);
+        expect(names[0]).toMatch(new RegExp(`^\\.bun-${String(user)}-[0-9a-f]{16}\\.node$`, 'u'));
+        expect(told).toStrictEqual([listed, '', 0]);
+        expect([readdirSync(at('temporary')), sha(left)]).toStrictEqual([names, sha(planted())]);
+    }, 60_000);
+
+    test('a door whose bytes are not the ones its build fixed is refused, and nothing is written', () => {
+        // Given - the door with one name changed, then the door itself under another digest
+        const state = ground();
+        const changed = planted();
+        const told = [placed(state, changed, digest), placed(state, bytes, sha(changed))];
+
+        // Then - each is refused with the two sums, and the state folder holds nothing
+        expect(told).toStrictEqual([
+            {
+                refused: `refused: the door this program carries is not the one its build made: its sha256 is ${sha(changed)}, and the build fixed ${digest}`,
+            },
+            {
+                refused: `refused: the door this program carries is not the one its build made: its sha256 is ${digest}, and the build fixed ${sha(changed)}`,
+            },
+        ]);
+        expect(readdirSync(state)).toStrictEqual([]);
+    });
+
+    test('a state folder that is not this user alone is refused, and nothing is written', () => {
+        // Given - state folders others may write in, another user's, a link, a file, none; and door folders likewise
+        ground();
+        const shared = at('shared');
+        const group = at('group');
+        const linked = at('linked');
+        const file = at('file');
+        const absent = at('absent');
+        const open = at('open/door');
+        const linkedDoor = at('linked-door/door');
+        const fileDoor = at('file-door/door');
+        for (const name of ['shared', 'group', 'open', 'linked-door', 'file-door']) {
+            mkdirSync(at(name), { mode: 0o700 });
+        }
+        chmodSync(shared, 0o777);
+        chmodSync(group, 0o770);
+        symlinkSync(at('state'), linked);
+        writeFileSync(file, '');
+        mkdirSync(open, { mode: 0o700 });
+        chmodSync(open, 0o755);
+        symlinkSync(at('state'), linkedDoor);
+        writeFileSync(fileDoor, '');
+        const states = [
+            'shared',
+            'group',
+            'linked',
+            'file',
+            'absent',
+            'open',
+            'linked-door',
+            'file-door',
+        ];
+        const told = ['/', ...states.map(at)].map((state) => placed(state, bytes, digest));
+        const owner = statSync('/').uid;
+
+        // Then - each is refused, by a sentence that names the folder and what it is
+        expect(told).toStrictEqual([
+            said(
+                '/',
+                `owned by user ${String(owner)}, and this program runs as user ${String(user)}`,
+            ),
+            said(shared, 'open to others, mode 0777'),
+            said(group, 'open to others, mode 0770'),
+            said(linked, 'a link'),
+            said(file, 'no folder'),
+            {
+                refused: `refused: the door is loaded from a folder of this user's alone, and ${absent} cannot be read: ENOENT`,
+            },
+            said(open, 'open to others, mode 0755'),
+            said(linkedDoor, 'a link'),
+            said(fileDoor, 'no folder'),
+        ]);
+
+        // Then - no door was written anywhere, and the state folder the links name holds nothing
+        const left = [shared, group, at('state'), open].map((folder) => readdirSync(folder));
+        expect(left).toStrictEqual([[], [], [], []]);
+    });
+
+    test('the door is loaded from a file of its own, made in a folder of this user alone, and gone once loaded', () => {
+        // Given - the door opened twice from one state folder
+        const state = ground();
+        const first = opened(state);
+        const second = opened(state);
+        const folder = statSync(join(state, 'door'));
+
+        // Then - both are whole, the folder is this user's alone, and it holds no file
+        expect(['door' in first, 'door' in second]).toStrictEqual([true, true]);
+        expect([folder.uid, folder.mode % 0o1000]).toStrictEqual([user, 0o700]);
+        expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
+    });
+});
