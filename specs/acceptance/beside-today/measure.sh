@@ -1,13 +1,15 @@
 #!/bin/zsh -l
 # value: the measured run of the story beside it, in a throwaway macOS guest where sudo asks nothing, never on a Mac
 # a person uses: `zsh -l specs/acceptance/beside-today/measure.sh`, from a clone of the tree whose pnpm install ran.
-# IDLE and PAGES set the two phases in seconds (1800 and 300); OUT the folder the run writes (~/beside-today).
+# IDLE, LOOKING and PAGES set three phases in seconds (1800, 300 and 300); OUT the folder the run writes
+# (~/beside-today); its summary is `summary.txt` there, written by `count.py`.
 set -u
 [ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 ] || { echo "measure.sh runs in a virtual Mac alone" >&2; exit 2; }
 sudo -n true 2>/dev/null || { echo "measure.sh needs a sudo that asks nothing, for dtrace" >&2; exit 2; }
 HERE=${0:A:h}
 TREE=${HERE:h:h:h}
 IDLE=${IDLE:-1800}
+LOOKING=${LOOKING:-300}
 PAGES=${PAGES:-300}
 R=${OUT:-$HOME/beside-today}
 H=/private/tmp/beside-today-home
@@ -22,6 +24,7 @@ mark() { print -r -- "$(date +%s) $*" >> $R/phases.txt }
 
 (cd $TREE && go build -o "$BIN" ./app/cli) > $R/build.log 2>&1 || { echo "the program does not build: $R/build.log" >&2; exit 1 }
 git -C $TREE log -1 --format=%H > $R/commit.txt
+shasum -a 256 "$BIN" > $R/binary.sha
 
 mkdir -m 700 $H
 mkdir -m 700 -p $H/.local/bin $H/.ssh
@@ -38,6 +41,7 @@ listing() {
   for p in ~/Library/Keychains ~/Library/Preferences/com.apple.security.plist ~/.ssh ~/.local ~/.config ~/.cache ~/.zshrc ~/Library/LaunchAgents "$HOME/Library/Application Support/com.apple.TCC"; do
     [ -e "$p" ] && find "$p" -exec stat -f '%N|%Sp|%z|%m' {} + 2>/dev/null
   done | sort > $R/real-$1.txt
+  sudo -n ls -la /var/db/sudo/ts > $R/sudo-$1.txt 2>&1
 }
 listing before
 
@@ -48,14 +52,17 @@ DTRACE=$(< $R/dtrace.pid)
 mark dtrace $DTRACE
 
 mkfifo $FIFO
-exec 3<>$FIFO
-( cd / && exec $ENV "$BIN" internal engine < $FIFO > /dev/null 2>&1 3>&- ) &
-ENGINE=$!
-mark engine $ENGINE
-sleep 3
-lsof -nP -a -p $ENGINE -iTCP > $R/tcp-start.txt 2>&1
-
+opened() {
+  exec 3<>$FIFO
+  ( cd / && exec $ENV "$BIN" internal engine < $FIFO > /dev/null 2>&1 3>&- ) &
+  ENGINE=$!
+  mark $1 $ENGINE
+  sleep 3
+}
 tell() { ( cd / && $ENV "$BIN" "$@" ) > /dev/null 2>&1; print -r -- "$(date +%s) $? $*" >> $R/calls.txt }
+
+opened engine
+lsof -nP -a -p $ENGINE -iTCP > $R/tcp-start.txt 2>&1
 
 mark idle-start
 end=$(( $(date +%s) + IDLE ))
@@ -66,6 +73,28 @@ while [ $(date +%s) -lt $end ]; do
 done
 mark idle-end
 
+mark looking-start
+end=$(( $(date +%s) + LOOKING ))
+while [ $(date +%s) -lt $end ]; do
+  tell status
+  tell needs list
+  tell permissions list
+  for on in dev 'This Mac'; do
+    tell overview read --on $on
+    tell storage show --on $on
+    tell accounts list --on $on
+  done
+  tell activity show --on 'This Mac'
+  tell automations list --on 'This Mac' --all
+  tell awake show --on 'This Mac'
+  tell ports list --on 'This Mac'
+  tell servers list --on 'This Mac'
+  tell engine beat 'This Mac'
+  tell engine beat dev
+  sleep 30
+done
+mark looking-end
+
 mark pages-start
 end=$(( $(date +%s) + PAGES ))
 while [ $(date +%s) -lt $end ]; do
@@ -75,33 +104,38 @@ done
 mark pages-end
 
 lsof -nP -a -p $ENGINE -iTCP > $R/tcp-end.txt 2>&1
+mark restart-start
+tell pages read machine/overview &
+TOLD=$!
+sleep 0.2
+kill -9 $ENGINE
+mark killed $ENGINE
+wait $TOLD
+exec 3>&-
+opened engine-again
+tell status
+tell pages read machine/overview
 exec 3>&-
 for i in {1..50}; do kill -0 $ENGINE 2>/dev/null || break; sleep 0.1; done
 kill -0 $ENGINE 2>/dev/null && mark engine-still-alive || mark engine-ended
+mark restart-end
 sleep 3
 sudo -n kill -TERM $DTRACE
 wait $WAITED
 listing after
 cp $RUNS $R/station-runs.txt
-for part in home tmp real; do diff $R/$part-before.txt $R/$part-after.txt > $R/$part.diff; done
-
+for part in home tmp real sudo; do diff $R/$part-before.txt $R/$part-after.txt > $R/$part.diff; done
+mark done
 {
   print "commit $(< $R/commit.txt)"
-  awk '$2=="idle-start"{s=$1} $2=="idle-end"{e=$1} $2=="pages-start"{ps=$1} $2=="pages-end"{pe=$1} END{print "idle", e-s, "s; pages", pe-ps, "s"}' $R/phases.txt
-  print "== programs the engine and its children ran, by phase: count"
-  awk -v p="$R/phases.txt" 'BEGIN{while((getline l < p)>0){split(l,f," "); t[f[2]]=f[1]}} $2=="argv"{ph=($1>=t["idle-start"]&&$1<t["idle-end"])?"idle":($1>=t["pages-start"]&&$1<t["pages-end"])?"pages":"edge"; n[ph" "$4]++} END{for(k in n) print n[k], k}' $R/trace.txt | sort -k2,2 -k3
+  print "binary $(< $R/binary.sha)"
+  python3 -I $HERE/count.py $R $H $RUNS
+  print "== paths dtrace could not copy in (a write it saw, unnamed): $(grep -c 'invalid address' $R/dtrace.log)"
   print "== the released command line's runs, by its words"
   sort $R/station-runs.txt | uniq -c
-  print "== the calls of the run, by exit"
-  awk '{$1=""; c[$0]++} END{for(k in c) print c[k], "exit" k}' $R/calls.txt | sort -k3
-  print "== every write, removal, folder made, change of mode (all processes followed)"
-  awk 'NF>3 && $2!="fork" && $2!="argv" && $0 !~ /dtracehelper/ {$1=""; $3=""; print}' $R/trace.txt | sort | uniq -c
-  print "== binds, listens and connects of the engine and its clients"
-  awk '$2=="bind" || $2=="listen" || $2=="connect" {print $2}' $R/trace.txt | sort | uniq -c
   print "== TCP of the engine, start and end"
   cat $R/tcp-start.txt $R/tcp-end.txt
-  print "== the fake home, /tmp and the account's own folders: before against after"
-  cat $R/home.diff $R/tmp.diff $R/real.diff
-} > $R/summary.txt
-mark done
+  print "== the fake home, /tmp, the account's own folders and sudo's tickets: before against after"
+  cat $R/home.diff $R/tmp.diff $R/real.diff $R/sudo.diff
+} > $R/summary.txt 2>&1
 print -r -- "$R/summary.txt"
