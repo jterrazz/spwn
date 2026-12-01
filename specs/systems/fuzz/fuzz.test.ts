@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Machine } from '../__setup__/machine.ts';
 import { messageOf } from '../__setup__/refused.ts';
+import { settled } from '../__setup__/settle.ts';
 import { grounds, macOS, ubuntu } from '../__setup__/systems.ts';
 
 // value: the Go driver of the fuzz, in the port's folder, which writes seeded sequences and the Go kit's answers.
@@ -103,7 +103,24 @@ function replay(file: string): string[] {
     return differences;
 }
 
+// value: where `make kit-fuzz-long` leaves the sequences of a long run, replayed by the second test; none outside it.
+
+const long = join(kit, '..', '..', '.artifacts', 'kit-fuzz');
+
 describe('fuzz', () => {
+    afterEach(settled);
+
+    test('the TypeScript kit answers every sequence a long run left, exactly as the Go kit did', () => {
+        // Given - the sequences make kit-fuzz-long wrote, none in the default run
+        const files = existsSync(long)
+            ? readdirSync(long).filter((name) => name.endsWith('.jsonl'))
+            : [];
+        const differences = files.flatMap((name) => replay(join(long, name)));
+
+        // Then - the TypeScript kit says the same, step by step
+        expect(differences.slice(0, 10)).toStrictEqual([]);
+    }, 3_600_000);
+
     test('the TypeScript kit answers 2,000 seeded sequences exactly as the Go kit does', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
         const folder = mkdtempSync(join(tmpdir(), 'kit-fuzz-'));
