@@ -77,10 +77,17 @@ func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 		t.Errorf("the list: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 	before := asked()
-	for _, label := range []string{mac.Engine, mac.Bundled, strings.ToUpper(mac.Engine), mac.Engine + "."} {
-		exit, answered, refused := told("automations", "remove", "--on", extension.ThisMac, label, "--confirm", label)
-		if exit != 2 || answered != "" || refused != "automations.released: "+label || asked() != before {
-			t.Errorf("the released Spwn's job %s: exit %d, answered %q, refused %q, asked %q after %q", label, exit, answered, refused, asked(), before)
+	for _, step := range []struct{ label, code string }{
+		{mac.Engine, "automations.released"},
+		{mac.Bundled, "automations.released"},
+		{mac.Claimed, "automations.released"},
+		{strings.ToUpper(mac.Engine), "automations.released"},
+		{mac.Engine + ".", "automations.released"},
+		{"com.jterrazz.spwn.next", "automations.spwns-own"},
+	} {
+		exit, answered, refused := told("automations", "remove", "--on", extension.ThisMac, step.label, "--confirm", step.label)
+		if exit != 2 || answered != "" || refused != step.code+": "+step.label || asked() != before {
+			t.Errorf("the job %s: exit %d, answered %q, refused %q, want %s, asked %q after %q", step.label, exit, answered, refused, step.code, asked(), before)
 		}
 	}
 	if _, err := os.Lstat(filepath.Join(jobs, mac.Engine+".plist")); err != nil {

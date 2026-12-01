@@ -16,6 +16,9 @@ const Engine = "com.jterrazz.station.engine"
 // value: the label of the one engine the released Spwn.app registers under its own bundle, row 11 too.
 const Bundled = "com.jterrazz.spwn.engine"
 
+// value: a label under the bundle of the released Spwn.app that its catalogue claims and no job of it carries yet.
+const Claimed = "com.jterrazz.spwn.other"
+
 // value: how long the engine answers a list of the released Spwn again before it runs the command line anew, which a
 // proof of the built program waits out to see a list of its own.
 const Fresh = host.Fresh

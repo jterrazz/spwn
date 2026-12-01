@@ -75,8 +75,6 @@ func reachable(pinned func(ctx context.Context, name string) (string, error)) []
 	return []call.Handler{call.Bind(contract.SSH, machines.SSH), call.Bind(contract.Exec, machines.Exec)}
 }
 
-// invariant: every declared outcome of every call of the brick, once, through the command derived from its
-// declaration, over one host held in memory that the outcomes change in order. The streams are exact.
 // invariant: the released Spwn holds This Mac whatever runs the machines, and every machine of the fleet it runs; a
 // machine of the fleet the engine makes is the engine's own.
 func TestTheReleasedSpwnHoldsThisMacAndEveryMachineItRuns(t *testing.T) {
@@ -100,6 +98,8 @@ func TestTheReleasedSpwnHoldsThisMacAndEveryMachineItRuns(t *testing.T) {
 	}
 }
 
+// invariant: every declared outcome of every call of the brick, once, through the command derived from its
+// declaration, over one host held in memory that the outcomes change in order. The streams are exact.
 func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	host := fake.New(domain.Machine{Name: "dev", State: domain.Stopped}, domain.Machine{Name: "lab", State: domain.Running})
 	host.Changes = []domain.Machine{{Name: "dev", State: domain.Stopped}}
