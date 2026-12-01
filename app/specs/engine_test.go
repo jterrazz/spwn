@@ -614,8 +614,8 @@ func unchanged(t *testing.T, before, after map[string]entry) {
 	}
 }
 
-// invariant: the engine binds its socket 0600 in a folder 0700 that holds its state alone, and makes the folder of
-// its machines 0700 in a folder 0700 that holds its data alone.
+// invariant: the engine binds its socket and the ssh agent's beside it 0600 in a folder 0700 that holds its state
+// alone, and makes the folder of its machines 0700 in a folder 0700 that holds its data alone.
 func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -624,7 +624,7 @@ func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 		return exit, stderr
 	})
 	p.opened(t)
-	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
+	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, filepath.Join(p.state, "agent.sock"): 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
 		info, err := os.Stat(at)
 		if err != nil {
 			t.Fatal(err)
@@ -806,8 +806,8 @@ func toldBack(t *testing.T, socket, line string) string {
 }
 
 // invariant: the footprint of the engine on the released Spwn is one list. Opened as Spwn Next opens it, with the
-// released command line at its place in the home writing down every run of it word by word, its other programs first
-// on the PATH, and asked the Overview of every machine once, then closed by the end of its stdin, the engine ran that
+// released command line at its place in the home writing down every run of it word by word, `ssh` beside it where
+// the proof's build runs it from, its other programs first on the PATH, and asked the Overview of every machine once, then closed by the end of its stdin, the engine ran that
 // command line exactly once, with exactly the words `machines --this-mac --json`, and ran none of the other programs
 // of the released Spwn: neither `ssh`, since no machine runs, nor `tart`.
 func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
@@ -818,6 +818,7 @@ func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
 	writes := `{ printf '%s' "$(basename "$0")"; for word in "$@"; do printf ' [%s]' "$word"; done; printf '\n'; } >> '` + runs + "'\n"
 	programs := map[string]string{
 		filepath.Join(stationed(t, p.home), released.Program): "#!/bin/sh\n" + writes + listsLab,
+		filepath.Join(stationed(t, p.home), "ssh"):            "#!/bin/sh\n" + writes + "exit 255\n",
 		filepath.Join(folder, "ssh"):                          "#!/bin/sh\n" + writes + "exit 255\n",
 		filepath.Join(folder, "tart"):                         "#!/bin/sh\n" + writes + "exit 1\n",
 	}

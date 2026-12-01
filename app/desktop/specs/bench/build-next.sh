@@ -8,6 +8,7 @@ trap 'rm -rf native/gen' EXIT
 
 engine="$root/.artifacts/desktop/engine/spwn-next"
 (cd "$root" && go build -o "$engine" ./app/cli)
+sh specs/bench/unproved.sh "$engine"
 
 pnpm install --frozen-lockfile
 pnpm run build:next

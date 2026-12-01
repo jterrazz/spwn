@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -31,7 +32,8 @@ func TestMain(m *testing.M) {
 		status := call.Bind(contract.StatusOf, func(context.Context, contract.NoInput) (contract.Status, error) {
 			return contract.Status{Open: true, PID: os.Getpid()}, nil
 		})
-		if err := (Process{Calls: []call.Handler{status}, State: os.Getenv("SPWN_TRIAL_STATE"), Held: os.Stdin}).Run(context.Background()); err != nil {
+		own := func(syscall.RawConn) (int, error) { return os.Getuid(), nil }
+		if err := (Process{Calls: []call.Handler{status}, State: os.Getenv("SPWN_TRIAL_STATE"), Held: os.Stdin, Peer: own}).Run(context.Background()); err != nil {
 			os.Exit(1)
 		}
 		os.Exit(0)

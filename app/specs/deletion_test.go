@@ -162,6 +162,42 @@ func in(ctx context.Context, t *testing.T, tree string, words ...string) (string
 	return string(out), err
 }
 
+// value: the check the desktop's builds run on the engine before they bundle it, from the root of the tree.
+const unproved = "app/desktop/specs/bench/unproved.sh"
+
+// invariant: an engine is bundled only when no seam of a proof reached its build: one built with `-X spwn.sh/app.`
+// on its line, or by a host whose GOFLAGS set it, even under `-trimpath`, which hides it from the engine's record, is
+// refused in one sentence; one built plainly passes in silence. The check runs with the GOFLAGS of the build, as the
+// desktop's builds run both in one shell.
+func TestAShippedEngineCarriesNoSeamOfAProof(t *testing.T) {
+	ctx := ahead(t)
+	for _, c := range []struct {
+		name, goflags string
+		line          []string
+		refused       bool
+	}{
+		{"built with the seams of the proofs on its line", "-mod=mod", []string{"-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home"}, true},
+		{"built under a host's GOFLAGS, with -trimpath", "-mod=mod -trimpath -ldflags=-X=spwn.sh/app.ssh=home", nil, true},
+		{"built plainly", "-mod=mod", nil, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			engine := filepath.Join(t.TempDir(), "spwn-next")
+			host := []string{"env", "GOFLAGS=" + c.goflags}
+			if out, err := in(ctx, t, root, slices.Concat(host, []string{"go", "build"}, c.line, []string{"-o", engine, "./app/cli"})...); err != nil {
+				t.Fatalf("the engine does not build: %v\n%s", err, out)
+			}
+			out, err := in(ctx, t, root, slices.Concat(host, []string{"sh", unproved, engine})...)
+			said := "refused: " + engine + " was built with a seam of a proof, -X spwn.sh/app., which no shipped engine carries\n"
+			switch {
+			case c.refused && (err == nil || out != said):
+				t.Errorf("got %v, %q; want it refused, saying %q", err, out, said)
+			case !c.refused && (err != nil || out != ""):
+				t.Errorf("got %v, %q; want it passed in silence", err, out)
+			}
+		})
+	}
+}
+
 // value: the deletion of an extension, as a person does it: its folder, and the lines of the list that say its name,
 // which in Go are its line and the import that line needs.
 func remove(t *testing.T, tree, name string) {

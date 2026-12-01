@@ -25,9 +25,7 @@ done
 printf ']}]}\n'
 `
 
-const ssh = `#!/bin/sh
-here="$(dirname "$0")"
-[ "$1 $3 $5 $7" = "-o -o -o -o" ] && [ "${10}" = "--" ] || { echo "usage: ssh" >&2; exit 255; }
+const ssh = `[ "$1 $3 $5 $7" = "-o -o -o -o" ] && [ "${10}" = "--" ] || { echo "usage: ssh" >&2; exit 255; }
 shift 8
 name="$1"
 shift 2
@@ -38,9 +36,9 @@ PATH="$here/inside:$PATH" exec sh -c "$*"
 
 // value: the two programs of the released Spwn as real programs, for the proofs that run the built binary: its
 // command line, which lists the machines of this Mac, at its place in home, `.local/bin/station`, the owner's alone,
-// and a folder holding `ssh`, which logs into a running one and runs the line it is handed with a shell, as a machine
-// does; one file per machine with its state, and the programs found inside every machine, each a shell script. It
-// answers the folder, to put first on the PATH, which never holds the command line.
+// and `ssh` beside it, where a program built to say so runs it from, which logs into a running one and runs the line
+// it is handed with a shell, as a machine does; and a folder holding one file per machine with its state, and the
+// programs found inside every machine, each a shell script. It answers the folder, which holds neither program.
 func Programs(t *testing.T, home string, machines, inside map[string]string) string {
 	t.Helper()
 	folder := t.TempDir()
@@ -51,10 +49,12 @@ func Programs(t *testing.T, home string, machines, inside map[string]string) str
 	if err := os.Chmod(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(bin, "station"), []byte("#!/bin/sh\nhere='"+folder+"'\n"+station), 0o755); err != nil {
-		t.Fatal(err)
+	for name, script := range map[string]string{"station": station, "ssh": ssh} {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\nhere='"+folder+"'\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
-	files := map[string]string{"ssh": ssh}
+	files := map[string]string{}
 	for name, state := range machines {
 		files["machines/"+name] = state
 	}

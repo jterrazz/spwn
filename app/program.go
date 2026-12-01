@@ -131,11 +131,31 @@ func Compose(process core.Process, log core.Log, at, app string, guests []core.G
 	if err != nil {
 		return Composed{}, err
 	}
+	proved, err := sshOf(ssh)
+	if err != nil {
+		return Composed{}, err
+	}
 	self, _ := os.Executable()
 	if at != "" {
 		self = filepath.Join(at, app, Inside)
 	}
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install, Computer: said, Guests: guests, Self: self}, Extensions...)
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install, Computer: said, Guests: guests, Self: self, ProvedSSH: proved}, Extensions...)
+}
+
+// value: what a proof that builds the program says of the `ssh` a login runs, by `-ldflags=-X spwn.sh/app.ssh=home`:
+// the one the proof put at its place in the home; empty in every other build, where it is the system's.
+var ssh string
+
+// invariant: a build says the `ssh` of a login is the home's, or nothing; any other word refuses the program.
+func sshOf(word string) (bool, error) {
+	switch word {
+	case "":
+		return false, nil
+	case "home":
+		return true, nil
+	default:
+		return false, errors.New("the build says the ssh of a login is " + word + ", not home")
+	}
 }
 
 // value: what a proof that builds the program says this computer is, by `-ldflags=-X spwn.sh/app.computer=no-mac`
