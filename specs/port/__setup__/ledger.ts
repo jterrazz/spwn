@@ -29,8 +29,10 @@ export const filesLeft = 'The files left';
 // answer as the recording keeps it and the port's engine's, each exactly as told, the end of its line left out.
 export const recordedRows = 'The recordings';
 
-// value: one line of `untranslated.txt`: the Go test with no twin, the lot of the plan that owes it, and why.
+// value: one line of `untranslated.txt`: the Go test with no twin, and why; for a line owed, the lot of the plan that
+// owes it, for a line dropped (plan amendment 38), the section of DECISIONS or STATE.md it cites, the other one empty.
 export type Untranslated = Named & {
+    readonly dropped: string;
     readonly line: number;
     readonly owner: string;
     readonly reason: string;
@@ -42,6 +44,8 @@ const cells = 5;
 const blank = { asked: '', left: '', now: '', oracle: '' };
 const named = /^`(?<path>[^`]+)` › (?<name>.+)$/u;
 const owedLine = /^(?<path>\S+)::(?<name>\S+) owed by (?<owner>[A-Z0-9-]+): (?<reason>.+)$/u;
+const droppedLine =
+    /^(?<path>\S+)::(?<name>\S+) dropped by (?<dropped>(?:DECISIONS|STATE\.md) "[^"]+"): (?<reason>.+)$/u;
 
 // invariant: a cell ends at a bar no backslash escapes, and `\|` inside a cell is a bar of its text.
 function split(text: string): string[] {
@@ -157,14 +161,20 @@ export function untranslated(text: string): {
         if (line === '') {
             continue;
         }
-        const read = owedLine.exec(line);
+        const read = owedLine.exec(line) ?? droppedLine.exec(line);
         if (read === null) {
             refused.push(
-                `untranslated.txt:${String(index + 1)}: \`${line}\` is no \`<path>::<name> owed by <lot>: <reason>\``,
+                `untranslated.txt:${String(index + 1)}: \`${line}\` is no \`<path>::<name> owed by <lot>: <reason>\`, nor \`<path>::<name> dropped by DECISIONS "<title>": <reason>\` (or \`STATE.md "<title>"\`)`,
             );
         } else {
-            const { name = '', owner = '', path = '', reason = '' } = read.groups ?? {};
-            lines.push({ line: index + 1, name, owner, path, reason });
+            const {
+                dropped = '',
+                name = '',
+                owner = '',
+                path = '',
+                reason = '',
+            } = read.groups ?? {};
+            lines.push({ dropped, line: index + 1, name, owner, path, reason });
         }
     }
     return { lines, refused };

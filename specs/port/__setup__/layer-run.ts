@@ -46,6 +46,11 @@ async function now(path: string): Promise<string> {
     return (await file.exists()) ? await file.text() : '';
 }
 
+// value: the lines of a zone still owed, which only fall; a line dropped by a decision is no debt (plan amendment 39).
+function stillOwed(source: string, of: string): number {
+    return owedIn(source, of).lines.filter((one) => one.dropped === '').length;
+}
+
 async function levels(of: string): Promise<{ stories: Level; untranslated: Level }> {
     const before = await atBase(untranslatedFile);
     const passing = await atBase(passingFile);
@@ -55,8 +60,8 @@ async function levels(of: string): Promise<{ stories: Level; untranslated: Level
             now: listed(await now(passingFile)).length,
         },
         untranslated: {
-            base: before === undefined ? undefined : owedIn(before, of).lines.length,
-            now: owedIn(await now(untranslatedFile), of).lines.length,
+            base: before === undefined ? undefined : stillOwed(before, of),
+            now: stillOwed(await now(untranslatedFile), of),
         },
     };
 }
