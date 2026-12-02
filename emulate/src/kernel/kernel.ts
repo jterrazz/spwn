@@ -6,6 +6,7 @@ import { dialled, listened } from '../processes/sockets.ts';
 import { spawned } from '../processes/spawn.ts';
 import type { Spawn } from '../processes/spawn.ts';
 import { answersOf } from './answers.ts';
+import type { Answers } from './answers.ts';
 import { bootOf } from './boots.ts';
 import { proven } from './branches.ts';
 import type { Branching } from './branches.ts';
@@ -27,6 +28,24 @@ function drawn(seed: number): (count: number) => Uint8Array {
         });
 }
 
+// value: the answers of the kernel, each call of the driver told first to the machine's scheduler.
+function calledBy(answers: Answers, called: () => void): Answers {
+    return {
+        answered: async (verb, call) => {
+            called();
+            return await answers.answered(verb, call);
+        },
+        carried: async (call) => {
+            called();
+            return await answers.carried(call);
+        },
+        done: async (verb, call) => {
+            called();
+            return await answers.done(verb, call);
+        },
+    };
+}
+
 // value: the emulated kernel of one process of the machine: every verb of the contract the system brick stands on,
 // over the machine's files and processes, each answered as a promise; a refusal is the number its system gives it,
 // and a code no system numbers, as the runtime throws one, is numbered below zero as the real kernel numbers it.
@@ -38,10 +57,13 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     const branching: Branching = { kernel: files.state.system, tag: undefined, taken: [] };
     const way: Doorway = { actor, branching, descriptors, files, numbers };
     const releasing: Releasable[] = [];
-    const answers = answersOf(numbers, thrown, branching);
-    const { carried } = answers;
     const { processes, sockets } = world;
-    const pid = processes.number(given.pid ?? 4242);
+    const answers = calledBy(answersOf(numbers, thrown, branching), () => {
+        processes.scheduler.called();
+    });
+    const { carried } = answers;
+    const pid = given.pid ?? 4242;
+    processes.kernel(pid);
     const own: Own = { pgid: pid, pid, sid: pid };
 
     function closed(fd: number): void {
@@ -60,6 +82,7 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
             now: () => files.state.clock,
             timer: async (at: number, cancelled?: AbortSignal) => {
                 const { scheduler } = processes;
+                scheduler.called();
                 await scheduler.timer(at, scheduler.driver(), undefined, cancelled);
             },
         },

@@ -1,6 +1,6 @@
 import { settled } from '@spwn/emulate';
 
-import { grounded, systems } from './__setup__/grounded.ts';
+import { ending, grounded, systems } from './__setup__/grounded.ts';
 
 // invariant: a form whose answer is a race of the real kernel is refused until EMULATE-SIMULATE answers it by its
 // scheduler (plan amendment 56): a shell that starts a sleep beside the one it runs and says nothing, whose group a
@@ -22,12 +22,13 @@ describe('races', () => {
                 session: true,
                 streams: 'piped',
             });
-            const exit = 'value' in started ? await started.value.exited : started;
+            const exit = await ending(async () =>
+                'value' in started ? await started.value.exited : started,
+            );
 
-            // Then - it ended refused, with the sentence that asks for its case
-            expect(exit).toStrictEqual({ code: 255 });
-            expect(settled).toThrow(
-                /nobody has proven what sh -c sleep 30 & sleep 30 answers on the emulated kernel/u,
+            // Then - its end is the refusal, with the sentence that asks for its case
+            expect(exit).toMatch(
+                /^refused: nobody has proven what sh -c sleep 30 & sleep 30 answers on the emulated kernel/u,
             );
         },
     );

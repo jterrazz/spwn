@@ -26,6 +26,7 @@ interface Timer {
 // queue is the one host signal read: no host timer, no host I/O; host I/O the machine was handed and still in flight
 // then refuses the jump with a sentence the proof must read, and the time never moves again for that machine.
 export class Scheduler {
+    readonly #ends = new Set<number>();
     readonly #runnable: () => boolean;
     readonly #time: Time;
     readonly #timers: Timer[] = [];
@@ -37,6 +38,18 @@ export class Scheduler {
     constructor(time: Time, runnable: () => boolean) {
         this.#time = time;
         this.#runnable = runnable;
+    }
+
+    // invariant: a read of a program's end is a wait of the driver only until the driver next calls the machine: a
+    // driver that awaits the end calls nothing meanwhile, and one that goes on from a mere read is not waiting on it.
+    // Reading two ends at once keeps both: a read is no call.
+    endRead(pid: number): void {
+        this.#ends.add(pid);
+        this.settle();
+    }
+
+    called(): void {
+        this.#ends.clear();
     }
 
     // value: a wait of the program that drives the machine, counted while it lasts.
@@ -57,7 +70,9 @@ export class Scheduler {
         };
     }
 
-    // value: host I/O a run hands the machine: counted while it is in flight, so the time refuses to jump meanwhile.
+    // invariant: the refusal is opt-in: only host I/O a run hands the machine through `hosted` is counted while it is
+    // in flight, so the time refuses to jump meanwhile; host I/O or a host timer a proof awaits bare is not seen here,
+    // and rule I-31 refuses it in every proof that composes an emulated machine.
     async hosted<Value>(work: Promise<Value>): Promise<Value> {
         this.#hosted += 1;
         try {
@@ -104,6 +119,7 @@ export class Scheduler {
 
     // value: the timers of a process that ended, taken away: nothing of it is waited for.
     forget(owner: number): void {
+        this.#ends.delete(owner);
         for (const timer of this.#timers.filter((each) => each.owner === owner)) {
             this.#drop(timer);
         }
@@ -139,7 +155,7 @@ export class Scheduler {
     }
 
     #due(): Timer | undefined {
-        if (this.#waits === 0 || this.#runnable()) {
+        if ((this.#waits === 0 && this.#ends.size === 0) || this.#runnable()) {
             return undefined;
         }
         let earliest: Timer | undefined;

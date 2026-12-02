@@ -31,9 +31,13 @@ const unproven: Readonly<Record<string, string>> = {
 describe('scripts', () => {
     afterEach(settled);
 
-    test.each(systems.flatMap((system) => Object.keys(unproven).map((form) => [form, system] as const)))(
-        '%s is refused on %o',
-        async (form, at) => {
+    test.each(
+        systems.flatMap((system) =>
+            Object.keys(unproven).map((form) => [form, system.name, system] as const),
+        ),
+    )(
+        '%s is refused on %s',
+        async (form, _name, at) => {
             // Given - the script laid, mode 0755
             const { kernel, machine } = await grounded(at);
             machine.lay(`${at.root}-s`, { script: { file: unproven[form] ?? '', mode: 0o755 } }, owner);
