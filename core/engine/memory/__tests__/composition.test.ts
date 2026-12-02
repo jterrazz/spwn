@@ -16,7 +16,6 @@ import {
     required,
     string,
 } from '../../../kernel/schema/schema.ts';
-import { chain } from '../../migrations/composition.ts';
 import { compose, disk } from '../composition.ts';
 import {
     outside,
@@ -151,7 +150,17 @@ function state(dir: string): string {
     return `folder\n${folder.join('')}${databases.join('')}`;
 }
 
-const memory = compose({ chain: chain(), driver: disk, stores });
+// value: a chain of the shape this build reads, 17 steps that change no row, as every step of the migrations' chain:
+// that chain is the oracle's, step by step, by the migrations' own proof, and a brick reaches it through the engine's
+// composition alone.
+const chain = Array.from({ length: 17 }, (_, at) => ({
+    change: (): void => undefined,
+    number: at + 1,
+    says: `step ${String(at + 1)}`,
+    shapes: {},
+}));
+
+const memory = compose({ chain, driver: disk, stores });
 
 // value: what the port answers with no engine on its own copy of a fixture: the dump, whole, of one store and of one
 // no brick declares, or the refusal of the read.
