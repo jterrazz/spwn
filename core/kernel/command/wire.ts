@@ -150,30 +150,47 @@ export async function serve(
     }
 }
 
+// invariant: what the engine wrote is read and parsed here alone, so a line it did not write whole, or a connection
+// that ends before the answer, is a lost engine, and nothing a face does with a document is told as one. A connection
+// that ends once the context it was asked in ended answers nothing.
+async function nextHeard(meta: Meta, context: Context, reading: Lines): Promise<Heard | undefined> {
+    try {
+        const line = await reading.next();
+        if (line !== undefined) {
+            return heardOf(line);
+        }
+    } catch (error) {
+        if (!context.signal.aborted) {
+            throw lost.because(meta.name, error);
+        }
+    }
+    if (context.signal.aborted) {
+        return undefined;
+    }
+    throw lost.because(meta.name, new Error('EOF'));
+}
+
 async function listened(
     meta: Meta,
     context: Context,
     reading: Lines,
     each: ((document: unknown) => void) | undefined,
 ): Promise<unknown> {
-    const line = await reading.next();
-    if (line === undefined) {
-        if (context.signal.aborted) {
+    for (;;) {
+        const read = await nextHeard(meta, context, reading);
+        if (read === undefined) {
             return undefined;
         }
-        throw lost.because(meta.name, new Error('EOF'));
+        if (read.kind === 'failure') {
+            throw read.failure;
+        }
+        if (read.kind === 'answer') {
+            return read.answer;
+        }
+        if (read.kind === 'each' && each !== undefined) {
+            each(read.each);
+        }
     }
-    const read = heardOf(line);
-    if (read.kind === 'failure') {
-        throw read.failure;
-    }
-    if (read.kind === 'answer') {
-        return read.answer;
-    }
-    if (read.kind === 'each' && each !== undefined) {
-        each(read.each);
-    }
-    return await listened(meta, context, reading, each);
 }
 
 async function remotely(
@@ -192,13 +209,10 @@ async function remotely(
     });
     try {
         send(connection, line);
-        return await listened(meta, context, lines(connection), asking.each);
     } catch (error) {
-        if (error instanceof SyntaxError || error instanceof TypeError) {
-            throw lost.because(meta.name, error);
-        }
-        throw error;
+        throw lost.because(meta.name, error);
     }
+    return await listened(meta, context, lines(connection), asking.each);
 }
 
 async function dialled(meta: Meta, dial: () => Promise<Dialled>): Promise<Dialled> {

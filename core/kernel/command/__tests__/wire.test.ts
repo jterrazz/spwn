@@ -309,15 +309,19 @@ describe('wire', () => {
         const chunk = new TextEncoder().encode('{"each":{"seen":1}}\n'.repeat(1000));
         const end = new TextEncoder().encode('{"answer":{"seen":0}}\n');
         let sent = 0;
-        const watch = remote(greet.meta(), async () =>
-            await Promise.resolve({
-                close: () => undefined,
-                read: async () => {
-                    sent += 1;
-                    return await Promise.resolve(sent <= 1000 ? chunk : sent === 1001 ? end : undefined);
-                },
-                write: () => undefined,
-            }),
+        const watch = remote(
+            greet.meta(),
+            async () =>
+                await Promise.resolve({
+                    close: () => undefined,
+                    read: async () => {
+                        sent += 1;
+                        return await Promise.resolve(
+                            sent <= 1000 ? chunk : sent === 1001 ? end : undefined,
+                        );
+                    },
+                    write: () => undefined,
+                }),
         );
         Bun.gc(true);
         const base = process.memoryUsage().heapUsed;

@@ -25,44 +25,55 @@ function blank(line: string): boolean {
     return /^[\t\n\r ]*$/u.test(line);
 }
 
+function joined(parts: readonly Uint8Array[]): Uint8Array {
+    const whole = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
+    let at = 0;
+    for (const part of parts) {
+        whole.set(part, at);
+        at += part.length;
+    }
+    return whole;
+}
+
 // invariant: a line is read as UTF-8, a byte that is no letter read as U+FFFD, as Go's decoder reads a text; the
-// blank lines between two values are skipped, as Go's decoder skips the blanks between two values.
+// blank lines between two values are skipped, as Go's decoder skips the blanks between two values. Each byte is
+// searched once and copied once, and a line is read by a loop, so neither a long line nor a long watch grows what
+// the reading holds beyond the line it is on.
 export function lines(connection: Connection): Lines {
-    let held = new Uint8Array(0);
+    let rest: Uint8Array = new Uint8Array(0);
+    let parts: Uint8Array[] = [];
     let ended = false;
-    const fill = async (): Promise<boolean> => {
-        const chunk = ended ? undefined : await connection.read();
-        if (chunk === undefined) {
-            ended = true;
-            return false;
-        }
-        const joined = new Uint8Array(held.length + chunk.length);
-        joined.set(held);
-        joined.set(chunk, held.length);
-        held = joined;
-        return true;
-    };
-    const taken = (end: number): string => {
-        const line = decoder.decode(held.subarray(0, end));
-        held = held.slice(Math.min(end + 1, held.length));
-        return line;
-    };
     const next = async (): Promise<string | undefined> => {
-        const end = held.indexOf(newline);
-        if (end !== -1) {
-            const line = taken(end);
-            return blank(line) ? await next() : line;
+        for (;;) {
+            const end = rest.indexOf(newline);
+            if (end !== -1) {
+                const line = decoder.decode(joined([...parts, rest.subarray(0, end)]));
+                parts = [];
+                rest = rest.subarray(end + 1);
+                if (!blank(line)) {
+                    return line;
+                }
+                continue;
+            }
+            if (rest.length > 0) {
+                parts.push(rest);
+                rest = new Uint8Array(0);
+            }
+            const chunk = ended ? undefined : await connection.read();
+            if (chunk === undefined) {
+                ended = true;
+                const last = decoder.decode(joined(parts));
+                parts = [];
+                return blank(last) ? undefined : last;
+            }
+            rest = chunk;
         }
-        if (await fill()) {
-            return await next();
-        }
-        const rest = taken(held.length);
-        return blank(rest) ? undefined : rest;
     };
     const drain = async (): Promise<void> => {
-        held = new Uint8Array(0);
-        if (await fill()) {
-            await drain();
+        rest = new Uint8Array(0);
+        parts = [];
+        while (!ended) {
+            ended = (await connection.read()) === undefined;
         }
     };
     return { drain, next };
