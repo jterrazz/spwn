@@ -1,0 +1,10 @@
+description: a folder named otherwise than from the root is refused before the system is asked, as a program is
+given: { tree: { folder: { folder: {} } } }
+calls:
+    - {
+          verb: spawn,
+          program: /bin/pwd,
+          args: ['-P'],
+          bare-folder: folder,
+          answer: { errno: EINVAL },
+      }

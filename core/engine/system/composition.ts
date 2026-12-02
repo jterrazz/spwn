@@ -1,4 +1,5 @@
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Files } from './contract/files.ts';
 import type { Git as Typed } from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
@@ -9,6 +10,7 @@ import { account as accountOf } from './internal/application/account.ts';
 import { Attended } from './internal/application/attended.ts';
 import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
+import { readOnlyFiles } from './internal/application/readonly.ts';
 import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
 import { Guest } from './internal/application/root/guest.ts';
 import { Held } from './internal/application/root/held.ts';
@@ -37,6 +39,12 @@ export function createSystem(kernel: Kernel): System {
         opened: async (state, home) => await opened(kernel, state, home),
         programs: new Runner(kernel),
     };
+}
+
+// value: the files of a machine that is only read, named by the machine: read and listed as the files under them, and
+// every write, removal, folder made and archive refused in the words of the door, naming the machine.
+export function readOnly(files: Files, machine: string): Files {
+    return readOnlyFiles(files, machine);
 }
 
 // value: the programs of this computer run at the terminal of this process, through the one door.

@@ -1,0 +1,49 @@
+description: a folder discarded removes a link under it as a name, and never what it points to (hazards.go:95)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home:
+            {
+                folder:
+                    {
+                        spwn:
+                            {
+                                folder:
+                                    {
+                                        kept: { file: ours },
+                                        folder: { link: ../../outside/folder },
+                                        target: { link: ../../outside/target },
+                                    },
+                            },
+                    },
+            }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: openat, dir: h, name: spwn, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: s }
+    - { verb: readdir, fd: s, answer: { value: [folder, kept, target] } }
+    - {
+          verb: fstatat,
+          dir: s,
+          name: folder,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
+    - {
+          verb: fstatat,
+          dir: s,
+          name: target,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
+    - { verb: unlinkat, dir: s, name: folder, answer: { value: null } }
+    - { verb: unlinkat, dir: s, name: target, answer: { value: null } }
+    - { verb: unlinkat, dir: s, name: kept, answer: { value: null } }
+    - { verb: unlinkat, dir: h, name: spwn, flags: [AT_REMOVEDIR], answer: { value: null } }
+then:
+    folders: { home: [], outside/folder: [config] }
+    texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/opened, readdir/done, unlinkat/file, unlinkat/folder]

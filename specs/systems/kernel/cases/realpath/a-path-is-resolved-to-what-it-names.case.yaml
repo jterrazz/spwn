@@ -14,3 +14,4 @@ calls:
     - { verb: realpath, path: link, answer: { value: $root/real } }
     - { verb: realpath, path: way/inner, answer: { value: $root/folder/inner } }
     - { verb: realpath, path: dangling, answer: { errno: ENOENT } }
+branches: [boot.realpath/ENOENT, boot.realpath/done]

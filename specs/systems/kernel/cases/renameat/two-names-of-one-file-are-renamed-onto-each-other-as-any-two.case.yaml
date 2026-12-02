@@ -1,0 +1,31 @@
+description: two names of one file, renamed onto each other, are left as they are, an exclusive rename is refused and a swap trades nothing, on Darwin as any two names, never as one name in two cases (fuzz seeds 106359, 109561, 119543)
+given:
+    tree:
+        h: { folder: { a: { file: kept } } }
+calls:
+    - { verb: openat, name: h, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: linkat, dir: h, from: a, to: b, answer: { value: null } }
+    - { verb: renameat, dir: h, from: a, to: b, answer: { value: null } }
+    - {
+          verb: renameat,
+          dir: h,
+          from: A,
+          to: b,
+          flags: [RENAME_EXCLUSIVE],
+          answer: { linux: { errno: ENOENT }, darwin: { errno: EEXIST } },
+      }
+    - {
+          verb: renameat,
+          dir: h,
+          from: b,
+          to: A,
+          flags: [RENAME_SWAP],
+          answer: { linux: { errno: ENOENT }, darwin: { value: null } },
+      }
+    - { verb: readdir, fd: h, answer: { value: [a, b] } }
+then:
+    folders: { h: [a, b] }
+    texts: { h/a: kept, h/b: kept }
+branches:
+    linux: [linkat/done, openat/opened, readdir/done, renameat/ENOENT, renameat/same]
+    darwin: [linkat/done, openat/opened, readdir/done, renameat/EEXIST, renameat/same]

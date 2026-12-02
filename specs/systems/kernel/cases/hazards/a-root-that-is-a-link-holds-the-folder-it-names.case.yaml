@@ -1,0 +1,12 @@
+description: a root that is a link, followed once as it is opened, holds the folder it names (hazards.go:250)
+given:
+    tree:
+        real: { folder: { config: { file: mine } } }
+        home: { link: real }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY], as: h }
+    - { verb: openat, dir: h, name: config, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: c }
+    - { verb: read, fd: c, count: 64, answer: { text: mine } }
+then:
+    names: [home, real]
+branches: [boot.read/done, openat/opened]
