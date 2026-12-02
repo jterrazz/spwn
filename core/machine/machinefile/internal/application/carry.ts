@@ -51,7 +51,9 @@ export async function authorize(
 // covers the steps shown, as many times as they were shown. Any other is refused, a step already run is refused, and
 // so is every one when the plan named none.
 function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
-    const named = [...k.steps, ...k.removes].filter((step) => step.root()).map((step) => step.run());
+    const named = [...k.steps, ...k.removes]
+        .filter((step) => step.root())
+        .map((step) => step.run());
     const spent: string[][] = [];
     const same = (run: readonly string[]) => (one: readonly string[]) =>
         one.length === run.length && one.every((word, at) => word === run[at]);
@@ -59,10 +61,14 @@ function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
         const run = admin.run();
         const at = named.findIndex(same(run));
         if (authorized === undefined || !admin.root() || (at === -1 && !spent.some(same(run)))) {
-            throw rootRefused.of(`${k.key}: ${admin.does()}: no admin step of the plan that was read`);
+            throw rootRefused.of(
+                `${k.key}: ${admin.does()}: no admin step of the plan that was read`,
+            );
         }
         if (at === -1) {
-            throw rootRefused.of(`${k.key}: ${admin.does()}: it ran once already, as the plan named it`);
+            throw rootRefused.of(
+                `${k.key}: ${admin.does()}: it ran once already, as the plan named it`,
+            );
         }
         spent.push(...named.splice(at, 1));
         const ran = await authorized.run(context, command(admin));
@@ -121,7 +127,9 @@ class Carrying {
                     : `; ${key}: ${String(count)} step(s) not run, waiting on ${on}`;
             waited.delete(key);
         }
-        return this.done.length > 0 ? `${said}; ${String(this.done.length)} other step(s) ran` : said;
+        return this.done.length > 0
+            ? `${said}; ${String(this.done.length)} other step(s) ran`
+            : said;
     }
 }
 
@@ -152,7 +160,7 @@ type Given = {
 async function carried(context: Context, given: Given, k: Keyed): Promise<void> {
     const { authorized, carrying } = given;
     const count = k.steps.length + k.removes.length;
-    const carry = k.carry;
+    const { carry } = k;
     if (count === 0 || carry === undefined) {
         return;
     }
@@ -164,7 +172,9 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         return;
     }
     const [did, error] = await carry(context, rights(authorized, k));
-    carrying.done.push(...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })));
+    carrying.done.push(
+        ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
+    );
     if (error === undefined) {
         return;
     }
@@ -181,7 +191,9 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
 
 async function stepped(context: Context, given: Given, p: Planned): Promise<void> {
     const { carrying } = given;
-    const on = carrying.stopped.has(p.key) ? undefined : carrying.waiting(p.key, given.waits(p.key));
+    const on = carrying.stopped.has(p.key)
+        ? undefined
+        : carrying.waiting(p.key, given.waits(p.key));
     if (on !== undefined) {
         carrying.stopped.add(p.key);
         carrying.on.set(p.key, on);

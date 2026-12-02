@@ -10,7 +10,15 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose, declared, resolved } from '../../../composition.ts';
 import { follows, plan } from '../../../contract/documents.ts';
 import { noFile } from '../../../contract/modes.ts';
-import { digest, fails, greeting, machineOf, projectOf, tools, words } from '../__setup__/proofs.ts';
+import {
+    digest,
+    fails,
+    greeting,
+    machineOf,
+    projectOf,
+    tools,
+    words,
+} from '../__setup__/proofs.ts';
 
 // value: every file below a folder, by its path from it, as its mode and its bytes.
 function laid(home: string): Readonly<Record<string, string>> {
@@ -18,7 +26,8 @@ function laid(home: string): Readonly<Record<string, string>> {
     for (const entry of readdirSync(home, { recursive: true, withFileTypes: true })) {
         const at = join(entry.parentPath, entry.name);
         if (entry.isFile()) {
-            files[relative(home, at)] = `${(statSync(at).mode % 0o1000).toString(8)} ${readFileSync(at, 'utf8')}`;
+            files[relative(home, at)] =
+                `${(statSync(at).mode % 0o1000).toString(8)} ${readFileSync(at, 'utf8')}`;
         }
     }
     return files;
@@ -79,26 +88,43 @@ describe('files', () => {
             [{ key: 'greeting', does: 'say same to dev', run: 'say same' }],
         ]);
         expect(refused).toStrictEqual([
-            [2, '', 'machinefile.bad-extends: left.yaml and right.yaml give greeting differently, and neither extends the other'],
+            [
+                2,
+                '',
+                'machinefile.bad-extends: left.yaml and right.yaml give greeting differently, and neither extends the other',
+            ],
             [2, '', 'machinefile.bad-extends: a loop: l1.yaml -> l2.yaml -> l1.yaml'],
             [2, '', 'machinefile.bad-extends: d8.yaml: a line deeper than 8 files'],
             [2, '', 'machinefile.no-file: gone.yaml'],
-            [2, '', 'machinefile.bad-file: odd.yaml: extends names a file of the project, or a list of them, by their paths'],
+            [
+                2,
+                '',
+                'machinefile.bad-file: odd.yaml: extends names a file of the project, or a list of them, by their paths',
+            ],
         ]);
         expect(dev.ran).toStrictEqual([]);
     });
 
     test('testAFileIsReadFromTheLibraryByItsNameAndFromTheProjectByItsPath: a Library name from the Library alone, a path from the project alone', async () => {
         // Given - a project with `dev` and `machines/dev.yaml`, and a Library with `@studio/dev`, `dev` and a plugin
-        const project = await projectOf({ dev: 'plugins: [node]\n', 'machines/dev.yaml': 'plugins: [git]\n' });
+        const project = await projectOf({
+            dev: 'plugins: [node]\n',
+            'machines/dev.yaml': 'plugins: [git]\n',
+        });
         const held = new Map([
-            ['@studio/dev', "kind: machinefile\nsummary: 'A machine of the studio.'\nplugins: [mise]\n"],
+            [
+                '@studio/dev',
+                "kind: machinefile\nsummary: 'A machine of the studio.'\nplugins: [mise]\n",
+            ],
             ['dev', "kind: machinefile\nsummary: 'Mine.'\nplugins: [bun]\n"],
             ['@spwn/git', "kind: plugin\nsummary: 'Git.'\n"],
         ]);
         const read = resolved(project.files, async (_context, name) => {
             const raw = held.get(name);
-            return await Promise.resolve([new TextEncoder().encode(raw ?? ''), raw !== undefined] as const);
+            return await Promise.resolve([
+                new TextEncoder().encode(raw ?? ''),
+                raw !== undefined,
+            ] as const);
         });
 
         // When - each word is read
@@ -114,26 +140,55 @@ describe('files', () => {
             [['plugins', '["git"]']],
             [['plugins', '["node"]']],
         ]);
-        expect((await refusal(async () => await read(background(), '@spwn/git'))).includes('kind: machinefile')).toBe(true);
-        expect((await refusal(async () => await read(background(), '@studio/none'))).startsWith(noFile.code)).toBe(true);
-        expect((await refusal(async () => await resolved(project.files, undefined)(background(), 'dev'))).startsWith(noFile.code)).toBe(true);
+        expect(await refusal(async () => await read(background(), '@spwn/git'))).toContain(
+            'kind: machinefile',
+        );
+        expect(
+            (await refusal(async () => await read(background(), '@studio/none'))).startsWith(
+                noFile.code,
+            ),
+        ).toBe(true);
+        expect(
+            (
+                await refusal(
+                    async () => await resolved(project.files, undefined)(background(), 'dev'),
+                )
+            ).startsWith(noFile.code),
+        ).toBe(true);
     });
 
     test('testWhatTheFileAMachineFollowsDeclaresUnderAKey: read from the real file it follows, under a key the brick never heard of', async () => {
         // Given - machines that follow nothing, the file, a file gone, a path out of the project, and an emptied follow
-        const project = await projectOf({ Machinefile: 'greeting: hello\nswitches:\n    example: off\n' });
+        const project = await projectOf({
+            Machinefile: 'greeting: hello\nswitches:\n    example: off\n',
+        });
         const part = compose(project.files, [], undefined);
         const machines = new Map<string, Machine>(
             ['dev', 'lab', 'moor', 'fen', 'heath'].map((name) => [name, machineOf(name, part)]),
         );
-        for (const [name, file] of [['lab', 'Machinefile'], ['moor', 'gone.yaml'], ['fen', '../Machinefile'], ['heath', '']] as const) {
+        for (const [name, file] of [
+            ['lab', 'Machinefile'],
+            ['moor', 'gone.yaml'],
+            ['fen', '../Machinefile'],
+            ['heath', ''],
+        ] as const) {
             await remember(background(), machines.get(name) as Machine, follows, { file });
         }
-        const read = declared(project.files, async (_context, name) => await Promise.resolve(machines.get(name) as Machine));
+        const read = declared(
+            project.files,
+            async (_context, name) => await Promise.resolve(machines.get(name) as Machine),
+        );
 
         // When - each machine is read under a key
         const said = [];
-        for (const [machine, key] of [['dev', 'switches'], ['heath', 'switches'], ['lab', 'switches'], ['lab', 'absent'], ['moor', 'switches'], ['fen', 'switches']] as const) {
+        for (const [machine, key] of [
+            ['dev', 'switches'],
+            ['heath', 'switches'],
+            ['lab', 'switches'],
+            ['lab', 'absent'],
+            ['moor', 'switches'],
+            ['fen', 'switches'],
+        ] as const) {
             try {
                 said.push([...(await read(background(), machine, key))]);
             } catch (error) {
@@ -155,7 +210,7 @@ describe('files', () => {
     test("testTheOwnersFileAndTheReleasedTreeAreTheSameBytesAfterEveryCall: the owner's file and every file of the home are the same bytes after every call", async () => {
         // Given - a home holding files of the owner's beside his own Machinefile, written by hand
         const mine =
-            "# mine, kept by hand\n\ntools: [ git,   {node: {version: '^22'}} ]   # in my order\n\n# the word of the morning\ngreeting:    \"hello\"   # said each morning\n# end\n";
+            '# mine, kept by hand\n\ntools: [ git,   {node: {version: \'^22\'}} ]   # in my order\n\n# the word of the morning\ngreeting:    "hello"   # said each morning\n# end\n';
         const project = await projectOf({
             '.config/app/settings.json': '{"theme": "dark"}\n',
             '.ssh/config': 'Host *\n  IdentitiesOnly yes\n',
@@ -171,8 +226,30 @@ describe('files', () => {
             ['follow', '--on', thisMac, 'Machinefile'],
             ['plan', '--on', thisMac],
             ['diff', '--on', thisMac, '--files'],
-            ['apply', '--on', thisMac, '--seen', digest(thisMac, 'Machinefile', { key: 'greeting', does: `say hello to ${thisMac}`, run: 'say hello' }), '--yes'],
-            ['update', '--on', thisMac, '--seen', digest(thisMac, 'Machinefile', { key: 'greeting', does: `move hello on ${thisMac}`, run: 'say hello' }), '--yes'],
+            [
+                'apply',
+                '--on',
+                thisMac,
+                '--seen',
+                digest(thisMac, 'Machinefile', {
+                    key: 'greeting',
+                    does: `say hello to ${thisMac}`,
+                    run: 'say hello',
+                }),
+                '--yes',
+            ],
+            [
+                'update',
+                '--on',
+                thisMac,
+                '--seen',
+                digest(thisMac, 'Machinefile', {
+                    key: 'greeting',
+                    does: `move hello on ${thisMac}`,
+                    run: 'say hello',
+                }),
+                '--yes',
+            ],
             ['explain', '--on', thisMac, 'tools.node'],
             ['validate', '--on', thisMac, 'Machinefile'],
             ['plan', '--on', thisMac, '--phase', 'image'],
@@ -183,7 +260,19 @@ describe('files', () => {
         }
 
         // Then - every call answered, the apply and the update ran their one step each, and every file is as it was
-        expect(exits).toStrictEqual(['follow', 'plan', 'diff', 'apply', 'update', 'explain', 'validate', 'plan', 'unfollow'].map((call) => `${call} 0 `));
+        expect(exits).toStrictEqual(
+            [
+                'follow',
+                'plan',
+                'diff',
+                'apply',
+                'update',
+                'explain',
+                'validate',
+                'plan',
+                'unfollow',
+            ].map((call) => `${call} 0 `),
+        );
         expect(mac.ran).toStrictEqual(['say hello', 'say hello']);
         expect(laid(project.root)).toStrictEqual(seen);
     });

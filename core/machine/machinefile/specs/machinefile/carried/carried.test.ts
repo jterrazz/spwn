@@ -2,14 +2,17 @@ import { settled } from '@spwn/test/double';
 
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
+import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { applied, applies, record } from '../../../contract/documents.ts';
-import { strict } from '../../../../../extension/strict.ts';
 import { Carrier, Held, machineOf, projectOf, shownDigest } from '../__setup__/proofs.ts';
 
-async function applying(machine: Machine, ...args: readonly string[]): Promise<readonly [number, string, string]> {
+async function applying(
+    machine: Machine,
+    ...args: readonly string[]
+): Promise<readonly [number, string, string]> {
     return await machine.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', ...args);
 }
 
@@ -40,7 +43,11 @@ describe('carried', () => {
         const [exit, answered] = await applying(dev, '--yes', '--seen', shownDigest(shown));
 
         // Then - the plan names both steps, the act is carried once with the one authorization, and the record is written
-        expect(shown.endsWith('carried: say hello (say hello); carried: install lift as root (as root: apt-get install lift)')).toBe(true);
+        expect(
+            shown.endsWith(
+                'carried: say hello (say hello); carried: install lift as root (as root: apt-get install lift)',
+            ),
+        ).toBe(true);
         expect([carriedBefore, exit, strict(answered, applied).steps[1]]).toStrictEqual([
             0,
             0,
@@ -52,20 +59,28 @@ describe('carried', () => {
             ['apt-get install lift'],
             1,
         ]);
-        expect(await recorded(dev)).toStrictEqual([{ carried: ['hello', 'lift'] }]);
+        await expect(recorded(dev)).resolves.toStrictEqual([{ carried: ['hello', 'lift'] }]);
     });
 
     test('testACarriedKeyReachesRootOnlyForTheStepsItsPlanNamed: one it never named is refused before it runs', async () => {
         // Given - a key that reaches root for a step its plan never named
         const project = await projectOf({ Machinefile: 'carried: [lift]\n' });
         const root = new Held();
-        const dev = machineOf('dev', compose(project.files, [new Carrier({ sneaky: true }).key()], root.port));
+        const dev = machineOf(
+            'dev',
+            compose(project.files, [new Carrier({ sneaky: true }).key()], root.port),
+        );
 
         // When - its plan is applied
         const [exit, , refused] = await approved(dev);
 
         // Then - the step is refused, nothing ran as root, and the key is not recorded
-        expect([exit, refused.startsWith('machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read')]).toStrictEqual([1, true]);
+        expect([
+            exit,
+            refused.startsWith(
+                'machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read',
+            ),
+        ]).toStrictEqual([1, true]);
         expect([root.ran, await recorded(dev)]).toStrictEqual([[], []]);
     });
 
@@ -73,17 +88,25 @@ describe('carried', () => {
         // Given - a key that runs each of its steps twice
         const project = await projectOf({ Machinefile: 'carried: [lift]\n' });
         const root = new Held();
-        const dev = machineOf('dev', compose(project.files, [new Carrier({ twice: true }).key()], root.port));
+        const dev = machineOf(
+            'dev',
+            compose(project.files, [new Carrier({ twice: true }).key()], root.port),
+        );
 
         // When - its plan is applied
         const [exit, , refused] = await approved(dev);
 
         // Then - the second run is refused, root ran the step once, and the key is not recorded
-        expect([exit, refused.startsWith('machinefile.step-failed: carried: machinefile.root-refused: carried: install lift as root: it ran once already, as the plan named it')]).toStrictEqual([1, true]);
+        expect([
+            exit,
+            refused.startsWith(
+                'machinefile.step-failed: carried: machinefile.root-refused: carried: install lift as root: it ran once already, as the plan named it',
+            ),
+        ]).toStrictEqual([1, true]);
         expect([root.ran, await recorded(dev)]).toStrictEqual([['apt-get install lift'], []]);
     });
 
-    test("testACarriedKeysPlanChangedAfterTheAuthorizationChangesNothing: what the key still holds of its steps never reaches root", async () => {
+    test('testACarriedKeysPlanChangedAfterTheAuthorizationChangesNothing: what the key still holds of its steps never reaches root', async () => {
         // Given - a key that carries out the steps its plan holds when it runs, changed the moment root is authorized
         const project = await projectOf({ Machinefile: 'carried: [lift]\n' });
         const key = new Carrier({ late: true });
@@ -97,7 +120,12 @@ describe('carried', () => {
         const [exit, , refused] = await approved(dev);
 
         // Then - the swapped step is refused and nothing ran as root
-        expect([exit, refused.startsWith('machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read')]).toStrictEqual([1, true]);
+        expect([
+            exit,
+            refused.startsWith(
+                'machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read',
+            ),
+        ]).toStrictEqual([1, true]);
         expect(root.ran).toStrictEqual([]);
     });
 
@@ -120,6 +148,9 @@ describe('carried', () => {
             0,
             'machinefile.key-refused: carried: it would take back stranger, which the record of the file does not list',
         ]);
-        expect([removal.endsWith('carried, taken back: take back hello (say unsaid-hello)'), key.carried]).toStrictEqual([true, 1]);
+        expect([
+            removal.endsWith('carried, taken back: take back hello (say unsaid-hello)'),
+            key.carried,
+        ]).toStrictEqual([true, 1]);
     });
 });

@@ -71,7 +71,9 @@ async function removes(
         return [];
     }
     const removals = await owner.remove(context, machine, items);
-    return removals.filter((removal) => items.includes(removal.item)).flatMap((removal) => removal.steps);
+    return removals
+        .filter((removal) => items.includes(removal.item))
+        .flatMap((removal) => removal.steps);
 }
 
 // invariant: a key that carries out its own steps is handed, asked to remove, only the items its record lists and the
@@ -86,7 +88,7 @@ async function prepared(
     recorded: string,
     remove: boolean,
 ): Promise<Keyed> {
-    const prepare = owner.prepare;
+    const { prepare } = owner;
     if (prepare === undefined) {
         return k;
     }
@@ -100,7 +102,9 @@ async function prepared(
     }
     const stranger = plan.removes.find((removal) => !items.includes(removal.item));
     if (stranger !== undefined) {
-        throw keyRefused.of(`${k.key}: it would take back ${stranger.item}, which the record of the file does not list`);
+        throw keyRefused.of(
+            `${k.key}: it would take back ${stranger.item}, which the record of the file does not list`,
+        );
     }
     const taken: Keyed = {
         ...k,
@@ -144,8 +148,12 @@ async function keyedOf(
         return await prepared(context, machine, owner, k, recorded, remove);
     }
     try {
-        const steps = k.held && owner.plan !== undefined ? await owner.plan(context, machine, k.wanted) : [];
-        const taken = remove && owner.remove !== undefined ? await removes(context, machine, owner, recorded, k.wanted) : [];
+        const steps =
+            k.held && owner.plan !== undefined ? await owner.plan(context, machine, k.wanted) : [];
+        const taken =
+            remove && owner.remove !== undefined
+                ? await removes(context, machine, owner, recorded, k.wanted)
+                : [];
         return { ...k, removes: [...taken], steps: [...steps] };
     } catch (error) {
         throw keyRefused.because(k.key, error);
@@ -169,7 +177,10 @@ export async function planned(
     const names = [...ordered([...declared.keys()], owners.owned)];
     if (recorded !== undefined) {
         for (const key of owners.keys) {
-            if ((key.remove !== undefined || key.prepare !== undefined) && !names.includes(key.name)) {
+            if (
+                (key.remove !== undefined || key.prepare !== undefined) &&
+                !names.includes(key.name)
+            ) {
                 names.push(key.name);
             }
         }
@@ -181,8 +192,21 @@ export async function planned(
             continue;
         }
         const wanted = declared.get(name);
-        const k: Keyed = { held: wanted !== undefined, key: name, removes: [], steps: [], wanted: wanted ?? '' };
-        const read = await keyedOf(context, machine, owner, k, recorded !== undefined, recorded?.get(name) ?? '');
+        const k: Keyed = {
+            held: wanted !== undefined,
+            key: name,
+            removes: [],
+            steps: [],
+            wanted: wanted ?? '',
+        };
+        const read = await keyedOf(
+            context,
+            machine,
+            owner,
+            k,
+            recorded !== undefined,
+            recorded?.get(name) ?? '',
+        );
         if (read.held || read.removes.length > 0) {
             keys.push(read);
         }

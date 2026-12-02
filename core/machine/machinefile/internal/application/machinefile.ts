@@ -66,14 +66,22 @@ import type { Keyed, Owners } from './planning.ts';
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, the file and every step in
 // its order, written as JSON, so two plans that differ in any word never share it.
 export function digest(machine: string, file: string, steps: readonly Shown[]): string {
-    return createHash('sha256').update(digested(machine, file, steps)).digest('hex').slice(0, 16);
+    return createHash('sha256')
+        .update(digested(machine, file, steps))
+        .digest('hex')
+        .slice(0, 16);
 }
 
 type Followed = { readonly file: string; readonly nightly?: string };
 
 // value: what an apply or an update shows, digests and runs: the file, its keys in the order of the plan, and the
 // digest of the steps they hold.
-type Read = { readonly digest: string; readonly file: string; readonly keys: readonly Keyed[]; readonly said: readonly Shown[] };
+type Read = {
+    readonly digest: string;
+    readonly file: string;
+    readonly keys: readonly Keyed[];
+    readonly said: readonly Shown[];
+};
 
 export class Machinefiles {
     readonly #files: Files;
@@ -92,7 +100,12 @@ export class Machinefiles {
         const file = await this.#resolve(context, machine, input.machinefile);
         const keys = await this.#plan(context, machine, file, input.phase, false);
         const steps = shown(flat(keys));
-        return { machine: machine.name(), file, steps, digest: digest(machine.name(), file, steps) };
+        return {
+            machine: machine.name(),
+            file,
+            steps,
+            digest: digest(machine.name(), file, steps),
+        };
     }
 
     // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
@@ -216,7 +229,12 @@ export class Machinefiles {
         if (plan.steps.some((step) => step.root === true)) {
             throw nightRefused.of(`${plan.file} on ${machine.name()}`);
         }
-        await this.apply(context, machine, { machinefile: '', phase: '', remove: '', seen: plan.digest });
+        await this.apply(context, machine, {
+            machinefile: '',
+            phase: '',
+            remove: '',
+            seen: plan.digest,
+        });
     }
 
     // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read below the
@@ -231,11 +249,16 @@ export class Machinefiles {
                 declared = await this.#read(context, file);
             } catch (error) {
                 const failure = held(error);
-                refused.push({ place: '', says: errorOf(failure ?? error).message, write: failure?.mode.repair ?? badFile.repair });
+                refused.push({
+                    place: '',
+                    says: errorOf(failure ?? error).message,
+                    write: failure?.mode.repair ?? badFile.repair,
+                });
             }
             for (const key of [...declared.keys()].toSorted(byBytes)) {
                 const owner = this.#owners.owner(key);
-                const said = owner === undefined ? undefined : owner.accepts?.(declared.get(key) ?? '');
+                const said =
+                    owner === undefined ? undefined : owner.accepts?.(declared.get(key) ?? '');
                 if (owner === undefined) {
                     refused.push({ place: key, says: unknownKey.when, write: unknownKey.repair });
                 } else if (said !== undefined) {
@@ -258,9 +281,15 @@ export class Machinefiles {
         const head = { file: last.file, source: project, ...(nightly === '' ? {} : { nightly }) };
         try {
             const keys = await this.#plan(context, machine, last.file, '', false);
-            return { machine: machine.name(), files: [{ ...head, matches: flat(keys).length === 0 }] };
+            return {
+                machine: machine.name(),
+                files: [{ ...head, matches: flat(keys).length === 0 }],
+            };
         } catch (error) {
-            return { machine: machine.name(), files: [{ ...head, matches: false, refused: errorOf(error).message }] };
+            return {
+                machine: machine.name(),
+                files: [{ ...head, matches: false, refused: errorOf(error).message }],
+            };
         }
     }
 
@@ -273,7 +302,8 @@ export class Machinefiles {
         const file = await this.#resolve(context, machine, input.file);
         const resolved = await this.#chain(context, file);
         const dot = input.key.indexOf('.');
-        const [named, below] = dot === -1 ? [input.key, ''] : [input.key.slice(0, dot), input.key.slice(dot + 1)];
+        const [named, below] =
+            dot === -1 ? [input.key, ''] : [input.key.slice(0, dot), input.key.slice(dot + 1)];
         const values = [];
         for (const key of [...resolved.keys()].toSorted(byBytes)) {
             const given = resolved.get(key) as Given;
@@ -305,8 +335,12 @@ export class Machinefiles {
     // invariant: what a machine declares under a key is read from the file it follows, the last one it was made to
     // follow; a machine that follows none declares nothing, and a file it follows that is not there or is no document
     // of keys is refused, as a plan of it is. The document is empty when the file says nothing under the key.
-    async declared(context: Context, machine: Machine, key: string): Promise<readonly [file: string, wanted: string, follows: boolean]> {
-        const file = (await this.#last(context, machine)).file;
+    async declared(
+        context: Context,
+        machine: Machine,
+        key: string,
+    ): Promise<readonly [file: string, wanted: string, follows: boolean]> {
+        const { file } = await this.#last(context, machine);
         if (file === '') {
             return ['', '', false];
         }
@@ -319,7 +353,12 @@ export class Machinefiles {
     // authorized once, a step that fails stopping its key and refusing the whole.
     async bake(context: Context, machine: Machine, file: string): Promise<void> {
         const plan = await this.plan(context, machine, { machinefile: file, phase: 'image' });
-        await this.apply(context, machine, { machinefile: file, phase: 'image', remove: '', seen: plan.digest });
+        await this.apply(context, machine, {
+            machinefile: file,
+            phase: 'image',
+            remove: '',
+            seen: plan.digest,
+        });
     }
 
     // value: each key a file declares, its chain resolved, read with no machine in mind.
@@ -327,7 +366,13 @@ export class Machinefiles {
         return await this.#read(context, file);
     }
 
-    #seen(machine: Machine, file: string, keys: readonly Keyed[], seen: string | null, what: 'plan' | 'update'): Read {
+    #seen(
+        machine: Machine,
+        file: string,
+        keys: readonly Keyed[],
+        seen: null | string,
+        what: 'plan' | 'update',
+    ): Read {
         const said = shown(flat(keys));
         const named = digest(machine.name(), file, said);
         if (seen === null) {
@@ -361,14 +406,20 @@ export class Machinefiles {
         if (named !== '') {
             return named;
         }
-        const file = (await this.#last(context, machine)).file;
+        const { file } = await this.#last(context, machine);
         if (file === '') {
             throw followsNone.of(machine.name());
         }
         return file;
     }
 
-    async #plan(context: Context, machine: Machine, file: string, phase: string, remove: boolean): Promise<readonly Keyed[]> {
+    async #plan(
+        context: Context,
+        machine: Machine,
+        file: string,
+        phase: string,
+        remove: boolean,
+    ): Promise<readonly Keyed[]> {
         const part = phaseOf(phase);
         const declared = await this.#read(context, file);
         return await planned(context, machine, {
@@ -418,7 +469,11 @@ export class Machinefiles {
 
     // invariant: the record read for a file is the last one written for that file; another file's, or none, is empty.
     // Each key keeps its document as it was written.
-    async #record(context: Context, machine: Machine, file: string): Promise<ReadonlyMap<string, string>> {
+    async #record(
+        context: Context,
+        machine: Machine,
+        file: string,
+    ): Promise<ReadonlyMap<string, string>> {
         const raw = (await machine.history(context, applies)).at(-1);
         if (raw === undefined || strict(raw, recordDocument).file !== file) {
             return new Map();
@@ -452,6 +507,10 @@ export class Machinefiles {
         if (!moved) {
             return;
         }
-        await machine.remember(context, applies, marshal({ file, keys: new Raw(marshalMap(record)) }));
+        await machine.remember(
+            context,
+            applies,
+            marshal({ file, keys: new Raw(marshalMap(record)) }),
+        );
     }
 }

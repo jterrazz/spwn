@@ -7,7 +7,17 @@ import type { Machine } from '../../extension/machine.ts';
 import { checklistIcon, object } from '../../extension/page.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { applies, follows, nights } from './contract/documents.ts';
-import { apply, diffOf, explain, follow, list, planOf, unfollow, update, validate } from './contract/machinefile.ts';
+import {
+    apply,
+    diffOf,
+    explain,
+    follow,
+    list,
+    planOf,
+    unfollow,
+    update,
+    validate,
+} from './contract/machinefile.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { projectOf, sourced } from './internal/infrastructure/files/files.ts';
@@ -30,14 +40,43 @@ export function compose(project: Door, keys: readonly Key[], root: Root | undefi
         summary: 'The file that declares a machine, read key by key, planned and applied.',
         grants: [runOnMachine],
         calls: [
-            bind(planOf, async (context, machine, input) => await machinefiles.plan(context, machine, input)),
-            bind(apply, async (context, machine, input) => await machinefiles.apply(context, machine, input)),
-            bind(update, async (context, machine, input) => await machinefiles.update(context, machine, input)),
-            bind(diffOf, async (context, machine, input) => await machinefiles.diff(context, machine, input)),
-            bind(follow, async (context, machine, input) => await machinefiles.follow(context, machine, input)),
-            bind(unfollow, async (context, machine) => await machinefiles.unfollow(context, machine)),
-            bind(validate, async (context, machine, input) => await machinefiles.validate(context, machine, input)),
-            bind(explain, async (context, machine, input) => await machinefiles.explain(context, machine, input)),
+            bind(
+                planOf,
+                async (context, machine, input) => await machinefiles.plan(context, machine, input),
+            ),
+            bind(
+                apply,
+                async (context, machine, input) =>
+                    await machinefiles.apply(context, machine, input),
+            ),
+            bind(
+                update,
+                async (context, machine, input) =>
+                    await machinefiles.update(context, machine, input),
+            ),
+            bind(
+                diffOf,
+                async (context, machine, input) => await machinefiles.diff(context, machine, input),
+            ),
+            bind(
+                follow,
+                async (context, machine, input) =>
+                    await machinefiles.follow(context, machine, input),
+            ),
+            bind(
+                unfollow,
+                async (context, machine) => await machinefiles.unfollow(context, machine),
+            ),
+            bind(
+                validate,
+                async (context, machine, input) =>
+                    await machinefiles.validate(context, machine, input),
+            ),
+            bind(
+                explain,
+                async (context, machine, input) =>
+                    await machinefiles.explain(context, machine, input),
+            ),
             bind(list, async (context, machine) => await machinefiles.list(context, machine)),
         ],
         pages: [
@@ -63,17 +102,20 @@ export function compose(project: Door, keys: readonly Key[], root: Root | undefi
         histories: [
             {
                 name: follows,
-                description: 'The Machinefile a machine follows, by its path, the last one it was made to follow.',
+                description:
+                    'The Machinefile a machine follows, by its path, the last one it was made to follow.',
                 keeps: 1,
             },
             {
                 name: applies,
-                description: 'What an apply of a Machinefile last brought under each key, the bound of a removal.',
+                description:
+                    'What an apply of a Machinefile last brought under each key, the bound of a removal.',
                 keeps: 1,
             },
             {
                 name: nights,
-                description: 'The last night the nightly update of a followed Machinefile took, and the hour it was set to then.',
+                description:
+                    'The last night the nightly update of a followed Machinefile took, and the hour it was set to then.',
                 keeps: 1,
             },
         ],
@@ -113,7 +155,12 @@ export function baked(
 export function declared(
     project: Door,
     open: Open,
-): (context: Context, machine: string, key: string) => Promise<readonly [file: string, wanted: string, follows: boolean]> {
+): (
+    context: Context,
+    machine: string,
+    key: string,
+) => Promise<readonly [file: string, wanted: string, follows: boolean]> {
     const machinefiles = new Machinefiles(projectOf(project), [], undefined);
-    return async (context, machine, key) => await machinefiles.declared(context, await open(context, machine), key);
+    return async (context, machine, key) =>
+        await machinefiles.declared(context, await open(context, machine), key);
 }

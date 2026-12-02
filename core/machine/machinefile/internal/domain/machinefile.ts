@@ -76,7 +76,9 @@ function extending(file: string, read: Declared): readonly [Declared, readonly s
     }
     const many = Array.isArray(parsed) ? (parsed as readonly unknown[]) : undefined;
     if (many === undefined || many.some((one) => typeof one !== 'string' || one === '')) {
-        throw badFile.of(`${file}: extends names a file of the project, or a list of them, by their paths`);
+        throw badFile.of(
+            `${file}: extends names a file of the project, or a list of them, by their paths`,
+        );
     }
     return [own, many.map(String)];
 }
@@ -110,7 +112,11 @@ class Resolver {
         const given = new Map<string, Given[]>();
         for (const parent of parents) {
             const inherited = await this.walk(parent, [...path, file]);
-            this.#below.set(file, [...(this.#below.get(file) ?? []), parent, ...(this.#below.get(parent) ?? [])]);
+            this.#below.set(file, [
+                ...(this.#below.get(file) ?? []),
+                parent,
+                ...(this.#below.get(parent) ?? []),
+            ]);
             for (const [key, one] of inherited) {
                 given.set(key, [...(given.get(key) ?? []), one]);
             }
@@ -131,7 +137,9 @@ class Resolver {
     #merged(key: string, candidates: readonly Given[]): Given {
         const kept: Given[] = [];
         for (const one of candidates) {
-            const over = candidates.some((other) => (this.#below.get(other.file) ?? []).includes(one.file));
+            const over = candidates.some((other) =>
+                (this.#below.get(other.file) ?? []).includes(one.file),
+            );
             if (!over && !kept.some((k) => k.file === one.file)) {
                 kept.push(one);
             }
@@ -160,7 +168,7 @@ export async function resolve(file: string, read: Read): Promise<ReadonlyMap<str
 
 // value: the parts of a machine's life a plan reads, in the order a machine lives them; the last is the one read
 // when none is named.
-const phases = ['image', 'boot', 'apply'];
+const phases = new Set(['image', 'boot', 'apply']);
 const lastPhase = 'apply';
 
 // invariant: a phase named is one of the three, and none named is apply.
@@ -168,7 +176,7 @@ export function phaseOf(named: string): string {
     if (named === '') {
         return lastPhase;
     }
-    if (!phases.includes(named)) {
+    if (!phases.has(named)) {
         throw badPhase.of(named);
     }
     return named;

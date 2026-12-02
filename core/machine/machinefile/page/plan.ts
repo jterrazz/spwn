@@ -24,7 +24,9 @@ export function plan(answer: string): Document {
         text({ text: step.key }),
         text({ text: step.does }),
         text({ quiet: true, text: step.run }),
-        step.root === true ? badge({ text: 'Admin', tone: warn }) : badge({ text: 'User', tone: plain }),
+        step.root === true
+            ? badge({ text: 'Admin', tone: warn })
+            : badge({ text: 'User', tone: plain }),
     ]);
     return document({
         actions:

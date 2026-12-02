@@ -4,11 +4,11 @@ import type { Machine } from '../../../../../engine/specs/extensiontest/host/__s
 import { historyOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
+import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
-import { strict } from '../../../../../extension/strict.ts';
 import {
     baked,
     chores,
@@ -35,11 +35,22 @@ function confirmedYes(part: Extension, machine: Machine): (raw: string) => Promi
     };
 }
 
-async function applying(machine: Machine, ...args: readonly string[]): Promise<readonly [number, string, string]> {
-    return await machine.command('machinefile', 'apply', ...(machine.name() === thisMac ? [] : ['--on', machine.name()]), 'Machinefile', ...args);
+async function applying(
+    machine: Machine,
+    ...args: readonly string[]
+): Promise<readonly [number, string, string]> {
+    return await machine.command(
+        'machinefile',
+        'apply',
+        ...(machine.name() === thisMac ? [] : ['--on', machine.name()]),
+        'Machinefile',
+        ...args,
+    );
 }
 
-async function recorded(machine: Machine): Promise<readonly (readonly [string, Readonly<Record<string, unknown>>])[]> {
+async function recorded(
+    machine: Machine,
+): Promise<readonly (readonly [string, Readonly<Record<string, unknown>>])[]> {
     const kept = await historyOf(record, background(), machine, applies);
     return kept.map((one) => [one.file, one.keys] as const);
 }
@@ -58,15 +69,19 @@ describe('remove', () => {
 
         // When - it is asked to remove, its plan read, then given back
         const [, , removal] = await applying(dev, '--remove', '--confirm', 'dev');
-        const [removed] = await applying(dev, '--remove', '--confirm', 'dev', '--seen', shownDigest(removal));
+        const [removed] = await applying(
+            dev,
+            '--remove',
+            '--confirm',
+            'dev',
+            '--seen',
+            shownDigest(removal),
+        );
 
         // Then - the plan names no word no apply said, and only the recorded word is taken back
-        expect([first, removal.includes('stranger'), removed, dev.ran.slice(before)]).toStrictEqual([
-            0,
-            false,
-            0,
-            ['say unsaid-hello'],
-        ]);
+        expect([first, removal.includes('stranger'), removed, dev.ran.slice(before)]).toStrictEqual(
+            [0, false, 0, ['say unsaid-hello']],
+        );
     });
 
     test('testARemovalIsBoundedByTheRecordAndAsksTheMachinesName: a yes alone removes nothing, the name typed again takes back what the record lists', async () => {
@@ -83,25 +98,42 @@ describe('remove', () => {
         const yesAlone = await applying(dev, '--remove', '--yes');
         const noWord = await applying(dev, '--remove');
         const another = await applying(dev, '--remove', '--confirm', 'lab');
-        const surface = await confirmedYes(part, dev)('{"machinefile":"Machinefile","remove":"true","seen":"0000000000000000"}');
+        const surface = await confirmedYes(
+            part,
+            dev,
+        )('{"machinefile":"Machinefile","remove":"true","seen":"0000000000000000"}');
         const ranUnconfirmed = dev.ran.slice(before);
 
         // Then - each is refused and nothing runs
         expect(first).toBe(0);
         expect([yesAlone[0], yesAlone[2].startsWith('command.bad-usage')]).toStrictEqual([2, true]);
-        expect([noWord[0], noWord[2].startsWith('confirmation.name-needed: nothing yet')]).toStrictEqual([2, true]);
+        expect([
+            noWord[0],
+            noWord[2].startsWith('confirmation.name-needed: nothing yet'),
+        ]).toStrictEqual([2, true]);
         expect(another).toStrictEqual([2, '', 'confirmation.mismatch: lab']);
         expect(surface.startsWith('confirmation.name-needed')).toBe(true);
         expect(ranUnconfirmed).toStrictEqual([]);
 
         // When - the machine's name is typed again, its plan read and given back, then asked again
         const [, , removal] = await applying(dev, '--remove', '--confirm', 'dev');
-        const [removed] = await applying(dev, '--remove', '--confirm', 'dev', '--seen', shownDigest(removal));
+        const [removed] = await applying(
+            dev,
+            '--remove',
+            '--confirm',
+            'dev',
+            '--seen',
+            shownDigest(removal),
+        );
         const [, , again] = await applying(dev, '--remove', '--confirm', 'dev');
 
         // Then - the plan says the word kept and the word taken back, only those run, and nothing is taken back twice
         expect(removal.startsWith('machinefile.unseen: ')).toBe(true);
-        expect(removal.endsWith('words: say hello (say hello); words, taken back: take back there (say unsaid-there)')).toBe(true);
+        expect(
+            removal.endsWith(
+                'words: say hello (say hello); words, taken back: take back there (say unsaid-there)',
+            ),
+        ).toBe(true);
         expect([removed, dev.ran.slice(before), again.includes('taken back')]).toStrictEqual([
             0,
             ['say hello', 'say unsaid-there'],
@@ -120,13 +152,22 @@ describe('remove', () => {
     test('testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, and no other', async () => {
         // Given - This Mac, named macbook by its first run
         const project = await projectOf({ Machinefile: 'words: [hello]\n' });
-        const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called('macbook');
+        const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called(
+            'macbook',
+        );
 
         // When - its removal is confirmed by another name, by This Mac, then by its name
         const other = await applying(mac, '--remove', '--confirm', 'lab');
         const itself = await applying(mac, '--remove', '--confirm', thisMac);
         const [, , shown] = await applying(mac, '--remove', '--confirm', 'macbook');
-        const [ran] = await applying(mac, '--remove', '--confirm', 'macbook', '--seen', shownDigest(shown));
+        const [ran] = await applying(
+            mac,
+            '--remove',
+            '--confirm',
+            'macbook',
+            '--seen',
+            shownDigest(shown),
+        );
 
         // Then - only its name confirms it, and the plan then runs
         expect([other, itself]).toStrictEqual([
@@ -152,7 +193,7 @@ describe('remove', () => {
             'machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; 1 other step(s) ran',
         ]);
         expect(dev.ran).toStrictEqual(['say shout', 'say hi']);
-        expect(await recorded(dev)).toStrictEqual([['Machinefile', { words: ['hi'] }]]);
+        await expect(recorded(dev)).resolves.toStrictEqual([['Machinefile', { words: ['hi'] }]]);
     });
 
     test.each([
@@ -166,7 +207,14 @@ describe('remove', () => {
         const dev = machineOf('dev', compose(project.files, [baked, words], undefined));
 
         // When - its plan is read for one phase
-        const [exit, answered] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile', ...(phase === '' ? [] : ['--phase', phase]));
+        const [exit, answered] = await dev.command(
+            'machinefile',
+            'plan',
+            '--on',
+            'dev',
+            'Machinefile',
+            ...(phase === '' ? [] : ['--phase', phase]),
+        );
 
         // Then - it holds the keys of that phase alone
         expect([exit, strict(answered, plan).steps]).toStrictEqual([0, want]);

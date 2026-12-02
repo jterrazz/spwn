@@ -105,7 +105,11 @@ export const explained = wire.document('Explained', {
 // to write instead.
 export type Refusal = { readonly place: string; readonly says: string; readonly write: string };
 
-const refusal = wire.document('Refusal', { place: wire.text(), says: wire.text(), write: wire.text() });
+const refusal = wire.document('Refusal', {
+    place: wire.text(),
+    says: wire.text(),
+    write: wire.text(),
+});
 
 export type Validated = { readonly file: string; readonly refused: readonly Refusal[] };
 
@@ -125,7 +129,11 @@ export const present = 'present';
 export const changed = 'changed';
 
 // value: each file a step would write, or why it cannot say them.
-export type Writes = { readonly does: string; readonly files?: readonly string[]; readonly unknown?: string };
+export type Writes = {
+    readonly does: string;
+    readonly files?: readonly string[];
+    readonly unknown?: string;
+};
 
 const writes = wire.document('Writes', {
     does: wire.text(),
@@ -149,9 +157,17 @@ const row = wire.document('Row', {
     writes: wire.sometimes(wire.list(writes)),
 });
 
-export type Diff = { readonly machine: string; readonly file: string; readonly rows: readonly Row[] };
+export type Diff = {
+    readonly machine: string;
+    readonly file: string;
+    readonly rows: readonly Row[];
+};
 
-export const diff = wire.document('Diff', { machine: wire.text(), file: wire.text(), rows: wire.list(row) });
+export const diff = wire.document('Diff', {
+    machine: wire.text(),
+    file: wire.text(),
+    rows: wire.list(row),
+});
 
 // value: the file a machine follows now, and the one it followed before; empty for none. Nightly is the hour of its
 // nightly update, empty for none.

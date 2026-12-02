@@ -1,6 +1,14 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
 import { applied, diff, explained, following, listing, plan, validation } from './documents.ts';
-import type { Applied, Diff, Explained, Following, Listing, Plan, Validation } from './documents.ts';
+import type {
+    Applied,
+    Diff,
+    Explained,
+    Following,
+    Listing,
+    Plan,
+    Validation,
+} from './documents.ts';
 import {
     applyInput,
     diffInput,
@@ -55,7 +63,17 @@ function named(file: string): string {
 
 export const planOf: Reads<typeof fileInput, Plan> = {
     answers: plan,
-    errors: [noFile, badFile, unreadable, unknownKey, keyRefused, followsNone, badPhase, waitsOnItself, badExtends],
+    errors: [
+        noFile,
+        badFile,
+        unreadable,
+        unknownKey,
+        keyRefused,
+        followsNone,
+        badPhase,
+        waitsOnItself,
+        badExtends,
+    ],
     example: 'machinefile plan --on dev',
     far: true,
     here: (input) => projectPath(input.machinefile),
@@ -150,7 +168,16 @@ export const update: Confirms<typeof updateInput, Applied> = {
 
 export const diffOf: Reads<typeof diffInput, Diff> = {
     answers: diff,
-    errors: [noFile, badFile, unreadable, unknownKey, keyRefused, followsNone, waitsOnItself, badExtends],
+    errors: [
+        noFile,
+        badFile,
+        unreadable,
+        unknownKey,
+        keyRefused,
+        followsNone,
+        waitsOnItself,
+        badExtends,
+    ],
     example: 'machinefile diff --on dev --files',
     far: true,
     here: (input) => projectPath(input.machinefile),

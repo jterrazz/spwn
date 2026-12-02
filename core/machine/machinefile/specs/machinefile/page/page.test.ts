@@ -6,7 +6,8 @@ describe('page', () => {
         // Given - a plan of two steps, one an admin step, and a plan with nothing to do
         const planned =
             '{"machine":"dev","file":"machines/dev.yaml","digest":"6f5fd6b874e3a3ad","steps":[{"key":"tools","does":"install git","run":"apt-get install -y git","root":true},{"key":"dotfiles","does":"write .gitconfig","run":"write ~/.gitconfig"}]}';
-        const nothing = '{"machine":"dev","file":"machines/dev.yaml","digest":"e3b0c44298fc1c14","steps":[]}';
+        const nothing =
+            '{"machine":"dev","file":"machines/dev.yaml","digest":"e3b0c44298fc1c14","steps":[]}';
 
         // When - each is folded into the page
         const [page, empty] = [plan(planned), plan(nothing)];
@@ -20,6 +21,9 @@ describe('page', () => {
                 '[{"kind":"text","quiet":false,"text":"dotfiles"},{"kind":"text","quiet":false,"text":"write .gitconfig"},{"kind":"text","quiet":true,"text":"write ~/.gitconfig"},{"kind":"badge","text":"User","tone":"plain"}]],"title":"Steps"}],' +
                 '"says":"machines/dev.yaml · 2 steps"}',
         );
-        expect([empty.actions ?? [], empty.says]).toStrictEqual([[], 'machines/dev.yaml · 0 steps']);
+        expect([empty.actions ?? [], empty.says]).toStrictEqual([
+            [],
+            'machines/dev.yaml · 0 steps',
+        ]);
     });
 });

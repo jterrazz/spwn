@@ -1,4 +1,4 @@
-import { noFile as noSystemFile, noFolder } from '../../../../../engine/system/contract/errors.ts';
+import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
 import { marshalPlain } from '../../../../../kernel/call/json.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -20,7 +20,9 @@ function keyed(read: Uint8Array): ReadonlyMap<string, string> {
         return new Map();
     }
     if (!(document instanceof Map)) {
-        throw new Error('it is no document of keys: a Machinefile holds one key per thing the machine should have');
+        throw new TypeError(
+            'it is no document of keys: a Machinefile holds one key per thing the machine should have',
+        );
     }
     return new Map([...document].map(([key, value]) => [key, marshalPlain(value)]));
 }
@@ -46,7 +48,10 @@ export function projectOf(door: Door): Files {
 
 // value: a Machinefile of the Library by its name, as the program reads it: its bytes, and whether its source holds
 // it.
-export type Library = (context: Context, name: string) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+export type Library = (
+    context: Context,
+    name: string,
+) => Promise<readonly [raw: Uint8Array, found: boolean]>;
 
 // invariant: a Library name is read from the Library alone, never from the project, and a path from the project alone,
 // `./` before it said and left: `./dev` is the project's `dev`. A file of the Library says its kind and its summary, the

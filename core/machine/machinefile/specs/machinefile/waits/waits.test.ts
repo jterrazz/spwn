@@ -6,11 +6,35 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
-import { alarm, Carrier, chores, machineOf, projectOf, shownDigest, words } from '../__setup__/proofs.ts';
+import {
+    alarm,
+    Carrier,
+    chores,
+    machineOf,
+    projectOf,
+    shownDigest,
+    words,
+} from '../__setup__/proofs.ts';
 
 async function approved(machine: Machine): Promise<readonly [number, string, string]> {
-    const [, , shown] = await machine.command('machinefile', 'apply', '--on', 'dev', '--yes', 'Machinefile');
-    return await machine.command('machinefile', 'apply', '--on', 'dev', '--yes', 'Machinefile', '--seen', shownDigest(shown));
+    const [, , shown] = await machine.command(
+        'machinefile',
+        'apply',
+        '--on',
+        'dev',
+        '--yes',
+        'Machinefile',
+    );
+    return await machine.command(
+        'machinefile',
+        'apply',
+        '--on',
+        'dev',
+        '--yes',
+        'Machinefile',
+        '--seen',
+        shownDigest(shown),
+    );
 }
 
 async function recorded(machine: Machine): Promise<readonly Readonly<Record<string, unknown>>[]> {
@@ -23,7 +47,9 @@ describe('waits', () => {
 
     test('testAStepThatFailsStopsWhatWaitsOnItInAnotherKey: a key is planned after what it waits on, and stopped with it', async () => {
         // Given - a key whose name comes before the key it waits on, which fails, and a key that waits on nothing
-        const project = await projectOf({ Machinefile: 'alarm: [ring]\nchores: shout\nwords: [hi]\n' });
+        const project = await projectOf({
+            Machinefile: 'alarm: [ring]\nchores: shout\nwords: [hi]\n',
+        });
         const dev = machineOf('dev', compose(project.files, [alarm, chores, words], undefined));
 
         // When - its plan is read, then applied
@@ -31,20 +57,31 @@ describe('waits', () => {
         const failed = await approved(dev);
 
         // Then - the key waited on comes first, the key that waits is said with it, the other key runs and is recorded
-        expect(strict(answered, plan).steps.map((step) => step.key)).toStrictEqual(['chores', 'chores', 'alarm', 'words']);
+        expect(strict(answered, plan).steps.map((step) => step.key)).toStrictEqual([
+            'chores',
+            'chores',
+            'alarm',
+            'words',
+        ]);
         expect(failed).toStrictEqual([
             1,
             '',
             'machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; alarm: 1 step(s) not run, waiting on chores; 1 other step(s) ran',
         ]);
-        expect([dev.ran, await recorded(dev)]).toStrictEqual([['say shout', 'say hi'], [{ words: ['hi'] }]]);
+        expect([dev.ran, await recorded(dev)]).toStrictEqual([
+            ['say shout', 'say hi'],
+            [{ words: ['hi'] }],
+        ]);
     });
 
     test('testACarriedKeyWaitsOnTheKeyItNames: its act is not carried out when the key it waits on fails', async () => {
         // Given - a key that carries its own steps and waits on a key that fails
         const project = await projectOf({ Machinefile: 'carried: [hello]\nchores: shout\n' });
         const key = new Carrier();
-        const dev = machineOf('dev', compose(project.files, [key.key().after('chores'), chores], undefined));
+        const dev = machineOf(
+            'dev',
+            compose(project.files, [key.key().after('chores'), chores], undefined),
+        );
 
         // When - its plan is applied
         const failed = await approved(dev);

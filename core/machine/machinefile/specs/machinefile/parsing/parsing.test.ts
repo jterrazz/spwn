@@ -27,7 +27,15 @@ describe('parsing', () => {
 
         // When - each is planned
         const refused = [];
-        for (const file of ['big.yaml', 'link.yaml', '/etc/passwd', 'climbs.yaml', 'rooted.yaml', 'nul.yaml', 'a\0b']) {
+        for (const file of [
+            'big.yaml',
+            'link.yaml',
+            '/etc/passwd',
+            'climbs.yaml',
+            'rooted.yaml',
+            'nul.yaml',
+            'a\0b',
+        ]) {
             const [exit, , said] = await dev.command('machinefile', 'plan', '--on', 'dev', file);
             refused.push([exit, said.slice(0, said.indexOf(':', said.indexOf(':') + 1) + 1)]);
         }
@@ -47,7 +55,9 @@ describe('parsing', () => {
 
     test('a key nothing owns refuses the whole file by its name, before any owner is asked', async () => {
         // Given - a file whose keys are owned but one, written last
-        const project = await projectOf({ Machinefile: 'greeting: hello\nwords: [hi]\nzebra: 1\n' });
+        const project = await projectOf({
+            Machinefile: 'greeting: hello\nwords: [hi]\nzebra: 1\n',
+        });
         const dev = machineOf('dev', compose(project.files, [greeting, words], undefined));
 
         // When - it is planned
@@ -66,18 +76,40 @@ describe('parsing', () => {
         ['a list', '- greeting\n', 'no document of keys'],
         ['a text', 'greeting\n', 'no document of keys'],
         ['a NUL', 'greeting: "he\0llo"\n', ''],
-        ['a nesting past 256 levels', `tools: ${'['.repeat(300)}${']'.repeat(300)}\n`, 'exceeded max depth'],
-    ])('a file that holds %s is refused whole as no file of keys, and nothing is planned', async (_trick, content, says) => {
-        // Given - a file written with the trick
-        const project = await projectOf({ 'trick.yaml': content });
-        const dev = machineOf('dev', compose(project.files, [greeting, tools, words], undefined));
+        [
+            'a nesting past 256 levels',
+            `tools: ${'['.repeat(300)}${']'.repeat(300)}\n`,
+            'exceeded max depth',
+        ],
+    ])(
+        'a file that holds %s is refused whole as no file of keys, and nothing is planned',
+        async (_trick, content, says) => {
+            // Given - a file written with the trick
+            const project = await projectOf({ 'trick.yaml': content });
+            const dev = machineOf(
+                'dev',
+                compose(project.files, [greeting, tools, words], undefined),
+            );
 
-        // When - it is planned
-        const [exit, answered, refused] = await dev.command('machinefile', 'plan', '--on', 'dev', 'trick.yaml');
+            // When - it is planned
+            const [exit, answered, refused] = await dev.command(
+                'machinefile',
+                'plan',
+                '--on',
+                'dev',
+                'trick.yaml',
+            );
 
-        // Then - it is refused as a bad file, saying why, and nothing ran
-        expect([exit, answered, refused.startsWith('machinefile.bad-file: trick.yaml: '), refused.includes(says), dev.ran]).toStrictEqual([2, '', true, true, []]);
-    });
+            // Then - it is refused as a bad file, saying why, and nothing ran
+            expect([
+                exit,
+                answered,
+                refused.startsWith('machinefile.bad-file: trick.yaml: '),
+                refused.includes(says),
+                dev.ran,
+            ]).toStrictEqual([2, '', true, true, []]);
+        },
+    );
 
     test('an empty file and a file of comments plan nothing', async () => {
         // Given - an empty file and a file of comments alone
@@ -91,6 +123,11 @@ describe('parsing', () => {
         ];
 
         // Then - each plans no step
-        expect([empty[0], strict(empty[1], plan).steps, said[0], strict(said[1], plan).steps]).toStrictEqual([0, [], 0, []]);
+        expect([
+            empty[0],
+            strict(empty[1], plan).steps,
+            said[0],
+            strict(said[1], plan).steps,
+        ]).toStrictEqual([0, [], 0, []]);
     });
 });

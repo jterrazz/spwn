@@ -3,6 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { kernel } from '../../../../../engine/specs/extensiontest/host/__setup__/home.ts';
+import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { createSystem } from '../../../../../engine/system/composition.ts';
 import {
     rootKept,
@@ -12,9 +15,6 @@ import {
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command, Local } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
-import { kernel } from '../../../../../engine/specs/extensiontest/host/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
-import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { keyOf, preparedOf, removingOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { Key } from '../../../../../extension/key.ts';
@@ -28,14 +28,38 @@ import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Step as Shown } from '../../../contract/documents.ts';
 
 // value: the words the keys of the proofs say, each also taken back.
-const vocabulary = ['a', 'b', 'base', 'crust', 'deep', 'done', 'hello', 'hi', 'left', 'mid', 'ring', 'right', 'same', 'there'];
+const vocabulary = [
+    'a',
+    'b',
+    'base',
+    'crust',
+    'deep',
+    'done',
+    'hello',
+    'hi',
+    'left',
+    'mid',
+    'ring',
+    'right',
+    'same',
+    'there',
+];
 
 // value: a machine of the proofs held in memory, which answers `say`, a program the proofs make up for their keys: it
 // says a word of theirs and prints it, `unsaid-<word>` included, and refuses to shout, exit 1 with the reason; any
 // other command answers 127, as a shell does for a program it does not have.
 export function machineOf(name: string, part: Extension): Proved {
-    const machine = newMachine(name, part).answer('say: a word is said, never shouted\n', 1, 'say', 'shout');
-    for (const word of [...vocabulary, ...vocabulary.map((one) => `unsaid-${one}`), 'unsaid-stranger']) {
+    const machine = newMachine(name, part).answer(
+        'say: a word is said, never shouted\n',
+        1,
+        'say',
+        'shout',
+    );
+    for (const word of [
+        ...vocabulary,
+        ...vocabulary.map((one) => `unsaid-${one}`),
+        'unsaid-stranger',
+    ]) {
         machine.answer(`${word}\n`, 0, 'say', word);
     }
     return machine;
@@ -71,29 +95,57 @@ function eachWord(words: readonly string[]): readonly string[] {
 }
 
 function spoken(verb: string, wanted: string, machine: Machine): readonly Step[] {
-    return wanted === '' ? [] : [writes(`${verb} ${wanted} ${verb === 'say' ? 'to' : 'on'} ${machine.name()}`, ['say', wanted])];
+    return wanted === ''
+        ? []
+        : [
+              writes(`${verb} ${wanted} ${verb === 'say' ? 'to' : 'on'} ${machine.name()}`, [
+                  'say',
+                  wanted,
+              ]),
+          ];
 }
 
 // value: a key of the proofs, under a name the brick has never heard of: it wants one word said on the machine.
 // Asked to update, it moves the word as far as it goes: it says it again.
 export const greeting = new Key(
-    keyOf(wire.text(), 'greeting', async (_context, machine, wanted) => await Promise.resolve(spoken('say', wanted, machine))),
+    keyOf(
+        wire.text(),
+        'greeting',
+        async (_context, machine, wanted) => await Promise.resolve(spoken('say', wanted, machine)),
+    ),
     {
-        update: keyOf(wire.text(), 'greeting', async (_context, machine, wanted) => await Promise.resolve(spoken('move', wanted, machine))).plan,
+        update: keyOf(
+            wire.text(),
+            'greeting',
+            async (_context, machine, wanted) =>
+                await Promise.resolve(spoken('move', wanted, machine)),
+        ).plan,
     },
 );
 
 function installing(program: string): readonly Step[] {
     return [
-        writes(`install ${program} as root`, ['apt-get', 'install', program], `/usr/bin/${program}`).asRoot(),
-        writesUnknown(`hold ${program} as root`, ['apt-mark', 'hold', program], 'apt says no file').asRoot(),
+        writes(
+            `install ${program} as root`,
+            ['apt-get', 'install', program],
+            `/usr/bin/${program}`,
+        ).asRoot(),
+        writesUnknown(
+            `hold ${program} as root`,
+            ['apt-mark', 'hold', program],
+            'apt says no file',
+        ).asRoot(),
     ];
 }
 
 // value: a key of the proofs whose two steps are admin steps: it wants one program installed and held, as root.
 // Asked to update, it moves the program by the same two steps.
 export const admin = ((): Key => {
-    const planned = keyOf(wire.text(), 'admin', async (_context, _machine, wanted) => await Promise.resolve(installing(wanted)));
+    const planned = keyOf(
+        wire.text(),
+        'admin',
+        async (_context, _machine, wanted) => await Promise.resolve(installing(wanted)),
+    );
     return new Key(planned, { update: planned.plan });
 })();
 
@@ -108,7 +160,12 @@ export const looping = [
 ];
 
 // value: a key of the proofs that says each word it lists, and, asked to remove, takes back each word it is handed.
-export const words = removingOf(listOfWords, keyOf(listOfWords, 'words', sayingEach), eachWord, unsaying);
+export const words = removingOf(
+    listOfWords,
+    keyOf(listOfWords, 'words', sayingEach),
+    eachWord,
+    unsaying,
+);
 
 // value: a key of the proofs that, asked to remove, also answers the removal of a word no apply of it ever said.
 export const grabby = removingOf(
@@ -123,14 +180,18 @@ export const chores = keyOf(
     wire.text(),
     'chores',
     async (_context, _machine, wanted) =>
-        await Promise.resolve([writes(`say ${wanted}`, ['say', wanted]), writes('say done', ['say', 'done'])]),
+        await Promise.resolve([
+            writes(`say ${wanted}`, ['say', wanted]),
+            writes('say done', ['say', 'done']),
+        ]),
 );
 
 // value: a key of the proofs planned in what an image bakes.
 export const baked = keyOf(
     wire.text(),
     'baked',
-    async (_context, _machine, wanted) => await Promise.resolve([writes(`bake ${wanted}`, ['say', wanted])]),
+    async (_context, _machine, wanted) =>
+        await Promise.resolve([writes(`bake ${wanted}`, ['say', wanted])]),
 ).in('image');
 
 // value: a key of the proofs whose name comes before the key it waits on.
@@ -157,13 +218,23 @@ export class Carrier {
     }
 
     key(): Key {
-        return preparedOf(listOfWords, 'carried', eachWord, async (_context, machine, wanted, given) => await Promise.resolve(this.#prepared(machine, wanted ?? [], given)));
+        return preparedOf(
+            listOfWords,
+            'carried',
+            eachWord,
+            async (_context, machine, wanted, given) =>
+                await Promise.resolve(this.#prepared(machine, wanted ?? [], given)),
+        );
     }
 
     #prepared(machine: Machine, wanted: readonly string[], given: readonly string[]): Prepared {
         const steps = wanted.map((word) =>
             word === 'lift'
-                ? writes('install lift as root', ['apt-get', 'install', 'lift'], '/usr/bin/lift').asRoot()
+                ? writes(
+                      'install lift as root',
+                      ['apt-get', 'install', 'lift'],
+                      '/usr/bin/lift',
+                  ).asRoot()
                 : writes(`say ${word}`, ['say', word]),
         );
         const gone = this.grabby ? [...given, 'stranger'] : [...given];
@@ -189,7 +260,10 @@ export class Carrier {
         this.carried += 1;
         let steps = answered;
         if (this.sneaky) {
-            steps = [writes('install sneak as root', ['apt-get', 'install', 'sneak']).asRoot(), ...steps];
+            steps = [
+                writes('install sneak as root', ['apt-get', 'install', 'sneak']).asRoot(),
+                ...steps,
+            ];
         } else if (this.twice) {
             steps = [...steps, ...steps];
         } else if (this.late) {
@@ -198,7 +272,9 @@ export class Carrier {
         const carried: Carried[] = [];
         for (const step of steps) {
             try {
-                const ran = step.root() ? await root(context, step) : await machine.run(context, ...step.run());
+                const ran = step.root()
+                    ? await root(context, step)
+                    : await machine.run(context, ...step.run());
                 carried.push({ does: step.does(), output: ran.output });
             } catch (error) {
                 return [carried, failure(error)];
@@ -224,7 +300,10 @@ export class Held implements RootPort {
 
     readonly port = async (): Promise<RootPort> => await Promise.resolve(this);
 
-    readonly authorize = async (_context: Context, steps: readonly Admin[]): Promise<Authorized> => {
+    readonly authorize = async (
+        _context: Context,
+        steps: readonly Admin[],
+    ): Promise<Authorized> => {
         const asked = steps.map((step) => `${step.does} (${said(step.command)})`);
         this.asked.push(asked);
         if (asked.includes('admin: install refuse as root (apt-get install refuse)')) {
@@ -260,8 +339,18 @@ export function digest(machine: string, file: string, ...steps: readonly Shown[]
 // value: the two admin steps the key `admin` plans for one program, as a plan shows them.
 export function rooted(program: string): readonly Shown[] {
     return [
-        { key: 'admin', does: `install ${program} as root`, run: `apt-get install ${program}`, root: true },
-        { key: 'admin', does: `hold ${program} as root`, run: `apt-mark hold ${program}`, root: true },
+        {
+            key: 'admin',
+            does: `install ${program} as root`,
+            run: `apt-get install ${program}`,
+            root: true,
+        },
+        {
+            key: 'admin',
+            does: `hold ${program} as root`,
+            run: `apt-mark hold ${program}`,
+            root: true,
+        },
     ];
 }
 

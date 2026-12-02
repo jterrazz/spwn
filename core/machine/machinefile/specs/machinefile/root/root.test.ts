@@ -6,10 +6,25 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
-import { admin, Carrier, greeting, Held, machineOf, projectOf, shownDigest, words } from '../__setup__/proofs.ts';
+import {
+    admin,
+    Carrier,
+    greeting,
+    Held,
+    machineOf,
+    projectOf,
+    shownDigest,
+    words,
+} from '../__setup__/proofs.ts';
 
 async function digestOf(machine: Machine): Promise<string> {
-    const [exit, answered, refused] = await machine.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
+    const [exit, answered, refused] = await machine.command(
+        'machinefile',
+        'plan',
+        '--on',
+        'dev',
+        'Machinefile',
+    );
     if (exit !== 0) {
         throw new Error(`the plan: exit ${String(exit)}: ${refused}`);
     }
@@ -28,14 +43,41 @@ describe('root', () => {
         project.lay('Machinefile', 'greeting: hello\nadmin: git\n');
 
         // When - the apply is given the digest read before, then the digest of the plan read again
-        const changed = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--seen', shown, '--yes');
+        const changed = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--seen',
+            shown,
+            '--yes',
+        );
         const [ranBefore, askedBefore] = [[...dev.ran], [...root.asked]];
         const again = await digestOf(dev);
-        const [exit, , refused] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--seen', again, '--yes');
+        const [exit, , refused] = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--seen',
+            again,
+            '--yes',
+        );
 
         // Then - the first runs nothing and asks nothing, the plan read again has another digest, and it runs
-        expect([changed, ranBefore, askedBefore]).toStrictEqual([[2, '', `machinefile.plan-changed: ${shown}`], [], []]);
-        expect([again === shown, exit, refused, root.asked.length]).toStrictEqual([false, 0, '', 1]);
+        expect([changed, ranBefore, askedBefore]).toStrictEqual([
+            [2, '', `machinefile.plan-changed: ${shown}`],
+            [],
+            [],
+        ]);
+        expect([again === shown, exit, refused, root.asked.length]).toStrictEqual([
+            false,
+            0,
+            '',
+            1,
+        ]);
     });
 
     test('an admin step whose guard was killed stops the whole plan: nothing runs after it, the rights are given back, and no key it stopped is recorded', async () => {
@@ -44,15 +86,35 @@ describe('root', () => {
         const root = new Held();
         root.unsupervised = 'apt-get install loose';
         const dev = machineOf('dev', compose(project.files, [admin, words], root.port));
-        const [, , shown] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes');
+        const [, , shown] = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+        );
 
         // When - its plan is applied
-        const told = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes', '--seen', shownDigest(shown));
+        const told = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+            '--seen',
+            shownDigest(shown),
+        );
 
         // Then - it fails as unsupervised, no step ran after it, the rights were given back, and nothing was recorded
-        expect(told).toStrictEqual([1, '', 'machinefile.root-unsupervised: dev: system.root-unsupervised: apt-get']);
+        expect(told).toStrictEqual([
+            1,
+            '',
+            'machinefile.root-unsupervised: dev: system.root-unsupervised: apt-get',
+        ]);
         expect([root.ran, dev.ran, root.ended]).toStrictEqual([['apt-get install loose'], [], 1]);
-        expect(await historyOf(record, background(), dev, applies)).toStrictEqual([]);
+        await expect(historyOf(record, background(), dev, applies)).resolves.toStrictEqual([]);
     });
 
     test('a carried key whose admin step had its guard killed stops the whole plan as unsupervised too', async () => {
@@ -60,14 +122,37 @@ describe('root', () => {
         const project = await projectOf({ Machinefile: 'carried: [lift]\nwords: [hi]\n' });
         const root = new Held();
         root.unsupervised = 'apt-get install lift';
-        const dev = machineOf('dev', compose(project.files, [new Carrier().key(), words], root.port));
-        const [, , shown] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes');
+        const dev = machineOf(
+            'dev',
+            compose(project.files, [new Carrier().key(), words], root.port),
+        );
+        const [, , shown] = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+        );
 
         // When - its plan is applied
-        const told = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes', '--seen', shownDigest(shown));
+        const told = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+            '--seen',
+            shownDigest(shown),
+        );
 
         // Then - it fails as unsupervised, and the key of the user never ran
-        expect(told).toStrictEqual([1, '', 'machinefile.root-unsupervised: dev: system.root-unsupervised: apt-get']);
+        expect(told).toStrictEqual([
+            1,
+            '',
+            'machinefile.root-unsupervised: dev: system.root-unsupervised: apt-get',
+        ]);
         expect([dev.ran, root.ended]).toStrictEqual([[], 1]);
     });
 
@@ -78,9 +163,22 @@ describe('root', () => {
         const dev = machineOf('dev', compose(project.files, [greeting, admin], root.port));
 
         // When - it is applied
-        const [exit] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes', '--seen', await digestOf(dev));
+        const [exit] = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+            '--seen',
+            await digestOf(dev),
+        );
 
         // Then - each ran where it belongs
-        expect([exit, root.ran, dev.ran]).toStrictEqual([0, ['apt-get install git', 'apt-mark hold git'], ['say hello']]);
+        expect([exit, root.ran, dev.ran]).toStrictEqual([
+            0,
+            ['apt-get install git', 'apt-mark hold git'],
+            ['say hello'],
+        ]);
     });
 });
