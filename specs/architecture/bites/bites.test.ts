@@ -111,6 +111,20 @@ describe('bites', () => {
         );
     });
 
+    test('a type of the module bun reaches nothing', () => {
+        // Given - the engine that imports a type of bun alone
+        const files = {
+            ...sound(),
+            'app/engine/engine.ts':
+                "import type { Socket } from 'bun';\nexport function open(socket: Socket): Socket {\n    return socket;\n}\n",
+        };
+
+        // Then - neither the rule of the runtime's schedule nor the rule of the kernel says anything of it
+        const none = { breaks: '', patch: {}, says: [] };
+        expect(said(rules, files, { ...none, rule: 'I-25' })).toStrictEqual([]);
+        expect(said(rules, files, { ...none, rule: 'I-26' })).toStrictEqual([]);
+    });
+
     test('a file of Go is the oracle to judge', () => {
         // Given - the sound tree with a Go file where the anatomy knows no folder
         const files = { ...sound(), 'primitives/board/helpers/x.go': 'package helpers\n' };

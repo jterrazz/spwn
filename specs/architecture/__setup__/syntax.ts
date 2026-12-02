@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module';
 import ts from 'typescript';
 
 import { literal } from './member.ts';
@@ -23,6 +24,11 @@ export function sourceOf(tree: Tree, file: string): ts.SourceFile {
     );
     known.set(file, source);
     return source;
+}
+
+// value: a module of the runtime's own: `node:`, `bun:`, `bun`, or a module of node with no prefix.
+export function systemModule(module: string): boolean {
+    return /^(?:node|bun):/u.test(module) || module === 'bun' || builtinModules.includes(module);
 }
 
 // value: every file of the product: the zones' TypeScript that is no proof and no declaration of types alone.

@@ -92,6 +92,20 @@ export const fixturesI24: readonly Fixture[] = [
         },
         says: [`${brick}: line 2 calls readFileSync as it loads: ${quiet}`],
     },
+    {
+        rule: 'I-24',
+        breaks: 'a function of the module bun called as the module loads',
+        patch: { [brick]: "import { which } from 'bun';\nexport const found = which('x');\n" },
+        says: [`${brick}: line 2 calls which as it loads: ${quiet}`],
+    },
+    {
+        rule: 'I-24',
+        breaks: 'a function of a module of the system named with no prefix called as the module loads',
+        patch: {
+            [brick]: "import { readFileSync } from 'fs';\nexport const text = readFileSync('x', 'utf8');\n",
+        },
+        says: [`${brick}: line 2 calls readFileSync as it loads: ${quiet}`],
+    },
 ];
 
 export const fixturesI25: readonly Fixture[] = [
@@ -141,6 +155,15 @@ export const fixturesI25: readonly Fixture[] = [
         breaks: 'a reference the collector lets go',
         patch: { [brick]: 'export const list = new WeakRef({});\n' },
         says: [`${brick}: says WeakRef: ${ownSchedule}`],
+    },
+    {
+        rule: 'I-25',
+        breaks: 'a value of the module bun',
+        patch: {
+            [brick]:
+                "import { sleep } from 'bun';\nexport async function list(): Promise<void> {\n    await sleep(1);\n}\n",
+        },
+        says: [`${brick}: imports bun: ${ownSchedule}`],
     },
 ];
 
@@ -192,5 +215,14 @@ export const fixturesI26: readonly Fixture[] = [
                 "import { readFileSync } from 'node:fs';\nexport function read(): string {\n    return readFileSync('x', 'utf8');\n}\n",
         },
         says: [`${engine}: imports node:fs: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'a value of the module bun reached by the engine',
+        patch: {
+            [engine]:
+                "import { sleep } from 'bun';\nexport async function later(): Promise<void> {\n    await sleep(1);\n}\n",
+        },
+        says: [`${engine}: imports bun: ${kernelled}`],
     },
 ];

@@ -10,6 +10,7 @@ import {
     rootOf,
     shadowed,
     sourceOf,
+    systemModule,
     unwrapped,
 } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -179,12 +180,11 @@ function unsettled(file: string, source: ts.SourceFile): readonly string[] {
 const unheld =
     "a module holds no state: what changes lives on an object a composition creates, and a module's level binds constants alone";
 
-// value: what a file does as it loads through the runtime's globals of the world, or a function of `node:` or `bun:`.
+// value: what a file does as it loads through the runtime's globals of the world, or a function of a module of the
+// runtime's own: `node:`, `bun:`, `bun`, or a module of node with no prefix.
 function loads(file: string, source: ts.SourceFile): readonly string[] {
     const system = new Set(
-        [...importsOf(source)]
-            .filter(([, module]) => /^(?:node|bun):/u.test(module))
-            .map(([name]) => name),
+        [...importsOf(source)].filter(([, module]) => systemModule(module)).map(([name]) => name),
     );
     return nodesOf(source).flatMap((node) => {
         if (!loading(node)) {

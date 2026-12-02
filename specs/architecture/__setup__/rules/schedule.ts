@@ -42,7 +42,9 @@ function adapter(tree: Tree): ReadonlySet<string> {
     ]);
 }
 
-const streamModules = /^(?:node:)?(?:readline|stream)(?:\/.*)?$/u;
+// value: the modules a file reaches the runtime's schedule through by a value: the streams of node, and `bun`, whose
+// functions sleep, read, write and spawn as `Bun.*` does; a type of `bun` is erased and reaches nothing.
+const streamModules = /^(?:node:)?(?:readline|stream)(?:\/.*)?$|^bun$/u;
 
 const scheduled = new Set([
     'Bun.file',
@@ -84,8 +86,8 @@ function streamed(file: string, facts: Facts): readonly string[] {
 }
 
 // invariant: no product file lets the runtime's own schedule order what it does: no `import()` but the door's file the
-// face of the door awaits as it loads, and, outside the system brick's real kernel, no stream, no `Bun.file`,
-// `Bun.stdin` or `Bun.write`, and no `WeakRef` or `FinalizationRegistry` (TEST-SYSTEM 3.5).
+// face of the door awaits as it loads, and, outside the system brick's real kernel, no stream, no value of `bun`, no
+// `Bun.file`, `Bun.stdin` or `Bun.write`, and no `WeakRef` or `FinalizationRegistry` (TEST-SYSTEM 3.5).
 export const unscheduled: Rule = {
     check(tree) {
         const own = adapter(tree);
@@ -101,7 +103,7 @@ export const unscheduled: Rule = {
 };
 
 const worldModules =
-    /^(?:node:)?(?:child_process|dgram|fs|fs\/promises|http|http2|https|net|os|perf_hooks|process|timers|timers\/promises|tls|worker_threads)$|^bun:(?:ffi|sqlite)$/u;
+    /^(?:node:)?(?:child_process|dgram|fs|fs\/promises|http|http2|https|net|os|perf_hooks|process|timers|timers\/promises|tls|worker_threads)$|^bun(?::ffi|:sqlite)?$/u;
 
 const chance = new Set([
     'generateKey',
