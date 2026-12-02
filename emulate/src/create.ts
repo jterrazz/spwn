@@ -188,12 +188,14 @@ export class Machine {
             uid: owner.uid,
             umask: owner.umask ?? 0o022,
         };
+        this.#files.owned(owner.uid);
         this.#files.lay(this.#files.folderAt(at, actor, 0o700), tree, actor);
     }
 
     // value: one process of the machine, as the kernel the system brick stands on: its files are the machine's, its
     // descriptors its own, its account the one the machine's list of users holds for its user.
     process(options: ProcessOptions): EmulatedKernel {
+        this.#files.owned(options.uid);
         return emulatedKernel(this.#files, options, {
             account: (uid) => {
                 const user = this.#machine.state.users.find((each) => each.uid === uid);
