@@ -31,8 +31,8 @@ describe('extension', () => {
 
         // Then - it rings, reads the package's clock and its own slice, and each answer is counted as unattested
         expect([
-            machine.run(['bell', 'ring', 'door']),
-            machine.run(['bell', 'rung']).stdout,
+            machine.run({ argv: ['bell', 'ring', 'door'] }),
+            machine.run({ argv: ['bell', 'rung'] }).stdout,
             machine.read(rung),
             machine.unattested,
         ]).toStrictEqual([
@@ -92,7 +92,7 @@ describe('extension', () => {
         const machine = createMachine(macos, { data, extensions: [bells] });
 
         // Then - the run is refused as a program the system does not have
-        expect(refusal(() => machine.run(['bell', 'rung']))).toBe(
+        expect(refusal(() => machine.run({ argv: ['bell', 'rung'] }))).toBe(
             'macos has no bell: a step runs a program the system has',
         );
     });
@@ -166,7 +166,7 @@ describe('extension', () => {
         const machine = createMachine(ubuntu, { data, programs: [chime] });
 
         // Then - the run is refused, the slice named
-        expect(refusal(() => machine.run(['chime']))).toBe(
+        expect(refusal(() => machine.run({ argv: ['chime'] }))).toBe(
             '`chime` reaches the slice bells/rung, which it does not declare: a program declares every slice it reads or writes',
         );
     });
@@ -178,12 +178,12 @@ describe('extension', () => {
             extensions: [bells],
             seeds: [defineSeed({ slices: { 'bells/rung': { bells: ['gate'] } } })],
         });
-        machine.run(['bell', 'ring', 'door']);
-        const before = machine.run(['bell', 'rung']).stdout;
+        machine.run({ argv: ['bell', 'ring', 'door'] });
+        const before = machine.run({ argv: ['bell', 'rung'] }).stdout;
         machine.reset();
 
         // Then - the seed's bell is there before and after, and the one rung since is gone
-        expect([before, machine.run(['bell', 'rung']).stdout]).toStrictEqual([
+        expect([before, machine.run({ argv: ['bell', 'rung'] }).stdout]).toStrictEqual([
             'gate\ndoor\n',
             'gate\n',
         ]);
@@ -215,7 +215,7 @@ describe('extension', () => {
         const machine = createMachine(ubuntu, { data, programs: [chime] });
 
         // Then - it answers, counted among the declared
-        expect([machine.run(['chime', 'strike']).stdout, machine.declared]).toStrictEqual([
+        expect([machine.run({ argv: ['chime', 'strike'] }).stdout, machine.declared]).toStrictEqual([
             'chime\n',
             ['chime strike'],
         ]);
