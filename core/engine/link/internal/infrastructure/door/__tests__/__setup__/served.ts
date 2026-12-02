@@ -38,13 +38,15 @@ function counted(connection: Connection, probe: Probe): void {
 }
 
 // value: ssh2's own server, with the device key as its host key and a signature the proof gives by a Promise, so the
-// patch's `signLater` is met alone, with none of the door around it.
+// patch's `signLater` is met alone, with none of the door around it; `closed` answers once that server saw its
+// connection close, the moment ssh2 cleans up its protocol.
 export async function served(
     held: Held,
     signature: () => Promise<unknown>,
-): Promise<{ client: Dialer; near: Socket; probe: Probe }> {
+): Promise<{ client: Dialer; closed: Promise<void>; near: Socket; probe: Probe }> {
     const probe: Probe = { errors: [], finished: 0, signs: 0 };
     const server: Connection[] = [];
+    const closing = Promise.withResolvers<void>();
     const [near, far] = await pair();
     const listener = new Server({
         algorithms: algorithms(signing()),
@@ -70,6 +72,9 @@ export async function served(
         connection.on('error', (error) => {
             probe.errors.push(error.message);
         });
+        connection.on('close', () => {
+            closing.resolve();
+        });
     });
     listener.injectSocket(far);
     const client = new Client();
@@ -82,5 +87,5 @@ export async function served(
         sock: near,
         username: 'spwn',
     });
-    return { client, near, probe };
+    return { client, closed: closing.promise, near, probe };
 }

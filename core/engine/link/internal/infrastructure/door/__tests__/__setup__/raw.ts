@@ -57,17 +57,22 @@ export const newKeys = (): Buffer => Buffer.from([newKeysType]);
 // value: a client of the proof on one connection: what it writes, and the types of the packets the door wrote back.
 export class Raw {
     readonly closed: Promise<void>;
+    #ended = false;
     readonly #received: Buffer[] = [];
     readonly #socket: Socket;
+    readonly #waiting: (() => void)[] = [];
 
     constructor(socket: Socket) {
         this.#socket = socket;
         socket.on('data', (chunk: Buffer) => {
             this.#received.push(chunk);
+            this.#wake();
         });
         socket.on('error', () => undefined);
         this.closed = new Promise((resolve) => {
             socket.on('close', () => {
+                this.#ended = true;
+                this.#wake();
                 resolve();
             });
         });
@@ -76,6 +81,21 @@ export class Raw {
 
     send(payload: Buffer): void {
         this.#socket.write(packet(payload));
+    }
+
+    // value: answers once the door wrote a whole packet of the type given, or once the connection closed without one.
+    async wrote(type: number): Promise<void> {
+        while (!this.#ended && !this.types().includes(type)) {
+            await new Promise<void>((resolve) => {
+                this.#waiting.push(resolve);
+            });
+        }
+    }
+
+    #wake(): void {
+        for (const one of this.#waiting.splice(0)) {
+            one();
+        }
     }
 
     // value: the types of the whole packets the door wrote, after its protocol line.

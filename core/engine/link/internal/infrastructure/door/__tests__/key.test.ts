@@ -200,7 +200,7 @@ describe('key', () => {
             const ended = await early.answered;
             const waited = await pending(door, mini);
             mini.release();
-            await turns(20);
+            await waited.client.wrote(ecdhReplyType);
             const control = waited.client.types();
             waited.client.end();
             await waited.answered;
@@ -302,14 +302,14 @@ describe('key', () => {
         // Given - ssh2's server whose host key signs only when it is told, and a client that asked the exchange
         const held = new Held();
         const release = Promise.withResolvers<Buffer>();
-        const { near, probe } = await served(held, async () => await release.promise);
+        const { closed, near, probe } = await served(held, async () => await release.promise);
         for (let turn = 0; turn < 2000 && probe.signs === 0; turn += 1) {
             await turns(1);
         }
 
-        // When - the client hangs up, then the signature comes
+        // When - the client hangs up, then, once the server saw it, the signature comes
         near.destroy();
-        await turns(20);
+        await closed;
         release.resolve(Buffer.from('a signature'));
         await turns(50);
 
