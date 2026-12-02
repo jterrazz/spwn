@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
+import { unformed } from './__setup__/debts.ts';
 import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -43,8 +44,9 @@ describe('ceilings', () => {
         const counted = new Set(measure(filesOnDisk(root)).map((one) => one.name));
         const wrong = base === undefined ? [] : loosened(countsOf(base).counts, now, counted);
 
-        // Then - no ceiling rose, no floor fell, none turned or left while it counts, and the debt did not grow
+        // Then - no ceiling rose but by lines carrying their form, no floor fell, none turned or left while it counts, and the debt did not grow
         expect(wrong).toStrictEqual([]);
+        expect(unformed(filesOnDisk(root))).toStrictEqual([]);
     });
 
     test('a pending line added with no ceiling change, a ceiling raised and a floor lowered are each red', () => {
@@ -175,39 +177,65 @@ describe('ceilings', () => {
         ]);
     });
 
-    test('the Go tests a divergence row excuses are a ceiling of their own, each counted once, outside the debt sum', () => {
-        // Given - the tree's one Go test named by two rows beside a TypeScript test; a row excusing a second Go test; the file gone while the port lives
+    test('a debt owed never rises, a line dropped and a Go test excused may, each written at its count and outside the debt sum', () => {
+        // Given - the tree's one Go test named by two rows beside a TypeScript test; a line dropped and a row excusing a second Go test added; the four kinds each raised by one from the base; the file of rows gone while the port lives
         const standing = measure(filesOf(tree()));
-        const excused = measure(
+        const grown = measure(
             filesOf(
                 tree({
-                    'specs/port/divergences.md': `${divergenceRows}| \`d\` | x | y | a plan row | \`c_test.go\` › TestC |\n`,
+                    'specs/port/divergences.md': `${divergenceRows}| \`d\` | x | y | \`PLAN-TS-2026-12-01.md\` section 10, amendment 38 | \`c_test.go\` › TestC |\n`,
+                    'specs/port/untranslated.txt':
+                        'a_test.go::TestA owed by T1-HOST: why\na_test.go::TestD dropped by DECISIONS "the vision wins over the Go": no place\n',
                 }),
             ),
         );
         const raised = countsOf(
-            written.replace(
-                'divergences.md:go-tests ceiling 1',
-                'divergences.md:go-tests ceiling 2',
-            ),
+            written
+                .replace('untranslated.txt:calls ceiling 0', 'untranslated.txt:calls ceiling 1')
+                .replace('untranslated.txt:tests ceiling 1', 'untranslated.txt:tests ceiling 2')
+                .replace('untranslated.txt:dropped ceiling 0', 'untranslated.txt:dropped ceiling 1')
+                .replace('divergences.md:go-tests ceiling 1', 'divergences.md:go-tests ceiling 2'),
         ).counts;
         const gone = filesOf(without('specs/port/divergences.md'));
 
-        // Then - one test counted, a second is above its ceiling, raising it is named alone, and the file cannot leave before the port
+        // Then - one Go test counted; the two that may rise are held to their written count; only OWED is refused its rise, and the sum does not move
         expect(
             standing.find((one) => one.name === 'specs/port/divergences.md:go-tests')?.count,
         ).toBe(1);
-        expect(held(countsOf(written).counts, excused)).toStrictEqual([
+        expect(held(countsOf(written).counts, grown)).toStrictEqual([
             'specs/port/divergences.md:go-tests counts 2, above its ceiling of 1',
+            'specs/port/untranslated.txt:dropped counts 1, above its ceiling of 0',
         ]);
-        expect(
-            loosened(
-                countsOf(written).counts,
-                raised,
-                new Set(['specs/port/divergences.md:go-tests']),
-            ),
-        ).toStrictEqual(['the ceiling of specs/port/divergences.md:go-tests rose from 1 to 2']);
+        const counted = new Set(grown.map((one) => one.name));
+        expect(loosened(countsOf(written).counts, raised, counted)).toStrictEqual([
+            'the ceiling of specs/port/untranslated.txt:calls rose from 0 to 1',
+            'the ceiling of specs/port/untranslated.txt:tests rose from 1 to 2',
+            'the ceilings sum to 18, above the 16 of the base branch: no list, renamed or new, grows the debt',
+        ]);
         expect(() => measure(gone)).toThrow('specs/port/divergences.md is not in the tree while');
+    });
+
+    test('a line dropped that cites no section, or a row excusing a Go test that follows no decision, is refused', () => {
+        // Given - the tree as written, then a line dropped by no section and a row excusing a Go test asked by nothing cited
+        const sound = unformed(filesOf(tree()));
+        const loose = unformed(
+            filesOf(
+                tree({
+                    'specs/port/divergences.md': `${divergenceRows}| \`d\` | x | y | a reader | \`c_test.go\` › TestC |\n`,
+                    'specs/port/untranslated.txt':
+                        'a_test.go::TestA owed by T1-HOST: why\na_test.go::TestD dropped by the vision: no place\n',
+                }),
+            ),
+        );
+
+        // Then - the tree is sound, a row excusing a TypeScript test alone is no DIVERGENT, and each loose line is named
+        expect([sound, loose]).toStrictEqual([
+            [],
+            [
+                'specs/port/untranslated.txt: `a_test.go::TestD dropped by the vision: no place` cites no section of DECISIONS or STATE.md',
+                'specs/port/divergences.md: the row `d` excuses a Go test and names no decision or plan row it follows',
+            ],
+        ]);
     });
 
     test('the floor of compared calls cannot leave while the port lives', () => {

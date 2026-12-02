@@ -54,8 +54,9 @@ export const divergenceRows = [
     '',
     '| Verb | The oracle | Now | Asked by | Red |',
     '| --- | --- | --- | --- | --- |',
-    '| `a` | x | y | a plan row | `b_test.go` › TestB<br>`b.test.ts` › b |',
-    '| `c` | x | y | a plan row | `b_test.go` › TestB |',
+    '| `a` | x | y | `PLAN-TS-2026-12-01.md` section 10, amendment 39 | `b_test.go` › TestB<br>`b.test.ts` › b |',
+    '| `c` | x | y | DECISIONS "the vision wins over the Go" | `b_test.go` › TestB |',
+    '| `e` | x | y | a reader | `e.test.ts` › e |',
     '',
 ].join('\n');
 
@@ -106,6 +107,7 @@ export const written = [
     'specs/port/stories-passing.txt floor 1',
     'specs/port/divergences.md:go-tests ceiling 1',
     'specs/port/untranslated.txt:calls ceiling 0',
+    'specs/port/untranslated.txt:dropped ceiling 0',
     'specs/port/untranslated.txt:tests ceiling 1',
     'specs/systems/pending.txt ceiling 2',
     '',

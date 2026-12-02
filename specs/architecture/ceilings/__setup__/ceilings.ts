@@ -7,7 +7,8 @@ import {
     standsFor,
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
-import { excusedTests, lines, portCeilings, portFloors } from './port.ts';
+import { mayRise, portCeilings } from './debts.ts';
+import { lines, portFloors } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
@@ -109,12 +110,12 @@ const apis = [
     { name: 'api', path: 'core/extension/api.txt' },
     { name: 'plugin-api', path: 'core/plugin/api.txt' },
 ];
-// value: the ceilings that stand outside the debt sum, each a count of its own that only falls: the two API numbers,
-// and the Go tests the rows of divergences.md excuse.
-const apart = new Set([...apis.map((one) => one.name), excusedTests]);
+// value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers, and the port's
+// debts that may rise by lines carrying their form.
+const apart = new Set([...apis.map((one) => one.name), ...mayRise]);
 
-// invariant: a ceiling never rises, a floor never falls, a count keeps its direction, and a count leaves the file only
-// with what it counted.
+// invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
+// never falls, a count keeps its direction, and a count leaves the file only with what it counted.
 function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
     const is = now.find((one) => one.name === was.name);
     if (is === undefined) {
@@ -125,7 +126,7 @@ function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>):
     if (is.direction !== was.direction) {
         return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
     }
-    if (was.direction === 'ceiling' && is.count > was.count) {
+    if (was.direction === 'ceiling' && is.count > was.count && !mayRise.has(was.name)) {
         return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
     }
     return was.direction === 'floor' && is.count < was.count
