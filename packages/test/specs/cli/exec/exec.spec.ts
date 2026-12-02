@@ -21,4 +21,14 @@ describe('exec', () => {
             false,
         ]);
     });
+
+    test('a line that holds a quote is refused, since its words are split as a shell would not', async () => {
+        // Given - a line whose quoted words a shell would keep together
+        const answer = await cli.exec("'two words'").then(() => 'ran', said);
+
+        // Then - it is refused before anything runs, naming the line
+        expect(answer).toBe(
+            `refused: the line "'two words'" holds a quote, and cli.exec splits a line at its spaces alone: write words without quotes`,
+        );
+    });
 });

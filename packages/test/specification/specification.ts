@@ -115,8 +115,16 @@ function cleanupOf(services: Services): () => Promise<void> {
     };
 }
 
-// value: the words of a line, as a shell splits a line with no quote in it.
-const wordsOf = (line: string): readonly string[] => line.split(/\s+/u).filter(Boolean);
+// value: the words of a line, as a shell splits a line with no quote in it; a line that holds one is refused, since a
+// shell would keep its quoted words together and this split would not.
+function wordsOf(line: string): readonly string[] {
+    if (/["'`]/u.test(line)) {
+        throw refused(
+            `the line ${JSON.stringify(line)} holds a quote, and cli.exec splits a line at its spaces alone: write words without quotes`,
+        );
+    }
+    return line.split(/\s+/u).filter(Boolean);
+}
 
 // invariant: the built program runs inside a cell alone, never on the host that runs the suite: a program of the
 // product run there would reach the host's own programs, its HOME and its keychain. So `exec` refuses, before any
@@ -140,13 +148,14 @@ export const specification = {
             cleanup: cleanupOf(services),
             cli: {
                 exec: async (line) => {
+                    const words = wordsOf(line);
                     if (!celled) {
                         throw refused(
                             `cli.exec runs the built program inside a cell alone, and this specification declares no cell(): declare one beside its machines, and run it by \`make real\` on a marked Linux guest (${built} ${line})`,
                         );
                     }
                     return await chained(services, async (_, given) => {
-                        const ran = Bun.spawn([built, ...wordsOf(line)], {
+                        const ran = Bun.spawn([built, ...words], {
                             env: where(given),
                             stderr: 'pipe',
                             stdin: 'ignore',
