@@ -8,7 +8,7 @@ exports:
     symbols:     [ dyld_stub_binder,
                    ___error, __exit,
                    _auditon, _execv, _fork, _getaudit_addr, _getpid, _getppid, _kevent, _kill, _kqueue, _nanosleep,
-                   _proc_listallpids, _proc_pidinfo, _setaudit_addr, _sigemptyset, _signal, _sigprocmask, _waitpid,
+                   _proc_listallpids, _proc_pidinfo, _setaudit_addr, _sigaddset, _sigemptyset, _signal, _sigprocmask, _waitpid,
                    _write,
                    _abort, _calloc, _free, _malloc, _memcmp, _memcpy, _memmove, _memset, _realloc, _strlen ]
 ...
