@@ -12,14 +12,14 @@ __legacy__/go/specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarked
 __legacy__/go/specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T2-HYPERVISOR: the attestation runner, as above
 __legacy__/go/specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T2-HYPERVISOR: the attestation runner, as above
 __legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T5-LIFE: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life
-__legacy__/go/app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone owed by T1-ENGINE-1: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed, which answers engine.status alone
+__legacy__/go/app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone owed by T1-ENGINE-1B3: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed, which answers engine.status alone
 __legacy__/go/app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts owed by T5-LIFE: the engine's trust at its start is its process life
 __legacy__/go/app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded owed by T5-GUESTS: the guest programs and their sums
 __legacy__/go/app/engine/log_test.go::TestTheLogOfTheEnginesFolderKeepsThePort owed by T5-LIFE: the TypeScript engine writes no log file yet; the log is its process life
 __legacy__/go/app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing owed by T5-LIFE: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read
 __legacy__/go/app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing owed by T5-LIFE: a recall, as above
 __legacy__/go/app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth owed by T5-LIFE: a recall, as above
-__legacy__/go/app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine owed by T1-ENGINE-1: it walks every call of the composed engine, and the TypeScript engine composes none but engine.status
+__legacy__/go/app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine owed by T1-ENGINE-1B3: it walks every call of the composed engine, and the TypeScript engine composes none but engine.status
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade and its trial leave the port until V1 (amendment 71 (f)), saved to __drafts__/ at GO-DELETE
 __legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
 __legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
@@ -145,20 +145,20 @@ call::awake.off owed by T4-AUTOMATIONS: the oracle composes it and the port's en
 call::awake.show owed by T4-AUTOMATIONS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-AUTOMATIONS
 call::board.post dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row primitives/board)
 call::board.read dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row primitives/board)
-call::configuration.show owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::engine.beat owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::engine.doctor owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::engine.judge owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::engine.logs owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::engine.notices owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::configuration.show owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
+call::engine.beat owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
+call::engine.doctor owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
+call::engine.judge owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
+call::engine.logs owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
+call::engine.notices owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
 call::engine.quit owed by T5-LIFE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T5-LIFE
 call::engine.restart owed by T5-LIFE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T5-LIFE
 call::engine.uninstall owed by T1-ENGINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-2
 call::engine.upgrade dropped by DECISIONS "no backward compatibility before a real V1": the oracle composes it, and the upgrade and its way back return with the chain of the memory at V1 (amendment 71 (a), (f))
-call::extensions.list owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::extensions.off owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::extensions.on owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
-call::extensions.show owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::extensions.list owed by T1-ENGINE-1B2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B2
+call::extensions.off owed by T1-ENGINE-1B2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B2
+call::extensions.on owed by T1-ENGINE-1B2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B2
+call::extensions.show owed by T1-ENGINE-1B2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B2
 call::images.build owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
 call::images.delete owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
 call::images.list owed by T2-IMAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-IMAGE
@@ -214,7 +214,7 @@ call::ports.list owed by T4-PORTS: the oracle composes it and the port's engine 
 call::ports.share owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
 call::ports.undeclare owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
 call::ports.unshare owed by T4-PORTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-PORTS
-call::preferences.show owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
+call::preferences.show owed by T1-ENGINE-1B3: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1B3
 call::projects.apply dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/os)
 call::projects.create dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/os)
 call::projects.diff dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/os)
