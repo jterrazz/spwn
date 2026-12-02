@@ -85,10 +85,11 @@ describe('starts', () => {
             ];
 
             // Then - each is refused, by no branch
-            expect(told.map((each) => /its walk refused (?<errno>\w+) answers/u.exec(each)?.groups?.errno)).toStrictEqual([
-                'ENOTDIR',
-                'EACCES',
-            ]);
+            expect(
+                told.map(
+                    (each) => /its walk refused (?<errno>\w+) answers/u.exec(each)?.groups?.errno,
+                ),
+            ).toStrictEqual(['ENOTDIR', 'EACCES']);
             expect(machine.processBranches).toStrictEqual([]);
         },
     );

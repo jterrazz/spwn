@@ -1,7 +1,7 @@
 import { createMachine, settled, ubuntu } from '@spwn/emulate';
 
-import { packageData } from '../../../__setup__/data.ts';
-import { ending, owner } from '../__setup__/grounded.ts';
+import { packageData } from '../../../../__setup__/data.ts';
+import { ending, owner } from '../../__setup__/grounded.ts';
 
 // invariant: run alone by `closed.test.ts` under a host bound: a script that says for ever, whose starter let go of
 // its output, is refused at its next word and ends, so this program exits 0; a model that spun on saying would hold

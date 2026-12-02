@@ -1,8 +1,8 @@
 import { settled } from '@spwn/emulate';
 import { join } from 'node:path';
 
-import { ending, grounded, systems } from './__setup__/grounded.ts';
-import { cat, started } from './__setup__/started.ts';
+import { ending, grounded, systems } from '../__setup__/grounded.ts';
+import { cat, started } from '../__setup__/started.ts';
 
 // invariant: a program that says anything on a stream its starter let go is refused at that word, never answered:
 // the real kernel ends it by SIGPIPE on Linux and has it exit 1 on macOS, which no case proves yet; and a program that
@@ -31,7 +31,7 @@ describe('closed', () => {
 
     test('a script that says for ever after its starter let go is refused within a bound, never spun', async () => {
         // Given - a program of its own that starts the script, lets go of its output and awaits its end
-        const program = join(import.meta.dir, '__fixtures__', 'flooded.ts');
+        const program = join(import.meta.dir, '__fixtures__/flooded.ts');
 
         // When - it runs under a bound of ten seconds
         const run = Bun.spawn([process.execPath, program], {

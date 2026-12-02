@@ -24,14 +24,15 @@ describe('pids', () => {
             ];
 
             // Then - each is refused
-            expect(told.map((each) => /^refused: .* a second process numbered/u.exec(each)?.[0])).toStrictEqual([
+            expect(
+                told.map((each) => /^refused: .* a second process numbered/u.exec(each)?.[0]),
+            ).toStrictEqual([
                 'refused: nobody has proven what a second process numbered',
                 'refused: nobody has proven what a second process numbered',
             ]);
-            expect(told.map((each) => /numbered (?<pid>\d+)/u.exec(each)?.groups?.pid)).toStrictEqual([
-                '4242',
-                '5000',
-            ]);
+            expect(
+                told.map((each) => /numbered (?<pid>\d+)/u.exec(each)?.groups?.pid),
+            ).toStrictEqual(['4242', '5000']);
         },
     );
 

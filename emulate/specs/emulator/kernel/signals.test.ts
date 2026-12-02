@@ -59,9 +59,11 @@ describe('signals', () => {
 
             // Then - each is refused
             expect([
-                /^refused: nobody has proven what a SIGTERM to .*floods answers/u.test(told[0] ?? ''),
-                /^refused: nobody has proven what an interrupt to a program named alone/u.test(
-                    told[1] ?? '',
+                /^refused: nobody has proven what a SIGTERM to .*floods answers/u.test(
+                    told[0] ?? '',
+                ),
+                (told[1] ?? '').startsWith(
+                    'refused: nobody has proven what an interrupt to a program named alone',
                 ),
             ]).toStrictEqual([true, true]);
             await kernel.kill(-floods.pid, 'SIGKILL');
