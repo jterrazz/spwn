@@ -1,8 +1,10 @@
 import ts from 'typescript';
 
 // value: a member of an imported value the file reaches, `wire.vocabulary` of `import { wire }`, called, held or
-// destructured.
+// destructured; `whole` is the value itself, held where no member is read from it by a name the file writes.
 export type Member = { readonly member: string; readonly module: string; readonly name: string };
+
+export const whole = '*';
 
 type Binding = { readonly module: string; readonly name: string };
 
@@ -55,10 +57,45 @@ function destructured(bindings: ReadonlyMap<string, Binding>, node: ts.Node): re
     const owner = importedValue(bindings, node.initializer);
     return owner === undefined
         ? []
-        : node.name.elements.flatMap((element) => {
-              const member = keyOf(element.propertyName ?? element.name);
-              return member === undefined ? [] : [{ ...owner, member }];
-          });
+        : node.name.elements.map((element) => ({
+              ...owner,
+              member:
+                  element.dotDotDotToken === undefined
+                      ? (keyOf(element.propertyName ?? element.name) ?? whole)
+                      : whole,
+          }));
+}
+
+function isNamedPart(node: ts.Node): boolean {
+    const { parent } = node;
+    return (
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        ts.isImportSpecifier(parent) ||
+        ts.isImportClause(parent) ||
+        ts.isNamespaceImport(parent) ||
+        ts.isExportSpecifier(parent)
+    );
+}
+
+function isRead(node: ts.Node): boolean {
+    const { parent } = node;
+    return (
+        (ts.isPropertyAccessExpression(parent) && parent.expression === node) ||
+        (ts.isElementAccessExpression(parent) &&
+            parent.expression === node &&
+            literal(parent.argumentExpression) !== undefined) ||
+        (ts.isVariableDeclaration(parent) &&
+            parent.initializer === node &&
+            ts.isObjectBindingPattern(parent.name))
+    );
+}
+
+function held(bindings: ReadonlyMap<string, Binding>, node: ts.Node): readonly Member[] {
+    if ((!ts.isIdentifier(node) && !ts.isPropertyAccessExpression(node)) || isNamedPart(node)) {
+        return [];
+    }
+    const owner = importedValue(bindings, node);
+    return owner === undefined || isRead(node) ? [] : [{ ...owner, member: whole }];
 }
 
 // invariant: a member is reached by a dot, a literal key or destructuring, all read alike.
@@ -66,5 +103,5 @@ export function membersAt(
     bindings: ReadonlyMap<string, Binding>,
     node: ts.Node,
 ): readonly Member[] {
-    return [...accessed(bindings, node), ...destructured(bindings, node)];
+    return [...accessed(bindings, node), ...destructured(bindings, node), ...held(bindings, node)];
 }

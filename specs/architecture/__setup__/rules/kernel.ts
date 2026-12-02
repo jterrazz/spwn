@@ -1,4 +1,5 @@
 import { factsOf } from '../graph.ts';
+import { whole } from '../member.ts';
 import { isScript, kernel, marker, walk, within, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
 
@@ -12,11 +13,14 @@ export const kernelDocuments: Rule = {
             .flatMap((file) =>
                 factsOf(tree, file)
                     .members.filter(
-                        (reached) => reached.name === 'wire' && reached.member === 'vocabulary',
+                        (reached) =>
+                            reached.name === 'wire' &&
+                            (reached.member === 'vocabulary' || reached.member === whole),
                     )
-                    .map(
-                        () =>
-                            `${file}: says wire.vocabulary: a document of the kernel is declared in ${kernel} alone`,
+                    .map((reached) =>
+                        reached.member === whole
+                            ? `${file}: says wire, held as a value: a document of the kernel is declared in ${kernel} alone, and a member is read from \`wire\` by its name`
+                            : `${file}: says wire.vocabulary: a document of the kernel is declared in ${kernel} alone`,
                     ),
             );
     },
