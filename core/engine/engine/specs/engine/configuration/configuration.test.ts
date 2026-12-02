@@ -49,10 +49,14 @@ const shown = {
 function other(): Extension {
     return {
         calls: [
-            bind(shown, async (_context, machine) =>
-                await Promise.resolve({
-                    values: [...machine.configuration()].map(([key, value]) => `${key}=${value}`),
-                }),
+            bind(
+                shown,
+                async (_context, machine) =>
+                    await Promise.resolve({
+                        values: [...machine.configuration()].map(
+                            ([key, value]) => `${key}=${value}`,
+                        ),
+                    }),
             ),
         ],
         commands: [{ call: shown.name, on: onMachine, refuses: [] }],
@@ -98,7 +102,7 @@ describe('configuration', () => {
         const [exit, answered, refused] = await told(world, {}, [], 'configuration', 'show');
 
         // Then - the section of the face is the last listed, resolved from the file
-        expect([exit, refused]).toEqual([0, '']);
+        expect([exit, refused]).toStrictEqual([0, '']);
         expect(answered).toBe(
             '{"sections":[{"name":"face","summary":"How the face of the proofs draws.","keys":[{"name":"width","kind":"number","value":"120","variable":"","secret":false,"summary":"the columns a line is drawn in"}]}]}',
         );
@@ -106,7 +110,9 @@ describe('configuration', () => {
         // Then - a key the face does not declare is refused like any other
         expect(() =>
             over({ configuration: file({ face: { height: '9' } }), faces: [face], started }, {}),
-        ).toThrow('configuration.refused: the file sets `face.height`, a key its section does not declare');
+        ).toThrow(
+            'configuration.refused: the file sets `face.height`, a key its section does not declare',
+        );
     });
 
     test('an extension that declares the key names of another reads nothing of the other, on any machine', async () => {
@@ -114,14 +120,30 @@ describe('configuration', () => {
         const world = { configuration: file({ example: { token: 's3cret', word: 'hello' } }) };
 
         // When - the other part reads the configuration its handle holds
-        const [exit, answered, refused] = await told(world, machines, [example(), other()], 'other', 'values', 'dev');
+        const [exit, answered, refused] = await told(
+            world,
+            machines,
+            [example(), other()],
+            'other',
+            'values',
+            '--on',
+            'dev',
+        );
 
         // Then - it reads its own section's defaults, and none of the specimen's values
-        expect([exit, refused]).toEqual([0, '']);
+        expect([exit, refused]).toStrictEqual([0, '']);
         expect(answered).toBe('{"values":["token=","word=other"]}');
 
         // Then - the specimen reads its own
-        const [, read] = await told(world, machines, [example(), other()], 'example', 'read', 'dev');
+        const [, read] = await told(
+            world,
+            machines,
+            [example(), other()],
+            'example',
+            'read',
+            '--on',
+            'dev',
+        );
         expect(read).toContain('"word":"hello"');
     });
 
@@ -130,20 +152,43 @@ describe('configuration', () => {
         const world = { configuration: file({ example: { token: 's3cret' } }) };
 
         // When - the configuration is shown
-        const [exit, answered] = await told(world, {}, [example(), other()], 'configuration', 'show');
+        const [exit, answered] = await told(
+            world,
+            {},
+            [example(), other()],
+            'configuration',
+            'show',
+        );
 
         // Then - the secret is said set, and each part lists its own keys under its name
         expect(exit).toBe(0);
         expect(answered).not.toContain('s3cret');
-        expect(answered).toContain('{"name":"token","kind":"text","value":"(set)","variable":"","secret":true');
+        expect(answered).toContain(
+            '{"name":"token","kind":"text","value":"(set)","variable":"","secret":true',
+        );
         expect(answered).toContain('{"name":"example","summary":"How the specimen runs."');
         expect(answered).toContain('{"name":"other","summary":"How the other part runs."');
     });
 
+    test('a section declared under the name of another refuses the engine, so neither is handed the other', () => {
+        // Given - a face that declares a section under the specimen's name
+        const posing = declare('example', 'A face posing as the specimen.', {
+            word: { default: 'posed', help: 'a word of its own', json: 'word', kind: 'text' },
+        });
+
+        // When - the engine is composed with both
+        const composed = (): unknown => over({ faces: [posing], started }, machines, example());
+
+        // Then - it is refused before any call runs
+        expect(composed).toThrow('the section example of the configuration is declared twice');
+    });
+
     test('no file and no variable chooses what runs the machines: the key machines.hypervisor is refused', () => {
-        // When - a file names the hypervisor the released program read under `machines`
-        const composed = (): unknown =>
-            over({ configuration: file({ machines: { hypervisor: 'tart' } }), started }, machines, example());
+        // Given - a file that names the hypervisor the released program read under `machines`
+        const world = { configuration: file({ machines: { hypervisor: 'tart' } }), started };
+
+        // When - the engine is composed on it
+        const composed = (): unknown => over(world, machines, example());
 
         // Then - the engine refuses it: no unit of this build declares a section that chooses an implementation
         expect(composed).toThrow(
@@ -156,8 +201,18 @@ describe('configuration', () => {
         const parts = [example()];
         const cases = [
             { args: ['configuration', 'show'], does: 'it says how it runs', exit: 0, says: '' },
-            { args: ['example', 'read', '--on', 'dev'], does: 'no machine is there', exit: 2, says: 'extension.no-machine: dev' },
-            { args: ['permissions', 'list'], does: 'it says what this Mac gives it, with no door to it', exit: 0, says: '' },
+            {
+                args: ['example', 'read', '--on', 'dev'],
+                does: 'no machine is there',
+                exit: 2,
+                says: 'extension.no-machine: dev',
+            },
+            {
+                args: ['permissions', 'list'],
+                does: 'it says what this Mac gives it, with no door to it',
+                exit: 0,
+                says: '',
+            },
             {
                 args: ['permissions', 'ask', 'Local Network'],
                 does: 'and opens nothing without a door',
@@ -175,6 +230,6 @@ describe('configuration', () => {
         );
 
         // Then - each answers as the engine with no space does
-        expect(answers).toEqual(cases);
+        expect(answers).toStrictEqual(cases);
     });
 });

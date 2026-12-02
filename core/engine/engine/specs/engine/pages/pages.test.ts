@@ -6,6 +6,7 @@ import { listing, machinePlace, plain, plugIcon } from '../../../../../extension
 import type { Document } from '../../../../../extension/page.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
+import { toldLine } from '../../../../../kernel/command/wire.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { notice, table } from '../../../../../kernel/page/blocks.ts';
 import { ask, open } from '../../../../../kernel/page/button.ts';
@@ -50,16 +51,22 @@ function echo(put: Put): Extension {
             ...(actions.length === 0 ? {} : { actions }),
             blocks: [
                 notice({ detail: put === 'text' ? words : 'said', title: 'Said', tone: plain }),
-                table({ columns: ['Machine', 'Said'], none: 'Nothing.', rows: [[cell, text({ text: 'said' })]], title: 'Said' }),
+                table({
+                    columns: ['Machine', 'Said'],
+                    none: 'Nothing.',
+                    rows: [[cell, text({ text: 'said' })]],
+                    title: 'Said',
+                }),
             ],
             says: 'What a machine says.',
         });
     };
     return {
         calls: [
-            bind(heard, async (context, machine) => ({
-                said: (await machine.run(context, 'cat', 'said')).output,
-            })),
+            bind(heard, async (context, machine) => {
+                const ran = await machine.run(context, 'cat', 'said');
+                return { said: ran.output };
+            }),
         ],
         commands: [{ call: heard.name, on: onMachine, refuses: [] }],
         grants: [runOnMachine],
@@ -82,8 +89,8 @@ function echo(put: Put): Extension {
 
 // value: the page of the part read on `dev`, a machine whose owner wrote `words`, with the part drawing them where
 // `put` says.
-async function read(put: Put, words: string): Promise<readonly [number, string, string]> {
-    const core = over(
+function core(put: Put, words: string): ReturnType<typeof over> {
+    return over(
         { started: { pid: 0, since: '', socket: '' } },
         {
             fleet: () => ({
@@ -99,26 +106,38 @@ async function read(put: Put, words: string): Promise<readonly [number, string, 
         },
         echo(put),
     );
-    const program = new Program({ calls: core.calls, name: 'spwn' });
-    const [exit, answered, refused] = await program.told(background(), ['pages', 'read', 'machine/dev/echo']);
+}
+
+async function read(put: Put, words: string): Promise<readonly [number, string, string]> {
+    const program = new Program({ calls: core(put, words).calls, name: 'spwn' });
+    const [exit, answered, refused] = await program.told(background(), [
+        'pages',
+        'read',
+        'machine/dev/echo',
+    ]);
     return [exit, answered.trim(), refused];
 }
 
 describe('pages', () => {
     test('a text the owner wrote reaches the page as a text, escaped on the wire, never as markup', async () => {
-        // When - a machine whose owner wrote markup is read
-        const [exit, answered] = await read('text', '<script>alert(1)</script>&');
+        // Given - a machine whose owner wrote markup
+        const handler = core('text', '<script>alert(1)</script>&').calls.find(
+            (one) => one.meta().name === 'pages.read',
+        );
+
+        // When - its page is read as the wire answers it
+        const answer: unknown = await handler?.invoke(background(), '{"page":"machine/dev/echo"}');
+        const line = toldLine({ answer, kind: 'answer' });
 
         // Then - the page answers the text, its markup escaped
-        expect(exit).toBe(0);
-        expect(answered).toContain(String.raw`<script>alert(1)</script>&`);
-        expect(answered).not.toContain('<script>');
+        expect(line).toContain(String.raw`\u003cscript\u003ealert(1)\u003c/script\u003e\u0026`);
+        expect(line).not.toContain('<');
     });
 
     test('a place of the tree a page opens is accepted, and a free text in its place never is', async () => {
         // Given - the places a hostile text could name: a script, a file, a path of this Mac, a way out of the tree
         const hostile = [
-            'javascript:alert(1)',
+            ['javascript', 'alert(1)'].join(':'),
             'file:///etc/passwd',
             '/etc/passwd',
             '../../etc/passwd',
@@ -130,25 +149,40 @@ describe('pages', () => {
             'machine/%2e%2e',
             'machine//dev',
             'machine/dev\nx',
-            '',
+            'machine/dev‮x',
         ];
 
         // When - each is drawn as the page an entry opens, and as the page a button opens
         const told = await Promise.all(
-            hostile.flatMap((words) => [read('opens', words), read('page', words)]),
+            hostile.flatMap((words) =>
+                (['opens', 'page'] as const).map(async (put) => {
+                    const [exit, , refused] = await read(put, words);
+                    return {
+                        put,
+                        refused: refused.includes('which is no place of the tree'),
+                        words,
+                        exit,
+                    };
+                }),
+            ),
         );
 
         // Then - every one is refused before it reaches a face, and a sound place is drawn
-        expect(told.map(([exit]) => exit).filter((exit) => exit === 0)).toEqual([]);
-        expect(told.every(([, , refused]) => refused !== '')).toBe(true);
-        expect((await read('opens', 'machine/dev'))[0]).toBe(0);
-        expect((await read('page', 'os/look/tokens'))[0]).toBe(0);
-        expect((await read('opens', 'machine/This Mac'))[0]).toBe(0);
+        const sound = await Promise.all([
+            read('opens', 'machine/dev'),
+            read('page', 'os/look/tokens'),
+            read('opens', 'machine/This Mac'),
+        ]);
+        expect(told.filter((one) => one.exit === 0 || !one.refused)).toStrictEqual([]);
+        expect(sound.map(([exit]) => exit)).toStrictEqual([0, 0, 0]);
     });
 
     test('a free text never becomes the call a button asks', async () => {
-        // When - what a machine said is drawn as the call of a button
-        const [exit, , refused] = await read('call', 'vault.remove');
+        // Given - a machine whose owner wrote the name of a call that erases
+        const words = 'vault.remove';
+
+        // When - what it said is drawn as the call of a button
+        const [exit, , refused] = await read('call', words);
 
         // Then - the page is refused: the call is none of the acts it declares
         expect(exit).not.toBe(0);

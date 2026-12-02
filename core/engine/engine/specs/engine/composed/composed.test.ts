@@ -14,7 +14,7 @@ describe('composed', () => {
         // Given - the calls of the engine as the shipped engine and the differential read them
         const names = calls(started).map((handler) => handler.meta().name);
 
-        // Then - the status, the switches, the memory, the devices, the vault, the needs, the permissions
+        // Then - the status, the preferences, the switches, the memory, the devices, the vault, the needs, the permissions
         expect(names.toSorted()).toStrictEqual([
             'devices.forget',
             'devices.list',
@@ -31,6 +31,7 @@ describe('composed', () => {
             'needs.show',
             'permissions.ask',
             'permissions.list',
+            'preferences.show',
             'vault.add',
             'vault.grant',
             'vault.list',

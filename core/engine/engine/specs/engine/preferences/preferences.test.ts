@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,7 +30,8 @@ const kernel = realKernel((code) => {
 });
 
 function scratch(): string {
-    const folder = mkdtempSync(join(realpathSync(tmpdir()), 'preferences-'));
+    const temporary = realpathSync(tmpdir());
+    const folder = mkdtempSync(join(temporary, 'preferences-'));
     made.push(folder);
     return folder;
 }
@@ -39,7 +48,7 @@ function preferred(says: string): {
         mkdirSync(folder, { mode: 0o700, recursive: true });
         writeFileSync(join(folder, 'preferences.yaml'), says, { mode: 0o600 });
     }
-    const state = join(scratch(), 'state');
+    const state = join(home, '.local', 'state', 'spwn-next');
     const core = compose({
         home: {
             files: async () => {
@@ -63,11 +72,13 @@ function preferred(says: string): {
     };
 }
 
-// value: every file below a folder with its bytes, to say that a read left them as they were.
+// value: every file below a folder with its bytes, to say that a read left them as they were; the folder of the
+// engine's state, which the door to the home is opened beside, aside.
 function tree(root: string): ReadonlyMap<string, string> {
     const files = new Map<string, string>();
+    const state = join(root, '.local');
     for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
-        if (entry.isFile()) {
+        if (entry.isFile() && !entry.parentPath.startsWith(state)) {
             const path = join(entry.parentPath, entry.name);
             files.set(path, readFileSync(path, 'utf8'));
         }
@@ -84,7 +95,11 @@ describe('preferences', () => {
         const [exit, answered, refused] = await run('preferences', 'show');
 
         // Then - the read says where the file goes and that it is not there, and writes none
-        expect([exit, answered, refused]).toEqual([0, `{${file},"found":false,"unread":[]}`, '']);
+        expect([exit, answered, refused]).toStrictEqual([
+            0,
+            `{${file},"found":false,"unread":[]}`,
+            '',
+        ]);
         expect(tree(home).size).toBe(0);
     });
 
@@ -98,7 +113,7 @@ describe('preferences', () => {
         const [exit, answered, refused] = await run('preferences', 'show');
 
         // Then - each line is said with what to write instead, and the file is left byte for byte
-        expect([exit, answered, refused]).toEqual([
+        expect([exit, answered, refused]).toStrictEqual([
             0,
             `{${file},"found":true,"unread":[` +
                 '{"key":"colour","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"},' +
@@ -107,7 +122,7 @@ describe('preferences', () => {
                 '{"key":"vm_user","instead":"nothing: a machine\'s user is the one its image makes"}]}',
             '',
         ]);
-        expect(tree(home)).toEqual(before);
+        expect(tree(home)).toStrictEqual(before);
         expect(tree(home).size).toBe(1);
     });
 
@@ -124,12 +139,15 @@ describe('preferences', () => {
 
         // Then - the read fails naming the file, and leaves the home as it was
         expect(exit).toBe(1);
-        expect(refused.startsWith('engine.unreadable-preferences: .config/spwn-next/preferences.yaml')).toBe(true);
+        expect(
+            refused.startsWith('engine.unreadable-preferences: .config/spwn-next/preferences.yaml'),
+        ).toBe(true);
         expect(tree(home).size).toBe(0);
     });
 
-    test('testAFileThatIsNotLinesOfNamesIsRefused', async () => {
-        for (const says of ['- name\n- colour\n', 'name: [unclosed\n']) {
+    test.each(['- name\n- colour\n', 'name: [unclosed\n'])(
+        'testAFileThatIsNotLinesOfNamesIsRefused: %j',
+        async (says) => {
             // Given - a file that is not one line per name
             const { run } = preferred(says);
 
@@ -137,10 +155,12 @@ describe('preferences', () => {
             const [exit, , refused] = await run('preferences', 'show');
 
             // Then - the read is refused whole, naming the file
-            expect([says, exit]).toEqual([says, 2]);
-            expect(refused.startsWith('engine.bad-preferences: .config/spwn-next/preferences.yaml')).toBe(true);
-        }
-    });
+            expect(exit).toBe(2);
+            expect(
+                refused.startsWith('engine.bad-preferences: .config/spwn-next/preferences.yaml'),
+            ).toBe(true);
+        },
+    );
 
     test('a home that is no whole path holds no preferences file to read', async () => {
         // Given - an engine whose home is named in part

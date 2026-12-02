@@ -67,6 +67,46 @@ export function offers(id: string, acts: readonly string[], document: Document):
         : new Error(`the page ${id} offers the call ${act}, which is none of the acts it declares`);
 }
 
+// value: every place a document opens: the page an entry, a chip, a card or a step opens, and the page a button opens.
+function places(tree: unknown): readonly string[] {
+    if (Array.isArray(tree)) {
+        return tree.flatMap((one: unknown) => places(one));
+    }
+    if (typeof tree !== 'object' || tree === null) {
+        return [];
+    }
+    const opens: unknown = 'opens' in tree ? tree.opens : undefined;
+    const page: unknown =
+        'kind' in tree && tree.kind === 'open' && 'page' in tree ? tree.page : undefined;
+    return [
+        ...[opens, page].filter((one) => typeof one === 'string'),
+        ...Object.values(tree).flatMap((one: unknown) => places(one)),
+    ];
+}
+
+const first = /^[a-z][a-z0-9-]*$/u;
+
+// value: a name of a place below the first, as a machine is named: no way up or here, no separator, no scheme, no
+// escape, no query, no fragment, and nothing that cannot be seen.
+const below = /^[^/\\:%?#\p{Cc}\p{Cf}]+$/u;
+
+// value: whether a text is a place of the tree: its first name a word of the tree, each name after it a name of a
+// place; never a route, a path of a computer or an address of another scheme.
+function placed(place: string): boolean {
+    const [head = '', ...rest] = place.split('/');
+    return first.test(head) && rest.every((one) => below.test(one) && one !== '.' && one !== '..');
+}
+
+// invariant: a document reaches a face only if every page it opens is a place of the tree, so a text a part read from
+// a machine never becomes a script, a file, or a path of this Mac a face would open.
+function opensPlaces(id: string, document: Document): Error | undefined {
+    const tree: unknown = JSON.parse(marshal(document));
+    const stray = places(tree).find((one) => !placed(one));
+    return stray === undefined
+        ? undefined
+        : new Error(`the page ${id} opens ${quote(stray)}, which is no place of the tree`);
+}
+
 function presented(
     shown: Page,
     presenter: (answer: string) => Document,
@@ -84,7 +124,7 @@ function presented(
     if (wrong !== '') {
         throw new Error(`the page ${shown.id}: ${wrong}`);
     }
-    const refusal = offers(shown.id, shown.acts ?? [], document);
+    const refusal = offers(shown.id, shown.acts ?? [], document) ?? opensPlaces(shown.id, document);
     if (refusal !== undefined) {
         throw refusal;
     }

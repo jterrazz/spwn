@@ -4,7 +4,10 @@ import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
 import type { Connection } from '../../kernel/command/lines.ts';
+import type { Section } from '../../kernel/configuration/configuration.ts';
+import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Shelf } from '../../kernel/record/record.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
 import type { Device } from '../device/composition.ts';
 import {
@@ -13,13 +16,14 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
-import { refused, unanswered } from '../host/host.ts';
+import { refused, section, unanswered } from '../host/host.ts';
 import { compose as composeLink } from '../link/composition.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
 import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
+import type { Files } from '../system/contract/files.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import {
     compose as composeVault,
@@ -28,14 +32,23 @@ import {
     store as vaultStore,
 } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
+import { configurationOf } from './contract/configuration.ts';
+import { preferencesOf } from './contract/preferences.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
+import { resolved, shown } from './internal/application/configuration.ts';
+import type { Resolved } from './internal/application/configuration.ts';
+import type { Sections } from './internal/application/gateway/configuration.ts';
+import type { Names } from './internal/application/gateway/preferences.ts';
 import { composeParts } from './internal/application/parts.ts';
 import type { Spaces } from './internal/application/parts.ts';
+import { homed, showPreferences } from './internal/application/preferences.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
+import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
 export type { Fleet, Given, Reach, Spaces } from './internal/application/parts.ts';
+export type { Sections } from './internal/application/gateway/configuration.ts';
 export type { Declared } from './internal/application/switches.ts';
 
 export { home } from './internal/infrastructure/process/environment.ts';
@@ -68,8 +81,14 @@ export function sheetOf(programs: Runner): Presence {
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in and the sheet that asks its
 // owner; none of them for a program composed for its declarations alone.
+// The sections of the file of the configuration, as the composition root read them, and the sections the faces of the
+// program declare, resolved beside the engine's; none of them is read from the environment. The home of the account,
+// by its path and the door opened on it when it is first asked, which the owner's preferences file is read through.
 export type World = {
     readonly clock?: { readonly now: () => Date };
+    readonly configuration?: Sections;
+    readonly faces?: readonly Section[];
+    readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
     readonly keychain?: Keychain;
     readonly presence?: Presence;
     readonly programs?: Runner;
@@ -150,12 +169,7 @@ export function over(
 ): Core {
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
-    const held = composeParts({
-        extensions,
-        process: world.started.pid,
-        shelf: () => remembered.shelf,
-        spaces,
-    });
+    const [held, settled] = partsOf(world, spaces, extensions, () => remembered.shelf);
     const peers = new Router();
     let families: readonly string[] = [];
     const devices = composeDevice({ clock, families: () => families, shelf: remembered.shelf });
@@ -172,7 +186,7 @@ export function over(
         shelf: () => remembered.shelf,
     });
     const program: readonly Handler[] = [
-        bind(statusOf, async () => await Promise.resolve({ open: true, ...world.started })),
+        ...own(world, spaces, settled),
         ...composePermissions(world.programs),
         ...held.calls,
         ...needs.calls,
@@ -199,6 +213,65 @@ export function over(
         calls: program,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
+}
+
+// invariant: the configuration is resolved once, from the sections every part declares, then the spaces', then the
+// faces', each name declared once; a section named twice refuses the engine, so no unit is ever handed the values of
+// another that shares its name.
+function configured(
+    parts: readonly Extension[],
+    spaces: Spaces | undefined,
+    world: World,
+): Resolved {
+    const sections = [
+        ...parts
+            .filter((part) => (part.configuration?.keys ?? []).length > 0)
+            .map((part) => section(part)),
+        ...(spaces?.sections ?? []),
+        ...(world.faces ?? []),
+    ];
+    return resolved(sections, world.configuration);
+}
+
+// value: the parts the engine holds, and the configuration resolved over their sections, which each part's handle
+// reads its own section of once it is opened.
+function partsOf(
+    world: World,
+    spaces: Spaces | undefined,
+    extensions: readonly Extension[],
+    shelf: () => Shelf,
+): readonly [ReturnType<typeof composeParts>, Resolved] {
+    const settled: { configuration?: Resolved } = {};
+    const held = composeParts({
+        extensions,
+        process: world.started.pid,
+        shelf,
+        spaces,
+        values: (name) => settled.configuration?.values(name) ?? new Map(),
+    });
+    settled.configuration = configured(held.parts, spaces, world);
+    return [held, settled.configuration];
+}
+
+// invariant: the preferences file is read through the one door on the home the engine is handed, by its name at each
+// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
+function namesOf(home: World['home']): Names | undefined {
+    return home === undefined || home.path === ''
+        ? undefined
+        : homed(home.path, preferences(), preferenceNames(home.files, preferences()));
+}
+
+// value: the engine's own calls of how it runs: its status, its configuration over a space, and the owner's
+// preferences. A program handed no space declares no configuration: the sections of the Machine space and of the
+// faces are the composition's that names them (PLAN-TS amendment 76), and it is never answered short of them.
+function own(world: World, spaces: Spaces | undefined, settled: Resolved): readonly Handler[] {
+    return [
+        bind(statusOf, async () => await Promise.resolve({ open: true, ...world.started })),
+        ...(spaces === undefined
+            ? []
+            : [bind(configurationOf, async () => await Promise.resolve(shown(settled)))]),
+        bind(preferencesOf, showPreferences(`~/${preferences()}`, namesOf(world.home))),
+    ];
 }
 
 // value: the place the memory opens in: the folder the engine holds, and the user it runs as.

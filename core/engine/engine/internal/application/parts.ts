@@ -2,6 +2,7 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Key } from '../../../../extension/key.ts';
 import { bind } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Section, Values } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import { calls, every, hold, reads, scoped, validate } from '../../../host/host.ts';
@@ -36,6 +37,8 @@ export type Spaces = {
     readonly declared?: (given: Given) => Declared;
     readonly fleet?: (reach: Reach) => Fleet;
     readonly parts?: (given: Given) => readonly Extension[];
+    // value: the sections of the configuration the bricks of the spaces read, each declared by its brick.
+    readonly sections?: readonly Section[];
 };
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
@@ -113,12 +116,14 @@ function reachedOf(fleet: () => Fleet): Reached {
 // invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
 // alike, each judged by the same rules before any call runs, and a program that cannot be composed is refused here.
 // Each part reaches a machine through its handle alone, scoped by what it declared, opened on a machine the space
-// gives; a switch is the engine's, read in one order, and turns one row of the memory.
+// gives; a switch is the engine's, read in one order, and turns one row of the memory. A part's handle holds the
+// values of the section named after it and of no other, read once the configuration is resolved.
 export function composeParts(given: {
     readonly extensions: readonly Extension[];
     readonly process: number;
     readonly shelf: () => Shelf;
     readonly spaces: Spaces | undefined;
+    readonly values: (section: string) => Values;
 }): Parts {
     const held = hold(...given.extensions);
     let fleet: Fleet = {};
@@ -137,7 +142,14 @@ export function composeParts(given: {
             await reached.locate(context, machine);
             return scoped(
                 part,
-                handle({ fleet: reached, machine, of: part, process: given.process, switches }),
+                handle({
+                    fleet: reached,
+                    machine,
+                    of: part,
+                    process: given.process,
+                    switches,
+                    values: given.values(part.name),
+                }),
             );
         };
     const keys: Given = { keys: [switches.key()] };
