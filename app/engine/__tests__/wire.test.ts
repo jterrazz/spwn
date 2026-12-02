@@ -1,8 +1,8 @@
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const cli = fileURLToPath(new URL('../spwn.bin.ts', import.meta.url));
-const engine = fileURLToPath(new URL('../../engine/engine.bin.ts', import.meta.url));
+const cli = fileURLToPath(new URL('../../cli/spwn.bin.ts', import.meta.url));
+const engine = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
 const homes: string[] = [];
 
 afterAll(() => {
@@ -23,7 +23,7 @@ function told(home: string, args: readonly string[]): { exit: number; stderr: st
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
-describe('spwn.bin', () => {
+describe('wire', () => {
     test('a call asked with Spwn closed says it is not open, and exits 3', () => {
         // Given - a home where no engine answers
         const said = told(homed(), ['status']);
