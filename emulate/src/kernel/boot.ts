@@ -117,7 +117,8 @@ export function listed(way: Doorway, path: string): readonly string[] {
 }
 
 // invariant: a path is taken away as Bun's `rmSync` with force takes it: nothing there is no refusal, a folder is
-// refused with the runtime's own code, ERR_FS_EISDIR, anything else loses that name.
+// refused with the runtime's own code, ERR_FS_EISDIR, a path through a file is refused as Bun 1.4.5 refuses it,
+// EFAULT, and anything else loses that name.
 export function removed(way: Doorway, path: string): void {
     const { actor, files } = way;
     let folder: number;
@@ -127,6 +128,9 @@ export function removed(way: Doorway, path: string): void {
     } catch (error) {
         if (error instanceof Refusal && error.errno === 'ENOENT') {
             return;
+        }
+        if (error instanceof Refusal && error.errno === 'ENOTDIR') {
+            refuse('EFAULT');
         }
         throw error;
     }
