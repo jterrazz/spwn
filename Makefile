@@ -100,10 +100,12 @@ lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs bui
 	pnpm run lint
 
 test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
+	rm -f .artifacts/port/stories-build
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
+	rm -f .artifacts/port/stories-build
 	pnpm --filter @spwn/desktop run test:stories
 
 check: lint test stories ## Everything of the TypeScript
@@ -165,14 +167,13 @@ port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the po
 
 # invariant: the stories of the command line, unchanged, run against the TypeScript program: a marker under
 # .artifacts/port tells the stories' global setup to build `app/cli/spwn.bin.ts` for the length of the run, and is
-# removed after it. The runner's failures are the stories' own and never this target's; the report names each story,
+# removed by a trap when the run ends, however it ends; the targets that run the stories as the Go ships them remove
+# it first, so a run that was killed leaves no marker to build the TypeScript program under them. The runner's failures are the stories' own and never this target's; the report names each story,
 # and the `stories` line of `specs/port/floors.txt` holds the count that passes, a floor that only rises.
 port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the floor of passing stories
 	mkdir -p .artifacts/port
 	rm -f .artifacts/port/stories.json
-	echo typescript > .artifacts/port/stories-build
-	pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
-	rm -f .artifacts/port/stories-build
+	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
 	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/floors.txt $(CURDIR)
 
 # invariant: a zone meets the gate of a layer when its Go tests have their twins or their lines of untranslated.txt, its
@@ -192,6 +193,7 @@ kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 30
 	bun test ./specs/systems/fuzz; status=$$?; rm -rf .artifacts/kit-fuzz; exit $$status
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
+	rm -f .artifacts/port/stories-build
 	pnpm --filter @spwn/cli run test
 
 mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
