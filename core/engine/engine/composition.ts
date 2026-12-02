@@ -164,8 +164,8 @@ export function compose(world: World): Core {
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
 // tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
-// Machine composition that gives it its lists (PLAN-TS amendment 76), and is never answered empty. An act a part of
-// the core offers is a call of the program, held once every call is composed.
+// Machine composition that gives it its lists (PLAN-TS amendment 76), and is never answered empty. The program is
+// judged once every call is composed.
 export function over(
     world: World,
     spaces: Spaces | undefined,
@@ -211,22 +211,28 @@ export function over(
         ...devices.calls,
         ...secrets.calls,
     ];
-    const acted = unanswered(held.parts, program);
-    if (acted !== '') {
-        throw refused.of(acted);
-    }
-    families = [
-        ...new Set(
-            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
-        ),
-    ];
-    channels(program);
+    families = judged(held.parts, program);
     peers.list(...program);
     return {
         ...linked(devices, needs),
         calls: program,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
+}
+
+// invariant: an act a part of the core offers is a call of the program, and the program's wire names no document
+// twice; then its far calls give the families of its channels, each once.
+function judged(parts: readonly Extension[], program: readonly Handler[]): readonly string[] {
+    const acted = unanswered(parts, program);
+    if (acted !== '') {
+        throw refused.of(acted);
+    }
+    channels(program);
+    return [
+        ...new Set(
+            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
+        ),
+    ];
 }
 
 // value: the place the memory opens in: the folder the engine holds, and the user it runs as.
