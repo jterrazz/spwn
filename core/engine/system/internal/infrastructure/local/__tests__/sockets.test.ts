@@ -14,13 +14,14 @@ import { listened } from '../listened.ts';
 import { kept } from '../sockets.ts';
 import { loadedDoor } from './__setup__/door.ts';
 import { onGuest, settled } from './__setup__/guest.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
 onGuest('sockets', () => {
     afterEach(settled);
 
     test('a listener let go where neither its folder nor `/` can be entered stops, and leaves every name alone', async () => {
         // Given - a socket in its folder, the process where a file has its name, and no folder to enter at its end
-        const { door, state } = loadedDoor();
+        const { door, state } = loadedDoor(temporaryFolder);
         const held = join(state, 'held');
         const standing = join(state, 'standing');
         mkdirSync(held);

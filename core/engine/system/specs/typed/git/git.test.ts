@@ -8,6 +8,7 @@ import {
     onGuest,
     settled,
 } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
@@ -15,7 +16,7 @@ import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
 // value: the folders a proof finds git in, never the PATH of the process that runs it.
 const found = '/usr/local/bin:/usr/bin:/bin';
 
-const places = new Places();
+const places = new Places(temporaryFolder);
 
 afterEach(settled);
 

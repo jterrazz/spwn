@@ -1,4 +1,5 @@
 import { settled } from '@spwn/emulate';
+import { real } from '@spwn/sandbox';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
@@ -6,29 +7,6 @@ import { interrupted, noProgram, tooLoud } from '../../../contract/errors.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
 import { code, context, installed, Places, realSystem, suite } from '../../__setup__/installed.ts';
 import type { Installs } from '../../__setup__/installed.ts';
-
-const places = new Places();
-
-afterEach(settled);
-
-afterAll(() => {
-    places.end();
-});
-
-// value: the door over the real kernel, the programs the suite installs laid in a folder of their own.
-const real: Installs = (programs) => ({
-    place: installed(places, programs),
-    runner: realSystem().programs,
-});
-
-// invariant: every runner that stands for a computer passes this one suite, under the title it is held to, as the
-// Go's `contracttest.Runner` holds the door and the fake. The suite's programs are shell scripts and the emulated
-// kernel runs no shell (PLAN-TS amendment 63), so the fake's twin runs over the real kernel alone until TIER-R gives
-// it an emulated computer again.
-const computers: readonly (readonly [string, Installs])[] = [
-    ['testTheDoorRunsAProgramAsTheContractSays', real],
-    ['testTheFakeRunsAsTheComputerDoes', real],
-];
 
 // value: a command run on the path of the suite's two folders, added to the environment it is given.
 async function run(installs: Installs, command: Command): Promise<Ran> {
@@ -39,7 +17,30 @@ async function run(installs: Installs, command: Command): Promise<Ran> {
     });
 }
 
-describe('runner', () => {
+// invariant: every runner that stands for a computer passes this one suite, under the title it is held to, as the
+// Go's `contracttest.Runner` holds the door and the fake. The suite's programs are shell scripts and the emulated
+// kernel runs no shell (PLAN-TS amendment 63), so the fake's twin runs over the real kernel alone, in a box of tier R,
+// until an emulated computer runs them again.
+real.describe('runner', { on: ['linux', 'macos'] }, (box) => {
+    const places = new Places(box.folder);
+
+    afterEach(settled);
+
+    afterAll(() => {
+        places.end();
+    });
+
+    // value: the door over the real kernel, the programs the suite installs laid in a folder of the box's own.
+    const onTheRealKernel: Installs = (programs) => ({
+        place: installed(places, programs),
+        runner: realSystem().programs,
+    });
+
+    const computers: readonly (readonly [string, Installs])[] = [
+        ['testTheDoorRunsAProgramAsTheContractSays', onTheRealKernel],
+        ['testTheFakeRunsAsTheComputerDoes', onTheRealKernel],
+    ];
+
     test.each(computers)(
         '%s: a program that ran and failed is an answer, with its exit status and both its streams',
         async (_title, installs) => {

@@ -1,5 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -62,15 +61,20 @@ export async function code(act: () => Promise<unknown>): Promise<string> {
     return '';
 }
 
-// value: folders of the test's own under the system's temporary one, and the readers of their pipes, each taken away
-// when the test ends, so a test that fails leaves no reader waiting on a pipe nobody opens.
+// value: folders of the test's own, taken from what the test hands it: the system's temporary one for a bare test, its
+// box for a test of tier R; and the readers of their pipes, each taken away when the test ends, so a test that fails
+// leaves no reader waiting on a pipe nobody opens.
 export class Places {
+    readonly #folder: (name: string) => string;
     readonly #made: string[] = [];
     readonly #readers: Bun.Subprocess[] = [];
 
+    constructor(folder: (name: string) => string) {
+        this.#folder = folder;
+    }
+
     place(): string {
-        const temporary = mkdtempSync(join(tmpdir(), 'spwn-runner-'));
-        const made = realpathSync(temporary);
+        const made = this.#folder('spwn-runner');
         this.#made.push(made);
         return made;
     }

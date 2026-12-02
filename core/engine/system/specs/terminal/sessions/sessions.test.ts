@@ -9,10 +9,11 @@ import {
     onGuest,
     settled,
 } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { Places } from '../../__setup__/installed.ts';
 
 const fixture = fileURLToPath(new URL('__fixtures__/here.ts', import.meta.url));
-const places = new Places();
+const places = new Places(temporaryFolder);
 
 afterEach(settled);
 
@@ -57,7 +58,7 @@ onGuest('sessions', () => {
     test('testASessionRunsWhileItsLeaderDoes', async () => {
         // Given - the sessions of this computer
         const kernel = realKernel(ending);
-        const { door, state } = await kernelDoor(kernel);
+        const { door, state } = await kernelDoor(kernel, temporaryFolder);
         places.adopt(state);
         const read = sessions(kernel, door);
 

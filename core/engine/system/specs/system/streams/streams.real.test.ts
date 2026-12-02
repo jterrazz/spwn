@@ -1,14 +1,15 @@
+import { real } from '@spwn/sandbox';
 import { join } from 'node:path';
 
 import { context, install, Places, realSystem } from '../../__setup__/installed.ts';
 
-const places = new Places();
+real.describe('streams', { on: ['linux', 'macos'] }, (box) => {
+    const places = new Places(box.folder);
 
-afterEach(() => {
-    places.end();
-});
+    afterEach(() => {
+        places.end();
+    });
 
-describe('streams', () => {
     test('a program that writes to /dev/stderr by name is refused on Linux, whose stream of errors is a socket, and heard on macOS', async () => {
         // Given - a program that opens /dev/stderr by its name, then says how that went on its output
         const place = places.place();
