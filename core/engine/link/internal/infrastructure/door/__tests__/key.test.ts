@@ -9,6 +9,7 @@ import { agreed, algorithms, signing } from '../key.ts';
 import { book, Held, outcome, pair, rekey, turns } from './__setup__/held.ts';
 import type { Mode } from './__setup__/held.ts';
 import { ecdhInit, ecdhReplyType, kexInit, newKeys, Raw } from './__setup__/raw.ts';
+import { served } from './__setup__/served.ts';
 
 // value: a door of the proof, `mini`, that trusts `studio`, draws `drawn` as its challenge, tells what broke, and
 // hands the cut of each connection's handshake limit to the proof, which no real clock waits on. It reads mini's key
@@ -55,6 +56,10 @@ async function pending(
     await asked;
     return { answered, client };
 }
+
+// value: what the patch of ssh2 says when a packet of the key exchange comes while the host key signs; a second KEXINIT
+// never reaches the patch's guard, since ssh2 refuses it itself, in its own words, one step before.
+const patched = 'Received a key exchange packet while the host key signs';
 
 // value: the words the enclave's failure says, as the proof's key words it.
 const enclaveBroke = 'the enclave broke while it signed';
@@ -175,34 +180,38 @@ describe('key', () => {
     });
 
     test.each([
-        ['NEWKEYS', newKeys],
-        ['a second KEXINIT', kexInit],
-        ['a second KEXECDH_INIT', ecdhInit],
-    ])('%s while the host key signs is fatal and no reply is written', async (_name, extra) => {
-        // Given - two clients that asked the key exchange of a door whose key holds back its signature
-        const [mini, studio] = [new Held(), new Held()];
-        const door = doorOf(mini, studio, [], []);
-        mini.mode = 'hangs';
-        const early = await pending(door, mini);
+        ['NEWKEYS', newKeys, patched],
+        ['a second KEXINIT', kexInit, 'Received extra KEXINIT during handshake'],
+        ['a second KEXECDH_INIT', ecdhInit, patched],
+    ])(
+        '%s while the host key signs is fatal and no reply is written',
+        async (_name, extra, said) => {
+            // Given - two clients that asked the key exchange of a door whose key holds back its signature
+            const [mini, studio] = [new Held(), new Held()];
+            const door = doorOf(mini, studio, [], []);
+            mini.mode = 'hangs';
+            const early = await pending(door, mini);
 
-        // When - the first sends one more packet of the exchange before the signature, the second waits for it
-        early.client.send(extra());
-        await early.client.closed;
-        mini.release();
-        await turns(10);
-        const ended = await early.answered;
-        const waited = await pending(door, mini);
-        mini.release();
-        await turns(20);
-        const control = waited.client.types();
-        waited.client.end();
-        await waited.answered;
+            // When - the first sends one more packet of the exchange before the signature, the second waits for it
+            early.client.send(extra());
+            await early.client.closed;
+            mini.release();
+            await turns(10);
+            const ended = await early.answered;
+            const waited = await pending(door, mini);
+            mini.release();
+            await turns(20);
+            const control = waited.client.types();
+            waited.client.end();
+            await waited.answered;
 
-        // Then - the first connection ended with no reply written, and the second was answered
-        expect(ended).toBeInstanceOf(Error);
-        expect(early.client.types()).not.toContain(ecdhReplyType);
-        expect(control).toContain(ecdhReplyType);
-    });
+            // Then - the first connection ended with no reply written, for the reason the case names, and the second was answered
+            expect(ended).toBeInstanceOf(Error);
+            expect(ended instanceof Error ? ended.message : '').toContain(said);
+            expect(early.client.types()).not.toContain(ecdhReplyType);
+            expect(control).toContain(ecdhReplyType);
+        },
+    );
 
     test('a hang-up while the host key signs writes and throws nothing', async () => {
         // Given - a door whose key holds back its signature, on a socket that counts writes after it is destroyed
@@ -268,5 +277,45 @@ describe('key', () => {
             before: 1,
             drawn: 'drawn',
         });
+    });
+
+    // invariant: what the host key resolves is a signature or it is nothing: a Promise that resolves anything else ends
+    // that connection with the patch's own words, never a key exchange finished on garbage; and a signature that comes
+    // after the hang-up finishes nothing, so no key exchange runs on a connection already closed.
+    test('a host key that resolves no signature ends its connection', async () => {
+        // Given - ssh2's server whose host key resolves a string
+        const held = new Held();
+        const { client, probe } = await served(held, async () => await Promise.resolve('nonsense'));
+
+        // When - a client asks the key exchange
+        await turns(100);
+        client.end();
+
+        // Then - the server ended it for that, and signed once
+        expect(probe.errors.join(' ')).toContain('the host key resolved no signature');
+        expect(probe.signs).toBe(1);
+    });
+
+    test('a signature that comes after the hang-up finishes no key exchange and signs nothing more', async () => {
+        // Given - ssh2's server whose host key signs only when it is told, and a client that asked the exchange
+        const held = new Held();
+        const release = Promise.withResolvers<Buffer>();
+        const { near, probe } = await served(held, async () => await release.promise);
+        for (let turn = 0; turn < 200 && probe.signs === 0; turn += 1) {
+            await turns(1);
+        }
+
+        // When - the client hangs up, then the signature comes
+        near.destroy();
+        await turns(20);
+        release.resolve(Buffer.from('a signature'));
+        await turns(50);
+
+        // Then - the host key signed once, the exchange was never finished, and nothing was thrown
+        expect({
+            errors: probe.errors,
+            finished: probe.finished,
+            signs: probe.signs,
+        }).toStrictEqual({ errors: [], finished: 0, signs: 1 });
     });
 });
