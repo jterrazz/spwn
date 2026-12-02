@@ -92,10 +92,10 @@ describe('fuzz', () => {
         // Then - the truthful run says one file twice, and the lying one is caught at its fourth step
         expect(truthful.answers.slice(2)).toStrictEqual([
             'file #1 mode 100644 nlink 2 uid me size 0',
-            'file #1 mode 100644 nlink 2 uid me size 0 mtime same',
+            'file #1 mode 100644 nlink 2 uid me size 0',
         ]);
         expect(parted(truthful, lied)).toBe(
-            'step 4 {"dir":0,"flags":[],"name":"b","verb":"fstatat"}: the real kernel answered file #1 mode 100644 nlink 2 uid me size 0 mtime same, the emulated one file #2 mode 100644 nlink 2 uid me size 0',
+            'step 4 {"dir":0,"flags":[],"name":"b","verb":"fstatat"}: the real kernel answered file #1 mode 100644 nlink 2 uid me size 0, the emulated one file #2 mode 100644 nlink 2 uid me size 0',
         );
     });
 

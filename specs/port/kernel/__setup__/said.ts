@@ -54,9 +54,10 @@ export class Said {
     }
 
     // invariant: a file's time is said only against its own last stat within one stretch: `mtime new` when it moved,
-    // `mtime same` when not; a folder's is the file system's to move, and is never said.
-    #moved(file: number, value: Readonly<Record<string, unknown>>): string {
-        if (value.kind !== 'file') {
+    // `mtime same` when not; a folder's is the file system's to move, and is never said; a stat of the door (`fstatat`)
+    // carries no time in the contract, so it says none and leaves the last one held.
+    #moved(file: number, value: Readonly<Record<string, unknown>>, timed: boolean): string {
+        if (!timed || value.kind !== 'file') {
             return '';
         }
         const before = this.#times.get(file);
@@ -75,7 +76,7 @@ export class Said {
 
     // invariant: a folder's length is the file system's, not the kernel's (ext4, tmpfs and APFS each say their own),
     // so it is said of a file and a link alone.
-    stat(value: Readonly<Record<string, unknown>>): string {
+    stat(value: Readonly<Record<string, unknown>>, timed = true): string {
         const ino = typeof value.ino === 'bigint' ? value.ino : -1n;
         if (!this.#files.has(ino)) {
             this.#files.set(ino, this.#files.size + 1);
@@ -84,7 +85,7 @@ export class Said {
         const uid = value.uid === this.#uid ? 'me' : String(value.uid);
         const size = value.kind === 'folder' ? '' : ` size ${String(value.size)}`;
         const mode = typeof value.mode === 'number' ? value.mode.toString(8) : '?';
-        return `${String(value.kind)} #${String(label)} mode ${mode} nlink ${String(value.nlink)} uid ${uid}${size}${this.#moved(label, value)}`;
+        return `${String(value.kind)} #${String(label)} mode ${mode} nlink ${String(value.nlink)} uid ${uid}${size}${this.#moved(label, value, timed)}`;
     }
 }
 
@@ -102,7 +103,7 @@ function valued(said: Said, step: Step, value: unknown): string {
         return `bytes ${JSON.stringify(Buffer.from(value).toString('utf8'))}`;
     }
     if (isRecord(value)) {
-        return said.stat(value);
+        return said.stat(value, step.verb !== 'fstatat');
     }
     return typeof value === 'string' ? value : JSON.stringify(value);
 }
