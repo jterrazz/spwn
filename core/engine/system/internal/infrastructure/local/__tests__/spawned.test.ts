@@ -1,4 +1,5 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { constants as system } from 'node:os';
 import { join } from 'node:path';
 
 import { realKernel } from '../kernel.ts';
@@ -104,6 +105,25 @@ describe('spawned', () => {
 
         // Then - the program it runs from is this process's own
         expect(kernel.self.executable).toBe(process.execPath);
+    });
+
+    test('a signal is sent to one process or one group, named by a whole number, never to every one', async () => {
+        // Given - this process's own group, every process, the first one, a number with a fraction, none, and a
+        // number as text
+        const kernel = realKernel(ending);
+        const text: unknown = await Reflect.apply(kernel.kill, undefined, [String(process.pid), 0]);
+        const told = await Promise.all([
+            kernel.kill(0, 0),
+            kernel.kill(-1, 0),
+            kernel.kill(1, 0),
+            kernel.kill(2.5, 0),
+            kernel.kill(Number.NaN, 0),
+        ]);
+
+        // Then - each is refused before the system is asked
+        expect([...told, text]).toStrictEqual(
+            Array.from({ length: 6 }, () => ({ errno: system.errno.EINVAL })),
+        );
     });
 
     test('a program at the terminal of this process shares its streams, and its exit is the answer', async () => {

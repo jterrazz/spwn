@@ -171,7 +171,8 @@ export type Child = {
     readonly write: (bytes: Uint8Array) => Promise<Answer<number>>;
 };
 
-// value: the signal a process or a group is sent; none asks whether it is there.
+// value: the signal a process or a group is sent; none asks whether it is there. The process is named by a whole number
+// above 1, the group by one below -1; 0, 1, -1 and what is no whole number are refused with EINVAL.
 export type Sent = 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM';
 
 // value: one connection accepted on a socket: its bytes read, nothing once it ended; bytes written in order; its

@@ -85,12 +85,17 @@ export async function spawned(
     );
 }
 
-// value: a signal sent to a process, or to the group it leads when its number is below zero.
+// invariant: a signal is sent to one process, or to the group one leads when its number is below zero, named by a
+// whole number: 0 (this process's own group), -1 (every process this user may signal) and 1 (the first process of the
+// system) are refused as an argument the system refuses, and so is what is no whole number, never coerced to one.
 export async function killed(
     numbered: Numbering['numbered'],
     pid: number,
     signal: Sent,
 ): Promise<Answer<undefined>> {
+    if (!Number.isInteger(pid) || !(pid > 1 || pid < -1)) {
+        return { errno: system.errno.EINVAL };
+    }
     return await done(numbered, () => process.kill(pid, signal));
 }
 
