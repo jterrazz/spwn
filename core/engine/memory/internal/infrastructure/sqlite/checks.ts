@@ -6,11 +6,6 @@ export const file = 'memory.db';
 
 export const companions = [`${file}-wal`, `${file}-shm`, `${file}-journal`] as const;
 
-// value: the name the copy of the memory takes before a chain runs on it: the number of the shape it holds.
-export function before(number: number): string {
-    return `${file}.before-${String(number)}`;
-}
-
 // value: whether a file is a regular file of the process's user alone, with one name: no bit of its mode for its
 // group or for others.
 function ownFile(place: Place, found: Found): boolean {

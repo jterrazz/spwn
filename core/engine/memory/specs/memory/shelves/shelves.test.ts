@@ -1,6 +1,6 @@
 import { cases } from '../../../../../kernel/record/__tests__/__setup__/gatewaytest.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { held } from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+import { held, ours } from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
 import { open } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 
 describe('shelves', () => {
@@ -8,7 +8,7 @@ describe('shelves', () => {
     // the shelf in memory is proved on the memory: each case sees the same on both.
     test.each(cases)('testTheShelfInMemoryKeepsTheContractOfAShelf: %s', async (_, check) => {
         // Given - the shelf in memory and the memory's own, each fresh
-        const shelf = await open(held().place, []);
+        const shelf = await open(held().place, ours);
 
         // When - each is handed the case
         const seen = [await check(inProcess()), await check(shelf)];

@@ -1,7 +1,6 @@
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
-import type { Row as Kept } from '../../../kernel/record/record.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: one document of the memory as it is printed: its store, its key, and its text, written as it was judged.
@@ -34,11 +33,18 @@ export const foreign = new Mode({
     when: 'what stands at the place of the memory is not a file of its own',
 });
 
-export const newer = new Mode({
-    code: 'memory.newer',
-    repair: 'open the newer build again, or quit it and keep the memory as it is',
+export const otherShape = new Mode({
+    code: 'memory.other-shape',
+    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
     type: refused,
-    when: 'the memory was written by a newer build of the program, so this one neither reads it nor writes over it',
+    when: "the memory holds another shape than this build's, so this build neither reads it nor writes over it",
+});
+
+export const unshaped = new Mode({
+    code: 'memory.unshaped',
+    repair: 'write the print above beside the name of that store in the shape of the memory, which starts every memory fresh',
+    type: refused,
+    when: "a kept store's shape is not the one the shape of the memory names, so the program is not composed",
 });
 
 export const unopened = new Mode({
@@ -46,13 +52,6 @@ export const unopened = new Mode({
     repair: 'read the cause above, then open Spwn again',
     type: failed,
     when: 'the memory could not be opened, so the engine does not start',
-});
-
-export const stepFailed = new Mode({
-    code: 'memory.step-failed',
-    repair: 'report it with the step named above: the memory and its copy are kept as they were',
-    type: failed,
-    when: 'a step that brings the memory to the shape of this build failed: the memory is as it was before the first step, and its copy is kept beside it',
 });
 
 const row = wire.document('Row', { document: wire.text(), key: wire.text(), store: wire.text() });
@@ -86,25 +85,6 @@ export const empty: Confirms<Readonly<Record<never, never>>, Reset> = {
     summary:
         'Empty what the program can fill again by itself, and nothing only the owner can redo.',
     word: 'reset',
-};
-
-// value: the rows of the memory as a step changes them, inside the one step the whole chain runs in.
-export type Rows = {
-    readonly delete: (store: string, key: string) => void;
-    readonly list: (store: string) => readonly Kept[];
-    readonly put: (store: string, key: string, document: Uint8Array) => void;
-};
-
-// value: one numbered step that brings the documents of the memory from one shape to the next, forward only. It
-// changes rows through what it is handed, inside the one step the whole chain runs in, and says what it does; a step
-// that throws fails the chain.
-// invariant: a step names each kept store whose shape it leaves, with the print of that shape, so a kept store whose
-// description moved with no step is refused.
-export type Step = {
-    readonly change: (rows: Rows) => void;
-    readonly number: number;
-    readonly says: string;
-    readonly shapes: Readonly<Record<string, string>>;
 };
 
 // value: what the system says of a file at a bare name of the memory's folder, read with no link followed: where it

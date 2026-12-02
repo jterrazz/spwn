@@ -49,7 +49,7 @@ A file a person writes is described in one place, with `core/kernel/schema`, and
 - **What is derived is checked by a stranger.** The generated JSON Schema is held against a judge that knows nothing of the reading, on every case and every manifest of the store.
 - **What is retired is kept apart.** A key a document no longer has is the words of a refusal, said out of kindness, in the one `retired.go` beside the description. Nothing reads what is written under it, and no live description names an old shape.
 
-Two things stand on it and are outlines. Between two devices, `core/kernel/channel`: each channel carries a mark taken from its descriptions, so two Macs on different builds keep talking where they agree and switch off the one channel that differs. For what the engine remembers, `core/engine/memory` and `core/engine/migrations`: one embedded database file whose rows are described documents, and numbered steps, forward only, between two shapes.
+Two things stand on it and are outlines. Between two devices, `core/kernel/channel`: each channel carries a mark taken from its descriptions, so two Macs on different builds keep talking where they agree and switch off the one channel that differs. For what the engine remembers, `core/engine/memory`: one embedded database file whose rows are described documents, of one shape before V1, stamped in the file, and a memory of any other shape is refused rather than brought forward.
 
 ## To understand X, open Y
 

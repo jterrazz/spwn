@@ -14,6 +14,10 @@ import { join } from 'node:path';
 
 import type { Found, Place } from '../../../../../contract/memory.ts';
 
+// value: the stamp the proofs open a memory with, as a build of one shape; and the stamp of a build of another.
+export const ours = 7;
+export const theirs = 8;
+
 function kindOf(stat: BigIntStats): Found['kind'] {
     if (stat.isFile()) {
         return 'file';

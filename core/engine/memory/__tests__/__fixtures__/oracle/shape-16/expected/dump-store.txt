@@ -1,1 +1,0 @@
-{"rows":[{"store":"machine.machines","key":"dev","document":"bytes that are no text: ��, ��, ���, ����, �� end"},{"store":"machine.machines","key":"empty","document":""}]}

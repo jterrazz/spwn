@@ -4,20 +4,19 @@ The engine: what runs under the three spaces, holds the parts of the program, an
 
 It is the fourth part of the core, beside the kernel, the two APIs and the three spaces. The spaces stand on it: a space imports the engine, the engine imports none of them, and the one file that hands it their bricks is `__legacy__/go/core/core.go`.
 
-| Brick         | Status  | Is                                                                                       |
-| ------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `engine`      | living  | holds the parts: refusals at composition, the scoped handle, the configuration, the beat |
-| `permissions` | living  | the consents macOS gives the program on its Mac: each read truthfully, asked for         |
-| `navigation`  | living  | the tree of each space and machine, the read of one page, the pages Find lists           |
-| `findings`    | living  | what needs the owner: ranked, counted per scope, cleared only from this Mac              |
-| `device`      | living  | who holds a key this Mac paired with: the book, its seal, pairing, forgetting, the door  |
-| `link`        | outline | two engines talking: the door, the hello, the verdict per channel, the mirror            |
-| `vault`       | living  | the secrets this Mac keeps, and the grant of a name to a machine, never of a value       |
-| `memory`      | outline | what the engine remembers, in one embedded database file, each row a described document  |
-| `migrations`  | outline | the numbered steps that bring that memory from one shape to the next, forward only       |
-| `system`      | outline | the one door to the programs and the files of a computer, and the record of each write   |
+| Brick         | Status  | Is                                                                                         |
+| ------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `engine`      | living  | holds the parts: refusals at composition, the scoped handle, the configuration, the beat   |
+| `permissions` | living  | the consents macOS gives the program on its Mac: each read truthfully, asked for           |
+| `navigation`  | living  | the tree of each space and machine, the read of one page, the pages Find lists             |
+| `findings`    | living  | what needs the owner: ranked, counted per scope, cleared only from this Mac                |
+| `device`      | living  | who holds a key this Mac paired with: the book, its seal, pairing, forgetting, the door    |
+| `link`        | outline | two engines talking: the door, the hello, the verdict per channel, the mirror              |
+| `vault`       | living  | the secrets this Mac keeps, and the grant of a name to a machine, never of a value         |
+| `memory`      | outline | what the engine remembers, in one embedded database file of one shape, each row a document |
+| `system`      | outline | the one door to the programs and the files of a computer, and the record of each write     |
 
-Ten bricks. Two folders beside them are no brick: `host/`, how the engine holds a part (what it refuses, the handle scoped by grants, the calls with their machine, the entries, the manifest), and `__legacy__/go/core/engine/specs/extensiontest/`, the conformance suite every part runs and a machine held in memory.
+Nine bricks. Two folders beside them are no brick: `host/`, how the engine holds a part (what it refuses, the handle scoped by grants, the calls with their machine, the entries, the manifest), and `__legacy__/go/core/engine/specs/extensiontest/`, the conformance suite every part runs and a machine held in memory.
 
 ## Owns
 

@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { damaged } from '../../../../../../kernel/record/record.ts';
-import { stepFailed } from '../../../../contract/memory.ts';
-import type { Place, Rows } from '../../../../contract/memory.ts';
+import type { Place } from '../../../../contract/memory.ts';
+import { rowsOf } from '../rows.ts';
+import type { Rows } from '../rows.ts';
 import { file, open } from '../sqlite.ts';
-import { held, outside, shapeOf } from './__setup__/held.ts';
+import { held, ours, outside } from './__setup__/held.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -16,7 +17,7 @@ const decoder = new TextDecoder();
 // value: a memory holding one row of its own, `probe.one/a`, and one a build that is not this program wrote, whose key
 // is the byte FF, no UTF-8; closed.
 async function planted(dir: string, place: Place): Promise<void> {
-    const shelf = await open(place, []);
+    const shelf = await open(place, ours);
     await shelf.put(context, 'probe.one', 'a', encoder.encode('a'));
     await shelf.close();
     const other = new Database(join(dir, file));
@@ -49,7 +50,7 @@ describe('rows', () => {
         // Given - a memory holding a row of its own and one whose key is no UTF-8
         const { dir, place } = held();
         await planted(dir, place);
-        const shelf = await open(place, []);
+        const shelf = await open(place, ours);
 
         // When - the memory is listed and read, and another store is written
         const seen = [
@@ -71,18 +72,20 @@ describe('rows', () => {
         const { dir, place } = held();
         await planted(dir, place);
 
-        // When - a chain whose step lists the store and writes each row again opens it
-        const step = { change: duplicated, number: 1, says: 'writes every row again', shapes: {} };
-        const chained = await answered(async () => await open(place, [step]));
+        // When - a step lists the store and writes each row again
+        const shelf = await open(place, ours);
+        const stepped = await answered(async () => {
+            shelf.step(() => {
+                duplicated(rowsOf(shelf.database));
+            });
+            await Promise.resolve();
+        });
+        await shelf.close();
         const counted = outside(join(dir, file), (rows) =>
             rows.query<{ rows: number }, []>('SELECT count(*) AS rows FROM row').get(),
         );
 
-        // Then - the chain fails, the memory keeps its two rows alone, and its shape is as it was
-        expect([
-            String(chained).startsWith(stepFailed.code),
-            counted?.rows,
-            shapeOf(join(dir, file)),
-        ]).toStrictEqual([true, 2, 0]);
+        // Then - the step fails naming the row, and the memory keeps its two rows alone
+        expect([stepped, counted?.rows]).toStrictEqual([refused, 2]);
     });
 });

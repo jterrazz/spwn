@@ -2,7 +2,13 @@ import type { Database } from 'bun:sqlite';
 
 import { damaged } from '../../../../../kernel/record/record.ts';
 import type { Row } from '../../../../../kernel/record/record.ts';
-import type { Rows } from '../../../contract/memory.ts';
+
+// value: the rows of the memory read and written on one connection, inside whatever step it is in.
+export type Rows = {
+    readonly delete: (store: string, key: string) => void;
+    readonly list: (store: string) => readonly Row[];
+    readonly put: (store: string, key: string, document: Uint8Array) => void;
+};
 
 // value: the one statement each act of the memory runs, as the oracle runs it; a row's store and key are read as their
 // bytes, so a name that is no UTF-8 is never read as another.
@@ -48,7 +54,6 @@ export function named(rows: readonly Kept[]): Row[] {
     });
 }
 
-// value: the rows of the memory read and written on one connection, inside whatever step it is in.
 export function rowsOf(database: Database): Rows {
     return {
         delete: (store, key) => {
@@ -61,7 +66,8 @@ export function rowsOf(database: Database): Rows {
     };
 }
 
-// value: the shape a memory holds, and how many tables of rows it has: none for a file made and never given its table.
+// value: the stamp of the shape a memory holds, and how many tables of rows it has: none for a file made and never
+// given its table.
 export function shapeOf(database: Database): { readonly number: number; readonly tables: number } {
     const shape = database.query<{ user_version: number }, []>('PRAGMA user_version').get();
     const counted = database.query<{ tables: number }, []>(statements.tables).get();

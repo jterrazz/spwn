@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { marshal } from '../../../kernel/call/json.ts';
@@ -16,62 +15,49 @@ import {
     required,
     string,
 } from '../../../kernel/schema/schema.ts';
-import { compose, disk } from '../composition.ts';
-import {
-    outside,
-    placeOf,
-    scratch,
-} from '../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
-
-// value: the memories the oracle wrote, each beside what the oracle answered on its own copies of it, made by
-// `__legacy__/go/specs/port/memory/driver` and frozen here, so the proof outlives the Go.
-const oracle = join(import.meta.dir, '__fixtures__/oracle');
-const fixtures = readdirSync(oracle).toSorted();
+import { check, compose, disk, print, shapes, stamp } from '../composition.ts';
+import { otherShape, unshaped } from '../contract/memory.ts';
+import { held, shapeOf } from '../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+import { open } from '../internal/infrastructure/sqlite/sqlite.ts';
 
 const context = background();
+const encoder = new TextEncoder();
 
 const says = required(string(), 'what it says', label);
 const since = optional(string(), 'since when', label);
 
-const described = new Document({
+const probe = new Document({
     address: 'docs/reference/probe.md',
     kind: 'probe',
     root: object('a probe', 'one thing it says', { says, since }),
 });
 
-// value: the stores the oracle's expectations were composed with, as its driver declares them.
+const moved = new Document({
+    address: 'docs/reference/probe.md',
+    kind: 'probe',
+    root: object('a probe', 'one thing it says', { says, from: since }),
+});
+
+// value: the stamp of the shape of the memory this build reads, as the golden of its shape: a change of a store moves
+// it, and the lot that moves it says that this build starts the owner's memory fresh.
+const golden = 2_007_505_011;
+
 const stores = [
-    declare('journal.lines', kept, described),
-    declare('machine.machines', kept, described),
-    declare('probe.seen', refillable, described),
-    declare('probe.mirror', refillable, described),
+    declare('journal.lines', kept, probe),
+    declare('probe.seen', refillable, probe),
+    declare('probe.mirror', refillable, probe),
 ];
 
-// value: a copy of a fixture in a folder of its own at 0700, each file at 0600.
-function copied(from: string, into: string): string {
-    mkdirSync(into, { mode: 0o700 });
-    for (const name of readdirSync(from)) {
-        copyFileSync(join(from, name), join(into, name));
-        chmodSync(join(into, name), 0o600);
-    }
-    return into;
-}
+const memory = compose({ driver: disk, stores });
 
-// value: a failure as the oracle's driver writes it: its code and its subject, or the words of an error none declares.
-function refusal(error: unknown): string {
-    const declared = failure(error);
-    return declared === undefined
-        ? `error ${String(error)}\n`
-        : `failure ${declared.mode.code}\n${declared.subject}\n`;
-}
-
-// value: what a call answered, as the wire writes it, or its failure as the oracle's driver writes it.
-async function answered(act: () => Promise<unknown>): Promise<string> {
+// value: the code of the failure an act threw, empty when it threw none.
+async function refusal(act: () => Promise<unknown>): Promise<string> {
     try {
-        return `${marshal(await act())}\n`;
+        await act();
     } catch (error) {
-        return refusal(error);
+        return failure(error)?.mode.code ?? `not a failure: ${String(error)}`;
     }
+    return '';
 }
 
 function handler(calls: readonly Handler[], name: string): Handler {
@@ -82,160 +68,83 @@ function handler(calls: readonly Handler[], name: string): Handler {
     return found;
 }
 
-function byBytes(one: string, other: string): number {
-    return Buffer.compare(Buffer.from(one), Buffer.from(other));
-}
-
-type Listed = {
-    readonly name: string;
-    readonly sql: string;
-    readonly tbl_name: string;
-    readonly type: string;
-};
-type Kept = {
-    readonly bytes: Uint8Array;
-    readonly key: string;
-    readonly kind: string;
-    readonly store: string;
-};
-
-// value: the header, the shape, the schema, the rows and the integrity of one database, as the oracle's driver prints
-// them.
-function printed(path: string): string {
-    const raw = readFileSync(path);
-    if (raw.length < 100) {
-        return `header none, ${String(raw.length)} bytes\n`;
-    }
-    return outside(path, (database) => {
-        const shape = database.query<{ user_version: number }, []>('PRAGMA user_version').get();
-        const schemas = database
-            .query<Listed, []>(
-                "SELECT type, name, tbl_name, coalesce(sql, '') AS sql FROM sqlite_schema ORDER BY name",
-            )
-            .all();
-        const rows = schemas.some((one) => one.name === 'row')
-            ? database
-                  .query<Kept, []>(
-                      'SELECT hex(store) AS store, hex(key) AS key, document AS bytes, typeof(document) AS kind FROM row ORDER BY store, key',
-                  )
-                  .all()
-            : [];
-        const integrity = database
-            .query<{ integrity_check: string }, []>('PRAGMA integrity_check')
-            .get();
-        const lines = [
-            `header ${String(raw[18])} ${String(raw[19])}`,
-            `shape ${String(shape?.user_version)}`,
-            ...schemas.map((one) => `schema ${one.type} ${one.name} ${one.tbl_name} ${one.sql}`),
-            ...rows.map((row) => {
-                const sum = createHash('sha256').update(row.bytes).digest('hex');
-                return `row ${row.store.toLowerCase()} ${row.key.toLowerCase()} ${String(row.bytes.length)} ${sum} ${row.kind}`;
-            }),
-            `integrity ${String(integrity?.integrity_check)}`,
-        ];
-        return `${lines.join('\n')}\n`;
-    });
-}
-
-// value: the state of a memory as the oracle's driver prints it: the names of its folder with their modes, then each
-// database of the memory, each by what `printed` says of it.
-function state(dir: string): string {
-    const listed = readdirSync(dir).toSorted(byBytes);
-    const folder = listed.map(
-        (name) => `${name} ${(statSync(join(dir, name)).mode % 0o1000).toString(8)}\n`,
-    );
-    const databases = listed
-        .filter((name) => name === 'memory.db' || name.startsWith('memory.db.before-'))
-        .map((name) => `database ${name}\n${printed(join(dir, name))}`);
-    return `folder\n${folder.join('')}${databases.join('')}`;
-}
-
-// value: a chain of the shape this build reads, 17 steps that change no row, as every step of the migrations' chain:
-// that chain is the oracle's, step by step, by the migrations' own proof, and a brick reaches it through the engine's
-// composition alone.
-const chain = Array.from({ length: 17 }, (_, at) => ({
-    change: (): void => undefined,
-    number: at + 1,
-    says: `step ${String(at + 1)}`,
-    shapes: {},
-}));
-
-const memory = compose({ chain, driver: disk, stores });
-
-// value: what the port answers with no engine on its own copy of a fixture: the dump, whole, of one store and of one
-// no brick declares, or the refusal of the read.
-async function recalled(fixture: string, work: string): Promise<Record<string, string>> {
-    const copy = copied(fixture, join(work, 'recall'));
-    try {
-        const [calls, closed] = await memory.recall(placeOf(copy));
-        const dump = handler(calls, 'memory.dump');
-        const seen = {
-            'dump-store.txt': await answered(
-                async () => await dump.invoke(context, '{"store":"machine.machines"}'),
-            ),
-            'dump-undeclared.txt': await answered(
-                async () => await dump.invoke(context, '{"store":"probe.undeclared"}'),
-            ),
-            'dump.txt': await answered(async () => await dump.invoke(context, '{}')),
-        };
-        await closed();
-        return seen;
-    } catch (error) {
-        return { 'dump.txt': refusal(error) };
-    }
-}
-
-// value: what the port answers on its own copies of a fixture, file by file as the oracle's driver writes them: what
-// it answers with no engine, the state the engine's opening leaves, and the reset then the dump of what is left.
-async function ported(fixture: string): Promise<Record<string, string>> {
-    const work = scratch();
-    const seen = await recalled(fixture, work);
-    const opened = copied(fixture, join(work, 'opened'));
-    let shut: () => Promise<void>;
-    try {
-        shut = await memory.open(placeOf(opened));
-    } catch (error) {
-        return { ...seen, 'opened-state.txt': state(opened), 'opened.txt': refusal(error) };
-    }
-    await shut();
-    const resetting = copied(opened, join(work, 'reset'));
-    const again = await memory.open(placeOf(resetting));
-    const confirmed = named(context, 'reset');
-    const emptied = handler(memory.calls, 'memory.reset');
-    const reset = await answered(async () => await emptied.invoke(confirmed, '{}'));
-    const left = await answered(
-        async () => await handler(memory.calls, 'memory.dump').invoke(context, '{}'),
-    );
-    await again();
-    return {
-        ...seen,
-        'opened-state.txt': state(opened),
-        'opened.txt': 'opened\n',
-        'reset-dump.txt': left,
-        'reset.txt': reset,
-    };
-}
-
-function expected(folder: string): Record<string, string> {
-    return Object.fromEntries(
-        readdirSync(folder)
-            .toSorted()
-            .map((name) => [name, readFileSync(join(folder, name), 'utf8')]),
-    );
-}
-
 describe('composition', () => {
-    test.each(fixtures)(
-        'a memory the Go wrote opens unchanged, dumps and resets as the Go does: %s',
-        async (name) => {
-            // Given - a memory the oracle wrote, and what the oracle answered on it
-            const want = expected(join(oracle, name, 'expected'));
+    test('the stamp of the memory is the golden of its shape, and moves with any store of it', () => {
+        // Given - the shape of the memory, and the same shape with one store moved, one more, and one less
+        const movedStore = new Map([...shapes, ['vault.book', print(moved)]]);
+        const oneMore = new Map([...shapes, ['probe.kept', print(probe)]]);
+        const oneLess = new Map([...shapes].filter(([store]) => store !== 'vault.book'));
 
-            // When - the port reads it, opens it with this build's chain, and resets it
-            const got = await ported(join(oracle, name, 'memory'));
+        // When - each is stamped
+        const stamps = [stamp(), stamp(movedStore), stamp(oneMore), stamp(oneLess)];
 
-            // Then - every answer and every state is the oracle's, byte for byte
-            expect(got).toStrictEqual(want);
-        },
-    );
+        // Then - the shape stamps the golden, and each change stamps another, none of them the 0 of no stamp
+        expect(stamps[0]).toBe(golden);
+        expect(new Set(stamps).size).toBe(4);
+        expect(stamps.every((one) => one > 0 && one < 2 ** 31)).toBe(true);
+    });
+
+    test('the program is refused at its composition for a kept store the shape does not name, or whose shape moved', () => {
+        // Given - a store filled again, a kept store the shape does not name, and a kept one whose description moved
+        const filled = declare('probe.seen', refillable, probe);
+        const unnamed = declare('probe.kept', kept, probe);
+        const movedKept = declare('journal.lines', kept, moved);
+
+        // When - the shape checks each
+        const checked = [filled, unnamed, movedKept].map((store) => {
+            try {
+                check([store]);
+            } catch (error) {
+                return failure(error)?.mode.code ?? `not a failure: ${String(error)}`;
+            }
+            return '';
+        });
+
+        // Then - the first owes nothing, and the two others are refused
+        expect(checked).toStrictEqual(['', unshaped.code, unshaped.code]);
+    });
+
+    test('a memory the engine opens takes the stamp of this build, dumps what it keeps, and resets what is filled again', async () => {
+        // Given - a memory the engine opened in a fresh folder, holding a kept row and a row filled again
+        const { dir, place } = held();
+        const shut = await memory.open(place);
+        await memory.shelf.put(context, 'journal.lines', 'a', encoder.encode('kept'));
+        await memory.shelf.put(context, 'probe.seen', 'b', encoder.encode('seen'));
+
+        // When - it is reset, dumped, closed, and read with no engine
+        const reset = await handler(memory.calls, 'memory.reset').invoke(
+            named(context, 'reset'),
+            '{}',
+        );
+        await shut();
+        const [calls, closed] = await memory.recall(place);
+        const recalled = await handler(calls, 'memory.dump').invoke(context, '{}');
+        await closed();
+
+        // Then - it carries the stamp, the reset emptied the stores filled again alone, and the read sees the kept row
+        expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
+        expect(marshal(reset)).toBe('{"emptied":["probe.mirror","probe.seen"]}');
+        expect(marshal(recalled)).toBe(
+            '{"rows":[{"store":"journal.lines","key":"a","document":"kept"}]}',
+        );
+    });
+
+    test('a memory of another shape is refused by the opening and by the read with no engine, every byte as it was', async () => {
+        // Given - a memory a build of another stamp made and wrote
+        const { dir, place } = held();
+        const other = await open(place, stamp() % 2 === 0 ? stamp() + 1 : stamp() - 1);
+        await other.put(context, 'journal.lines', 'a', encoder.encode('theirs'));
+        await other.close();
+        const bytes = readFileSync(join(dir, 'memory.db'));
+
+        // When - this build's engine opens it, and its command line reads it
+        const refused = [
+            await refusal(async () => await memory.open(place)),
+            await refusal(async () => await memory.recall(place)),
+        ];
+
+        // Then - both are refused as of another shape, and the file is as it was
+        expect(refused).toStrictEqual([otherShape.code, otherShape.code]);
+        expect(readFileSync(join(dir, 'memory.db')).equals(bytes)).toBe(true);
+    });
 });

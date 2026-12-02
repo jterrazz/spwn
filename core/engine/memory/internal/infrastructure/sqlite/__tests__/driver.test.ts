@@ -1,12 +1,12 @@
 import { disk } from '../driver.ts';
 import { file, open } from '../sqlite.ts';
-import { held } from './__setup__/held.ts';
+import { held, ours } from './__setup__/held.ts';
 
 describe('driver', () => {
     test('a connection that writes reaches the disk at each commit, with the full flush where macOS needs it', async () => {
         // Given - a memory, then a connection of the driver that writes it
         const { place } = held();
-        const shelf = await open(place, []);
+        const shelf = await open(place, ours);
         await shelf.close();
         const database = disk.open(place, file, 'write');
 
