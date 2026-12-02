@@ -15,33 +15,6 @@ export type Entry = {
     readonly document: string;
 };
 
-// value: what the released Spwn still holds on a machine before Spwn Next replaces it there. A machine it does not
-// hold says nothing of it.
-export class Released {
-    // value: the openings of the labels of the jobs it owns there, its engine's among them.
-    readonly labels: readonly string[];
-    // value: whether the table of Tailscale the machine serves from is the released Spwn's to write: This Mac's, which
-    // it shares with Spwn Next, and the one of each machine it runs. No part writes it.
-    readonly tailnet: boolean;
-
-    constructor(given: { readonly labels?: readonly string[]; readonly tailnet?: boolean } = {}) {
-        this.labels = [...(given.labels ?? [])];
-        this.tailnet = given.tailnet ?? false;
-    }
-
-    // invariant: a job is the released Spwn's when its label opens with an opening it owns, in any case of either.
-    owns(label: string): boolean {
-        return this.labels.some((opening) => lowered(label).startsWith(lowered(opening)));
-    }
-}
-
-// invariant: a character is lowered alone, never by the word around it, and a dotted capital I is an `i`, as Go does.
-function lowered(text: string): string {
-    return Array.from(text, (one) =>
-        one.codePointAt(0) === 0x1_30 ? 'i' : one.toLowerCase(),
-    ).join('');
-}
-
 // value: the files of a home, each named by a clean path below it, never absolute and never climbing: what is outside
 // the home is never reached, and no link is followed on the way.
 export type Home = {
@@ -122,10 +95,6 @@ export type Machine = {
     // invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
     // machine of the fleet but `This Mac`, the computer the engine runs on.
     readonly guest: () => boolean;
-    // invariant: what the released Spwn still holds on this machine, handed by the adapter that reads its machines:
-    // on This Mac and on every machine the released Spwn runs, until Spwn Next replaces it there; nothing on a machine
-    // Spwn Next made. A part acts on none of it.
-    readonly released: () => Released;
     // invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
     // that declares the grant `host-files`. Only This Mac's home is reached so; every other machine refuses, and its
     // files are reached by its commands.
