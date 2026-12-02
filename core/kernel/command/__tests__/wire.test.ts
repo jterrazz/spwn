@@ -304,6 +304,54 @@ describe('wire', () => {
         expect(there).toStrictEqual(here);
     });
 
+    test('a watch of a million documents is read with a heap that does not grow', async () => {
+        // Given - an engine that answers a watch with a million documents, a thousand a chunk, then its answer
+        const chunk = new TextEncoder().encode('{"each":{"seen":1}}\n'.repeat(1000));
+        const end = new TextEncoder().encode('{"answer":{"seen":0}}\n');
+        let sent = 0;
+        const watch = remote(greet.meta(), async () =>
+            await Promise.resolve({
+                close: () => undefined,
+                read: async () => {
+                    sent += 1;
+                    return await Promise.resolve(sent <= 1000 ? chunk : sent === 1001 ? end : undefined);
+                },
+                write: () => undefined,
+            }),
+        );
+        Bun.gc(true);
+        const base = process.memoryUsage().heapUsed;
+        let seen = 0;
+        let peak = 0;
+        await watch.invoke(background(), '', () => {
+            seen += 1;
+            if (seen % 250_000 === 0) {
+                Bun.gc(true);
+                peak = Math.max(peak, process.memoryUsage().heapUsed - base);
+            }
+        });
+
+        // Then - each document was read, and the heap held no more than 32 MB above where it was
+        expect(seen).toBe(1_000_000);
+        expect(peak).toBeLessThan(32 * 1024 * 1024);
+    }, 60_000);
+
+    test('a face that breaks on a document is not told the engine was lost', async () => {
+        // Given - a watch across the socket whose face throws on the first document it is handed
+        const [listening] = across([tail]);
+        let thrown: unknown;
+        try {
+            await listening?.invoke(background(), '{"follow":"true"}', () => {
+                throw new TypeError('the face broke');
+            });
+        } catch (error) {
+            thrown = error;
+        }
+
+        // Then - what the face threw is what the caller reads, never command.engine-lost
+        expect(thrown instanceof TypeError ? thrown.message : thrown).toBe('the face broke');
+    });
+
     test('a target given with a null input is placed in an input of its own', async () => {
         // Given - a target and the name typed, with an input written as null, where the oracle panics
         const line = '{"call":"specimen.erase","input":null,"target":"letter","typed":"letter"}';
