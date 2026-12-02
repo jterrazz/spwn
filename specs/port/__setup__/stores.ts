@@ -73,3 +73,63 @@ export function keptOwed(
         .filter((store) => named.has(store))
         .map((store) => `untranslated.txt owes the store ${store}, and the port keeps it`);
 }
+
+// value: the stores whose rows hold a wall-clock time, each with the fields of its document that hold it; the key of
+// such a row begins with its time, up to the first `/`.
+const timed: ReadonlyMap<string, readonly string[]> = new Map([['journal.lines', ['at']]]);
+
+// invariant: a row of a store that holds a time is read with that time written `<time>`, in its key and in each field
+// its document names, by the field's name and never by the look of the text; any other row is as it was.
+export function unclockedRow(
+    store: string,
+    key: string,
+    document: string,
+): { readonly document: string; readonly key: string } {
+    const fields = timed.get(store);
+    if (fields === undefined) {
+        return { document, key };
+    }
+    const cut = key.indexOf('/');
+    const kept = cut === -1 ? key : `<time>${key.slice(cut)}`;
+    try {
+        const read: unknown = JSON.parse(document);
+        if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+            return { document, key: kept };
+        }
+        const entries = Object.entries(read).map(([name, value]: [string, unknown]) => [
+            name,
+            fields.includes(name) ? '<time>' : value,
+        ]);
+        return { document: JSON.stringify(Object.fromEntries(entries)), key: kept };
+    } catch {
+        return { document, key: kept };
+    }
+}
+
+function unclockedDumped(row: unknown): unknown {
+    if (
+        typeof row !== 'object' ||
+        row === null ||
+        !('store' in row) ||
+        !('key' in row) ||
+        !('document' in row) ||
+        typeof row.key !== 'string' ||
+        typeof row.document !== 'string'
+    ) {
+        return row;
+    }
+    return { ...row, ...unclockedRow(String(row.store), row.key, row.document) };
+}
+
+// invariant: the answer of a dump of the memory is read with the time of each row written `<time>`, whichever engine
+// told it; an answer that holds no timed row, and any other answer, is as told.
+export function unclocked(line: string, told: string): string {
+    const answer = callOf(line) === 'memory.dump' ? answerOf(told) : undefined;
+    if (answer === undefined || !Array.isArray(answer.rows)) {
+        return told;
+    }
+    const rows = answer.rows.map(unclockedDumped);
+    return JSON.stringify(rows) === JSON.stringify(answer.rows)
+        ? told
+        : `${marshal({ answer: { ...answer, rows } })}\n`;
+}
