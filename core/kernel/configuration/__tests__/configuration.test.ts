@@ -34,6 +34,18 @@ function refusal(act: () => unknown): string {
 }
 
 describe('configuration', () => {
+    test('aNumberPastWhatJavaScriptHoldsWholeIsReadAsTheNearestNumberItHolds', () => {
+        // Given - a number the oracle accepts and holds whole on 64 bits, past 2^53
+        const values = resolve([declared], {
+            variable: variables({ SPWN_DEPOT_NEARLY_FULL: '9007199254740993' }),
+        });
+
+        // Then - it is accepted, and read as the nearest number JavaScript holds, where Go reads it whole
+        expect(read(declared, values.get('depot') ?? new Map<string, string>()).full).toBe(
+            2 ** 53,
+        );
+    });
+
     test('testAValueIsItsDefaultThenTheFileThenTheEnvironment', () => {
         // Given - a section whose keys are set by its defaults, by the file and by the environment
         declared.sound();

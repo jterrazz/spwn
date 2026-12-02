@@ -49,6 +49,15 @@ A document a person or the engine writes is read by `core/kernel/schema/tree.ts`
 | a yes or no written `True`, `TRUE`, `False` or `FALSE`                                               | read as no, all four: the word is compared with `true` alone                                                      | refused, `wrong-type`: `` `serves` is a yes or no written `True`: write `true` or `false` ``; the rules across keys of that object are then not judged                                            | the reader's finding 9 (T0-SCHEMA)                                                            | ``a yes or no written `True` is refused, never read as no``, `types.test.ts`                           |
 | a file with more than 1,000 refusals                                                                 | every refusal is listed                                                                                           | the first 1,000 are listed in the order they were met, then one line of rule `more` at the place of the last one listed: `799000 more are refused and not listed: a reading lists the first 1000` | the reader's finding 13 (T0-SCHEMA)                                                           | `4 MB of one key written again and again are refused in the time their bytes cost`, `tree.test.ts`     |
 
+## The books and the configuration
+
+What `core/kernel/record` and `core/kernel/configuration` answer that their Go did not (T0-RECORDS).
+
+| Case | The oracle at `c4ea7bd6c` | Now | Asked by | Red on the oracle's answer |
+| --- | --- | --- | --- | --- |
+| a document kept that the schema reads with no refusal and no value: an object whose key falls back with no default, bound by hand | `Book.Get` hands the zero value as read, and `Book.List` lists it | `record.damaged` with no sentence of a refusal: `Get` refuses it, `List` names it damaged, `Amend` never writes over it | the schema's reading, which never hands a half-read value (T0-SCHEMA, `testAKeyThatFallsBackToNothingIsNeverHandedAsRead`, `core/kernel/schema/__tests__/schema.test.ts`) | `aDocumentReadToNoValueIsDamagedAndNeverHandedAsRead`, `core/kernel/record/__tests__/record.test.ts` |
+| a number of the configuration past 2^53, within 64 bits (`SPWN_DEPOT_NEARLY_FULL=9007199254740993`) | accepted, and read whole as a Go `int` | accepted, and read as the nearest number JavaScript holds, `9007199254740992` | no plan row: the maker's choice that a key of kind `number` reads as a JavaScript `number`, named here for a reader to accept or refuse | `aNumberPastWhatJavaScriptHoldsWholeIsReadAsTheNearestNumberItHolds`, `core/kernel/configuration/__tests__/configuration.test.ts` |
+
 ## The rules on TypeScript
 
 The I rules and V-01, ported to the TypeScript tree by T0-GRAPH (`specs/architecture/`): what each judges that the Go rule did not, or no longer judges. The fixtures named are in `specs/architecture/bites/__fixtures__/`.
