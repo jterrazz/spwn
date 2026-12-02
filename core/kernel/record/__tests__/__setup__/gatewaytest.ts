@@ -272,12 +272,54 @@ async function rekeyRefused(shelf: Shelf): Promise<Seen> {
     };
 }
 
+const unordered = ['\u{1F600}', 'Ａ', 'a'];
+
+async function byBytes(shelf: Shelf): Promise<Seen> {
+    for (const key of unordered) {
+        await put(shelf, 'probe.one', key, key);
+        await put(shelf, `probe.${key}`, 'k', key);
+    }
+    const rows = await shelf.all(context);
+    return {
+        got: [await listed(shelf, 'probe.one'), rows.map((row) => `${row.store}/${row.key}`)],
+        want: [
+            ['a=a', 'Ａ=Ａ', '\u{1F600}=\u{1F600}'],
+            [
+                'probe.a/k',
+                'probe.one/a',
+                'probe.one/Ａ',
+                'probe.one/\u{1F600}',
+                'probe.Ａ/k',
+                'probe.\u{1F600}/k',
+            ],
+        ],
+    };
+}
+
+async function copied(shelf: Shelf): Promise<Seen> {
+    const written = bytes('one');
+    const putting = shelf.put(context, 'probe.one', 'a', written);
+    written.set([88]);
+    await putting;
+    const [read] = await shelf.get(context, 'probe.one', 'a');
+    read.set([89]);
+    const [again] = await shelf.get(context, 'probe.one', 'a');
+    const [row] = await shelf.list(context, 'probe.one');
+    row?.document.set([90]);
+    return {
+        got: [said(again), await listed(shelf, 'probe.one')],
+        want: ['one', ['a=one']],
+    };
+}
+
 // value: the cases of the contract, each by the sentence it proves.
 // invariant: every shelf the program can be handed passes these cases, the in-memory one and the database alike, so
 // a brick proved on one is proved on the other.
 export const cases: readonly (readonly [string, (shelf: Shelf) => Promise<Seen>])[] = [
     ['a document written is read back by its key, byte for byte', readBack],
     ['a list holds its own store alone, sorted by key', sorted],
+    ['keys and stores are sorted by their UTF-8 bytes, as the oracle compares them', byBytes],
+    ['a document handed or answered is a copy the shelf never shares', copied],
     ['a document written again replaces the one before', replaced],
     ['two writers at once lose no record', noLoss],
     ['two amends of one record never interleave', noInterleave],
