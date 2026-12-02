@@ -10,6 +10,7 @@ import {
     readFrame,
     readGreeting,
 } from '../channel.ts';
+import { refusal } from './__setup__/build.ts';
 
 function reads(read: () => unknown): boolean {
     try {
@@ -24,6 +25,10 @@ const counted = `"challenge":"${'A'.repeat(43)}=","count":1,`;
 
 function bytes(text: string): Uint8Array {
     return new TextEncoder().encode(text);
+}
+
+function countedAs(count: string): string {
+    return `{"challenge":"${'A'.repeat(43)}=","count":${count},"call":"example.read","input":{}}`;
 }
 
 describe('frame', () => {
@@ -129,6 +134,20 @@ describe('frame', () => {
 
         // Then - none is the first
         expect(same).toStrictEqual([]);
+    });
+
+    test('a count past 2^53 refuses a frame, where Go reads an int', () => {
+        // Given - a frame counted past what a number holds exactly, and the same frame counted 1
+        // When - each is read
+        const refused = ['9007199254740993', '1'].map((count) =>
+            refusal(() => readFrame(countedAs(count))),
+        );
+
+        // Then - the first is refused with the port's words, the second is read
+        expect(refused).toStrictEqual([
+            'its frame does not read as one of format 3: json: count holds a number, not a whole number from 0',
+            '',
+        ]);
     });
 
     test('a key written twice in any case refuses a frame', () => {
