@@ -216,4 +216,40 @@ onGuest('real root', () => {
             1,
         ]);
     }, 30_000);
+
+    test('a confirmed step that ignores SIGTERM finishes as root after its plan is interrupted, and the engine is told the plan was interrupted', async () => {
+        // Given - the child of a plan that holds the rights, running a step that ignores SIGTERM and writes late
+        const { account, plan } = laid();
+        const stubborn = account.compiled(fixture('stubborn'), 'stubborn');
+        const marker = join(account.folder, 'stubborn-marker');
+        const child = Bun.spawn([...account.as(plan)], {
+            detached: true,
+            env: {},
+            stderr: 'pipe',
+            stdin: 'pipe',
+            stdout: 'pipe',
+        });
+        await child.stdin.write(
+            `{"askpass":"${account.askpass}","steps":[{"does":"write late","run":["${stubborn}","${marker}"]}]}\n`,
+        );
+        await child.stdin.flush();
+        const given = await firstLine(child.stdout);
+        await child.stdin.write(`{"run":["${stubborn}","${marker}"]}\n`);
+        await child.stdin.flush();
+        await Bun.sleep(1000);
+
+        // When - the plan is terminated one second into the step, and the step's four seconds pass
+        child.kill('SIGTERM');
+        const exit = await child.exited;
+        const said = await new Response(child.stderr).text();
+        await Bun.sleep(4000);
+
+        // Then - the engine was told the plan was interrupted, and the step, out of its reach as root, still wrote
+        expect([given, exit, said, existsSync(marker)]).toStrictEqual([
+            '{}\n',
+            1,
+            'error: system.interrupted: terminated\n',
+            true,
+        ]);
+    }, 30_000);
 });

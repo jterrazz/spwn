@@ -13,8 +13,9 @@ export const defaultMost = 1_048_576;
 const waitDelay = 1000;
 
 // value: how long a program asked to stop is given to end by itself before it is killed, in milliseconds. A program
-// run by sudo runs as root, which only sudo may signal: told to stop, sudo hands the signal to its command and ends
-// with it, so the command is ended by sudo, never left alive by a kill this user cannot send it.
+// run by sudo runs as root, which only sudo may signal: told to stop, sudo hands SIGTERM to its command, which a
+// command that ends on it does. A root command that ignores SIGTERM, and what a root command started, are out of this
+// user's reach: they live on to their own end.
 const stopDelay = 2000;
 
 // value: where a program runs: in a session of its own, whose group it leads, or in this process's session and group.
