@@ -145,17 +145,25 @@ function pathLike(text: string): boolean {
     return /^\/[A-Za-z]/u.test(text) && !systemPlaces.some((place) => text.startsWith(place));
 }
 
-// value: the files of tier R, and the files of a `__setup__` folder that one of them imports.
+// value: the files of tier R, and every file of a `__setup__` folder one of them reaches, however many `__setup__`
+// files it goes through.
 function heldFiles(tree: Tree): readonly string[] {
-    const files = realTests(tree);
-    const setups = files.flatMap((file) =>
-        factsOf(tree, file)
-            .edges.map((edge) => edge.target)
-            .flatMap((target) =>
-                target.kind === 'local' && target.path.includes('/__setup__/') ? [target.path] : [],
-            ),
-    );
-    return [...new Set([...files, ...setups])];
+    const held = new Set(realTests(tree));
+    const pending = [...held];
+    for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+        for (const edge of factsOf(tree, file).edges) {
+            const { target } = edge;
+            if (
+                target.kind === 'local' &&
+                target.path.includes('/__setup__/') &&
+                !held.has(target.path)
+            ) {
+                held.add(target.path);
+                pending.push(target.path);
+            }
+        }
+    }
+    return [...held];
 }
 
 const fromTheBox = 'a test of tier R takes its folders from box.folder()';

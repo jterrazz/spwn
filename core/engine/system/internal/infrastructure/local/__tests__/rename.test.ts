@@ -13,8 +13,9 @@ import { join } from 'node:path';
 
 import { exclusive as landed, swapped as traded } from '../rename.ts';
 import { loadedDoor } from './__setup__/door.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
-const { door, state } = loadedDoor();
+const { door, state } = loadedDoor(temporaryFolder);
 const { constants, renameat } = door;
 const exclusive = (at: number, from: string, to: string): ReturnType<typeof landed> =>
     landed(door, at, from, to);

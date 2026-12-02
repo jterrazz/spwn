@@ -126,6 +126,21 @@ export const fixturesR06: readonly Fixture[] = [
             `sandbox/specs/__setup__/held.ts: line 2 names tmpdir: ${held}`,
         ],
     },
+    {
+        rule: 'R-06',
+        breaks: 'a file of __setup__ reached through another that takes the temporary folder of the host',
+        patch: {
+            'sandbox/specs/__setup__/held.ts':
+                "import { temporary } from './temporary.ts';\nexport const held = (): string => temporary();\n",
+            'sandbox/specs/__setup__/temporary.ts':
+                "import { mkdtempSync } from 'node:fs';\nexport const temporary = (): string => mkdtempSync('held-');\n",
+            'sandbox/specs/box.real.test.ts': `import { held } from './__setup__/held.ts';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        held();\n    });\n});\n`,
+        },
+        says: [
+            `sandbox/specs/__setup__/temporary.ts: line 1 names mkdtempSync: ${held}`,
+            `sandbox/specs/__setup__/temporary.ts: line 2 names mkdtempSync: ${held}`,
+        ],
+    },
 ];
 
 export const fixturesR07: readonly Fixture[] = [

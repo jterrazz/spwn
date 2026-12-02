@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
 const states: string[] = [];
 
@@ -17,7 +18,7 @@ describe('filed', () => {
     test('a file opened to append is never written at a place, nor a copy of it, and a number closed is forgotten', async () => {
         // Given - a file opened to append, a copy of it, then the file opened to write once the first is closed
         const kernel = realKernel(ending);
-        const { door, state } = await kernelDoor(kernel);
+        const { door, state } = await kernelDoor(kernel, temporaryFolder);
         states.push(state);
         mkdirSync(join(state, 'held'), { mode: 0o700 });
         writeFileSync(join(state, 'held', 'file'), 'file');

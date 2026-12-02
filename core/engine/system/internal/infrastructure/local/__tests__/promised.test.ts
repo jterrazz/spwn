@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'door-peer-'));
 const user = process.getuid?.() ?? -1;
-const { door, state } = await kernelDoor(realKernel(ending));
+const { door, state } = await kernelDoor(realKernel(ending), temporaryFolder);
 const { constants, peercred: peer } = door;
 
 afterAll(() => {

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
 const states: string[] = [];
 
@@ -26,7 +27,7 @@ describe('spawned', () => {
     test('every verb added for the system brick answers a promise run at once, and the process stays where it was while they interleave', async () => {
         // Given - the door loaded by the kernel, a folder held with a file in it, and the folder and mask of the process
         const kernel = realKernel(ending);
-        const { door, state } = await kernelDoor(kernel);
+        const { door, state } = await kernelDoor(kernel, temporaryFolder);
         states.push(state);
         const path = join(state, 'held');
         mkdirSync(path, { mode: 0o700 });

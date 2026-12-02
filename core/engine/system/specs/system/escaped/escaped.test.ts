@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { context, install, Places, realSystem } from '../__setup__/installed.ts';
 
-const places = new Places();
+const places = new Places(temporaryFolder);
 const escaped: number[] = [];
 
 afterEach(() => {

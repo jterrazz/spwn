@@ -21,8 +21,9 @@ import { join } from 'node:path';
 
 import type { Answer } from '../door.ts';
 import { loadedDoor } from './__setup__/door.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
-const { door, state } = loadedDoor();
+const { door, state } = loadedDoor(temporaryFolder);
 const {
     constants,
     fchdir,

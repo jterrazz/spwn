@@ -6,7 +6,6 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem, realKernel } from '../../../composition.ts';
 import type { System } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 
 // value: a program of the suite as a stand-in of the shell, written for the run: it says what it is told with the
 // shell's own words, and runs nothing of the computer but the shell.
@@ -52,15 +51,15 @@ export async function code(act: () => Promise<unknown>): Promise<string> {
     return '';
 }
 
-// value: folders of the test's own, under the system's temporary one or taken from the test's box, and the readers of
-// their pipes, each taken away when the test ends, so a test that fails leaves no reader waiting on a pipe nobody
-// opens.
+// value: folders of the test's own, taken from what the test hands it: the system's temporary one for a bare test, its
+// box for a test of tier R; and the readers of their pipes, each taken away when the test ends, so a test that fails
+// leaves no reader waiting on a pipe nobody opens.
 export class Places {
     readonly #folder: (name: string) => string;
     readonly #made: string[] = [];
     readonly #readers: Bun.Subprocess[] = [];
 
-    constructor(folder: (name: string) => string = temporaryFolder) {
+    constructor(folder: (name: string) => string) {
         this.#folder = folder;
     }
 

@@ -17,9 +17,10 @@ import { held as heldBy, judged, made as madeBy, trusted as trustedBy } from '..
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { endedWith, ending } from './__setup__/ending.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
 const kernel = realKernel(ending);
-const { door, state: doorState } = await kernelDoor(kernel);
+const { door, state: doorState } = await kernelDoor(kernel, temporaryFolder);
 const trusted = async (state: string, home: string): ReturnType<typeof trustedBy> =>
     await trustedBy(kernel, state, home);
 const held = async (state: string): ReturnType<typeof heldBy> => await heldBy(kernel, door, state);
@@ -261,7 +262,7 @@ describe('held', () => {
     test('the lock and the socket taken in a held folder are let go by the end of the process, with nothing awaited', async () => {
         // Given - a kernel of its own, a folder held under it, its lock taken and its socket listened on
         const own = realKernel(ending);
-        const opened = await kernelDoor(own);
+        const opened = await kernelDoor(own, temporaryFolder);
         const { home, state } = homed();
         homes.push(opened.state);
         await trustedBy(own, state, home);
