@@ -207,4 +207,17 @@ describe('carried', () => {
         // Then - no byte of a secret crosses, and every failure crosses whole with the secret withheld
         expect(found.flat()).toStrictEqual([]);
     }, 60_000);
+
+    test('a slip of the platform that echoes what it was handed crosses as a break, with no words', async () => {
+        // Given - a call that hands a secret, wrong-typed, to the platform, which echoes it in its error
+        const plain = 'hunter2-the-plain-text';
+        const slipping = bind(
+            { ...asking, errors: [], example: 'specimen slip', name: 'specimen.slip' },
+            async () => await Promise.resolve(Reflect.apply(Buffer.alloc, Buffer, [plain])),
+        );
+        const told = await demo(recorded([slipping], [])).told(background(), ['specimen', 'slip']);
+
+        // Then - it is Spwn broken, naming the call alone, and the secret handed is nowhere
+        expect(told).toStrictEqual([1, '', 'command.call-broke: specimen.slip']);
+    });
 });

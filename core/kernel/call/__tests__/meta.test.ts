@@ -1,3 +1,6 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+
 import { background } from '../../confirmation/context.ts';
 import { refused } from '../../failure/failure.ts';
 import { from, Mode } from '../../failure/mode.ts';
@@ -15,6 +18,18 @@ function platform(message: string, code: string): TypeError {
     return Object.assign(new TypeError(message), { code });
 }
 
+// value: what a function throws, as the platform throws it.
+function thrownBy(run: () => unknown): unknown {
+    try {
+        run();
+        return undefined;
+    } catch (error) {
+        return error;
+    }
+}
+
+const secretish = 'hunter2-the-plain-text';
+
 describe('meta', () => {
     test('a panic is what no code threw on purpose, never an error of the platform or a failure', () => {
         // Given - what a call may throw: a value, a slip of the code, the platform's errors, a failure, wrapped
@@ -30,9 +45,13 @@ describe('meta', () => {
                 'a slip that holds a failure',
                 new TypeError('while saving', { cause: full.of('data') }),
             ],
+            ['readFileSync(undefined)', thrownBy(() => Reflect.apply(readFileSync, undefined, [undefined]))],
+            ['Buffer.from(5)', thrownBy(() => Reflect.apply(Buffer.from, Buffer, [5]))],
+            ['Buffer.alloc(-1)', thrownBy(() => Buffer.alloc(-1))],
+            ['assert.strictEqual', thrownBy(() => { assert.strictEqual(secretish, 'x'); })],
         ];
 
-        // Then - only the value and the slips of the code are panics
+        // Then - only the value and the slips of the code are panics, the platform's argument slips (ERR_) included
         expect(thrown.map(([what, value]) => [what, isPanic(value)])).toStrictEqual([
             ['a value that is no error', true],
             ['a slip of the code', true],
@@ -42,6 +61,10 @@ describe('meta', () => {
             ['an abort', false],
             ['a failure', false],
             ['a slip that holds a failure', false],
+            ['readFileSync(undefined)', true],
+            ['Buffer.from(5)', true],
+            ['Buffer.alloc(-1)', true],
+            ['assert.strictEqual', true],
         ]);
     });
 
