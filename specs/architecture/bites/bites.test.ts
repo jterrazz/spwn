@@ -24,6 +24,7 @@ import {
 } from './__fixtures__/declarations.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
+import { fixturesI30 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import { fixturesI22 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
@@ -55,6 +56,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI27,
     ...fixturesI28,
     ...fixturesI29,
+    ...fixturesI30,
     ...fixturesV01,
 ];
 
@@ -150,6 +152,23 @@ describe('bites', () => {
         };
 
         // Then - no rule says anything of either
+        expect(judged(rules, files)).toStrictEqual({});
+    });
+
+    test('a file of Go under __drafts__ is a draft, which no rule judges, and a draft that imports itself is read by none', () => {
+        // Given - the sound tree with the Go of a dropped brick saved among the drafts, an outline's code importing its own file, and a Makefile whose comment names the drafts
+        const files = {
+            ...sound(),
+            '__drafts__/go/core/agent/agent/agent.go': 'package agent\n',
+            '__drafts__/outline/primitives/spec/package/src/index.ts':
+                "export { check } from './internal/check.ts';\n",
+            '__drafts__/outline/primitives/spec/package/src/internal/check.ts':
+                'export const check = 0;\n',
+            Makefile:
+                '# value: the drafts, __drafts__/, are read by no target.\ncheck:\n\tbun test ./core\n',
+        };
+
+        // Then - no rule says anything of them
         expect(judged(rules, files)).toStrictEqual({});
     });
 

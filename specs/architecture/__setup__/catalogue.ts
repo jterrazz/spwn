@@ -5,6 +5,7 @@ import { unpatched } from './rules/builtins.ts';
 import { composed } from './rules/composed.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { doors, homed } from './rules/doors.ts';
+import { unread } from './rules/drafts.ts';
 import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
 import { kernelDocuments } from './rules/kernel.ts';
@@ -19,8 +20,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // value: every border this engine holds, in the order of the oracle's catalogue, then the port's own. I-08, and the
 // direction of I-05, are the toolchain's, held by the layers of the zones' `studio.config.ts`; I-11 was dropped with
 // the Go's shell layers. I-18 is the port's own (PLAN-TS amendment 19), I-23 to I-26 hold the determinism the
-// simulated tier stands on (TEST-SYSTEM 3.5), and I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment
-// 36).
+// simulated tier stands on (TEST-SYSTEM 3.5), I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment 36)
+// or among the drafts, and I-30 keeps the drafts unread (PLAN-TS amendment 66).
 export const rules: readonly Rule[] = [
     zoneOrder,
     standalone,
@@ -49,4 +50,5 @@ export const rules: readonly Rule[] = [
     rooted,
     loadedOnce,
     unpatched,
+    unread,
 ];
