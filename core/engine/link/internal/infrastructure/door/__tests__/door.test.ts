@@ -73,10 +73,10 @@ describe('door', () => {
         expect(ended).toBeUndefined();
     });
 
-    // invariant: an `x11` or `forwarded-tcpip` channel asked with none of the fields its type carries is no channel
+    // invariant: an `x11`, `forwarded-tcpip` or `forwarded-streamlocal@openssh.com` channel asked with none of the fields its type carries is no channel
     // ssh2's door reads: the connection ends there and nothing is opened, where x/crypto refused it as unknown and went
     // on (`specs/port/divergences.md`, "The link's transport").
-    test.each(['x11', 'forwarded-tcpip'])(
+    test.each(['x11', 'forwarded-tcpip', 'forwarded-streamlocal@openssh.com'])(
         'a %s channel asked bare ends its connection, and opens nothing',
         async (kind) => {
             // Given - a link dialed to a door that counts what it serves
