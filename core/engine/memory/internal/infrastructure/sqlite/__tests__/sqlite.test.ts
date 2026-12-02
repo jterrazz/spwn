@@ -169,6 +169,28 @@ describe('sqlite', () => {
         expect(readFileSync(other, 'utf8')).toBe("the bytes of another program's file");
     });
 
+    test('the memory is refused when the file its name stands for once open is not the one checked', async () => {
+        // Given - a place whose memory's name stands for another file once it is read a second time
+        const { place } = held();
+        let reads = 0;
+        const swapped: Place = {
+            ...place,
+            at: async (name) => {
+                const found = await place.at(name);
+                reads += name === file ? 1 : 0;
+                return found !== undefined && name === file && reads > 1
+                    ? { ...found, ino: found.ino + 1n }
+                    : found;
+            },
+        };
+
+        // When - the memory is opened there
+        const refused = await code(async () => await opened(swapped));
+
+        // Then - it is refused as foreign
+        expect(refused).toBe(foreign.code);
+    });
+
     test('testTheMemoryIsOpenedOnlyInTheFolderTheEngineWorksIn', async () => {
         // Given - a folder held, and an engine whose path leads to another
         const { dir } = held();
