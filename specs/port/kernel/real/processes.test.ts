@@ -3,10 +3,10 @@ import { guest, guestMarker } from '@spwn/emulate/shim';
 import { kernelCases } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
-import { runKernelCase } from './__setup__/run.ts';
+import { runKernelCase } from '../__setup__/run.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
-const alone = join(import.meta.dir, '__fixtures__/alone.ts');
+const alone = join(import.meta.dir, '..', '__fixtures__/alone.ts');
 
 // invariant: tier C, as `files.test.ts` says: the cases of the verbs that start a program, send it a signal, ask its
 // group and session or the account it acts as, on the real kernel in a marked throwaway guest alone.

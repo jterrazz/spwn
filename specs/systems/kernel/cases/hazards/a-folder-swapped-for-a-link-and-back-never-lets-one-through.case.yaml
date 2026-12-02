@@ -1,0 +1,22 @@
+description: a folder swapped for a link and back while it is read and written never lets one through - each step of the swap laid between the reader's opens, which refuse the link and keep the folder they hold (hazards.go:301)
+given:
+    tree:
+        outside: { folder: { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } } }
+        home: { folder: { folder: { folder: { config: { file: ours } } } } }
+calls:
+    - { by: reader, verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { by: reader, verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: f }
+    - { by: swapper, verb: renameat, dir: h, from: folder, to: kept, answer: { value: null } }
+    - { by: swapper, verb: symlinkat, dir: h, name: folder, target: ../outside/folder, answer: { value: null } }
+    - { by: reader, verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ELOOP } }
+    - { by: reader, verb: openat, dir: f, name: config, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: c }
+    - { by: reader, verb: read, fd: c, count: 64, answer: { text: ours } }
+    - { by: reader, verb: openat, dir: f, name: made, flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW], mode: 420, as: made }
+    - { by: swapper, verb: unlinkat, dir: h, name: folder, answer: { value: null } }
+    - { by: swapper, verb: renameat, dir: h, from: kept, to: folder, answer: { value: null } }
+    - { by: reader, verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: again }
+    - { by: reader, verb: openat, dir: again, name: config, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: read }
+    - { by: reader, verb: read, fd: read, count: 64, answer: { text: ours } }
+then:
+    folders: { home: [folder], home/folder: [config, made], outside/folder: [config] }
+    texts: { outside/target: theirs, outside/folder/config: theirs }

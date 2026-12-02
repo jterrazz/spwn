@@ -1,6 +1,6 @@
 import { realKernel } from '@spwn/core/engine/system';
-import type { Call, KernelCase } from '@spwn/specs/systems/kernel';
-import { isRecord, matches, refusedName } from '@spwn/specs/systems/kernel';
+import type { Call, KernelCase, KernelSystem } from '@spwn/specs/systems/kernel';
+import { answerFor, isRecord, matches, refusedName } from '@spwn/specs/systems/kernel';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -13,20 +13,26 @@ type Child = Extract<Awaited<ReturnType<Kernel['spawn']>>, { value: unknown }>['
 // value: the programs a case may start: the system's own, named whole, the one place a case names a path from the root.
 const programs = new Set(['/bin/pwd', '/bin/sh', '/bin/sleep', '/usr/bin/env']);
 
-// value: what a run of one case holds: the kernel, its door, the folder it stands in, held by its descriptor, what
-// each call kept under its name, and the words its answers are read with.
-type Run = {
+// value: a kernel a case runs on: the kernel, its door, the folder the case stands in and its descriptor, the words its
+// answers are read with, and the system whose answers it is held to.
+export type Grounded = {
     readonly door: Door;
     readonly held: number;
-    readonly kept: Map<string, unknown>;
     readonly kernel: Kernel;
     readonly root: string;
+    readonly system: KernelSystem;
     readonly words: Readonly<Record<string, string>>;
 };
+
+// value: what a run of one case holds: its kernel, and what each call kept under its name.
+type Run = Grounded & { readonly kept: Map<string, unknown> };
 
 const ending = (code: number): never => {
     throw new Error(`a kernel case asked the process to end with ${String(code)}`);
 };
+
+// value: the system this process runs on, as a case says it.
+export const hostSystem: KernelSystem = process.platform === 'darwin' ? 'darwin' : 'linux';
 
 function text(call: Call, key: string): string {
     const told = call[key];
@@ -121,6 +127,9 @@ const verbs: Readonly<Record<string, Verb>> = {
     close: async (run, call) => await run.door.close(fd(run, call)),
     dup: async (run, call) => await run.door.dup(fd(run, call)),
     fchmod: async (run, call) => await run.kernel.boot.fchmod(fd(run, call), number(call, 'mode')),
+    fchmodat: async (run, call) =>
+        await run.door.fchmodat(fd(run, call, 'dir'), named(call, 'name'), number(call, 'mode')),
+    flock: async (run, call) => await run.door.flock(fd(run, call), flags(run, call)),
     fstat: async (run, call) => await run.kernel.boot.fstat(fd(run, call)),
     fstatat: async (run, call) =>
         await run.door.fstatat(fd(run, call, 'dir'), named(call, 'name'), flags(run, call)),
@@ -144,6 +153,9 @@ const verbs: Readonly<Record<string, Verb>> = {
     },
     linkat: async (run, call) =>
         await run.door.linkat(fd(run, call, 'dir'), named(call, 'from'), named(call, 'to')),
+    lstat: async (run, call) => await run.kernel.boot.lstat(join(run.root, named(call, 'path'))),
+    mkdirat: async (run, call) =>
+        await run.door.mkdirat(fd(run, call, 'dir'), named(call, 'name'), number(call, 'mode')),
     openat: async (run, call) =>
         await run.door.openat(
             fd(run, call, 'dir'),
@@ -153,14 +165,27 @@ const verbs: Readonly<Record<string, Verb>> = {
         ),
     openFile: async (run, call) =>
         await run.kernel.boot.openFile(join(run.root, named(call, 'path'))),
+    openFolder: async (run, call) =>
+        await run.kernel.boot.openFolder(join(run.root, named(call, 'path'))),
     read: async (run, call) => {
         const told = await run.kernel.boot.read(fd(run, call), number(call, 'count'));
         return 'errno' in told ? told : { text: Buffer.from(told.value).toString('utf8') };
+    },
+    readdir: async (run, call) => {
+        const told = await run.door.readdir(fd(run, call));
+        return 'errno' in told ? told : { value: told.value.toSorted() };
     },
     readlinkat: async (run, call) =>
         await run.door.readlinkat(fd(run, call, 'dir'), named(call, 'name')),
     realpath: async (run, call) =>
         await run.kernel.boot.realpath(join(run.root, named(call, 'path'))),
+    renameat: async (run, call) =>
+        await run.door.renameat(
+            fd(run, call, 'dir'),
+            named(call, 'from'),
+            named(call, 'to'),
+            flags(run, call),
+        ),
     spawn: async (run, call) =>
         await run.kernel.spawn({
             args: Array.isArray(call.args) ? call.args.map(String) : [],
@@ -173,6 +198,8 @@ const verbs: Readonly<Record<string, Verb>> = {
     stat: async (run, call) => await run.kernel.boot.stat(join(run.root, named(call, 'path'))),
     symlinkat: async (run, call) =>
         await run.door.symlinkat(fd(run, call, 'dir'), named(call, 'name'), named(call, 'target')),
+    unlinkat: async (run, call) =>
+        await run.door.unlinkat(fd(run, call, 'dir'), named(call, 'name'), flags(run, call)),
     wait: async (run, call) => {
         const started = child(run, call.child);
         const [output, errors, exit] = await Promise.all([
@@ -196,7 +223,7 @@ function said(told: unknown): string {
     );
 }
 
-async function called(run: Run, call: Call): Promise<string | undefined> {
+async function called(run: Run, call: Call, at: number): Promise<string | undefined> {
     const verb = verbs[call.verb];
     if (verb === undefined) {
         return `${call.verb}: no verb of the kernel`;
@@ -209,12 +236,13 @@ async function called(run: Run, call: Call): Promise<string | undefined> {
         isRecord(told) && typeof told.errno === 'number'
             ? { errno: run.kernel.named(told.errno) }
             : told;
+    const expected = answerFor(call.answer, run.system);
     const right =
-        call.answer === undefined ||
-        matches(answered, call.answer, run.words, (name) => child(run, name).pid);
+        expected === undefined ||
+        matches(answered, expected, run.words, (name) => child(run, name).pid);
     return right
         ? undefined
-        : `${call.verb}: the real kernel answered ${said(answered)}, the case says ${said(call.answer)}`;
+        : `call ${String(at + 1)}, ${call.verb}: the kernel answered ${said(answered)}, the case says ${said(expected)}`;
 }
 
 async function ended(run: Run): Promise<void> {
@@ -225,20 +253,55 @@ async function ended(run: Run): Promise<void> {
     );
 }
 
+async function holds(run: Run, path: string): Promise<string> {
+    const opened = await run.kernel.boot.openFile(join(run.root, path));
+    if ('errno' in opened) {
+        return `errno ${run.kernel.named(opened.errno)}`;
+    }
+    const read = await run.kernel.boot.read(opened.value, 65_536);
+    await run.kernel.boot.close(opened.value);
+    return 'errno' in read ? `errno ${run.kernel.named(read.errno)}` : Buffer.from(read.value).toString('utf8');
+}
+
+async function listedAt(run: Run, path: string): Promise<unknown> {
+    const names = await run.kernel.boot.readdir(path === '.' ? run.root : join(run.root, path));
+    return 'value' in names ? names.value.toSorted() : { errno: run.kernel.named(names.errno) };
+}
+
+// value: what a case's calls and its tree after them disagree with, the first first; none when the kernel answered as
+// the case says.
 async function ran(run: Run, laid: KernelCase): Promise<readonly string[]> {
     const found: string[] = [];
-    for (const call of laid.calls) {
-        const wrong = await called(run, call);
+    for (const [at, call] of laid.calls.entries()) {
+        const wrong = await called(run, call, at);
         if (wrong !== undefined) {
             found.push(wrong);
         }
     }
-    const names = await run.kernel.boot.readdir(run.root);
-    const holds = 'value' in names ? names.value.toSorted() : names;
-    if (laid.after !== undefined && !matches(holds, laid.after, run.words, () => -1)) {
-        found.push(`the folder holds ${said(holds)}, the case says ${said(laid.after)}`);
+    const folders = { ...(laid.after === undefined ? {} : { '.': laid.after }), ...laid.folders };
+    for (const [path, names] of Object.entries(folders)) {
+        const holds = await listedAt(run, path);
+        if (!matches(holds, names, run.words, () => -1)) {
+            found.push(`${path} holds ${said(holds)}, the case says ${said(names)}`);
+        }
+    }
+    for (const [path, expected] of Object.entries(laid.texts)) {
+        const actual = await holds(run, path);
+        if (actual !== expected) {
+            found.push(`${path} holds ${said(actual)}, the case says ${said(expected)}`);
+        }
     }
     return found;
+}
+
+// value: a case run on a kernel already grounded: every disagreement, the first first.
+export async function runOn(grounded: Grounded, laid: KernelCase): Promise<readonly string[]> {
+    const run: Run = { ...grounded, kept: new Map() };
+    try {
+        return await ran(run, laid);
+    } finally {
+        await ended(run);
+    }
 }
 
 // value: a case run in this process on the real kernel, in a temporary folder of its own, short as a socket's path
@@ -248,19 +311,17 @@ export async function runKernelCaseHere(laid: KernelCase): Promise<readonly stri
     const root = realpathSync(mkdtempSync('/tmp/spwn-c-'));
     const beside = realpathSync(mkdtempSync('/tmp/spwn-d-'));
     const kernel = realKernel(ending);
-    const kept = new Map<string, unknown>();
     try {
         lay(root, laid.tree);
         const door = await loaded(kernel, beside);
         const held = await kernel.boot.openFolder(root);
         const words = { $root: root, ...listed() };
-        const run = { door, held: 'value' in held ? held.value : -1, kept, kernel, root, words };
-        try {
-            return await ran(run, laid);
-        } finally {
-            await ended(run);
-        }
+        return await runOn(
+            { door, held: 'value' in held ? held.value : -1, kernel, root, system: hostSystem, words },
+            laid,
+        );
     } finally {
+        Bun.spawnSync(['chmod', '-R', 'u+rwx', root]);
         rmSync(root, { force: true, recursive: true });
         rmSync(beside, { force: true, recursive: true });
     }
