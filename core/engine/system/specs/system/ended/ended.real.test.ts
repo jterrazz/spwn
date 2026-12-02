@@ -1,3 +1,4 @@
+import { real } from '@spwn/sandbox';
 import { join } from 'node:path';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
@@ -7,16 +8,13 @@ import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/__s
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import { code, context, install, pipes, Places, realSystem } from '../__setup__/installed.ts';
 
-const places = new Places();
-
-afterEach(() => {
-    places.end();
-});
-
 // value: a child a program starts, and the pipes the test reads it by: `life` is held open by the child alone, so its
 // reader ends when everything the child started is gone; `ready` orders the program after the child, and `armed`
 // tells the test the child holds `life`.
-function lineageIn(place: string): {
+function lineageIn(
+    places: Places,
+    place: string,
+): {
     readonly armed: () => Promise<number>;
     readonly gone: () => Promise<number>;
     readonly program: (child: string, parent: string) => string;
@@ -37,7 +35,13 @@ function lineageIn(place: string): {
 
 const ends = 'testACommandEndsWithEverythingItStarted';
 
-describe('ended', () => {
+real.describe('ended', { on: ['linux', 'macos'] }, (box) => {
+    const places = new Places(box.folder);
+
+    afterEach(() => {
+        places.end();
+    });
+
     test('testACommandHasNoTerminalToAskThrough', async () => {
         // Given - a program that tries the terminal, then says its number and waits for a word
         const place = places.place();
@@ -47,7 +51,7 @@ describe('ended', () => {
             join(place, 'asks'),
             `#!/bin/sh\nif (exec 3</dev/tty) 2>/dev/null; then printf 'a terminal'; fi\nprintf '%s' "$$" > '${told}'\nread _ < '${release}'\n`,
         );
-        const { door, state } = await kernelDoor(realKernel(ending));
+        const { door, state } = await kernelDoor(realKernel(ending), box.folder);
         places.adopt(state);
 
         // When - it runs, and its session is read while it waits
@@ -65,7 +69,7 @@ describe('ended', () => {
     test(`${ends}: a command that ends on its own takes what it left running with it`, async () => {
         // Given - a program that leaves a child running, the child holding a pipe the test reads to its end
         const place = places.place();
-        const lineage = lineageIn(place);
+        const lineage = lineageIn(places, place);
         install(join(place, 'lingers'), lineage.program('while :; do :; done', 'printf started\n'));
 
         // When - it is run
@@ -79,7 +83,7 @@ describe('ended', () => {
     test(`${ends}: an unattended command ends with what it started at the end of its context`, async () => {
         // Given - a program and its child that never end, and a context cancelled once both run
         const place = places.place();
-        const lineage = lineageIn(place);
+        const lineage = lineageIn(places, place);
         install(
             join(place, 'waits'),
             lineage.program('while :; do :; done', 'while :; do :; done\n'),
@@ -102,7 +106,7 @@ describe('ended', () => {
     test(`${ends}: a read past its bound ends with what it started though a child holds the pipes`, async () => {
         // Given - a program that exits at once, leaving a child that floods its pipes
         const place = places.place();
-        const lineage = lineageIn(place);
+        const lineage = lineageIn(places, place);
         install(
             join(place, 'holds'),
             lineage.program("while :; do printf 'held held held '; done", 'exit 0\n'),

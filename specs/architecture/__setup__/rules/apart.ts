@@ -16,6 +16,7 @@ import {
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 import { patchedRefusals } from './patched.ts';
+import { sandboxFolder } from './sandbox.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
@@ -50,6 +51,11 @@ function placed(tree: Tree, file: string, name: string): boolean {
     );
 }
 
+// value: the root's proofs, the emulator and tier R's harness, which a proof imports from outside the skeleton.
+function forProofs(path: string): boolean {
+    return [marker, emulatorFolder, sandboxFolder].some((folder) => within(path, folder));
+}
+
 function judgedEdge(tree: Tree, file: string, edge: Edge): string | undefined {
     const { target } = edge;
     if (target.kind === 'local') {
@@ -58,9 +64,7 @@ function judgedEdge(tree: Tree, file: string, edge: Edge): string | undefined {
             target.path !== coreFile &&
             !native(target.path) &&
             !bridged(file, target.path);
-        const proofs =
-            proof(tree, file) &&
-            (within(target.path, marker) || within(target.path, emulatorFolder));
+        const proofs = proof(tree, file) && forProofs(target.path);
         return outside && !proofs
             ? `${file}: imports ${target.path}, which is not the skeleton`
             : undefined;

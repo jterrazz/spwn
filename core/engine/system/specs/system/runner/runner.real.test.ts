@@ -1,17 +1,13 @@
+import { real } from '@spwn/sandbox';
+
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { interrupted, noProgram, tooLoud } from '../../../contract/errors.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
 import { code, context, installed, Places, realSystem } from '../__setup__/installed.ts';
 
-const places = new Places();
-
-afterEach(() => {
-    places.end();
-});
-
 // value: a command run on the path of the suite's two folders, added to the environment it is given.
-async function run(command: Command): Promise<Ran> {
+async function run(places: Places, command: Command): Promise<Ran> {
     const place = installed(places);
     return await realSystem().programs.run(context, {
         ...command,
@@ -21,11 +17,17 @@ async function run(command: Command): Promise<Ran> {
 
 const contract = 'testTheDoorRunsAProgramAsTheContractSays';
 
-describe('runner', () => {
+real.describe('runner', { on: ['linux', 'macos'] }, (box) => {
+    const places = new Places(box.folder);
+
+    afterEach(() => {
+        places.end();
+    });
+
     test(`${contract}: a program that ran and failed is an answer, with its exit status and both its streams`, async () => {
         // Given - a program that says a line on each stream and exits 3
         // When - it is run
-        const ran = await run({ program: 'fails' });
+        const ran = await run(places, { program: 'fails' });
 
         // Then - its answer is both its streams and its status
         expect(ran).toStrictEqual({ errors: 'no\n', exit: 3, output: 'up\n' });
@@ -34,7 +36,7 @@ describe('runner', () => {
     test(`${contract}: a bare name is found on the path the command is given, in its order`, async () => {
         // Given - one name in two folders of the path
         // When - the bare name is run
-        const ran = await run({ program: 'greets' });
+        const ran = await run(places, { program: 'greets' });
 
         // Then - the first folder's program ran
         expect(ran.output).toBe('hello\n');
@@ -79,8 +81,8 @@ describe('runner', () => {
     test(`${contract}: a child is given its environment alone`, async () => {
         // Given - a variable the engine has, and one the command is given
         // When - a program says each
-        const home = await run({ program: 'echoes' });
-        const given = await run({ env: ['GIVEN=it'], program: 'given' });
+        const home = await run(places, { program: 'echoes' });
+        const given = await run(places, { env: ['GIVEN=it'], program: 'given' });
 
         // Then - the engine's is unset in the child, the given one is there
         expect([home.output, given.output]).toStrictEqual(['unset', 'it']);
@@ -91,8 +93,8 @@ describe('runner', () => {
         const told = hold('told', new TextEncoder().encode('a value told'));
 
         // When - a program reads its input, with the value and with none
-        const read = await run({ input: told, program: 'reads' });
-        const none = await run({ program: 'reads' });
+        const read = await run(places, { input: told, program: 'reads' });
+        const none = await run(places, { program: 'reads' });
 
         // Then - it read the value, then nothing
         expect([read.output, none.output]).toStrictEqual(['a value told', '']);
@@ -101,9 +103,9 @@ describe('runner', () => {
     test(`${contract}: a program that says more than its bound is ended, and says why in its code`, async () => {
         // Given - a program that floods, and one that says 64 bytes
         // When - each is run under a bound
-        const floods = await code(async () => await run({ most: 4096, program: 'floods' }));
-        const over = await code(async () => await run({ most: 63, program: 'talks' }));
-        const at = await run({ most: 64, program: 'talks' });
+        const floods = await code(async () => await run(places, { most: 4096, program: 'floods' }));
+        const over = await code(async () => await run(places, { most: 63, program: 'talks' }));
+        const at = await run(places, { most: 64, program: 'talks' });
 
         // Then - past its bound it is too loud, at its bound it is whole
         expect([floods, over, at.output.length]).toStrictEqual([tooLoud.code, tooLoud.code, 64]);
@@ -112,7 +114,7 @@ describe('runner', () => {
     test(`${contract}: a program a Ctrl-C ended is an interruption, before any context is cancelled`, async () => {
         // Given - a program that sends itself SIGINT
         // When - it is run
-        const told = await code(async () => await run({ program: 'interrupted' }));
+        const told = await code(async () => await run(places, { program: 'interrupted' }));
 
         // Then - it was interrupted
         expect(told).toBe(interrupted.code);

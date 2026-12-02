@@ -100,6 +100,9 @@ importers:
 
   core:
     devDependencies:
+      '@spwn/sandbox':
+        specifier: workspace:*
+        version: link:../sandbox
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5

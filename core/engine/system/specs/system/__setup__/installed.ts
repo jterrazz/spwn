@@ -1,5 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -7,6 +6,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem, realKernel } from '../../../composition.ts';
 import type { System } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 
 // value: a program of the suite as a stand-in of the shell, written for the run: it says what it is told with the
 // shell's own words, and runs nothing of the computer but the shell.
@@ -52,15 +52,20 @@ export async function code(act: () => Promise<unknown>): Promise<string> {
     return '';
 }
 
-// value: folders of the test's own under the system's temporary one, and the readers of their pipes, each taken away
-// when the test ends, so a test that fails leaves no reader waiting on a pipe nobody opens.
+// value: folders of the test's own, under the system's temporary one or taken from the test's box, and the readers of
+// their pipes, each taken away when the test ends, so a test that fails leaves no reader waiting on a pipe nobody
+// opens.
 export class Places {
+    readonly #folder: (name: string) => string;
     readonly #made: string[] = [];
     readonly #readers: Bun.Subprocess[] = [];
 
+    constructor(folder: (name: string) => string = temporaryFolder) {
+        this.#folder = folder;
+    }
+
     place(): string {
-        const temporary = mkdtempSync(join(tmpdir(), 'spwn-runner-'));
-        const made = realpathSync(temporary);
+        const made = this.#folder('spwn-runner');
         this.#made.push(made);
         return made;
     }

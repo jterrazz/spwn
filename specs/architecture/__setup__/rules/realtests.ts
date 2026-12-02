@@ -5,7 +5,7 @@ import { isScript, walk } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, loading, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
-import { isText, outside, sandboxFolder } from './sandbox.ts';
+import { outside, sandboxFolder } from './sandbox.ts';
 
 const realSuffix = '.real.test.ts';
 
@@ -130,6 +130,17 @@ export const namedOnce: Rule = {
 const makers: ReadonlySet<string> = new Set(['mkdtemp', 'mkdtempSync', 'tmpdir']);
 const systemPlaces = ['/bin/', '/dev/', '/etc/', '/proc/', '/sbin/', '/sys/', '/usr/'];
 
+// value: a text that opens a string, whose first sign is the string's: a literal, or the head of a template.
+function opening(
+    node: ts.Node,
+): node is ts.NoSubstitutionTemplateLiteral | ts.StringLiteral | ts.TemplateHead {
+    return (
+        ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node) ||
+        ts.isTemplateHead(node)
+    );
+}
+
 function pathLike(text: string): boolean {
     return /^\/[A-Za-z]/u.test(text) && !systemPlaces.some((place) => text.startsWith(place));
 }
@@ -160,7 +171,7 @@ export const foldersFromTheBox: Rule = {
                 if (ts.isIdentifier(node) && makers.has(node.text)) {
                     return [`${at} names ${node.text}: ${fromTheBox}`];
                 }
-                if (isText(node) && pathLike(node.text)) {
+                if (opening(node) && pathLike(node.text)) {
                     return [`${at} names ${node.text}: ${fromTheBox}`];
                 }
                 return [];
