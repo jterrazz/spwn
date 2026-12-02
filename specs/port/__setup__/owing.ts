@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Named, Untranslated } from './ledger.ts';
+import type { Named, Untranslated } from '../../__setup__/ledger.ts';
 
 function holds(root: string, path: string): string | undefined {
     const file = join(root, path);

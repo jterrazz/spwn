@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::relay::connect_within;
+use crate::link::connect_within;
 
 // invariant: the stories are held by a build of development and by the tests alone: a release holds none of them, since
 // invariant: it reads no word that could name one.

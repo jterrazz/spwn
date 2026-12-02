@@ -1,2 +1,0 @@
-failure memory.closed
-memory.db-wal: writes an engine ended before folding in, which only the engine reads

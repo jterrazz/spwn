@@ -45,7 +45,6 @@ export const nowhere: Machine = {
     installed: absent,
     name: absent,
     read: absent,
-    released: absent,
     remember: absent,
     remove: absent,
     root: absent,

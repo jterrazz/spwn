@@ -1,4 +1,3 @@
-import { Released } from '../../machine.ts';
 import type { Entry, Machine } from '../../machine.ts';
 
 async function refused(): Promise<never> {
@@ -25,7 +24,6 @@ export function machineOf(
         installed: refused,
         name: () => given.name ?? 'dev',
         read: refused,
-        released: () => new Released(),
         remember: async (_context, history, document) => {
             histories.set(history, [...(histories.get(history) ?? []), document]);
         },

@@ -1,19 +1,20 @@
 import type { Database } from 'bun:sqlite';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { planned } from '../../../../../kernel/record/record.ts';
 import type { Move, Row, Shelf as Shelved } from '../../../../../kernel/record/record.ts';
 import { unopened } from '../../../contract/memory.ts';
-import type { Found, Place, Step } from '../../../contract/memory.ts';
-import { chained, headOf, judged, refusedNewer, shaped } from './chain.ts';
+import type { Found, Place } from '../../../contract/memory.ts';
 import { checked, companions, file, madeMemory, owned, unmoved } from './checks.ts';
-import { copiedBefore } from './copy.ts';
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
 import { named, rowsOf, shapeOf, statements } from './rows.ts';
 import type { Kept } from './rows.ts';
+import { judged, refusedUnless, shaped } from './stamp.ts';
+import type { Shape } from './stamp.ts';
 
-export { before, file } from './checks.ts';
+export { file } from './checks.ts';
 
 // value: the memory of the engine: one database file, one table of rows.
 // invariant: each act runs whole on the one connection before its promise settles, so no other act of the process runs
@@ -109,10 +110,7 @@ export class Shelf implements Shelved {
     }
 }
 
-// value: what an opening is handed: the place, the chain, and the driver of the database.
-type Opening = { readonly chain: readonly Step[]; readonly driver: Driver; readonly place: Place };
-
-function journaled(database: Database): { readonly number: number; readonly tables: number } {
+function journaled(database: Database): Shape {
     try {
         return shapeOf(database);
     } catch (error) {
@@ -120,15 +118,26 @@ function journaled(database: Database): { readonly number: number; readonly tabl
     }
 }
 
-async function ready(shelf: Shelf, opening: Opening, opened: Found): Promise<void> {
-    const { chain, driver, place } = opening;
-    const head = headOf(chain);
+// invariant: a memory made and never given its table is given it, with the stamp of this build, in one step that
+// reads its shape again inside it, so a memory another opener gave its table first is judged, never made twice.
+function made(shelf: Shelf, stamp: number): void {
     const { database } = shelf;
-    const { number, tables } = journaled(database);
+    shelf.step(() => {
+        const shape = shapeOf(database);
+        if (shape.objects > 0) {
+            refusedUnless(shape, stamp);
+            return;
+        }
+        database.run(statements.table);
+        shaped(database, stamp);
+    });
+}
+
+async function ready(shelf: Shelf, place: Place, stamp: number, opened: Found): Promise<void> {
+    const { database } = shelf;
+    const shape = journaled(database);
     await unmoved(place, opened);
-    if (number > head) {
-        throw refusedNewer(number, head);
-    }
+    refusedUnless(shape, stamp);
     try {
         database.run('PRAGMA journal_mode = WAL');
     } catch (error) {
@@ -137,18 +146,15 @@ async function ready(shelf: Shelf, opening: Opening, opened: Found): Promise<voi
     for (const name of companions) {
         await owned(place, name, true);
     }
-    if (tables === 0) {
+    if (shape.objects === 0) {
         try {
-            shelf.step(() => {
-                database.run(statements.table);
-                shaped(database, head);
-            });
+            made(shelf, stamp);
         } catch (error) {
+            if (failure(error) !== undefined) {
+                throw error;
+            }
             throw unopened.because(file, error);
         }
-    } else if (number !== head) {
-        await copiedBefore(database, driver, place, number);
-        chained(database, chain);
     }
 }
 
@@ -170,19 +176,15 @@ function connected(driver: Driver, place: Place): Database {
 // link followed, and must be a regular file of its owner alone, with one name; the memory is made through the
 // descriptor at 0600 when it is missing, its shape judged on a connection that writes nothing, then opened by the
 // path, and read again through the descriptor once open, so the file the database opened is the one checked. A memory
-// of a newer shape is refused before anything is written to it. Then the chain runs, in one step, on a copy made whole
-// beside first.
-export async function open(
-    place: Place,
-    chain: readonly Step[],
-    driver: Driver = disk,
-): Promise<Shelf> {
+// of any shape but the one of the stamp it is handed is refused before anything is written to it; a memory made and
+// never given its table is given it, with that stamp.
+export async function open(place: Place, stamp: number, driver: Driver = disk): Promise<Shelf> {
     await checked(place, 'engine');
     const opened = await madeMemory(place);
-    await judged(driver, place, headOf(chain));
+    await judged(driver, place, stamp);
     const shelf = new Shelf(connected(driver, place));
     try {
-        await ready(shelf, { chain, driver, place }, opened);
+        await ready(shelf, place, stamp, opened);
     } catch (error) {
         await shelf.close();
         throw error;

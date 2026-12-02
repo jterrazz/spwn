@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import type { Extension } from '../../../../../extension/extension.ts';
-import { Released } from '../../../../../extension/machine.ts';
 import type {
     Entry,
     Machine as Handle,
@@ -152,8 +151,6 @@ export class Machine implements Handle {
 
     readonly guest = (): boolean => this.#guest;
 
-    readonly released = (): Released => new Released();
-
     readonly home = async (): Promise<Home> => {
         if (this.#home === '') {
             throw homeless.of(this.#name);
@@ -279,7 +276,6 @@ export class Machine implements Handle {
             installed: async () => await Promise.resolve(unheld(name)),
             name: this.name,
             read: async () => await Promise.resolve(unheld(name)),
-            released: this.released,
             remember: this.remember,
             remove: async () => {
                 await Promise.resolve(unheld(name));

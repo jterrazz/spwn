@@ -2,8 +2,8 @@ import { calls } from '@spwn/core/engine/engine';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, lots, untranslated } from '../__setup__/ledger.ts';
-import { lotsFile, mergedBy, planned } from '../__setup__/lots.ts';
+import { divergences, engines, lots, untranslated } from '../../__setup__/ledger.ts';
+import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
 

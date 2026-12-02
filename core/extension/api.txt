@@ -431,8 +431,6 @@ type Machine interface {
 
 	Guest() bool
 
-	Released() Released
-
 	Home(ctx context.Context) (Home, error)
 
 	Root(ctx context.Context, plan string) (Rooted, error)
@@ -509,12 +507,6 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
-}
-
-type Released struct {
-	Labels	[]string
-
-	Tailnet	bool
 }
 
 type Removal struct {

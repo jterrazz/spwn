@@ -5,13 +5,6 @@ import { chosen, launched, starting } from '../../../src/composition/launch.ts';
 import type { Launch } from '../../../src/composition/launch.ts';
 import { nextEngine } from '../../../src/infrastructure/outbound/engine/engine.ts';
 import { windowTimer } from '../../../src/infrastructure/outbound/engine/tauri.ts';
-import {
-    droppedEngine,
-    replayedEngine,
-    unansweredEngine,
-    unlistedEngine,
-    unsummedEngine,
-} from '../../../src/infrastructure/outbound/replaced-engine/replayed.ts';
 import { macosShell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
 import { lostTransport, olderTransport, recordedTransport, recordingEngine } from './recorded.ts';
@@ -20,11 +13,8 @@ import { lostTransport, olderTransport, recordedTransport, recordingEngine } fro
 // invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket
 // invariant: and no adapter; `?source=engine` is that engine through its adapter, over the socket its recording plays,
 // invariant: lost in the middle of every read of a page with `?lost`, one that judges the desktop of a newer extension
-// invariant: API than its own with `?older`;
-// invariant: any other source is a recording of the replaced engine: `?source=none` is no engine answering, `?unlisted`
-// invariant: an engine that has not read its machines, `?unsummed` one that has not read what it says of this Mac,
-// invariant: `?dropped` one that stops answering after a second and a half, `?fit=` the verdict its engine opens
-// invariant: with. The build of the application never holds this file. The proof holds one work, as the entry does.
+// invariant: API than its own with `?older`. The build of the application never holds this file. The proof holds one
+// invariant: work, as the entry does.
 const work = working(failed);
 const shell = macosShell(work);
 
@@ -36,25 +26,10 @@ async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     if (source === 'recording') {
         return recordingEngine();
     }
-    if (source === 'engine') {
-        if (asked.has('lost')) {
-            return nextEngine(lostTransport, windowTimer);
-        }
-        return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
+    if (asked.has('lost')) {
+        return nextEngine(lostTransport, windowTimer);
     }
-    if (source === 'none') {
-        return unansweredEngine('/Users/you/engine.sock', work);
-    }
-    if (asked.has('unlisted')) {
-        return await unlistedEngine(source, work);
-    }
-    if (asked.has('unsummed')) {
-        return await unsummedEngine(source, work);
-    }
-    if (asked.has('dropped')) {
-        return await droppedEngine(source, { after: 1500, at: '/Users/you/engine.sock' }, work);
-    }
-    return await replayedEngine(source, work, asked.get('fit') ?? undefined);
+    return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
 }
 
 // invariant: what a proof's page asks is read as the words of a launch: `?variant=empty&page=machine/overview

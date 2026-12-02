@@ -1,8 +1,7 @@
 // value: the names the program is known by on a computer, said once: the command it answers to, the folder it keeps
 // its files under in each root the system gives it, the socket its engine answers on inside the folder of its state,
 // the lock that says which engine holds that socket, the folder inside the folder of its data that holds the machines
-// its engine runs, and the service its secrets are kept under in the keychain. None is the name of the released
-// program, which keeps its own until the swap.
+// its engine runs, and the service its secrets are kept under in the keychain.
 export const program = 'spwn-next';
 export const leaf = 'spwn-next';
 export const socket = 'engine.sock';

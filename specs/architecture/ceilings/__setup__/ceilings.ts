@@ -7,7 +7,14 @@ import {
     standsFor,
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
-import { mayRise, patchedCeilings, portCeilings, storiesDropped } from './debts.ts';
+import {
+    mayRise,
+    oldProgramCeilings,
+    oldProgramList,
+    patchedCeilings,
+    portCeilings,
+    storiesDropped,
+} from './debts.ts';
 import { lines, portFloors } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
@@ -110,9 +117,10 @@ const apis = [
     { name: 'api', path: 'core/extension/api.txt' },
     { name: 'plugin-api', path: 'core/plugin/api.txt' },
 ];
-// value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers, and the port's
-// debts that may rise by lines carrying their form.
-const apart = new Set([...apis.map((one) => one.name), ...mayRise]);
+// value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers; the port's debts
+// value: that may rise by lines carrying their form; and the list of the files that name the old program, which never
+// value: rises.
+const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramList]);
 
 // invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
 // never falls, a count keeps its direction, and a count leaves the file only with what it counted.
@@ -261,6 +269,7 @@ export function measure(files: Files): readonly Measured[] {
         ...listed,
         ...numbered,
         ...patchedCeilings(files),
+        ...oldProgramCeilings(files),
         ...portCeilings(files),
         ...portFloors(files),
     ].toSorted((left, right) => (left.name < right.name ? -1 : 1));

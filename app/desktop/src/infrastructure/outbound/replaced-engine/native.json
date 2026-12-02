@@ -1,9 +1,0 @@
-{
-    "api": "station.api/v2",
-    "calls": ["engine.read", "engine.state"],
-    "socket": {
-        "variable": "STATION_ENGINE_SOCKET",
-        "underState": "station/engine.sock",
-        "underHome": ".local/state/station/engine.sock"
-    }
-}

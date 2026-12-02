@@ -9,7 +9,7 @@ struct Gestures {
     let quit: () -> Void
 }
 
-// value: the width of the panel, 340 pt, as the released Spwn's panel.
+// value: the width of the panel, 340 pt.
 let panelWidth: CGFloat = 340
 
 // invariant: the view draws a `Drawn` and holds no state of its own: every word, symbol and act is the drawing's, so

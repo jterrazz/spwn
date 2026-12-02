@@ -7,7 +7,7 @@ import { bind } from '../bind.ts';
 import { onMachine } from '../command.ts';
 import { api } from '../extension.ts';
 import type { Extension } from '../extension.ts';
-import { Released, thisMac } from '../machine.ts';
+import { thisMac } from '../machine.ts';
 import { writes, writesUnknown } from '../vocabulary.ts';
 import type { Action, Declaration, Mode } from '../vocabulary.ts';
 import { camel, declarations, imported, ported } from './__setup__/surface.ts';
@@ -51,10 +51,6 @@ const kernel = [
     'schema',
     'step',
 ];
-
-function text(...points: readonly number[]): string {
-    return String.fromCodePoint(...points);
-}
 
 describe('extension', () => {
     test('the port says the number of the API its api.txt says, and loads every file of the zone', () => {
@@ -161,47 +157,6 @@ describe('extension', () => {
             1,
             'example.say',
         ]);
-    });
-
-    test('a job is the released Spwn own when its label opens with an opening it owns, in any case', () => {
-        // Given - what the released Spwn holds on a machine
-        const released = new Released({ labels: ['sh.spwn.', 'Com.Spwn.Engine'], tailnet: true });
-        const labels = [
-            'sh.spwn.agent',
-            'SH.SPWN.vm',
-            'com.spwn.engine.x',
-            'sh.spwnnext.a',
-            'spwn',
-        ];
-
-        // Then - a label that opens with one of its openings is its, whatever the case of either
-        expect(labels.map((label) => released.owns(label))).toStrictEqual([
-            true,
-            true,
-            true,
-            false,
-            false,
-        ]);
-        expect([released.tailnet, new Released().owns('sh.spwn.agent')]).toStrictEqual([
-            true,
-            false,
-        ]);
-    });
-
-    test('a label is lowered one character at a time, as Go lowers it, whatever follows the character', () => {
-        // Given - labels JavaScript lowers otherwise than strings.ToLower (go 1.27.3): a dotted I, a final sigma, Kelvin
-        const cases: readonly (readonly [string, string])[] = [
-            [text(0x1_30, 0x78), 'ix'],
-            [text(0x3_91, 0x3_a3), text(0x3_b1, 0x3_c3)],
-            [text(0x21_2a, 0x2e, 0x6a, 0x6f, 0x62), 'k.'],
-            [text(0x1e_9e), text(0xdf)],
-            [text(0x49, 0x3_07, 0x78), 'ix'],
-        ];
-
-        // Then - the first four are the openings' own, and the last is not
-        expect(
-            cases.map(([label, opening]) => new Released({ labels: [opening] }).owns(label)),
-        ).toStrictEqual([true, true, true, true, false]);
     });
 
     test('the API gives the steps of the kernel, which say their writes or why they cannot', () => {

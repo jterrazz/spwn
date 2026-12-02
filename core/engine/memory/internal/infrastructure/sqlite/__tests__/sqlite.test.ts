@@ -1,10 +1,14 @@
 import { Database } from 'bun:sqlite';
+import { createHash } from 'node:crypto';
 import {
+    chmodSync,
+    copyFileSync,
     linkSync,
     lstatSync,
     mkdirSync,
     readdirSync,
     readFileSync,
+    statSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
@@ -13,12 +17,13 @@ import { dirname, join } from 'node:path';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { cases } from '../../../../../../kernel/record/__tests__/__setup__/gatewaytest.ts';
-import { closed, foreign, newer, stepFailed } from '../../../../contract/memory.ts';
-import type { Place, Rows, Step } from '../../../../contract/memory.ts';
+import { closed, foreign, otherShape } from '../../../../contract/memory.ts';
+import type { Place } from '../../../../contract/memory.ts';
+import { disk } from '../driver.ts';
 import { read } from '../read.ts';
-import { before, file, open } from '../sqlite.ts';
+import { file, open } from '../sqlite.ts';
 import type { Shelf } from '../sqlite.ts';
-import { held, names, outside, placeOf, scratch, shapeOf } from './__setup__/held.ts';
+import { held, names, ours, placeOf, scratch, shapeOf, theirs } from './__setup__/held.ts';
 import { after, hundred, ran } from './__setup__/killed.ts';
 
 const context = background();
@@ -35,10 +40,19 @@ afterEach(async () => {
     }
 });
 
-async function opened(place: Place, chain: readonly Step[] = []): Promise<Shelf> {
-    const shelf = await open(place, chain);
+async function opened(place: Place, stamp = ours): Promise<Shelf> {
+    const shelf = await open(place, stamp);
     shelves.push(shelf);
     return shelf;
+}
+
+// value: each file's sha256 and the time its bytes last changed.
+function stamped(dir: string, files: readonly string[]): readonly string[] {
+    return files.map((name) => {
+        const path = join(dir, name);
+        const sum = createHash('sha256').update(readFileSync(path)).digest('hex');
+        return `${name} ${sum} ${String(statSync(path).mtimeMs)}`;
+    });
 }
 
 // value: the code of the failure an act threw, empty when it threw none.
@@ -51,46 +65,15 @@ async function code(act: () => Promise<unknown>): Promise<string> {
     return '';
 }
 
-function step(number: number, says: string, change: (rows: Rows) => void): Step {
-    return { change, number, says, shapes: {} };
-}
-
-function renamed(rows: Rows): void {
-    for (const row of rows.list('probe.one')) {
-        rows.put('probe.one', row.key, encoder.encode(`renamed ${decoder.decode(row.document)}`));
-    }
-}
-
-// value: the text a row holds in one store of a memory, read from outside.
-function texts(path: string, store: string): string {
-    return outside(path, (database) =>
-        database
-            .query<{ bytes: Uint8Array }, [string]>(
-                'SELECT document AS bytes FROM row WHERE store = ?',
-            )
-            .all(store)
-            .map((row) => decoder.decode(row.bytes))
-            .join(','),
-    );
-}
-
 async function said(shelf: Shelf, store: string, key: string): Promise<string> {
     const [written] = await shelf.get(context, store, key);
     return decoder.decode(written);
 }
 
-async function rowsOfMemory(place: Place, rows: readonly string[]): Promise<void> {
-    const first = await open(place, []);
-    for (const key of rows) {
-        await first.put(context, 'probe.one', key, encoder.encode(key));
-    }
-    await first.close();
-}
-
 // value: what a read with no engine answers on a folder, and whether it left the folder holding what it held.
 async function readWithNoEngine(dir: string, place: Place): Promise<readonly [string, boolean]> {
     const listed = names(dir);
-    const refused = await code(async () => await read(place, []));
+    const refused = await code(async () => await read(place, ours));
     return [refused, names(dir) === listed];
 }
 
@@ -204,80 +187,134 @@ describe('sqlite', () => {
         expect([readdirSync(dir), readdirSync(elsewhere)]).toStrictEqual([[], []]);
     });
 
-    test('testAMemoryOfANewerShapeIsRefusedAndNeverWrittenOver', async () => {
-        // Given - a memory a build of one step wrote, closed
+    test('a memory made by this build carries its stamp, and opens again as it was', async () => {
+        // Given - a memory made and written once, closed
         const { dir, place } = held();
-        const shelf = await open(place, [step(1, 'renames', renamed)]);
+        const shelf = await open(place, ours);
         await shelf.put(context, 'probe.one', 'a', encoder.encode('a'));
         await shelf.close();
+
+        // When - its stamp is read from outside, and it is opened again
+        const shape = shapeOf(join(dir, file));
+        const again = await opened(place);
+
+        // Then - it carries the stamp it was made with, and holds its row
+        expect([shape, await said(again, 'probe.one', 'a')]).toStrictEqual([ours, 'a']);
+    });
+
+    // invariant: no memory but one of this build's stamp is read: a build of another shape, before or after this one,
+    // and a memory that holds rows and no stamp, as a build before the stamp wrote it, are refused alike, before
+    // anything is written to them, with the one sentence that names the fresh start.
+    test.each([
+        ['of another stamp', theirs],
+        ['holding rows and no stamp', 0],
+    ])('testAMemoryOfANewerShapeIsRefusedAndNeverWrittenOver: %s', async (_, stamp) => {
+        // Given - a memory written by a build of another shape, closed
+        const { dir, place } = held();
+        const shelf = await open(place, theirs);
+        await shelf.put(context, 'probe.one', 'a', encoder.encode('a'));
+        await shelf.close();
+        const written = disk.open(place, file, 'write');
+        written.run(`PRAGMA user_version = ${String(stamp)}`);
+        written.close(false);
         const kept = readFileSync(join(dir, file));
 
-        // When - a build of no step opens it
-        const refused = await code(async () => await opened(place));
-
-        // Then - it is refused as newer, and its file is as it was
-        expect(refused).toBe(newer.code);
-        expect(readFileSync(join(dir, file)).equals(kept)).toBe(true);
-    });
-
-    test('testTheChainRunsOnceOnACopyMadeBesideFirst', async () => {
-        // Given - a memory of shape 0 holding two rows, opened again with a chain of one step, then once more
-        const { dir, place } = held();
-        await rowsOfMemory(place, ['a', 'b']);
-        const chain = [step(1, 'renames', renamed)];
-        const shelf = await open(place, chain);
-        const rows = await shelf.list(context, 'probe.one');
-        await shelf.close();
-        const again = await opened(place, chain);
-
-        // When - the memory, its copy and the rows opened again are read
-        const shape = shapeOf(join(dir, file));
-        const copy = texts(join(dir, before(0)), 'probe.one');
-        const twice = await said(again, 'probe.one', 'a');
-
-        // Then - the chain ran once, and the copy beside holds the memory as it was before it
-        expect(shape).toBe(1);
-        expect(rows.map((one) => decoder.decode(one.document))).toStrictEqual([
-            'renamed a',
-            'renamed b',
-        ]);
-        expect([copy, twice]).toStrictEqual(['a,b', 'renamed a']);
-    });
-
-    test('testAStepThatFailsRollsBackEveryStepAndNamesItself', async () => {
-        // Given - a memory of shape 0 holding one row, and a chain whose second step fails
-        const { dir, place } = held();
-        await rowsOfMemory(place, ['a']);
-        const broken = new Error('a document it cannot read');
-        const chain = [
-            step(1, 'renames', renamed),
-            step(2, 'reads what it cannot', () => {
-                throw broken;
-            }),
-        ];
-
-        // When - it is opened with that chain, then with none
+        // When - this build opens it
         let refused: unknown;
         try {
-            await opened(place, chain);
+            await opened(place);
         } catch (error) {
             refused = error;
         }
         const named = failure(refused);
-        const copied = lstatSync(join(dir, before(0))).isFile();
-        const shelf = await opened(place);
 
-        // Then - the failure names its step and holds its cause, the copy stays, and the memory is as it was
-        expect([named?.mode.code, named?.subject, named?.unwrap() === broken]).toStrictEqual([
-            stepFailed.code,
-            'step 2, reads what it cannot',
-            true,
+        // Then - it is refused as of another shape, naming the fresh start, and its file is as it was
+        expect([named?.mode.code, named?.mode.repair]).toStrictEqual([
+            otherShape.code,
+            'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
         ]);
-        expect([
-            copied,
-            shapeOf(join(dir, file)),
-            await said(shelf, 'probe.one', 'a'),
-        ]).toStrictEqual([true, 0, 'a']);
+        expect(readFileSync(join(dir, file)).equals(kept)).toBe(true);
+    });
+
+    test('a memory of another shape whose log holds writes is refused with its file and its log as they were', async () => {
+        // Given - a memory a build of another shape keeps open, its last writes in its log, copied as it stands
+        const written = held();
+        const shelf = await open(written.place, theirs);
+        await shelf.put(context, 'probe.one', 'a', encoder.encode('in the log'));
+        const { dir, place } = held();
+        for (const name of [file, `${file}-wal`]) {
+            copyFileSync(join(written.dir, name), join(dir, name));
+            chmodSync(join(dir, name), 0o600);
+        }
+        await shelf.close();
+        const kept = stamped(dir, [file, `${file}-wal`]);
+
+        // When - this build opens the copy
+        const refused = await code(async () => await opened(place));
+
+        // Then - it is refused as of another shape, and neither the file nor its log was written
+        expect(refused).toBe(otherShape.code);
+        expect(stamped(dir, [file, `${file}-wal`])).toStrictEqual(kept);
+    });
+
+    // invariant: a file that holds anything of its own, whatever stamp it carries, is no memory of this build: it is
+    // refused with the one sentence of another shape, by the opening and by the read with no engine, and never
+    // adopted, written to or answered with a raw error of the database.
+    test.each([
+        ['a table of its own and no stamp', 'CREATE TABLE notes (said TEXT)', 0],
+        ['a table named row of other columns and no stamp', 'CREATE TABLE row (a TEXT)', 0],
+        [
+            'a table named row of other columns and the stamp of this build',
+            'CREATE TABLE row (a TEXT)',
+            ours,
+        ],
+        [
+            'an index beside the table of rows, with the stamp of this build',
+            'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID; CREATE INDEX beside ON row (document)',
+            ours,
+        ],
+    ])('a foreign file is refused, never adopted: %s', async (_, schema, stamp) => {
+        // Given - a file another program made, at the memory's name and at 0600
+        const { dir, place } = held();
+        const foreigner = new Database(join(dir, file), { create: true });
+        foreigner.run(schema);
+        foreigner.run(`PRAGMA user_version = ${String(stamp)}`);
+        foreigner.close(false);
+        chmodSync(join(dir, file), 0o600);
+        const kept = readFileSync(join(dir, file));
+
+        // When - this build opens it, and its command line reads it
+        const refused = [
+            await code(async () => await opened(place)),
+            await code(async () => await read(place, ours)),
+        ];
+
+        // Then - both refuse it as of another shape, and its file is as it was
+        expect(refused).toStrictEqual([otherShape.code, otherShape.code]);
+        expect(readFileSync(join(dir, file)).equals(kept)).toBe(true);
+    });
+
+    test('two openers of a fresh file with two stamps: one makes the memory, the other is refused, and the file carries the stamp of the first', async () => {
+        // Given - a folder with no memory in it
+        const { dir, place } = held();
+
+        // When - two builds of two stamps open it at once
+        const settled = await Promise.allSettled([open(place, ours), open(place, theirs)]);
+        for (const one of settled) {
+            if (one.status === 'fulfilled') {
+                await one.value.close();
+            }
+        }
+        const made = settled.map((one) => one.status);
+        const refused = settled.flatMap((one) =>
+            one.status === 'rejected' ? [failure(one.reason)?.mode.code] : [],
+        );
+        const winner = settled[0]?.status === 'fulfilled' ? ours : theirs;
+
+        // Then - exactly one made it, the other is refused as of another shape, and the file carries the first's stamp
+        expect(made.toSorted()).toStrictEqual(['fulfilled', 'rejected']);
+        expect(refused).toStrictEqual([otherShape.code]);
+        expect(shapeOf(join(dir, file))).toBe(winner);
     });
 
     // invariant: a reader of the memory while a write is in flight sees it as it was before that write, whole, and
@@ -314,28 +351,6 @@ describe('sqlite', () => {
         expect(landed).toBe('after');
     });
 
-    test('testTheRowsOfAStepAreTheRowsOfTheMemory', async () => {
-        // Given - a memory of three rows, opened with a step that deletes one and writes into another store
-        const { place } = held();
-        await rowsOfMemory(place, ['0', '1', '2']);
-        const shelf = await opened(place, [
-            step(1, 'keeps one', (rows) => {
-                rows.delete('probe.one', '0');
-                rows.put('probe.two', 'moved', encoder.encode('y'));
-            }),
-        ]);
-
-        // When - every row is read
-        const every = await shelf.all(context);
-
-        // Then - every row of the memory is what the step left
-        expect(every.map((row) => `${row.store}/${row.key}`)).toStrictEqual([
-            'probe.one/1',
-            'probe.one/2',
-            'probe.two/moved',
-        ]);
-    });
-
     test('testTheWriterThatIsKilled', async () => {
         // Given - the writer the crash proof kills, on a folder of its own
         const { dir, place } = held();
@@ -344,9 +359,9 @@ describe('sqlite', () => {
         const reached = await ran(writer, dir, 'through');
         const left = await after(dir, place);
 
-        // Then - it wrote every row the proof counts, at shape 0
+        // Then - it wrote every row the proof counts, under its stamp
         expect(reached).toBe(true);
-        expect(left).toStrictEqual({ integrity: 'ok', kept: hundred, partial: 0, shape: 0 });
+        expect(left).toStrictEqual({ integrity: 'ok', kept: hundred, partial: 0, shape: ours });
     });
 
     // invariant: a writer killed with no warning, between two writes or inside a step, leaves a memory that opens
@@ -367,7 +382,12 @@ describe('sqlite', () => {
             // Then - the read is refused and makes nothing, and the engine opens it whole
             expect(reached).toBe(true);
             expect(reading).toStrictEqual([closed.code, true]);
-            expect(left).toStrictEqual({ integrity: 'ok', kept: hundred, partial: 0, shape: 0 });
+            expect(left).toStrictEqual({
+                integrity: 'ok',
+                kept: hundred,
+                partial: 0,
+                shape: ours,
+            });
         },
         60_000,
     );

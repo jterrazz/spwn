@@ -120,13 +120,6 @@ export const apart = new Mode({
     when: 'the two names are not in one folder, and only the names of one folder trade places',
 });
 
-export const readOnly = new Mode({
-    code: 'system.read-only',
-    repair: 'nothing to do here: the released Spwn writes on this machine',
-    type: refused,
-    when: 'this machine is only read, and nothing is written there',
-});
-
 export const noProgram = new Mode({
     code: 'system.no-program',
     repair: 'install the program, or put its folder on the path it is run with',

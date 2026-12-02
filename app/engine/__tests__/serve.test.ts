@@ -7,7 +7,6 @@ import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { unbound } from '../engine.ts';
 import { owned, serve } from '../serve.ts';
 import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
-import { recorded, releasedCalls } from './serve.fixtures.ts';
 
 const user = process.getuid?.() ?? -1;
 const came = import.meta.dir;
@@ -150,18 +149,5 @@ describe('serve', () => {
             [false, false, false],
             [true, true],
         ]);
-    });
-
-    test('the lines the desktop recorded cross the engine socket as the Go engine answered them, byte for byte', async () => {
-        // Given - the recording the desktop replays, its lines of the calls the trial held, asked one connection each
-        const askings = recorded();
-        const [read] = await served(
-            releasedCalls,
-            (local) => local,
-            askings.map((one) => one.asked),
-        );
-
-        // Then - the six lines, each answered as the recording holds it, to the byte
-        expect([askings.length, read]).toStrictEqual([6, askings.map((one) => one.told)]);
     });
 });

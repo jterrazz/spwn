@@ -10,7 +10,7 @@ import {
     required,
     string,
 } from '../../../../../kernel/schema/schema.ts';
-import { held } from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
+import { held, ours } from '../../../internal/infrastructure/sqlite/__tests__/__setup__/held.ts';
 import { open as opened } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 import type { Shelf } from '../../../internal/infrastructure/sqlite/sqlite.ts';
 
@@ -41,7 +41,7 @@ afterEach(async () => {
 });
 
 async function book(): Promise<readonly [Book<Probe>, Shelf]> {
-    const shelf = await opened(held().place, []);
+    const shelf = await opened(held().place, ours);
     shelves.push(shelf);
     return [open(store, described, shelf), shelf];
 }

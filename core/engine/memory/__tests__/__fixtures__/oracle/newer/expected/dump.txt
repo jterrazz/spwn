@@ -1,2 +1,0 @@
-failure memory.newer
-memory.db: shape 18, and this build reads 17

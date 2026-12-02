@@ -5,7 +5,6 @@ import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
-import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
 
 /**
  * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
@@ -16,7 +15,7 @@ export type Launch = {
     readonly page: string | undefined;
     readonly sought: string | undefined;
     readonly variant: Variant;
-    readonly source: 'demo' | 'engine' | 'replaced';
+    readonly source: 'demo' | 'engine';
 };
 
 /** What a build is: one of development, or a release. Its process says which; nothing else decides it. */
@@ -33,7 +32,7 @@ const RELEASED: Launch = {
 };
 
 // value: the sources a word of a build of development can ask for; any other word asks for the demo.
-const SOURCES = ['engine', 'replaced'] as const;
+const SOURCES = ['engine'] as const;
 
 function after(words: readonly string[], flag: string): string | undefined {
     const at = words.indexOf(flag);
@@ -43,8 +42,7 @@ function after(words: readonly string[], flag: string): string | undefined {
 /**
  * A launch, from the profile of its build and the words it was started with. A release draws the engine of this tree,
  * which it starts, and reads no word, so no build that ships shows the demo's Macs as real ones. A build of development
- * draws the demo unless `--source engine` asks for the engine of this tree, or `--source replaced` for the one the Mac
- * already runs, and reads `--variant` and one of the demo's, `--page`
+ * draws the demo unless `--source engine` asks for the engine of this tree, and reads `--variant` and one of the demo's, `--page`
  * and the name of a page, `--collapsed`, `--find` and what Find opens on; a word that is none of them asks for
  * nothing.
  */
@@ -71,7 +69,7 @@ export type Demo = (variant: Variant, allow: () => void) => Engine;
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
- * through the process; or the engine the Mac already runs.
+ * through the process.
  */
 export function chosen(
     launch: Launch,
@@ -81,9 +79,7 @@ export function chosen(
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell.allow);
     }
-    return launch.source === 'engine'
-        ? nextEngine(tauriTransport(work), windowTimer)
-        : replacedEngine(work);
+    return nextEngine(tauriTransport(work), windowTimer);
 }
 
 function read(text: string | undefined): Record<string, unknown> {

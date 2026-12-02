@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../../../kernel/confirmation/context.ts';
 import type { Place } from '../../../../../contract/memory.ts';
 import { file, open } from '../../sqlite.ts';
-import { outside, shapeOf } from './held.ts';
+import { ours, outside, shapeOf } from './held.ts';
 
 const context = background();
 const decoder = new TextDecoder();
@@ -34,9 +34,9 @@ export async function ran(writer: string, dir: string, moment: string): Promise<
 }
 
 // value: what the memory holds once the engine opens it again: whether it is whole, its kept rows, the rows of the
-// step, and its shape.
+// step, and the stamp of its shape.
 export async function after(dir: string, place: Place): Promise<unknown> {
-    const shelf = await open(place, []);
+    const shelf = await open(place, ours);
     const kept = await shelf.list(context, 'probe.kept');
     const partial = await shelf.list(context, 'probe.partial');
     await shelf.close();

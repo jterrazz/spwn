@@ -100,7 +100,7 @@ fn an_act_carries_its_word_to_the_engine() {
         let (mut stream, _) = listener.accept().unwrap();
         let mut asked = String::new();
         BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
-        stream.write_all(b"{\"failure\":{\"code\":\"machine.released\",\"when\":\"this machine is still run by the released Spwn\"}}\n").unwrap();
+        stream.write_all(b"{\"failure\":{\"code\":\"machine.refused\",\"when\":\"this machine cannot be acted on\"}}\n").unwrap();
         asked
     });
     let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")) };

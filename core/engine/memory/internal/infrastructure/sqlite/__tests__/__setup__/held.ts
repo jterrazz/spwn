@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Place } from '../../../../../contract/memory.ts';
 import { placeOf } from './place.ts';
 
-export { placeOf } from './place.ts';
+export { ours, placeOf, theirs } from './place.ts';
 
 // value: every folder a proof made, removed after it.
 const made: string[] = [];
@@ -52,7 +52,7 @@ export function outside<T>(path: string, reads: (database: Database) => T): T {
     }
 }
 
-// value: the number of the shape a memory holds, read from outside.
+// value: the stamp of the shape a memory holds, read from outside.
 export function shapeOf(path: string): number {
     return outside(
         path,

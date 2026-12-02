@@ -1,22 +1,51 @@
+import { createHash } from 'node:crypto';
+
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
+import { marshal } from '../../kernel/call/json.ts';
 import type { Shelf, Store } from '../../kernel/record/record.ts';
-import { empty, print } from './contract/memory.ts';
-import type { Place, Step } from './contract/memory.ts';
+import { wireShape } from '../../kernel/schema/schema.ts';
+import type { Described } from '../../kernel/schema/schema.ts';
+import { print as dumped, empty } from './contract/memory.ts';
+import type { Place } from './contract/memory.ts';
 import { Held } from './internal/application/held.ts';
 import { Memory as Answers, nothing } from './internal/application/memory.ts';
+import { owed, shapes } from './internal/domain/shape.ts';
 import type { Driver } from './internal/infrastructure/sqlite/driver.ts';
 import { read } from './internal/infrastructure/sqlite/read.ts';
 import { open } from './internal/infrastructure/sqlite/sqlite.ts';
 
 export { disk } from './internal/infrastructure/sqlite/driver.ts';
 export type { Driver } from './internal/infrastructure/sqlite/driver.ts';
+export { shapes } from './internal/domain/shape.ts';
 
-// value: what the engine hands the memory: every store a brick declared, the chain of steps the file runs, and the
-// driver that reaches its database, which a shipped program names at its composition root as `disk`.
+// value: the print of one shape: its description as the oracle writes it as data, hashed, so two shapes print the
+// same only when they are the same.
+export function print(document: Described): string {
+    const written = marshal(wireShape(document.describe(), 'null'));
+    return createHash('sha256').update(written).digest('hex').slice(0, 16);
+}
+
+// value: the stamp a memory carries in its `user_version`: the shape of the memory, one line a store with its print,
+// sorted and hashed into a whole number from 1 to 2^31 - 1, so two builds share a stamp only when they read one shape
+// and no stamp is the 0 of a file never given its table.
+export function stamp(table: ReadonlyMap<string, string> = shapes): number {
+    const lines = [...table].map(([store, printed]) => `${store}=${printed}\n`).toSorted();
+    const digest = createHash('sha256').update(lines.join('')).digest();
+    return (digest.readUInt32BE(0) % 0x7f_ff_ff_ff) + 1;
+}
+
+// invariant: a kept store the table does not name, or whose print moved, refuses the program as it is composed.
+export function check(stores: readonly Store[], table: ReadonlyMap<string, string> = shapes): void {
+    owed(stores, table, print);
+}
+
+// value: what the engine hands the memory: every store a brick declared, and the driver that reaches its database,
+// which a shipped program names at its composition root as `disk`; and the shape those stores are held to, the one of
+// the program unless a proof hands its own.
 export type Given = {
-    readonly chain: readonly Step[];
     readonly driver: Driver;
+    readonly shapes?: ReadonlyMap<string, string>;
     readonly stores: readonly Store[];
 };
 
@@ -36,17 +65,20 @@ export type Memory = {
 
 // invariant: every process of the program composes the memory, and none writes it but the engine, once it holds its
 // folder and its lock: until then each call is refused as closed. With no engine, the command line reads it alone,
-// holding that lock itself, and answers its dump.
+// holding that lock itself, and answers its dump. Both open a memory of the stamp of this build alone.
 export function compose(given: Given): Memory {
+    const table = given.shapes ?? shapes;
+    check(given.stores, table);
     const held = new Held();
     const memory = new Answers(given.stores, held);
+    const stamped = stamp(table);
     return {
         calls: [
-            bind(print, async (context, input) => await memory.dump(context, input)),
+            bind(dumped, async (context, input) => await memory.dump(context, input)),
             bind(empty, async (context, input) => await memory.reset(context, input)),
         ],
         open: async (place) => {
-            const shelf = await open(place, given.chain, given.driver);
+            const shelf = await open(place, stamped, given.driver);
             held.hold(shelf);
             return async () => {
                 held.hold(undefined);
@@ -55,9 +87,7 @@ export function compose(given: Given): Memory {
         },
         recall: async (place) => {
             const [shelf, found] =
-                place === undefined
-                    ? [undefined, false]
-                    : await read(place, given.chain, given.driver);
+                place === undefined ? [undefined, false] : await read(place, stamped, given.driver);
             const reading = new Answers(
                 given.stores,
                 found && shelf !== undefined ? shelf : nothing,
@@ -66,11 +96,11 @@ export function compose(given: Given): Memory {
                 await shelf?.close();
             };
             return [
-                [bind(print, async (context, input) => await reading.dump(context, input))],
+                [bind(dumped, async (context, input) => await reading.dump(context, input))],
                 closed,
             ];
         },
-        recalled: [print.name],
+        recalled: [dumped.name],
         shelf: held,
     };
 }

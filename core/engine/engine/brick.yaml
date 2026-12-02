@@ -19,7 +19,6 @@ needs:
     - core/engine/navigation
     - core/engine/findings
     - core/engine/memory
-    - core/engine/migrations
     - core/engine/system
     - core/engine/device
     - core/engine/vault

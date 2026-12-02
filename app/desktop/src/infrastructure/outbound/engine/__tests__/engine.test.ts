@@ -311,9 +311,9 @@ describe('nextEngine', () => {
         on.asked[2]?.tell(
             line({
                 failure: {
-                    code: 'machine.released',
+                    code: 'machine.refused',
                     subject: 'dev',
-                    when: 'this machine is still run by the released Spwn',
+                    when: 'this machine cannot be acted on',
                 },
             }),
         );
@@ -336,7 +336,7 @@ describe('nextEngine', () => {
                 state: 'refused',
                 why: 'the name typed after --confirm is not the one the command acts on, so nothing ran: dev',
             },
-            { state: 'refused', why: 'this machine is still run by the released Spwn: dev' },
+            { state: 'refused', why: 'this machine cannot be acted on: dev' },
             { state: 'refused', why: 'machines.start on lab was not made: no such file' },
         ]);
         expect(on.asked.every((each) => each.hung)).toBe(true);

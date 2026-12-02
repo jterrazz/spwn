@@ -6,7 +6,8 @@ import type { Work } from '../application/gateway/work.ts';
 import { open } from '../infrastructure/inbound/window/desktop.tsx';
 import { said } from '../infrastructure/inbound/window/engine-line.ts';
 import { machine } from '../infrastructure/inbound/window/window.ts';
-import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
+import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
+import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { questions } from './questions.generated.ts';
 
 /**
@@ -27,14 +28,14 @@ export function failed(error: unknown): void {
 
 /**
  * The one composition of the desktop app: every entry hands it the shell of its system, and nothing else differs.
- * The engine is the one the Mac already runs, unless a proof hands another; it is reached once, when it is first
+ * The engine is the one of this tree, unless a proof hands another; it is reached once, when it is first
  * followed, never before, and the shell is told at each sentence that there is something to read. What the desktop
  * begins with no code to await it is begun in the one `work` the entry hands in.
  */
 export function compose(shell: Shell, work: Work, engine?: Engine): Desktop {
     let reached = engine;
     const reach = (): Engine => {
-        reached ??= replacedEngine(work);
+        reached ??= nextEngine(tauriTransport(work), windowTimer);
         return reached;
     };
     return {

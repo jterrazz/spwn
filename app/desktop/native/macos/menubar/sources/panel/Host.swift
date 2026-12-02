@@ -14,11 +14,11 @@ public enum Gesture {
 // value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its count.
 let cadence: TimeInterval = 30
 
-// value: the panel's place under its item, as the released Spwn's panel hangs: 5 pt under the bar, 8 pt inside the screen at least.
+// value: the panel's place under its item: 5 pt under the bar, 8 pt inside the screen at least.
 let hanging: CGFloat = 5
 let inset: CGFloat = 8
 
-// value: the panel's corner, 18 pt, as the glass of the released Spwn's panel.
+// value: the panel's corner, 18 pt.
 let corner: CGFloat = 18
 
 // value: the tallest the panel grows before its content scrolls.

@@ -67,7 +67,7 @@ describe('launch', () => {
         });
         expect(unknown.variant).toBe('drawn');
         expect(unknown.source).toBe('demo');
-        expect(launched('dev', ['--source', 'replaced']).source).toBe('replaced');
+        expect(launched('dev', ['--source', 'replaced']).source).toBe('demo');
     });
 
     test('a shell started by a launch says the page asked once, then what it kept', () => {

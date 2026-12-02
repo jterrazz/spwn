@@ -1,18 +1,12 @@
-import {
-    closeSync,
-    constants,
-    fstatSync,
-    fsyncSync,
-    lstatSync,
-    openSync,
-    renameSync,
-    statSync,
-    unlinkSync,
-} from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, statSync } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Found, Place } from '../../../../../contract/memory.ts';
+
+// value: the stamp the proofs open a memory with, as a build of one shape; and the stamp of a build of another.
+export const ours = 7;
+export const theirs = 8;
 
 function kindOf(stat: BigIntStats): Found['kind'] {
     if (stat.isFile()) {
@@ -85,24 +79,7 @@ export function placeOf(folder: string, path = folder): Place {
             return await Promise.resolve(now?.dev === identity.dev && now.ino === identity.ino);
         },
         made: async (name) => await Promise.resolve(opened(join(folder, name))),
-        moved: async (from, to) => {
-            renameSync(join(folder, from), join(folder, to));
-            await Promise.resolve();
-        },
         path,
-        removed: async (name) => {
-            unlinkSync(join(folder, name));
-            await Promise.resolve();
-        },
-        synced: async () => {
-            const fd = openSync(folder, constants.O_RDONLY);
-            try {
-                fsyncSync(fd);
-            } finally {
-                closeSync(fd);
-            }
-            await Promise.resolve();
-        },
         uid: process.getuid?.() ?? -1,
     };
 }
