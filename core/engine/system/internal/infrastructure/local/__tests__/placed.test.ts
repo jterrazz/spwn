@@ -146,7 +146,12 @@ describe('placed', () => {
         // Given - the loader and the program copied into a tree of their own, beside this door and another's sum
         const state = ground();
         const local = 'core/engine/system/internal/infrastructure/local';
-        for (const file of ['door.ts', 'placed.ts', '__tests__/__fixtures__/program.ts']) {
+        for (const file of [
+            'door.ts',
+            'digest.ts',
+            'placed.ts',
+            '__tests__/__fixtures__/program.ts',
+        ]) {
             mkdirSync(join(at('tree'), local, file, '..'), { recursive: true });
             copyFileSync(
                 fileURLToPath(new URL(`../${file}`, import.meta.url)),

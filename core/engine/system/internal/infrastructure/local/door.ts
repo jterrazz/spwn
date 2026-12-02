@@ -1,5 +1,6 @@
 import { closeSync, fstatSync, lstatSync, readFileSync } from 'node:fs';
 
+import { fixed } from './digest.ts' with { type: 'macro' };
 import { code, placed, stayed } from './placed.ts';
 
 // invariant: this file is the one place of the program that loads `native/door`, the addon that makes the calls of
@@ -140,7 +141,8 @@ export type Door = {
 export type Opened = { readonly door: Door } | { readonly refused: string };
 
 // invariant: the program carries the door of the system it was built for and no other, with the digest its build
-// fixed: each is named as a file to embed, and the bundler takes the branch of its target alone. The door's bytes are
+// fixed: the door is named as a file to embed, its digest is text the macro of `digest.ts` reads when the program is
+// bundled, and the bundler takes the branch of its target alone. The door's bytes are
 // read from where the program holds them, and never handed to Bun to load: Bun would write them into the system's
 // temporary folder and load what it finds there (`placed.ts`).
 const embedded: unknown =
@@ -151,18 +153,13 @@ const embedded: unknown =
         : await import('../../../../../../.artifacts/door/linux-arm64.door', {
               with: { type: 'file' },
           });
-const fixed: unknown =
-    process.platform === 'darwin'
-        ? await import('../../../../../../.artifacts/door/darwin-arm64.door.sha256', {
-              with: { type: 'text' },
-          })
-        : await import('../../../../../../.artifacts/door/linux-arm64.door.sha256', {
-              with: { type: 'text' },
-          });
+const digest = process.platform === 'darwin' ? fixed('darwin-arm64') : fixed('linux-arm64');
 
-function named(module: unknown): string {
+function named(imported: unknown): string {
     const told: unknown =
-        typeof module === 'object' && module !== null ? Reflect.get(module, 'default') : undefined;
+        typeof imported === 'object' && imported !== null
+            ? Reflect.get(imported, 'default')
+            : undefined;
     return typeof told === 'string' ? told : '';
 }
 
@@ -259,6 +256,6 @@ export function opened(state: string): Opened {
     } catch (error) {
         return { refused: `refused: the door this program carries cannot be read: ${code(error)}` };
     }
-    const where = placed(state, bytes, named(fixed));
+    const where = placed(state, bytes, digest);
     return 'path' in where ? loaded(where) : where;
 }
