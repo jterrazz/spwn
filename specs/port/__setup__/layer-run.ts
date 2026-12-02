@@ -1,7 +1,8 @@
 import { calls } from '@spwn/core/engine/engine';
-import { join } from 'node:path';
+import { mkdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
-import { compares, facts, judged, owedIn } from './layer.ts';
+import { compares, facts, judged, owedIn, passed } from './layer.ts';
 import type { Level } from './layer.ts';
 import { floors } from './owing.ts';
 
@@ -75,12 +76,27 @@ async function answer(): Promise<number> {
         );
         return 2;
     }
-    const found = facts(root, zone, declared);
+    const refusal = facts(root, zone, declared, []);
+    if (typeof refusal === 'string') {
+        process.stderr.write(`${refusal}\n`);
+        return 2;
+    }
+    const report = join(root, '.artifacts/port/layer.xml');
+    mkdirSync(dirname(report), { recursive: true });
+    rmSync(report, { force: true });
+    const tests = await run([
+        'bun',
+        'test',
+        `./${zone}`,
+        ...flags,
+        '--reporter=junit',
+        `--reporter-outfile=${report}`,
+    ]);
+    const found = facts(root, zone, declared, passed(await now('.artifacts/port/layer.xml'), root));
     if (typeof found === 'string') {
         process.stderr.write(`${found}\n`);
         return 2;
     }
-    const tests = await run(['bun', 'test', `./${zone}`, ...flags]);
     const differential =
         compares(found).length === 0 ? undefined : await run(['make', 'port-differential']);
     const told = judged(found, { differential, tests }, await levels(zone));

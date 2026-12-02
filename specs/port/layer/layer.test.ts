@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { facts, judged } from '../__setup__/layer.ts';
-import type { Facts } from '../__setup__/layer.ts';
+import { facts, judged, passed } from '../__setup__/layer.ts';
+import type { Case, Facts } from '../__setup__/layer.ts';
 
 const folders: string[] = [];
 
@@ -20,10 +20,30 @@ function lay(root: string, files: Readonly<Record<string, string>>): void {
     }
 }
 
-// value: a repository of three zones: `core/one`, whose three Go tests are one twinned, one owed and one a row of
-// divergences.md drops, and whose call the
-// port declares; `core/two`, whose Go test has no twin and whose call the port does not declare, though a recording asks
-// it; `core/three`, whose call the port does not declare and a line of untranslated.txt owes.
+type Ran = {
+    readonly assertions: number;
+    readonly file: string;
+    readonly name: string;
+    readonly outcome?: 'failure' | 'skipped';
+};
+
+// value: the JUnit report of a `bun test` run as bun writes it: one case each, with its assertions, and a child when it
+// failed or was skipped (a todo is skipped).
+function junit(ran: readonly Ran[]): string {
+    const cases = ran.map((one) => {
+        const open = `<testcase name="${one.name}" classname="" time="0" file="${one.file}" line="1" assertions="${String(one.assertions)}"`;
+        return one.outcome === undefined
+            ? `${open} />`
+            : `${open}><${one.outcome} message="x" /></testcase>`;
+    });
+    return `<?xml version="1.0"?>\n<testsuites name="bun test">\n${cases.join('\n')}\n</testsuites>\n`;
+}
+
+// value: a repository of four zones: `core/one`, whose three Go tests are one twinned, one owed and one a row of
+// divergences.md drops, and whose call the port declares; `core/two`, whose Go test has no twin and whose call the port
+// does not declare, though a recording asks it; `core/three`, whose call the port does not declare and a line of
+// untranslated.txt owes; `core/multi`, two bricks whose Go test of the first only the second writes a twin of. A stray
+// string that carries a twin's name sits in a file of `core/one`: no file is read for a twin.
 function repository(): string {
     const root = mkdtempSync(join(tmpdir(), 'port-layer-'));
     folders.push(root);
@@ -33,30 +53,31 @@ function repository(): string {
             { call: 'two.show', input: {}, told: {} },
             { call: 'two.show', input: { x: 1 }, told: {} },
         ]),
-        'core/one/__tests__/one.test.ts':
-            "test.each([\n    ['a', (1 + 1).toString()],\n])('testAlpha: %s', () => {});\n",
+        'core/multi/a/a_test.go': 'func TestAa(t *testing.T) {}\n',
+        'core/one/__tests__/one.test.ts': "const stray = 'testGamma';\n",
         'core/one/one.go': 'var read = call.Declaration{\n\tName: "one.read",\n}\n',
-        'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
-        'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
         'core/one/one_test.go':
             'func TestAlpha(t *testing.T) {}\nfunc TestBeta(t *testing.T) {}\nfunc TestDelta(t *testing.T) {}\n',
+        'core/three/three.go': 'var show = call.Declaration{\n\tName: "three.show",\n}\n',
+        'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
+        'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
         'specs/port/divergences.md':
             "## The kernel's port\n\n| Case | The oracle | Now | Asked by | Red |\n| --- | --- | --- | --- | --- |\n| a delta | it writes one | it writes none | a plan row | `core/one/one_test.go` › TestDelta |\n",
-        'core/three/three.go': 'var show = call.Declaration{\n\tName: "three.show",\n}\n',
         'specs/port/untranslated.txt':
             'core/one/one_test.go::TestBeta owed by T1-KERNEL: needs the system brick\ncall::three.show owed by T4-THREE: the port does not declare it yet\n',
     });
     return root;
 }
 
-function zone(name: string): Facts {
-    const found = facts(repository(), name, new Set(['one.read']));
+function zone(name: string, ran: readonly Case[] = []): Facts {
+    const found = facts(repository(), name, new Set(['one.read']), ran);
     if (typeof found === 'string') {
         throw new TypeError(found);
     }
     return found;
 }
 
+const alpha: Case = { assertions: 1, file: 'core/one/__tests__/one.test.ts', name: 'testAlpha: a' };
 const green = { differential: 0, tests: 0 };
 const level = {
     stories: { base: 0, now: 0 },
@@ -64,9 +85,9 @@ const level = {
 };
 
 describe('layer', () => {
-    test('a zone whose Go tests are twinned or owed, whose tests are green, whose calls are compared and replay, matches', () => {
-        // Given - the zone `core/one`
-        const found = zone('core/one');
+    test('a zone whose Go tests are twinned or owed, whose tests are green, whose calls are declared or owed, matches', () => {
+        // Given - the zone `core/one`, its twin of TestAlpha run and passed with an assertion
+        const found = zone('core/one', [alpha]);
 
         // Then - it matches, and says what no machine holds
         const told = judged(found, green, level);
@@ -78,17 +99,67 @@ describe('layer', () => {
     });
 
     test('a zone with a Go test with no twin, a call the port does not know and a recorded line of it does not match, naming each', () => {
-        // Given - the zone `core/two`
+        // Given - the zone `core/two`, whose stray string in another zone is no twin
         const found = zone('core/two');
 
         // Then - three things are missing
         const told = judged(found, green, { ...level, untranslated: { base: 0, now: 0 } });
         expect(told.missing).toStrictEqual([
-            'core/two/two_test.go::TestGamma has no twin `testGamma` and no line of untranslated.txt',
+            'core/two/two_test.go::TestGamma has no twin `testGamma` that ran and passed in core/two, and no line of untranslated.txt',
             'the differential does not compare two.show: the port does not declare it and no line of untranslated.txt owes it',
             '2 recorded lines of two.show ask a call the port does not declare',
         ]);
         expect(told.lines).toContain('core/two does not match');
+    });
+
+    test('a twin that is a todo, a skip, a failure, a stray string, another brick or an empty test is no twin', () => {
+        // Given - the reader's probes: a todo, a skip and a failure of the name, a twin in the other brick of a zone, an empty test, and a stray string in a file
+        const probes = passed(
+            junit([
+                {
+                    assertions: 0,
+                    file: 'core/one/__tests__/one.test.ts',
+                    name: 'testAlpha',
+                    outcome: 'skipped',
+                },
+                {
+                    assertions: 1,
+                    file: 'core/one/__tests__/one.test.ts',
+                    name: 'testAlpha',
+                    outcome: 'failure',
+                },
+                { assertions: 0, file: 'core/one/__tests__/one.test.ts', name: 'testDelta' },
+                { assertions: 1, file: 'core/multi/b/b.test.ts', name: 'testAa' },
+            ]),
+            '/repository',
+        );
+
+        // Then - only the two that passed are kept, and each zone says which of its Go tests lack a twin that asserted
+        expect(
+            probes.map((one) => `${one.file} ${one.name} ${String(one.assertions)}`),
+        ).toStrictEqual([
+            'core/one/__tests__/one.test.ts testDelta 0',
+            'core/multi/b/b.test.ts testAa 1',
+        ]);
+        expect(judged(zone('core/one', probes), green, level).missing).toStrictEqual([
+            'core/one/one_test.go::TestAlpha has no twin `testAlpha` that ran and passed in core/one, and no line of untranslated.txt',
+        ]);
+        expect(judged(zone('core/multi', probes), green, level).missing).toStrictEqual([
+            'core/multi/a/a_test.go::TestAa has no twin `testAa` that ran and passed in core/multi/a, and no line of untranslated.txt',
+        ]);
+        expect(judged(zone('core/two', probes), green, level).missing[0]).toBe(
+            'core/two/two_test.go::TestGamma has no twin `testGamma` that ran and passed in core/two, and no line of untranslated.txt',
+        );
+    });
+
+    test('a twin that passed with no assertion is named as asserting nothing', () => {
+        // Given - the zone `core/one`, its twin of TestAlpha an empty test
+        const found = zone('core/one', [{ ...alpha, assertions: 0 }]);
+
+        // Then - it is named, and does not match
+        expect(judged(found, green, level).missing).toStrictEqual([
+            'core/one/one_test.go::TestAlpha has a twin `testAlpha` that asserts nothing',
+        ]);
     });
 
     test('a call the port does not declare but a line of untranslated.txt owes is not missing', () => {
@@ -101,7 +172,7 @@ describe('layer', () => {
 
     test('a red bun test and a raised ceiling each stop a zone that is otherwise whole', () => {
         // Given - the zone `core/one`, its tests red, its untranslated lines and the stories floor under the base
-        const found = zone('core/one');
+        const found = zone('core/one', [alpha]);
 
         // Then - each is named
         const told = judged(
@@ -122,7 +193,7 @@ describe('layer', () => {
         const root = repository();
 
         // Then - a refusal
-        expect(facts(root, 'core/none', new Set())).toBe(
+        expect(facts(root, 'core/none', new Set(), [])).toBe(
             'refused: core/none is no folder of the repository',
         );
     });

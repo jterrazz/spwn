@@ -5,8 +5,12 @@ import { divergences, untranslated } from './ledger.ts';
 import type { Named, Untranslated } from './ledger.ts';
 import { callBy } from './owing.ts';
 
-// value: what the repository holds of one zone: its Go tests, the titles of its TypeScript tests, its lines of
-// `untranslated.txt`, the calls its Go declares, the calls the port declares and the calls `untranslated.txt` owes
+// value: one test of a `bun test` run that passed, as bun's JUnit report writes it: the file that holds it from the
+// root of the repository, its name, and the assertions it made.
+export type Case = { readonly assertions: number; readonly file: string; readonly name: string };
+
+// value: what the repository holds of one zone: its Go tests, the tests of its TypeScript that ran and passed, its lines
+// of `untranslated.txt`, the calls its Go declares, the calls the port declares and the calls `untranslated.txt` owes
 // (the differential compares those of the first the second holds), and the calls the recorded lines of the desktop ask.
 export type Facts = {
     readonly calls: readonly string[];
@@ -15,9 +19,9 @@ export type Facts = {
     readonly goTests: readonly Named[];
     readonly owedCalls: ReadonlySet<string>;
     readonly owed: readonly Untranslated[];
+    readonly passed: readonly Case[];
     readonly recorded: readonly string[];
     readonly refused: readonly string[];
-    readonly titles: ReadonlySet<string>;
     readonly zone: string;
 };
 
@@ -40,7 +44,49 @@ const skipped = new Set(['.artifacts', '.git', 'node_modules']);
 const recording = 'app/desktop/specs/pages/engine.json';
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 const testOf = /^func (?<name>Test\w+)\(/gmu;
-const titleOf = /['"`](?<title>test[A-Z]\w*)(?=[:'"`])/gu;
+const caseOf = /<testcase\b(?<attributes>[^>]*?)(?:\/>|>(?<body>[\s\S]*?)<\/testcase>)/gu;
+const attributeOf = /(?<name>\w+)="(?<value>[^"]*)"/gu;
+const childOf = /<(?:error|failure|skipped)\b/u;
+const entities: Readonly<Record<string, string>> = {
+    '&amp;': '&',
+    '&apos;': "'",
+    '&gt;': '>',
+    '&lt;': '<',
+    '&quot;': '"',
+};
+
+function unescaped(value: string): string {
+    return value.replaceAll(/&(?:amp|apos|gt|lt|quot);/gu, (one) => entities[one] ?? one);
+}
+
+function attributes(source: string): ReadonlyMap<string, string> {
+    return new Map(
+        [...source.matchAll(attributeOf)].map((one): [string, string] => [
+            one.groups?.name ?? '',
+            unescaped(one.groups?.value ?? ''),
+        ]),
+    );
+}
+
+// invariant: a twin is a test that RAN AND PASSED, read from the JUnit report of `bun test` of the zone, never from the
+// text of a test file: a case with a child (a failure, an error, a skip, which is what a todo is) is not kept, and a file
+// outside the repository is written from its root. The report is bun's, the cases are in the order it ran them.
+export function passed(report: string, root: string): readonly Case[] {
+    return [...report.matchAll(caseOf)].flatMap((one) => {
+        if (childOf.test(one.groups?.body ?? '')) {
+            return [];
+        }
+        const read = attributes(one.groups?.attributes ?? '');
+        const file = read.get('file') ?? '';
+        return [
+            {
+                assertions: Number(read.get('assertions') ?? 0),
+                file: file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file,
+                name: read.get('name') ?? '',
+            },
+        ];
+    });
+}
 
 function files(root: string, folder: string): readonly string[] {
     return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
@@ -88,10 +134,16 @@ export function owedIn(
 }
 
 // invariant: a zone is a folder of the repository, and everything under it is its own: its Go tests (`func Test…`),
-// the titles of the tests its TypeScript writes, its lines of `untranslated.txt` by the file each names, and the calls
-// its Go declares outside its tests (`Name: "x.y"`); a zone that is no folder is refused, never read as empty. The calls
-// the port declares are handed in, read by the caller from the engine's composition, never from a file of the ledger.
-export function facts(root: string, zone: string, declared: ReadonlySet<string>): Facts | string {
+// its lines of `untranslated.txt` by the file each names, and the calls its Go declares outside its tests (`Name:
+// "x.y"`); a zone that is no folder is refused, never read as empty. The calls the port declares and the tests that ran
+// and passed are handed in, the first read by the caller from the engine's composition, the second from the report of
+// `bun test` of the zone, never from a file of the ledger or the text of a test.
+export function facts(
+    root: string,
+    zone: string,
+    declared: ReadonlySet<string>,
+    ran: readonly Case[],
+): Facts | string {
     const folder = join(root, zone);
     if (!existsSync(folder) || !statSync(folder).isDirectory()) {
         return `refused: ${zone} is no folder of the repository`;
@@ -121,13 +173,9 @@ export function facts(root: string, zone: string, declared: ReadonlySet<string>)
                 .lines.filter((one) => one.path === callBy)
                 .map((one) => one.name),
         ),
+        passed: ran.filter((one) => one.file.startsWith(`${zone}/`)),
         recorded: recordedCalls(root),
         refused: own.refused,
-        titles: new Set(
-            found
-                .filter((one) => one.endsWith('.test.ts'))
-                .flatMap((one) => matched(text(root, one), titleOf, 'title')),
-        ),
         zone,
     };
 }
@@ -146,17 +194,34 @@ export function compares(found: Facts): readonly string[] {
     return found.calls.filter((one) => found.declared.has(one));
 }
 
+// value: the brick of a Go test: the folder just under the zone that holds it, or the zone when it holds it directly.
+function brickOf(zone: string, path: string): string {
+    const [first = '', ...rest] = path.slice(zone.length + 1).split('/');
+    return rest.length === 0 ? zone : `${zone}/${first}`;
+}
+
+// invariant: a Go test has a twin when a test of its brick ran, passed and asserted, named `test<Name>` alone or
+// followed by a colon and what it does; a twin that asserted nothing is named as that, never counted.
 function twinless(found: Facts): readonly string[] {
     const owes = new Set(found.owed.map((one) => `${one.path}::${one.name}`));
-    return found.goTests
-        .filter((one) => {
-            const key = `${one.path}::${one.name}`;
-            return !found.titles.has(twin(one.name)) && !owes.has(key) && !found.dropped.has(key);
-        })
-        .map(
-            (one) =>
-                `${one.path}::${one.name} has no twin \`${twin(one.name)}\` and no line of untranslated.txt`,
+    return found.goTests.flatMap((one) => {
+        const key = `${one.path}::${one.name}`;
+        const brick = brickOf(found.zone, one.path);
+        const title = twin(one.name);
+        const twins = found.passed.filter(
+            (ran) =>
+                ran.file.startsWith(`${brick}/`) &&
+                (ran.name === title || ran.name.startsWith(`${title}:`)),
         );
+        if (owes.has(key) || found.dropped.has(key) || twins.some((ran) => ran.assertions > 0)) {
+            return [];
+        }
+        return [
+            twins.length === 0
+                ? `${key} has no twin \`${title}\` that ran and passed in ${brick}, and no line of untranslated.txt`
+                : `${key} has a twin \`${title}\` that asserts nothing`,
+        ];
+    });
 }
 
 function unknown(found: Facts): readonly string[] {
@@ -191,11 +256,11 @@ function ceilingsOf(found: Facts, ceilings: Ceilings): readonly string[] {
     ];
 }
 
-// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned, owed or
-// dropped by a row of divergences.md; `bun test` of the zone green; every call of the zone declared by the port or
-// owed; the differential green when the zone has a call it compares; and no ceiling raised. What no machine holds, the
-// replay of recorded lines among it, is printed beside the answer, never counted in it. A ledger line that is no line
-// is a thing missing too.
+// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned by a test
+// that ran, passed and asserted, owed, or dropped by a row of divergences.md; `bun test` of the zone green; every call of
+// the zone declared by the port or owed; the differential green when the zone has a call it compares; and no ceiling
+// raised. What no machine holds, the replay of recorded lines among it, is printed beside the answer, never counted in
+// it. A ledger line that is no line is a thing missing too.
 export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
     const missing = [
         ...found.refused,
