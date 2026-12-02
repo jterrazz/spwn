@@ -1,5 +1,6 @@
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
+import type { Work } from '../application/gateway/work.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
@@ -72,11 +73,17 @@ export type Demo = (variant: Variant, allow: () => void) => Engine;
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
  * through the process; or the engine the Mac already runs.
  */
-export function chosen(launch: Launch, demo: Demo | undefined, shell: Shell): Engine {
+export function chosen(
+    launch: Launch,
+    demo: Demo | undefined,
+    { shell, work }: { readonly shell: Shell; readonly work: Work },
+): Engine {
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell.allow);
     }
-    return launch.source === 'engine' ? nextEngine(tauriTransport, windowTimer) : replacedEngine();
+    return launch.source === 'engine'
+        ? nextEngine(tauriTransport(work), windowTimer)
+        : replacedEngine(work);
 }
 
 function read(text: string | undefined): Record<string, unknown> {

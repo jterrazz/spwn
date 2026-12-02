@@ -4,7 +4,7 @@ import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the entries of the shipped programs: each `.bin.ts` of a zone that is a program.
-function entries(tree: Tree): readonly string[] {
+export function entries(tree: Tree): readonly string[] {
     return zoneScripts(tree).filter(
         (file) => file.endsWith('.bin.ts') && tree.zones.get(zoneOf(tree, file))?.program === true,
     );

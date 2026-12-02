@@ -23,7 +23,7 @@ const issuers: readonly string[] = [
     '-----BEGIN [A-Z ]*PRIVATE KEY-----',
 ];
 
-const pattern = new RegExp(issuers.join('|'), 'gu');
+const issuer = issuers.join('|');
 
 function isWordLetter(code: number): boolean {
     return (
@@ -84,7 +84,7 @@ function jwtAt(text: string, from: number): Span | undefined {
     return undefined;
 }
 
-function patternAt(text: string, from: number): Span | undefined {
+function patternAt(pattern: RegExp, text: string, from: number): Span | undefined {
     pattern.lastIndex = from;
     const found = pattern.exec(text);
     return found === null ? undefined : [found.index, found.index + found[0].length];
@@ -98,16 +98,18 @@ function first(byPattern: Span | undefined, byScan: Span | undefined): Span | un
 }
 
 // value: every shape that names its issuer, leftmost first and apart, as the oracle's one pattern finds them; the
-// next match of each reader is kept while it lies ahead, so the text is read once.
+// next match of each reader is kept while it lies ahead, so the text is read once. The pattern, whose place a search
+// moves, is each call's own.
 export function issuedSpans(text: string): readonly Span[] {
     const spans: Span[] = [];
-    let byPattern = patternAt(text, 0);
+    const pattern = new RegExp(issuer, 'gu');
+    let byPattern = patternAt(pattern, text, 0);
     let byScan = jwtAt(text, 0);
     for (let next = first(byPattern, byScan); next !== undefined; next = first(byPattern, byScan)) {
         spans.push(next);
         const from = Math.max(next[1], next[0] + 1);
         if (byPattern !== undefined && byPattern[0] < from) {
-            byPattern = patternAt(text, from);
+            byPattern = patternAt(pattern, text, from);
         }
         if (byScan !== undefined && byScan[0] < from) {
             byScan = jwtAt(text, from);

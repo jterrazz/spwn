@@ -2,6 +2,7 @@ import type { Ask } from '@spwn/extension';
 
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
+import type { Work } from '../application/gateway/work.ts';
 import { open } from '../infrastructure/inbound/window/desktop.tsx';
 import { said } from '../infrastructure/inbound/window/engine-line.ts';
 import { machine } from '../infrastructure/inbound/window/window.ts';
@@ -19,15 +20,21 @@ export type Desktop = {
     readonly system: Shell['system'];
 };
 
+/** A work that failed is reported to the webview, as an error no code caught, in the one log the desktop has. */
+export function failed(error: unknown): void {
+    globalThis.reportError(error);
+}
+
 /**
  * The one composition of the desktop app: every entry hands it the shell of its system, and nothing else differs.
  * The engine is the one the Mac already runs, unless a proof hands another; it is reached once, when it is first
- * followed, never before, and the shell is told at each sentence that there is something to read.
+ * followed, never before, and the shell is told at each sentence that there is something to read. What the desktop
+ * begins with no code to await it is begun in the one `work` the entry hands in.
  */
-export function compose(shell: Shell, engine?: Engine): Desktop {
+export function compose(shell: Shell, work: Work, engine?: Engine): Desktop {
     let reached = engine;
     const reach = (): Engine => {
-        reached ??= replacedEngine();
+        reached ??= replacedEngine(work);
         return reached;
     };
     return {
@@ -39,7 +46,9 @@ export function compose(shell: Shell, engine?: Engine): Desktop {
         machine,
         open: (page) => {
             const root = page?.querySelector<HTMLElement>('#desktop');
-            return root ? open(root, reach(), shell, (call) => questions[call]) : () => undefined;
+            return root
+                ? open(root, { engine: reach(), shell, work }, (call) => questions[call])
+                : () => undefined;
         },
         system: shell.system,
     };

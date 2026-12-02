@@ -11,6 +11,7 @@ import { fieldOf } from '../__setup__/fields.ts';
 import { measured } from '../__setup__/graph.ts';
 import { brickLayers } from '../__setup__/layers.ts';
 import { doorFace } from '../__setup__/rules/doors.ts';
+import { kernelFace, simulated } from '../__setup__/rules/schedule.ts';
 import { load } from '../__setup__/tree.ts';
 
 function declared(config: unknown): unknown {
@@ -36,6 +37,14 @@ describe('repository', () => {
 
         // Then - it is there and loads the addon, so the rule judges the real face
         expect(tree.files.read(doorFace)?.includes('process.dlopen(')).toBe(true);
+    });
+
+    test('what a simulated test composes, and the real kernel, are files of the tree', () => {
+        // Given - the roots the rule of a simulated world reads from, and the kernel it leaves to the real adapter
+        const named = [...simulated, kernelFace];
+
+        // Then - each is there, so the rule judges the real compositions
+        expect(named.filter((file) => tree.files.read(file) === undefined)).toStrictEqual([]);
     });
 
     test('each zone on Bun hands the toolchain the layers of its bricks', () => {

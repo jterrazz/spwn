@@ -2,7 +2,13 @@ import type { Navigation } from '@spwn/extension';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
+import { working } from '../../../../application/gateway/work.ts';
 import { replayedEngine, unansweredEngine, unlistedEngine } from '../replayed.ts';
+
+// value: the work the proofs begin in: a work that fails fails the proof that began it.
+const work = working((error) => {
+    throw error;
+});
 
 function navigated(engine: Awaited<ReturnType<typeof replayedEngine>>): {
     close: () => void;
@@ -33,7 +39,7 @@ const EXPECTED: unknown = JSON.parse(
 describe('replayed', () => {
     test('answers the expected navigation document for the world of two Macs', async () => {
         // Given - the recorded world of two Macs, one running two machines and the other one
-        const engine = await replayedEngine('two-macs');
+        const engine = await replayedEngine('two-macs', work);
 
         // When - its navigation is followed
         const followed = navigated(engine);
@@ -54,7 +60,7 @@ describe('replayed', () => {
 
     test('says the machines are unread while the engine runs and has not read them, and lists none', async () => {
         // Given - an engine that fits and runs, its machines not read yet
-        const engine = await unlistedEngine('two-macs');
+        const engine = await unlistedEngine('two-macs', work);
 
         // When - its navigation and its line are followed until the engine is said to run
         const followed = navigated(engine);
@@ -78,7 +84,7 @@ describe('replayed', () => {
 
     test('lists no machine while no engine answers, and still the three trees', () => {
         // Given - no engine answering
-        const engine = unansweredEngine('/Users/you/engine.sock');
+        const engine = unansweredEngine('/Users/you/engine.sock', work);
 
         // When - its navigation is followed
         const followed = navigated(engine);

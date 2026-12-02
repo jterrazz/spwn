@@ -7,7 +7,7 @@ import type {
 import type { Connection } from '@spwn/core/kernel/command/lines';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
-import { closedOn, owned, tracked } from './serve.ts';
+import { closedOn, owned, serve, tracked, write } from './serve.ts';
 
 // value: the agent's socket, by its bare name in the folder the engine works in, beside the engine's own.
 export const agentSocket = 'agent.sock';
@@ -30,7 +30,7 @@ async function answered(context: Context, connection: Accepted, serving: Agent):
 async function agented(
     context: Context,
     listener: Listening,
-    asked: { readonly agent: Agent; readonly peer: Peer | undefined },
+    asked: { readonly agent: Agent; readonly peer: Peer | undefined; readonly user: number },
 ): Promise<void> {
     const each = new Set<Promise<void>>();
     for (
@@ -38,7 +38,7 @@ async function agented(
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        if (await owned(asked.peer, connection.raw)) {
+        if (await owned(asked.peer, connection.raw, asked.user)) {
             const one = connection;
             tracked(each, async () => {
                 await answered(context, one, asked.agent);
@@ -59,7 +59,11 @@ async function agented(
 export async function agent(
     context: Context,
     folder: Held,
-    asked: { readonly agent: Agent | undefined; readonly peer: Peer | undefined },
+    asked: {
+        readonly agent: Agent | undefined;
+        readonly peer: Peer | undefined;
+        readonly user: number;
+    },
 ): Promise<(() => Promise<void>) | string> {
     const served = asked.agent;
     if (served === undefined) {
@@ -74,7 +78,11 @@ export async function agent(
     if (typeof listener === 'string') {
         return listener;
     }
-    const serving = agented(context, listener, { agent: served, peer: asked.peer });
+    const serving = agented(context, listener, {
+        agent: served,
+        peer: asked.peer,
+        user: asked.user,
+    });
     const unwatch = closedOn(context, () => {
         listener.stop();
     });
@@ -84,4 +92,29 @@ export async function agent(
         await serving;
         await folder.remove(agentSocket);
     };
+}
+
+// invariant: the agent of ssh is served beside the calls, and let go once they end, however they end.
+export async function besideAgent(
+    context: Context,
+    folder: Held,
+    listener: Listening,
+    asked: Parameters<typeof serve>[2] & { readonly agent: Agent | undefined },
+): Promise<void> {
+    const { log, now } = asked;
+    const unagent = await agent(context, folder, asked);
+    try {
+        if (typeof unagent === 'string') {
+            write(log, now(), {
+                about: 'engine',
+                says: `the agent of ssh has no socket: ${unagent}`,
+            });
+        }
+        await serve(context, listener, asked);
+        write(log, now(), { about: 'engine', says: 'closed' });
+    } finally {
+        if (typeof unagent !== 'string') {
+            await unagent();
+        }
+    }
 }

@@ -124,8 +124,10 @@ function handlers(opened: (socket: Socket, connection: Accepted) => void): Socke
 // invariant: the socket is listened on at the name it is handed, as the system resolves it from the folder the process
 // stands in; the runtime removes it by that name when it is let go, so the kernel binds and lets go of a bare name
 // only while the process stands in the folder that holds it (`kernel.ts`). Connections are accepted in the order they
-// came; one that came once the socket is let go, or that was never accepted, is closed.
-export function listened(name: string): Listening {
+// came; one that came once the socket is let go, or that was never accepted, is closed. `left` lets it go with its
+// name left where it is: it accepts nothing more and holds the process no longer, and the runtime's socket is closed
+// by the process's end, since the runtime's own letting go would remove whatever has its name where the process stands.
+export function listened(name: string): Listening & { readonly left: () => void } {
     const queue: Accepted[] = [];
     let taking: ((connection: Accepted | undefined) => void) | undefined;
     let stopped = false;
@@ -143,6 +145,19 @@ export function listened(name: string): Listening {
         }),
         unix: name,
     });
+    const retired = (): boolean => {
+        if (stopped) {
+            return false;
+        }
+        stopped = true;
+        for (const left of queue.splice(0)) {
+            left.close();
+        }
+        const waiting = taking;
+        taking = undefined;
+        waiting?.(undefined);
+        return true;
+    };
     return {
         accept: async () => {
             const next = queue.shift();
@@ -153,18 +168,15 @@ export function listened(name: string): Listening {
                 taking = resolve;
             });
         },
+        left: () => {
+            if (retired()) {
+                listener.unref();
+            }
+        },
         stop: () => {
-            if (stopped) {
-                return;
+            if (retired()) {
+                listener.stop();
             }
-            stopped = true;
-            listener.stop();
-            for (const left of queue.splice(0)) {
-                left.close();
-            }
-            const waiting = taking;
-            taking = undefined;
-            waiting?.(undefined);
         },
     };
 }

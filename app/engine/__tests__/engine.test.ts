@@ -1,4 +1,5 @@
 import { statusOf } from '@spwn/core/engine/engine/contract';
+import type { Hold } from '@spwn/core/engine/system/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync } from 'node:fs';
@@ -31,19 +32,14 @@ function left(g: Ground): readonly unknown[] {
     return [true, undefined, ['log'], 'theirs', g.theirs];
 }
 
-// value: a stream whose end the proof decides, as the stdin Spwn Next holds open.
-function holding(): {
-    readonly end: () => Promise<void>;
-    readonly stream: ReadableStream<Uint8Array>;
-} {
-    const piped = new TransformStream<Uint8Array, Uint8Array>();
-    const writer = piped.writable.getWriter();
-    return {
-        end: async () => {
-            await writer.close();
-        },
-        stream: piped.readable,
+// value: a stream held by whose end the proof decides, as the stdin Spwn Next holds open.
+function holding(): { readonly end: () => Promise<void>; readonly hold: Hold } {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const ended = async (): Promise<void> => {
+        resolve(undefined);
+        await promise;
     };
+    return { end: ended, hold: { ended: promise, release: ended } };
 }
 
 async function answered(path: string): Promise<string> {
@@ -205,7 +201,7 @@ describe('engine', () => {
         const stream = holding();
         const first = new Process({
             calls: [status(state)],
-            held: stream.stream,
+            held: () => stream.hold,
             home,
             state,
             system: opened,
@@ -227,6 +223,47 @@ describe('engine', () => {
         ]).toStrictEqual([true, held.code, undefined, undefined]);
     });
 
+    test('an engine that fails once it is held lets its stream go, and its watch of it ends', async () => {
+        // Given - an engine whose clock fails the first time it is read, once its stream is held
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const stream = holding();
+        let released = 0;
+        const refused = new Error('the clock could not be read');
+        const failing = new Process({
+            calls: [],
+            held: () => ({
+                ended: stream.hold.ended,
+                release: async () => {
+                    released += 1;
+                    await stream.end();
+                },
+            }),
+            home,
+            state,
+            system: {
+                opened: async (at, from) => {
+                    const real = await opened.opened(at, from);
+                    if ('refused' in real) {
+                        return real;
+                    }
+                    return {
+                        local: {
+                            ...real.local,
+                            now: () => {
+                                throw refused;
+                            },
+                        },
+                    };
+                },
+            },
+        });
+        const failed = await failing.run(background()).catch((error: unknown) => error);
+
+        // Then - the failure reaches the caller, after the stream it was held by was let go once
+        expect([failed, released]).toStrictEqual([refused, 1]);
+    });
+
     test('a second engine is refused while the first holds its place, even with the first socket moved aside', async () => {
         // Given - an engine that answers, its socket moved aside so nothing answers at its name, then a second engine
         const home = short();
@@ -234,7 +271,7 @@ describe('engine', () => {
         const stream = holding();
         const first = new Process({
             calls: [status(state)],
-            held: stream.stream,
+            held: () => stream.hold,
             home,
             state,
             system: opened,
