@@ -1,5 +1,5 @@
 import { packageData } from '@spwn/test/data';
-import { createMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
+import { composeMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
 import type { SystemDefinition } from '@spwn/test/double';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,7 @@ function systemOf(definition: SystemDefinition): System {
                     : [
                           defineSeed({
                               files: ground.files,
-                              slices: {
+                              states: {
                                   accounts: {
                                       home: ground.home,
                                       uid: definition.ground.uid ?? 0,
@@ -32,7 +32,7 @@ function systemOf(definition: SystemDefinition): System {
                               },
                           }),
                       ];
-            const machine = createMachine(definition, { data: packageData(), seeds });
+            const machine = composeMachine(definition, { data: packageData(), seeds });
             return { run: (argv) => machine.run({ argv }) };
         },
         name: definition.name,
