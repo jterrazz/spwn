@@ -53,12 +53,16 @@ const treeSuites: readonly Suite[] = [
     { command: make(['port-stories']), flaky: true, id: 'port-stories', scope: wholeTree },
 ];
 
-// invariant: a brick that holds a test file has a suite of its own, `make brick-test BRICK=<its folder>`, keyed on its
-// folder and the folders of its transitive needs.
+// invariant: a brick that holds a test file `bun test` runs has a suite of its own, `make brick-test BRICK=<its
+// folder>`, keyed on its folder and the folders of its transitive needs; the tests of a `package/` member are vitest's,
+// which `rest-test` runs.
 function brickSuites(tree: Tree, bricks: readonly string[]): Suite[] {
     const tested = (brick: string): boolean =>
         [...tree.entries.keys()].some(
-            (path) => path.startsWith(`${brick}/`) && path.endsWith('.test.ts'),
+            (path) =>
+                path.startsWith(`${brick}/`) &&
+                path.endsWith('.test.ts') &&
+                !path.includes('/package/'),
         );
     return bricks
         .filter(tested)
