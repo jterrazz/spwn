@@ -1,5 +1,5 @@
 import { messageOf } from '@spwn/test/double';
-import type { Computer } from '@spwn/test/double';
+import type { HeldMachine } from '@spwn/test/double';
 
 import type { Step } from '../../../../plugin.ts';
 import { quoted } from '../../../../quote.ts';
@@ -8,7 +8,7 @@ import { quoted } from '../../../../quote.ts';
 export type Place = { readonly phase: string; readonly value: string; readonly where: string };
 
 // value: the findings of steps run in order on a machine: each that the machine refuses, and each that exits other than 0.
-export function play(machine: Computer, place: Place, steps: readonly Step[]): string[] {
+export function play(machine: HeldMachine, place: Place, steps: readonly Step[]): string[] {
     const findings: string[] = [];
     for (const [at, step] of steps.entries()) {
         const argv = step.run();

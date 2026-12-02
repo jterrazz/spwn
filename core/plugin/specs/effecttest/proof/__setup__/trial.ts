@@ -1,4 +1,4 @@
-import type { Computer, System } from '@spwn/test/double';
+import type { HeldMachine, HeldSystem } from '@spwn/test/double';
 
 import type { Effect, Step } from '../../../../plugin.ts';
 import { quoted } from '../../../../quote.ts';
@@ -16,7 +16,7 @@ export type Round = {
     readonly ground: Files | undefined;
     readonly had: string;
     readonly steps: readonly Step[];
-    readonly system: System;
+    readonly system: HeldSystem;
     readonly value: string;
     readonly where: string;
 };
@@ -27,7 +27,7 @@ function finished(round: Round, whole: Reads, files: Files): string[] {
     const { ground, steps, system, value, where } = round;
     const findings: string[] = [];
     for (let stopped = 1; stopped < steps.length; stopped += 1) {
-        const machine: Computer = system.boot(ground);
+        const machine = system.boot(ground);
         const failed = play(machine, { phase: 'set', value, where }, steps.slice(0, stopped));
         if (failed.length > 0) {
             return [...findings, ...failed];
@@ -41,8 +41,8 @@ function finished(round: Round, whole: Reads, files: Files): string[] {
         } else if (!same(whole, reads)) {
             const was = told(apart(whole, reads));
             findings.push(`${lead} ${told(apart(reads, whole))}, where a whole set leaves ${was}`);
-        } else if (!sameFiles(files, machine.state.files)) {
-            const now = changed(files, machine.state.files).join('; ');
+        } else if (!sameFiles(files, machine.files())) {
+            const now = changed(files, machine.files()).join('; ');
             findings.push(`${lead} ${now}, where a whole set does not`);
         }
     }
@@ -52,10 +52,10 @@ function finished(round: Round, whole: Reads, files: Files): string[] {
 // invariant: what each program reads of the machine after the taking back is what it read before the value was set,
 // and so are its files: an undo that takes away what the machine already held is refused, and so is one that leaves a
 // file no program reads any more.
-function undone(round: Round, machine: Computer, before: Reads, held: Files): string[] {
+function undone(round: Round, machine: HeldMachine, before: Reads, held: Files): string[] {
     const { had, value, where } = round;
     const after = machine.observe();
-    const left = changed(held, machine.state.files);
+    const left = changed(held, machine.files());
     if (!same(before, after)) {
         const now = told(apart(after, before));
         const was = told(apart(before, after));
@@ -73,9 +73,9 @@ export function trial(round: Round): string[] {
     const { effect, ground, steps, system, value, where } = round;
     const machine = system.boot(ground);
     const before = machine.observe();
-    const held = { ...machine.state.files };
+    const held = machine.files();
     const failed = play(machine, { phase: 'set', value, where }, steps);
-    const set = { ...machine.state.files };
+    const set = machine.files();
     const whole = machine.observe();
     const finishing = failed.length === 0 ? finished(round, whole, set) : [];
     const taking = play(machine, { phase: 'undo', value, where }, effect.undo);
@@ -84,7 +84,7 @@ export function trial(round: Round): string[] {
         ...finishing,
         ...taking,
         ...undone(round, machine, before, held),
-        ...undeclared(round.declared, machine.state.home, held, set, machine.state.files).map(
+        ...undeclared(round.declared, machine.home, held, set, machine.files()).map(
             (file) =>
                 `${where}: set ${quoted(value)} or its undo changes the file ${file}, which the effect does not declare`,
         ),

@@ -1,6 +1,6 @@
 import { packageData } from '@spwn/test/data';
 import { grounds, systems } from '@spwn/test/double';
-import type { System } from '@spwn/test/double';
+import type { HeldSystem } from '@spwn/test/double';
 
 import type { Block } from '../../../../block.ts';
 import { said } from '../../../../plugin.ts';
@@ -50,7 +50,7 @@ type Proved = { readonly findings: string[]; readonly ran: boolean };
 function prove(
     given: Effect,
     set: (value: string) => readonly Step[],
-    system: System,
+    system: HeldSystem,
     value: string,
 ): Proved {
     const base = `${given.name} on ${system.name}`;
