@@ -128,6 +128,9 @@ async function spawned(run: Run, program: Program, session: boolean): Promise<st
     if ('errno' in told) {
         return refused(run, told);
     }
+    if (program === 'laid') {
+        return `started, then ${await waited(told.value, within(run))}`;
+    }
     run.children.push(told.value);
     const rank = run.children.length - 1;
     if (program === 'pair') {

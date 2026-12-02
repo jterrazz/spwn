@@ -7,9 +7,10 @@ export type Target =
     | { readonly child: number; readonly group: boolean }
     | { readonly of: 'first' | 'me' | 'mine' };
 
-// value: what a drawn program is: `/bin/cat`, a shell that starts two sleeps in the group it leads, a program at a name
-// nothing holds, or `/bin/cat` handed an environment with a name that is empty.
-export type Program = 'cat' | 'missing' | 'pair' | 'unnamed';
+// value: what a drawn program is: `/bin/cat`, a shell that starts two sleeps in the group it leads, a script laid in
+// the run's folder that says a word and ends, waited for as it starts, a program at a name nothing holds, or `/bin/cat`
+// handed an environment with a name that is empty.
+export type Program = 'cat' | 'laid' | 'missing' | 'pair' | 'unnamed';
 
 // value: one step of a sequence of processes and sockets. A child and a listener are named by their rank among those
 // the sequence started or listened on and the kernel answered, so a start or a listen refused names nothing after.
@@ -95,6 +96,7 @@ function spawns(draw: Draw): readonly (() => LifeStep)[] {
         () => ({ program: 'pair', session: true, verb: 'spawn' }),
         () => ({ program: 'missing', session: draw([false, true]), verb: 'spawn' }),
         () => ({ program: 'unnamed', session: draw([false, true]), verb: 'spawn' }),
+        () => ({ program: 'laid', session: draw([false, true]), verb: 'spawn' }),
     ];
 }
 

@@ -6,6 +6,9 @@ import type { Program } from './lives.ts';
 export type Child = Extract<Awaited<ReturnType<Kernel['spawn']>>, { value: unknown }>['value'];
 type Spawn = Parameters<Kernel['spawn']>[0];
 
+// value: the script every run lays in its folder at `laid`, at mode 0755: lines a kernel case proves, on both kernels.
+export const laidScript = "#!/bin/sh\nprintf '%s' 'laid'\nexit 0\n";
+
 // value: what a drawn program is started as, piped, from the run's folder `root`.
 export function spawnOf(root: string, program: Program, session: boolean): Spawn {
     const piped = { session, streams: 'piped' } as const;
@@ -20,6 +23,9 @@ export function spawnOf(root: string, program: Program, session: boolean): Spawn
                 environment: { PATH: '/usr/bin:/bin' },
                 program: '/bin/sh',
             };
+        }
+        case 'laid': {
+            return { ...piped, args: [], environment: {}, program: join(root, 'laid') };
         }
         case 'missing': {
             return { ...piped, args: [], environment: {}, program: join(root, 'missing') };

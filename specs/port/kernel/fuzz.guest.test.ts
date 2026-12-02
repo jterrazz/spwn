@@ -1,7 +1,15 @@
 import { realKernel } from '@spwn/core/engine/system';
 import { settled } from '@spwn/emulate';
 import { guest, guestMarker } from '@spwn/emulate/shim';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { gateSeeds } from './__setup__/draw.ts';
@@ -20,6 +28,7 @@ import type { Plan } from './__setup__/replay.ts';
 import { hostSystem } from './__setup__/run.ts';
 import type { Told } from './__setup__/said.ts';
 import type { Step } from './__setup__/steps.ts';
+import { laidScript } from './__setup__/streams.ts';
 
 // value: the gate's seeds (`gateSeeds`) are a fixed list per system, so the gate is the same on every run; a long run
 // asks for more by the file `make kernel-fuzz-long` writes, which holds the count and the first seed.
@@ -120,6 +129,7 @@ async function shrunk<S>(
 // value: a drawn sequence of processes and sockets on the real kernel, in a folder of its own it stands in.
 async function livedReal(real: Real, steps: readonly LifeStep[]): Promise<Lives> {
     const root = realpathSync(mkdtempSync('/tmp/spwn-p-'));
+    writeFileSync(join(root, 'laid'), laidScript, { mode: 0o755 });
     const held = await real.kernel.boot.openFolder(root);
     if ('errno' in held) {
         throw new Error(`the run's folder cannot be held: ${real.kernel.named(held.errno)}`);
@@ -155,8 +165,10 @@ describe('fuzz.guest', () => {
         const { count, first } = asked(gate);
         const parts: string[] = [];
         const counts = new Map<string, number>();
-        const parting = async (steps: readonly Step[]): Promise<string | undefined> =>
-            (await differs(real, { steps })).part;
+        const parting = async (steps: readonly Step[]): Promise<string | undefined> => {
+            const { part } = await differs(real, { steps });
+            return part;
+        };
 
         // When - each seed's sequence runs on both kernels
         for (let seed = first; seed < first + count && parts.length < 3; seed += 1) {

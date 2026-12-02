@@ -2,9 +2,9 @@ import { settled } from '@spwn/emulate';
 import { processBranches } from '@spwn/emulate/cases';
 
 import { livedEmulated } from './__setup__/emulated-lives.ts';
+import { mutants } from './__setup__/life-mutants.ts';
 import { partedLives } from './__setup__/lived.ts';
 import { livesGate, livesLength, livesOf } from './__setup__/lives.ts';
-import { mutants } from './__setup__/life-mutants.ts';
 
 const systems = ['linux', 'darwin'] as const;
 
@@ -16,10 +16,10 @@ const patience = 200;
 
 // value: the first gate seed that catches each mutant, the same on both systems.
 const firstCatch: Readonly<Record<(typeof mutants)[number], number>> = {
-    'a child outside a session leads a group': 1,
+    'a child outside a session leads a group': 5,
     'a listener let go leaves its name': 1,
     'a signal to a group misses one member': 1,
-    'the end lets go of no listener': 6,
+    'the end lets go of no listener': 1,
 };
 
 // invariant: the process fuzz's own proofs that need no real kernel: the emulated kernel answers a seed the same each

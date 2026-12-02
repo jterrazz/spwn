@@ -3,11 +3,12 @@ import type { KernelSystem } from '@spwn/specs/systems/kernel';
 
 import { caseRoot, machineOf } from './emulated.ts';
 import { loaded } from './ground.ts';
+import { mutated } from './life-mutants.ts';
+import type { Mutant } from './life-mutants.ts';
 import { lived } from './lived.ts';
 import type { Lives } from './lived.ts';
 import type { LifeStep } from './lives.ts';
-import { mutated } from './life-mutants.ts';
-import type { Mutant } from './life-mutants.ts';
+import { laidScript } from './streams.ts';
 
 // value: how a drawn sequence of processes is run on an emulated kernel: as whom, at which folder, with which mutant,
 // and how long a child is waited for before it is said never to end.
@@ -28,7 +29,7 @@ export async function livedEmulated(
     const machine = machineOf(system);
     const root = how.root ?? caseRoot(system);
     const owner = how.owner ?? { gid: 20, uid: 501, umask: 0o022 };
-    machine.lay(root, {}, owner);
+    machine.lay(root, { laid: { file: laidScript, mode: 0o755 } }, owner);
     machine.lay(`${root}-door`, {}, owner);
     const kernel = machine.process(owner);
     const door = await loaded(kernel, `${root}-door`);
