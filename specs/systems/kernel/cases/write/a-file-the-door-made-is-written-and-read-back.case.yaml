@@ -6,3 +6,4 @@ calls:
     - { verb: read, fd: fd, count: 10, answer: { text: abc } }
     - { verb: fstat, fd: fd, answer: { value: { kind: file, size: 3, mode: 33152, nlink: 1 } } }
 then: { names: [made] }
+branches: [boot.fstat/done, boot.read/done, boot.write/done, openat/created]

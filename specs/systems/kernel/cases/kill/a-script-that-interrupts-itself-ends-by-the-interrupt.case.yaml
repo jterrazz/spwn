@@ -1,0 +1,12 @@
+description: a script that sends itself an interrupt ends by it, saying nothing after
+real-only: TIER-R
+given:
+    tree:
+        interrupted: { file: "#!/bin/sh\nkill -INT $$\nexit 0\n", mode: 493 }
+calls:
+    - { verb: spawn, under: interrupted, session: true, as: interrupted }
+    - {
+          verb: wait,
+          child: interrupted,
+          answer: { value: { output: '', errors: '', exit: { signal: SIGINT } } },
+      }

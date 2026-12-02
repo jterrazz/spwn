@@ -236,10 +236,10 @@ call::storage.move owed by T4-STORAGE: the oracle composes it and the port's eng
 call::storage.show owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
 call::teams.list dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
 call::teams.show dropped by DECISIONS "beta 1.0 is the Machine domain alone": the Agent space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/agent)
-call::vault.add owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.grant owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.list owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.remove owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.revoke owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.add owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.grant owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.list owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.remove owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.revoke owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
 call::workflows.list dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/os)
 call::workflows.run dropped by DECISIONS "beta 1.0 is the Machine domain alone": the OS space leaves the port and the beta, so the port's engine never declares it; its Go is saved as a draft to migrate later (__drafts__/README.md, the row core/os)

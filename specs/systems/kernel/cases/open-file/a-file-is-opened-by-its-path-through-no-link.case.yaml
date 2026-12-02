@@ -5,3 +5,4 @@ calls:
     - { verb: read, fd: fd, count: 10, answer: { text: real } }
     - { verb: openFile, path: link, answer: { errno: ELOOP } }
     - { verb: openFile, path: absent, answer: { errno: ENOENT } }
+branches: [boot.openFile/ELOOP, boot.openFile/ENOENT, boot.openFile/done, boot.read/done]

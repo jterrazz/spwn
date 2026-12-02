@@ -1,0 +1,18 @@
+description: a folder others can write is said open to them by its mode, so a write and a removal in it are refused (hazards.go:212)
+given:
+    tree:
+        home: { folder: { shared: { folder: { file: { file: one } }, mode: 511 } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - {
+          verb: fstatat,
+          dir: h,
+          name: shared,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: folder, mode: 16895 } },
+      }
+    - { verb: openat, dir: h, name: shared, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: s }
+    - { verb: fstat, fd: s, answer: { value: { kind: folder, mode: 16895 } } }
+then:
+    texts: { home/shared/file: one }
+branches: [boot.fstat/done, fstatat/done, openat/opened]

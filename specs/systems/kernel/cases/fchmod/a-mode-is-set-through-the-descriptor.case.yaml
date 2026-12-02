@@ -12,3 +12,4 @@ calls:
     - { verb: fchmod, mode: 448, answer: { value: null } }
     - { verb: fstat, answer: { value: { kind: folder, mode: 16832 } } }
     - { verb: fchmod, fd: fd, mode: 65535, answer: { errno: EINVAL } }
+branches: [boot.fchmod/EINVAL, boot.fchmod/done, boot.fstat/done, fstatat/done, openat/opened]

@@ -1,0 +1,100 @@
+import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+
+export const badName = new Mode({
+    code: 'vault.bad-name',
+    repair: 'name the secret again, as `deploy-token`',
+    type: refused,
+    when: 'a secret is named with small letters, digits and dashes, a letter first, 63 at most',
+});
+
+export const badKind = new Mode({
+    code: 'vault.bad-kind',
+    repair: 'say --kind password, --kind token or --kind key, or leave it out for a token',
+    type: refused,
+    when: 'a secret is a password, a token or a key',
+});
+
+export const duplicate = new Mode({
+    code: 'vault.duplicate',
+    repair: 'remove the secret of that name first, or keep this one under another name',
+    type: refused,
+    when: 'the vault already keeps a secret of that name',
+});
+
+export const unknown = new Mode({
+    code: 'vault.unknown',
+    repair: 'run `spwn vault list` to read the name of each secret',
+    type: notFound,
+    when: 'the vault keeps no secret of that name',
+});
+
+export const blank = new Mode({
+    code: 'vault.blank',
+    repair: 'add it again and type its value in the field this Mac shows',
+    type: refused,
+    when: 'nothing was typed, so nothing was kept',
+});
+
+export const noField = new Mode({
+    code: 'vault.no-field',
+    repair: 'add it from a build of Spwn that shows the field at this Mac',
+    type: failed,
+    when: 'this Mac could not show the field a value is typed in, so nothing was kept',
+});
+
+export const noSignIn = new Mode({
+    code: 'vault.no-sign-in',
+    repair: 'sign this Mac in to the service, or add the secret by typing it',
+    type: failed,
+    when: 'this Mac holds no sign-in to that service that Spwn can read, so nothing was kept',
+});
+
+export const noKeychain = new Mode({
+    code: 'vault.no-keychain',
+    repair: "unlock this Mac's login keychain, then ask again, from a build of Spwn that reaches it",
+    type: failed,
+    when: "this Mac's keychain could not keep or give the value, so nothing changed",
+});
+
+export const unknownMachine = new Mode({
+    code: 'vault.unknown-machine',
+    repair: 'run `spwn machines list` to read the name of each machine of this Mac',
+    type: notFound,
+    when: 'this Mac runs no machine of that name, and a secret of this Mac goes to its own machines alone',
+});
+
+export const alreadyGranted = new Mode({
+    code: 'vault.already-granted',
+    repair: 'nothing to do: run `spwn vault list` to read every grant',
+    type: refused,
+    when: 'the machine already has the use of that secret',
+});
+
+export const notGranted = new Mode({
+    code: 'vault.not-granted',
+    repair: 'give it with `spwn vault grant <secret> --to <machine>`, asked at this Mac',
+    type: refused,
+    when: 'the machine was not given the use of that secret, so nothing reaches it',
+});
+
+export const presenceRefused = new Mode({
+    code: 'vault.presence-refused',
+    repair: 'grant it again and accept at this Mac',
+    type: refused,
+    when: 'you declined at this Mac, so the machine was not given the secret',
+});
+
+export const noPresence = new Mode({
+    code: 'vault.no-presence',
+    repair: 'grant it again at this Mac, where it can ask you',
+    type: failed,
+    when: 'this Mac could not ask you to accept, so the machine was not given the secret',
+});
+
+export const far = new Mode({
+    code: 'vault.far',
+    repair: 'ask for it from the machine of this Mac it is granted to',
+    type: refused,
+    when: 'a secret is given to a machine of this Mac alone, and was asked for from another device',
+});

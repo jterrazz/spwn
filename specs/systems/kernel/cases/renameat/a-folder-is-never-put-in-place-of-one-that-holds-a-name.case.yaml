@@ -1,0 +1,11 @@
+description: a folder is never put in place of a folder that still holds a name, and both stay as they were (ENOTEMPTY)
+given:
+    tree:
+        a: { folder: { b: { file: kept } } }
+        c: { folder: {} }
+calls:
+    - { verb: renameat, from: c, to: a, answer: { errno: ENOTEMPTY } }
+then:
+    names: [a, c]
+    texts: { a/b: kept }
+branches: [renameat/ENOTEMPTY]

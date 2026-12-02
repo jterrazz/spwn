@@ -7,3 +7,4 @@ calls:
     - { verb: read, fd: fd, count: 10, answer: { text: '' } }
     - { verb: close, fd: fd, answer: { value: null } }
     - { verb: read, fd: fd, count: 10, answer: { errno: EBADF } }
+branches: [boot.read/EBADF, boot.read/done, close/done, openat/opened]

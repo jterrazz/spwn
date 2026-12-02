@@ -51,3 +51,28 @@ export const fixturesI22: readonly Fixture[] = [
         says: [`core/engine/host/host.ts: ${alone}`],
     },
 ];
+
+const policy = 'core/engine/system/internal/infrastructure/local/peer.ts';
+const composed =
+    "the system brick's policy reaches a kernel through the one it is handed, and a file of the real kernel is imported by the composition alone";
+
+export const fixturesI30: readonly Fixture[] = [
+    {
+        rule: 'I-30',
+        breaks: "a file of the system brick's policy that imports the door by value",
+        patch: {
+            [policy]: "import { constants } from './door.ts';\nexport const peer = constants;\n",
+        },
+        says: [`${policy}: imports ./door.ts: ${composed}`],
+    },
+    {
+        rule: 'I-30',
+        breaks: "a file of the system brick's policy that imports the real kernel by value",
+        patch: {
+            [policy]: "import { realKernel } from './kernel.ts';\nexport const peer = realKernel;\n",
+            'core/engine/system/internal/infrastructure/local/kernel.ts':
+                'export const realKernel = {};\n',
+        },
+        says: [`${policy}: imports ./kernel.ts: ${composed}`],
+    },
+];

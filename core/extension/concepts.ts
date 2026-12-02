@@ -1,0 +1,36 @@
+import type { Context } from '../kernel/confirmation/context.ts';
+import type { Machine } from './machine.ts';
+
+// value: a read that answers what is wrong on a machine, each finding with its repair. It changes nothing.
+export type Check = {
+    readonly name: string;
+    readonly read: (context: Context, machine: Machine) => Promise<readonly Finding[]>;
+};
+
+export type Finding = {
+    readonly says: string;
+    readonly repair: string;
+};
+
+// value: what the core does again for a machine, at every beat of its clock. An extension never reads the time: it
+// is told it, and answers for what is due.
+export type Job = {
+    readonly name: string;
+    readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
+};
+
+// value: a history the core keeps for the extension, one per machine: the documents it was told to remember, in
+// their order, and never more than it keeps. Its description says in one line what it keeps.
+export type History = {
+    readonly name: string;
+    readonly description: string;
+    readonly keeps: number;
+};
+
+// value: a kind of store entry the extension owns: its name, the entries it ships under `store/<kind>/`, each file by
+// its path below that folder, and what makes a document one of them.
+export type Kind = {
+    readonly name: string;
+    readonly shipped: ReadonlyMap<string, Uint8Array>;
+    readonly accepts: (document: string) => Error | undefined;
+};

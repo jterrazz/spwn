@@ -4,9 +4,9 @@ const imported = 'a draft is reading, never a module of the port: nothing import
 const read = 'a draft is reading, never a module of the port: no target of the Makefile reads it';
 const draft = '__drafts__/outline/primitives/spec/package/src/index.ts';
 
-export const fixturesI30: readonly Fixture[] = [
+export const fixturesI32: readonly Fixture[] = [
     {
-        rule: 'I-30',
+        rule: 'I-32',
         breaks: 'a brick of the port that imports a draft by its path',
         patch: {
             [draft]: 'export const check = 0;\n',
@@ -18,7 +18,7 @@ export const fixturesI30: readonly Fixture[] = [
         ],
     },
     {
-        rule: 'I-30',
+        rule: 'I-32',
         breaks: 'a proof that imports a draft again through a module of its own',
         patch: {
             [draft]: 'export const check = 0;\n',
@@ -29,7 +29,7 @@ export const fixturesI30: readonly Fixture[] = [
         ],
     },
     {
-        rule: 'I-30',
+        rule: 'I-32',
         breaks: 'a target of the Makefile that reads a draft',
         patch: {
             Makefile:
