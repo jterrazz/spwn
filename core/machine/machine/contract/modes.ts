@@ -24,9 +24,9 @@ export const exists = new Mode({
 
 export const badName = new Mode({
     code: 'machine.bad-name',
-    repair: 'name it like `dev` or `build-2`, or `This Mac` for the computer itself',
+    repair: 'name it like `dev` or `build-2`',
     type: refused,
-    when: "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`",
+    when: "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first; This Mac is the computer itself, not a machine",
 });
 
 export const noMachine = new Mode({

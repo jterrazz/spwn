@@ -179,10 +179,16 @@ export const mostMacs = 2;
 
 const name = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 
-// invariant: a name is a machine's, lowercase letters, digits and dashes, or the name of the computer itself, which no
-// machine can take.
+// value: the name of the computer itself as a person may write it, in any case and with any spacing.
+const computer = thisMac.toLowerCase().replaceAll(/\s/gu, '');
+
+// invariant: a name is a machine's, lowercase letters, digits and dashes; This Mac is the computer itself, never a
+// machine, so its name, written in any case or spacing, is refused saying so.
 export function named(raw: string): string {
-    if (raw !== thisMac && !name.test(raw)) {
+    if (raw.toLowerCase().replaceAll(/\s/gu, '') === computer) {
+        throw badName.of(`${raw}: This Mac is the computer itself, not a machine`);
+    }
+    if (!name.test(raw)) {
         throw badName.of(raw);
     }
     return raw;

@@ -116,7 +116,7 @@ describe('machine', () => {
         expect([refused, allowed]).toStrictEqual([running.code, '']);
     });
 
-    test('This Mac is the computer itself, never the name of a machine, in any case or spacing', () => {
+    test("the name This Mac is the computer itself, never a machine's, in any case or spacing", () => {
         // Given - the name of the computer itself, written every way a person might
         const spelled = ['This Mac', 'this mac', 'THIS MAC', 'thismac', ' This  Mac ', 'This\tMac'];
 
@@ -125,7 +125,9 @@ describe('machine', () => {
 
         // Then - each is refused, saying what This Mac is
         expect(refusals).toStrictEqual(
-            spelled.map((raw) => `machine.bad-name: ${raw}: This Mac is the computer itself, not a machine`),
+            spelled.map(
+                (raw) => `machine.bad-name: ${raw}: This Mac is the computer itself, not a machine`,
+            ),
         );
     });
 });

@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { MacInput, Unlocking, WakeInput, Woken } from '../../contract/macs.ts';
 import { badWake, hostFailed, noMac, unaddressed } from '../../contract/modes.ts';
-import { addressed, joined, packet } from '../domain/mac.ts';
+import { addressed, deviceNamed, joined, packet } from '../domain/mac.ts';
 import type { Paired } from '../domain/mac.ts';
 
 // value: the paired Macs as the link reaches them: the Mac paired under a name, none for a name the book does not
@@ -21,6 +21,9 @@ export type Macs = {
 };
 
 async function paired(macs: Macs, context: Context, name: string): Promise<Paired> {
+    if (!deviceNamed(name)) {
+        throw noMac.of(name);
+    }
     let mac: Paired | undefined;
     try {
         mac = await macs.mac(context, name);

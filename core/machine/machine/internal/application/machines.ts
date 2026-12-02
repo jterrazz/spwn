@@ -1,4 +1,3 @@
-import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
@@ -22,7 +21,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { badName, hostFailed, running } from '../../contract/modes.ts';
+import { hostFailed, running } from '../../contract/modes.ts';
 import { clean, disk, find, lines, mounts, named, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import type { Host } from './gateway/host.ts';
@@ -73,9 +72,6 @@ export class Machines {
         const machine = await this.machine(context, input.machine);
         const asked = sized(input.cpus, input.memory, input.disk);
         const name = input.name === '' ? machine.name : named(input.name);
-        if (name === thisMac) {
-            throw badName.of(name);
-        }
         if (machine.state === 'running') {
             throw running.of(machine.name);
         }
@@ -148,9 +144,6 @@ export class Machines {
 
     async create(context: Context, input: CreateInput): Promise<Shown> {
         const name = named(input.name);
-        if (name === thisMac) {
-            throw badName.of(name);
-        }
         const size = sized(input.cpus, input.memory, input.disk);
         const folders = mounts(input.mount, this.unshared);
         const order = {

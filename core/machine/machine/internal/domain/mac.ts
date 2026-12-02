@@ -2,6 +2,15 @@
 // and its hardware address, which a Wake-on-LAN packet names; either empty when the link knows none.
 export type Paired = { readonly address: string; readonly hardware: string };
 
+// value: the names a device takes, as `core/engine/device` names them (its domain's `named`, which its contract does
+// not export): a small letter, then small letters, digits and dashes, 63 at most.
+const device = /^[a-z][a-z0-9-]{0,62}$/u;
+
+// invariant: a paired Mac is asked of the book under a device's name alone, so no name climbs out of a folder.
+export function deviceNamed(name: string): boolean {
+    return device.test(name);
+}
+
 // value: an address ssh dials as a host and never reads as an option: a name or an IPv4 address, of letters, digits,
 // dots and dashes, that does not start with a dash; or an IPv6 address, of hexadecimal digits and colons.
 const host = /^(?:[A-Za-z0-9][A-Za-z0-9.-]*|[0-9A-Fa-f]*:[0-9A-Fa-f:]*)$/u;
