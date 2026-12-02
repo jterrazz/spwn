@@ -1,0 +1,17 @@
+description: a terminate sent to the group a program leads ends every member, a lone program and a shell's two sleeps alike
+given: { tree: {} }
+calls:
+    - { verb: spawn, program: /bin/cat, session: true, as: alone }
+    - { verb: kill, pid: alone, group: true, signal: SIGTERM, answer: { value: null } }
+    - { verb: wait, child: alone, answer: { value: { output: '', errors: '', exit: { signal: SIGTERM } } } }
+    - {
+          verb: spawn,
+          program: /bin/sh,
+          args: ['-c', 'sleep 30 & echo forked; exec sleep 30'],
+          environment: { PATH: '/usr/bin:/bin' },
+          session: true,
+          as: pair,
+      }
+    - { verb: heard, child: pair, text: "forked\n", answer: { value: "forked\n" } }
+    - { verb: kill, pid: pair, group: true, signal: SIGTERM, answer: { value: null } }
+    - { verb: wait, child: pair, answer: { value: { output: '', errors: '', exit: { signal: SIGTERM } } } }
