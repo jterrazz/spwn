@@ -2,10 +2,26 @@ import { background } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { serveRoot } from '../../composition.ts';
 import type { Command, Ran } from '../../contract/local.ts';
-import type { Admin, Child, Reader, Writer } from '../../contract/root.ts';
+import type { Admin, Child, Guard, Reader, Writer } from '../../contract/root.ts';
 import { Recorded } from './runner.adapter.ts';
 
 export const context = background();
+
+// value: the guard of a plan's steps as a child resolves it beside its program, its bytes the build's or not, and a
+// bare name found in the system's own folders it is handed, as `/usr/bin/<name>`.
+export function guarded(whole = true): Guard {
+    return {
+        checked: async () => await Promise.resolve(whole),
+        path: '/opt/spwn/spwn-supervise',
+        resolved: async (asked) => {
+            const searched = (asked.env ?? []).some((line) => line.startsWith('PATH=/usr/sbin:'));
+            if (asked.program.startsWith('/') || !searched) {
+                return await Promise.resolve(asked.program);
+            }
+            return await Promise.resolve(`/usr/bin/${asked.program}`);
+        },
+    };
+}
 
 export function admin(does: string, ...run: readonly string[]): Admin {
     const [program = '', ...args] = run;
@@ -85,11 +101,35 @@ export function text(written: string): Reader {
     return { read: async () => await Promise.resolve(chunks.shift()) };
 }
 
+// value: how many lines a text holds that hold anything.
+function count(said: string): number {
+    return said.split('\n').filter((line) => line !== '').length;
+}
+
+// value: a text read whole, then nothing once as many lines were answered as it holds, as the engine closes the
+// child's input only after its last answer.
+export function heldOpen(written: string, answers: { readonly said: () => string }): Reader {
+    const chunks = [encoder.encode(written)];
+    return {
+        read: async () => {
+            for (
+                let waited = chunks.length > 0;
+                !waited;
+                waited = count(answers.said()) >= count(written)
+            ) {
+                await Bun.sleep(1);
+            }
+            return chunks.shift();
+        },
+    };
+}
+
 // value: a host whose sudo answers the authorization with `given`, the giving back with `kept`, and every other run as
-// done; and the start of the child of a plan, served in this process over it.
+// done with `stepped`; and the start of the child of a plan, served in this process over it.
 export function host(
     given: number,
     kept: number,
+    stepped = 0,
 ): { readonly mac: Recorded; readonly start: () => Promise<Child> } {
     const mac = new Recorded({
         '/usr/bin/sudo': (asked): Ran => {
@@ -100,7 +140,7 @@ export function host(
             if (args.length === 1 && args[0] === '-k') {
                 return { errors: '', exit: kept, output: '' };
             }
-            return { errors: '', exit: 0, output: 'done' };
+            return { errors: '', exit: stepped, output: 'done' };
         },
     });
     return {
@@ -111,7 +151,7 @@ export function host(
             const pipes = { input: toChild.reader, output: toEngine.writer };
             const served = (async (): Promise<undefined | { readonly error: unknown }> => {
                 try {
-                    await serveRoot(context, mac, pipes, undefined);
+                    await serveRoot({ context, guard: guarded(), programs: mac }, pipes, undefined);
                     return undefined;
                 } catch (error) {
                     return { error };

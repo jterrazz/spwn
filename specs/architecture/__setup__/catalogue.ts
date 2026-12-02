@@ -8,6 +8,7 @@ import { doors, homed } from './rules/doors.ts';
 import { unread } from './rules/drafts.ts';
 import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
+import { doorBudget, guardNamed } from './rules/guard.ts';
 import { hostAwaited } from './rules/hosted.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
@@ -29,9 +30,10 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // simulated tier stands on (TEST-SYSTEM 3.5), I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment 36)
 // or among the drafts, I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS
 // amendments 59 (b) and 63 (b)), I-32 keeps the drafts unread (PLAN-TS amendment 66), I-33 keeps the retired words of
-// `packages/test` out of its identifiers (TEST-PACKAGE rule 9), and I-34 keeps the old program out of every file but
-// the ones a lot owes (PLAN-TS amendment 71). The family R holds the
-// borders of tier R's harness (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
+// `packages/test` out of its identifiers (TEST-PACKAGE rule 9), I-34 keeps the old program out of every file but the
+// ones a lot owes (PLAN-TS amendment 71), I-35 names the root guard in one file and carries it on no wire, and I-36
+// holds the door's crate to its budget (PLAN-TS amendments 68 and 73). The family R holds the borders of tier R's
+// harness (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
     standalone,
@@ -72,4 +74,6 @@ export const rules: readonly Rule[] = [
     unread,
     words,
     unnamed,
+    guardNamed,
+    doorBudget,
 ];
