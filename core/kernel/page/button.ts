@@ -35,17 +35,22 @@ export type Open = {
     readonly weight: string;
 };
 
+function settled(held: Asks | undefined): Asks {
+    const given = held ?? asks();
+    return given.kind === '' ? asks({ ...given, kind: 'none' }) : given;
+}
+
 export function ask(given: Init<Ask> = {}): Ask {
     const sorted = given.arguments === undefined ? undefined : sortedByKey(given.arguments);
     return wired(
         {
-            asks: asks(),
             call: '',
             kind: 'call',
             label: '',
             weight: '',
             ...given,
             arguments: sorted,
+            asks: settled(given.asks),
         },
         ['arguments', 'target', 'waits'],
     );
@@ -56,6 +61,9 @@ export function open(given: Init<Open> = {}): Open {
 }
 
 function soundAsks(held: Asks): string {
+    if (held.kind === '') {
+        return '';
+    }
     if (!asked.includes(held.kind)) {
         return `an action asks ${quoted(held.kind)} of the owner, which is none of ${bracketed(asked)}`;
     }

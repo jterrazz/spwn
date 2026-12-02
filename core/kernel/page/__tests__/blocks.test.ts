@@ -146,10 +146,12 @@ describe('blocks', () => {
         const waiting = plain('example.move', 'Move', { waits: 'the sheet that picks a folder' });
 
         // Then - each is written with what its call asks of the owner, by one word
-        expect(JSON.stringify([asked, waiting, plain('example.read', 'Read')])).toBe(
+        const blank = plain('example.blank', 'Blank', { asks: asks({ kind: '' }) });
+        expect(JSON.stringify([asked, waiting, plain('example.read', 'Read'), blank])).toBe(
             '[{"kind":"call","asks":{"kind":"name","input":"machine"},"call":"example.free","label":"Free","weight":"danger"},' +
                 '{"kind":"call","asks":{"kind":"none"},"call":"example.move","label":"Move","waits":"the sheet that picks a folder","weight":"plain"},' +
-                '{"kind":"call","asks":{"kind":"none"},"call":"example.read","label":"Read","weight":"plain"}]',
+                '{"kind":"call","asks":{"kind":"none"},"call":"example.read","label":"Read","weight":"plain"},' +
+                '{"kind":"call","asks":{"kind":"none"},"call":"example.blank","label":"Blank","weight":"plain"}]',
         );
     });
 });
