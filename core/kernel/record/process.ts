@@ -70,9 +70,7 @@ export class Process implements Shelf {
 
     async rekey(_context: Context, moves: readonly Move[]): Promise<void> {
         this.#free();
-        const [gone, written] = this.#inside(() =>
-            planned(moves, (store) => this.#listed(store)),
-        );
+        const [gone, written] = this.#inside(() => planned(moves, (store) => this.#listed(store)));
         for (const row of gone) {
             this.#rows.get(row.store)?.delete(row.key);
         }
@@ -89,7 +87,9 @@ export class Process implements Shelf {
 
     #free(): void {
         if (this.#busy) {
-            throw new Error('record: the shelf in memory is asked again from inside a change or a move');
+            throw new Error(
+                'record: the shelf in memory is asked again from inside a change or a move',
+            );
         }
     }
 

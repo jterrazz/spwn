@@ -193,7 +193,9 @@ export class Book<T> {
     // invariant: a key is well-formed text, so no two keys a shelf keeps as UTF-8 are one, and a key sorts by its bytes.
     #keyed(key: string): void {
         if (!key.isWellFormed()) {
-            throw unfit.of(`${this.store.name}/${key.toWellFormed()}: its key is not well-formed text`);
+            throw unfit.of(
+                `${this.store.name}/${key.toWellFormed()}: its key is not well-formed text`,
+            );
         }
     }
 

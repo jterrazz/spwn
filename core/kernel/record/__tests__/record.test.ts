@@ -204,7 +204,6 @@ describe('record', () => {
         expect([put, amended, left]).toStrictEqual([unfit.code, unfit.code, []]);
     });
 
-
     test('aKeyThatIsNotWellFormedTextIsRefused', async () => {
         // Given - a key that holds a lone surrogate, put, read, amended and deleted through a book
         const context = background();
@@ -225,7 +224,10 @@ describe('record', () => {
         const left = await shelf.list(context, store.name);
 
         // Then - each is refused as unfit, and nothing is written
-        expect([answers, left]).toStrictEqual([[unfit.code, unfit.code, unfit.code, unfit.code], []]);
+        expect([answers, left]).toStrictEqual([
+            [unfit.code, unfit.code, unfit.code, unfit.code],
+            [],
+        ]);
     });
 
     test('aRekeyThatNamesAStoreTwiceIsRefusedWhole', async () => {
