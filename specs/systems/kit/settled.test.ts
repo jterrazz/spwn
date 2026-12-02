@@ -34,7 +34,7 @@ function code(file: string): string {
         .replaceAll(/(?<kept>^|[^:])\/\/[^\n]*/gu, '$<kept>');
 }
 
-const packaged = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"]@spwn\/specs\/systems(?:\/[^'"]*)?['"]/u;
+const packaged = /(?:^|\n)\s*(?:import|export)\b[^'"=]*['"]@spwn\/specs\/systems(?:\/[^'"]*)?['"]/u;
 
 // invariant: a file reaches the kit when it imports @spwn/specs/systems by its name, or from specs/systems/__setup__/, or
 // imports a file of the repository that does, however far down; a file outside the repository's own sources ends the
