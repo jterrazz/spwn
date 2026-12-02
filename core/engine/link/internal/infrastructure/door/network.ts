@@ -25,7 +25,9 @@ function unspecified(host: string): boolean {
 export async function listen(address: string): Promise<Server> {
     const { host, port } = split(address);
     if (host === '' || unspecified(host)) {
-        throw new Error(`the link listens on one address of this Mac, never on every one: ${address}`);
+        throw new Error(
+            `the link listens on one address of this Mac, never on every one: ${address}`,
+        );
     }
     const server = createServer();
     await new Promise<void>((resolve, reject) => {
@@ -38,13 +40,22 @@ export async function listen(address: string): Promise<Server> {
     return server;
 }
 
+// value: one connection answered on its own: its refusal is that connection's end, and the door goes on.
+async function served(door: Door, context: Context, socket: Socket): Promise<void> {
+    try {
+        await answer(door, context, socket);
+    } catch {
+        socket.destroy();
+    }
+}
+
 // invariant: the door answers every connection to its address, each on its own, until the context ends, which closes
 // the listener.
 export async function open(door: Door, context: Context, address: string): Promise<void> {
     const server = await listen(address);
     await new Promise<void>((resolve, reject) => {
         server.on('connection', (socket: Socket) => {
-            answer(door, context, socket).catch(() => undefined);
+            void served(door, context, socket);
         });
         server.on('error', reject);
         const stop = (): void => {

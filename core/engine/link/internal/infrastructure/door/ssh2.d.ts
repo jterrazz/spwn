@@ -65,10 +65,16 @@ declare module 'ssh2' {
     }
 
     export interface Dialer {
-        channel: (type: string, callback: (error: ChannelError | undefined, channel: Channel) => void) => Dialer;
+        channel: (
+            type: string,
+            callback: (error: ChannelError | undefined, channel: Channel) => void,
+        ) => Dialer;
         connect: (config: ClientConfig) => Dialer;
         end: () => Dialer;
-        exec: (command: string, callback: (error: Error | undefined, channel: Channel) => void) => Dialer;
+        exec: (
+            command: string,
+            callback: (error: Error | undefined, channel: Channel) => void,
+        ) => Dialer;
         forwardOut: (
             ...asked: [
                 source: string,
@@ -78,7 +84,10 @@ declare module 'ssh2' {
                 callback: (error: ChannelError | undefined, channel: Channel) => void,
             ]
         ) => Dialer;
-        on: <Event extends keyof ClientEvents>(event: Event, listener: ClientEvents[Event]) => Dialer;
+        on: <Event extends keyof ClientEvents>(
+            event: Event,
+            listener: ClientEvents[Event],
+        ) => Dialer;
     }
     export const Client: new () => Dialer;
 
@@ -112,7 +121,10 @@ declare module 'ssh2' {
 
     export interface Connection {
         end: () => Connection;
-        on: <Event extends keyof ConnectionEvents>(event: Event, listener: ConnectionEvents[Event]) => Connection;
+        on: <Event extends keyof ConnectionEvents>(
+            event: Event,
+            listener: ConnectionEvents[Event],
+        ) => Connection;
     }
 
     export interface ServerConfig {

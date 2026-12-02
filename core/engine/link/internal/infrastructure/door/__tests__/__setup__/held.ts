@@ -14,7 +14,11 @@ export type Mode = 'garbage' | 'hangs' | 'rejects' | 'signs' | 'throws';
 
 function pointOf(key: KeyObject): Buffer {
     const jwk = key.export({ format: 'jwk' });
-    return Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x ?? '', 'base64url'), Buffer.from(jwk.y ?? '', 'base64url')]);
+    return Buffer.concat([
+        Buffer.from([4]),
+        Buffer.from(jwk.x ?? '', 'base64url'),
+        Buffer.from(jwk.y ?? '', 'base64url'),
+    ]);
 }
 
 // value: a device key of the proof, held in the memory of the process: the key the door signs with, its public line,
@@ -25,7 +29,6 @@ export class Held {
     signed = 0;
     readonly blob: Buffer;
     readonly fingerprint: string;
-    readonly key: Key;
     readonly line: string;
     readonly #asked: (() => void)[] = [];
     readonly #held: (() => void)[] = [];
@@ -36,9 +39,17 @@ export class Held {
         this.blob = marshal('ecdsa-sha2-nistp256', 'nistp256', pointOf(this.#private));
         this.line = lineOf(this.blob);
         this.fingerprint = fingerprintOf(this.blob);
-        this.key = {
+    }
+
+    // value: the key as a door or a dialer reads it, each time it reads it: one that throws before it answers, in the
+    // mode that says so, and one that answers by a Promise otherwise.
+    get key(): Key {
+        return {
             own: async (_context: Context): Promise<string> => await Promise.resolve(this.line),
-            sign: (_context: Context, message: Uint8Array): Promise<readonly [string, Uint8Array]> => this.#sign(message),
+            sign:
+                this.mode === 'throws'
+                    ? broken
+                    : async (_context, message) => await this.#sign(message),
         };
     }
 
@@ -54,7 +65,7 @@ export class Held {
         }
     }
 
-    #sign(message: Uint8Array): Promise<readonly [string, Uint8Array]> {
+    async #sign(message: Uint8Array): Promise<readonly [string, Uint8Array]> {
         for (const one of this.#asked.splice(0)) {
             one();
         }
@@ -62,28 +73,62 @@ export class Held {
             this.signed += 1;
             return [this.line, sign('sha256', message, { dsaEncoding: 'der', key: this.#private })];
         };
-        switch (this.mode) {
-            case 'throws': {
-                throw new Error('the enclave broke while it signed');
-            }
-            case 'rejects': {
-                return Promise.reject(new Error('the enclave broke while it signed'));
-            }
-            case 'garbage': {
-                return Promise.resolve([this.line, Buffer.from('no signature')]);
-            }
-            case 'hangs': {
-                return new Promise((resolve) => {
-                    this.#held.push(() => {
-                        resolve(signature());
-                    });
-                });
-            }
-            case 'signs': {
-                return Promise.resolve(signature());
-            }
+        if (this.mode === 'rejects') {
+            throw new Error('the enclave broke while it signed');
         }
+        if (this.mode === 'garbage') {
+            return [this.line, Buffer.from('no signature')];
+        }
+        if (this.mode === 'hangs') {
+            return await new Promise((resolve) => {
+                this.#held.push(() => {
+                    resolve(signature());
+                });
+            });
+        }
+        return signature();
     }
+}
+
+// value: a signer that throws where it should answer, before any Promise is made.
+function broken(): never {
+    throw new Error('the enclave broke while it signed');
+}
+
+// value: a new key exchange asked of a client's own protocol, since ssh2 1.17.0's client offers no call that asks one.
+export function rekey(client: unknown): void {
+    const protocol: unknown =
+        typeof client === 'object' && client !== null
+            ? Reflect.get(client, '_protocol')
+            : undefined;
+    if (
+        typeof protocol !== 'object' ||
+        protocol === null ||
+        !('rekey' in protocol) ||
+        typeof protocol.rekey !== 'function'
+    ) {
+        throw new TypeError('the client holds no protocol that rekeys');
+    }
+    Reflect.apply(protocol.rekey, protocol, []);
+}
+
+// value: what a promise ended with: none when it was kept, its reason when it was not.
+export async function outcome(promise: Promise<unknown>): Promise<unknown> {
+    try {
+        await promise;
+        return undefined;
+    } catch (error) {
+        return error;
+    }
+}
+
+// value: the words of a promise's refusal, `kept` when it was kept.
+export async function refusal(promise: Promise<unknown>): Promise<string> {
+    const ended = await outcome(promise);
+    if (ended === undefined) {
+        return 'kept';
+    }
+    return ended instanceof Error ? ended.message : 'refused with no error';
 }
 
 // value: a row of the book, for a device of the name given.
@@ -92,7 +137,9 @@ export function row(name: string): Row {
 }
 
 // value: the book of a door that trusts the keys given and no other.
-export function book(...trusted: readonly Held[]): (context: Context, line: string) => Promise<Row> {
+export function book(
+    ...trusted: readonly Held[]
+): (context: Context, line: string) => Promise<Row> {
     return async (_context, line) => {
         if (!trusted.some((one) => one.line === line)) {
             throw new Error('a key the book never paired');

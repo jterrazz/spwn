@@ -3,7 +3,7 @@ import { dial, opened } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
 import { channelType } from '../wire.ts';
-import { book, Held, pair, row, turns } from './__setup__/held.ts';
+import { book, Held, outcome, pair, refusal, row, turns } from './__setup__/held.ts';
 
 // value: ssh's reason a channel of an unknown type is refused.
 const unknownChannelType = 3;
@@ -12,6 +12,8 @@ describe('door', () => {
     // invariant: the door opens the one channel `link@spwn` to a key it trusts and refuses every other type as ssh's
     // unknown channel type, on a connection that goes on answering its link.
     test('testTheDoorOpensTheLinkChannelAlone', async () => {
+        // Given - a link dialed to a door that serves its frames
+        const context = background();
         const mini = new Held();
         const studio = new Held();
         const door: Door = {
@@ -20,60 +22,78 @@ describe('door', () => {
             serve: async () => await Promise.resolve(Buffer.from('served')),
         };
         const [near, far] = await pair();
-        const answered = answer(door, background(), far).catch((error: unknown) => error);
-        const way = await dial(background(), near, studio.key, mini.fingerprint);
-        for (const kind of ['session', 'direct-tcpip', 'auth-agent@openssh.com', `${channelType}2`]) {
-            const refused = await opened(way.conn, kind).then(
-                () => undefined,
-                (error: unknown) => error,
-            );
-            expect(refused).toMatchObject({ reason: unknownChannelType });
+        const answered = outcome(answer(door, context, far));
+        const way = await dial(context, near, studio.key, mini.fingerprint);
+
+        // When - it asks every other channel type, then sends a frame
+        const refused: unknown[] = [];
+        for (const kind of [
+            'session',
+            'direct-tcpip',
+            'auth-agent@openssh.com',
+            `${channelType}2`,
+        ]) {
+            refused.push(await outcome(opened(way.conn, kind)));
         }
-        const body = await way.send(background(), Buffer.from('a frame'));
-        expect(Buffer.from(body).toString()).toBe('served');
+        const body = await way.send(context, Buffer.from('a frame'));
         way.close();
-        expect(await answered).toBeUndefined();
+        const ended = await answered;
+
+        // Then - each was refused as unknown, and the link still answered
+        expect(refused).toMatchObject(
+            Array.from({ length: 4 }, () => ({ reason: unknownChannelType })),
+        );
+        expect(Buffer.from(body).toString()).toBe('served');
+        expect(ended).toBeUndefined();
     });
 
     // invariant: an `x11` or `forwarded-tcpip` channel asked with none of the fields its type carries is no channel
     // ssh2's door reads: the connection ends there and nothing is opened, where x/crypto refused it as unknown and went
     // on (`specs/port/divergences.md`, "The link's transport").
-    test.each(['x11', 'forwarded-tcpip'])('a %s channel asked bare ends its connection, and opens nothing', async (kind) => {
-        const mini = new Held();
-        const studio = new Held();
-        const served: string[] = [];
-        const door: Door = {
-            key: mini.key,
-            recognize: book(studio),
-            serve: async () => {
-                served.push(kind);
-                return await Promise.resolve(Buffer.from('served'));
-            },
-        };
-        const [near, far] = await pair();
-        const answered = answer(door, background(), far).catch((error: unknown) => error);
-        const way = await dial(background(), near, studio.key, mini.fingerprint);
-        const refused = await opened(way.conn, kind).then(
-            () => 'opened',
-            (error: unknown) => (error instanceof Error ? error.message : String(error)),
-        );
-        expect(refused).toBe('No response from server');
-        expect(await answered).toBeUndefined();
-        expect(served).toEqual([]);
-    });
+    test.each(['x11', 'forwarded-tcpip'])(
+        'a %s channel asked bare ends its connection, and opens nothing',
+        async (kind) => {
+            // Given - a link dialed to a door that counts what it serves
+            const context = background();
+            const mini = new Held();
+            const studio = new Held();
+            const served: string[] = [];
+            const door: Door = {
+                key: mini.key,
+                recognize: book(studio),
+                serve: async () => {
+                    served.push(kind);
+                    return await Promise.resolve(Buffer.from('served'));
+                },
+            };
+            const [near, far] = await pair();
+            const answered = outcome(answer(door, context, far));
+            const way = await dial(context, near, studio.key, mini.fingerprint);
+
+            // When - the dialer asks that channel with none of its fields
+            const said = await refusal(opened(way.conn, kind));
+            const ended = await answered;
+
+            // Then - the connection ended with no answer, and nothing was served
+            expect(said).toBe('No response from server');
+            expect(ended).toBeUndefined();
+            expect(served).toStrictEqual([]);
+        },
+    );
 
     // invariant: a peer that connects and never speaks is cut once the handshake's ten seconds are spent: the door
     // arms that limit before the handshake, and its connection ends when the limit is reached, with nothing proved.
     test('testAPeerThatStallsIsCutAtTheHandshakeLimit', async () => {
+        // Given - a door whose limit the proof holds, and a peer that never speaks
         const mini = new Held();
         let limit = 0;
         let cut: (() => void) | undefined;
-        const armed = Promise.withResolvers<void>();
+        const armed = Promise.withResolvers<undefined>();
         const door: Door = {
             after: (after, cutting) => {
                 limit = after;
                 cut = cutting;
-                armed.resolve();
+                armed.resolve(undefined);
                 return () => undefined;
             },
             key: mini.key,
@@ -81,19 +101,26 @@ describe('door', () => {
         };
         const [near, far] = await pair();
         let settled = false;
-        const answered = answer(door, background(), far).then(
-            () => 'proved',
-            (error: unknown) => error,
-        );
-        void answered.finally(() => {
+        const watched = async (): Promise<string> => {
+            const said = await refusal(answer(door, background(), far));
             settled = true;
-        });
+            return said;
+        };
+        const answered = watched();
         await armed.promise;
-        expect(limit).toBe(10_000);
         await turns(20);
-        expect(settled).toBe(false);
+        const before = settled;
+
+        // When - the limit is reached
         cut?.();
-        expect(await answered).toBeInstanceOf(Error);
+        const said = await answered;
         near.destroy();
+
+        // Then - the limit was ten seconds, nothing ended before it, and the connection ended with nothing proved
+        expect({ before, limit, said }).toStrictEqual({
+            before: false,
+            limit: 10_000,
+            said: 'the handshake was not done within its time',
+        });
     });
 });

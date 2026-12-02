@@ -17,7 +17,12 @@ function packet(payload: Buffer): Buffer {
     if (padding < 4) {
         padding += 8;
     }
-    return Buffer.concat([uint32(1 + payload.length + padding), Buffer.from([padding]), payload, Buffer.alloc(padding)]);
+    return Buffer.concat([
+        uint32(1 + payload.length + padding),
+        Buffer.from([padding]),
+        payload,
+        Buffer.alloc(padding),
+    ]);
 }
 
 export function kexInit(): Buffer {
@@ -41,7 +46,10 @@ export function kexInit(): Buffer {
 
 export function ecdhInit(): Buffer {
     const jwk = generateKeyPairSync('x25519').publicKey.export({ format: 'jwk' });
-    return Buffer.concat([Buffer.from([ecdhInitType]), text(Buffer.from(jwk.x ?? '', 'base64url'))]);
+    return Buffer.concat([
+        Buffer.from([ecdhInitType]),
+        text(Buffer.from(jwk.x ?? '', 'base64url')),
+    ]);
 }
 
 export const newKeys = (): Buffer => Buffer.from([newKeysType]);

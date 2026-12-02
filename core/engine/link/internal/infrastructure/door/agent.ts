@@ -69,31 +69,55 @@ function loginFor(own: Buffer, data: Buffer): Login | undefined {
     if (session === undefined || session.length === 0 || read.byte() !== userAuthRequest) {
         return undefined;
     }
+    const request = requestOf(read);
+    if (
+        request?.service !== 'ssh-connection' ||
+        request.signed !== 1 ||
+        !request.blob.equals(own)
+    ) {
+        return undefined;
+    }
+    const host = hostOf(read, request.method);
+    if (host === false || read.left() !== 0) {
+        return undefined;
+    }
+    return { host, session };
+}
+
+// value: the host key a login names after its key: none for the RFC 4252 login, the key for one bound to the host,
+// and false when the method is neither or the bound login names no key.
+function hostOf(read: Reader, method: string): Buffer | false | undefined {
+    if (method === 'publickey') {
+        return undefined;
+    }
+    const host = method === hostbound ? read.text() : undefined;
+    return host !== undefined && host.length > 0 ? host : false;
+}
+
+type Request = {
+    readonly blob: Buffer;
+    readonly method: string;
+    readonly service: string;
+    readonly signed: number;
+};
+
+// value: the fields of a userauth request after its byte, none when one is missing.
+function requestOf(read: Reader): Request | undefined {
     const [user, service, method] = [read.text(), read.text(), read.text()];
     const signed = read.byte();
     const [algorithm, blob] = [read.text(), read.text()];
+    if (user === undefined || algorithm === undefined) {
+        return undefined;
+    }
     if (
-        user === undefined ||
         service === undefined ||
         method === undefined ||
         signed === undefined ||
-        algorithm === undefined ||
         blob === undefined
     ) {
         return undefined;
     }
-    const bound = method.toString() === hostbound;
-    if (!bound && method.toString() !== 'publickey') {
-        return undefined;
-    }
-    const host = bound ? read.text() : undefined;
-    if (bound && (host === undefined || host.length === 0)) {
-        return undefined;
-    }
-    if (read.left() !== 0 || service.toString() !== 'ssh-connection' || signed !== 1 || !blob.equals(own)) {
-        return undefined;
-    }
-    return { host, session };
+    return { blob, method: method.toString(), service: service.toString(), signed };
 }
 
 const failed = Buffer.from([message.failure]);
@@ -113,7 +137,11 @@ class Keyring {
     readonly #pinned: (context: Context, hostKey: string) => Promise<boolean>;
     #refused = false;
 
-    constructor(context: Context, key: Key, pinned: (context: Context, hostKey: string) => Promise<boolean>) {
+    constructor(
+        context: Context,
+        key: Key,
+        pinned: (context: Context, hostKey: string) => Promise<boolean>,
+    ) {
         this.#context = context;
         this.#key = key;
         this.#pinned = pinned;
@@ -168,7 +196,8 @@ class Keyring {
         if (!bound) {
             return failed;
         }
-        return Buffer.concat([Buffer.from([message.signResponse]), text(sshSignature(await own.sign(data)))]);
+        const signature = sshSignature(await own.sign(data));
+        return Buffer.concat([Buffer.from([message.signResponse]), text(signature)]);
     }
 
     // invariant: a binding is kept only once the host key's signature over the session id verifies, the binding is
@@ -191,14 +220,32 @@ class Keyring {
 
     async #bind(contents: Buffer): Promise<Bound | undefined> {
         const read = new Reader(contents);
-        const [host, session, signature, forwarding] = [read.text(), read.text(), read.text(), read.byte()];
-        if (host === undefined || session === undefined || signature === undefined || forwarding === undefined) {
+        const [host, session, signature, forwarding] = [
+            read.text(),
+            read.text(),
+            read.text(),
+            read.byte(),
+        ];
+        if (
+            host === undefined ||
+            session === undefined ||
+            signature === undefined ||
+            forwarding === undefined
+        ) {
             return undefined;
         }
-        if (read.left() !== 0 || forwarding !== 0 || typeOf(host) !== 'ssh-ed25519' || session.length === 0) {
+        if (
+            read.left() !== 0 ||
+            forwarding !== 0 ||
+            typeOf(host) !== 'ssh-ed25519' ||
+            session.length === 0
+        ) {
             return undefined;
         }
-        if (!ed25519Verifies(host, session, signature) || !(await this.#pinned(this.#context, lineOf(host)))) {
+        if (
+            !ed25519Verifies(host, session, signature) ||
+            !(await this.#pinned(this.#context, lineOf(host)))
+        ) {
             return undefined;
         }
         return { host: Buffer.from(host), session: Buffer.from(session) };

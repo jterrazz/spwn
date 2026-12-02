@@ -61,7 +61,12 @@ export const broke = 'the door broke while it answered a connection';
 // value: the two integers of an ASN.1 ECDSA signature, none when the bytes are anything else or hold more.
 function integers(der: Uint8Array): readonly [Uint8Array, Uint8Array] | undefined {
     const bytes = Buffer.from(der);
-    if (bytes[0] !== 0x30 || bytes[1] === undefined || bytes[1] >= 0x80 || bytes[1] + 2 !== bytes.length) {
+    if (
+        bytes[0] !== 0x30 ||
+        bytes[1] === undefined ||
+        bytes[1] >= 0x80 ||
+        bytes[1] + 2 !== bytes.length
+    ) {
         return undefined;
     }
     const r = integerAt(bytes, 2);
@@ -72,7 +77,9 @@ function integers(der: Uint8Array): readonly [Uint8Array, Uint8Array] | undefine
     return [r.value, s.value];
 }
 
-function integerAt(bytes: Buffer, at: number): { end: number; value: Buffer } | undefined {
+type Integer = { end: number; value: Buffer };
+
+function integerAt(bytes: Buffer, at: number): Integer | undefined {
     const size = bytes[at + 1];
     if (bytes[at] !== 0x02 || size === undefined || size === 0 || size >= 0x80) {
         return undefined;
@@ -125,7 +132,9 @@ export async function signer(
         try {
             answered = await sign(context, message);
         } catch (error) {
-            const cut = new Error(`${broke}: ${error instanceof Error ? error.message : String(error)}`);
+            const cut = new Error(
+                `${broke}: ${error instanceof Error ? error.message : String(error)}`,
+            );
             told?.(cut);
             throw cut;
         }
@@ -171,7 +180,9 @@ export class Enclave extends BaseAgent {
         this.#own = own;
     }
 
-    override getIdentities = (callback: (error: Error | null, keys?: ParsedKey[]) => void): void => {
+    override getIdentities = (
+        callback: (error: Error | null, keys?: ParsedKey[]) => void,
+    ): void => {
         callback(null, [this.#own.parsed]);
     };
 
@@ -181,13 +192,20 @@ export class Enclave extends BaseAgent {
         _options: { hash?: string },
         callback: (error: Error | null, signature?: Buffer) => void,
     ): void => {
-        this.#own.sign(data).then(
-            (signature) => {
-                callback(null, signature);
-            },
-            (error: unknown) => {
-                callback(error instanceof Error ? error : new Error(String(error)));
-            },
-        );
+        void this.#answer(data, callback);
     };
+
+    async #answer(
+        data: Buffer,
+        callback: (error: Error | null, signature?: Buffer) => void,
+    ): Promise<void> {
+        let signature: Buffer;
+        try {
+            signature = await this.#own.sign(data);
+        } catch (error) {
+            callback(error instanceof Error ? error : new Error(String(error)));
+            return;
+        }
+        callback(null, signature);
+    }
 }

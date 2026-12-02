@@ -43,23 +43,29 @@ export class AgentClient {
     }
 
     async sign(blob: Uint8Array, data: Uint8Array): Promise<Buffer | undefined> {
-        const read = new Reader(await this.request(Buffer.from([13]), text(blob), text(data), uint32(0)));
+        const read = new Reader(
+            await this.request(Buffer.from([13]), text(blob), text(data), uint32(0)),
+        );
         return read.byte() === 14 ? read.text() : undefined;
     }
 
     async extension(kind: string, contents: Uint8Array): Promise<boolean> {
-        return (await this.request(Buffer.from([27]), text(kind), contents))[0] === 6;
+        return await this.succeeds(Buffer.from([27]), text(kind), contents);
     }
 
     async succeeds(...parts: readonly Uint8Array[]): Promise<boolean> {
-        return (await this.request(...parts))[0] === 6;
+        const reply = await this.request(...parts);
+        return reply[0] === 6;
     }
 }
 
 // value: a host key of a guest, as its lockdown prints it: its blob, its line as a record pins it, and its signature.
 export function hostKey(): { blob: Buffer; line: string; sign: (data: Uint8Array) => Buffer } {
     const pair = generateKeyPairSync('ed25519');
-    const blob = marshal('ssh-ed25519', Buffer.from(pair.publicKey.export({ format: 'jwk' }).x ?? '', 'base64url'));
+    const blob = marshal(
+        'ssh-ed25519',
+        Buffer.from(pair.publicKey.export({ format: 'jwk' }).x ?? '', 'base64url'),
+    );
     return {
         blob,
         line: lineOf(blob),
@@ -67,10 +73,17 @@ export function hostKey(): { blob: Buffer; line: string; sign: (data: Uint8Array
     };
 }
 
-// value: the binding OpenSSH sends an agent before a login: the host key, the session id, the host key's signature
-// over it, and whether the connection is forwarded.
-export function binding(host: ReturnType<typeof hostKey>, session: Buffer, forwarded: boolean, signed = session): Buffer {
-    return Buffer.concat([marshal(host.blob, session, host.sign(signed)), Buffer.from([forwarded ? 1 : 0])]);
+// value: OpenSSH's binding: host key, session id, the host key's signature over it, and whether it is forwarded.
+export function binding(
+    host: ReturnType<typeof hostKey>,
+    session: Buffer,
+    forwarded: boolean,
+    signed = session,
+): Buffer {
+    return Buffer.concat([
+        marshal(host.blob, session, host.sign(signed)),
+        Buffer.from([forwarded ? 1 : 0]),
+    ]);
 }
 
 // value: the RFC 4252 publickey login of a key, for a session, as a client asks an agent to sign it, and the login
@@ -120,5 +133,10 @@ export function verifies(blob: Buffer, data: Buffer, signature: Buffer): boolean
             y: point.subarray(33, 65).toString('base64url'),
         },
     });
-    return verify('sha256', data, { dsaEncoding: 'ieee-p1363', key: publicKey }, Buffer.concat([fixed(r), fixed(s)]));
+    return verify(
+        'sha256',
+        data,
+        { dsaEncoding: 'ieee-p1363', key: publicKey },
+        Buffer.concat([fixed(r), fixed(s)]),
+    );
 }

@@ -7,6 +7,8 @@ import { connected } from './dial.ts';
 import { algorithms, Enclave, signer } from './key.ts';
 import type { Key } from './key.ts';
 import { reach } from './network.ts';
+import { CutError } from './ran.ts';
+import type { Ran } from './ran.ts';
 import { bufferOf, fingerprintOf, typeOf } from './ssh.ts';
 import { handshake } from './wire.ts';
 
@@ -15,19 +17,8 @@ export function guestHostKeys(): readonly string[] {
     return ['ssh-ed25519'];
 }
 
-// value: what a command run in a guest printed on each stream, and the status it ended with.
-export type Ran = { readonly errors: string; readonly exit: number; readonly output: string };
-
-// value: a command cut by its context, with what it had printed when it was.
-export class Cut extends Error {
-    override readonly name = 'Cut';
-    readonly ran: Ran;
-
-    constructor(ran: Ran) {
-        super('the command was cut by its context');
-        this.ran = ran;
-    }
-}
+// value: who a guest is logged in as, and the print of the host key pinned for it.
+export type Login = { readonly fingerprint: string; readonly user: string };
 
 // value: whether a print pins a guest's host key: one of the SHA-256 form ssh writes, and never none.
 export function pinned(fingerprint: string): void {
@@ -45,7 +36,9 @@ export function quoted(words: readonly string[]): string {
     return words
         .map((word, index) => {
             if (word.includes('\0')) {
-                throw new Error(`the word ${String(index)} of the command holds a NUL, which no shell carries`);
+                throw new Error(
+                    `the word ${String(index)} of the command holds a NUL, which no shell carries`,
+                );
             }
             return `'${word.replaceAll("'", String.raw`'\''`)}'`;
         })
@@ -54,7 +47,10 @@ export function quoted(words: readonly string[]): string {
 
 // value: a stream kept up to its most bytes, the rest read and dropped, so a guest that prints without end fills no
 // memory.
-function bounded(most: number): { readonly add: (chunk: Buffer) => void; readonly kept: () => string } {
+function bounded(most: number): {
+    readonly add: (chunk: Buffer) => void;
+    readonly kept: () => string;
+} {
     const parts: Buffer[] = [];
     let size = 0;
     return {
@@ -83,7 +79,12 @@ export class Shell {
     // empty command are refused before anything is sent. What it prints is kept up to `most` bytes on each stream,
     // the rest dropped. A command cut by its context is sent a kill and its session closed, and the cut is answered at
     // once with what it printed before, never after the command chooses to end.
-    async run(context: Context, words: readonly string[], stdin: Uint8Array, most: number): Promise<Ran> {
+    async run(
+        context: Context,
+        words: readonly string[],
+        stdin: Uint8Array,
+        most: number,
+    ): Promise<Ran> {
         const line = quoted(words);
         return await new Promise((resolve, reject) => {
             this.#client.exec(line, (error, channel) => {
@@ -98,7 +99,7 @@ export class Shell {
                 const cut = (): void => {
                     channel.signal('KILL');
                     channel.close();
-                    reject(new Cut(said()));
+                    reject(new CutError(said()));
                 };
                 context.signal.addEventListener('abort', cut, { once: true });
                 channel.on('data', (chunk: unknown) => {
@@ -132,9 +133,9 @@ export async function guest(
     context: Context,
     stream: Duplex,
     key: Key,
-    user: string,
-    fingerprint: string,
+    login: Login,
 ): Promise<Shell> {
+    const { fingerprint, user } = login;
     let own;
     try {
         pinned(fingerprint);
@@ -153,17 +154,19 @@ export async function guest(
                 algorithms: algorithms(guestHostKeys()),
                 authHandler: [{ agent: new Enclave(own), type: 'agent', username: user }],
                 hostVerifier: (blob) => {
-                    other = typeOf(blob) !== guestHostKeys()[0] || fingerprintOf(blob) !== fingerprint;
+                    other =
+                        typeOf(blob) !== guestHostKeys()[0] || fingerprintOf(blob) !== fingerprint;
                     return !other;
                 },
                 readyTimeout: handshake,
                 sock: stream,
                 username: user,
             },
-            guestHostKeys(),
             () =>
                 other
-                    ? new Error('the guest answered with another host key than the one pinned for it')
+                    ? new Error(
+                          'the guest answered with another host key than the one pinned for it',
+                      )
                     : undefined,
         );
     } catch (error) {
@@ -180,9 +183,8 @@ export async function reachGuest(
     context: Context,
     address: string,
     key: Key,
-    user: string,
-    fingerprint: string,
+    login: Login,
 ): Promise<Shell> {
-    pinned(fingerprint);
-    return await guest(context, await reach(context, address), key, user, fingerprint);
+    pinned(login.fingerprint);
+    return await guest(context, await reach(context, address), key, login);
 }

@@ -20,12 +20,17 @@ export const most = 16 * 2 ** 20;
 export const handshake = 10_000;
 
 // value: what the door answers one ask: the bytes the link answered, and the words of its refusal, either or both.
-export type Reply = { readonly body?: Uint8Array | undefined; readonly refused?: string | undefined };
+export type Reply = {
+    readonly body?: Uint8Array | undefined;
+    readonly refused?: string | undefined;
+};
 
 export type Message = { readonly body: Buffer; readonly op: number };
 
 function tooMany(size: number): Error {
-    return new Error(`a message of ${String(size)} bytes is more than the ${String(most)} the link carries`);
+    return new Error(
+        `a message of ${String(size)} bytes is more than the ${String(most)} the link carries`,
+    );
 }
 
 export function write(op: number, body: Uint8Array): Buffer {
@@ -74,15 +79,16 @@ export function readReply(message: Message): Reply {
     if (message.op !== replied) {
         throw new Error('the door answered with something that is no reply');
     }
-    const read: unknown = JSON.parse(message.body.toString());
-    if (typeof read !== 'object' || read === null) {
+    const parsed: unknown = JSON.parse(message.body.toString());
+    if (typeof parsed !== 'object' || parsed === null) {
         throw new Error('the door answered with something that is no reply');
     }
     return {
         body:
-            'body' in read && typeof read.body === 'string'
-                ? Buffer.from(read.body, 'base64')
+            'body' in parsed && typeof parsed.body === 'string'
+                ? Buffer.from(parsed.body, 'base64')
                 : undefined,
-        refused: 'refused' in read && typeof read.refused === 'string' ? read.refused : undefined,
+        refused:
+            'refused' in parsed && typeof parsed.refused === 'string' ? parsed.refused : undefined,
     };
 }

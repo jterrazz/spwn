@@ -7,7 +7,16 @@ import type { Transport } from '../../application/gateway/transport.ts';
 import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
 import { fingerprintOf, lineOf, typeOf } from './ssh.ts';
-import { askChallenge, askGreet, askSend, channelType, handshake, read, readReply, write } from './wire.ts';
+import {
+    askChallenge,
+    askGreet,
+    askSend,
+    channelType,
+    handshake,
+    read,
+    readReply,
+    write,
+} from './wire.ts';
 import type { Message } from './wire.ts';
 
 // value: what a dial that failed says, worded as x/crypto words it, since the link's sentences and tests read it so.
@@ -27,7 +36,6 @@ export async function connected(
     context: Context,
     client: Dialer,
     config: ClientConfig,
-    serverHostKey: readonly string[],
     refused: () => Error | undefined,
 ): Promise<void> {
     await new Promise<void>((resolve, reject) => {
@@ -37,9 +45,13 @@ export async function connected(
         };
         context.signal.addEventListener('abort', cut, { once: true });
         client.on('handshake', (negotiated) => {
-            if (!agreed(negotiated, serverHostKey)) {
+            if (!agreed(negotiated, config.algorithms.serverHostKey)) {
                 client.end();
-                reject(new Error(`the link negotiated what its lists do not allow: ${JSON.stringify(negotiated)}`));
+                reject(
+                    new Error(
+                        `the link negotiated what its lists do not allow: ${JSON.stringify(negotiated)}`,
+                    ),
+                );
             }
         });
         client.on('ready', () => {
@@ -82,7 +94,7 @@ export class Way implements Transport {
     readonly line: string;
     readonly #channel: Channel;
     readonly #replies: AsyncGenerator<Message>;
-    #queue: Promise<unknown> = Promise.resolve();
+    #queue: Promise<undefined> = Promise.resolve(undefined);
 
     constructor(conn: Dialer, line: string, channel: Channel) {
         this.conn = conn;
@@ -91,37 +103,41 @@ export class Way implements Transport {
         this.#replies = read(channel);
     }
 
+    // invariant: one ask at a time: each waits for the one before it to end, answered or not, then writes its own.
     async #ask(context: Context, op: number, body: Uint8Array): Promise<Uint8Array> {
-        const asked = this.#queue.then(async () => {
-            const cut = (): void => {
-                this.conn.end();
-            };
-            context.signal.addEventListener('abort', cut, { once: true });
-            try {
-                this.#channel.write(write(op, body));
-                const next = await this.#replies.next();
-                if (next.done === true) {
-                    throw new Error('the channel ended before a reply');
-                }
-                const reply = readReply(next.value);
-                if ((reply.body === undefined || reply.body.length === 0) && reply.refused !== undefined) {
-                    throw new Error(reply.refused);
-                }
-                return reply.body ?? new Uint8Array();
-            } finally {
-                context.signal.removeEventListener('abort', cut);
+        const before = this.#queue;
+        const done = Promise.withResolvers<undefined>();
+        this.#queue = done.promise;
+        await before;
+        const cut = (): void => {
+            this.conn.end();
+        };
+        context.signal.addEventListener('abort', cut, { once: true });
+        try {
+            this.#channel.write(write(op, body));
+            const next = await this.#replies.next();
+            if (next.done === true) {
+                throw new Error('the channel ended before a reply');
             }
-        });
-        this.#queue = asked.catch(() => undefined);
-        return await asked;
+            const reply = readReply(next.value);
+            if (
+                (reply.body === undefined || reply.body.length === 0) &&
+                reply.refused !== undefined
+            ) {
+                throw new Error(reply.refused);
+            }
+            return reply.body ?? new Uint8Array();
+        } finally {
+            context.signal.removeEventListener('abort', cut);
+            done.resolve(undefined);
+        }
     }
 
     async challenge(context: Context): Promise<Uint8Array> {
         return await this.#ask(context, askChallenge, new Uint8Array());
     }
 
-    // invariant: the far door answers its own hello even when it refuses the link, and the way carries that hello
-    // alone: each side reaches the verdict by itself.
+    // invariant: the far door answers its own hello even when it refuses the link; each side reaches the verdict alone.
     async greet(context: Context, greeting: Uint8Array): Promise<Uint8Array> {
         return await this.#ask(context, askGreet, greeting);
     }
@@ -139,7 +155,12 @@ export class Way implements Transport {
 // fingerprint the book holds for the device dialed, or the dial is refused before this Mac's key signs anything; the
 // dialer proves its own device key, as `spwn`, and opens the one channel `link@spwn`. No agent of the owner is asked:
 // the one key offered is the device key handed.
-export async function dial(context: Context, stream: Duplex, key: Key, fingerprint: string): Promise<Way> {
+export async function dial(
+    context: Context,
+    stream: Duplex,
+    key: Key,
+    fingerprint: string,
+): Promise<Way> {
     let own;
     try {
         own = await signer(context, key);
@@ -169,10 +190,11 @@ export async function dial(context: Context, stream: Duplex, key: Key, fingerpri
                 sock: stream,
                 username: 'spwn',
             },
-            signing(),
             () =>
                 other
-                    ? new Error('the Mac that answered holds another key than the one this Mac paired')
+                    ? new Error(
+                          'the Mac that answered holds another key than the one this Mac paired',
+                      )
                     : undefined,
         );
         return new Way(client, answered, await opened(client, channelType));
