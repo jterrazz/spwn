@@ -77,7 +77,7 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 GUEST_TESTS := ./specs/systems/oracle
 PORT_GUEST  := ./specs/port/differential
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -246,10 +246,20 @@ skeleton-build: oracle-shared ## The oracle: build the specimen Go binary into .
 	sh $(UNPROVED) $(CURDIR)/.artifacts/go/spwn
 
 # invariant: a real run writes what it attested where the oracle reads it, under $(LEGACY_GO); the cases, the rows and the
-# pending list are the root's, so what the run left there is copied back to the root, its Go aside, pass or fail.
+# pending list are the root's, so what the run left there is written back to the root by `oracle-back`, pass or fail.
 systems-real: oracle-shared ## The oracle: attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
 	cd $(LEGACY_GO) && go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"; ran=$$?; \
-	cd $(CURDIR) && (cd $(LEGACY_GO) && find specs/systems/programs specs/systems/attested specs/systems/pending.txt -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$$one")" && cp "$(LEGACY_GO)/$$one" "$$one" || exit 1; done; exit $$ran
+	cd $(CURDIR) && $(MAKE) --no-print-directory oracle-back || exit 1; exit $$ran
+
+# invariant: what a real run left of the systems' data under $(LEGACY_GO), its Go aside, is the root's again: a file it
+# wrote or changed is copied to the same path at the root, and a file of the root it removed is removed. A copy that
+# holds no rows of attestation is no run's, and is refused before the root loses anything.
+SYSTEMS := specs/systems/programs specs/systems/attested specs/systems/pending.txt
+
+oracle-back: ## The oracle: write back to the root the systems' data a real run left under __legacy__/go, removals included
+	@test -d $(LEGACY_GO)/specs/systems/attested || { echo "refused: $(LEGACY_GO)/specs/systems/attested holds no copy of the rows, so no run left anything to write back" >&2; exit 2; }
+	(cd $(LEGACY_GO) && find $(SYSTEMS) -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$$one")" && cp "$(LEGACY_GO)/$$one" "$$one" || exit 1; done
+	find $(SYSTEMS) -type f ! -name '*.go' | while read -r one; do test -e "$(LEGACY_GO)/$$one" || rm "$$one" || exit 1; done
 
 sshd-story: oracle-shared ## A guest reached under its pinned host key, its program kept, and the owner's OpenSSH let in through Spwn's agent to a pinned host alone, against a real sshd in a throwaway container removed pass or fail: a Linux bench with docker, no ssh agent
 	bash specs/adapters/sshd/story.sh
