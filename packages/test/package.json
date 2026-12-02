@@ -2,7 +2,7 @@
     "name": "@spwn/test",
     "version": "0.1.0",
     "private": true,
-    "description": "What proves the product: the doubles of the systems a machine runs, every answer held to what a real run attested, and the cell a test of tier R runs real programs in; imported by proofs alone.",
+    "description": "What proves the product: the doubles of the systems a machine runs, every answer held to what a real run attested, the cell and the contract a test runs real programs in, and the specification a suite declares them in; imported by proofs alone.",
     "type": "module",
     "exports": {
         "./cases": "./double/src/cases.ts",
@@ -10,7 +10,10 @@
         "./data": "./case/own.ts",
         "./double": "./double/src/index.ts",
         "./kernel": "./case/kernel.ts",
-        "./bin": "./double/src/face.ts"
+        "./bin": "./double/src/face.ts",
+        "./specification": "./specification/specification.ts",
+        "./systems": "./double/src/services.ts",
+        "./tiers": "./tiers.ts"
     },
     "devDependencies": {
         "@types/bun": "1.4.5",

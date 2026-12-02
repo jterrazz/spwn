@@ -20,6 +20,7 @@ import { declaresOnly, foldersFromTheBox, namedOnce } from './rules/realtests.ts
 import { boxRead, harnessAlone, harnessApart, markedOnce } from './rules/sandbox.ts';
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
 import { spaces } from './rules/spaces.ts';
+import { declaredInSpecifications } from './rules/specifications.ts';
 import { stateless } from './rules/state.ts';
 import { words } from './rules/words.ts';
 import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
@@ -31,9 +32,10 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // or among the drafts, I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS
 // amendments 59 (b) and 63 (b)), I-32 keeps the drafts unread (PLAN-TS amendment 66), I-33 keeps the retired words of
 // `packages/test` out of its identifiers (TEST-PACKAGE rule 9), I-34 keeps the old program out of every file but the
-// ones a lot owes (PLAN-TS amendment 71), I-35 names the root guard in one file and carries it on no wire, and I-36
-// holds the door's crate to its budget (PLAN-TS amendments 68 and 73). The family R holds the borders of tier R's
-// harness (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
+// ones a lot owes (PLAN-TS amendment 71), I-35 names the root guard in one file and carries it on no wire, I-36
+// holds the door's crate to its budget (PLAN-TS amendments 68 and 73), and I-37 holds a suite to its one
+// specification (TEST-PACKAGE rule 7). The family R holds the borders of the cell's harness and of the suites of a
+// cell specification (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
     standalone,
@@ -76,4 +78,5 @@ export const rules: readonly Rule[] = [
     unnamed,
     guardNamed,
     doorBudget,
+    declaredInSpecifications,
 ];
