@@ -113,6 +113,10 @@ export const random = defineState({
     validate: conforms({ seed: 0 }),
 });
 
+// value: the package's slices under one name, so a slice never meets another object of the package by its name.
+
+export const slices = Object.freeze({ accounts, clock, hardware, network, random });
+
 export const packageSlices: readonly Slice<unknown>[] = [
     accounts,
     clock,

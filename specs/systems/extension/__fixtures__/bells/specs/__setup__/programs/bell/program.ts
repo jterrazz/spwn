@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { clock, defineProgram } from '@spwn/specs/systems';
+import { defineProgram, slices } from '@spwn/specs/systems';
 
 import { rung } from '../rung.ts';
 
@@ -14,7 +14,7 @@ export const bell = defineProgram({
                 const bells = slice(rung);
                 const name = words.name ?? '';
                 bells.write({ bells: [...bells.read().bells, name] });
-                return { stdout: `${slice(clock).read().moment} ${name}\n` };
+                return { stdout: `${slice(slices.clock).read().moment} ${name}\n` };
             },
             shape: 'ring <name>',
         },
@@ -31,5 +31,5 @@ export const bell = defineProgram({
     ledgers: join(import.meta.dir, '..', '..', '..', 'programs'),
     path: { 'ubuntu-24.04': '/usr/local/bin/bell' },
     program: 'bell',
-    slices: [rung, clock],
+    slices: [rung, slices.clock],
 });

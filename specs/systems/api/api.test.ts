@@ -1,16 +1,12 @@
 import {
-    accounts,
-    clock,
     createMachine,
     defineProgram,
     defineSeed,
     defineState,
     defineSystem,
-    hardware,
     macos,
-    network,
-    random,
     settled,
+    slices,
     ubuntu,
 } from '@spwn/specs/systems';
 import type { Machine, MachineOptions } from '@spwn/specs/systems';
@@ -19,6 +15,27 @@ import { refusal } from '../__setup__/proof.ts';
 
 describe('api', () => {
     afterEach(settled);
+
+    test("the package's values are its primitives, its two systems, and its slices under one name", async () => {
+        // Given - every value the package exports
+        const emulator = await import('@spwn/specs/systems');
+
+        // Then - they are these, and the slices are reached through `slices`
+        expect([Object.keys(emulator).toSorted(), Object.keys(slices).toSorted()]).toStrictEqual([
+            [
+                'createMachine',
+                'defineProgram',
+                'defineSeed',
+                'defineState',
+                'defineSystem',
+                'macos',
+                'settled',
+                'slices',
+                'ubuntu',
+            ],
+            ['accounts', 'clock', 'hardware', 'network', 'random'],
+        ]);
+    });
 
     test('a machine is made from a system and its options, and named a Machine', () => {
         // Given - the options of a machine with no seed, and the machine made of them
@@ -115,12 +132,12 @@ describe('api', () => {
 
         // Then - each slice reads the fields it owns
         expect([
-            mac.read(accounts).uid,
-            linux.read(accounts).home,
-            linux.read(clock).moment,
-            mac.read(hardware).hardware.kernel,
-            linux.read(network).listening,
-            linux.read(random).seed,
+            mac.read(slices.accounts).uid,
+            linux.read(slices.accounts).home,
+            linux.read(slices.clock).moment,
+            mac.read(slices.hardware).hardware.kernel,
+            linux.read(slices.network).listening,
+            linux.read(slices.random).seed,
         ]).toStrictEqual([501, '/home/admin', '2026-11-30T14:02:00Z', 'Darwin', [], 1]);
     });
 
@@ -157,7 +174,7 @@ describe('api', () => {
 
         // Then - none of them can be changed
         expect(
-            [program, clock, defineSeed({}), system].map((each) => Object.isFrozen(each)),
+            [program, slices.clock, defineSeed({}), system].map((each) => Object.isFrozen(each)),
         ).toStrictEqual([true, true, true, true]);
     });
 

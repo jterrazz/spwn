@@ -13,5 +13,5 @@ export type {
 } from './define.ts';
 export type { Answer, Slice } from './program.ts';
 export { settled } from './settle.ts';
-export { accounts, clock, hardware, network, random } from './slices.ts';
+export { slices } from './slices.ts';
 export { macosSystem as macos, ubuntuSystem as ubuntu } from './definitions.ts';
