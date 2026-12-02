@@ -1,4 +1,4 @@
-import { sound } from '../__fixtures__/sound.ts';
+import { osZone, product, sound, zone } from '../__fixtures__/sound.ts';
 import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
@@ -24,6 +24,7 @@ import {
 } from './__fixtures__/declarations.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
+import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
@@ -67,6 +68,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI29,
     ...fixturesI30,
     ...fixturesI31,
+    ...fixturesI32,
     ...fixturesV01,
     ...fixturesR01,
     ...fixturesR02,
@@ -197,6 +199,38 @@ describe('bites', () => {
         };
 
         // Then - no rule says anything of either
+        expect(judged(rules, files)).toStrictEqual({});
+    });
+
+    test('a space whose zone left is held when a part of it is drafted with its home in the drafts of the core', () => {
+        // Given - the sound tree whose OS space is no zone, and whose product says its part Workflows is drafted under __drafts__/outline/core/os
+        const files = {
+            ...sound(),
+            'core/os/zone.yaml': zone('core/os', osZone.replace('space: os\n', '')),
+            '__drafts__/outline/core/os/zone.yaml': zone('core/os', osZone),
+            'product.yaml': `${product}parts:\n    - {name: Workflows, space: os, state: drafted, home: [__drafts__/outline/core/os]}\n`,
+        };
+
+        // Then - the rule of the spaces says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-13', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a file of Go under __drafts__ is a draft, which no rule judges, and a draft that imports itself is read by none', () => {
+        // Given - the sound tree with the Go of a dropped brick saved among the drafts, an outline's code importing its own file, and a Makefile whose comment names the drafts
+        const files = {
+            ...sound(),
+            '__drafts__/go/core/agent/agent/agent.go': 'package agent\n',
+            '__drafts__/outline/primitives/spec/package/src/index.ts':
+                "export { check } from './internal/check.ts';\n",
+            '__drafts__/outline/primitives/spec/package/src/internal/check.ts':
+                'export const check = 0;\n',
+            Makefile:
+                '# value: the drafts, __drafts__/, are read by no target.\ncheck:\n\tbun test ./core\n',
+        };
+
+        // Then - no rule says anything of them
         expect(judged(rules, files)).toStrictEqual({});
     });
 

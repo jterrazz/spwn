@@ -21,6 +21,6 @@ The Machine core: a machine and what it is made of, standing on the engine.
 
 - A feature the product can lose: it is an extension, in `extensions/`.
 - The name of an extension, in code, in a test or in a sentence: the proofs here use the specimen.
-- A noun of an agent: `core/agent`.
+- A noun of an agent: `core/agent`, a draft (`__drafts__/outline/core/agent`).
 - The holding of the parts, the configuration, the permissions, the memory: they are the engine's, in `core/engine`, which this space stands on.
 - Its own composition: `__legacy__/go/core/core.go` hands its bricks to the engine.
