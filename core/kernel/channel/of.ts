@@ -51,7 +51,7 @@ function holds(document: Wired<unknown>, held: Set<string>): void {
 }
 
 // invariant: a document's name is its identity, declared once: two documents of one name are two declarations, and
-// the program that holds both does not compose, where the oracle told two Go types of one name apart by their package.
+// the program that holds both does not compose, where the oracle told two Go types of one name apart by where each was declared.
 function identities(calls: readonly Meta[]): void {
     const declared = new Map<string, object>();
     const walk = (document: Wired<unknown>): void => {
