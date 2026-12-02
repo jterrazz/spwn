@@ -1,0 +1,4 @@
+   [6ms]  bundle  39 modules
+  [75ms] compile  /home/jterrazz.ops/t0-ssh/out-linux/settle
+   [8ms]  bundle  39 modules
+ [134ms] compile  /home/jterrazz.ops/t0-ssh/out-linux/settle-darwin bun-darwin-aarch64-v1.4.5
