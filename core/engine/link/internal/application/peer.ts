@@ -46,7 +46,10 @@ export function keyOf(line: string): string {
 export function refusal(error: unknown): Uint8Array {
     const held = from(error);
     return encoder.encode(
-        new Answer({ document: '', failure: { code: held.mode.code, says: held.message } }).written(),
+        new Answer({
+            document: '',
+            failure: { code: held.mode.code, says: held.message },
+        }).written(),
     );
 }
 
@@ -103,7 +106,12 @@ export async function send(
 ): Promise<Uint8Array> {
     const holding = heldOf(peer);
     holding.count += 1;
-    const frame = new Frame({ call: name, challenge: holding.challenge, count: holding.count, input });
+    const frame = new Frame({
+        call: name,
+        challenge: holding.challenge,
+        count: holding.count,
+        input,
+    });
     return await holding.transport.send(context, encoder.encode(frame.written()));
 }
 
@@ -139,9 +147,7 @@ export async function described(
     }
     for (const status of verdict.channels) {
         const given =
-            status.state === differs
-                ? await description(context, peer, status.channel)
-                : undefined;
+            status.state === differs ? await description(context, peer, status.channel) : undefined;
         if (given !== undefined) {
             theirs.set(status.channel, given);
         }

@@ -40,7 +40,7 @@ export const undescribed = new Mode({
     code: 'link.undescribed',
     repair: "ask the description of a channel this build's hello marks",
     type: refusedType,
-    when: "the channel asked is not one this build describes, so there is no description of it to give",
+    when: 'the channel asked is not one this build describes, so there is no description of it to give',
 });
 
 export const unproved = new Mode({

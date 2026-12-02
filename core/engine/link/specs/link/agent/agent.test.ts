@@ -1,15 +1,136 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
+import type { Socket } from 'node:net';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { marshal, text } from '../../../internal/infrastructure/door/ssh.ts';
-import { AgentClient, binding, hostbound, hostKey, login, verifies } from '../__setup__/client.ts';
+import { hostKey } from '../../../internal/infrastructure/door/__tests__/__setup__/held.ts';
+import {
+    bufferOf,
+    marshal,
+    Reader,
+    text,
+    uint32,
+} from '../../../internal/infrastructure/door/ssh.ts';
 import { connection, newMacOf } from '../__setup__/linktest.ts';
 import type { Mac } from '../__setup__/linktest.ts';
+
+// value: a client of an ssh agent, as OpenSSH asks one (draft-miller-ssh-agent): each request written whole, each
+// reply read whole, in order.
+class AgentClient {
+    #held = Buffer.alloc(0);
+    readonly #replies: ((reply: Buffer) => void)[] = [];
+    readonly #socket: Socket;
+
+    constructor(socket: Socket) {
+        this.#socket = socket;
+        socket.on('data', (chunk: unknown) => {
+            this.#held = Buffer.concat([this.#held, bufferOf(chunk)]);
+            while (this.#held.length >= 4 && this.#held.length >= 4 + this.#held.readUInt32BE(0)) {
+                const size = this.#held.readUInt32BE(0);
+                this.#replies.shift()?.(this.#held.subarray(4, 4 + size));
+                this.#held = this.#held.subarray(4 + size);
+            }
+        });
+    }
+
+    async request(...parts: readonly Uint8Array[]): Promise<Buffer> {
+        const reply = new Promise<Buffer>((resolve) => {
+            this.#replies.push(resolve);
+        });
+        this.#socket.write(text(Buffer.concat(parts)));
+        return await reply;
+    }
+
+    async list(): Promise<readonly { blob: Buffer; comment: string }[]> {
+        const read = new Reader(await this.request(Buffer.from([11])));
+        if (read.byte() !== 12) {
+            return [];
+        }
+        const count = read.uint32() ?? 0;
+        return Array.from({ length: count }, () => ({
+            blob: read.text() ?? Buffer.alloc(0),
+            comment: read.text()?.toString() ?? '',
+        }));
+    }
+
+    async sign(blob: Uint8Array, data: Uint8Array): Promise<Buffer | undefined> {
+        const read = new Reader(
+            await this.request(Buffer.from([13]), text(blob), text(data), uint32(0)),
+        );
+        return read.byte() === 14 ? read.text() : undefined;
+    }
+
+    async extension(kind: string, contents: Uint8Array): Promise<boolean> {
+        return await this.succeeds(Buffer.from([27]), text(kind), contents);
+    }
+
+    async succeeds(...parts: readonly Uint8Array[]): Promise<boolean> {
+        const reply = await this.request(...parts);
+        return reply[0] === 6;
+    }
+}
+
+// value: OpenSSH's binding: host key, session id, the host key's signature over it, and whether it is forwarded.
+function binding(
+    host: ReturnType<typeof hostKey>,
+    session: Buffer,
+    forwarded: boolean,
+    signed = session,
+): Buffer {
+    return Buffer.concat([
+        marshal(host.blob, session, host.sign(signed)),
+        Buffer.from([forwarded ? 1 : 0]),
+    ]);
+}
+
+// value: the RFC 4252 publickey login of a key, for a session, as a client asks an agent to sign it, and the login
+// OpenSSH 8.9 and later asks once the server offers it, bound to the host key named.
+function login(session: Buffer, blob: Buffer, host?: Buffer): Buffer {
+    const method = host === undefined ? 'publickey' : 'publickey-hostbound-v00@openssh.com';
+    return Buffer.concat([
+        text(session),
+        Buffer.from([50]),
+        marshal('admin', 'ssh-connection', method),
+        Buffer.from([1]),
+        marshal('ecdsa-sha2-nistp256', blob, ...(host === undefined ? [] : [host])),
+    ]);
+}
+
+function fixed(mpint: Buffer): Buffer {
+    const trimmed = mpint.subarray(Math.max(0, mpint.length - 32));
+    return Buffer.concat([Buffer.alloc(32 - trimmed.length), trimmed]);
+}
+
+// value: whether an ssh signature verifies under a P-256 key's blob.
+function verifies(blob: Buffer, data: Buffer, signature: Buffer): boolean {
+    const key = new Reader(blob);
+    key.text();
+    key.text();
+    const point = key.text() ?? Buffer.alloc(0);
+    const outer = new Reader(signature);
+    outer.text();
+    const inner = new Reader(outer.text() ?? Buffer.alloc(0));
+    const r = inner.text() ?? Buffer.alloc(0);
+    const s = inner.text() ?? Buffer.alloc(0);
+    const publicKey = createPublicKey({
+        format: 'jwk',
+        key: {
+            crv: 'P-256',
+            kty: 'EC',
+            x: point.subarray(1, 33).toString('base64url'),
+            y: point.subarray(33, 65).toString('base64url'),
+        },
+    });
+    const parts = Buffer.concat([fixed(r), fixed(s)]);
+    return verify('sha256', data, { dsaEncoding: 'ieee-p1363', key: publicKey }, parts);
+}
 
 const guestKey = hostKey();
 const stranger = hostKey();
 const session = Buffer.from('the session of this login');
 const other = Buffer.from('another session');
+const sessionBind = 'session-bind@openssh.com';
+const pinned = (): Buffer => binding(guestKey, session, false);
+const plain = (blob: Buffer): Buffer => login(session, blob);
 
 // value: an agent of this Mac's device key, which pins `guestKey` alone, a client connected to it, and the blob of the
 // device key.
@@ -27,8 +148,6 @@ async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac }
         mac,
     };
 }
-
-const sessionBind = 'session-bind@openssh.com';
 
 // invariant: the agent holds this Mac's device key alone and signs a login to a session bound to the host key pinned
 // for a machine of this Mac, and nothing else: no binding, a binding the host key did not sign, a host key not pinned,
@@ -52,24 +171,24 @@ describe('agent', () => {
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a login bound to a pinned guest is signed by the device key', async () => {
         // Given - a connection bound to a session of a pinned guest
         const { blob, client, mac } = await opened();
-        const bound = await client.extension(sessionBind, binding(guestKey, session, false));
+        const bound = await client.extension(sessionBind, pinned());
 
         // When - the login of that session is asked
-        const signature = await client.sign(blob, login(session, blob));
+        const signature = await client.sign(blob, plain(blob));
 
         // Then - the device key signed it, once
         expect(bound).toBe(true);
-        expect(verifies(blob, login(session, blob), signature ?? Buffer.alloc(0))).toBe(true);
+        expect(verifies(blob, plain(blob), signature ?? Buffer.alloc(0))).toBe(true);
         expect(mac.key.signed).toBe(1);
     });
 
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a login bound to the host of a pinned guest is signed by the device key', async () => {
         // Given - a connection bound to a session of a pinned guest
         const { blob, client, mac } = await opened();
-        const bound = await client.extension(sessionBind, binding(guestKey, session, false));
+        const bound = await client.extension(sessionBind, pinned());
 
         // When - the login bound to that guest's host key is asked
-        const data = hostbound(session, blob, guestKey.blob);
+        const data = login(session, blob, guestKey.blob);
         const signature = await client.sign(blob, data);
 
         // Then - the device key signed it, once
@@ -79,46 +198,30 @@ describe('agent', () => {
     });
 
     test.each<[string, (() => Buffer) | undefined, (blob: Buffer) => Buffer]>([
-        ['no binding', undefined, (blob) => login(session, blob)],
+        ['no binding', undefined, plain],
         [
             'a binding the host key did not sign',
             () => binding(guestKey, session, false, other),
-            (blob) => login(session, blob),
+            plain,
         ],
-        [
-            'a host key not pinned',
-            () => binding(stranger, session, false),
-            (blob) => login(session, blob),
-        ],
-        [
-            'a forwarded binding',
-            () => binding(guestKey, session, true),
-            (blob) => login(session, blob),
-        ],
-        [
-            'a login for another session',
-            () => binding(guestKey, session, false),
-            (blob) => login(other, blob),
-        ],
-        [
-            'a signature of a file',
-            () => binding(guestKey, session, false),
-            () => Buffer.from('SSHSIG\0\0\0\u0004file'),
-        ],
+        ['a host key not pinned', () => binding(stranger, session, false), plain],
+        ['a forwarded binding', () => binding(guestKey, session, true), plain],
+        ['a login for another session', pinned, (blob) => login(other, blob)],
+        ['a signature of a file', pinned, () => Buffer.from('SSHSIG\0\0\0\u0004file')],
         [
             'a login with bytes after it',
-            () => binding(guestKey, session, false),
-            (blob) => Buffer.concat([login(session, blob), Buffer.from([0])]),
+            pinned,
+            (blob) => Buffer.concat([plain(blob), Buffer.from([0])]),
         ],
         [
             "a login bound to a host other than the session's",
-            () => binding(guestKey, session, false),
-            (blob) => hostbound(session, blob, stranger.blob),
+            pinned,
+            (blob) => login(session, blob, stranger.blob),
         ],
         [
             'a login bound to a host with bytes after it',
-            () => binding(guestKey, session, false),
-            (blob) => Buffer.concat([hostbound(session, blob, guestKey.blob), Buffer.from([0])]),
+            pinned,
+            (blob) => Buffer.concat([login(session, blob, guestKey.blob), Buffer.from([0])]),
         ],
     ])(
         'testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: %s',
@@ -142,10 +245,10 @@ describe('agent', () => {
         // Given - a connection whose first binding was refused, then bound to a pinned guest
         const { blob, client, mac } = await opened();
         const refused = await client.extension(sessionBind, binding(stranger, other, false));
-        await client.extension(sessionBind, binding(guestKey, session, false));
+        await client.extension(sessionBind, pinned());
 
         // When - the login of the session bound is asked
-        const signature = await client.sign(blob, login(session, blob));
+        const signature = await client.sign(blob, plain(blob));
 
         // Then - nothing is signed
         expect(refused).toBe(false);

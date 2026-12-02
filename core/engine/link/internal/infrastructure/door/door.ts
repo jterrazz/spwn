@@ -102,9 +102,7 @@ async function opening(answering: Answering, accept: () => Channel): Promise<voi
     await carry(answering.door, answering.context, proved, accept());
 }
 
-function answeringOf(
-    parts: Omit<Answering, 'connection' | 'judged' | 'recognition'>,
-): Answering {
+function answeringOf(parts: Omit<Answering, 'connection' | 'judged' | 'recognition'>): Answering {
     const judged = { failures: 0, line: '', nones: 0, queries: 0, seen: 0 };
     return { ...parts, connection: undefined, judged, recognition: Promise.resolve(undefined) };
 }

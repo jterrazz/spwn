@@ -17,12 +17,15 @@ import type {
     Proves,
     Sign,
 } from './internal/application/link.ts';
+import { agent as agentDoor } from './internal/infrastructure/door/agent.ts';
 import { dial as dialDoor } from './internal/infrastructure/door/dial.ts';
 import { answer as answerDoor } from './internal/infrastructure/door/door.ts';
 import type { Door } from './internal/infrastructure/door/door.ts';
-import { guest as guestDoor, reachGuest as reachGuestDoor } from './internal/infrastructure/door/guest.ts';
+import {
+    guest as guestDoor,
+    reachGuest as reachGuestDoor,
+} from './internal/infrastructure/door/guest.ts';
 import type { Shell } from './internal/infrastructure/door/guest.ts';
-import { agent as agentDoor } from './internal/infrastructure/door/agent.ts';
 import type { Key } from './internal/infrastructure/door/key.ts';
 import { open as openDoor, reach as reachDoor } from './internal/infrastructure/door/network.ts';
 
@@ -74,7 +77,12 @@ export type Link = {
         pinned: (context: Context, hostKey: string) => Promise<boolean>,
     ) => Promise<void>;
     readonly answer: (context: Context, stream: Duplex) => Promise<void>;
-    readonly ask: <Out>(context: Context, peer: Peer, call: Asked<Out>, input: unknown) => Promise<Out>;
+    readonly ask: <Out>(
+        context: Context,
+        peer: Peer,
+        call: Asked<Out>,
+        input: unknown,
+    ) => Promise<Out>;
     readonly challenge: (context: Context, line: string) => Promise<Uint8Array>;
     readonly dial: (context: Context, line: string, transport: Transport) => Promise<Dialed>;
     readonly greet: (context: Context, line: string, greeting: Uint8Array) => Promise<Greeted>;

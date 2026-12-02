@@ -1,10 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import type { Shown } from '../../../../device/contract/device.ts';
+import { assertShown } from '../../../../device/specs/device/__setup__/answers.ts';
 import { askHere, connection, newMacOf, outcome } from '../__setup__/linktest.ts';
-
-function said(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
+import { said } from '../__setup__/reading.ts';
 
 // invariant: a guest is dialed under the print of the host key pinned for it alone: no print, a print of another form,
 // or a host that answers with any key but an ed25519 one of that print is refused before this Mac's key signs anything,
@@ -36,7 +33,8 @@ describe('guest', () => {
             const mac = await newMacOf('studio', '0.42.0');
             const other = await newMacOf('intruder', '0.42.0');
             const shown = await askHere(other.devices, 'devices.show', {});
-            const print = await printOf((shown.out as Shown).fingerprint);
+            assertShown(shown.out);
+            const print = await printOf(shown.out.fingerprint);
             const [near, far] = await connection();
             void outcome(other.link.answer(context, far));
 
