@@ -87,6 +87,7 @@ describe('frame', () => {
         const notGreetings = [
             '{"hello":{"spwn":3},"key":"k","proof":""}',
             '{"hello":{"spwn":3},"key":"","proof":"AQ=="}',
+            '{"key":"k","proof":"AQ=="}',
             '{"hello":{"spwn":3},"key":"k","proof":"AQ==","device":"mini"}',
             '{"spwn":3}',
         ];
