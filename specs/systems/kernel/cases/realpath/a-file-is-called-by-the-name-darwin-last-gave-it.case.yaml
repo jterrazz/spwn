@@ -1,0 +1,15 @@
+description: on Darwin a path is resolved to the name the kernel last gave each file, the name it was renamed to though its folder kept the case it held, and a name of another file than the one last looked up; on Linux to the names a folder holds (fuzz seed 125352)
+given:
+    tree:
+        A: { folder: {} }
+        b: { folder: { x: { file: kept } } }
+        F: { file: one }
+calls:
+    - { verb: renameat, from: b, to: a, answer: { value: null } }
+    - { verb: realpath, path: a/x, answer: { value: $root/a/x } }
+    - { verb: realpath, path: A, answer: { linux: { value: $root/A }, darwin: { value: $root/a } } }
+    - { verb: linkat, from: F, to: g, answer: { value: null } }
+    - { verb: realpath, path: g, answer: { value: $root/g } }
+    - { verb: realpath, path: f, answer: { linux: { errno: ENOENT }, darwin: { value: $root/F } } }
+then:
+    texts: { a/x: kept, F: one, g: one }
