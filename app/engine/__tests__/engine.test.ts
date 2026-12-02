@@ -2,7 +2,7 @@ import { statusOf } from '@spwn/core/engine/engine/contract';
 import { opened } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { foreign, held, Process, unbound, unplaced } from '../engine.ts';
@@ -193,5 +193,38 @@ describe('engine', () => {
             ended,
             lstatSync(first.socket(), { throwIfNoEntry: false }),
         ]).toStrictEqual([true, held.code, undefined, undefined]);
+    });
+
+    test('a second engine is refused while the first holds its place, even with the first socket moved aside', async () => {
+        // Given - an engine that answers, its socket moved aside so nothing answers at its name, then a second engine
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const stream = holding();
+        const first = new Process({
+            calls: [status(state)],
+            held: stream.stream,
+            home,
+            state,
+            system: opened,
+        });
+        const running = first.run(background());
+        const opening = await answered(first.socket());
+        const aside = join(home, 'aside.sock');
+        renameSync(first.socket(), aside);
+        const second = await new Process({ calls: [], home, state, system: opened }).run(
+            background(),
+        );
+        const still = await answered(aside);
+        await stream.end();
+        const ended = await running;
+
+        // Then - the second was refused as held and bound nothing, and the first still answered and ended well
+        expect([
+            opening.startsWith('{"answer":{"open":true'),
+            second?.mode.code,
+            lstatSync(first.socket(), { throwIfNoEntry: false }),
+            still.startsWith('{"answer":{"open":true'),
+            ended,
+        ]).toStrictEqual([true, held.code, undefined, true, undefined]);
     });
 });

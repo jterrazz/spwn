@@ -9,12 +9,21 @@ export type Peered = { readonly errno: number } | { readonly value: number };
 // local socket alone has one.
 export type Peer = (connection: object) => Peered;
 
+// value: a lock asked of the folder: its letting go once taken, `busy` while another holds it, or the sentence that
+// refuses the file at its name.
+export type Locked =
+    | { readonly busy: true }
+    | { readonly refused: string }
+    | { readonly release: () => void };
+
 // value: the folder the engine works in, held by its descriptor from the moment it was judged: what is moved into it,
-// what lies in it under a bare name, read with no link followed, and what a path leads to, each told by its identity.
+// the lock taken on a file of its own under a bare name, what lies in it under a bare name, read with no link
+// followed, and what a path leads to, each told by its identity.
 export type Held = {
     readonly at: (path: string) => Identity | undefined;
     readonly close: () => void;
     readonly enter: () => string | undefined;
+    readonly lock: (name: string) => Locked;
     readonly remove: (name: string) => void;
     readonly socket: (name: string) => Identity | undefined;
 };

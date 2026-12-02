@@ -1,6 +1,6 @@
 import type { Held, Identity, Opened, Peer } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { socket as socketName } from '@spwn/core/kernel/configuration/place';
+import { lock as lockName, socket as socketName } from '@spwn/core/kernel/configuration/place';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { failed, FailureError, refused } from '@spwn/core/kernel/failure/failure';
@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { agent } from './agent.ts';
 import type { Agent } from './agent.ts';
+import { holding } from './holding.ts';
 import { listened } from './listened.ts';
 import type { Listening } from './listened.ts';
 import { serve, write } from './serve.ts';
@@ -73,51 +74,19 @@ function returned(came: string): void {
     }
 }
 
-// value: the end of the stream the engine is held by, read to its end; and the letting go of that read.
-function holding(stream: ReadableStream<Uint8Array> | undefined): {
-    readonly ended: Promise<void>;
-    readonly release: () => void;
-} {
-    if (stream === undefined) {
-        return { ended: Promise.withResolvers<undefined>().promise, release: () => undefined };
-    }
-    const reader = stream.getReader();
-    const read = async (): Promise<void> => {
-        try {
-            for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-                continue;
-            }
-        } catch {
-            return;
-        }
-    };
-    const cancelled = async (): Promise<void> => {
-        try {
-            await reader.cancel();
-        } catch {
-            return;
-        }
-    };
-    return {
-        ended: read(),
-        release: () => {
-            void cancelled();
-        },
-    };
-}
-
-// invariant: the socket is let go, then removed through the held folder when what lies at its name is still the one
-// bound.
+// invariant: the socket is removed through the held folder only while what lies at its name is still the one bound,
+// then let go. The runtime removes whatever lies at the bare name when it lets a socket go, so the engine lets it go
+// only under the lock of its place, which no other engine can take meanwhile to bind there.
 export function unbound(
     folder: Held,
     listener: { readonly stop: () => void },
     made: Identity,
 ): void {
-    listener.stop();
     const left = folder.socket(socketName);
     if (left !== undefined && same(left, made)) {
         folder.remove(socketName);
     }
+    listener.stop();
 }
 
 async function answers(path: string): Promise<boolean> {
@@ -198,7 +167,25 @@ export class Process {
         }
     }
 
+    // invariant: the lock of the place is taken before anything at the socket's name is read, held while the socket
+    // is bound, and let go once it is let go: a second engine is refused as `held` while the first holds it, so no
+    // two engines ever judge, bind or let go of the socket at once.
     private async opened(context: Context, folder: Held): Promise<FailureError | undefined> {
+        const locked = folder.lock(lockName);
+        if ('busy' in locked) {
+            return held.of(this.socket());
+        }
+        if ('refused' in locked) {
+            return foreign.of(`${this.state}: ${locked.refused}`);
+        }
+        try {
+            return await this.locked(context, folder);
+        } finally {
+            locked.release();
+        }
+    }
+
+    private async locked(context: Context, folder: Held): Promise<FailureError | undefined> {
         const stale = await this.stale(folder);
         if (stale !== undefined) {
             return stale;

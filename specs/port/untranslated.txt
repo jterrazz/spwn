@@ -11,7 +11,7 @@ specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBefor
 specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder: as above, owed by T2-HYPERVISOR
 specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment: as above, owed by T2-HYPERVISOR
 specs/systems/real/real_test.go::TestARunNamesWhatItNeeds: as above, owed by T2-HYPERVISOR
-app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock: the TypeScript engine of T0-WIRE takes no lock and writes no pid (its start refuses a second engine by the socket that answers); the lock is the engine's process life, owed by T5-LIFE
+app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life, owed by T5-LIFE
 app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed, which answers engine.status alone; owed by T1-ENGINE-1
 app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts: the engine's trust at its start is its process life, owed by T5-LIFE
 app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded: the guest programs and their sums are T5-GUESTS's

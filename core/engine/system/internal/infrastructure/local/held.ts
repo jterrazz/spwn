@@ -2,7 +2,7 @@ import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync } from 
 import type { BigIntStats } from 'node:fs';
 import { dirname } from 'node:path';
 
-import type { Held, Identity } from '../../../contract/local.ts';
+import type { Held, Identity, Locked } from '../../../contract/local.ts';
 import type { Door } from './door.ts';
 import { code } from './placed.ts';
 
@@ -42,13 +42,16 @@ function judged(path: string, stat: BigIntStats): string | undefined {
         : said(path, `may be written by others, mode ${mode.toString(8).padStart(4, '0')}`);
 }
 
-function made(path: string): string | undefined {
+// invariant: a folder made at 0700, or found made by a start beside this one, is read again and judged like any other.
+function made(path: string): BigIntStats | string {
     try {
         mkdirSync(path, { mode: 0o700 });
     } catch (error) {
-        return `refused: ${path} could not be made: ${code(error)}`;
+        if (code(error) !== 'EEXIST') {
+            return `refused: ${path} could not be made: ${code(error)}`;
+        }
     }
-    return undefined;
+    return described(path) ?? `refused: ${path} could not be made: ENOENT`;
 }
 
 // value: the folders from the home down to the folder of the state, the home first.
@@ -63,7 +66,7 @@ function steps(state: string, home: string): readonly string[] | undefined {
     return [home, ...below];
 }
 
-// value: nothing once every folder from the home to the folder of the state is judged and the ones missing are made,
+// value: nothing once every folder from the home to the folder of the state is judged, the ones missing made first,
 // each at 0700; else the sentence that refuses the start, and nothing is made below the folder it names.
 export function trusted(state: string, home: string): string | undefined {
     const path = steps(state, home);
@@ -71,11 +74,11 @@ export function trusted(state: string, home: string): string | undefined {
         return `refused: the engine's state is held in its home, and ${state} is not under ${home}`;
     }
     for (const at of path) {
-        const stat = described(at);
+        const stat = described(at) ?? made(at);
         if (typeof stat === 'string') {
             return stat;
         }
-        const refused = stat === undefined ? made(at) : at === state ? undefined : judged(at, stat);
+        const refused = at === state ? undefined : judged(at, stat);
         if (refused !== undefined) {
             return refused;
         }
@@ -124,6 +127,60 @@ function identified(path: string): Identity | undefined {
     return typeof stat === 'object' ? identity(stat) : undefined;
 }
 
+// invariant: the lock is a file of the folder opened through its descriptor, made at 0600 when it is not there and
+// never through a link, and taken only when it is a regular file of its user's with one name; it is taken exclusive
+// without waiting, so a second engine is told `busy` at once, and its descriptor is held until it is let go.
+function locked(door: Door, folder: number, state: string, name: string): Locked {
+    const { constants: numbers } = door;
+    const told = door.openat(
+        folder,
+        name,
+        numbers.O_RDWR + numbers.O_CREAT + numbers.O_NOFOLLOW,
+        0o600,
+    );
+    if ('errno' in told) {
+        return {
+            refused:
+                told.errno === numbers.ELOOP
+                    ? `refused: ${state}/${name} is a link`
+                    : `refused: ${state}/${name} cannot be opened: errno ${String(told.errno)}`,
+        };
+    }
+    const fd = told.value;
+    const shut = (): void => {
+        try {
+            closeSync(fd);
+        } catch {
+            return;
+        }
+    };
+    let stat: BigIntStats | undefined;
+    try {
+        stat = fstatSync(fd, { bigint: true });
+    } catch {
+        stat = undefined;
+    }
+    if (stat === undefined || !stat.isFile() || Number(stat.uid) !== user || stat.nlink !== 1n) {
+        shut();
+        return { refused: `refused: ${state}/${name} is not a lock of its own` };
+    }
+    const taken = door.flock(fd, numbers.LOCK_EX + numbers.LOCK_NB);
+    if ('errno' in taken) {
+        shut();
+        return taken.errno === numbers.EWOULDBLOCK
+            ? { busy: true }
+            : {
+                  refused: `refused: ${state}/${name} cannot be locked: errno ${String(taken.errno)}`,
+              };
+    }
+    return {
+        release: () => {
+            door.flock(fd, numbers.LOCK_UN);
+            shut();
+        },
+    };
+}
+
 // value: the folder of the state opened with no link followed, its user's alone at 0700, and held by its descriptor
 // for every verb the socket needs; or the sentence that refuses it.
 export function held(door: Door, state: string): Held | string {
@@ -147,6 +204,7 @@ export function held(door: Door, state: string): Held | string {
                 ? `refused: the engine could not move into ${state}: errno ${String(told.errno)}`
                 : undefined;
         },
+        lock: (name) => locked(door, fd, state, name),
         remove: (name) => {
             door.unlinkat(fd, name, 0);
         },
