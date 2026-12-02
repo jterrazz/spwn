@@ -1,0 +1,166 @@
+import { existsSync, readdirSync, readlinkSync, statfsSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+
+import { currentRun, openBox, type Declared } from '../box.ts';
+
+// value: the subjects the rules are asked through: a shell's words, and the fixtures beside this file.
+const fixtures = join(import.meta.dir, '__fixtures__');
+const shell = async (script: string, declared?: Declared) => openBox(['/bin/sh', '-c', script], declared);
+
+// value: the guest's free bytes on the file system of `/var/tmp`, where a run's image lives.
+const free = (): number => {
+    const said = statfsSync('/var/tmp');
+    return said.bavail * said.bsize;
+};
+
+// invariant: the rules of a box, each asked from the guest that opens it, in a run `make real` began on a marked
+// Linux guest; a box is the subject's whole world, and nothing of it is left on the guest after.
+describe('box', () => {
+    test('a folder a test holds is refused on the overlay and on a memory file system, and taken on /tmp', async () => {
+        // Given - the bind check asked of the box's /tmp, of /etc on the overlay and of /run on its tmpfs
+        const kept = await openBox([process.execPath, join(fixtures, 'folder.ts'), '/tmp']);
+        const overlaid = await openBox([process.execPath, join(fixtures, 'folder.ts'), '/etc']);
+        const run = await openBox([process.execPath, join(fixtures, 'folder.ts'), '/run']);
+
+        // Then - /tmp is handed back, the two others are refused with the sentence that says why
+        expect([kept.code, kept.stdout]).toStrictEqual([0, '/tmp\n']);
+        expect(overlaid.code).not.toBe(0);
+        expect(overlaid.stderr).toContain('refused: /etc is on overlay');
+        expect(run.code).not.toBe(0);
+        expect(run.stderr).toContain('refused: /run is on tmpfs');
+    });
+
+    test('the subject is never the first process, and what it starts holds no ignored or blocked signal', async () => {
+        // Given - a subject that says its pid, the first process's name, and a grandchild's signal masks
+        const said = await shell(
+            'echo "$$"; cat /proc/1/comm; sh -c "grep -E \'^Sig(Ign|Blk):\' /proc/self/status"',
+        );
+
+        // Then - it is not 1, the first is the init, and the grandchild ignores and blocks nothing
+        const [pid, first, ignored, blocked] = said.stdout.trim().split('\n');
+        expect(said.code).toBe(0);
+        expect(Number(pid)).not.toBe(1);
+        expect(first).toBe('init');
+        expect(ignored).toBe('SigIgn:\t0000000000000000');
+        expect(blocked).toBe('SigBlk:\t0000000000000000');
+    });
+
+    test('an orphan is handed to the init, which reaps it', async () => {
+        // Given - a subject whose child leaves a grandchild behind that says its parent, then counts the dead not reaped
+        const said = await shell(
+            'sh -c "(sleep 0.2; cut -d\' \' -f4 /proc/self/stat) &"; sleep 0.6; grep -l "^State:.Z" /proc/[0-9]*/status | wc -l',
+        );
+
+        // Then - the orphan's parent is the init, and no process is left dead and unreaped
+        expect(said.code).toBe(0);
+        expect(said.stdout).toBe('1\n0\n');
+    });
+
+    test('a signal to the subject from outside the init reaches it, and its code is the box end', async () => {
+        // Given - a subject that ends itself by SIGINT to its own group
+        const said = await shell('kill -INT 0; sleep 5');
+
+        // Then - the box ends with 128 and the signal
+        expect(said.code).toBe(130);
+    });
+
+    test('root in a box cannot climb out of it, set the clock or make a device', async () => {
+        // Given - a mark on the run's image, which the box's root never mounts, and root climbing out by a second chroot
+        const run = currentRun();
+        writeFileSync(join(run, 'escape-mark'), 'outside\n');
+        const climbed = await shell(
+            `perl -e 'mkdir "/x"; chroot "/x"; chdir ".." for 1 .. 64; chroot "."; exit(-e "${run}/escape-mark" ? 0 : 3)'`,
+            { as: 'root' },
+        );
+        const clock = await shell('date -s "@$(date +%s)"', { as: 'root' });
+        const device = await shell('mknod /tmp/device c 1 3', { as: 'root' });
+
+        // Then - the mark is out of reach, the clock and the device are refused
+        expect(climbed.code).toBe(3);
+        expect(clock.code).not.toBe(0);
+        expect(device.code).not.toBe(0);
+    });
+
+    test('a box root bounded at 64 MiB fills, and a flood of /tmp leaves the guest its free space', async () => {
+        // Given - the guest's free space, a flood of the overlay's root and one of /tmp until each is full
+        const before = free();
+        const root = await shell('dd if=/dev/zero of=/var/flood bs=1M count=200 2>&1', { as: 'root' });
+        const held = await shell('dd if=/dev/zero of=/tmp/flood bs=4M 2>&1; echo written');
+
+        // Then - the root is full at its bound, /tmp at the image's, and the guest has its space back after
+        expect(root.code).not.toBe(0);
+        expect(root.stdout).toContain('No space left on device');
+        expect(held.stdout).toContain('No space left on device');
+        expect(Math.abs(free() - before)).toBeLessThan(512 * 1024 * 1024);
+    }, 120_000);
+
+    test('two boxes listen on the same port of their own loopback at once, and the guest sees neither', async () => {
+        // Given - two boxes at once, each listening on 127.0.0.1:2222 and dialing itself
+        const both = Promise.all([
+            openBox([process.execPath, join(fixtures, 'listen.ts'), 'first']),
+            openBox([process.execPath, join(fixtures, 'listen.ts'), 'second']),
+        ]);
+        await Bun.sleep(800);
+        const guest = await Bun.connect({ hostname: '127.0.0.1', port: 2222, socket: { data: () => undefined } }).then(
+            (socket) => {
+                socket.end();
+                return 'open';
+            },
+            () => 'closed',
+        );
+        const [first, second] = await both;
+
+        // Then - each heard itself, and the guest's own port is closed
+        expect([first.code, first.stdout]).toStrictEqual([0, 'first\n']);
+        expect([second.code, second.stdout]).toStrictEqual([0, 'second\n']);
+        expect(guest).toBe('closed');
+    });
+
+    test('a declared user and its sudoers live in the box alone, and sudo is refused to whoever is not declared', async () => {
+        // Given - a box with alice, her password and her sudoers, and the subject undeclared
+        const said = await shell('id -un alice; sudo -n -u alice sudo -n true && echo alice-may; sudo -n true || echo subject-may-not', {
+            users: [{ name: 'alice', password: 'throwaway', sudoers: 'alice ALL=(ALL) NOPASSWD: ALL\n' }],
+            as: 'user',
+        });
+        const rooted = await shell('sudo -n -u alice sudo -n true && echo alice-may', {
+            users: [{ name: 'alice', sudoers: 'alice ALL=(ALL) NOPASSWD: ALL\n' }],
+            as: 'root',
+        });
+
+        // Then - alice exists and may in the box, the subject may not, and the guest knows no alice after
+        expect(said.stdout).toBe('alice\nsubject-may-not\n');
+        expect(rooted.stdout).toBe('alice-may\n');
+        expect(Bun.spawnSync(['getent', 'passwd', 'alice']).exitCode).toBe(2);
+        expect(existsSync('/etc/sudoers.d/alice')).toBe(false);
+    });
+
+    test('the subject has the environment, mask and limits of the test that opened it, and nothing of sudo', async () => {
+        // Given - what the test's own process tree says, and what the subject says
+        const outside = Bun.spawnSync(['/bin/sh', '-c', 'umask; ulimit -Sn; ulimit -Hn; echo "$HOME"']).stdout.toString();
+        const said = await shell('umask; ulimit -Sn; ulimit -Hn; echo "$HOME"; env | grep -c "^SUDO_" || true');
+
+        // Then - the same, and no SUDO_ name
+        expect(said.stdout).toBe(`${outside}0\n`);
+    });
+
+    test('a box leaves no process, folder or group behind, even one the subject left in a session of its own', async () => {
+        // Given - a subject that leaves a sleeper in its own session and says its pid namespace
+        const said = await shell('setsid sleep 600 & readlink /proc/self/ns/pid');
+        const namespace = said.stdout.trim();
+
+        // Then - no process of the guest is in that namespace, and the box's folder and group are gone
+        const left = readdirSync('/proc')
+            .filter((name) => /^\d+$/u.test(name))
+            .filter((pid) => {
+                try {
+                    return readlinkSync(`/proc/${pid}/ns/pid`) === namespace;
+                } catch {
+                    return false;
+                }
+            });
+        expect(namespace).toMatch(/^pid:\[\d+\]$/u);
+        expect(left).toStrictEqual([]);
+        expect(existsSync(said.box)).toBe(false);
+        expect(existsSync(join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.box)))).toBe(false);
+    });
+});

@@ -1,0 +1,15 @@
+{
+    "name": "@spwn/sandbox",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Tier R: a test that runs real programs declares it, and runs in a box of its own on a marked Linux guest, or by the contract convention in the macOS VM; imported by tests alone.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "devDependencies": {
+        "@types/bun": "1.4.5",
+        "bun-types": "1.4.5",
+        "typescript": "6.0.3"
+    }
+}
