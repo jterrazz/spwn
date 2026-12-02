@@ -3,13 +3,22 @@ import type { Handler, Input } from '../../../call/call.ts';
 import { keys, marshalMap } from '../../../call/json.ts';
 import { failed, refused } from '../../../failure/failure.ts';
 import { Mode } from '../../../failure/mode.ts';
+import { wire } from '../../../schema/schema.ts';
 
 type Listen = { readonly rank: number; readonly who: string };
 
 // value: what greet answers, in the order Go writes it: its text, then who heard it.
 export type Greeting = { readonly text: string; readonly heard: null | readonly Listen[] };
 
+const listen = wire.document('Listen', { rank: wire.number(), who: wire.text() });
+
+export const greeting = wire.document('Greeting', { heard: wire.list(listen), text: wire.text() });
+
 type Count = { readonly seen: number };
+
+const count = wire.document('Count', { seen: wire.number() });
+
+const named = wire.document('', { name: wire.text() });
 
 export const nobody = new Mode({
     code: 'specimen.nobody',
@@ -34,6 +43,7 @@ export const burnInputs = { name: { help: 'what is burnt', how: 'argument' } } a
 
 export const greet = bind(
     {
+        answers: greeting,
         errors: [nobody],
         example: 'specimen greet ada --voice loud',
         inputs: greetInputs,
@@ -67,6 +77,7 @@ Errors
 
 export const burn = bind(
     {
+        answers: named,
         confirm: (input) => ({ consequence: `${input.name} and every copy of it` }),
         errors: [],
         example: 'specimen burn letter --yes',
@@ -80,6 +91,7 @@ export const burn = bind(
 
 export const tally = bindWatch(
     {
+        answers: count,
         errors: [],
         example: 'specimen tally',
         inputs: {},
@@ -95,6 +107,7 @@ export const tally = bindWatch(
 
 export const tail = bindFollow(
     {
+        answers: count,
         errors: [],
         example: 'specimen tail --follow',
         inputs: { follow: { help: 'keep answering', how: 'switch' } },
@@ -112,6 +125,7 @@ export const tail = bindFollow(
 
 export const shred = bindPlan(
     {
+        answers: named,
         confirm: (input) => ({ consequence: input.name }),
         errors: [],
         example: 'specimen shred letter --yes',
@@ -126,6 +140,7 @@ export const shred = bindPlan(
 
 export const erase = bind(
     {
+        answers: named,
         confirm: (input) => ({ consequence: `${input.name} and what it held` }),
         errors: [],
         example: 'specimen erase letter --confirm letter',
@@ -145,6 +160,7 @@ export const tidyInputs = {
 
 export const tidy = bind(
     {
+        answers: wire.document('', { name: wire.text(), remove: wire.text() }),
         confirm: (input) => ({ consequence: `${input.name} is tidied` }),
         erases: 'remove',
         errors: [],
@@ -159,6 +175,7 @@ export const tidy = bind(
 
 export const empty = bind(
     {
+        answers: greeting,
         confirm: (input) => ({ consequence: `the water of ${input.name}` }),
         errors: [],
         example: 'specimen empty ada --yes',
@@ -172,6 +189,7 @@ export const empty = bind(
 
 export const drink = bind(
     {
+        answers: greeting,
         errors: [deep],
         example: 'specimen drink ada',
         inputs: greetInputs,
@@ -187,6 +205,7 @@ export const drink = bind(
 
 export const status = bind(
     {
+        answers: greeting,
         errors: [],
         example: 'status',
         inputs: {},

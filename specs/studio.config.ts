@@ -19,7 +19,8 @@ export default defineConfig({
                     'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
                 'port/__setup__/layer-run.ts':
                     'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
-                'shipped/__setup__/check.ts':
+                'port/__setup__/plan.ts':
+                    'the generator `make port-lots` runs to write lots.txt from the plan and its merges',                'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
         },

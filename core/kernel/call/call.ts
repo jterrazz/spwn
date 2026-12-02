@@ -95,7 +95,7 @@ function asked(bound: Bound, context: Context, raw: string, document: Document):
 
 function decoded(meta: Meta, raw: string): Document {
     try {
-        return decode(meta.inputs, meta.reads, raw);
+        return decode(meta.inputs, meta.declared, raw);
     } catch (error) {
         throw badInput.because(meta.name, error);
     }

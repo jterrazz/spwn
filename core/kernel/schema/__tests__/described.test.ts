@@ -1,48 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe as described, wire, wireShape } from '../schema.ts';
-import type { Wired } from '../schema.ts';
+import { describe as described, shapeDocument, wire, wireShape } from '../schema.ts';
+import type { Holding, Wired } from '../schema.ts';
 
-const limit = wire.document('Limit', {
-    Min: wire.number(),
-    Pattern: wire.text(),
-    Rule: wire.text(),
-    Says: wire.text(),
-});
-const meaning = wire.document('Meaning', { Says: wire.text(), Value: wire.text() });
-const choice = wire.document('Choice', {
-    Arms: wire.list(wire.text()),
-    ID: wire.text(),
-    Says: wire.text(),
-});
-const across = wire.document('Across', { At: wire.text(), ID: wire.text() });
-const field: Wired<unknown> = wire.document('Field', {
-    Default: wire.text(),
-    Group: wire.text(),
-    Key: wire.text(),
-    Presence: wire.text(),
-    Role: wire.number(),
-    Says: wire.text(),
-    Shape: wire.lazy(() => shape),
-});
-const shape: Wired<unknown> = wire.document('Shape', {
-    Fields: wire.list(field),
-    Form: wire.text(),
-    Groups: wire.list(choice),
-    Limits: wire.list(limit),
-    Noun: wire.text(),
-    Of: wire.sometimes(wire.lazy(() => shape)),
-    Rules: wire.list(across),
-    Says: wire.text(),
-    Words: wire.list(meaning),
-});
 const called = wire.document('Call', {
-    answers: shape,
+    answers: shapeDocument,
     confirms: wire.bool(),
     fails: wire.list(wire.text()),
     name: wire.text(),
-    reads: shape,
+    reads: shapeDocument,
     watches: wire.bool(),
 });
 const branch: Wired<unknown> = wire.document('branch', {
@@ -131,4 +98,52 @@ describe('described', () => {
             expect(JSON.stringify(written)).toBe(JSON.stringify(wanted));
         },
     );
+
+    test('a document says the documents it holds, each by its name', () => {
+        // Given - a document that holds a list, a map, a union, a key left out and itself
+        const tree = branch.holds();
+        const held = bell.holds();
+        const union = shown.holds().opens?.holds();
+        const hello = documents['specimen.hello']?.holds();
+
+        // Then - a named document says its name, a list and a map open to what they hold, a union holds its variants
+        expect(tree.named).toStrictEqual({ kernel: false, name: 'branch' });
+        expect(tree.held.map((one) => one.holds().opens?.holds().named?.name)).toStrictEqual([
+            'branch',
+            undefined,
+        ]);
+        expect(held.held.map((one) => one.holds().opens !== undefined)).toStrictEqual([
+            false,
+            true,
+        ]);
+        expect(union?.held.map((one) => one.holds().named?.name)).toStrictEqual(['bell', 'lamp']);
+        expect(hello?.held.map((one) => one.holds().named?.name)).toContain('Build');
+    });
+
+    test('a document of the kernel is said so, and a document of no name has no identity', () => {
+        // Given - the kernel's description, a document of no name, and a document held lazily
+        const kernel = shapeDocument.holds().named;
+        const unnamed = wire.document('', { name: wire.text() }).holds().named;
+        const lazy = wire.lazy(() => lamp).holds().named;
+
+        // Then - the kernel's is the kernel's, the one of no name has none, the lazy one is the one it holds
+        expect(kernel).toStrictEqual({ kernel: true, name: 'Shape' });
+        expect(unnamed).toBeUndefined();
+        expect(lazy).toStrictEqual({ kernel: false, name: 'lamp' });
+    });
+
+    test('what a document says it holds cannot be written', () => {
+        // Given - what the tree holds, and its name
+        const tree: Holding = branch.holds();
+        const named = tree.named ?? {};
+
+        // Then - each write is refused, and the tree says what it said
+        expect(() => Reflect.apply(Array.prototype.push, tree.held, [lamp])).toThrow(TypeError);
+        expect([
+            Reflect.set(tree, 'named', undefined),
+            Reflect.set(named, 'name', 'other'),
+            Reflect.set(branch, 'holds', () => tree),
+        ]).toStrictEqual([false, false, false]);
+        expect(branch.holds().named?.name).toBe('branch');
+    });
 });

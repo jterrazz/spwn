@@ -58,7 +58,7 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 GUEST_TESTS := ./specs/systems/oracle
 PORT_GUEST  := ./specs/port/differential
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories port-layer
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -181,6 +181,10 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel
 	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
 	bun specs/port/__setup__/layer-run.ts $(LAYER) $(VITEST_ONLY)
+
+port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
+	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
+	bun specs/port/__setup__/plan.ts "$(PLAN)" "$(MERGED)"
 
 kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
 	mkdir -p .artifacts/kit-fuzz

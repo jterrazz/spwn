@@ -1,7 +1,5 @@
-import { home } from '@spwn/core/engine/engine';
-import { statusOf } from '@spwn/core/engine/engine/contract';
-import { opened } from '@spwn/core/engine/system';
-import { bind } from '@spwn/core/kernel/call/call';
+import { calls, home } from '@spwn/core/engine/engine';
+import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
@@ -13,13 +11,8 @@ import { Process } from './engine.ts';
 // another; a world of fake systems is composed by a proof, never here.
 const since = new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z');
 const place = state((name) => (name === 'HOME' ? home() : undefined));
-const status = bind(
-    statusOf,
-    async () =>
-        await Promise.resolve({ open: true, pid: process.pid, since, socket: join(place, socket) }),
-);
 const engine = new Process({
-    calls: [status],
+    calls: calls({ pid: process.pid, since, socket: join(place, socket) }),
     held: Bun.stdin.stream(),
     home: home() ?? '',
     log: {
@@ -28,7 +21,7 @@ const engine = new Process({
         },
     },
     state: place,
-    system: opened,
+    system: createSystem(realKernel((code) => process.exit(code))),
 });
 const refused = await engine.run(background());
 if (refused !== undefined) {

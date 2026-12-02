@@ -4,14 +4,16 @@ import { apart } from './rules/apart.ts';
 import { composed } from './rules/composed.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { doors, homed } from './rules/doors.ts';
+import { proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
+import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
 import { spaces } from './rules/spaces.ts';
 import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 
-// value: every border this engine holds, in the order of the oracle's catalogue. I-08, and the direction of I-05, are
-// the toolchain's, held by the layers of the zones' `studio.config.ts`; I-11 was dropped with the Go's shell layers.
-// I-18 is the port's own (PLAN-TS amendment 19).
+// value: every border this engine holds, in the order of the oracle's catalogue, then the port's own. I-08, and the
+// direction of I-05, are the toolchain's, held by the layers of the zones' `studio.config.ts`; I-11 was dropped with
+// the Go's shell layers. I-18 is the port's own (PLAN-TS amendment 19).
 export const rules: readonly Rule[] = [
     zoneOrder,
     standalone,
@@ -28,5 +30,9 @@ export const rules: readonly Rule[] = [
     doors,
     homed,
     composed,
+    proved,
+    throughItsApi,
+    standsAlone,
     anatomy,
+    kernelDocuments,
 ];

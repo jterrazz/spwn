@@ -1,0 +1,56 @@
+import { closeSync } from 'node:fs';
+
+import type { Door, Stat } from '../../../contract/kernel.ts';
+import { done, kindOf } from './answered.ts';
+import type { Numbering } from './answered.ts';
+import type { Door as Native } from './door.ts';
+
+// value: the door handed as promises, each verb run at once; a descriptor closed through it is told to `closed` first,
+// so that the process does not let it go again at its end.
+export function promised(
+    native: Native,
+    closed: (fd: number) => void,
+    numbered: Numbering['numbered'],
+): Door {
+    const { constants } = native;
+    return {
+        close: async (fd) => {
+            closed(fd);
+            return await done(numbered, () => {
+                closeSync(fd);
+            });
+        },
+        constants,
+        fchmodat: async (dir, name, mode) =>
+            await Promise.resolve(native.fchmodat(dir, name, mode)),
+        flock: async (fd, operation) => await Promise.resolve(native.flock(fd, operation)),
+        fstatat: async (dir, path, flags) => {
+            const told = native.fstatat(dir, path, flags);
+            return await Promise.resolve(
+                'errno' in told
+                    ? told
+                    : {
+                          value: { ...told.value, kind: kindOf(told.value.mode) } satisfies Stat,
+                      },
+            );
+        },
+        getsid: async (pid) => await Promise.resolve(native.getsid(pid)),
+        mkdirat: async (dir, name, mode) => await Promise.resolve(native.mkdirat(dir, name, mode)),
+        openat: async (dir, name, flags, mode) =>
+            await Promise.resolve(native.openat(dir, name, flags, mode)),
+        peercred: async (connection) => {
+            const descriptor: unknown = Reflect.get(connection, 'fd');
+            return await Promise.resolve(
+                typeof descriptor === 'number'
+                    ? native.peercred(descriptor)
+                    : { errno: constants.EBADF },
+            );
+        },
+        readdir: async (fd) => await Promise.resolve(native.readdir(fd)),
+        readlinkat: async (dir, name) => await Promise.resolve(native.readlinkat(dir, name)),
+        renameat: async (dir, from, to, flags) =>
+            await Promise.resolve(native.renameat(dir, from, to, flags)),
+        unlinkat: async (dir, name, flags) =>
+            await Promise.resolve(native.unlinkat(dir, name, flags)),
+    };
+}

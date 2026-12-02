@@ -1,11 +1,13 @@
-import type { Peer } from '@spwn/core/engine/system/contract';
+import type {
+    Connection as Accepted,
+    Listener as Listening,
+    Peer,
+} from '@spwn/core/engine/system/contract';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { serve as answer } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
-
-import type { Accepted, Listening } from './listened.ts';
 
 // value: what the engine writes its log to, a line at a time.
 export type Log = { readonly write: (line: string) => void };
@@ -26,11 +28,11 @@ export function write(log: Log, about: string, says: string): void {
 
 // value: whether the kernel says the peer of a connection runs as the user the engine runs as; with no reader of a
 // peer, no connection is.
-export function owned(peer: Peer | undefined, connection: object): boolean {
+export async function owned(peer: Peer | undefined, connection: object): Promise<boolean> {
     if (peer === undefined) {
         return false;
     }
-    const told = peer(connection);
+    const told = await peer(connection);
     return 'value' in told && told.value === (process.getuid?.() ?? -1);
 }
 
@@ -119,7 +121,7 @@ export async function serve(
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        if (owned(asked.peer, connection.raw)) {
+        if (await owned(asked.peer, connection.raw)) {
             const one = connection;
             tracked(taken, async () => {
                 await answered(context, one, handlers);

@@ -1,0 +1,2 @@
+ubuntu-24.04: bell ring <name>
+ubuntu-24.04: bell rung

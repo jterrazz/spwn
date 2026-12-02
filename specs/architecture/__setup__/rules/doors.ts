@@ -21,7 +21,7 @@ const keyed =
 
 // value: what is said of each crossing, the door it goes around named.
 const run = `a program is run behind ${systemDoor} alone`;
-const network = `the network is opened under ${linkDoor}, by the face that listens and by the connector that asks it alone`;
+const network = `the network is opened under ${linkDoor}, by the system's kernel and the face that listen, and by the connector that asks it alone`;
 const database = `the database is opened under ${memoryDoor} alone`;
 const written = `a file is written behind ${systemDoor} alone`;
 const read = `a file is read behind ${systemDoor} alone`;
@@ -87,7 +87,7 @@ function listens(tree: Tree, file: string): boolean {
 
 function opens(place: Place, reach: string): boolean {
     if (reach === network) {
-        return within(place.file, linkDoor) || place.listens;
+        return within(place.file, linkDoor) || within(place.file, doorAdapter) || place.listens;
     }
     if (reach === database) {
         return within(place.file, memoryDoor);

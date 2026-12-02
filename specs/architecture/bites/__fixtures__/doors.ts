@@ -6,7 +6,7 @@ const pure = 'a contract and a domain do no I/O; what needs the world is a gatew
 const runs = 'a program is run behind core/engine/system alone';
 
 const network =
-    'the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone';
+    "the network is opened under core/engine/link, by the system's kernel and the face that listen, and by the connector that asks it alone";
 
 const written = 'a file is written behind core/engine/system alone';
 
@@ -273,6 +273,12 @@ export const fixturesI16: readonly Fixture[] = [
             'core/engine/engine/internal/infrastructure/files/stat.ts': "import { lstatSync } from 'node:fs';\nlstatSync('.spwn');\n",
         },
         says: [`core/engine/engine/internal/infrastructure/files/stat.ts: says lstatSync: ${read}`],
+    },
+    {
+        rule: 'I-16',
+        breaks: 'a brick of the system beside its kernel that opens the network',
+        patch: { 'core/engine/system/internal/application/dial.ts': "Bun.connect({ socket: { data: () => undefined }, unix: 'engine.sock' });\n" },
+        says: [`core/engine/system/internal/application/dial.ts: says Bun.connect: ${network}`],
     },
     {
         rule: 'I-16',

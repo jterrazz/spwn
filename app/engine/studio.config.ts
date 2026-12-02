@@ -6,6 +6,9 @@ export default defineConfig({
     platform: 'bun',
     presets: [test({ runner: 'bun' })],
     typescript: {
+        commands: {
+            'engine.bin.ts': 'the engine, built into its own program by bun build --compile',
+        },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
             reason: 'bun test puts describe, test, expect and vi in scope of a test file',

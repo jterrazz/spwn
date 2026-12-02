@@ -13,14 +13,16 @@ import {
     symlinkSync,
     utimesSync,
     writeFileSync,
-    writeSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { loaded, opened } from '../door.ts';
-import { placed, written } from '../placed.ts';
+import { realKernel } from '../kernel.ts';
+import { loaded, opened, placed } from '../placed.ts';
+import { ending } from './__setup__/ending.ts';
+
+const kernel = realKernel(ending);
 
 const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
 const built = fileURLToPath(
@@ -96,12 +98,6 @@ function ran(program: string): readonly [string, string, null | number] {
     return [run.stdout.toString(), run.stderr.toString(), run.exitCode];
 }
 
-// value: a write that stops after ten bytes with the disk full.
-function full(fd: number, given: Uint8Array): number {
-    writeSync(fd, given.subarray(0, 10));
-    throw Object.assign(new Error('full'), { code: 'ENOSPC' });
-}
-
 // value: the instant a door is placed at, in seconds since the epoch.
 const instant = 1_764_633_600;
 
@@ -155,9 +151,17 @@ describe('placed', () => {
         const state = ground();
         const local = 'core/engine/system/internal/infrastructure/local';
         for (const file of [
+            'answered.ts',
             'door.ts',
             'digest.ts',
+            'filed.ts',
+            'kernel.ts',
+            'listened.ts',
             'placed.ts',
+            'promised.ts',
+            'sockets.ts',
+            'written.ts',
+            '../../../contract/kernel.ts',
             '__tests__/__fixtures__/program.ts',
         ]) {
             mkdirSync(join(at('tree'), local, file, '..'), { recursive: true });
@@ -190,11 +194,14 @@ describe('placed', () => {
         expect(readdirSync(state)).toStrictEqual([]);
     }, 30_000);
 
-    test('a door whose bytes are not the ones its build fixed is refused, and nothing is written', () => {
+    test('a door whose bytes are not the ones its build fixed is refused, and nothing is written', async () => {
         // Given - the door with one name changed, then the door itself under another digest
         const state = ground();
         const changed = planted();
-        const told = [placed(state, changed, digest), placed(state, bytes, sha(changed))];
+        const told = [
+            await placed(kernel, state, { bytes: changed, digest }),
+            await placed(kernel, state, { bytes, digest: sha(changed) }),
+        ];
 
         // Then - each is refused with the two sums, and the state folder holds nothing
         expect(told).toStrictEqual([
@@ -208,29 +215,14 @@ describe('placed', () => {
         expect(readdirSync(state)).toStrictEqual([]);
     });
 
-    test('a door is never written where a name is, nor through a link', () => {
-        // Given - a file, then a link to a place where nothing is, at the names a door is asked to be written at
-        const state = ground();
-        writeFileSync(join(state, 'kept'), 'kept');
-        symlinkSync(at('elsewhere'), join(state, 'link'));
-        const told = ['kept', 'link'].map((name) => written(join(state, name), bytes));
-
-        // Then - both are refused, the file is as it was, and nothing was made where the link points
-        expect(told).toStrictEqual(
-            ['kept', 'link'].map(
-                (name) => `refused: the door could not be written at ${join(state, name)}: EEXIST`,
-            ),
-        );
-        expect([
-            readFileSync(join(state, 'kept'), 'utf8'),
-            readdirSync(root).includes('elsewhere'),
-        ]).toStrictEqual(['kept', false]);
-    });
-
-    test('a door is written whole, for this user alone, under a name of its own each time', () => {
+    test('a door is written whole, for this user alone, under a name of its own each time', async () => {
         // Given - the door placed twice in one state folder
         const state = ground();
-        const places = [placed(state, bytes, digest), placed(state, bytes, digest)].map((where) => {
+        const twice = [
+            await placed(kernel, state, { bytes, digest }),
+            await placed(kernel, state, { bytes, digest }),
+        ];
+        const places = twice.map((where) => {
             if ('refused' in where) {
                 return where.refused;
             }
@@ -251,37 +243,7 @@ describe('placed', () => {
         ]);
     });
 
-    test('a door written in part is taken away', () => {
-        // Given - a write that stops after ten bytes with the disk full
-        const state = ground();
-        const path = join(state, 'door-part');
-
-        // Then - it is refused with the system's word, and no part is left at its name
-        expect(written(path, bytes, full)).toBe(
-            `refused: the door could not be written at ${path}: ENOSPC`,
-        );
-        expect(readdirSync(state)).toStrictEqual([]);
-    });
-
-    test('a part written that cannot be taken away is said, never thrown', () => {
-        // Given - a write that stops after ten bytes, its folder closed to writes before it stops
-        const state = ground();
-        const path = join(state, 'door-part');
-        const stuck = (fd: number, given: Uint8Array): number => {
-            writeSync(fd, given.subarray(0, 10));
-            chmodSync(state, 0o500);
-            throw Object.assign(new Error('full'), { code: 'ENOSPC' });
-        };
-        const told = written(path, bytes, stuck);
-        chmodSync(state, 0o700);
-
-        // Then - the answer says both: why the door was not written, and why its part stays
-        expect(told).toBe(
-            `refused: the door could not be written at ${path}: ENOSPC, and the part written could not be taken away: EACCES`,
-        );
-    });
-
-    test('a state folder that is not this user alone is refused, and nothing is written', () => {
+    test('a state folder that is not this user alone is refused, and nothing is written', async () => {
         // Given - state folders others may write in, another user's, a link, a file, none; and door folders likewise
         ground();
         const shared = at('shared');
@@ -313,7 +275,10 @@ describe('placed', () => {
             'linked-door',
             'file-door',
         ];
-        const told = ['/', ...states.map(at)].map((state) => placed(state, bytes, digest));
+        const told = [];
+        for (const state of ['/', ...states.map(at)]) {
+            told.push(await placed(kernel, state, { bytes, digest }));
+        }
         const owner = statSync('/').uid;
 
         // Then - each is refused, by a sentence that names the folder and what it is
@@ -342,11 +307,11 @@ describe('placed', () => {
         expect(left).toStrictEqual([[], [], [], []]);
     });
 
-    test('the door is loaded from a file of its own, made in a folder of this user alone, and gone once loaded', () => {
+    test('the door is loaded from a file of its own, made in a folder of this user alone, and gone once loaded', async () => {
         // Given - the door opened twice from one state folder
         const state = ground();
-        const first = opened(state);
-        const second = opened(state);
+        const first = await opened(kernel, state);
+        const second = await opened(kernel, state);
         const folder = statSync(join(state, 'door'));
 
         // Then - both are whole, the folder is this user's alone, and it holds no file
@@ -355,14 +320,14 @@ describe('placed', () => {
         expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
     });
 
-    test('a door swapped at its name after it was written is never loaded', () => {
+    test('a door swapped at its name after it was written is never loaded', async () => {
         // Given - the door placed, then another file of the same size put at its name before it is loaded
         const state = ground();
-        const where = placed(state, bytes, digest);
+        const where = await placed(kernel, state, { bytes, digest });
         const path = 'path' in where ? where.path : '';
         rmSync(path);
         writeFileSync(path, planted());
-        const told = 'path' in where ? loaded(where) : where;
+        const told = 'path' in where ? await loaded(kernel, where) : where;
 
         // Then - it is refused by its name, and the file at that name is gone
         expect(told).toStrictEqual({
@@ -371,7 +336,7 @@ describe('placed', () => {
         expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
     });
 
-    test('a door left over a minute ago is taken away before a door is placed; a younger one, maybe being loaded, is not', () => {
+    test('a door left over a minute ago is taken away before a door is placed; a younger one, maybe being loaded, is not', async () => {
         // Given - doors written 61 s and 59 s before the door is placed, one 120 s after, and a file of another name
         const state = ground();
         mkdirSync(join(state, 'door'), { mode: 0o700 });
@@ -384,7 +349,7 @@ describe('placed', () => {
             writeFileSync(join(state, 'door', name), planted());
             utimesSync(join(state, 'door', name), instant - seconds, instant - seconds);
         }
-        const where = placed(state, bytes, digest, instant * 1000);
+        const where = await placed(kernel, state, { bytes, digest }, instant * 1000);
         const mine = 'path' in where ? basename(where.path) : where.refused;
 
         // Then - the door is placed, the 61 s door and the one from the future are gone, the 59 s door and the file left

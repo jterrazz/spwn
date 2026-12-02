@@ -2,6 +2,7 @@ import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
+import { wire } from '@spwn/core/kernel/schema/schema';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -51,6 +52,7 @@ const named = { name: { help: 'the machine', how: 'argument' } } as const;
 export const releasedCalls: readonly Handler[] = [
     bind(
         {
+            answers: wire.any(),
             errors: [machineReleased],
             example: 'machines start dev',
             far: true,
@@ -63,6 +65,7 @@ export const releasedCalls: readonly Handler[] = [
     ),
     bind(
         {
+            answers: wire.any(),
             confirm: (input) => ({
                 consequence: `what runs on the machine ${input.machine} and was not saved`,
             }),
@@ -77,6 +80,7 @@ export const releasedCalls: readonly Handler[] = [
     ),
     bind(
         {
+            answers: wire.any(),
             confirm: (input) => ({
                 consequence: `the machine ${input.name}, its disk and everything on it`,
             }),

@@ -1,5 +1,6 @@
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Mode } from '../failure/mode.ts';
+import type { Wired } from '../schema/schema.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 
 type PathOf<I extends Inputs> = {
@@ -15,9 +16,10 @@ type Here<I extends Inputs> = [PathOf<I>] extends [never]
 
 // value: what every call states once in its brick's contract, from which the command, its help and the brick's skill
 // are derived: `name` is `<brick>.<verb>`, `example` the words after the program's name, and a call `far` a paired Mac
-// may ask; one not marked is answered at this Mac alone. `answers` is never written: it carries the document's type.
+// may ask; one not marked is answered at this Mac alone. `answers` is the document it answers, declared as a value, so
+// what two builds compare of the call and the type its handler answers are one declaration.
 type Stated<I extends Inputs, Out> = Here<I> & {
-    readonly answers?: Out;
+    readonly answers: Wired<Out>;
     readonly errors: readonly Mode[];
     readonly example: string;
     readonly far?: boolean;

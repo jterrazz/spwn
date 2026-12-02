@@ -1,3 +1,5 @@
+import { wire } from '../schema/schema.ts';
+import type { Wired } from '../schema/schema.ts';
 import { fold, keys, twice } from './json.ts';
 import type { Written } from './json.ts';
 
@@ -153,6 +155,29 @@ export function inputsOf(inputs: Inputs): readonly [readonly Input[], string] {
         derived.push(inputOf(name, declared));
     }
     return [derived, ''];
+}
+
+function heldOn(declared: Declared): Wired<unknown> | { readonly sometimes: Wired<unknown> } {
+    switch (declared.held) {
+        case 'list': {
+            return wire.list(wire.text());
+        }
+        case 'optional': {
+            return wire.sometimes(wire.text());
+        }
+        default: {
+            return wire.text();
+        }
+    }
+}
+
+// invariant: the document a call reads is its inputs as the wire carries them, a document of no name: each input by
+// its name, a text, a text that may be left out when it is held by a pointer, or a list of texts.
+export function documentOf(inputs: Inputs): Wired<unknown> {
+    return wire.document(
+        '',
+        Object.fromEntries(Object.entries(inputs).map(([name, one]) => [name, heldOn(one)])),
+    );
 }
 
 function kindOf(value: unknown): string {

@@ -5,9 +5,6 @@ export const dialBound = 1000;
 // value: how a socket is dialled: a connection that opens, which the asker then ends.
 export type Dial = (path: string) => Promise<{ readonly end: () => void }>;
 
-const connected: Dial = async (path) =>
-    await Bun.connect({ socket: { data: () => undefined }, unix: path });
-
 async function opened(path: string, dial: Dial): Promise<boolean> {
     try {
         const connection = await dial(path);
@@ -23,7 +20,7 @@ async function opened(path: string, dial: Dial): Promise<boolean> {
 // connection that opens late is still ended.
 export async function answers(
     path: string,
-    dial: Dial = connected,
+    dial: Dial,
     bound: number = dialBound,
 ): Promise<boolean> {
     let timer: ReturnType<typeof setTimeout> | undefined;

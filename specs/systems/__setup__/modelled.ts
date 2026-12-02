@@ -1,72 +1,72 @@
-import type { Model } from './program.ts';
-import { model as aptGet } from './programs/apt-get/model.ts';
-import { model as brew } from './programs/brew/model.ts';
-import { model as caffeinate } from './programs/caffeinate/model.ts';
-import { model as cat } from './programs/cat/model.ts';
-import { model as curl } from './programs/curl/model.ts';
-import { model as date } from './programs/date/model.ts';
-import { model as defaults } from './programs/defaults/model.ts';
-import { model as df } from './programs/df/model.ts';
-import { model as dpkgQuery } from './programs/dpkg-query/model.ts';
-import { model as du } from './programs/du/model.ts';
-import { model as getent } from './programs/getent/model.ts';
-import { model as gh } from './programs/gh/model.ts';
-import { model as git } from './programs/git/model.ts';
-import { model as id } from './programs/id/model.ts';
-import { model as ioreg } from './programs/ioreg/model.ts';
-import { model as launchctl } from './programs/launchctl/model.ts';
-import { model as lsof } from './programs/lsof/model.ts';
-import { model as mkdir } from './programs/mkdir/model.ts';
-import { model as nc } from './programs/nc/model.ts';
-import { model as netstat } from './programs/netstat/model.ts';
-import { model as npm } from './programs/npm/model.ts';
-import { model as nproc } from './programs/nproc/model.ts';
-import { model as pmset } from './programs/pmset/model.ts';
-import { model as printenv } from './programs/printenv/model.ts';
-import { model as rm } from './programs/rm/model.ts';
-import { model as ss } from './programs/ss/model.ts';
-import { model as stat } from './programs/stat/model.ts';
-import { model as sysctl } from './programs/sysctl/model.ts';
-import { model as systemctl } from './programs/systemctl/model.ts';
-import { model as tailscale } from './programs/tailscale/model.ts';
-import { model as tart } from './programs/tart/model.ts';
-import { model as truth } from './programs/true/model.ts';
-import { model as uname } from './programs/uname/model.ts';
+import type { Program } from './define.ts';
+import { program as aptGet } from './programs/apt-get/program.ts';
+import { program as brew } from './programs/brew/program.ts';
+import { program as caffeinate } from './programs/caffeinate/program.ts';
+import { program as cat } from './programs/cat/program.ts';
+import { program as curl } from './programs/curl/program.ts';
+import { program as date } from './programs/date/program.ts';
+import { program as defaults } from './programs/defaults/program.ts';
+import { program as df } from './programs/df/program.ts';
+import { program as dpkgQuery } from './programs/dpkg-query/program.ts';
+import { program as du } from './programs/du/program.ts';
+import { program as getent } from './programs/getent/program.ts';
+import { program as gh } from './programs/gh/program.ts';
+import { program as git } from './programs/git/program.ts';
+import { program as id } from './programs/id/program.ts';
+import { program as ioreg } from './programs/ioreg/program.ts';
+import { program as launchctl } from './programs/launchctl/program.ts';
+import { program as lsof } from './programs/lsof/program.ts';
+import { program as mkdir } from './programs/mkdir/program.ts';
+import { program as nc } from './programs/nc/program.ts';
+import { program as netstat } from './programs/netstat/program.ts';
+import { program as npm } from './programs/npm/program.ts';
+import { program as nproc } from './programs/nproc/program.ts';
+import { program as pmset } from './programs/pmset/program.ts';
+import { program as printenv } from './programs/printenv/program.ts';
+import { program as rm } from './programs/rm/program.ts';
+import { program as ss } from './programs/ss/program.ts';
+import { program as stat } from './programs/stat/program.ts';
+import { program as sysctl } from './programs/sysctl/program.ts';
+import { program as systemctl } from './programs/systemctl/program.ts';
+import { program as tailscale } from './programs/tailscale/program.ts';
+import { program as tart } from './programs/tart/program.ts';
+import { program as truth } from './programs/true/program.ts';
+import { program as uname } from './programs/uname/program.ts';
 
 // value: the models of the programs spwn runs on a machine, one line each; a model never names another.
 
-export const modelled: readonly Model[] = [
-    aptGet(),
-    brew(),
-    caffeinate(),
-    cat(),
-    curl(),
-    date(),
-    defaults(),
-    df(),
-    dpkgQuery(),
-    du(),
-    getent(),
-    gh(),
-    git(),
-    id(),
-    ioreg(),
-    launchctl(),
-    lsof(),
-    mkdir(),
-    nc(),
-    netstat(),
-    npm(),
-    nproc(),
-    pmset(),
-    printenv(),
-    rm(),
-    ss(),
-    stat(),
-    sysctl(),
-    systemctl(),
-    tailscale(),
-    tart(),
-    truth(),
-    uname(),
+export const modelled: readonly Program[] = [
+    aptGet,
+    brew,
+    caffeinate,
+    cat,
+    curl,
+    date,
+    defaults,
+    df,
+    dpkgQuery,
+    du,
+    getent,
+    gh,
+    git,
+    id,
+    ioreg,
+    launchctl,
+    lsof,
+    mkdir,
+    nc,
+    netstat,
+    npm,
+    nproc,
+    pmset,
+    printenv,
+    rm,
+    ss,
+    stat,
+    sysctl,
+    systemctl,
+    tailscale,
+    tart,
+    truth,
+    uname,
 ];

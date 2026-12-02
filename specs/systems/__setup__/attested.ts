@@ -6,6 +6,7 @@ import type { Tree } from './case.ts';
 import { RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
 import { all, kitFolder } from './systems.ts';
+import type { System } from './systems.ts';
 import { verify } from './verify.ts';
 
 // value: one row a real run wrote, in the file of the system it ran on: the case, the hash of its bytes, and for a
@@ -75,12 +76,16 @@ function hash(bytes: string): string {
 // on a system when every case that runs it there is attested; one a case runs there that is not is a line of
 // `unattested.txt`, a claim shape per system, and a claim no case runs on a system is neither, and refused there.
 
-export function attestation(tree: Tree): Attestation {
+export function attestation(
+    tree: Tree,
+    systems: readonly System[] = all(),
+    pattern = cases,
+): Attestation {
     const rows = tree.files
         .filter((file) => matches(file, 'attested/*.yaml'))
         .flatMap((file) => rowsOf(tree, file));
-    const found = read(tree);
-    const { byCase } = verify(tree);
+    const found = read(tree, pattern);
+    const { byCase } = verify(tree, systems, pattern);
     const attestedOn = (system: string, file: string): boolean =>
         rows.some(
             (row) =>
@@ -91,8 +96,8 @@ export function attestation(tree: Tree): Attestation {
     const held = new Set<string>();
     const doubted = new Set<string>();
     const pending: string[] = [];
-    for (const file of tree.files.filter((path) => matches(path, cases))) {
-        const runnable = all().filter((system) =>
+    for (const file of tree.files.filter((path) => matches(path, pattern))) {
+        const runnable = systems.filter((system) =>
             system.runs(programOf(file), found[file]?.kernel ?? ''),
         );
         if (runnable.some((system) => !attestedOn(system.name, file))) {
@@ -106,7 +111,7 @@ export function attestation(tree: Tree): Attestation {
         }
     }
     const claims = Object.fromEntries(
-        all().map((system) => [
+        systems.map((system) => [
             system.name,
             [...held]
                 .filter((line) => !doubted.has(line) && line.startsWith(`${system.name}: `))

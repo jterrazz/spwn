@@ -3,6 +3,7 @@ import type { Handler } from '../../call/call.ts';
 import { given, named } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
 import { needsConfirmation } from '../../failure/failure.ts';
+import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
 import { across } from './__setup__/connection.ts';
 import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './__setup__/specimens.ts';
@@ -13,6 +14,7 @@ import type { Case } from './__setup__/told.ts';
 const wipe = bind(
     {
         confirm: () => ({ consequence: 'everything' }),
+        answers: wire.any(),
         errors: [],
         example: 'specimen wipe --confirm wipe',
         inputs: {},
@@ -27,6 +29,7 @@ const wipe = bind(
 const publish = bind(
     {
         confirm: (input) => ({ consequence: `${input.name} read by everyone` }),
+        answers: wire.any(),
         errors: [],
         example: 'specimen publish letter --to everyone --confirm everyone',
         inputs: {
@@ -42,7 +45,13 @@ const publish = bind(
     async (_context, input) => await Promise.resolve(input),
 );
 
-const base = { errors: [], example: 'specimen it', name: 'specimen.it', summary: 'It.' } as const;
+const base = {
+    answers: wire.any(),
+    errors: [],
+    example: 'specimen it',
+    name: 'specimen.it',
+    summary: 'It.',
+} as const;
 
 const confirm = (): { consequence: string } => ({ consequence: 'it' });
 
