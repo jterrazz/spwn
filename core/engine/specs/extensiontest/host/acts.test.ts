@@ -134,7 +134,7 @@ describe('acts', () => {
         expect([held, drawn]).toStrictEqual(['', '']);
         expect(burnt).toContain('offers the act "shelf.burn", which is no call of the extension');
         expect(refused).toContain(
-            'the page shelf offers the call shelf.empty, which is none of the acts it declares',
+            'the page shelf offers the call "shelf.empty", which is none of the acts it declares',
         );
     });
 
@@ -165,7 +165,7 @@ describe('acts', () => {
         // Then - the declared act lets it through, and the missing one names the call
         expect(declared).toBeUndefined();
         expect(undeclared?.message).toBe(
-            'the page shelf offers the call shelf.empty, which is none of the acts it declares',
+            'the page shelf offers the call "shelf.empty", which is none of the acts it declares',
         );
     });
 

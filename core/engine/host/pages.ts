@@ -64,10 +64,13 @@ export function offers(id: string, acts: readonly string[], document: Document):
     const act = asked(tree).find((one) => !acts.includes(one));
     return act === undefined
         ? undefined
-        : new Error(`the page ${id} offers the call ${act}, which is none of the acts it declares`);
+        : new Error(
+              `the page ${id} offers the call ${quote(act)}, which is none of the acts it declares`,
+          );
 }
 
-// value: every place a document opens: the page an entry, a chip, a card or a step opens, and the page a button opens.
+// value: every place a document opens: the page an entry, a chip, a card or a step opens, and every text a value of
+// it names as its `page`, a button's and a row of a tree's alike.
 function places(tree: unknown): readonly string[] {
     if (Array.isArray(tree)) {
         return tree.flatMap((one: unknown) => places(one));
@@ -76,8 +79,7 @@ function places(tree: unknown): readonly string[] {
         return [];
     }
     const opens: unknown = 'opens' in tree ? tree.opens : undefined;
-    const page: unknown =
-        'kind' in tree && tree.kind === 'open' && 'page' in tree ? tree.page : undefined;
+    const page: unknown = 'page' in tree ? tree.page : undefined;
     return [
         ...[opens, page].filter((one) => typeof one === 'string'),
         ...Object.values(tree).flatMap((one: unknown) => places(one)),
@@ -86,8 +88,9 @@ function places(tree: unknown): readonly string[] {
 
 const first = /^[a-z][a-z0-9-]*$/u;
 
-// value: a name of a place below the first, as a machine is named: no way up or here, no separator, no scheme, no
-// escape, no query, no fragment, and nothing that cannot be seen.
+// value: a name of a place below the first, any text a machine or a page may be named by, spaces included, but for a
+// separator (`/`, `\`), a colon a scheme would end in, an escape (`%`), a query (`?`), a fragment (`#`), and a
+// character that cannot be seen; `.` and `..` are refused apart, by `placed`.
 const below = /^[^/\\:%?#\p{Cc}\p{Cf}]+$/u;
 
 // value: whether a text is a place of the tree: its first name a word of the tree, each name after it a name of a
