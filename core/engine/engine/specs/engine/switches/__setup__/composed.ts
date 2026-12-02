@@ -9,7 +9,7 @@ import type { Key } from '../../../../../../extension/key.ts';
 import { Program } from '../../../../../../kernel/command/command.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../../kernel/schema/schema.ts';
-import { noMachine } from '../../../../../host/host.ts';
+import { noMachine, notGranted } from '../../../../../host/host.ts';
 import { example } from '../../../../../specs/extensiontest/__fixtures__/example.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { over } from '../../../../composition.ts';
@@ -34,9 +34,7 @@ const asked = {
 // value: a probe that answers, for the machine it is asked of, whether it is on there, as its handle says.
 function probe(): Extension {
     return {
-        calls: [
-            bind(asked, async (context, machine) => ({ on: await machine.turnedOn(context) })),
-        ],
+        calls: [bind(asked, async (context, machine) => ({ on: await machine.turnedOn(context) }))],
         commands: [{ call: asked.name, on: 'machine', refuses: [] }],
         name: 'probe',
         space: machineSpace,
@@ -98,6 +96,7 @@ function chosen(): Extension {
 const reached = {
     ...asked,
     answers: wire.document('', { output: wire.text() }),
+    errors: [notGranted],
     example: 'reach run dev',
     name: 'reach.run',
     summary: 'Run a command on a machine, granted nothing.',
@@ -107,9 +106,10 @@ const reached = {
 function reach(): Extension {
     return {
         calls: [
-            bind(reached, async (context, machine) => ({
-                output: (await machine.run(context, 'uname')).output,
-            })),
+            bind(reached, async (context, machine) => {
+                const ran = await machine.run(context, 'uname');
+                return { output: ran.output };
+            }),
         ],
         commands: [{ call: reached.name, on: 'machine', refuses: [] }],
         name: 'reach',
@@ -151,7 +151,7 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
                     : ([on.follows, on.declared, true] as const),
             ),
         fleet: () => ({
-            find: async (_context, name) => {
+            locate: async (_context, name) => {
                 if (name !== 'dev') {
                     throw noMachine.of(name);
                 }
@@ -183,7 +183,8 @@ export async function composed(on: Ground): Promise<{
         chosen(),
         reach(),
     );
-    const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'switches-'));
+    const temporary = realpathSync(tmpdir());
+    const scratch = mkdtempSync(join(temporary, 'switches-'));
     made.push(scratch);
     const state = join(scratch, 'state');
     const told = await createSystem(kernel).opened(state, scratch);
@@ -191,8 +192,12 @@ export async function composed(on: Ground): Promise<{
         throw new Error(told.refused);
     }
     const folder = await told.local.held(state);
+    if (typeof folder === 'string') {
+        throw new TypeError(folder);
+    }
     opened.push(await core.remember(folder, told.local.uid));
     const program = new Program({ calls: core.calls, name: 'spwn' });
+    const context = background();
     return {
         key: () => {
             const found = keys.find((one) => one.name === 'extensions');
@@ -202,10 +207,37 @@ export async function composed(on: Ground): Promise<{
             return found;
         },
         run: async (...args) => {
-            const [exit, answered, refused] = await program.told(background(), args);
+            const [exit, answered, refused] = await program.told(context, args);
             return [exit, answered.trim(), refused] as const;
         },
     };
+}
+
+// value: what a command answered, its exit, its answer and its refusal, as one value.
+export async function toldOf(
+    run: Run,
+    ...args: readonly string[]
+): Promise<readonly [number, string, string]> {
+    const [exit, answered, refused] = await run(...args);
+    return [exit, answered, refused];
+}
+
+// value: the answer of a command alone.
+export async function answerOf(run: Run, ...args: readonly string[]): Promise<string> {
+    const [, answered] = await run(...args);
+    return answered;
+}
+
+// value: the memory as `memory dump` answers it.
+export async function dumped(run: Run): Promise<string> {
+    return await answerOf(run, 'memory', 'dump');
+}
+
+const keyed = /"key":"(?<key>[^"]*)"/gu;
+
+// value: the keys of the rows a dump holds, in its order.
+export function keysOf(dump: string): readonly string[] {
+    return [...dump.matchAll(keyed)].map((one) => one.groups?.key ?? '');
 }
 
 // value: whether the tree lists the page on a machine.

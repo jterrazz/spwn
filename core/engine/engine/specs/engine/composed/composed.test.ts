@@ -14,13 +14,15 @@ describe('composed', () => {
         // Given - the calls of the engine as the shipped engine and the differential read them
         const names = calls(started).map((handler) => handler.meta().name);
 
-        // Then - the status, the memory, the devices, the vault, the needs, the permissions
+        // Then - the status, the switches, the memory, the devices, the vault, the needs, the permissions
         expect(names.toSorted()).toStrictEqual([
             'devices.forget',
             'devices.list',
             'devices.pair',
             'devices.show',
             'engine.status',
+            'extensions.off',
+            'extensions.on',
             'memory.dump',
             'memory.reset',
             'needs.clear',
