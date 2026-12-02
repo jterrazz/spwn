@@ -29,11 +29,24 @@ export const workspace = members(
     'primitives/*/package',
     'app/engine',
     'app/cli',
+    'packages/ssh2-types',
     'packages/test',
 );
 
-// value: tier R's harness, a part of the test package: the public API of the package, the folder of the box it reads,
-// the marker's predicate, and one test of tier R that declares two names and takes a folder from its box.
+// value: the member that declares the transport library's types: its manifest, its declaration and its configuration.
+const declarations = {
+    'packages/ssh2-types/package.json': member('@types/ssh2', {
+        devDependencies: { '@types/bun': '1.4.5' },
+        exports: { '.': { types: './index.d.ts' } },
+    }),
+    'packages/ssh2-types/index.d.ts': "declare module 'ssh2' {\n    export const Server: unknown;\n}\n",
+    'packages/ssh2-types/studio.config.ts': 'export default {};\n',
+    'packages/ssh2-types/tsconfig.json': '{}\n',
+};
+
+// value: the cell's harness, a part of the test package: the public API of the package, the folder of the cell it
+// reads, the marker's predicate, and one suite of a cell specification that declares two names and takes a folder
+// from its cell.
 const harness = {
     'packages/test/package.json': member('@spwn/test', {
         exports: {
@@ -42,13 +55,17 @@ const harness = {
             './double': './double/src/index.ts',
         },
     }),
-    'packages/test/cell/src/index.ts': "export { real } from './real.ts';\n",
-    'packages/test/cell/src/real.ts':
-        "import { existsSync } from 'node:fs';\nexport const real = { describe: (name: string) => existsSync(`/run/spwn-box/${name}`) };\n",
+    'packages/test/cell/src/index.ts': "export { cell } from './service.ts';\n",
+    'packages/test/cell/src/service.ts':
+        "import { existsSync } from 'node:fs';\nexport const cell = () => ({ folder: (name: string) => existsSync(`/run/spwn-box/${name}`) });\n",
     'packages/test/cell/src/linux/marker.regex':
         'github-actions throwaway runner, marked for TIER-R by amendment 61, [0-9]{4}\n',
-    'packages/test/specs/cell/box.real.test.ts':
-        "import { real } from '../../cell/src/index.ts';\n\nconst said = 'a box';\n\nreal.describe('box', { on: ['linux'] }, (box) => {\n    test('one', () => {\n        box.folder(said);\n    });\n    test('two', () => {});\n});\n",
+    'packages/test/specification/specification.ts':
+        'export const specification = { integration: (options: object) => ({ integration: options }) };\n',
+    'packages/test/specs/cell/cell.specification.ts':
+        "import { cell } from '../../cell/src/service.ts';\nimport { specification } from '../../specification/specification.ts';\n\nexport const { integration } = specification.integration({ services: { cell: cell() } });\n",
+    'packages/test/specs/cell/box/box.spec.ts':
+        "import { integration } from '../cell.specification.ts';\n\nconst said = 'a box';\n\ndescribe('box', () => {\n    test('one', () => {\n        integration.cell.folder(said);\n    });\n    test('two', () => {});\n});\n",
 };
 
 // value: the emulator, a part of the test package: its public API, the ledgers an extension reads, and one file of
@@ -265,6 +282,7 @@ export function sound(): Record<string, string> {
         ...extensions,
         ...emulator,
         ...harness,
+        ...declarations,
         'ui/zone.yaml': zone('ui'),
         'ui/theme/brick.yaml': brick('theme', 'living'),
         'ui/theme/package/src/tone.ts': "export const tone = 'calm';\n",

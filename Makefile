@@ -51,7 +51,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./app/engine ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='**/*.real.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='packages/test/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**'
+VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='packages/test/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -93,9 +93,11 @@ PORT_GUEST  := ./specs/port/differential
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
 # target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; their tests are
 # `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
-# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too: those on the real
-# kernel are skipped outside a marked guest, so this run is the one that holds them.
+# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too, through the router:
+# its suites of a cell or a contract are named and left to `make real` and `make mac-real`.
 KERNEL_CASES := ./specs/port/kernel ./core/engine/system
+# value: the router: it runs the emulated suites with bun test and names each other suite with the target that runs it.
+ROUTE        := bun packages/test/route/route.ts
 
 # value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
 # agent's client: the one place its folder is named.
@@ -153,7 +155,7 @@ lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs bui
 
 test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
 	rm -f .artifacts/port/stories-build
-	bun test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
@@ -164,12 +166,16 @@ check: lint test stories ## Everything of the TypeScript
 
 skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the door's cargo test, the rules with their fixtures, every bun test
 	pnpm run lint
-	bun test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
+
+# invariant: no native module of npm is built into a program: ssh2 asks for `cpu-features` inside a try, only to order
+# its ciphers, which the link fixes itself, so the bundler leaves it out and the program runs as ssh2 does without it.
+UNBUNDLED = --external cpu-features
 
 # value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
 define shipped
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
+bun build --compile $(UNBUNDLED) --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
@@ -193,7 +199,7 @@ mac-host:
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
 mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through the door built there
-	bun test $(VITEST_ONLY) $(BUN_TESTS)
+	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
 	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/darwin-arm64.door.sha256 && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
@@ -201,24 +207,25 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }
 	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
-	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
+	$(ROUTE) test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
 oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a bin of emulated programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)
 
-# invariant: tier R on Linux: every `*.real.test.ts` and the box's own rules, each test in a box of its own on a marked
-# Linux guest, by `packages/test/cell/src/linux/real.sh`, which builds the init, begins a run and ends it however the run ends;
-# PATHS narrows it to a brick, WORKERS and SOAK say how many bun test processes and rounds. Every other target leaves
-# those files by their path above.
-real: bun door ## On a marked Linux guest alone: every test of tier R, each in a box of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
+# invariant: the cell tier on Linux: every suite of a cell specification and the cell's own rules, each test in a cell
+# of its own on a marked Linux guest, by `packages/test/cell/src/linux/real.sh`, which builds the init, begins a run and
+# ends it however the run ends; PATHS narrows it to a brick, WORKERS and SOAK say how many cells at once and rounds.
+# Every other target leaves the cell's rules by their path above, and the router names the cell suites.
+real: bun door ## On a marked Linux guest alone: every test of a cell specification, each in a cell of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
 	bash packages/test/cell/src/linux/real.sh $(PATHS)
-# invariant: tier R on macOS: the contract convention's test, in a virtual Mac alone, between two sweeps that remove
-# every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing to the next.
-mac-real: mac-host bun ## In a macOS VM only: the contract tier's test, a folder, a keychain file and a launchd label of its own under the run's token
+# invariant: the contract tier on macOS: every suite of a contract specification, in a virtual Mac alone, between two
+# sweeps that remove every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing
+# to the next; the door is built first, since a suite of the system brick runs the guard it builds.
+mac-real: mac-host bun door ## In a macOS VM only: every contract suite, each chain with a folder, a keychain file and a launchd label of its own under the run's token
 	bash packages/test/cell/src/macos/mac-real.sh
 
 kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case and the system brick's tests on the real kernel, the door built here
-	bun test $(KERNEL_CASES)
+	$(ROUTE) test $(KERNEL_CASES)
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
 	mkdir -p .artifacts/kernel-fuzz
@@ -232,7 +239,7 @@ kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuz
 port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build alone: the port's engine and the oracle's asked the same lines, ORACLE=built|record|frozen
 	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
 	mkdir -p .artifacts/port
-	bun build --compile --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	bun build --compile $(UNBUNDLED) --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
 

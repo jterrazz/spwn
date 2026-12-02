@@ -113,6 +113,9 @@ importers:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      '@types/ssh2':
+        specifier: workspace:*
+        version: link:../packages/ssh2-types
       bun-types:
         specifier: 1.4.5
         version: 1.4.5
@@ -127,6 +130,12 @@ importers:
         specifier: 1.4.5
         version: 1.4.5
       bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
+
+  packages/ssh2-types:
+    devDependencies:
+      '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
 
@@ -153,6 +162,9 @@ importers:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      '@types/ssh2':
+        specifier: workspace:*
+        version: link:../packages/ssh2-types
       bun-types:
         specifier: 1.4.5
         version: 1.4.5

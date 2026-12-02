@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# invariant: what `make mac-real` runs, in the marked macOS VM: the sweep, then the contract tier's tests in one bun
-# test process, then the sweep again however they ended. The sweep removes every folder /private/tmp/spwn-m-* and
+# invariant: what `make mac-real` runs, in the marked macOS VM: the sweep, then every suite of the contract tier the tree
+# holds, routed to one bun test process, then the sweep again however they ended. The sweep removes every folder /private/tmp/spwn-m-* and
 # boots out every launchd label com.spwn.test.* of the user's gui and user domains, so what a killed run left, even
 # by kill -9, is gone before the next run starts.
 set -euo pipefail
@@ -16,6 +16,20 @@ sweep() {
 	done
 }
 
+# invariant: the sweep is global to the VM, so one run holds the VM at a time: a run takes the lock folder, and refuses
+# while a live run holds it; a lock whose run is gone (killed by kill -9) is taken over.
+lock=/private/tmp/spwn-m.lock
+if ! mkdir "$lock" 2>/dev/null; then
+	holder=$(cat "$lock/pid" 2>/dev/null || true)
+	if [[ -n $holder ]] && kill -0 "$holder" 2>/dev/null; then
+		echo "refused: make mac-real runs in this VM already (pid $holder holds $lock), and its sweep would remove that run's folders and labels" >&2
+		exit 2
+	fi
+	rm -rf "$lock"
+	mkdir "$lock"
+fi
+echo $$ >"$lock/pid"
+
 sweep
-trap sweep EXIT
-bun test packages/test/specs/contract
+trap 'sweep; rm -rf "$lock"' EXIT
+bun packages/test/route/route.ts contract .

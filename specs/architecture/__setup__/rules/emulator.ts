@@ -26,6 +26,8 @@ const emulatorFaces = new Set([
     '@spwn/test/data',
     '@spwn/test/kernel',
     '@spwn/test/bin',
+    '@spwn/test/specification',
+    '@spwn/test/systems',
 ]);
 export function emulatorModule(module: string): boolean {
     return emulatorFaces.has(module) || module.startsWith(`${emulatorName}/`);

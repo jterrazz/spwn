@@ -19,6 +19,7 @@ import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
 import { unheld, watched } from './holding.ts';
+import { housing } from './housing.ts';
 import { remembered } from './remembered.ts';
 import type { Remember } from './remembered.ts';
 import { write } from './serve.ts';
@@ -49,12 +50,13 @@ export const unplaced = new Mode({
 // the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
 export const socketBytes = 104;
 
-// value: the engine as the program runs it while it is open: the calls it answers, the home and the folder of the
-// program's state its socket lies in, empty when the home gives none, the stream whose end closes it, the system it
-// opens, the agent it serves beside its socket, the reader of a connection's peer, and its log.
+// value: the engine as the program runs it while it is open: the calls it answers, the home, the folders of its state
+// and of its data, each empty when the home gives none, the stream whose end closes it, the system it opens, the agent
+// it serves beside its socket, the reader of a connection's peer, and its log.
 export type Fields = {
     readonly agent?: Agent | undefined;
     readonly calls: readonly Handler[];
+    readonly data?: string | undefined;
     // value: the stream the engine is held by, taken once it holds its place, so an engine refused before reads none.
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
@@ -135,6 +137,10 @@ export class Process {
         if (system === undefined) {
             return unplaced.of(`${state}: no system was composed to open`);
         }
+        const looked = await housing(system.looked, this.fields.data, this.fields.home);
+        if (looked !== undefined) {
+            return foreign.of(looked);
+        }
         const opened = await system.opened(state, this.fields.home);
         if ('refused' in opened) {
             return foreign.of(`${state}: ${opened.refused}`);
@@ -186,6 +192,10 @@ export class Process {
         const stale = await this.stale(folder, local);
         if (stale !== undefined) {
             return stale;
+        }
+        const housed = await housing(local.housed, this.fields.data, this.fields.home);
+        if (housed !== undefined) {
+            return foreign.of(housed);
         }
         const forget = await remembered(this.fields.remember, { folder, uid: local.uid }, (cause) =>
             unplaced.of(`${this.state}: ${cause}`),
