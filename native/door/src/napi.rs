@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 use core::ffi::{c_char, c_int, c_void, CStr};
 use core::ptr;
 
-use crate::verbs::{self, Answer, Stat};
+use crate::verbs::{self, Account, Answer, Stat};
 
 type Env = *mut c_void;
 type Value = *mut c_void;
@@ -165,6 +165,20 @@ impl Call {
         if whole { made } else { ptr::null_mut() }
     }
 
+    unsafe fn account(&self, answer: Answer<Account>) -> Value {
+        let account = match answer {
+            Ok(account) => account,
+            Err(why) => return self.number(Err(why)),
+        };
+        let mut made = ptr::null_mut();
+        if napi_create_object(self.env, &mut made) != 0 {
+            return ptr::null_mut();
+        }
+        let whole = self.field(made, c"home", self.string(&account.home))
+            && self.field(made, c"name", self.string(&account.name));
+        if whole { made } else { ptr::null_mut() }
+    }
+
     unsafe fn names(&self, answer: Answer<Vec<String>>) -> Value {
         let names = match answer {
             Ok(names) => names,
@@ -248,8 +262,33 @@ unsafe extern "C" fn getsid(env: Env, info: Info) -> Value {
     call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from))
 }
 
+unsafe extern "C" fn getpgid(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from))
+}
+
+unsafe extern "C" fn dup(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from))
+}
+
+unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
+}
+
+unsafe extern "C" fn linkat(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
+}
+
+unsafe extern "C" fn getpwuid(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.account(verbs::getpwuid())
+}
+
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 12] = [
+const VERBS: [(&CStr, Verb); 17] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -262,6 +301,11 @@ const VERBS: [(&CStr, Verb); 12] = [
     (c"flock", flock),
     (c"fchdir", fchdir),
     (c"getsid", getsid),
+    (c"getpgid", getpgid),
+    (c"dup", dup),
+    (c"symlinkat", symlinkat),
+    (c"linkat", linkat),
+    (c"getpwuid", getpwuid),
 ];
 
 // value: every number the program names a flag, a kind of file or a refusal by, as this system numbers it.

@@ -162,6 +162,7 @@ describe('placed', () => {
             'placed.ts',
             'promised.ts',
             'sockets.ts',
+            'spawned.ts',
             'written.ts',
             '../../../contract/kernel.ts',
             '__tests__/__fixtures__/program.ts',

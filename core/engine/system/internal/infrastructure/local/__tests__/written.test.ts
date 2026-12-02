@@ -98,6 +98,32 @@ describe('written', () => {
         expect(readdirSync(state)).toStrictEqual([]);
     });
 
+    test('a door written in more than one write is whole, each part at the place it follows', async () => {
+        // Given - a write that stops after ten bytes the first time, then the real kernel's
+        const state = ground();
+        const path = join(state, 'door-short');
+        const calls: number[] = [];
+        const short: Kernel = {
+            ...kernel,
+            boot: {
+                ...kernel.boot,
+                write: async (fd, given, at) => {
+                    calls.push(at);
+                    const part = calls.length === 1 ? given.subarray(0, 10) : given;
+                    return await kernel.boot.write(fd, part, at);
+                },
+            },
+        };
+        const told = await written(short, path, bytes);
+        if (typeof told === 'number') {
+            await kernel.boot.close(told);
+        }
+
+        // Then - the door is at its name byte for byte, its second part written after the first
+        expect([typeof told, calls]).toStrictEqual(['number', [0, 10]]);
+        expect(readFileSync(path).equals(bytes)).toBe(true);
+    });
+
     test('a part written that cannot be taken away is said, never thrown', async () => {
         // Given - a write that stops after ten bytes, its folder closed to writes before it stops
         const state = ground();

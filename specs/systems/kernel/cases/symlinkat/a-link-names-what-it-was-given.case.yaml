@@ -1,0 +1,10 @@
+description: a link made right under the folder held open names the text it was given, whether that is there or not
+given: { tree: { real: { file: real } } }
+calls:
+    - { verb: symlinkat, name: made, target: real, answer: { value: null } }
+    - { verb: readlinkat, name: made, answer: { value: real } }
+    - { verb: fstatat, name: made, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link } } }
+    - { verb: fstatat, name: made, flags: [], answer: { value: { kind: file, size: 4 } } }
+    - { verb: symlinkat, name: dangling, target: absent, answer: { value: null } }
+    - { verb: fstatat, name: dangling, flags: [], answer: { errno: ENOENT } }
+then: { names: [dangling, made, real] }
