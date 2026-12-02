@@ -1,0 +1,15 @@
+{
+    "name": "@types/ssh2",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The declaration of ssh2 1.17.0 as the workspace patches it, the one owner every project that type-checks the link reads: declarations alone, no code, nothing to install beside it.",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts"
+        }
+    },
+    "devDependencies": {
+        "@types/bun": "1.4.5"
+    }
+}

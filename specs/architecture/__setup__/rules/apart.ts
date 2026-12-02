@@ -30,6 +30,40 @@ const libraries: Readonly<Record<string, readonly string[]>> = {
 
 const replaces = 'the workspace requires the listed libraries alone, and replaces none';
 
+// value: the one member that declares a listed library's types, never published, and what it may hold beside its
+// declarations: its manifest and the configuration of the workspace's tools at its root (plan amendment 77).
+const declares = '@types/ssh2';
+
+const configuration = /^(?:package\.json|tsconfig\.json|[^/]+\.config\.[cm]?ts)$/u;
+
+const declaration = /\.d\.[cm]?ts$/u;
+
+const alone = `${declares} holds declarations alone: no code, unpublished, and nothing a consumer installs beside it`;
+
+const installed = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;
+
+function declaring(tree: Tree): readonly string[] {
+    const member = tree.members.find((each) => each.name === declares);
+    if (member === undefined) {
+        return [];
+    }
+    const manifest = manifestOf(tree.files.read(`${member.folder}/package.json`)) ?? {};
+    const code = walk(tree, member.folder, (path) => {
+        const inside = path.slice(member.folder.length + 1);
+        return !configuration.test(inside) && !declaration.test(inside);
+    }).map((file) => `${file}: is no declaration: ${alone}`);
+    const published =
+        manifest.private === true
+            ? []
+            : [`${member.folder}/package.json: is not private: ${alone}`];
+    const needs = installed.flatMap((field) =>
+        keysOf(manifest[field]).map(
+            (name) => `${member.folder}/package.json: ${field} names ${name}: ${alone}`,
+        ),
+    );
+    return [...code, ...published, ...needs];
+}
+
 // value: an import of the native door's file is the doors' rule to judge, never a place outside the skeleton.
 function native(path: string): boolean {
     return path.endsWith('.door') || path.endsWith('.node');
@@ -111,7 +145,7 @@ function required(tree: Tree): readonly string[] {
 }
 
 export const apart: Rule = {
-    check: (tree) => [...imported(tree), ...required(tree)],
+    check: (tree) => [...imported(tree), ...required(tree), ...declaring(tree)],
     id: 'I-10',
     name: 'the skeleton imports nothing it replaces',
     protects:

@@ -6,6 +6,7 @@ packages:
     - 'app/cli'
     - 'app/desktop'
     - 'app/engine'
+    - 'packages/ssh2-types'
     - 'packages/test'
     - 'specs'
 

@@ -30,8 +30,20 @@ export const workspace = members(
     'primitives/*/package',
     'app/engine',
     'app/cli',
+    'packages/ssh2-types',
     'packages/test',
 );
+
+// value: the member that declares the transport library's types: its manifest, its declaration and its configuration.
+const declarations = {
+    'packages/ssh2-types/package.json': member('@types/ssh2', {
+        devDependencies: { '@types/bun': '1.4.5' },
+        exports: { '.': { types: './index.d.ts' } },
+    }),
+    'packages/ssh2-types/index.d.ts': "declare module 'ssh2' {\n    export const Server: unknown;\n}\n",
+    'packages/ssh2-types/studio.config.ts': 'export default {};\n',
+    'packages/ssh2-types/tsconfig.json': '{}\n',
+};
 
 // value: tier R's harness, a part of the test package: the public API of the package, the folder of the box it reads,
 // the marker's predicate, and one test of tier R that declares two names and takes a folder from its box.
@@ -264,6 +276,7 @@ export function sound(): Record<string, string> {
         ...extensions,
         ...emulator,
         ...harness,
+        ...declarations,
         'ui/zone.yaml': zone('ui'),
         'ui/theme/brick.yaml': brick('theme', 'living'),
         'ui/theme/package/src/tone.ts': "export const tone = 'calm';\n",

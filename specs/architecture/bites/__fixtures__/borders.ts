@@ -31,6 +31,9 @@ const theApi = 'an extension imports the API (core/extension), the standard libr
 
 const notListed = 'a library the skeleton does not list for it';
 
+const declaresAlone =
+    '@types/ssh2 holds declarations alone: no code, unpublished, and nothing a consumer installs beside it';
+
 const unread = 'an import names its module in a literal, so that the graph reads it';
 
 const spaceAlone = 'only `core/core.ts` names the bricks of the spaces';
@@ -316,6 +319,40 @@ export const fixturesI10: readonly Fixture[] = [
         breaks: 'a require whose module is a value',
         patch: { 'core/kernel/call/call.ts': "const name = 'x';\nexport const loaded = require(name);\n" },
         says: [`core/kernel/call/call.ts: imports by require(name): ${unread}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'code in the member that declares the transport library',
+        patch: { 'packages/ssh2-types/index.ts': 'export const signed = true;\n' },
+        says: [`packages/ssh2-types/index.ts: is no declaration: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a script of the member that declares the transport library, below its root',
+        patch: { 'packages/ssh2-types/lib/protocol/constants.js': 'export const SUPPORTED_KEX = [];\n' },
+        says: [`packages/ssh2-types/lib/protocol/constants.js: is no declaration: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, published',
+        patch: {
+            'packages/ssh2-types/package.json': `${JSON.stringify({ name: '@types/ssh2', exports: { '.': { types: './index.d.ts' } } }, null, 4)}\n`,
+        },
+        says: [`packages/ssh2-types/package.json: is not private: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, with what a consumer installs beside it',
+        patch: {
+            'packages/ssh2-types/package.json': member('@types/ssh2', {
+                dependencies: { ssh2: '1.17.0' },
+                peerDependencies: { '@types/node': '26.6.5' },
+            }),
+        },
+        says: [
+            `packages/ssh2-types/package.json: dependencies names ssh2: ${declaresAlone}`,
+            `packages/ssh2-types/package.json: peerDependencies names @types/node: ${declaresAlone}`,
+        ],
     },
 ];
 
