@@ -26,26 +26,24 @@ async function disk(_context: Context, machine: string): Promise<Document> {
 }
 
 // value: what a proof hands the brick: a page of blocks of the Machine space, a page of code of the core, a page of
-// blocks of the Agent space, a page of code of the Machine space given after the one it is listed before, and two
-// machines, one of which refuses.
+// code of the Machine space given after the one it is listed before, and two machines, one of which refuses.
 export function given(machines?: Machines): Given {
     return {
         machines,
         pages: [
             { icon: 'database', id: 'disk', order: 2, read: disk, space: 'machine', title: 'Disk' },
             { icon: 'grid', id: 'overview', order: 1, title: 'Overview' },
-            { icon: 'server', id: 'team', order: 1, read: disk, space: 'agent', title: 'Team' },
             { icon: 'arrows', id: 'lamp', order: 1, space: 'machine', title: 'Lamp' },
         ],
     };
 }
 
-async function crew(): Promise<Document> {
-    return await Promise.resolve(document({ says: '2 crew' }));
+async function images(): Promise<Document> {
+    return await Promise.resolve(document({ says: '2 images' }));
 }
 
-async function desks(): Promise<Document> {
-    throw await Promise.resolve(asleep.of('the desks'));
+async function templates(): Promise<Document> {
+    throw await Promise.resolve(asleep.of('the templates'));
 }
 
 // value: a page of the Machine space read over every machine, which says the scope, the span and the machines it was
@@ -78,21 +76,32 @@ export function fleet(machines: Machines): Given {
     };
 }
 
-// value: the pages of the Agent and OS spaces a proof hands the brick: two lists of Agent in one group, given out of
-// their order, one of which its brick refuses; a list of OS its brick does not answer yet; and an outline of Agent.
+// value: the pages of the Machine space read once a proof hands the brick, two lists in one group given out of their
+// order, one of which its brick refuses, a list its brick does not answer yet, and an outline; beside them, what the
+// Agent and OS spaces gave in the oracle: a list of each, an outline and a page of blocks of a machine.
 export function spaces(machines: Machines): Given {
     return {
         machines,
         pages: [
             {
-                group: 'Crew',
-                icon: 'box',
-                id: 'desks',
+                group: 'Library',
+                icon: 'database',
+                id: 'images',
                 order: 2,
-                space: 'agent',
-                title: 'Desks',
-                whole: desks,
+                title: 'Images',
+                whole: images,
             },
+            {
+                group: 'Library',
+                icon: 'box',
+                id: 'templates',
+                order: 1,
+                space: 'machine',
+                title: 'Templates',
+                whole: templates,
+            },
+            { group: 'Store', icon: 'shapes', id: 'plugins', order: 3, title: 'Plugins' },
+            { icon: 'checklist', id: 'atlas', order: 4, outline: true, title: 'Atlas' },
             {
                 group: 'Crew',
                 icon: 'agent',
@@ -100,17 +109,19 @@ export function spaces(machines: Machines): Given {
                 order: 1,
                 space: 'agent',
                 title: 'Crew',
-                whole: crew,
+                whole: images,
             },
-            { group: 'Work', icon: 'flow', id: 'runs', order: 1, space: 'os', title: 'Runs' },
             {
-                icon: 'shapes',
-                id: 'atlas',
-                order: 3,
-                outline: true,
-                space: 'agent',
-                title: 'Atlas',
+                group: 'Work',
+                icon: 'flow',
+                id: 'runs',
+                order: 1,
+                space: 'os',
+                title: 'Runs',
+                whole: images,
             },
+            { icon: 'shapes', id: 'ledger', order: 1, outline: true, space: 'os', title: 'Ledger' },
+            { icon: 'server', id: 'team', order: 1, read: disk, space: 'agent', title: 'Team' },
         ],
     };
 }

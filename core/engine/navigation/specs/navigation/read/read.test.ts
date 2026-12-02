@@ -34,23 +34,20 @@ describe('read', () => {
 
         const untitled = compose({
             machines: these('dev'),
-            pages: [
-                { icon: 'shapes', id: 'ghost', order: 1, outline: true, space: 'os', title: '' },
-            ],
+            pages: [{ icon: 'shapes', id: 'ghost', order: 1, outline: true, title: '' }],
         });
 
         // When - the tree is read, then a tree of a page that has no title
         const [tree, error] = await asked(handlers, 'navigation.read', '');
         const [, unsound] = await asked(untitled, 'navigation.read', '');
 
-        // Then - the machine is an entry and a place, its groups the core's then the Machine space's, then Agent's
+        // Then - the machine is an entry and a place, its group the core's pages then the Machine space's
         expect(error).toBeUndefined();
         expect(code(unsound)).toBe('navigation.unlisted');
         expect(tree).toBe(
             `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"}],"os":[],` +
                 `"places":[{"back":${back},"entry":${dev},"groups":[` +
-                '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]},' +
-                '{"entries":[{"label":"Team","mark":"server","nested":false,"page":"machine/dev/team"}],"title":"Agent"}]}],"waiting":{"inbox":0,"settings":0}}',
+                '{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]}],"waiting":{"inbox":0,"settings":0}}',
         );
     });
 
@@ -97,52 +94,6 @@ describe('read', () => {
         ]);
     });
 
-    test('testThePageOfAnOutlineIsAnEntryOfItsSpaceAlone', async () => {
-        // Given - two outlines of the OS space, given out of their order, beside a page of blocks
-        const outlined = given(these('dev'));
-        const handlers = compose({
-            ...outlined,
-            pages: [
-                ...outlined.pages.slice(0, 1),
-                {
-                    icon: 'shapes',
-                    id: 'atlas',
-                    order: 2,
-                    outline: true,
-                    space: 'os',
-                    title: 'Atlas',
-                },
-                {
-                    icon: 'checklist',
-                    id: 'ledger',
-                    order: 1,
-                    outline: true,
-                    space: 'os',
-                    title: 'Ledger',
-                },
-            ],
-        });
-
-        // When - the tree, the list and the reads of an outline are asked
-        const [tree, error] = await asked(handlers, 'navigation.read', '');
-        const [listed, listError] = await asked(handlers, 'pages.list', '');
-        const read = await reads(handlers, [page('os/ledger'), page('machine/dev/ledger')]);
-
-        // Then - each is an entry of its space under Extensions by its order, listed by nothing, read absent
-        expect(error).toBeUndefined();
-        expect(tree).toBe(
-            `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"}],` +
-                '"os":[{"entries":[{"label":"Ledger","mark":"checklist","nested":false,"page":"os/ledger"},{"label":"Atlas","mark":"shapes","nested":false,"page":"os/atlas"}],"title":"Extensions"}],' +
-                `"places":[{"back":${back},"entry":${dev},"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]}],` +
-                '"waiting":{"inbox":0,"settings":0}}',
-        );
-        expect([listed.includes('ledger'), listError]).toStrictEqual([false, undefined]);
-        expect(read).toStrictEqual([
-            ['{"state":"absent"}', undefined],
-            ['{"state":"absent"}', undefined],
-        ]);
-    });
-
     test('testAPageIsReadByTheNameItsEntryOpens', async () => {
         // Given - the pages the parts gave, and two machines, one of which refuses
         const handlers = compose(given(two));
@@ -164,7 +115,7 @@ describe('read', () => {
 
         // Then - each page of blocks is listed per machine, a read answers a state, and only an unsound one fails
         expect([listed, error]).toStrictEqual([
-            '{"pages":[{"page":"machine/dev/disk","title":"Disk"},{"page":"machine/dev/team","title":"Team"},{"page":"machine/lab/disk","title":"Disk"},{"page":"machine/lab/team","title":"Team"}]}',
+            '{"pages":[{"page":"machine/dev/disk","title":"Disk"},{"page":"machine/lab/disk","title":"Disk"}]}',
             undefined,
         ]);
         expect(read).toStrictEqual([
@@ -252,7 +203,7 @@ describe('read', () => {
 
         // Then - the place is listed before its pages and read for a machine that is there alone
         expect([listed, error]).toStrictEqual([
-            '{"pages":[{"page":"machine/dev","title":"dev"},{"page":"machine/dev/disk","title":"Disk"},{"page":"machine/dev/team","title":"Team"},{"page":"machine/lab","title":"lab"},{"page":"machine/lab/disk","title":"Disk"},{"page":"machine/lab/team","title":"Team"}]}',
+            '{"pages":[{"page":"machine/dev","title":"dev"},{"page":"machine/dev/disk","title":"Disk"},{"page":"machine/lab","title":"lab"},{"page":"machine/lab/disk","title":"Disk"}]}',
             undefined,
         ]);
         expect(read).toStrictEqual([
@@ -317,58 +268,83 @@ describe('read', () => {
         ]);
     });
 
-    test('testAPageOfASpaceIsReadOnceUnderItsGroup', async () => {
-        // Given - the pages of the Agent and OS spaces, with one machine, then with machines not listed
+    test('a page of the Machine space read once is an entry of its group before Extensions, listed and read once', async () => {
+        // Given - two lists of one group given out of their order, a list not answered yet, and an outline
         const handlers = compose(spaces(these('dev')));
 
-        // When - the trees, the list and each read are asked
+        // When - the tree, then with machines not listed, the list and each read are asked
         const [tree, error] = await asked(handlers, 'navigation.read', '');
-        const [unlistedTree, unlistedError] = await asked(
-            compose(spaces(unlisted)),
-            'navigation.read',
-            '',
-        );
+        const [unlistedTree] = await asked(compose(spaces(unlisted)), 'navigation.read', '');
         const [listed, listError] = await asked(handlers, 'pages.list', '');
+        const read = await reads(
+            handlers,
+            ['machine/images', 'machine/templates', 'machine/plugins', 'machine/atlas'].map(page),
+        );
+
+        // Then - each is an entry of the Machine tree under its group, and of no machine's place; the lists are read once
+        const groups =
+            '{"entries":[{"label":"Templates","mark":"box","nested":false,"page":"machine/templates"},{"label":"Images","mark":"database","nested":false,"page":"machine/images"}],"title":"Library"},' +
+            '{"entries":[{"label":"Plugins","mark":"shapes","nested":false,"page":"machine/plugins"}],"title":"Store"},' +
+            '{"entries":[{"label":"Atlas","mark":"checklist","nested":false,"page":"machine/atlas"}],"title":"Extensions"}';
+        expect({ error, listed: [listed, listError], read, tree, unlistedTree }).toStrictEqual({
+            error: undefined,
+            listed: [
+                '{"pages":[{"page":"machine/images","title":"Images"},{"page":"machine/templates","title":"Templates"}]}',
+                undefined,
+            ],
+            read: [
+                [
+                    '{"document":{"blocks":[],"says":"2 images"},"kept":false,"state":"read"}',
+                    undefined,
+                ],
+                [
+                    '{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}',
+                    undefined,
+                ],
+                ['{"state":"absent"}', undefined],
+                ['{"state":"absent"}', undefined],
+            ],
+            tree:
+                `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[${dev}],"title":"Machines"},${groups}],"os":[],` +
+                `"places":[{"back":${back},"entry":${dev},"groups":[]}],"waiting":{"inbox":0,"settings":0}}`,
+            unlistedTree: `{"agent":[],"machine":[{"entries":[],"title":"Machines","unread":{"why":"the machine is asleep"}},${groups}],"os":[]}`,
+        });
+    });
+
+    test('the Agent and OS spaces hold no page: their trees are empty, and a name under agent or os reads absent', async () => {
+        // Given - what the Agent and OS spaces gave in the oracle: a list of each, an outline, and a page of a machine
+        const handlers = compose(spaces(these('dev')));
+
+        // When - the tree, the list and the reads of their names are asked
+        const [tree] = await asked(handlers, 'navigation.read', '');
+        const [listed] = await asked(handlers, 'pages.list', '');
         const read = await reads(
             handlers,
             [
                 'agent/crew',
-                'agent/desks',
                 'os/runs',
-                'os/crew',
-                'machine/dev/crew',
-                'agent/atlas',
+                'os/ledger',
+                'agent/team',
+                'machine/dev/team',
+                'agent/dev',
+                'agent/dev/team',
+                'os/overview',
             ].map(page),
         );
 
-        // Then - each is an entry under its group before Extensions, listed once, read once for its space
-        const agent =
-            '"agent":[{"entries":[{"label":"Crew","mark":"agent","nested":false,"page":"agent/crew"},{"label":"Desks","mark":"box","nested":false,"page":"agent/desks"}],"title":"Crew"},' +
-            '{"entries":[{"label":"Atlas","mark":"shapes","nested":false,"page":"agent/atlas"}],"title":"Extensions"}]';
-        const os =
-            '"os":[{"entries":[{"label":"Runs","mark":"flow","nested":false,"page":"os/runs"}],"title":"Work"}]';
-        expect([
-            tree.startsWith(`{${agent},`),
-            tree.includes(os),
-            tree.includes('machine/dev/crew'),
-            error,
-        ]).toStrictEqual([true, true, false, undefined]);
-        expect([
-            unlistedTree.startsWith(`{${agent},`),
-            unlistedTree.includes(os),
-            unlistedError,
-        ]).toStrictEqual([true, true, undefined]);
-        expect([listed, listError]).toStrictEqual([
-            '{"pages":[{"page":"agent/desks","title":"Desks"},{"page":"agent/crew","title":"Crew"}]}',
-            undefined,
-        ]);
-        expect(read).toStrictEqual([
-            ['{"document":{"blocks":[],"says":"2 crew"},"kept":false,"state":"read"}', undefined],
-            ['{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}', undefined],
-            ['{"state":"absent"}', undefined],
-            ['{"state":"absent"}', undefined],
-            ['{"state":"absent"}', undefined],
-            ['{"state":"absent"}', undefined],
-        ]);
+        // Then - the three trees stand, the Agent and OS ones empty; none of their pages is listed or read
+        expect({
+            agent: tree.startsWith('{"agent":[],'),
+            listed: ['crew', 'runs', 'ledger', 'team'].filter((one) => listed.includes(one)),
+            os: tree.includes(',"os":[],'),
+            read: read.map(([written]) => written),
+            team: tree.includes('team'),
+        }).toStrictEqual({
+            agent: true,
+            listed: [],
+            os: true,
+            read: Array.from({ length: 8 }, () => '{"state":"absent"}'),
+            team: false,
+        });
     });
 });

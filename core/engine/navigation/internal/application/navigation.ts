@@ -62,7 +62,9 @@ function machinesRefused(error: unknown): Read {
 }
 
 export class Navigation {
-    // invariant: the pages are listed as the parts gave them; none is known here by name.
+    // invariant: the pages are listed as the parts gave them; none is known here by name. A page of the Agent or OS
+    // space is no page of beta 1.0 (DECISIONS "beta 1.0 is the Machine domain alone"): it is in no tree and no list,
+    // and its name reads absent.
     readonly #pages: readonly Shown[];
     // value: the names of the machines that are there; none when no space gave any.
     readonly #machines: ((context: Context) => Promise<readonly string[]>) | undefined;
@@ -77,7 +79,7 @@ export class Navigation {
         readonly pages: readonly Shown[];
         readonly place?: (context: Context, machine: string) => Promise<Document>;
     }) {
-        this.#pages = given.pages;
+        this.#pages = given.pages.filter((shown) => spaceOf(shown) === machineSpace);
         this.#machines = given.machines;
         this.#needs = given.needs;
         this.#place = given.place;
