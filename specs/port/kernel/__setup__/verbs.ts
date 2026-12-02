@@ -11,6 +11,7 @@ export const fileVerbs = [
     'open-file',
     'read',
     'realpath',
+    'renameat',
     'stat',
     'symlinkat',
     'write',
