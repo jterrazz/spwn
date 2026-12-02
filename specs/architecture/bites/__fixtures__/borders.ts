@@ -260,7 +260,16 @@ export const fixturesI10: readonly Fixture[] = [
         breaks: 'a line of patched.txt that carries no record and no amendment',
         patch: { ...patching('ssh2@1.17.0'), [patchedFile]: `ssh2 1.17.0 ${patchSum}\n` },
         says: [
-            `${patchedFile}:1: \`ssh2 1.17.0 ${patchSum}\` is no \`<name> <version> <sha256> <ADR-NNN> <amendment>\``,
+            `${patchedFile}:1: \`ssh2 1.17.0 ${patchSum}\` is no \`<name> <exact version> <sha256> <ADR-NNN> <amendment>\``,
+            `pnpm-workspace.yaml: patchedDependencies ssh2@1.17.0: ${patchedFile} names no ssh2 at 1.17.0: ${replaced}`,
+        ],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a line of patched.txt that names a range where an exact version is due',
+        patch: { ...patching('ssh2@1.17.0'), [patchedFile]: `ssh2 ^1.17.0 ${patchSum} ADR-028 12\n` },
+        says: [
+            `${patchedFile}:1: \`ssh2 ^1.17.0 ${patchSum} ADR-028 12\` is no \`<name> <exact version> <sha256> <ADR-NNN> <amendment>\``,
             `pnpm-workspace.yaml: patchedDependencies ssh2@1.17.0: ${patchedFile} names no ssh2 at 1.17.0: ${replaced}`,
         ],
     },

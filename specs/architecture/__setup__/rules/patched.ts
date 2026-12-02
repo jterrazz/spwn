@@ -8,7 +8,10 @@ import type { Fields } from '../fields.ts';
 // record that accepted it and the amendment of the plan.
 export const patchedFile = 'specs/architecture/patched.txt';
 
-const shape = /^(?<name>\S+) (?<version>\S+) (?<sha>[\da-f]{64}) ADR-\d+ \d+$/u;
+// value: a line of the file: the version is an exact one of semver (a range, a tag or a url is no version), and the sha
+// the lower-case hex of a sha256.
+const shape =
+    /^(?<name>\S+) (?<version>\d+\.\d+\.\d+(?:-[\dA-Za-z.-]+)?(?:\+[\dA-Za-z.-]+)?) (?<sha>[\da-f]{64}) ADR-\d+ \d+$/u;
 
 interface Named {
     readonly name: string;
@@ -30,7 +33,7 @@ function readLines(text: string): {
         }
         if (found?.groups === undefined) {
             refused.push(
-                `${patchedFile}:${String(index + 1)}: \`${line}\` is no \`<name> <version> <sha256> <ADR-NNN> <amendment>\``,
+                `${patchedFile}:${String(index + 1)}: \`${line}\` is no \`<name> <exact version> <sha256> <ADR-NNN> <amendment>\``,
             );
             continue;
         }
