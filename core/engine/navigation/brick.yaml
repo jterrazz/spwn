@@ -4,8 +4,10 @@ status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/confirmation
     - core/kernel/failure
     - core/kernel/page
+    - core/kernel/schema
 publishes:
     calls:
         - navigation.read
