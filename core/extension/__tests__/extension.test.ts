@@ -180,6 +180,24 @@ describe('extension', () => {
         ]);
     });
 
+    test('a label is lowered one character at a time, as Go lowers it, whatever follows the character', () => {
+        // Given - labels and openings whose lowering JavaScript does otherwise than Go's strings.ToLower (go 1.27.3):
+        // a dotted capital I that is an `i` and no more, a capital sigma that ends a word and stays a small sigma, the
+        // Kelvin sign, a capital sharp s, and a capital I followed by a combining dot, which stays two characters
+        const cases: readonly (readonly [string, string])[] = [
+            ['İx', 'ix'],
+            ['ΑΣ', 'ασ'],
+            ['K.job', 'k.'],
+            ['ẞ', 'ß'],
+            ['İx', 'ix'],
+        ];
+
+        // Then - the first four are the openings' own, and the last is not
+        expect(
+            cases.map(([label, opening]) => new Released({ labels: [opening] }).owns(label)),
+        ).toStrictEqual([true, true, true, true, false]);
+    });
+
     test('the API gives the steps of the kernel, which say their writes or why they cannot', () => {
         // Given - a step of each kind, built through the API
         const said = writes('write the key', ['git', 'config'], '.gitconfig');
