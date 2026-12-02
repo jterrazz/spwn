@@ -79,6 +79,33 @@ export const fixturesI24: readonly Fixture[] = [
     },
     {
         rule: 'I-24',
+        breaks: "a value a call builds at the module's level changed",
+        patch: {
+            [brick]:
+                'const state = Object.create(null) as Record<string, number>;\nexport function list(): void {\n    state.count = 1;\n}\n',
+        },
+        says: [`${brick}: line 3 changes state: ${unheld}`],
+    },
+    {
+        rule: 'I-24',
+        breaks: 'a static field changed through its class',
+        patch: {
+            [brick]:
+                'export class List {\n    static count = 0;\n}\nexport function list(): void {\n    List.count += 1;\n}\n',
+        },
+        says: [`${brick}: line 5 changes List: ${unheld}`],
+    },
+    {
+        rule: 'I-24',
+        breaks: 'a static field changed through `this`',
+        patch: {
+            [brick]:
+                'export class List {\n    static count = 0;\n    static step(): void {\n        this.count += 1;\n    }\n}\n',
+        },
+        says: [`${brick}: line 4 changes List: ${unheld}`],
+    },
+    {
+        rule: 'I-24',
         breaks: 'the process reached as the module loads',
         patch: { [brick]: 'export const home = process.env.HOME;\n' },
         says: [`${brick}: line 1 reaches process.env as it loads: ${quiet}`],
