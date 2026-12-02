@@ -1,0 +1,56 @@
+import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Histories } from '../../../../internal/application/gateway/histories.ts';
+
+// value: histories held in memory, each machine's documents by the history and the machine.
+export function heldHistories(): Histories {
+    const held = new Map<string, readonly string[]>();
+    return {
+        append: async (_context, history, machine, document, keeps) => {
+            const kept = [...(held.get(`${history}/${machine}`) ?? []), document];
+            held.set(`${history}/${machine}`, kept.slice(Math.max(0, kept.length - keeps)));
+            await Promise.resolve();
+        },
+        read: async (_context, history, machine) =>
+            await Promise.resolve(held.get(`${history}/${machine}`) ?? []),
+    };
+}
+
+// value: what a history of a machine holds, its documents a space apart, each followed by one.
+async function said(histories: Histories, machine: string): Promise<string> {
+    const kept = await histories.read(background(), 'part.notes', machine);
+    return kept.map((one) => `${one} `).join('');
+}
+
+// invariant: every adapter of Histories passes this suite, the fake included. open answers a place that holds
+// nothing, where the history `part.notes` may be kept; the suite answers what each of its three cases read.
+export async function historiesSuite(open: () => Histories): Promise<readonly string[]> {
+    const context = background();
+    const empty = await said(open(), 'dev');
+    const apart = open();
+    for (const [machine, document] of [
+        ['dev', '{"n":1}'],
+        ['lab', '{"n":7}'],
+        ['dev', '{"n":2}'],
+    ] as const) {
+        await apart.append(context, 'part.notes', machine, document, 5);
+    }
+    const forgetting = open();
+    for (const document of ['{"n":1}', '{"n":2}', '{"n":3}']) {
+        await forgetting.append(context, 'part.notes', 'dev', document, 2);
+    }
+    return [
+        empty,
+        await said(apart, 'dev'),
+        await said(apart, 'lab'),
+        await said(forgetting, 'dev'),
+    ];
+}
+
+// value: what the suite reads of an adapter that keeps histories rightly: nothing of a history nothing was added to,
+// each machine's documents apart in the order they were added, and the oldest forgotten past what it keeps.
+export const keptRightly: readonly string[] = [
+    '',
+    '{"n":1} {"n":2} ',
+    '{"n":7} ',
+    '{"n":2} {"n":3} ',
+];

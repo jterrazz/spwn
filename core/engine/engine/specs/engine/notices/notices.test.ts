@@ -1,0 +1,253 @@
+import { bind } from '../../../../../extension/bind.ts';
+import { machineSpace } from '../../../../../extension/extension.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { failed, refused } from '../../../../../kernel/failure/failure.ts';
+import { Mode } from '../../../../../kernel/failure/mode.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { noMachine } from '../../../../host/host.ts';
+import { over } from '../../../composition.ts';
+import type { Core } from '../../../composition.ts';
+import type { Notice } from '../../../contract/notices.ts';
+import { opened } from '../__setup__/opened.ts';
+
+// value: things that arrive one by one, each waited for in turn; past `most` held unread, the next is lost.
+class Arrivals<T> {
+    readonly #held: T[] = [];
+    readonly #waiting: ((one: T) => void)[] = [];
+    readonly #most: number;
+
+    constructor(most: number) {
+        this.#most = most;
+    }
+
+    put(one: T): void {
+        const waiter = this.#waiting.shift();
+        if (waiter !== undefined) {
+            waiter(one);
+        } else if (this.#held.length < this.#most) {
+            this.#held.push(one);
+        }
+    }
+
+    async next(): Promise<T> {
+        const held = this.#held.shift();
+        if (held !== undefined) {
+            return held;
+        }
+        return await new Promise<T>((resolve) => {
+            this.#waiting.push(resolve);
+        });
+    }
+}
+
+// value: a check of the proofs whose words the proof sets, which says each time it was read.
+class Sayer {
+    says: readonly string[] = [];
+    reads = 0;
+    readonly read: Arrivals<true>;
+
+    constructor(held: number) {
+        this.read = new Arrivals(held);
+    }
+}
+
+const probed = {
+    answers: wire.document('', {}),
+    errors: [],
+    example: 'noticer probe',
+    inputs: {},
+    mark: 'reads',
+    name: 'noticer.probe',
+    summary: 'Answer nothing.',
+} as const;
+
+function noticer(s: Sayer): Extension {
+    return {
+        calls: [bind(probed, async () => await Promise.resolve({}))],
+        checks: [
+            {
+                name: 'disk',
+                read: async () => {
+                    s.reads += 1;
+                    const found = s.says.map((says) => ({ repair: 'set it right by hand', says }));
+                    s.read.put(true);
+                    return await Promise.resolve(found);
+                },
+            },
+        ],
+        commands: [{ call: probed.name, on: 'machine', refuses: [] }],
+        name: 'noticer',
+        space: machineSpace,
+        summary: 'A part of the proofs whose check says what the proof sets.',
+    };
+}
+
+// value: every watch a proof opened, ended after it, with what each ended on.
+const watches: (() => Promise<unknown>)[] = [];
+
+afterEach(async () => {
+    const ended = await Promise.all(watches.splice(0).map(async (stop) => await stop()));
+    expect(ended.filter((one) => one !== undefined)).toStrictEqual([]);
+});
+
+// value: the engine with the noticer on This Mac alone, its memory open.
+async function noticed(s: Sayer): Promise<Core> {
+    const core = over(
+        { started: { pid: 0, since: '', socket: '' } },
+        {
+            fleet: () => ({
+                locate: async (_context, name) => {
+                    if (name !== thisMac) {
+                        throw noMachine.of(name);
+                    }
+                    await Promise.resolve();
+                },
+                names: async () => await Promise.resolve([thisMac]),
+            }),
+        },
+        noticer(s),
+    );
+    await opened(core);
+    return core;
+}
+
+// value: a watch of the engine's notices, open until the proof ends.
+function watch(core: Core): Arrivals<Notice> {
+    const told = new Arrivals<Notice>(32);
+    const handler = core.calls.find((one) => one.meta().name === 'engine.notices');
+    if (handler === undefined) {
+        throw new Error('the engine declares no engine.notices');
+    }
+    const [context, stop] = withCancel(background());
+    const watching = handler.invoke(context, '{}', (document) => {
+        told.put(document as Notice);
+    });
+    watches.push(async () => {
+        stop();
+        try {
+            await watching;
+            return undefined;
+        } catch (error) {
+            return error;
+        }
+    });
+    return told;
+}
+
+// value: the engine with the noticer, and a watch of its notices whose first reading of the needs is done.
+async function watched(s: Sayer): Promise<readonly [Core, Arrivals<Notice>]> {
+    const core = await noticed(s);
+    const told = watch(core);
+    await s.read.next();
+    return [core, told];
+}
+
+const minute = 60_000;
+const second = 1000;
+
+describe('notices', () => {
+    test('testALongActIsToldAsItEndsAndAShortOneIsNot', async () => {
+        // Given - a watch of the notices, an act that held the engine, one that broke, one refused
+        const [core, told] = await watched(new Sayer(1));
+        const held = new Mode({ code: 'machines.held', repair: 'let it go', type: refused, when: 'it is held' });
+        const broke = new Mode({
+            code: 'machines.unreachable',
+            repair: 'start it',
+            type: failed,
+            when: 'it is gone',
+        });
+        const cases = [
+            [4 * minute, undefined],
+            [45 * second, broke.of('dev')],
+            [30 * second, held.of('dev')],
+        ] as const;
+
+        // When - each ends after a short act that ended first
+        const bodies: Notice[] = [];
+        for (const [took, error] of cases) {
+            core.ended('machines.create', 29 * second, undefined);
+            core.ended('machines.create', took, error);
+            bodies.push(await told.next());
+        }
+
+        // Then - each long one is told in the words of its call and how it ended; the short ones are not
+        expect(bodies).toStrictEqual(
+            [
+                'machines.create is done, after 4 min',
+                'machines.create failed: machines.unreachable, after 45 s',
+                'machines.create was refused: machines.held, after 30 s',
+            ].map((body) => ({ body, kind: 'act-ended', title: 'A long act ended' })),
+        );
+    });
+
+    test('testANeedIsToldOnceAsItAppears', async () => {
+        // Given - a watch opened while the disk is full
+        const s = new Sayer(1);
+        s.says = ['the disk is full'];
+        const [core, told] = await watched(s);
+        const read = async (): Promise<void> => {
+            core.ended('machines.start', second, undefined);
+            await s.read.next();
+        };
+
+        // When - the clock drifts beside it, then the disk leaves and comes back
+        await read();
+        s.says = ['the disk is full', 'the clock drifts'];
+        await read();
+        const first = await told.next();
+        await read();
+        s.says = ['the clock drifts'];
+        await read();
+        s.says = ['the clock drifts', 'the disk is full'];
+        await read();
+        const second_ = await told.next();
+
+        // Then - the new need is told alone, once, and the one that came back is told again, nothing between
+        expect(first).toStrictEqual({
+            body: 'This Mac: the clock drifts',
+            kind: 'need',
+            title: 'Spwn needs you',
+        });
+        expect(second_.body).toBe('This Mac: the disk is full');
+    });
+
+    test('testTwoWatchesShareOneReadingOfTheNeeds', async () => {
+        // Given - two watches, each opened with its own first reading
+        const s = new Sayer(8);
+        const core = await noticed(s);
+        const first = watch(core);
+        const second_ = watch(core);
+        await s.read.next();
+        await s.read.next();
+
+        // When - the clock drifts and an act ends
+        s.says = ['the clock drifts'];
+        core.ended('machines.start', second, undefined);
+        const bodies = [(await first.next()).body, (await second_.next()).body];
+
+        // Then - each is told, and the needs were read once for both
+        expect(bodies).toStrictEqual(['This Mac: the clock drifts', 'This Mac: the clock drifts']);
+        expect(s.reads).toBe(3);
+    });
+
+    test('testANoticeOfANeedIsScreenedAndCut', async () => {
+        // Given - a watch of the notices
+        const s = new Sayer(1);
+        const [core, told] = await watched(s);
+        const token = 'the hook answered 401 to Authorization: Bearer vq7correcthorsebattery';
+
+        // When - a need says a token, then one says a long line of whole characters of two bytes
+        s.says = [token];
+        core.ended('machines.start', second, undefined);
+        const screened = await told.next();
+        s.says = [token, 'é'.repeat(400)];
+        core.ended('machines.start', second, undefined);
+        const cut = await told.next();
+
+        // Then - the token is never told, and the long line is cut to 240 bytes of whole characters and its mark
+        expect(screened.body).not.toContain('vq7correcthorsebattery');
+        expect(cut.body).toBe(`This Mac: ${'é'.repeat(115)}…`);
+    });
+});
