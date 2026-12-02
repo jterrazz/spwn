@@ -3,6 +3,24 @@ import path from 'node:path';
 import { compact, keys, quote } from '../../call/json.ts';
 import { askedLine, askedOf } from '../asked.ts';
 import { heardOf, toldLine } from '../wire.ts';
+import { judged } from './__setup__/connection.ts';
+import { erase } from './__setup__/specimens.ts';
+
+// value: lines that write one of their own fields twice in any case, where the oracle read the last written.
+const twice = [
+    [
+        '{"call":"specimen.erase","input":{"name":"letter"},"typed":"parcel","TYPED":"letter"}',
+        '"code":"call.bad-input"',
+    ],
+    [
+        '{"call":"specimen.erase","target":"parcel","Target":"letter","typed":"letter"}',
+        '"code":"call.bad-input"',
+    ],
+    [
+        '{"call":"specimen.erase","input":{"name":"parcel"},"Input":{"name":"letter"},"typed":"letter"}',
+        '"code":"call.bad-input"',
+    ],
+] as const;
 
 const recording = path.join(import.meta.dir, '../../../../app/desktop/specs/pages/engine.json');
 
@@ -57,5 +75,13 @@ describe('asked', () => {
         );
         expect(recorded).toHaveLength(31);
         expect(written).toStrictEqual(recorded);
+    });
+
+    test('a line that writes one of its fields twice in any case is refused before it is read', async () => {
+        // Given - the name typed, the target and the input, each written twice in two cases
+        const told = await judged([erase], twice);
+
+        // Then - each is bad input, where the oracle read the last one written
+        expect(told).toStrictEqual(twice);
     });
 });
