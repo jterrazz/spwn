@@ -3,7 +3,10 @@ import { join } from 'node:path';
 
 import { divergences, untranslated } from './ledger.ts';
 import type { Named, Untranslated } from './ledger.ts';
+import { askedBare, comparedOf } from './lines.ts';
+import type { Asking } from './lines.ts';
 import { callBy } from './owing.ts';
+import { recordings } from './recordings.ts';
 
 // value: one test of a `bun test` run that passed, as bun's JUnit report writes it: the file that holds it from the
 // root of the repository, its name, and the assertions it made.
@@ -11,8 +14,10 @@ export type Case = { readonly assertions: number; readonly file: string; readonl
 
 // value: what the repository holds of one zone: its Go tests, the tests of its TypeScript that ran and passed, its lines
 // of `untranslated.txt`, the calls its Go declares, the calls the port declares and the calls `untranslated.txt` owes
-// (the differential compares those of the first the second holds), and the calls the recorded lines of the desktop ask.
+// (the differential compares those of the first the second holds), the calls the recorded lines of the desktop ask, and
+// the lines the differential last asked each call it compares, as `compared.txt` keeps them.
 export type Facts = {
+    readonly asked: ReadonlyMap<string, readonly Asking[]>;
     readonly calls: readonly string[];
     readonly declared: ReadonlySet<string>;
     readonly dropped: ReadonlySet<string>;
@@ -25,9 +30,13 @@ export type Facts = {
     readonly zone: string;
 };
 
-// value: what the runs of a zone ended with: `bun test` of the zone, and the differential when the zone has a call it
-// compares, which is the empty answer for a zone with none.
-export type Ran = { readonly differential: number | undefined; readonly tests: number };
+// value: what the runs of a zone ended with: `bun test` of the zone, and the differential and the replay of the
+// recordings against the port's engine when the zone has a call it compares, each the empty answer for a zone with none.
+export type Ran = {
+    readonly differential: number | undefined;
+    readonly replay: number | undefined;
+    readonly tests: number;
+};
 
 // value: a count held now and the same count at the base the branch was cut from, the base being absent when the base
 // held no such file.
@@ -41,7 +50,6 @@ export type Ceilings = { readonly stories: Level; readonly untranslated: Level }
 export type Judged = { readonly lines: readonly string[]; readonly missing: readonly string[] };
 
 const skipped = new Set(['.artifacts', '.git', 'node_modules']);
-const recording = 'app/desktop/specs/pages/engine.json';
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 const testOf = /^func (?<name>Test\w+)\(/gmu;
 const caseOf = /<testcase\b(?<attributes>[^>]*?)(?:\/>|>(?<body>[\s\S]*?)<\/testcase>)/gu;
@@ -106,21 +114,6 @@ function matched(source: string, expression: RegExp, group: string): readonly st
     return [...source.matchAll(expression)].map((one) => one.groups?.[group] ?? '');
 }
 
-function recordedCalls(root: string): readonly string[] {
-    try {
-        const read: unknown = JSON.parse(text(root, recording));
-        return Array.isArray(read)
-            ? read.flatMap((one: unknown) => {
-                  const call: unknown =
-                      typeof one === 'object' && one !== null ? Reflect.get(one, 'call') : '';
-                  return typeof call === 'string' && call !== '' ? [call] : [];
-              })
-            : [];
-    } catch {
-        return [];
-    }
-}
-
 // value: the lines of an `untranslated.txt` whose file is in the zone, and the lines it refused.
 export function owedIn(
     source: string,
@@ -151,7 +144,9 @@ export function facts(
     const found = files(root, zone);
     const source = text(root, 'specs/port/untranslated.txt');
     const own = owedIn(source, zone);
+    const kept = recordings(root);
     return {
+        asked: comparedOf(text(root, 'specs/port/compared.txt')),
         calls: found
             .filter((one) => one.endsWith('.go') && !one.endsWith('_test.go'))
             .flatMap((one) => matched(text(root, one), calledOf, 'call'))
@@ -174,8 +169,8 @@ export function facts(
                 .map((one) => one.name),
         ),
         passed: ran.filter((one) => one.file.startsWith(`${zone}/`)),
-        recorded: recordedCalls(root),
-        refused: own.refused,
+        recorded: kept.lines.map((one) => one.call),
+        refused: [...own.refused, ...kept.refused],
         zone,
     };
 }
@@ -240,6 +235,21 @@ function unknown(found: Facts): readonly string[] {
         });
 }
 
+function ranOf(found: Facts, ran: Ran): readonly string[] {
+    const compared = compares(found).length > 0;
+    return [
+        ...(ran.tests === 0 ? [] : [`bun test of ${found.zone} exited ${String(ran.tests)}`]),
+        ...(!compared || ran.differential === 0
+            ? []
+            : [`the differential exited ${String(ran.differential ?? 'none: it was not run')}`]),
+        ...(!compared || ran.replay === 0
+            ? []
+            : [
+                  `the replay of the recordings exited ${String(ran.replay ?? 'none: it was not run')}`,
+              ]),
+    ];
+}
+
 function ceilingsOf(found: Facts, ceilings: Ceilings): readonly string[] {
     const { stories, untranslated: owes } = ceilings;
     return [
@@ -256,20 +266,18 @@ function ceilingsOf(found: Facts, ceilings: Ceilings): readonly string[] {
     ];
 }
 
-// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned by a test
-// that ran, passed and asserted, owed, or dropped by a row of divergences.md; `bun test` of the zone green; every call of
-// the zone declared by the port or owed; the differential green when the zone has a call it compares; and no ceiling
-// raised. What no machine holds, the replay of recorded lines among it, is printed beside the answer, never counted in
-// it. A ledger line that is no line is a thing missing too.
+// invariant: a zone matches when each of the things a machine can hold is whole: every Go test twinned by a test that
+// ran, passed and asserted, owed, or dropped by a row of divergences.md; `bun test` of the zone green; every call of the
+// zone declared by the port or owed; when the zone has a call it compares, the differential green, each such call asked
+// more than `{}`, and the replay of the recordings against the port's engine green; and no ceiling raised. What no
+// machine holds is printed beside the answer, never counted in it. A ledger line that is no line is a thing missing too.
 export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
     const missing = [
         ...found.refused,
         ...twinless(found),
-        ...(ran.tests === 0 ? [] : [`bun test of ${found.zone} exited ${String(ran.tests)}`]),
         ...unknown(found),
-        ...(compares(found).length === 0 || ran.differential === 0
-            ? []
-            : [`the differential exited ${String(ran.differential ?? 'none: it was not run')}`]),
+        ...askedBare(compares(found), found.asked),
+        ...ranOf(found, ran),
         ...ceilingsOf(found, ceilings),
     ];
     const compared = compares(found).length;
@@ -277,7 +285,8 @@ export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
         lines: [
             `${found.zone}: ${String(found.goTests.length)} Go tests, ${String(found.owed.length)} owed in untranslated.txt, ${String(found.calls.length)} calls, ${String(compared)} compared`,
             ...missing.map((one) => `  missing: ${one}`),
-            'not held by a machine: bun test in the macOS VM, the replay of recorded lines (the recordings of app/specs/recorded_test.go are not read), the guards seen red, the reads, typescript check',
+            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines and two built inputs',
+            'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
             missing.length === 0 ? `${found.zone} matches` : `${found.zone} does not match`,
         ],
         missing,

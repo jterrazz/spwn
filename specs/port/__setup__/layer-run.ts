@@ -95,9 +95,10 @@ async function answer(): Promise<number> {
         process.stderr.write(`${found}\n`);
         return 2;
     }
-    const differential =
-        compares(found).length === 0 ? undefined : await run(['make', 'port-differential']);
-    const told = judged(found, { differential, tests }, await levels(zone));
+    const compared = compares(found).length > 0;
+    const differential = compared ? await run(['make', 'port-differential']) : undefined;
+    const replay = compared ? await run(['bun', 'test', './specs/port/replay']) : undefined;
+    const told = judged(found, { differential, replay, tests }, await levels(zone));
     for (const line of told.lines) {
         process.stdout.write(`${line}\n`);
     }

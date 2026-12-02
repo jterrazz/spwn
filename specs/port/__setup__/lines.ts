@@ -123,6 +123,27 @@ export function bare(line: string): boolean {
     );
 }
 
+// invariant: a call the differential compares is compared on lines that ask more than `{}`: `compared.txt` lists it with
+// the lines it was asked, and one of them gives its input; `{}` alone compares a refusal's wording and no behaviour.
+export function askedBare(
+    compared: readonly string[],
+    asked: ReadonlyMap<string, readonly Asking[]>,
+): readonly string[] {
+    return compared.flatMap((call) => {
+        const lines = asked.get(call);
+        if (lines === undefined) {
+            return [
+                `compared.txt does not list ${call} as compared with the lines it was asked: run make port-differential ORACLE=record`,
+            ];
+        }
+        return lines.every((one) => bare(one.line))
+            ? [
+                  `the differential compares ${call} by \`{}\` alone: ask it its recorded lines and an input it accepts and one it refuses`,
+              ]
+            : [];
+    });
+}
+
 const kinds: Readonly<Record<string, Kind>> = {
     accepted: 'accepted',
     recorded: 'recorded',
