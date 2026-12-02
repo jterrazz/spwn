@@ -38,8 +38,8 @@ One thing waits for a concept and is written nowhere: a record only the owner ca
 
 ## Read it in five minutes
 
-1. `extension.go`: the whole API: the value, the handle, each concept.
-2. `bind.go`: the helpers that keep a declaration typed: `Bind`, `KeyOf`, `KindOf`, `EntriesOf`, `Remember`, `HistoryOf`, `Configured` and `ConfigurationOf`.
+1. `extension.ts`: the value, and from it the files of each concept: `machine.ts` (the handle), `command.ts`, `key.ts`, `page.ts` (with the vocabulary of a page), `concepts.ts` (checks, jobs, histories, kinds), `scoped.ts` (a read over many machines) and `vocabulary.ts` (what the kernel lends the API). Together they are the port of `extension.go`, `page.go` and `scoped.go` in `__legacy__/go/core/extension/`, by the same names in camelCase (T1-EXTENSION), split by concept to the toolchain's length; the public shape is T3-API's.
+2. `bind.ts`: the helpers that keep a declaration typed: `bind`, `keyOf`, `kindOf`, `entriesOf`, `remember`, `historyOf`, `configured` and `configurationOf`. Where Go reads a document by a type parameter, each takes the document's declared value first, and reads it as Go does with unknown fields disallowed, by `strict.ts`, which no extension is handed.
 3. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate. The same surface as a page, with what each comment says, is [the API of extensions](../../docs/reference/extension-api.md), generated.
 4. `package/`: the same API for the other language, `@spwn/extension`: the types of a page as the kernel writes it, and `definePage`, the one way a coded page is written. Its surface is `package/api.txt`, generated, and it says the same number `api` as `API`.
 
