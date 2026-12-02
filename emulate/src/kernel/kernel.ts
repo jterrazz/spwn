@@ -54,10 +54,9 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
         clock: {
             monotonic: () => files.state.clock,
             now: () => files.state.clock,
-            timer: async (at: number, _cancelled?: AbortSignal) => {
-                files.state.clock = Math.max(files.state.clock, at);
-                processes.reached(files.state.clock);
-                await Promise.resolve();
+            timer: async (at: number, cancelled?: AbortSignal) => {
+                const { scheduler } = processes;
+                await scheduler.timer(at, scheduler.driver(), undefined, cancelled);
             },
         },
         dial: async (path: string) => await answered(() => dialled(way, sockets, processes, path)),

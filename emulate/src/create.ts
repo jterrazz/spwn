@@ -200,7 +200,12 @@ export class Machine {
     // value: one process of the machine, as the kernel the system brick stands on: its files are the machine's, its
     // descriptors its own, its account the one the machine's list of users holds for its user.
     process(options: ProcessOptions): EmulatedKernel {
-        this.#processes ??= new Processes(this.read(random).seed);
+        this.#processes ??= new Processes(this.read(random).seed, {
+            move: (at) => {
+                this.#files.state.clock = Math.max(this.#files.state.clock, at);
+            },
+            now: () => this.#files.state.clock,
+        });
         return emulatedKernel(this.#files, options, {
             account: (uid) => {
                 const user = this.#machine.state.users.find((each) => each.uid === uid);

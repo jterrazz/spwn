@@ -136,26 +136,30 @@ function runningOf(starter: Starter, proc: Proc, given: Given): Running {
     const { processes } = starter;
     const { errors, input, output } = given.streams;
     const { pid } = proc;
+    const waiter = processes.waiterOf(proc);
     return {
         args: given.args,
         complain: async (text) => {
             await parked(proc, async () => {
-                await errors.write(encoder.encode(text));
+                await errors.write(encoder.encode(text), waiter);
             });
         },
         environment: given.environment,
         folder: given.folder,
         pgid: proc.pgid,
         pid,
-        read: async () => await parked(proc, async () => await input.read()),
+        read: async () => await parked(proc, async () => await input.read(waiter)),
         say: async (bytes) => {
             await parked(proc, async () => {
-                await output.write(typeof bytes === 'string' ? encoder.encode(bytes) : bytes);
+                await output.write(
+                    typeof bytes === 'string' ? encoder.encode(bytes) : bytes,
+                    waiter,
+                );
             });
         },
         sleep: async (seconds) => {
             await parked(proc, async () => {
-                await processes.sleep(starter.files.state.clock + seconds * 1000);
+                await processes.sleep(proc, starter.files.state.clock + seconds * 1000);
             });
         },
         start: async (program, args) => {
@@ -168,9 +172,20 @@ function runningOf(starter: Starter, proc: Proc, given: Given): Running {
                 pgid: proc.pgid,
                 sid: proc.sid,
             });
-            const exit = await parked(proc, async () => await started.exited);
+            const exit = await parked(proc, async () => await started.waited(waiter));
             return 'code' in exit ? exit.code : 128;
         },
+    };
+}
+
+// invariant: the end of a program, as its starter reads it: the first read of the end of a program still alive is a
+// wait of the program that drives the machine, so the machine may jump its time while that program waits for nothing
+// else; the end is read only to be awaited.
+function exitedOf(processes: Processes, proc: Proc): () => Promise<Exit> {
+    let asked: Promise<Exit> | undefined;
+    return async () => {
+        asked ??= proc.waited(processes.scheduler.driver());
+        return await asked;
     };
 }
 
@@ -202,6 +217,7 @@ export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
         streams,
     });
     let ended = false;
+    const exited = exitedOf(starter.processes, proc);
     return {
         close: async () => {
             starter.processes.took('child/closed');
@@ -216,9 +232,11 @@ export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
             }
             await Promise.resolve();
         },
-        errors: async () => await streams.errors.read(),
-        exited: proc.exited,
-        output: async () => await streams.output.read(),
+        errors: async () => await streams.errors.read(starter.processes.scheduler.driver()),
+        get exited(): Promise<Exit> {
+            return exited();
+        },
+        output: async () => await streams.output.read(starter.processes.scheduler.driver()),
         pid: proc.pid,
         write: async (bytes) => {
             if (bytes.length === 0) {

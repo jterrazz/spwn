@@ -1,4 +1,6 @@
 import { RefusedError } from '../refused.ts';
+import { Scheduler } from './clock.ts';
+import type { Time, Waiter } from './clock.ts';
 import type { Pipe } from './pipe.ts';
 
 // value: how a process ended: its exit code, or the signal that ended it.
@@ -8,9 +10,8 @@ export type Exit = { readonly code: number } | { readonly signal: string };
 export type Ending = 'SIGINT' | 'SIGKILL' | 'SIGTERM';
 
 // value: one process of the machine: its number, its group and session, its user, the pipes it may write, whether
-// it is alive, and its end once it came.
+// it is alive and whether it waits, its end once it came, and that end waited for by someone who parks meanwhile.
 export interface Proc {
-    readonly exited: Promise<Exit>;
     readonly gid: number;
     readonly pgid: number;
     readonly pid: number;
@@ -18,13 +19,9 @@ export interface Proc {
     readonly uid: number;
     readonly writes: readonly Pipe[];
     alive: boolean;
+    waiting: boolean;
     readonly end: (exit: Exit) => void;
-}
-
-// value: a sleeper of the machine: the time of the clock it wakes at, and its waking.
-interface Sleeper {
-    readonly at: number;
-    readonly wake: () => void;
+    readonly waited: (waiter: Waiter) => Promise<Exit>;
 }
 
 // value: the branches a process verb answers by, each the name of the kernel case that proves it.
@@ -61,16 +58,19 @@ function drawer(seed: number): () => number {
     };
 }
 
-// value: the processes of one machine, its sleepers on its clock, and the branches its process verbs answered by.
+// value: the processes of one machine, the scheduler of its time, and the branches its process verbs answered by.
 export class Processes {
     readonly branches = new Set<ProcessBranch>();
+    readonly scheduler: Scheduler;
     readonly #draw: () => number;
     readonly #given = new Set<number>([1]);
     readonly #table = new Map<number, Proc>();
-    readonly #sleepers: Sleeper[] = [];
 
-    constructor(seed: number) {
+    constructor(seed: number, time: Time) {
         this.#draw = drawer(seed);
+        this.scheduler = new Scheduler(time, () =>
+            [...this.#table.values()].some((each) => !each.waiting),
+        );
     }
 
     took(branch: ProcessBranch): void {
@@ -91,10 +91,11 @@ export class Processes {
         }
     }
 
-    // value: a process made alive: its end lets go of every pipe it may write and takes it from the table, as the
-    // runtime that waits for it does, so its number names nothing after.
-    born(given: Omit<Proc, 'alive' | 'end' | 'exited'>): Proc {
+    // value: a process made alive: its end lets go of every pipe it may write, of its timers, and takes it from the
+    // table, as the runtime that waits for it does, so its number names nothing after; who waited for it is woken.
+    born(given: Omit<Proc, 'alive' | 'end' | 'waited' | 'waiting'>): Proc {
         const { promise, resolve } = Promise.withResolvers<Exit>();
+        const waiters: Waiter[] = [];
         const proc: Proc = {
             ...given,
             alive: true,
@@ -104,15 +105,40 @@ export class Processes {
                 }
                 proc.alive = false;
                 this.#table.delete(proc.pid);
+                this.scheduler.forget(proc.pid);
                 for (const pipe of proc.writes) {
                     pipe.closed();
                 }
+                for (const waiter of waiters.splice(0)) {
+                    waiter.woken();
+                }
                 resolve(exit);
+                this.scheduler.settle();
             },
-            exited: promise,
+            waited: async (waiter) => {
+                if (proc.alive) {
+                    waiters.push(waiter);
+                    waiter.parked();
+                }
+                return await promise;
+            },
+            waiting: false,
         };
         this.#table.set(proc.pid, proc);
         return proc;
+    }
+
+    // value: the waits of a process: it parks, and the machine is read for quiescence, until it is woken.
+    waiterOf(proc: Proc): Waiter {
+        return {
+            parked: () => {
+                proc.waiting = true;
+                this.scheduler.settle();
+            },
+            woken: () => {
+                proc.waiting = false;
+            },
+        };
     }
 
     alive(pid: number): Proc | undefined {
@@ -123,27 +149,9 @@ export class Processes {
         return [...this.#table.values()].filter((each) => each.pgid === pgid);
     }
 
-    // value: a sleep on the machine's clock: it ends once the clock reaches its time, which a timer moves.
-    async sleep(at: number): Promise<void> {
-        const { promise, resolve } = Promise.withResolvers<number>();
-        this.#sleepers.push({
-            at,
-            wake: () => {
-                resolve(at);
-            },
-        });
-        await promise;
-    }
-
-    // invariant: the clock moved to a time wakes every sleeper whose time it reached, the earliest first.
-    reached(now: number): void {
-        const woken = this.#sleepers
-            .filter((each) => each.at <= now)
-            .toSorted((one, other) => one.at - other.at);
-        for (const each of woken) {
-            this.#sleepers.splice(this.#sleepers.indexOf(each), 1);
-            each.wake();
-        }
+    // value: a sleep of a process on the machine's time: it ends once the time jumps to it.
+    async sleep(proc: Proc, at: number): Promise<void> {
+        await this.scheduler.timer(at, this.waiterOf(proc), proc.pid);
     }
 }
 
