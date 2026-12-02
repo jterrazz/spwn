@@ -4,7 +4,7 @@ import type { Ran, Run } from './cases.ts';
 import { messageOf } from './checks.ts';
 import { dial } from './dial.ts';
 import type { Way } from './dial.ts';
-import { answer } from './door.ts';
+import { answer, strictKex } from './door.ts';
 import { deviceKey } from './enclave.ts';
 import { unknownChannelType } from './link.ts';
 import { goDial, listen } from './peers.ts';
@@ -46,11 +46,16 @@ const goDialRun = (oracle: Oracle): Run => ({
                 ),
             );
         });
+        const before = strictKex();
         const dialed = await goDial(oracle, door.port, key.fingerprint);
+        const strict = strictKex() > before;
         door.close();
         return {
-            actual: { read: dialed.said.includes(refusal) ? 'word for word' : 'otherwise' },
-            expected: { read: 'word for word' },
+            actual: {
+                read: dialed.said.includes(refusal) ? 'word for word' : 'otherwise',
+                strict,
+            },
+            expected: { read: 'word for word', strict: true },
             name: 'the Go dial proves the TypeScript door and reads its refusal word for word',
             said: dialed.said,
         };
