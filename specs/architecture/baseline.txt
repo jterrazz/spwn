@@ -1,0 +1,10 @@
+I-04 app/desktop/src/infrastructure/inbound/window/body.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/carded.tsx 4 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/cells.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/drawn.tsx 4 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/form.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/frame.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/main.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/over.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/page.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-04 app/desktop/src/infrastructure/inbound/window/sheet.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone

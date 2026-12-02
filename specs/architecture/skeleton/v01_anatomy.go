@@ -2,6 +2,7 @@ package skeleton
 
 import (
 	"fmt"
+	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -25,6 +26,33 @@ workspaceFiles, workspaceMembers = []string{"package.json", "studio.config.ts", 
 // (specs/port/divergences.md), so each of those three holds the three files of a member, and no other folder does.
 func ofTheWorkspace(folder, name string) bool {
 	return slices.Contains(workspaceMembers, folder) && slices.Contains(workspaceFiles, name)
+}
+
+// invariant: this rule judges the Go that is leaving, and the port puts its TypeScript in the same folders
+// (specs/port/divergences.md): a `.ts` or `.tsx` file is not its to judge, nor is a folder that holds TypeScript and no
+// Go file at any depth. Whatever holds Go, a folder that holds no TypeScript, and every other file are judged.
+func (t Tree) ofThePort(dir string, entry fs.DirEntry) bool {
+	if !entry.IsDir() {
+		return isTypeScript(entry.Name())
+	}
+	typed, held := false, false
+	_ = fs.WalkDir(t.FS, dir+"/"+entry.Name(), func(name string, within fs.DirEntry, err error) error {
+		if err == nil && !within.IsDir() {
+			typed, held = typed || isTypeScript(name), held || isGo(name)
+		}
+		return nil
+	})
+	return typed && !held
+}
+
+func isTypeScript(name string) bool {
+	return strings.HasSuffix(name, ".ts") || strings.HasSuffix(name, ".tsx")
+}
+
+// value: the entries of a brick's folder this rule judges: every one but the port's. A zone's root and the folders
+// among zones are judged whole: the port's TypeScript lives in a brick, or is one of the three files of a workspace.
+func (t Tree) anatomyOf(dir string) []fs.DirEntry {
+	return slices.DeleteFunc(t.entries(dir), func(entry fs.DirEntry) bool { return t.ofThePort(dir, entry) })
 }
 
 func (t Tree) anatomy() []string {
@@ -54,7 +82,7 @@ func (t Tree) anatomy() []string {
 	}
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
-		for _, entry := range t.entries(brickPath) {
+		for _, entry := range t.anatomyOf(brickPath) {
 			name := entry.Name()
 			known := slices.Contains(facets, name)
 			switch {
@@ -69,7 +97,7 @@ func (t Tree) anatomy() []string {
 				v = append(v, fmt.Sprintf("%s/%s: not a name of the anatomy", brickPath, name))
 			}
 		}
-		for _, entry := range t.entries(brickPath + "/internal") {
+		for _, entry := range t.anatomyOf(brickPath + "/internal") {
 			if !slices.Contains(layers, "internal/"+entry.Name()) {
 				v = append(v, fmt.Sprintf("%s/internal/%s: not a layer", brickPath, entry.Name()))
 			}

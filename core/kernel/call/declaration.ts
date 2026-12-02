@@ -1,0 +1,67 @@
+import type { Action } from '../confirmation/confirmation.ts';
+import type { Mode } from '../failure/mode.ts';
+import type { InputOf, Inputs } from './inputs.ts';
+
+type PathOf<I extends Inputs> = {
+    [K in keyof I]: I[K] extends { readonly path: true } ? true : never;
+}[keyof I];
+
+// value: an input that may name a path of the Mac that answers makes `here` part of the declaration's type (L21-HOLD):
+// a far call asked with such an input is refused to every far device before its handler runs, whatever it was paired
+// for and whatever word it gives, since a path of a Mac is reached from that Mac alone.
+type Here<I extends Inputs> = [PathOf<I>] extends [never]
+    ? { readonly here?: (input: InputOf<I>) => boolean }
+    : { readonly here: (input: InputOf<I>) => boolean };
+
+// value: what every call states once in its brick's contract, from which the command, its help and the brick's skill
+// are derived: `name` is `<brick>.<verb>`, `example` the words after the program's name, and a call `far` a paired Mac
+// may ask; one not marked is answered at this Mac alone. `answers` is never written: it carries the document's type.
+type Stated<I extends Inputs, Out> = Here<I> & {
+    readonly answers?: Out;
+    readonly errors: readonly Mode[];
+    readonly example: string;
+    readonly far?: boolean;
+    readonly inputs: I;
+    readonly name: string;
+    readonly summary: string;
+};
+
+// value: how a call that destroys asks its word: `names` the argument typed again after `--confirm`, `word` the word
+// typed after it for a call that destroys what no argument names, `when` the input that makes the call ask its word
+// only when that input holds the word, and `erases` the switch that, given, makes the word the name of the machine the
+// call acts on, typed again after `--confirm`, and refuses `--yes`.
+type Worded = {
+    readonly erases?: string;
+    readonly names?: string;
+    readonly when?: string;
+    readonly word?: string;
+};
+
+type NoWord = {
+    readonly confirm?: never;
+    readonly erases?: never;
+    readonly names?: never;
+    readonly when?: never;
+    readonly word?: never;
+};
+
+type Destroys<I extends Inputs> = (input: InputOf<I>) => Action;
+
+// invariant: a declaration says what it does to a machine by its mark, and the mark is part of its type (ACTS-MARKED):
+// `reads` changes nothing; `confirm` destroys what `confirm` says and runs only once the word is given; `plans`
+// answers its plan instead in a context that plans, and is bound with that plan; `acts` changes the machine it is
+// asked on though it asks no word and answers no plan. A declaration with no mark does not compile.
+export type Reads<I extends Inputs, Out> = NoWord & Stated<I, Out> & { readonly mark: 'reads' };
+export type Confirms<I extends Inputs, Out> = Stated<I, Out> &
+    Worded & { readonly confirm: Destroys<I>; readonly mark: 'confirm' };
+export type Plans<I extends Inputs, Out> = Stated<I, Out> &
+    Worded & { readonly confirm?: Destroys<I>; readonly mark: 'plans' };
+export type Acts<I extends Inputs, Out> = NoWord & Stated<I, Out> & { readonly mark: 'acts' };
+
+export type Declaration<I extends Inputs, Out> =
+    | Acts<I, Out>
+    | Confirms<I, Out>
+    | Plans<I, Out>
+    | Reads<I, Out>;
+
+export type Unplanned<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Reads<I, Out>;
