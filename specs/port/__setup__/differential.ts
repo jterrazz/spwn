@@ -148,9 +148,10 @@ export async function compare(
     const answers = judged(told, allowed.lines);
     const theirs = oracle.left();
     const ours = port.left();
-    const owed = (one: string): boolean => allowed.left.has(pathOf(one));
-    const onlyTheirs = theirs.filter((one) => !ours.includes(one) && !owed(one));
-    const onlyOurs = ours.filter((one) => !theirs.includes(one) && !owed(one));
+    const owed = (one: string, other: readonly string[]): boolean =>
+        allowed.left.has(pathOf(one)) && !other.some((entry) => pathOf(entry) === pathOf(one));
+    const onlyTheirs = theirs.filter((one) => !ours.includes(one) && !owed(one, ours));
+    const onlyOurs = ours.filter((one) => !theirs.includes(one) && !owed(one, theirs));
     const files = [
         ...onlyTheirs.map((one) => `the oracle left ${one}`),
         ...onlyOurs.map((one) => `the port left ${one}`),
@@ -192,11 +193,13 @@ export function listed(
 }
 
 // value: the sha256 of a file's bytes as an engine would read them in the recording's home: its home written as
-// `ownHome`, so a file that names where it lives does not differ from one engine to the other.
+// `ownHome`, so a file that names where it lives does not differ from one engine to the other; a lock that holds a
+// process number alone, or nothing, is the same lock whichever engine wrote its pid.
 function content(path: string, home: string): string {
     const bytes = readFileSync(path);
     const text = bytes.toString('latin1').replaceAll(home, ownHome);
-    return createHash('sha256').update(text, 'latin1').digest('hex');
+    const kept = path.endsWith('.lock') && /^\d*\n?$/u.test(text) ? '' : text;
+    return createHash('sha256').update(kept, 'latin1').digest('hex');
 }
 
 // value: every entry under a home once its engine ended: its path from the home, its kind and its mode, and for a file

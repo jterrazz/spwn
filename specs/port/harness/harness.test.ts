@@ -260,6 +260,21 @@ describe('harness', () => {
         );
     });
 
+    test('a path the port owes excuses a file one side leaves alone, never a file both leave with other content, a pid set aside', async () => {
+        // Given - the reader's attack: the port appending to its lock where the oracle wrote its pid, the lock owed; then the lock the port leaves empty
+        const homes = [fixture(), fixture(), fixture()].map((one) => one.replace(/\/oracle\.json$/u, ''));
+        const [theirs = '', appended = '', empty = ''] = homes;
+        writeFileSync(join(theirs, 'engine.lock'), '4242\n', { mode: 0o600 });
+        writeFileSync(join(appended, 'engine.lock'), '4242\nappended', { mode: 0o600 });
+        writeFileSync(join(empty, 'engine.lock'), '', { mode: 0o600 });
+        const owing = { left: new Set(['engine.lock']), lines: new Map<string, Told>() };
+        const attack = await compare([], scripted({}, tree(theirs)), scripted({}, tree(appended)), owing);
+        const alike = await compare([], scripted({}, tree(theirs)), scripted({}, tree(empty)), owing);
+
+        // Then - the appended lock is named on both sides, and a pid or nothing is the same lock
+        expect([attack.differences.length, alike.differences]).toStrictEqual([2, []]);
+    });
+
     test('two engines that ran other programs, or left the kit in another state, differ', () => {
         // Given - the reader's attack: a port that runs a program the oracle never ran, or leaves the kit otherwise
         const oracle = { ran: ['systemctl --user status'], state: '{"files":{}}' };
