@@ -12,7 +12,7 @@ import {
 import type { Bound } from '../../schema/types.ts';
 import { inProcess } from '../process.ts';
 import type { Process } from '../process.ts';
-import { damaged, declare, open, refillable, unfit } from '../record.ts';
+import { damaged, declare, keyed, open, refillable, unfit } from '../record.ts';
 import type { Book } from '../record.ts';
 
 const says = required(string(nonEmpty()), 'what it says', label);
@@ -171,6 +171,24 @@ describe('record', () => {
 
         // Then - the reading refuses nothing, and still the book hands no lamp: the document is damaged
         expect([answered, listed]).toStrictEqual([damaged.code, [[], ['a']]]);
+    });
+
+    test('aRekeyThatNamesAStoreTwiceIsRefusedWhole', async () => {
+        // Given - a store with a row, and a rekey that names it twice
+        const context = background();
+        const shelf = inProcess();
+        shelf.plant('probe.one', 'a', bytes('a'));
+        const answered = await code(async () => {
+            await shelf.rekey(context, [
+                keyed('probe.one')('a', 'b'),
+                keyed('probe.one')('b', 'c'),
+            ]);
+        });
+        const left = await shelf.list(context, 'probe.one');
+
+        // Then - the rekey is refused in a sentence that names the store, and no row moved
+        expect(answered).toBe('not a failure: Error: a rekey names the store probe.one twice');
+        expect(left.map((row) => row.key)).toStrictEqual(['a']);
     });
 
     test('testAStoreThatCannotBeJudgedIsRefusedWhenItIsDeclared', () => {
