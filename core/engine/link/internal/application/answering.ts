@@ -132,7 +132,7 @@ export class Answering {
         if (counting !== undefined) {
             return refusal(counting);
         }
-        this.#tried(context, device, frame.call);
+        await this.#tried(context, device, frame.call);
         if (frame.call === describing) {
             return this.#describe(device.name, frame.input);
         }
@@ -189,13 +189,13 @@ export class Answering {
     // invariant: a device is said to have tried what is not its own only when a frame it sent, read whole, names a call
     // this program answers at this Mac alone: no honest Mac asks one through the link, and a frame that reaches nothing
     // this Mac holds accuses nobody.
-    #tried(context: Context, device: Row, name: string): void {
+    async #tried(context: Context, device: Row, name: string): Promise<void> {
         const { calls, tried } = this.#composed;
         if (
             tried !== undefined &&
             calls.some((one) => one.meta().name === name && !one.meta().far)
         ) {
-            tried(context, device);
+            await tried(context, device);
         }
     }
 

@@ -1,10 +1,11 @@
 import { createPublicKey, verify } from 'node:crypto';
-import type { Duplex } from 'node:stream';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { next } from './bytes.ts';
+import type { Bytes } from './bytes.ts';
 import { signer, sshSignature } from './key.ts';
 import type { Key } from './key.ts';
-import { bufferOf, lineOf, marshal, Reader, text, typeOf, uint32 } from './ssh.ts';
+import { lineOf, marshal, Reader, text, typeOf, uint32 } from './ssh.ts';
 import { most } from './wire.ts';
 
 // value: the agent's messages (draft-miller-ssh-agent), by their bytes.
@@ -253,27 +254,34 @@ class Keyring {
 }
 
 // invariant: one connection of the agent is served, each request read whole and answered in order; a request past
-// 16 MiB, or of no bytes, ends the connection; a request the agent cannot answer is its failure, never the engine's.
-// It ends with the connection or the context, and answers once it has.
+// 16 MiB, or of no bytes, ends the agent's answers on it; a request the agent cannot answer is its failure, never the
+// engine's. It ends with the connection or the context, and answers once it has.
 export async function agent(
     context: Context,
-    stream: Duplex,
+    connection: Bytes,
     key: Key,
     pinned: (context: Context, hostKey: string) => Promise<boolean>,
 ): Promise<void> {
     const keyring = new Keyring(context, key, pinned);
+    const { promise: ended, resolve: end } = Promise.withResolvers<undefined>();
     const cut = (): void => {
-        stream.destroy();
+        end(undefined);
     };
     context.signal.addEventListener('abort', cut, { once: true });
+    if (context.signal.aborted) {
+        cut();
+    }
     let held = Buffer.alloc(0);
     try {
-        for await (const chunk of stream) {
-            held = Buffer.concat([held, bufferOf(chunk)]);
+        for (
+            let bytes = await next(connection, ended);
+            bytes !== undefined;
+            bytes = await next(connection, ended)
+        ) {
+            held = Buffer.concat([held, bytes]);
             while (held.length >= 4) {
                 const size = held.readUInt32BE(0);
                 if (size > most || size === 0) {
-                    stream.destroy();
                     return;
                 }
                 if (held.length < 4 + size) {
@@ -282,11 +290,9 @@ export async function agent(
                 const request = held.subarray(4, 4 + size);
                 held = held.subarray(4 + size);
                 const reply = await keyring.answer(request).catch(() => failed);
-                stream.write(marshal(reply));
+                connection.write(marshal(reply));
             }
         }
-    } catch {
-        stream.destroy();
     } finally {
         context.signal.removeEventListener('abort', cut);
     }

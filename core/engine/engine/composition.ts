@@ -26,7 +26,6 @@ import {
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
-import { streamOf } from './internal/infrastructure/connection/stream.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 
 export { home } from './internal/infrastructure/process/environment.ts';
@@ -108,7 +107,7 @@ function linked(devices: Device, needs: Findings): Pick<Core, 'agent' | 'link'> 
                 own: devices.own,
                 recognize: devices.recognize,
                 sign: devices.sign,
-            }).agent(context, streamOf(connection), unpinned);
+            }).agent(context, connection, unpinned);
         },
         link: (build, described, answered) =>
             composeLink({
@@ -120,9 +119,7 @@ function linked(devices: Device, needs: Findings): Pick<Core, 'agent' | 'link'> 
                 proves: devices.proves,
                 recognize: devices.recognize,
                 sign: devices.sign,
-                tried: (context, device) => {
-                    void needs.tried(context, device);
-                },
+                tried: needs.tried,
             }),
     };
 }

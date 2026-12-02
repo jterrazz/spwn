@@ -10,7 +10,7 @@ import {
     text,
     uint32,
 } from '../../../internal/infrastructure/door/ssh.ts';
-import { connection, newMacOf } from '../__setup__/linktest.ts';
+import { bytesOf, connection, newMacOf } from '../__setup__/linktest.ts';
 import type { Mac } from '../__setup__/linktest.ts';
 
 // value: a client of an ssh agent, as OpenSSH asks one (draft-miller-ssh-agent): each request written whole, each
@@ -132,16 +132,25 @@ const sessionBind = 'session-bind@openssh.com';
 const pinned = (): Buffer => binding(guestKey, session, false);
 const plain = (blob: Buffer): Buffer => login(session, blob);
 
+// value: the agent of a Mac served over one end of a connection, which is closed once the agent has answered.
+async function served(mac: Mac, far: Socket): Promise<void> {
+    try {
+        await mac.link.agent(
+            background(),
+            bytesOf(far),
+            async (_context, line) => await Promise.resolve(line === guestKey.line),
+        );
+    } finally {
+        far.destroy();
+    }
+}
+
 // value: an agent of this Mac's device key, which pins `guestKey` alone, a client connected to it, and the blob of the
 // device key.
 async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac }> {
     const mac = await newMacOf('studio', '0.42.0');
     const [near, far] = await connection();
-    void mac.link.agent(
-        background(),
-        far,
-        async (_context, line) => await Promise.resolve(line === guestKey.line),
-    );
+    void served(mac, far);
     return {
         blob: Buffer.from(mac.line.split(' ')[1] ?? '', 'base64'),
         client: new AgentClient(near),
