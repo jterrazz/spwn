@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { unvarying } from './unvarying.ts';
+import { summed } from './unvarying.ts';
 
 // value: one engine a differential asks: the line it answers, what it left in its home once ended, and its end.
 export interface Side {
@@ -230,9 +230,9 @@ function sha(text: string): string {
 const pidSum = sha('<pid>');
 const emptySum = sha('');
 
-// value: the sha256 of a file's text with its home written `ownHome`, then what no engine repeats written `unvarying`.
+// value: the sha256 of a file as `summed` reads it, its home written `ownHome`.
 function content(path: string, home: string): string {
-    return sha(unvarying(path, readFileSync(path).toString('latin1').replaceAll(home, ownHome)));
+    return sha(summed(path, home, ownHome));
 }
 
 // value: every entry under a home once its engine ended: its path from the home, its kind and its mode, and for a file

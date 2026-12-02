@@ -14,6 +14,32 @@ function logIn(text: string): string {
     return home;
 }
 
+const dump = '{"call":"memory.dump","input":{}}';
+
+function dumped(at: string, outcome: string): string {
+    const document = JSON.stringify({ kind: 'journal-line', at, call: 'devices.forget', outcome });
+    const rows = [{ document, key: `${at}/000000`, store: 'journal.lines' }];
+    return `${JSON.stringify({ answer: { rows } })}\n`;
+}
+
+function memoryIn(at: string, outcome: string): string {
+    const home = mkdtempSync(join(tmpdir(), 'memorydb-'));
+    const folder = join(home, '.local/state/spwn-next');
+    mkdirSync(folder, { recursive: true });
+    const base = new Database(join(folder, 'memory.db'));
+    base.run(
+        'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
+    );
+    const document = JSON.stringify({ kind: 'journal-line', at, call: 'devices.forget', outcome });
+    base.run('INSERT INTO row (store, key, document) VALUES (?, ?, ?)', [
+        'journal.lines',
+        `${at}/000000`,
+        Buffer.from(document),
+    ]);
+    base.close();
+    return home;
+}
+
 describe('content', () => {
     test('two engine logs that differ only in time and pid leave the same sum', () => {
         // Given - two homes whose engine logs differ only in their times and their pid
@@ -42,35 +68,7 @@ describe('content', () => {
         // Then - they differ
         expect(read[0]).not.toStrictEqual(read[1]);
     });
-});
 
-const dump = '{"call":"memory.dump","input":{}}';
-
-function dumped(at: string, outcome: string): string {
-    const document = JSON.stringify({ kind: 'journal-line', at, call: 'devices.forget', outcome });
-    const rows = [{ document, key: `${at}/000000`, store: 'journal.lines' }];
-    return `${JSON.stringify({ answer: { rows } })}\n`;
-}
-
-function memoryIn(at: string, outcome: string): string {
-    const home = mkdtempSync(join(tmpdir(), 'memorydb-'));
-    const folder = join(home, '.local/state/spwn-next');
-    mkdirSync(folder, { recursive: true });
-    const base = new Database(join(folder, 'memory.db'));
-    base.run(
-        'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
-    );
-    const document = JSON.stringify({ kind: 'journal-line', at, call: 'devices.forget', outcome });
-    base.run('INSERT INTO row (store, key, document) VALUES (?, ?, ?)', [
-        'journal.lines',
-        `${at}/000000`,
-        Buffer.from(document),
-    ]);
-    base.close();
-    return home;
-}
-
-describe('the memory', () => {
     test('two dumps whose rows differ only in their times are the same answer', () => {
         // Given - two dumps of one journal line, taken at two times
         const first = dumped('2026-12-02T21:51:14.958934432Z', 'refused');
