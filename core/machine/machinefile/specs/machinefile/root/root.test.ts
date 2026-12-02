@@ -1,13 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
-import { admin, Carrier, greeting, Held, projectOf, saying, shownDigest, words } from '../__setup__/proofs.ts';
+import { admin, Carrier, greeting, Held, machineOf, projectOf, shownDigest, words } from '../__setup__/proofs.ts';
 
 async function digestOf(machine: Machine): Promise<string> {
     const [exit, answered, refused] = await machine.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
@@ -24,7 +23,7 @@ describe('root', () => {
         // Given - a machine whose plan was read, then the owner's file gains an admin key
         const project = await projectOf({ Machinefile: 'greeting: hello\n' });
         const root = new Held();
-        const dev = newMachine('dev', compose(project.files, [greeting, admin], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting, admin], root.port));
         const shown = await digestOf(dev);
         project.lay('Machinefile', 'greeting: hello\nadmin: git\n');
 
@@ -44,7 +43,7 @@ describe('root', () => {
         const project = await projectOf({ Machinefile: 'admin: loose\nwords: [hi]\n' });
         const root = new Held();
         root.unsupervised = 'apt-get install loose';
-        const dev = newMachine('dev', compose(project.files, [admin, words], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [admin, words], root.port));
         const [, , shown] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes');
 
         // When - its plan is applied
@@ -61,7 +60,7 @@ describe('root', () => {
         const project = await projectOf({ Machinefile: 'carried: [lift]\nwords: [hi]\n' });
         const root = new Held();
         root.unsupervised = 'apt-get install lift';
-        const dev = newMachine('dev', compose(project.files, [new Carrier().key(), words], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [new Carrier().key(), words], root.port));
         const [, , shown] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes');
 
         // When - its plan is applied
@@ -76,7 +75,7 @@ describe('root', () => {
         // Given - a plan of two admin steps and one step of the user
         const project = await projectOf({ Machinefile: 'greeting: hello\nadmin: git\n' });
         const root = new Held();
-        const dev = newMachine('dev', compose(project.files, [greeting, admin], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting, admin], root.port));
 
         // When - it is applied
         const [exit] = await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes', '--seen', await digestOf(dev));

@@ -2,11 +2,10 @@ import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { compose } from '../../../composition.ts';
 import { plan } from '../../../contract/documents.ts';
-import { greeting, projectOf, saying, tools, words } from '../__setup__/proofs.ts';
+import { greeting, machineOf, projectOf, tools, words } from '../__setup__/proofs.ts';
 
 // value: one mebibyte, the most bytes of a Machinefile that is read.
 const mebibyte = 1_048_576;
@@ -24,7 +23,7 @@ describe('parsing', () => {
             'nul.yaml': 'extends: "kept\\0.yaml"\n',
         });
         symlinkSync(join(project.root, 'kept.yaml'), join(project.root, 'link.yaml'));
-        const dev = newMachine('dev', compose(project.files, [greeting], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting], undefined));
 
         // When - each is planned
         const refused = [];
@@ -49,7 +48,7 @@ describe('parsing', () => {
     test('a key nothing owns refuses the whole file by its name, before any owner is asked', async () => {
         // Given - a file whose keys are owned but one, written last
         const project = await projectOf({ Machinefile: 'greeting: hello\nwords: [hi]\nzebra: 1\n' });
-        const dev = newMachine('dev', compose(project.files, [greeting, words], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined));
 
         // When - it is planned
         const told = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
@@ -71,7 +70,7 @@ describe('parsing', () => {
     ])('a file that holds %s is refused whole as no file of keys, and nothing is planned', async (_trick, content, says) => {
         // Given - a file written with the trick
         const project = await projectOf({ 'trick.yaml': content });
-        const dev = newMachine('dev', compose(project.files, [greeting, tools, words], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting, tools, words], undefined));
 
         // When - it is planned
         const [exit, answered, refused] = await dev.command('machinefile', 'plan', '--on', 'dev', 'trick.yaml');
@@ -83,7 +82,7 @@ describe('parsing', () => {
     test('an empty file and a file of comments plan nothing', async () => {
         // Given - an empty file and a file of comments alone
         const project = await projectOf({ 'empty.yaml': '', 'said.yaml': '# nothing yet\n' });
-        const dev = newMachine('dev', compose(project.files, [greeting], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting], undefined));
 
         // When - each is planned
         const [empty, said] = [

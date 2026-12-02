@@ -1,6 +1,5 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
@@ -15,8 +14,8 @@ import {
     chores,
     fails,
     grabby,
+    machineOf,
     projectOf,
-    saying,
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
@@ -51,7 +50,7 @@ describe('remove', () => {
     test('testAKeyRemovesOnlyWhatTheRecordLists: a key that answers a removal of a word no apply said has nothing taken back', async () => {
         // Given - a machine that applied a file whose key lists one word, then the file lists none
         const project = await projectOf({ Machinefile: 'grabby: [hello]\n' });
-        const dev = newMachine('dev', compose(project.files, [grabby], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [grabby], undefined));
         const [, , shown] = await applying(dev, '--yes');
         const [first] = await applying(dev, '--yes', '--seen', shownDigest(shown));
         project.lay('Machinefile', 'grabby: []\n');
@@ -74,7 +73,7 @@ describe('remove', () => {
         // Given - a machine that applied two words, then a file that lists one of them
         const project = await projectOf({ Machinefile: 'words: [hello, there]\n' });
         const part = compose(project.files, [words], undefined);
-        const dev = newMachine('dev', part).on(saying);
+        const dev = machineOf('dev', part);
         const [, , shown] = await applying(dev, '--yes');
         const [first] = await applying(dev, '--seen', shownDigest(shown), '--yes');
         project.lay('Machinefile', 'words: [hello]\n');
@@ -110,7 +109,7 @@ describe('remove', () => {
         ]);
 
         // When - a machine no apply touched is asked to remove
-        const lab = newMachine('lab', part).on(saying);
+        const lab = machineOf('lab', part);
         project.lay('Machinefile', 'words: []\n');
         const [, , empty] = await applying(lab, '--remove', '--confirm', 'lab');
 
@@ -121,7 +120,7 @@ describe('remove', () => {
     test('testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, and no other', async () => {
         // Given - This Mac, named macbook by its first run
         const project = await projectOf({ Machinefile: 'words: [hello]\n' });
-        const mac = newMachine(thisMac, compose(project.files, [words], undefined)).called('macbook').on(saying);
+        const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called('macbook');
 
         // When - its removal is confirmed by another name, by This Mac, then by its name
         const other = await applying(mac, '--remove', '--confirm', 'lab');
@@ -140,7 +139,7 @@ describe('remove', () => {
     test('testAFailedStepStopsItsKeyAndTheRestGoesOn: the key that failed is not recorded, the others are', async () => {
         // Given - a file whose first key fails at its first step
         const project = await projectOf({ Machinefile: 'chores: shout\nwords: [hi]\n' });
-        const dev = newMachine('dev', compose(project.files, [chores, words], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [chores, words], undefined));
         const [, , shown] = await applying(dev, '--yes');
 
         // When - its plan is applied
@@ -164,7 +163,7 @@ describe('remove', () => {
     ])('testAPlanReadsOnePhase: the plan of phase "%s"', async (phase, want) => {
         // Given - a file with a key baked in an image and a key of apply
         const project = await projectOf({ Machinefile: 'baked: crust\nwords: [hi]\n' });
-        const dev = newMachine('dev', compose(project.files, [baked, words], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [baked, words], undefined));
 
         // When - its plan is read for one phase
         const [exit, answered] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile', ...(phase === '' ? [] : ['--phase', phase]));

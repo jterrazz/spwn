@@ -1,7 +1,6 @@
 import { settled } from '@spwn/test/double';
 
 import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -14,9 +13,9 @@ import {
     greeting,
     Held,
     looping,
+    machineOf,
     projectOf,
     rooted,
-    saying,
     tools,
 } from '../__setup__/proofs.ts';
 
@@ -200,9 +199,9 @@ describe('outcomes', () => {
         const keys = [greeting, admin, tools, ...looping];
         const part = compose(project.files, keys, root.port);
         const machines = new Map<string, Machine>(
-            ['dev', 'lab', 'fen'].map((name) => [name, newMachine(name, part).on(saying)]),
+            ['dev', 'lab', 'fen'].map((name) => [name, machineOf(name, part)]),
         );
-        machines.set('moss', newMachine('moss', compose(project.files, keys, loosened.port)).on(saying));
+        machines.set('moss', machineOf('moss', compose(project.files, keys, loosened.port)));
         await remember(background(), machines.get('lab') as Machine, follows, { file: 'Machinefile' });
 
         // When - each outcome is asked of its machine
@@ -254,7 +253,7 @@ describe('outcomes', () => {
     test('testAnApplyRunsThePlanItShowedOrNothing: with no digest it shows the plan, a plan changed since is refused, the plan shown again runs', async () => {
         // Given - a machine over a project whose file says hello
         const project = await projectOf({ Machinefile: 'greeting: hello\n' });
-        const dev = newMachine('dev', compose(project.files, [greeting], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting], undefined));
         const shown = digest('dev', 'Machinefile', hello('dev'));
 
         // When - an apply with no digest, then the file changes and the digest shown is given, then the new plan's

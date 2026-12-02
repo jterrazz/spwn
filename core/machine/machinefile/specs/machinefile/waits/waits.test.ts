@@ -1,13 +1,12 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
-import { alarm, Carrier, chores, projectOf, saying, shownDigest, words } from '../__setup__/proofs.ts';
+import { alarm, Carrier, chores, machineOf, projectOf, shownDigest, words } from '../__setup__/proofs.ts';
 
 async function approved(machine: Machine): Promise<readonly [number, string, string]> {
     const [, , shown] = await machine.command('machinefile', 'apply', '--on', 'dev', '--yes', 'Machinefile');
@@ -25,7 +24,7 @@ describe('waits', () => {
     test('testAStepThatFailsStopsWhatWaitsOnItInAnotherKey: a key is planned after what it waits on, and stopped with it', async () => {
         // Given - a key whose name comes before the key it waits on, which fails, and a key that waits on nothing
         const project = await projectOf({ Machinefile: 'alarm: [ring]\nchores: shout\nwords: [hi]\n' });
-        const dev = newMachine('dev', compose(project.files, [alarm, chores, words], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [alarm, chores, words], undefined));
 
         // When - its plan is read, then applied
         const [, answered] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
@@ -45,7 +44,7 @@ describe('waits', () => {
         // Given - a key that carries its own steps and waits on a key that fails
         const project = await projectOf({ Machinefile: 'carried: [hello]\nchores: shout\n' });
         const key = new Carrier();
-        const dev = newMachine('dev', compose(project.files, [key.key().after('chores'), chores], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [key.key().after('chores'), chores], undefined));
 
         // When - its plan is applied
         const failed = await approved(dev);

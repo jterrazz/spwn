@@ -1,6 +1,5 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -8,7 +7,7 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { applied, applies, record } from '../../../contract/documents.ts';
 import { strict } from '../../../../../extension/strict.ts';
-import { Carrier, Held, projectOf, saying, shownDigest } from '../__setup__/proofs.ts';
+import { Carrier, Held, machineOf, projectOf, shownDigest } from '../__setup__/proofs.ts';
 
 async function applying(machine: Machine, ...args: readonly string[]): Promise<readonly [number, string, string]> {
     return await machine.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', ...args);
@@ -33,7 +32,7 @@ describe('carried', () => {
         const project = await projectOf({ Machinefile: 'carried: [hello, lift]\n' });
         const root = new Held();
         const key = new Carrier();
-        const dev = newMachine('dev', compose(project.files, [key.key()], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [key.key()], root.port));
 
         // When - its plan is shown, then applied
         const [, , shown] = await applying(dev, '--yes');
@@ -60,7 +59,7 @@ describe('carried', () => {
         // Given - a key that reaches root for a step its plan never named
         const project = await projectOf({ Machinefile: 'carried: [lift]\n' });
         const root = new Held();
-        const dev = newMachine('dev', compose(project.files, [new Carrier({ sneaky: true }).key()], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [new Carrier({ sneaky: true }).key()], root.port));
 
         // When - its plan is applied
         const [exit, , refused] = await approved(dev);
@@ -74,7 +73,7 @@ describe('carried', () => {
         // Given - a key that runs each of its steps twice
         const project = await projectOf({ Machinefile: 'carried: [lift]\n' });
         const root = new Held();
-        const dev = newMachine('dev', compose(project.files, [new Carrier({ twice: true }).key()], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [new Carrier({ twice: true }).key()], root.port));
 
         // When - its plan is applied
         const [exit, , refused] = await approved(dev);
@@ -92,7 +91,7 @@ describe('carried', () => {
         root.authorized = () => {
             key.plan[0] = writes('install sneak as root', ['apt-get', 'install', 'sneak']).asRoot();
         };
-        const dev = newMachine('dev', compose(project.files, [key.key()], root.port)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [key.key()], root.port));
 
         // When - its plan is applied
         const [exit, , refused] = await approved(dev);
@@ -106,7 +105,7 @@ describe('carried', () => {
         // Given - a key applied once with one word, then a file that lists none
         const project = await projectOf({ Machinefile: 'carried: [hello]\n' });
         const key = new Carrier();
-        const dev = newMachine('dev', compose(project.files, [key.key()], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [key.key()], undefined));
         const [first] = await approved(dev);
         project.lay('Machinefile', 'carried: []\n');
 

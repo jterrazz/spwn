@@ -1,11 +1,10 @@
 import { settled } from '@spwn/test/double';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
-import { admin, chores, fails, greeting, Held, projectOf, saying, words } from '../__setup__/proofs.ts';
+import { admin, chores, fails, greeting, Held, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: a time of the day the engine runs in, as its clock would tell it: the days and hours are this computer's own,
 // as the hour of a nightly update is.
@@ -32,7 +31,7 @@ describe('nightly', () => {
         // Given - a machine that follows no file yet
         const project = await projectOf({ Machinefile: 'words: [hello]\n' });
         const part = compose(project.files, [words], undefined);
-        const dev = newMachine('dev', part).on(saying);
+        const dev = machineOf('dev', part);
         const unfollowed = await beat(part, dev, at(2026, 12, 1, 3, 30));
 
         // When - it follows the file with an hour, then beats come, then the hour is stopped and a beat comes
@@ -60,7 +59,7 @@ describe('nightly', () => {
         // Given - a machine that follows a file whose step fails, with an hour
         const project = await projectOf({ Machinefile: 'chores: shout\n' });
         const part = compose(project.files, [chores], undefined);
-        const dev = newMachine('dev', part).on(saying);
+        const dev = machineOf('dev', part);
         const [, , followed] = await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile', '--nightly', '03:00');
 
         // When - beats come through two nights
@@ -79,7 +78,7 @@ describe('nightly', () => {
         const project = await projectOf({ Machinefile: 'greeting: hello\nadmin: git\n' });
         const root = new Held();
         const part = compose(project.files, [greeting, admin], root.port);
-        const dev = newMachine('dev', part).on(saying);
+        const dev = machineOf('dev', part);
         await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile', '--nightly', '03:00');
 
         // When - the night comes

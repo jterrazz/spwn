@@ -2,7 +2,6 @@ import { settled } from '@spwn/test/double';
 import { chmodSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
@@ -11,7 +10,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose, declared, resolved } from '../../../composition.ts';
 import { follows, plan } from '../../../contract/documents.ts';
 import { noFile } from '../../../contract/modes.ts';
-import { digest, fails, greeting, projectOf, saying, tools, words } from '../__setup__/proofs.ts';
+import { digest, fails, greeting, machineOf, projectOf, tools, words } from '../__setup__/proofs.ts';
 
 // value: every file below a folder, by its path from it, as its mode and its bytes.
 function laid(home: string): Readonly<Record<string, string>> {
@@ -60,7 +59,7 @@ describe('files', () => {
             chain[`d${String(at)}.yaml`] = `extends: d${String(at + 1)}.yaml\n`;
         }
         const project = await projectOf(chain);
-        const dev = newMachine('dev', compose(project.files, [greeting, words], undefined)).on(saying);
+        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined));
         const planOf = async (file: string): Promise<readonly [number, string, string]> =>
             await dev.command('machinefile', 'plan', '--on', 'dev', file);
 
@@ -125,7 +124,7 @@ describe('files', () => {
         const project = await projectOf({ Machinefile: 'greeting: hello\nswitches:\n    example: off\n' });
         const part = compose(project.files, [], undefined);
         const machines = new Map<string, Machine>(
-            ['dev', 'lab', 'moor', 'fen', 'heath'].map((name) => [name, newMachine(name, part)]),
+            ['dev', 'lab', 'moor', 'fen', 'heath'].map((name) => [name, machineOf(name, part)]),
         );
         for (const [name, file] of [['lab', 'Machinefile'], ['moor', 'gone.yaml'], ['fen', '../Machinefile'], ['heath', '']] as const) {
             await remember(background(), machines.get(name) as Machine, follows, { file });
@@ -164,7 +163,7 @@ describe('files', () => {
         });
         chmodSync(join(project.root, '.ssh/config'), 0o600);
         const seen = laid(project.root);
-        const mac = newMachine(thisMac, compose(project.files, [greeting, tools], undefined)).on(saying);
+        const mac = machineOf(thisMac, compose(project.files, [greeting, tools], undefined));
 
         // When - This Mac follows it, plans, compares, applies, updates, explains, validates, plans an image, unfollows
         const exits = [];

@@ -1,5 +1,3 @@
-import { packageData } from '@spwn/test/data';
-import { composeMachine, defineProgram, ubuntu } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,8 +13,10 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command, Local } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
 import { kernel } from '../../../../../engine/specs/extensiontest/host/__setup__/home.ts';
-import type { System } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
 import { keyOf, preparedOf, removingOf } from '../../../../../extension/bind.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
 import { Key } from '../../../../../extension/key.ts';
 import type { AsRoot, Carried, Prepared, Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
@@ -27,36 +27,19 @@ import { writes, writesUnknown } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Step as Shown } from '../../../contract/documents.ts';
 
-// value: `say`, a program the proofs make up for the key `greeting`: it says a word and prints it, and refuses to
-// shout, exit 1 with the reason on its error stream.
-const say = defineProgram({
-    scenarios: [
-        {
-            answer: ({ words }) =>
-                words.word === 'shout'
-                    ? { exit: 1, stderr: 'say: a word is said, never shouted\n' }
-                    : { stdout: `${words.word ?? ''}\n` },
-            shape: '<word>',
-        },
-    ],
-    declared: {
-        at: '2026-12-02',
-        by: 'T2-MACHINEFILE',
-        why: 'the program the proofs of the Machinefile make up for their keys',
-    },
-    description: 'A program the proofs make up, which says a word and prints it, and refuses to shout.',
-    path: { 'ubuntu-24.04': '/usr/local/bin/say' },
-    program: 'say',
-});
+// value: the words the keys of the proofs say, each also taken back.
+const vocabulary = ['a', 'b', 'base', 'crust', 'deep', 'done', 'hello', 'hi', 'left', 'mid', 'ring', 'right', 'same', 'there'];
 
-// value: the system the machines of the proofs run on: Ubuntu, with `say`.
-export const saying: System = {
-    boot: () => {
-        const machine = composeMachine(ubuntu, { data: packageData(), programs: [say] });
-        return { run: (argv) => machine.run({ argv }) };
-    },
-    name: 'ubuntu-24.04',
-};
+// value: a machine of the proofs held in memory, which answers `say`, a program the proofs make up for their keys: it
+// says a word of theirs and prints it, `unsaid-<word>` included, and refuses to shout, exit 1 with the reason; any
+// other command answers 127, as a shell does for a program it does not have.
+export function machineOf(name: string, part: Extension): Proved {
+    const machine = newMachine(name, part).answer('say: a word is said, never shouted\n', 1, 'say', 'shout');
+    for (const word of [...vocabulary, ...vocabulary.map((one) => `unsaid-${one}`), 'unsaid-stranger']) {
+        machine.answer(`${word}\n`, 0, 'say', word);
+    }
+    return machine;
+}
 
 // value: a plan of the proofs that says each word it lists.
 async function sayingEach(
