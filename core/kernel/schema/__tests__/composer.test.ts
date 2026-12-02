@@ -10,9 +10,12 @@ import { recipes } from './__setup__/recipes.ts';
 
 const root = resolve(import.meta.dir, '../../../..');
 
-// value: the Go driver of the differential, in the port's folder: it writes seeded documents and the oracle's
-// reading of each.
-const driver = join(root, 'specs/port/schema-fuzz/driver');
+// value: the oracle's module, the Go of the rework under `__legacy__/go` with the paths it had at the root.
+const oracle = join(root, '__legacy__/go');
+
+// value: the Go driver of the differential, in the port's folder of the oracle: it writes seeded documents and the
+// oracle's reading of each.
+const driver = join(oracle, 'specs/port/schema-fuzz/driver');
 
 // value: the oracle's two documents kept under `internal/`, which only a test laid over the folder of each reaches.
 const inside = ['core/machine/image', 'core/machine/machine'].map(
@@ -121,9 +124,10 @@ function driven(flags: readonly string[], given = ''): readonly [number, string[
     const handed = join(folder, 'given.jsonl');
     writeFileSync(handed, given);
     const more = given === '' ? [] : ['-given', handed];
-    const ran = Bun.spawnSync(['go', 'run', '-mod=mod', '.', ...flags, ...more, '-out', out], {
-        cwd: driver,
-    });
+    const ran = Bun.spawnSync(
+        ['env', 'GOWORK=off', 'go', 'run', '-mod=mod', '.', ...flags, ...more, '-out', out],
+        { cwd: driver },
+    );
     const written = ran.exitCode === 0 ? readFileSync(out, 'utf8') : '';
     rmSync(folder, { force: true, recursive: true });
     const lines = written.split('\n').filter((line) => line !== '').length;
@@ -165,9 +169,9 @@ describe('composer', () => {
     test('the port reads the two state files the oracle keeps under internal as the oracle does', () => {
         // Given - the machine's record and the image store, judged by a test laid over the folder of each
         const folder = mkdtempSync(join(tmpdir(), 'schema-own-'));
-        const dump = join(root, 'specs/port/schema-fuzz/testdata/dump_test.go');
+        const dump = join(oracle, 'specs/port/schema-fuzz/testdata/dump_test.go');
         const laid = inside.map((one): [string, string] => [
-            join(root, one, 'port_dump_test.go'),
+            join(oracle, one, 'port_dump_test.go'),
             dump,
         ]);
         const overlay = join(folder, 'overlay.json');
@@ -175,7 +179,12 @@ describe('composer', () => {
         const owners = inside.map((one) => `./${one}`);
         const flags = ['-count=1', '-overlay', overlay];
         const handed = ['-args', `-port.out=${folder}`, '-port.seeds=300'];
-        const ran = Bun.spawnSync(['go', 'test', ...flags, ...owners, ...handed], { cwd: root });
+        const ran = Bun.spawnSync(
+            ['env', 'GOWORK=off', 'go', 'test', ...flags, ...owners, ...handed],
+            {
+                cwd: oracle,
+            },
+        );
         const files = readdirSync(folder).filter((one) => one.endsWith('.jsonl'));
         const written = files.map((one) => readFileSync(join(folder, one), 'utf8')).join('\n');
         rmSync(folder, { force: true, recursive: true });

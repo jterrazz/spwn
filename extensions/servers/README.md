@@ -14,7 +14,7 @@ It is the first extension that is on for some machines and off for the others: i
 
 - Owns: which machines are servers, and the check Spwn asks of each.
 - Imports: `core/extension`, the standard library, itself.
-- Imported by: nothing; one line of `app/extensions.go` lists it.
+- Imported by: nothing; one line of `__legacy__/go/app/extensions.go` lists it.
 
 ## Read it in five minutes
 
@@ -22,7 +22,7 @@ It is the first extension that is on for some machines and off for the others: i
 2. `contract/servers.go`: the calls, their documents, each way they fail and its repair.
 3. `internal/domain/check.go`: what a check is, an http or https URL or a host and a port, and the command that asks it, pure.
 4. `internal/application/servers.go`: one use case per call, each through the handle: `TurnedOn` and `Turn` for the switch, `Run` for the reads.
-5. `specs/servers_test.go`: the conformance suite of the API, then every declared outcome, on a machine of the kit.
+5. `__legacy__/go/extensions/servers/specs/servers_test.go`: the conformance suite of the API, then every declared outcome, on a machine of the kit.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 

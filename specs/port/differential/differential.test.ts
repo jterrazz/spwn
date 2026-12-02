@@ -33,6 +33,10 @@ import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts'
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
 
+// value: the oracle's module, the Go of the rework under `__legacy__/go` with the paths it had at the root, the data
+// it reads copied there from the root by `make oracle-shared`, which `make port-differential` runs first.
+const oracleModule = join(root, '__legacy__/go');
+
 // value: the port's engine as `make port-differential` builds it for the system it runs on, and the way the Makefile
 // says the oracle is had: `built` (the Go built as it ships), `record` (built, its answers frozen into the fixture and
 // the list of what is compared written again) or `frozen` (the fixture alone, once the Go is gone).
@@ -120,9 +124,12 @@ function oracleCalls(): readonly string[] {
     }
     const home = mkdtempSync('/tmp/port-calls-');
     const driver = join(home, 'driver');
-    const made = Bun.spawnSync(['go', 'build', '-mod=mod', '-o', driver, '.'], {
-        cwd: join(port, 'calls/driver'),
-    });
+    const made = Bun.spawnSync(
+        ['env', 'GOWORK=off', 'go', 'build', '-mod=mod', '-o', driver, '.'],
+        {
+            cwd: join(oracleModule, 'specs/port/calls/driver'),
+        },
+    );
     const ran = Bun.spawnSync([driver], { cwd: home, env: { HOME: home } });
     rmSync(home, { force: true, recursive: true });
     if (made.exitCode !== 0 || ran.exitCode !== 0) {
@@ -144,12 +151,14 @@ const kept = sums(sumFile);
 // invariant: the oracle is the Go of `./app/cli`, built here from the files whose sum is the one kept at the frozen
 // commit, and named so by its own build information; no program left under `.artifacts` stands for it.
 function goOracle(): string {
-    const refused = heldTo(kept, { source: sourceSum(root) });
+    const refused = heldTo(kept, { source: sourceSum(root, oracleModule) });
     if (refused.length > 0) {
         throw new Error(refused.join('; '));
     }
     const binary = join(root, '.artifacts/port/oracle-go');
-    const made = Bun.spawnSync(['go', 'build', '-o', binary, './app/cli'], { cwd: root });
+    const made = Bun.spawnSync(['env', 'GOWORK=off', 'go', 'build', '-o', binary, './app/cli'], {
+        cwd: oracleModule,
+    });
     const named = Bun.spawnSync(['go', 'version', '-m', binary], { cwd: root }).stdout.toString();
     if (made.exitCode !== 0 || !/^\tpath\tspwn\.sh\/app\/cli$/mu.test(named)) {
         throw new Error(`the oracle was not built from ./app/cli: ${made.stderr.toString()}`);

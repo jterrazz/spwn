@@ -78,9 +78,9 @@ describe('ledger', () => {
         );
         const { lines } = untranslated(
             [
-                'specs/port/calls/driver/main.go::main owed by DOOR-LOAD: no test',
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T0-WIRE: merged',
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T9-MADE-UP: no lot',
+                '__legacy__/go/specs/port/calls/driver/main.go::main owed by DOOR-LOAD: no test',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T0-WIRE: merged',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T9-MADE-UP: no lot',
             ].join('\n'),
         );
 
@@ -102,7 +102,7 @@ describe('ledger', () => {
         expect(
             owed(root, lines, lots(written), mergedBy('merge(lot/t0-wire): the socket\n')),
         ).toStrictEqual([
-            'specs/port/calls/driver/main.go holds no Go test main',
+            '__legacy__/go/specs/port/calls/driver/main.go holds no Go test main',
             'untranslated.txt:2: TestARefusedBindLeavesNoPidInTheLock is owed by T0-WIRE, a lot already merged',
             'untranslated.txt:3: TestARefusedBindLeavesNoPidInTheLock is owed by T9-MADE-UP, which is no lot of the plan',
         ]);

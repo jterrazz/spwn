@@ -1,0 +1,34 @@
+# invariant: the data the oracle embeds or reads, which the TypeScript owns at the root: `make oracle-shared` copies
+# each path below from the root to the same path here before every target that builds or tests the oracle, so the Go
+# reads exactly the root's bytes and git keeps one copy. This file is that list, one path from the root a line, and
+# what keeps each copy out of git.
+/app/cli/commands.yaml
+/app/cli/infrastructure/outbound/terminal/completion/
+/app/cli/messages.yaml
+/app/cli/specs/stories/
+/app/desktop/native/src/next.rs
+/app/desktop/native/tauri.conf.json
+/app/desktop/specs/bench/unproved.sh
+/app/desktop/specs/pages/demo.json
+/app/desktop/specs/pages/engine.json
+/core/plugin/manifest.schema.json
+/extensions/accounts/specs/stories/
+/extensions/accounts/store/
+/extensions/activity/specs/stories/
+/extensions/automations/specs/stories/
+/extensions/awake/specs/stories/
+/extensions/example/store/
+/extensions/ports/specs/stories/
+/extensions/servers/specs/stories/
+/extensions/storage/specs/stories/
+/scripts/install/install.sh
+/specs/acceptance/README.md
+/specs/systems/attested/
+/specs/systems/pending.txt
+/specs/systems/programs/
+/store/agents/
+/store/images/
+/store/packs/
+/store/plugins/
+/store/teams/
+/store/templates/

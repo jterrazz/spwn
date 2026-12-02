@@ -16,7 +16,7 @@ The core is the kernel, the two API surfaces (`extension`, `plugin`), the engine
 
 The engine is under the spaces and names none of their bricks. One file does, `core.go` here: it hands the bricks of the spaces to the engine, and it is what a program composes. A rule refuses any other file that reaches into a space from outside the spaces.
 
-The spaces lean one way: Agent may lean on Machine, OS on both, never the reverse, and the kernel and the two APIs import no space. Each says which space it is by `space:` in its `zone.yaml`, an extension says which one it adds a capability to by `Space` in its value, and two rules of [the borders](../specs/architecture/skeleton/borders.md) hold both.
+The spaces lean one way: Agent may lean on Machine, OS on both, never the reverse, and the kernel and the two APIs import no space. Each says which space it is by `space:` in its `zone.yaml`, an extension says which one it adds a capability to by `Space` in its value, and two rules of [the borders](../__legacy__/go/specs/architecture/skeleton/borders.md) hold both.
 
 The API sits below the bricks of the core on purpose: the core gives its own pages, calls and settings through the same `extension.Extension` value an extension gives, so nothing an extension can do is a privilege of the core's own bricks.
 

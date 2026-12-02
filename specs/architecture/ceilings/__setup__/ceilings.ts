@@ -167,12 +167,7 @@ export function loosened(
 const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
 const debts = 'baseline.txt';
 const unread = new Set(['.artifacts', '.git', '__fixtures__', '__legacy__', 'node_modules']);
-const built = new Set([
-    'app/desktop/dist',
-    'app/desktop/native/target',
-    'native/door/target',
-    'specs/port/schema-fuzz/testdata',
-]);
+const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);
 
 function found(files: Files, folder: string): readonly string[] {
     return files

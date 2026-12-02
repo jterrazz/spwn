@@ -50,6 +50,9 @@ export type Ceilings = { readonly stories: Level; readonly untranslated: Level }
 export type Judged = { readonly lines: readonly string[]; readonly missing: readonly string[] };
 
 const skipped = new Set(['.artifacts', '.git', 'node_modules']);
+
+// value: the oracle's module from the root, where the Go of a zone stands at the zone's own path.
+export const oracle = '__legacy__/go';
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 const testOf = /^func (?<name>Test\w+)\(/gmu;
 const caseOf = /<testcase\b(?<attributes>[^>]*?)(?:\/>|>(?<body>[\s\S]*?)<\/testcase>)/gu;
@@ -121,27 +124,34 @@ export function owedIn(
 ): { readonly lines: readonly Untranslated[]; readonly refused: readonly string[] } {
     const own = untranslated(source);
     return {
-        lines: own.lines.filter((one) => one.path === zone || one.path.startsWith(`${zone}/`)),
+        lines: own.lines.filter((one) =>
+            [zone, `${oracle}/${zone}`].some(
+                (folder) => one.path === folder || one.path.startsWith(`${folder}/`),
+            ),
+        ),
         refused: own.refused,
     };
 }
 
-// invariant: a zone is a folder of the repository, and everything under it is its own: its Go tests (`func Test…`),
-// its lines of `untranslated.txt` by the file each names, and the calls its Go declares outside its tests (`Name:
-// "x.y"`); a zone that is no folder is refused, never read as empty. The calls the port declares and the tests that ran
-// and passed are handed in, the first read by the caller from the engine's composition, the second from the report of
-// `bun test` of the zone, never from a file of the ledger or the text of a test.
+// invariant: a zone is a folder of the repository, and everything under it is its own: its Go tests (`func Test…`)
+// and the calls its Go declares outside its tests (`Name: "x.y"`), both read from the zone's path in the oracle's module,
+// and its lines of `untranslated.txt` by the file each names; a zone that is a folder neither of the root nor of the
+// oracle's module is refused, never read as empty. The calls the port declares and the tests that ran and passed are
+// handed in, the first read by the caller from the engine's composition, the second from the report of `bun test` of
+// the zone, never from a file of the ledger or the text of a test.
 export function facts(
     root: string,
     zone: string,
     declared: ReadonlySet<string>,
     ran: readonly Case[],
 ): Facts | string {
-    const folder = join(root, zone);
-    if (!existsSync(folder) || !statSync(folder).isDirectory()) {
+    const go = `${oracle}/${zone}`;
+    const isFolder = (path: string): boolean =>
+        existsSync(join(root, path)) && statSync(join(root, path)).isDirectory();
+    if (!isFolder(zone) && !isFolder(go)) {
         return `refused: ${zone} is no folder of the repository`;
     }
-    const found = files(root, zone);
+    const found = isFolder(go) ? files(root, go) : [];
     const source = text(root, 'specs/port/untranslated.txt');
     const own = owedIn(source, zone);
     const kept = recordings(root);
@@ -189,9 +199,10 @@ export function compares(found: Facts): readonly string[] {
     return found.calls.filter((one) => found.declared.has(one));
 }
 
-// value: the brick of a Go test: the folder just under the zone that holds it, or the zone when it holds it directly.
+// value: the brick of a Go test: the folder just under the zone that holds it in the oracle's module, or the zone when it
+// holds it directly.
 function brickOf(zone: string, path: string): string {
-    const [first = '', ...rest] = path.slice(zone.length + 1).split('/');
+    const [first = '', ...rest] = path.slice(oracle.length + zone.length + 2).split('/');
     return rest.length === 0 ? zone : `${zone}/${first}`;
 }
 
@@ -285,7 +296,7 @@ export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
         lines: [
             `${found.zone}: ${String(found.goTests.length)} Go tests, ${String(found.owed.length)} owed in untranslated.txt, ${String(found.calls.length)} calls, ${String(compared)} compared`,
             ...missing.map((one) => `  missing: ${one}`),
-            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines, its built inputs and an input the oracle answered',
+            'held by a machine: the replay of the recordings of __legacy__/go/app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines, its built inputs and an input the oracle answered',
             'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
             missing.length === 0 ? `${found.zone} matches` : `${found.zone} does not match`,
         ],

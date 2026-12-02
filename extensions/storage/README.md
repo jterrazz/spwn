@@ -19,9 +19,9 @@ It is the second extension, in the same form as `accounts` with a different shap
 2. `contract/storage.go`: the calls and their documents; `Free` states what it destroys under `Confirm`, and `Erase` and `Move` ask for the plugin's name typed again. `contract/acts.go`: what each plugin's erase takes, and the folder each plugin left with the command that has its tool say where it keeps it now.
 3. `internal/domain/disk.go`: the rules, pure: a disk read from what `df` prints, nearly full under a tenth free.
 4. `internal/application/disk.go`: the machine's disk asked through the handle; the host's images asked through its contract. `internal/application/acts.go`: the erase and the move, through the home.
-5. `internal/application/gateway/images.go`: where the host keeps images, whatever the place; `specs/gatewaytest/` is the suite every adapter passes.
-6. `internal/infrastructure/local/` and `specs/fake/`: a folder of this host, and the adapter of proofs.
-7. `page/storage.go`, `specs/storage_test.go`, `specs/outcomes_test.go`, `specs/acts_test.go`, `specs/secrets_test.go`: the presenter of the page, the reads on each fake system, every declared outcome, the erase and the move on a real folder, and no credential in an output. `specs/stories/`: the commands through the built program, on a home seeded with the released Spwn's tree.
+5. `internal/application/gateway/images.go`: where the host keeps images, whatever the place; `__legacy__/go/extensions/storage/specs/gatewaytest/` is the suite every adapter passes.
+6. `internal/infrastructure/local/` and `__legacy__/go/extensions/storage/specs/fake/`: a folder of this host, and the adapter of proofs.
+7. `page/storage.go`, `__legacy__/go/extensions/storage/specs/storage_test.go`, `__legacy__/go/extensions/storage/specs/outcomes_test.go`, `__legacy__/go/extensions/storage/specs/acts_test.go`, `__legacy__/go/extensions/storage/specs/secrets_test.go`: the presenter of the page, the reads on each fake system, every declared outcome, the erase and the move on a real folder, and no credential in an output. `specs/stories/`: the commands through the built program, on a home seeded with the released Spwn's tree.
 
 ## Owns
 

@@ -42,7 +42,7 @@ A brick proves itself in its own `specs/`. What is proved here exists only once 
 | `story_test.go`    | one journey through the built binary, from a machine started to the same machine deleted                                                 |
 | `wire_test.go`     | the documents of the core are the same bytes with no extension and with all of them                                                      |
 
-Each is listed, with the test that proves it bites, in [the borders](../specs/architecture/skeleton/borders.md).
+Each is listed, with the test that proves it bites, in [the borders](../__legacy__/go/specs/architecture/skeleton/borders.md).
 
 ## Owns
 

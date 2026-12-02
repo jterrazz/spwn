@@ -2,7 +2,7 @@
 
 Sign a machine in to the services its tools need.
 
-It is the specimen of an extension: everything it adds to the program is the one value of `extension.go`, each line a concept of the API. Delete this folder and its line in `app/extensions.go`: the program builds, and nothing of the core or of a host changes.
+It is the specimen of an extension: everything it adds to the program is the one value of `extension.go`, each line a concept of the API. Delete this folder and its line in `__legacy__/go/app/extensions.go`: the program builds, and nothing of the core or of a host changes.
 
 ```sh
 .artifacts/go/spwn accounts list dev
@@ -19,7 +19,7 @@ It is the specimen of an extension: everything it adds to the program is the one
 4. `internal/domain/signin.go`: the rules, pure: what the provider's own program says of who is signed in; an address never shown whole.
 5. `internal/application/signins.go`: one use case per call, the plan of the key, the check. The machine is reached through the handle alone.
 6. `page/signins.go`: the presenter, which folds what `accounts.list` answered into the blocks of the page; it asks for nothing.
-7. `specs/accounts_test.go`: the conformance suite of the API, then every declared outcome.
+7. `__legacy__/go/extensions/accounts/specs/accounts_test.go`: the conformance suite of the API, then every declared outcome.
 
 It reaches a machine only through the handle and keeps nothing on the host, so it has no gateway of its application and no `internal/infrastructure`; `extensions/storage` has both.
 

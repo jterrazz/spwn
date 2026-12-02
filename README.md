@@ -22,7 +22,7 @@ The one thing shipped beside it is the script that installs it, in `scripts/inst
 
 Every unit is a folder, and [the map](docs/reference/map.md) lists them all: a `living` unit holds code that builds and is proved, an `outline` holds its README and its declaration, with the names of what it will give.
 
-Start with [the map](docs/reference/map.md), then [`core/extension/extension.go`](core/extension/extension.go) and [`extensions/accounts/extension.go`](extensions/accounts/extension.go).
+Start with [the map](docs/reference/map.md), then [`__legacy__/go/core/extension/extension.go`](__legacy__/go/core/extension/extension.go) and [`__legacy__/go/extensions/accounts/extension.go`](__legacy__/go/extensions/accounts/extension.go).
 
 What can be added is two closed lists, each a page generated from the code: [the API of extensions](docs/reference/extension-api.md), and [the manifest of a plugin](docs/reference/plugin-manifest.md).
 
@@ -32,17 +32,16 @@ A file a person writes is described once, on [`core/kernel/schema`](core/kernel/
 
 ```sh
 make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
-make oracle-skeleton           # the Go oracle: gofmt, vet, the build for macOS, the rules, every test, the deletion of each living extension
-make oracle-skeleton-borders   # every border of the Go, its verdict, what it protects
+make oracle-skeleton           # the Go oracle: gofmt, vet, the build for macOS, every test but its retired structural rules
 make skeleton-build            # the Go program, .artifacts/go/spwn
 ```
 
-The program is being ported from Go to TypeScript on Bun: the Go stays, frozen, as the oracle the port is held to, and its gates are the `oracle-*` targets.
+The program is being ported from Go to TypeScript on Bun: the Go stays, frozen, as the oracle the port is held to, in `__legacy__/go` with the paths it had at the root, and its gates are the `oracle-*` targets. Its rules of the tree are retired there, so the borders below are the TypeScript rules' to hold, `specs/architecture/` (`specs/port/divergences.md`).
 
 Nothing that exists only for tests sits unmarked among product code. In Go the mark is a folder named `specs`; a TypeScript member keeps `__tests__/`.
 
 1. The test of a file is `x_test.go` beside it; the outcomes of a unit are in its `specs/` folder.
 2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root, and the fake systems are `specs/systems/`.
-3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of [the borders](specs/architecture/skeleton/borders.md) hold it.
+3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of [the borders](__legacy__/go/specs/architecture/skeleton/borders.md) hold it.
 
 Go cannot take `__tests__`: its tools skip every folder whose name begins with `_` or `.` ([what `./...` matches](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)), so a test under it would never run.
