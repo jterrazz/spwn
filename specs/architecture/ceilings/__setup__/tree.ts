@@ -106,6 +106,7 @@ export const written = [
     'specs/architecture/baseline.txt ceiling 6',
     'specs/port/stories-passing.txt floor 1',
     'specs/port/divergences.md:go-tests ceiling 1',
+    'specs/port/divergences.md:lines ceiling 0',
     'specs/port/untranslated.txt:calls ceiling 0',
     'specs/port/untranslated.txt:dropped ceiling 0',
     'specs/port/untranslated.txt:tests ceiling 1',

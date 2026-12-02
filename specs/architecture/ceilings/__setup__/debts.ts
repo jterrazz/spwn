@@ -6,14 +6,19 @@ const divergences = 'specs/port/divergences.md';
 // value: the three kinds of the port's debt (plan amendment 39), each its own ceiling: OWED, a call or a Go test not
 // ported yet, the lines of `untranslated.txt` owed by a lot, its call lines and its other lines held apart so a call
 // declared frees no slot for a test; DROPPED, the lines `dropped by` a decision of the vision; DIVERGENT, the Go tests
-// the rows of `divergences.md` excuse, each counted once.
+// the rows of `divergences.md` excuse, each counted once, and the rows that let a line of an engine differ, those of
+// "The two engines" and "The recordings".
 export const callLines = `${untranslated}:calls`;
 export const testLines = `${untranslated}:tests`;
 export const droppedLines = `${untranslated}:dropped`;
 export const excusedTests = `${divergences}:go-tests`;
+export const excusedLines = `${divergences}:lines`;
 
 // value: the kinds that may rise, by lines that carry their form alone, and stand outside the debt sum; OWED only falls.
-export const mayRise: ReadonlySet<string> = new Set([droppedLines, excusedTests]);
+export const mayRise: ReadonlySet<string> = new Set([droppedLines, excusedTests, excusedLines]);
+
+// value: the sections of `divergences.md` whose rows let a line of an engine differ.
+const lineSections = new Set(['The two engines', 'The recordings']);
 
 // value: a Go test as a row of `divergences.md` names it, `` `<path>_test.go` › <Name> ``; the rows themselves are
 // read whole, and refused, by `specs/port/ledger/`.
@@ -36,8 +41,23 @@ function cells(row: string): readonly string[] {
         .split(/(?<!\\)\|/u);
 }
 
-function rowsOf(text: string): readonly string[] {
-    return lines(text).filter((line) => line.startsWith('|'));
+// value: each row of a table of `divergences.md` with the `##` section it stands under, past each table's head and rule.
+function rowsOf(text: string): readonly { readonly row: string; readonly section: string }[] {
+    const found: { row: string; section: string }[] = [];
+    let section = '';
+    let seen = 0;
+    for (const line of lines(text)) {
+        if (line.startsWith('## ')) {
+            section = line.slice(3).trim();
+            seen = 0;
+        } else if (line.startsWith('|')) {
+            seen += 1;
+            if (seen > 2) {
+                found.push({ row: line, section });
+            }
+        }
+    }
+    return found;
 }
 
 // invariant: the port's debt is counted while `untranslated.txt` is in the tree, and `divergences.md` leaves only with
@@ -61,35 +81,41 @@ export function portCeilings(files: Files): readonly {
     const owed = lines(owing).filter((line) => !line.includes(' dropped by '));
     const calls = owed.filter((line) => line.startsWith('call::')).length;
     const goTests = new Set(
-        rowsOf(rows).flatMap((row) =>
+        rowsOf(rows).flatMap(({ row }) =>
             [...row.matchAll(namedGoTest)].map(
                 (one) => `${one.groups?.path ?? ''}::${one.groups?.name ?? ''}`,
             ),
         ),
     );
+    const lineRows = rowsOf(rows).filter((one) => lineSections.has(one.section)).length;
     return [
         { count: calls, direction: 'ceiling', name: callLines },
         { count: owed.length - calls, direction: 'ceiling', name: testLines },
         { count: dropped.length, direction: 'ceiling', name: droppedLines },
         { count: goTests.size, direction: 'ceiling', name: excusedTests },
+        { count: lineRows, direction: 'ceiling', name: excusedLines },
     ];
 }
 
 // invariant: no line of the kinds that may rise lacks its form: a line dropped cites a section of DECISIONS or STATE.md
-// by its title, and a row that excuses a Go test names it red on the oracle's answer, in its last cell, and the decision
-// or plan row it follows, in its fourth.
+// by its title, and a row that excuses a Go test (named red on the oracle's answer, in its last cell) or lets a line of
+// an engine differ names the decision or plan row it follows, in its fourth.
 export function unformed(files: Files): readonly string[] {
     const dropped = lines(files.read(untranslated) ?? '')
         .filter((line) => line.includes(' dropped by ') && !droppedForm.test(line))
         .map((line) => `${untranslated}: \`${line}\` cites no section of DECISIONS or STATE.md`);
-    const divergent = rowsOf(files.read(divergences) ?? '')
-        .filter((row) => {
-            const said = cells(row);
-            return excusesGoTest.test(said[4] ?? '') && !followed.test(said[3] ?? '');
-        })
-        .map(
-            (row) =>
-                `${divergences}: the row ${cells(row)[0]?.trim() ?? ''} excuses a Go test and names no decision or plan row it follows`,
-        );
+    const divergent = rowsOf(files.read(divergences) ?? '').flatMap(({ row, section }) => {
+        const said = cells(row);
+        const what = lineSections.has(section)
+            ? 'lets a line differ'
+            : excusesGoTest.test(said[4] ?? '')
+              ? 'excuses a Go test'
+              : '';
+        return what === '' || followed.test(said[3] ?? '')
+            ? []
+            : [
+                  `${divergences}: the row ${said[0]?.trim() ?? ''} ${what} and names no decision or plan row it follows`,
+              ];
+    });
     return [...dropped, ...divergent];
 }

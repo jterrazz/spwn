@@ -239,6 +239,39 @@ describe('ceilings', () => {
         ]);
     });
 
+    test('a row that lets a line differ is DIVERGENT too: counted, held to its written number, and refused unless it cites what it follows', () => {
+        // Given - a row of the two engines citing an amendment, and a row of the recordings citing nothing
+        const lineRows = [
+            '## The two engines',
+            '',
+            '| Line asked | The oracle | Now | Asked by | Red |',
+            '| --- | --- | --- | --- | --- |',
+            '| `{"call":"a.b","input":{}}` | `x` | `y` | amendment 38 | `b.test.ts` › b |',
+            '',
+            '## The recordings',
+            '',
+            '| Line asked | The recording | Now | Asked by | Red |',
+            '| --- | --- | --- | --- | --- |',
+            '| `{"call":"a.c","input":{}}` | `x` | `y` | a reader | `b.test.ts` › b |',
+            '',
+        ].join('\n');
+        const files = filesOf(
+            tree({ 'specs/port/divergences.md': `${divergenceRows}${lineRows}` }),
+        );
+        const raised = countsOf(
+            written.replace('divergences.md:lines ceiling 0', 'divergences.md:lines ceiling 2'),
+        ).counts;
+
+        // Then - two rows counted, above the written zero; the rise from the base is no refusal; the uncited row is named
+        expect(held(countsOf(written).counts, measure(files))).toStrictEqual([
+            'specs/port/divergences.md:lines counts 2, above its ceiling of 0',
+        ]);
+        expect(loosened(countsOf(written).counts, raised, new Set())).toStrictEqual([]);
+        expect(unformed(files)).toStrictEqual([
+            'specs/port/divergences.md: the row `{"call":"a.c","input":{}}` lets a line differ and names no decision or plan row it follows',
+        ]);
+    });
+
     test('the floor of compared calls cannot leave while the port lives', () => {
         // Given - the port's compared calls gone, its untranslated tests still there; then both gone
         const alone = filesOf(without('specs/port/compared.txt'));
