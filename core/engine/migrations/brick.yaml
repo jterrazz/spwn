@@ -4,6 +4,7 @@ status: living
 language: go
 decided-by: chair, to confirm
 needs:
+    - core/kernel/call
     - core/kernel/failure
     - core/kernel/record
     - core/kernel/schema
