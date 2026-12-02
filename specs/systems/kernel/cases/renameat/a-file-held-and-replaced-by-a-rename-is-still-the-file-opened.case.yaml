@@ -13,7 +13,12 @@ calls:
     - { verb: openat, name: lock, flags: [O_RDWR, O_NOFOLLOW], as: put }
     - { verb: read, fd: put, count: 64, answer: { text: new } }
     - { verb: flock, fd: put, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
-    - { verb: fstatat, name: lock, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: file, nlink: 1, size: 3 } } }
+    - {
+          verb: fstatat,
+          name: lock,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: file, nlink: 1, size: 3 } },
+      }
 then:
     names: [lock]
     texts: { lock: new }
