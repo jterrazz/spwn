@@ -1,7 +1,9 @@
-import { floors, written } from './owing.ts';
-import { lines, read, settled } from './stories.ts';
+import { join } from 'node:path';
 
-const [report, floor, root] = process.argv.slice(2);
+import { notOpenSentence } from '../../__setup__/told.ts';
+import { differs, lines, listed, passingFiles, read, tells } from './stories.ts';
+
+const [report, list, root] = process.argv.slice(2);
 
 async function text(path: string): Promise<string> {
     const file = Bun.file(path);
@@ -9,12 +11,8 @@ async function text(path: string): Promise<string> {
 }
 
 async function refusal(): Promise<string | undefined> {
-    if (report === undefined || floor === undefined || root === undefined) {
-        return 'refused: the run is given the runner report, the floors file and the root of the repository';
-    }
-    const kept = floors(await text(floor));
-    if (typeof kept === 'string') {
-        return `refused: ${kept}`;
+    if (report === undefined || list === undefined || root === undefined) {
+        return 'refused: the run is given the runner report, the list of passing stories and the root of the repository';
     }
     const told = read(await text(report), root);
     if (typeof told === 'string') {
@@ -26,11 +24,20 @@ async function refusal(): Promise<string | undefined> {
     process.stdout.write(
         `${String(told.passing)} of ${String(told.stories.length)} stories pass on the TypeScript program\n`,
     );
-    const fell = settled(kept.stories, told.passing);
-    if (fell === undefined && told.passing > kept.stories) {
-        await Bun.write(floor, written({ ...kept, stories: told.passing }));
+    const sentence = notOpenSentence(await text(join(root, 'app/cli/messages.yaml')));
+    const counted = new Map<string, boolean>();
+    for (const file of new Set(told.stories.map((one) => one.file))) {
+        const story = await text(join(root, file));
+        counted.set(file, tells(file, story, sentence));
     }
-    return fell;
+    const passing = passingFiles(told, (file) => counted.get(file) === true);
+    process.stdout.write(
+        `${String(passing.length)} story files pass and tell more than not-open: ${list} holds them\n`,
+    );
+    const differences = differs(listed(await text(list)), passing);
+    return differences.length === 0
+        ? undefined
+        : `refused: ${list} is not the run:\n${differences.join('\n')}`;
 }
 
 const refused = await refusal();

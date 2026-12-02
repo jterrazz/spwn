@@ -1,3 +1,8 @@
+import { dirname } from 'node:path';
+
+import { filesOf } from '../../__setup__/files.ts';
+import { answersNotOpen, runsOf } from '../../__setup__/told.ts';
+
 // value: one story of the command line as the runner reported it: the story file from the repository's root, its title
 // (empty for a file that failed before any story ran), and the first line of why it failed (empty for a story that
 // passed).
@@ -74,9 +79,46 @@ export function lines(report: Report): readonly string[] {
     });
 }
 
-// invariant: the floor only rises: a run that passes fewer stories than it holds is refused and writes nothing.
-export function settled(floor: number, passing: number): string | undefined {
-    return passing < floor
-        ? `refused: ${String(passing)} stories pass, and the floor holds ${String(floor)}: a floor only rises`
-        : undefined;
+// invariant: a story counts when at least one of its runs answers something but `not-open`: a story whose every run
+// prints "Spwn is not open" passes on any program that says so, and tells nothing of the port. The runs are read as the
+// ratchet reads them (`runsOf`), from the story's own text.
+export function tells(story: string, text: string, sentence: RegExp): boolean {
+    return runsOf(filesOf({ [story]: text }), dirname(story)).some(
+        (run) => !answersNotOpen(run, sentence),
+    );
+}
+
+// value: the story files that pass: each story of the file passed and the file ran at least one, and the file tells
+// something other than `not-open`, sorted.
+export function passingFiles(report: Report, counts: (file: string) => boolean): readonly string[] {
+    const files = [...new Set(report.stories.map((one) => one.file))];
+    return files
+        .filter((file) => {
+            const own = report.stories.filter((one) => one.file === file);
+            return own.every((one) => one.title !== '' && one.reason === '') && counts(file);
+        })
+        .toSorted();
+}
+
+// value: the lines of the committed list of the stories that pass, one story file each, sorted as written.
+export function listed(text: string): readonly string[] {
+    return text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+}
+
+// invariant: the committed list is the run: a story listed that does not pass, and a story that passes and is not
+// listed, are each named; the list is never written by the run.
+export function differs(list: readonly string[], run: readonly string[]): readonly string[] {
+    const wrote = new Set(list);
+    const ran = new Set(run);
+    return [
+        ...list
+            .filter((file) => !ran.has(file))
+            .map((file) => `${file} is listed and does not pass on the TypeScript program`),
+        ...run
+            .filter((file) => !wrote.has(file))
+            .map((file) => `${file} passes on the TypeScript program and is not listed`),
+    ];
 }

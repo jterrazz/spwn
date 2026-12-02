@@ -1,5 +1,4 @@
-import { floors, written } from '../__setup__/owing.ts';
-import { lines, read, settled } from '../__setup__/stories.ts';
+import { differs, lines, listed, passingFiles, read, tells } from '../__setup__/stories.ts';
 
 const root = '/work/spwn';
 
@@ -83,33 +82,56 @@ describe('stories', () => {
         );
     });
 
-    test('the stories floor is a line of floors.txt, written back with the others kept, and a count under it is refused', () => {
-        // Given - floors of 5 stories held, then runs that passed 7 and 4
-        const kept = floors('compared 1\nstories 5\nuntranslated 9\n');
+    test('a story file passes when each of its stories passed and it tells more than not-open', () => {
+        // Given - the report, and a file that tells nothing but not-open
+        const found = read(report(), root);
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
 
-        // Then - 7 raises it, 4 is refused naming both, and the file keeps its two other lines
-        expect([
-            kept,
-            typeof kept === 'string' ? kept : written({ ...kept, stories: 7 }),
-            settled(5, 7),
-            settled(5, 4),
-            settled(5, 5),
-        ]).toStrictEqual([
-            { compared: 1, stories: 5, untranslated: 9 },
-            'compared 1\nstories 7\nuntranslated 9\n',
-            undefined,
-            'refused: 4 stories pass, and the floor holds 5: a floor only rises',
-            undefined,
-        ]);
+        // Then - the file of a failed story is out, and the file that tells nothing is out when it passes
+        expect(passingFiles(found, () => true)).toStrictEqual([]);
+        expect(
+            passingFiles(
+                {
+                    passing: 2,
+                    stories: [
+                        { file: 'b.spec.yaml', reason: '', title: 'b' },
+                        { file: 'a.spec.yaml', reason: '', title: 'a' },
+                        { file: 'closed.spec.yaml', reason: '', title: 'closed' },
+                    ],
+                },
+                (file) => file !== 'closed.spec.yaml',
+            ),
+        ).toStrictEqual(['a.spec.yaml', 'b.spec.yaml']);
     });
 
-    test('a floors file that holds no stories line is refused, never read as a floor of zero', () => {
-        // Given - the two lines the base held before the stories had one
-        const kept = floors('compared 1\nuntranslated 9\n');
+    test('a story whose every run answers not-open tells nothing, and one with a run that answers other tells', () => {
+        // Given - the sentence of the message, and three stories as the command line writes them
+        const sentence = /Spwn is not open\. Open it: spwn-next open/u;
+        const closed =
+            'runs:\n  - command: status\n    exit: 3\n    stdout: ""\n    stderr: |\n      Spwn is not open. Open it: spwn-next open\n';
+        const mixed = `${closed}  - command: bare\n    exit: 0\n    stdout: |\n      spwn is the command line\n`;
 
-        // Then - it is refused
-        expect(kept).toBe(
-            'floors.txt is three lines, `compared <count>`, `stories <count>` and `untranslated <count>`',
-        );
+        // Then - the closed one counts for nothing, the mixed one tells, and a story with no run tells nothing
+        expect([
+            tells('app/cli/specs/stories/status/not-open.spec.yaml', closed, sentence),
+            tells('app/cli/specs/stories/bare/configuration.spec.yaml', mixed, sentence),
+            tells('app/cli/specs/stories/none.spec.yaml', 'description: x\n', sentence),
+        ]).toStrictEqual([false, true, false]);
+    });
+
+    test('the committed list is the run: a story listed that fails and a story passing that is not listed are each named', () => {
+        // Given - a list of two, and a run that passes one of them and another
+        const list = listed('a.spec.yaml\n\nb.spec.yaml\n');
+
+        // Then - the one that fails and the one not listed are named, and equal ones are not
+        expect(list).toStrictEqual(['a.spec.yaml', 'b.spec.yaml']);
+        expect(differs(list, ['a.spec.yaml', 'c.spec.yaml'])).toStrictEqual([
+            'b.spec.yaml is listed and does not pass on the TypeScript program',
+            'c.spec.yaml passes on the TypeScript program and is not listed',
+        ]);
+        expect(differs(list, list)).toStrictEqual([]);
+        expect(listed('')).toStrictEqual([]);
     });
 });

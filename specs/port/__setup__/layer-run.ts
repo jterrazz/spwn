@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { compares, facts, judged, owedIn, passed } from './layer.ts';
 import type { Level } from './layer.ts';
-import { floors } from './owing.ts';
+import { listed } from './stories.ts';
 
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
 const base = 'origin/rework/skeleton';
@@ -12,7 +12,7 @@ const declared = new Set(
     calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name),
 );
 const untranslatedFile = 'specs/port/untranslated.txt';
-const floorsFile = 'specs/port/floors.txt';
+const passingFile = 'specs/port/stories-passing.txt';
 
 const [zone, ...flags] = process.argv.slice(2);
 const root = join(import.meta.dirname, '../../..');
@@ -48,13 +48,11 @@ async function now(path: string): Promise<string> {
 
 async function levels(of: string): Promise<{ stories: Level; untranslated: Level }> {
     const before = await atBase(untranslatedFile);
-    const kept = await atBase(floorsFile);
-    const atBaseFloors = kept === undefined ? undefined : floors(kept);
-    const nowFloors = floors(await now(floorsFile));
+    const passing = await atBase(passingFile);
     return {
         stories: {
-            base: typeof atBaseFloors === 'object' ? atBaseFloors.stories : undefined,
-            now: typeof nowFloors === 'object' ? nowFloors.stories : 0,
+            base: passing === undefined ? undefined : listed(passing).length,
+            now: listed(await now(passingFile)).length,
         },
         untranslated: {
             base: before === undefined ? undefined : owedIn(before, of).lines.length,

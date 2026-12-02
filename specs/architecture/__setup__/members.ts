@@ -1,5 +1,5 @@
+import type { Files } from '../../__setup__/files.ts';
 import { fieldOf, keysOf, listOf, manifestOf, parsed } from './fields.ts';
-import type { Files } from './files.ts';
 
 // value: one member of the workspace: its folder, the name a package import says, what it exports, and the libraries
 // it depends on to run.

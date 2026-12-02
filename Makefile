@@ -168,13 +168,15 @@ port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the po
 # invariant: the stories of the command line, unchanged, run against the TypeScript program: a marker under
 # .artifacts/port tells the stories' global setup to build `app/cli/spwn.bin.ts` for the length of the run, and is
 # removed by a trap when the run ends, however it ends; the targets that run the stories as the Go ships them remove
-# it first, so a run that was killed leaves no marker to build the TypeScript program under them. The runner's failures are the stories' own and never this target's; the report names each story,
-# and the `stories` line of `specs/port/floors.txt` holds the count that passes, a floor that only rises.
-port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the floor of passing stories
+# it first, so a run that was killed leaves no marker to build the TypeScript program under them. The runner's failures
+# are the stories' own and never this target's; the report names each story, and `specs/port/stories-passing.txt` lists
+# the story files that pass and tell more than `not-open`, which the target fails to find different from the run. The
+# list's line count is a floor of `specs/architecture/ceilings.txt`.
+port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the list of the passing story files
 	mkdir -p .artifacts/port
 	rm -f .artifacts/port/stories.json
 	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
-	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/floors.txt $(CURDIR)
+	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories-passing.txt $(CURDIR)
 
 # invariant: a zone meets the gate of a layer when each of its Go tests has a twin that ran, passed and asserted in a test
 # file of its brick (read from the JUnit report of `bun test` of the zone, never from the text of a test), or a line of

@@ -1,6 +1,12 @@
 import { debtsOf } from '../../__setup__/bites.ts';
-import type { Files } from '../../__setup__/files.ts';
-import { commandsOf, notOpenSentence, ownList, runsOf, standsFor } from './told.ts';
+import type { Files } from '../../../__setup__/files.ts';
+import {
+    commandsOf,
+    notOpenSentence,
+    ownList,
+    runsOf,
+    standsFor,
+} from '../../../__setup__/told.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
