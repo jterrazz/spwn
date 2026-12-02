@@ -1,5 +1,6 @@
 import type { Span } from './issued.ts';
 import { marker } from './value.ts';
+import type { Words } from './words.ts';
 
 // value: a pure lowercase hex segment of exactly these lengths is a git object or a sha256 and is shown; every other
 // long segment of letters and digits is withheld.
@@ -21,9 +22,6 @@ const urlSegmentMin = 16;
 // value: the characters no URL's user holds: the authority's own ends (`/?#`), and the punctuation data puts after a
 // URL that RFC 3986 keeps out of a userinfo, with the comma of a CSV row. A `;` is a user's own (`smb://CORP;bob`).
 const userEnds = '/?#",<>[]{}|';
-
-// value: the characters a word of a path from a root starts after.
-const wordEdges = ' \t\r\n"\'`([{<,;=:';
 
 const blanks = ' \t\r\n';
 const digits = '0123456789';
@@ -61,15 +59,6 @@ function containsAny(text: string, chars: string): boolean {
 
 function indexAny(text: string, chars: string, from: number): number {
     for (let at = from; at < text.length; at += 1) {
-        if (chars.includes(text.charAt(at))) {
-            return at;
-        }
-    }
-    return -1;
-}
-
-function lastIndexAny(text: string, chars: string, end: number): number {
-    for (let at = end - 1; at >= 0; at -= 1) {
         if (chars.includes(text.charAt(at))) {
             return at;
         }
@@ -186,25 +175,6 @@ function mixed(text: string): boolean {
     return containsAny(text, uppers) && containsAny(text, lowers) && containsAny(text, digits);
 }
 
-// invariant: a path from a root is a word that starts at `/` or `~` (not after a `:`, as in a URL's `://`, except a
-// `file:` URL's) and holds two segments and more of a path's characters, so a base64 secret that starts at a `/` is
-// no path.
-function inPath(text: string, at: number): boolean {
-    const start = lastIndexAny(text, wordEdges, at) + 1;
-    const edge = indexAny(text, wordEdges, start);
-    const word = text.slice(start, edge === -1 ? text.length : edge);
-    if (!word.startsWith('/') && !word.startsWith('~')) {
-        return false;
-    }
-    if (start > 0 && text.charAt(start - 1) === ':' && !text.slice(0, start).endsWith('file:')) {
-        return false;
-    }
-    if (containsAny(word, '+=')) {
-        return false;
-    }
-    return word.split('/').filter((segment) => segment !== '').length >= 2;
-}
-
 function wordOfAPath(segment: string): boolean {
     const upper = containsAny(segment, uppers);
     const digit = containsAny(segment, digits);
@@ -218,14 +188,15 @@ function wordOfAPath(segment: string): boolean {
 // no token when it holds two segments and more between `/` and each is a word: shorter than a token's segment, not
 // mixing upper case with digits, and shorter than a URL's segment when it holds a letter and a digit, or shown hex.
 // A query's value and a fragment are read by the other shapes.
-function urlWords(text: string, at: Span): boolean {
-    const start = lastIndexAny(text, wordEdges, at[0]) + 1;
+function urlWords(text: string, words: Words, at: Span): boolean {
+    const [start] = words.bounds(at[0]);
+    const mark = words.mark(at[0]);
     if (
         start === 0 ||
         text.charAt(start - 1) !== ':' ||
         !text.startsWith('//', start) ||
         !scheme.test(before(text, start - 1)) ||
-        containsAny(text.slice(start, at[0]), '?#')
+        (mark !== -1 && mark < at[0])
     ) {
         return false;
     }
@@ -233,23 +204,24 @@ function urlWords(text: string, at: Span): boolean {
     return segments.length >= 2 && segments.every((segment) => wordOfAPath(segment));
 }
 
-function named(text: string, at: Span, found: string): boolean {
+function named(text: string, words: Words, at: Span): boolean {
+    const found = text.slice(at[0], at[1]);
     return (
         digest.test(before(text, at[0])) ||
         integrity.test(found) ||
         (publicKey.test(before(text, at[0])) && found.startsWith('AAAA')) ||
         identifier.test(found) ||
-        urlWords(text, at)
+        urlWords(text, words, at)
     );
 }
 
-function segmented(text: string, at: Span, found: string): boolean {
+function segmented(words: Words, at: Span, found: string): boolean {
     let start = 0;
     for (let index = 0; index <= found.length; index += 1) {
         if (index < found.length && !separators.includes(found.charAt(index))) {
             continue;
         }
-        if (tokenSegment(found.slice(start, index)) && !inPath(text, at[0] + start)) {
+        if (tokenSegment(found.slice(start, index)) && !words.path(at[0] + start)) {
             return true;
         }
         start = index + 1;
@@ -257,18 +229,20 @@ function segmented(text: string, at: Span, found: string): boolean {
     return false;
 }
 
-export function bare(text: string, at: Span): boolean {
+// invariant: a run is a token unless a shape names it or it lies in a path; every word it is read against is the one
+// `words` bounds and judges once for the whole text, so a text of many runs in one word is read in linear time.
+export function bare(text: string, words: Words, at: Span): boolean {
     const found = text.slice(at[0], at[1]);
-    if (named(text, at, found)) {
+    if (named(text, words, at)) {
         return false;
     }
-    if (mixed(found) && !inPath(text, at[0])) {
+    if (mixed(found) && !words.path(at[0])) {
         return true;
     }
     for (const match of found.matchAll(uuid)) {
-        if (!inPath(text, at[0] + match.index)) {
+        if (!words.path(at[0] + match.index)) {
             return true;
         }
     }
-    return segmented(text, at, found);
+    return segmented(words, at, found);
 }
