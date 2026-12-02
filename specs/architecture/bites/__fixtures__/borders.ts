@@ -266,6 +266,15 @@ export const fixturesI10: readonly Fixture[] = [
     },
     {
         rule: 'I-10',
+        breaks: 'a patched dependency named with a patch file that is not in the tree',
+        patch: {
+            'pnpm-workspace.yaml': `${workspace}\npatchedDependencies:\n    ssh2@1.17.0: ${patchFile}\n`,
+            [patchedFile]: `ssh2 1.17.0 ${patchSum} ADR-028 12\n`,
+        },
+        says: [`pnpm-workspace.yaml: patchedDependencies ssh2@1.17.0: the patch ${patchFile} is not in the tree`],
+    },
+    {
+        rule: 'I-10',
         breaks: 'a module that requires another library',
         patch: {
             'primitives/package.json': primitivesExports.replace('"private": true,', '"private": true,\n    "dependencies": { "commander": "1.0.0" },'),
