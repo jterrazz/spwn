@@ -1,3 +1,4 @@
+import { listOf, parsed, textOf } from '../fields.ts';
 import { isScript, kernel, walk, zoneOf, zonePaths } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
@@ -102,13 +103,33 @@ function unasked(tree: Tree): readonly string[] {
     return [...needs, ...imports, ...named];
 }
 
+// value: the spaces the product declares drafted (plan amendment 66): a part of `product.yaml` of that space whose
+// state is `drafted` and whose home names `__drafts__/outline/core/<space>`, a folder the tree holds, by the zone
+// declaration it keeps there.
+function drafted(tree: Tree): ReadonlySet<string> {
+    const parts = parsed(tree.files.read('product.yaml'))?.parts;
+    return new Set(
+        (Array.isArray(parts) ? parts : []).flatMap((part: unknown) => {
+            const fields = typeof part === 'object' && part !== null ? part : {};
+            const space = textOf(Reflect.get(fields, 'space'));
+            const home = listOf(Reflect.get(fields, 'home'));
+            return textOf(Reflect.get(fields, 'state')) === 'drafted' &&
+                home.includes(`__drafts__/outline/core/${space}`) &&
+                tree.files.read(`__drafts__/outline/core/${space}/zone.yaml`) !== undefined
+                ? [space]
+                : [];
+        }),
+    );
+}
+
 export const spaces: Rule = {
     check(tree) {
         const held = new Map<string, string>();
         const said = [...placed(tree, held), ...standing(tree)];
-        for (const space of threeSpaces.filter((name) => !held.has(name))) {
+        const saved = drafted(tree);
+        for (const space of threeSpaces.filter((name) => !held.has(name) && !saved.has(name))) {
             said.push(
-                `product.yaml: the space ${space} is no zone: the core is the kernel, the two APIs and the three spaces, core/${space} among them`,
+                `product.yaml: the space ${space} is no zone and not drafted: the core is the kernel, the two APIs and the three spaces, core/${space} among them, or a part of that space drafted with its home in __drafts__/outline/core/${space}`,
             );
         }
         return [...said, ...unasked(tree)];
@@ -116,5 +137,5 @@ export const spaces: Rule = {
     id: 'I-13',
     name: 'the three spaces lean one way',
     protects:
-        'the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them; the project, which the agents ask where they work, never asks for agents and never names how they are laid out: it is handed them at the composition',
+        'the product is three spaces, Machine, Agent and OS, each a zone of the core or drafted, its home in the drafts of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them; the project, which the agents ask where they work, never asks for agents and never names how they are laid out: it is handed them at the composition',
 };

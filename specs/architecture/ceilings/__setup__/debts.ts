@@ -26,9 +26,22 @@ export const droppedCases = 'specs/systems/dropped.txt';
 // cites its amendment alone.
 const droppedCase = /^\S+\.spec\.yaml: dropped by amendment \d+$/u;
 
+// value: the story files of the command line the port drops, each a line of `specs/port/stories-dropped.txt`,
+// `<file> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`), DROPPED debt too (plan amendment 66): the
+// stories runner reports them dropped, never passing or failing, and the list rises by a line that cites its section
+// alone.
+export const droppedStories = 'specs/port/stories-dropped.txt';
+const droppedStory = /^\S+\.spec\.yaml dropped by (?:DECISIONS|STATE\.md) "[^"]+": .+$/u;
+
+// value: the story files the list drops, each the first word of its line.
+export function storiesDropped(files: Files): ReadonlySet<string> {
+    return new Set(lines(files.read(droppedStories) ?? '').map((line) => line.split(' ')[0] ?? ''));
+}
+
 export const mayRise: ReadonlySet<string> = new Set([
     droppedCases,
     droppedLines,
+    droppedStories,
     excusedTests,
     excusedLines,
     patchedFile,
@@ -117,12 +130,22 @@ export function portCeilings(files: Files): readonly {
         ),
     );
     const lineRows = rowsOf(rows).filter((one) => lineSections.has(one.section)).length;
+    const stories = files.read(droppedStories);
     return [
         { count: calls, direction: 'ceiling', name: callLines },
         { count: owed.length - calls, direction: 'ceiling', name: testLines },
         { count: dropped.length, direction: 'ceiling', name: droppedLines },
         { count: goTests.size, direction: 'ceiling', name: excusedTests },
         { count: lineRows, direction: 'ceiling', name: excusedLines },
+        ...(stories === undefined
+            ? []
+            : [
+                  {
+                      count: lines(stories).length,
+                      direction: 'ceiling' as const,
+                      name: droppedStories,
+                  },
+              ]),
     ];
 }
 
@@ -149,5 +172,8 @@ export function unformed(files: Files): readonly string[] {
     const cases = lines(files.read(droppedCases) ?? '')
         .filter((line) => !droppedCase.test(line))
         .map((line) => `${droppedCases}: \`${line}\` cites no amendment`);
-    return [...dropped, ...cases, ...divergent];
+    const stories = lines(files.read(droppedStories) ?? '')
+        .filter((line) => !droppedStory.test(line))
+        .map((line) => `${droppedStories}: \`${line}\` cites no section of DECISIONS or STATE.md`);
+    return [...dropped, ...cases, ...stories, ...divergent];
 }

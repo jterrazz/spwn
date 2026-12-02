@@ -1,4 +1,4 @@
-import { settled } from '@spwn/emulate';
+import { settled } from '@spwn/test/double';
 
 import { drawn, fuzzedOn, gate } from './__setup__/fuzzed.ts';
 import { mutants } from './__setup__/mutants.ts';

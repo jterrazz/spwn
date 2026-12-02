@@ -49,14 +49,21 @@ function storyFiles(files: Files, folder: string): readonly string[] {
         });
 }
 
-// invariant: the runs of a list are those of the stories under its own folder, never a fixture's; a file that is no
+// invariant: the runs of a list are those of the stories under its own folder, never a fixture's, and never a story
+// file the port drops by a decision (`specs/port/stories-dropped.txt`), whose commands leave with it; a file that is no
 // story document runs nothing.
-export function runsOf(files: Files, folder: string): readonly Run[] {
-    return storyFiles(files, folder).flatMap((path) => {
-        const story: unknown = Bun.YAML.parse(files.read(path) ?? '');
-        const steps = field(story, 'runs');
-        return Array.isArray(steps) ? steps.map(runOf) : [];
-    });
+export function runsOf(
+    files: Files,
+    folder: string,
+    dropped: ReadonlySet<string> = new Set(),
+): readonly Run[] {
+    return storyFiles(files, folder)
+        .filter((path) => !dropped.has(path))
+        .flatMap((path) => {
+            const story: unknown = Bun.YAML.parse(files.read(path) ?? '');
+            const steps = field(story, 'runs');
+            return Array.isArray(steps) ? steps.map(runOf) : [];
+        });
 }
 
 function escaped(text: string): string {

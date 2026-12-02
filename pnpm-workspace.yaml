@@ -2,14 +2,11 @@ packages:
     - 'core'
     - 'core/extension/package'
     - 'extensions'
-    - 'primitives'
-    - 'primitives/*/package'
     - 'ui/*/package'
     - 'app/cli'
     - 'app/desktop'
     - 'app/engine'
-    - 'emulate'
-    - 'sandbox'
+    - 'packages/test'
     - 'specs'
 
 minimumReleaseAgeExclude:

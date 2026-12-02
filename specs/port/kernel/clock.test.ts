@@ -1,4 +1,4 @@
-import { settled } from '@spwn/emulate';
+import { settled } from '@spwn/test/double';
 
 import { machineOf, processOf } from './__setup__/emulated.ts';
 

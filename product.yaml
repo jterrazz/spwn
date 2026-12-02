@@ -6,8 +6,6 @@ zones:
     - core/plugin
     - core/engine
     - core/machine
-    - core/agent
-    - core/os
     - primitives
     - extensions
     - ui
@@ -19,6 +17,7 @@ beside:
     - specs
     - scripts
     - docs
+    - packages
 units:
     - unit: docs/concepts
       purpose: 'What the tree is, and why it is so.'
@@ -40,23 +39,23 @@ parts:
           - core/machine
     - name: Agents
       space: agent
-      state: running
+      state: drafted
       home:
-          - core/agent
+          - __drafts__/outline/core/agent
     - name: Specs
       space: os
-      state: being-made
+      state: drafted
       home:
-          - primitives/spec
+          - __drafts__/outline/primitives/spec
     - name: Design
       space: os
-      state: being-made
+      state: drafted
       home:
-          - primitives/design-system
-          - ui/theme
+          - __drafts__/outline/primitives/design-system
     - name: Workflows
       space: os
-      state: being-made
+      state: drafted
       home:
-          - primitives/board
-          - primitives/flow
+          - __drafts__/outline/core/os
+          - __drafts__/outline/primitives/board
+          - __drafts__/outline/primitives/flow

@@ -104,12 +104,9 @@ importers:
         specifier: 1.17.0
         version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
     devDependencies:
-      '@spwn/emulate':
+      '@spwn/test':
         specifier: workspace:*
-        version: link:../emulate
-      '@spwn/sandbox':
-        specifier: workspace:*
-        version: link:../sandbox
+        version: link:../packages/test
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
@@ -123,18 +120,6 @@ importers:
         specifier: ^26.6.5
         version: 26.6.5
 
-  emulate:
-    devDependencies:
-      '@types/bun':
-        specifier: 1.4.5
-        version: 1.4.5
-      bun-types:
-        specifier: 1.4.5
-        version: 1.4.5
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-
   extensions:
     devDependencies:
       '@types/bun':
@@ -144,22 +129,7 @@ importers:
         specifier: 1.4.5
         version: 1.4.5
 
-  primitives:
-    devDependencies:
-      '@types/bun':
-        specifier: 1.4.5
-        version: 1.4.5
-      bun-types:
-        specifier: 1.4.5
-        version: 1.4.5
-
-  primitives/spec/package:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.5
-        version: 26.6.5
-
-  sandbox:
+  packages/test:
     devDependencies:
       '@types/bun':
         specifier: 1.4.5
@@ -176,9 +146,9 @@ importers:
       '@spwn/core':
         specifier: workspace:*
         version: link:../core
-      '@spwn/emulate':
+      '@spwn/test':
         specifier: workspace:*
-        version: link:../emulate
+        version: link:../packages/test
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5

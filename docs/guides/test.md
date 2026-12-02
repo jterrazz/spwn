@@ -40,7 +40,7 @@ make port-ssh                  # ssh2 on Bun against the Go link's door, dial an
 make kit-fuzz-long SEED=100001 # on demand: the TypeScript fake systems against the Go ones, 300,000 seeded sequences
 ```
 
-`make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`emulate/src/world.ts`): a world handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no world shadows. Every other target leaves its tests out.
+`make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`packages/test/double/src/world.ts`): a world handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no world shadows. Every other target leaves its tests out.
 
 `make port-ssh` runs in the same guests, for the same reason (it opens a real sshd, a container on Linux, and the owner's `/usr/bin/ssh`): `specs/port/ssh-settle/run.sh` makes throwaway keys, the Go door and the sshd, writes the world the `*.guest.test.ts` files read, and removes it however the run ends. It proves the link's ssh transport, `ssh2` on Bun ([ADR-028](../decisions/028-the-link-rides-ssh2-pinned-and-patched-with-its-own-agent-wire.md)), against the Go link's own door, dial and agent; `chacha20-poly1305` missing and ssh2's own agent failing `session-bind` are findings it asserts, not skips. Only `capabilities.test.ts` of that folder runs in `make test`.
 

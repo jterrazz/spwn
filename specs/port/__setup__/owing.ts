@@ -58,6 +58,16 @@ export const leftBy = 'differential';
 // yet: `call::<name>`, which the differential holds to both lists, never a file of the repository.
 export const callBy = 'call';
 
+// value: the path a line of `untranslated.txt` names for a command of `app/cli/commands.yaml` the port drops by a
+// decision: `command::<group>.<verb>`, its words joined by a dot, held by `app/cli/commands.yaml` while the oracle
+// embeds it, never a file of the repository.
+export const commandBy = 'command';
+
+// value: whether a line names a call, or a command dropped by a decision: the two kinds no file of the repository holds.
+function named(one: { readonly dropped: string; readonly path: string }): boolean {
+    return one.path === callBy || (one.path === commandBy && one.dropped !== '');
+}
+
 // value: whether a file holds what a line of `untranslated.txt` names: a Go test file its test function,
 // `func Test<Name>(`, at the start of a line; a file that is no Go and no ledger the name in quotes.
 function names(path: string, name: string, text: string): boolean {
@@ -83,7 +93,7 @@ export function owed(
     return lines.flatMap((one) => {
         const standing =
             one.path === leftBy ||
-            (one.path === callBy && /^[a-z]+\.[a-z-]+$/u.test(one.name)) ||
+            (named(one) && /^[a-z]+\.[a-z-]+$/u.test(one.name)) ||
             names(one.path, one.name, holds(root, one.path) ?? '');
         const missing = standing
             ? []
