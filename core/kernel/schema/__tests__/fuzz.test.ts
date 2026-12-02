@@ -31,22 +31,32 @@ type Said = {
 type Judged = { readonly case: string; readonly kind: string; readonly raw: string; readonly refusals: readonly Said[]; readonly tree: null | Tree };
 
 function grown(n: Node | null): null | Tree {
-    return n === null
-        ? null
-        : { column: n.column, form: n.form, items: n.items.map(grown).filter((one) => one !== null), keys: n.keys.map(grown).filter((one) => one !== null), line: n.line, text: n.text };
+    if (n === null) {
+        return null;
+    }
+    const keys = n.keys.map(grown).filter((one) => one !== null);
+    const items = n.items.map(grown).filter((one) => one !== null);
+    return { form: n.form, line: n.line, column: n.column, text: n.text, keys, items };
 }
 
 function shown(said: readonly Said[]): string {
     return JSON.stringify(said.map((one) => [one.line, one.column, one.path, one.rule, one.says, one.nearest]));
 }
 
+// value: the refusals the port makes where the oracle reads, each a row of `specs/port/divergences.md`, "The schema".
+function deliberate(said: readonly Said[]): boolean {
+    return said.some((one) => one.says.includes('a line break of YAML 1.1') || one.says.includes('read otherwise by go-yaml'));
+}
+
 function unreadable(said: readonly Said[]): boolean {
     return said.some((one) => one.rule === 'unreadable' && one.says.startsWith('it is not YAML'));
 }
 
-// invariant: the port reads every document the oracle read as the oracle did: refused as no YAML both or neither, and
-// where it is YAML, the same tree, every place, and the same refusals in the same words; a document of another kind is
-// held to its tree and to the refusals of the reading itself.
+// invariant: the port reads every document the oracle read as the oracle did: a document one of them reads whole the
+// other reads whole too, with the same tree and every place; one both read as YAML has the same refusals in the same
+// words; and one the oracle refuses the port refuses, as no YAML or by a refusal, though it may say another refusal
+// where one of the two found no YAML (`specs/port/divergences.md`, "The schema"). A document of another kind is held
+// to its tree and to the refusals of the reading itself.
 function compared(judged: Judged): string {
     const raw = Uint8Array.from(atob(judged.raw), (character) => character.codePointAt(0) ?? 0);
     const reading = new Reading('fuzz.yaml', '', 'kind', []);
@@ -55,7 +65,7 @@ function compared(judged: Judged): string {
     const go = judged.kind === 'recipe' ? judged.refusals : judged.refusals.filter((one) => one.rule === 'unreadable' || one.rule === 'strict');
     const port: readonly Said[] = refusals;
     if (unreadable(go) || unreadable(port)) {
-        return unreadable(go) === unreadable(port) ? '' : `${judged.case}: Go ${shown(go)}, TypeScript ${shown(port)}`;
+        return (go.length > 0 && port.length > 0) || deliberate(port) ? '' : `${judged.case}: Go ${shown(go)}, TypeScript ${shown(port)}`;
     }
     const trees = JSON.stringify(grown(root)) === JSON.stringify(judged.tree);
     return trees && shown(go) === shown(port) ? '' : `${judged.case} ${JSON.stringify(atob(judged.raw))}: Go ${shown(go)} ${JSON.stringify(judged.tree)}, TypeScript ${shown(port)} ${JSON.stringify(grown(root))}`;

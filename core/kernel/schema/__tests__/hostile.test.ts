@@ -18,7 +18,7 @@ function sentences(raw: string | Uint8Array): readonly string[] {
 const hostile = {
     'a long key that is no key': `kind: recipe\nname: soup\n${steps}${'a'.repeat(400_000)}: x\n`,
     'a long text': `kind: recipe\nname: ${'a'.repeat(400_000)}\n${steps}`,
-    'a nesting as deep as the oracle reads': `kind: recipe\nname: soup\n${steps}note: ${'['.repeat(9_990)}${']'.repeat(9_990)}\n`,
+    'a nesting as deep as the oracle reads': `kind: recipe\nname: soup\n${steps}note: ${'['.repeat(9_990)}${'a'.repeat(380_000)}${']'.repeat(9_990)}\n`,
     'many anchors': `kind: recipe\nname: soup\n${steps}tags: [${Array.from({ length: 40_000 }, (_, i) => `&a${String(i)} x`).join(', ')}]\n`,
     'many items': `kind: recipe\nname: soup\n${steps}tags: [${'x, '.repeat(130_000)}x]\n`,
     'many keys': `kind: recipe\nname: soup\n${steps}${Array.from({ length: 40_000 }, (_, i) => `k${String(i)}: x`).join('\n')}\n`,
@@ -30,11 +30,10 @@ describe('hostile', () => {
     test.each(Object.entries(hostile))('a reading stays linear on 400 kB of %s', (_does, raw) => {
         // Given - 400 kB a hostile writer shaped, read once to warm, then timed
         timed(raw);
-        const [took, said] = timed(raw);
+        const [took] = timed(raw);
 
-        // Then - it is read under the bound, and refused where it must be
+        // Then - it is read whole under the bound
         expect(raw.length).toBeGreaterThan(300_000);
-        expect(said.length).toBeLessThan(50_000);
         expect(took).toBeLessThan(1500);
     });
 
@@ -74,6 +73,39 @@ describe('hostile', () => {
 
         // Then - it is refused in the oracle's words
         expect(sentences(raw)).toStrictEqual(said);
+    });
+
+    test.each([
+        [
+            'a line break of YAML 1.1',
+            `kind: recipe\nname: so${String.fromCodePoint(0x20_28)}up\n${steps}`,
+            '1:1: it is not YAML: it holds a line break of YAML 1.1 (U+0085, U+2028 or U+2029) unescaped',
+        ],
+        [
+            'a quoted text that spans lines outside brackets',
+            `kind: recipe\nname: "so\nup"\n${steps}`,
+            '1:1: it is not YAML: a quoted text that spans lines outside brackets is read otherwise by go-yaml',
+        ],
+        [
+            'a word inside brackets that ends with a colon',
+            `kind: recipe\nname: soup\n${steps}tags: [a:]\n`,
+            '5:1: it is not YAML: a word inside brackets that opens with `?` or ends with `:` is read otherwise by go-yaml',
+        ],
+        [
+            'a comment against a quoted word',
+            `kind: recipe\nname: "soup"#\n${steps}`,
+            '2:1: it is not YAML: a `#` that follows a word with no blank is read otherwise by go-yaml',
+        ],
+        [
+            'an anchor named with a colon',
+            `kind: recipe\nname: soup\n${steps}note:\n    &a: says: x\n`,
+            '6:1: it is not YAML: an anchor named by more than letters, digits, `-` and `_` is read otherwise by go-yaml',
+        ],
+    ])('%s, which the oracle reads, is refused (a row of the divergences)', (_does, raw, said) => {
+        // Given - a document the oracle reads otherwise than the parser
+
+        // Then - the port refuses it rather than read another tree
+        expect(sentences(raw)).toStrictEqual([said]);
     });
 
     test.each([

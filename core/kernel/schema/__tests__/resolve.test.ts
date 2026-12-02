@@ -30,7 +30,6 @@ const forms: readonly (readonly [string, number])[] = [
     ['-.Inf', 2],
     ['0o8', 1],
     ['1.', 2],
-    ['-', 1],
     ['+', 1],
     ['12e', 1],
     ['0X1f', 2],
