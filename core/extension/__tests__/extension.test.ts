@@ -11,6 +11,7 @@ import { Released, thisMac } from '../machine.ts';
 import { writes, writesUnknown } from '../vocabulary.ts';
 import type { Action, Declaration, Mode } from '../vocabulary.ts';
 import { camel, declarations, imported, ported } from './__setup__/surface.ts';
+import { mismatches } from './__setup__/types.ts';
 
 const zone = join(import.meta.dir, '..');
 const files = readdirSync(zone)
@@ -115,6 +116,9 @@ describe('extension', () => {
         expect(opened.map((one) => [one.name, fieldsOf(one.name)])).toStrictEqual(
             opened.map((one) => [one.name, one.members.map(camel).toSorted()]),
         );
+
+        // Then - each field has the type its Go field has, as the map of types says, and a pointer may be left out
+        expect(mismatches(go, port, sources)).toStrictEqual([]);
     });
 
     test('the API imports the bricks of the kernel the Go imports, and itself', () => {
