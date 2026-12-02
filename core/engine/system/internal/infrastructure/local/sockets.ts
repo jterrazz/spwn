@@ -6,8 +6,13 @@ import type { Numbering } from './answered.ts';
 import type { Door as Native } from './door.ts';
 import { listened } from './listened.ts';
 
-// value: what the sockets stand on: the door loaded, and how a thrown error is numbered.
-type Standing = { readonly native: Native; readonly numbered: Numbering['numbered'] };
+// value: what the sockets stand on: the door loaded, how a thrown error is numbered, and the move of the process to
+// `/`.
+export type Standing = {
+    readonly native: Native;
+    readonly numbered: Numbering['numbered'];
+    readonly root: () => Answer<undefined>;
+};
 
 // value: the folder the process stands in, held by a descriptor, so that it can come back to it by that descriptor;
 // nothing when it cannot be opened, as a folder its user may enter but not list cannot.
@@ -47,7 +52,7 @@ function inside<Value>(
             return act();
         } finally {
             if (came === undefined) {
-                rooted(standing.numbered);
+                standing.root();
             } else {
                 standing.native.fchdir(came);
             }
@@ -84,7 +89,7 @@ function boundIn(standing: Standing, dir: number, name: string, mode: number): A
 // invariant: a listener is always let go, and the runtime takes its bare name away in the folder the process stands
 // in: in the held folder, or, when the process cannot enter it, in `/`, where no name of its user's is, or, when it
 // cannot enter `/` either, where it stands.
-function kept(standing: Standing, dir: number, inner: Listener): Listener {
+export function kept(standing: Standing, dir: number, inner: Listener): Listener {
     const stopped = (): Answer<undefined> => {
         inner.stop();
         return { value: undefined };
@@ -93,10 +98,7 @@ function kept(standing: Standing, dir: number, inner: Listener): Listener {
         accept: async () => await inner.accept(),
         stop: () => {
             const told = inside(standing, () => standing.native.fchdir(dir), stopped);
-            if (
-                'errno' in told &&
-                'errno' in inside(standing, () => rooted(standing.numbered), stopped)
-            ) {
+            if ('errno' in told && 'errno' in inside(standing, standing.root, stopped)) {
                 stopped();
             }
         },
@@ -113,7 +115,7 @@ export async function listening(
     if (native === undefined) {
         return await Promise.resolve({ errno: system.errno.EBADF });
     }
-    const standing = { native, numbered };
+    const standing = { native, numbered, root: () => rooted(numbered) };
     const told = boundIn(standing, where.dir, where.name, where.mode);
     return await Promise.resolve(
         'errno' in told ? told : { value: kept(standing, where.dir, told.value) },
