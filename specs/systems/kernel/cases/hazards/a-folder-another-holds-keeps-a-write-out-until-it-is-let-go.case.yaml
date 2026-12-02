@@ -34,4 +34,13 @@ calls:
 then:
     folders: { home: [config] }
     texts: { home/config: ours }
-branches: [boot.write/done, close/done, flock/EWOULDBLOCK, flock/done, fstatat/ENOENT, openat/created, openat/opened]
+branches:
+    [
+        boot.write/done,
+        close/done,
+        flock/EWOULDBLOCK,
+        flock/done,
+        fstatat/ENOENT,
+        openat/created,
+        openat/opened,
+    ]

@@ -71,7 +71,8 @@ function branchesWrong(run: Run, laid: KernelCase, from: number): string | undef
         return undefined;
     }
     const went = [...new Set(run.taken().slice(from))].toSorted();
-    const named = [...new Set(laid.branches?.[run.system] ?? [])].toSorted();
+    const listed = laid.branches?.[run.system];
+    const named = listed === undefined ? [] : [...new Set(listed)].toSorted();
     return said(went) === said(named)
         ? undefined
         : `the calls went through ${said(went)}, the case names ${said(named)}`;

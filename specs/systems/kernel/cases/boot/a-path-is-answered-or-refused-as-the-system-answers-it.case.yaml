@@ -7,55 +7,115 @@ given:
         blind: { folder: { inner: { file: inside } }, mode: 192 }
         loop: { link: loop }
 calls:
-    - {"verb":"chmod","path":"file","mode":384,"answer":{"value":null}}
-    - {"verb":"chmod","path":"shut/inner","mode":384,"answer":{"errno":"EACCES"}}
-    - {"verb":"chmod","path":"loop/inner","mode":384,"answer":{"errno":"ELOOP"}}
-    - {"verb":"chmod","path":"missing","mode":384,"answer":{"errno":"ENOENT"}}
-    - {"verb":"chmod","path":"file/inner","mode":384,"answer":{"errno":"ENOTDIR"}}
-    - {"verb":"lstat","path":"loop","answer":{"value":{"kind":"link"}}}
-    - {"verb":"lstat","path":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"lstat","path":"loop/inner","answer":{"errno":"ELOOP"}}
-    - {"verb":"lstat","path":"missing","answer":{"errno":"ENOENT"}}
-    - {"verb":"lstat","path":"file/inner","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"stat","path":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"stat","path":"loop","answer":{"errno":"ELOOP"}}
-    - {"verb":"mkdir","path":"made","mode":448,"answer":{"value":null}}
-    - {"verb":"mkdir","path":"file","mode":448,"answer":{"errno":"EEXIST"}}
-    - {"verb":"mkdir","path":"shut/made","mode":448,"answer":{"errno":"EACCES"}}
-    - {"verb":"mkdir","path":"loop/made","mode":448,"answer":{"errno":"ELOOP"}}
-    - {"verb":"mkdir","path":"missing/made","mode":448,"answer":{"errno":"ENOENT"}}
-    - {"verb":"mkdir","path":"file/made","mode":448,"answer":{"errno":"ENOTDIR"}}
-    - {"verb":"openExclusive","path":"written","mode":384,"as":"w"}
-    - {"verb":"bootClose","fd":"w","answer":{"value":null}}
-    - {"verb":"openExclusive","path":"file","mode":384,"answer":{"errno":"EEXIST"}}
-    - {"verb":"openExclusive","path":"shut/made","mode":384,"answer":{"errno":"EACCES"}}
-    - {"verb":"openExclusive","path":"loop/made","mode":384,"answer":{"errno":"ELOOP"}}
-    - {"verb":"openExclusive","path":"missing/made","mode":384,"answer":{"errno":"ENOENT"}}
-    - {"verb":"openExclusive","path":"file/made","mode":384,"answer":{"errno":"ENOTDIR"}}
-    - {"verb":"openFile","path":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"openFile","path":"file/inner","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"openFolder","path":"folder","as":"f"}
-    - {"verb":"fstat","fd":"f","answer":{"value":{"kind":"folder"}}}
-    - {"verb":"bootClose","fd":"f","answer":{"value":null}}
-    - {"verb":"fstat","fd":"f","answer":{"errno":"EBADF"}}
-    - {"verb":"fchmod","fd":"f","mode":448,"answer":{"errno":"EBADF"}}
-    - {"verb":"openFolder","path":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"openFolder","path":"loop/inner","answer":{"errno":"ELOOP"}}
-    - {"verb":"openFolder","path":"missing","answer":{"errno":"ENOENT"}}
-    - {"verb":"openFolder","path":"file","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"bootReaddir","path":"folder","answer":{"value":["inner"]}}
-    - {"verb":"bootReaddir","path":"blind","answer":{"errno":"EACCES"}}
-    - {"verb":"bootReaddir","path":"loop","answer":{"errno":"ELOOP"}}
-    - {"verb":"bootReaddir","path":"missing","answer":{"errno":"ENOENT"}}
-    - {"verb":"bootReaddir","path":"file","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"realpath","path":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"realpath","path":"loop","answer":{"errno":"ELOOP"}}
-    - {"verb":"realpath","path":"file/inner","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"rm","path":"written","answer":{"value":null}}
-    - {"verb":"rm","path":"folder","answer":{"errno":"ERR_FS_EISDIR"}}
-    - {"verb":"rm","path":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"rm","path":"loop/inner","answer":{"errno":"ELOOP"}}
-    - {"verb":"rm","path":"file/inner","answer":{"errno":"EFAULT"}}
+    - { 'verb': 'chmod', 'path': 'file', 'mode': 384, 'answer': { 'value': null } }
+    - { 'verb': 'chmod', 'path': 'shut/inner', 'mode': 384, 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'chmod', 'path': 'loop/inner', 'mode': 384, 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'chmod', 'path': 'missing', 'mode': 384, 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'chmod', 'path': 'file/inner', 'mode': 384, 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'lstat', 'path': 'loop', 'answer': { 'value': { 'kind': 'link' } } }
+    - { 'verb': 'lstat', 'path': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'lstat', 'path': 'loop/inner', 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'lstat', 'path': 'missing', 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'lstat', 'path': 'file/inner', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'stat', 'path': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'stat', 'path': 'loop', 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'mkdir', 'path': 'made', 'mode': 448, 'answer': { 'value': null } }
+    - { 'verb': 'mkdir', 'path': 'file', 'mode': 448, 'answer': { 'errno': 'EEXIST' } }
+    - { 'verb': 'mkdir', 'path': 'shut/made', 'mode': 448, 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'mkdir', 'path': 'loop/made', 'mode': 448, 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'mkdir', 'path': 'missing/made', 'mode': 448, 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'mkdir', 'path': 'file/made', 'mode': 448, 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'openExclusive', 'path': 'written', 'mode': 384, 'as': 'w' }
+    - { 'verb': 'bootClose', 'fd': 'w', 'answer': { 'value': null } }
+    - { 'verb': 'openExclusive', 'path': 'file', 'mode': 384, 'answer': { 'errno': 'EEXIST' } }
+    - { 'verb': 'openExclusive', 'path': 'shut/made', 'mode': 384, 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'openExclusive', 'path': 'loop/made', 'mode': 384, 'answer': { 'errno': 'ELOOP' } }
+    - {
+          'verb': 'openExclusive',
+          'path': 'missing/made',
+          'mode': 384,
+          'answer': { 'errno': 'ENOENT' },
+      }
+    - {
+          'verb': 'openExclusive',
+          'path': 'file/made',
+          'mode': 384,
+          'answer': { 'errno': 'ENOTDIR' },
+      }
+    - { 'verb': 'openFile', 'path': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'openFile', 'path': 'file/inner', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'openFolder', 'path': 'folder', 'as': 'f' }
+    - { 'verb': 'fstat', 'fd': 'f', 'answer': { 'value': { 'kind': 'folder' } } }
+    - { 'verb': 'bootClose', 'fd': 'f', 'answer': { 'value': null } }
+    - { 'verb': 'fstat', 'fd': 'f', 'answer': { 'errno': 'EBADF' } }
+    - { 'verb': 'fchmod', 'fd': 'f', 'mode': 448, 'answer': { 'errno': 'EBADF' } }
+    - { 'verb': 'openFolder', 'path': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'openFolder', 'path': 'loop/inner', 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'openFolder', 'path': 'missing', 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'openFolder', 'path': 'file', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'bootReaddir', 'path': 'folder', 'answer': { 'value': ['inner'] } }
+    - { 'verb': 'bootReaddir', 'path': 'blind', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'bootReaddir', 'path': 'loop', 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'bootReaddir', 'path': 'missing', 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'bootReaddir', 'path': 'file', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'realpath', 'path': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'realpath', 'path': 'loop', 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'realpath', 'path': 'file/inner', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'rm', 'path': 'written', 'answer': { 'value': null } }
+    - { 'verb': 'rm', 'path': 'folder', 'answer': { 'errno': 'ERR_FS_EISDIR' } }
+    - { 'verb': 'rm', 'path': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'rm', 'path': 'loop/inner', 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'rm', 'path': 'file/inner', 'answer': { 'errno': 'EFAULT' } }
 then:
     names: [blind, file, folder, loop, made, shut]
-branches: [boot.chmod/EACCES, boot.chmod/ELOOP, boot.chmod/ENOENT, boot.chmod/ENOTDIR, boot.chmod/done, boot.close/done, boot.fchmod/EBADF, boot.fstat/EBADF, boot.fstat/done, boot.lstat/EACCES, boot.lstat/ELOOP, boot.lstat/ENOENT, boot.lstat/ENOTDIR, boot.lstat/done, boot.mkdir/EACCES, boot.mkdir/EEXIST, boot.mkdir/ELOOP, boot.mkdir/ENOENT, boot.mkdir/ENOTDIR, boot.mkdir/done, boot.openExclusive/EACCES, boot.openExclusive/EEXIST, boot.openExclusive/ELOOP, boot.openExclusive/ENOENT, boot.openExclusive/ENOTDIR, boot.openExclusive/done, boot.openFile/EACCES, boot.openFile/ENOTDIR, boot.openFolder/EACCES, boot.openFolder/ELOOP, boot.openFolder/ENOENT, boot.openFolder/ENOTDIR, boot.openFolder/done, boot.readdir/EACCES, boot.readdir/ELOOP, boot.readdir/ENOENT, boot.readdir/ENOTDIR, boot.readdir/done, boot.realpath/EACCES, boot.realpath/ELOOP, boot.realpath/ENOTDIR, boot.rm/EACCES, boot.rm/EFAULT, boot.rm/ELOOP, boot.rm/ERR_FS_EISDIR, boot.rm/done, boot.stat/EACCES, boot.stat/ELOOP]
+branches:
+    [
+        boot.chmod/EACCES,
+        boot.chmod/ELOOP,
+        boot.chmod/ENOENT,
+        boot.chmod/ENOTDIR,
+        boot.chmod/done,
+        boot.close/done,
+        boot.fchmod/EBADF,
+        boot.fstat/EBADF,
+        boot.fstat/done,
+        boot.lstat/EACCES,
+        boot.lstat/ELOOP,
+        boot.lstat/ENOENT,
+        boot.lstat/ENOTDIR,
+        boot.lstat/done,
+        boot.mkdir/EACCES,
+        boot.mkdir/EEXIST,
+        boot.mkdir/ELOOP,
+        boot.mkdir/ENOENT,
+        boot.mkdir/ENOTDIR,
+        boot.mkdir/done,
+        boot.openExclusive/EACCES,
+        boot.openExclusive/EEXIST,
+        boot.openExclusive/ELOOP,
+        boot.openExclusive/ENOENT,
+        boot.openExclusive/ENOTDIR,
+        boot.openExclusive/done,
+        boot.openFile/EACCES,
+        boot.openFile/ENOTDIR,
+        boot.openFolder/EACCES,
+        boot.openFolder/ELOOP,
+        boot.openFolder/ENOENT,
+        boot.openFolder/ENOTDIR,
+        boot.openFolder/done,
+        boot.readdir/EACCES,
+        boot.readdir/ELOOP,
+        boot.readdir/ENOENT,
+        boot.readdir/ENOTDIR,
+        boot.readdir/done,
+        boot.realpath/EACCES,
+        boot.realpath/ELOOP,
+        boot.realpath/ENOTDIR,
+        boot.rm/EACCES,
+        boot.rm/EFAULT,
+        boot.rm/ELOOP,
+        boot.rm/ERR_FS_EISDIR,
+        boot.rm/done,
+        boot.stat/EACCES,
+        boot.stat/ELOOP,
+    ]

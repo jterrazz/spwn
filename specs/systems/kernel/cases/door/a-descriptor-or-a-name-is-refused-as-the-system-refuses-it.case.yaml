@@ -8,67 +8,329 @@ given:
         kept: { folder: { a: { file: a }, b: { file: b }, sub: { folder: {} } }, mode: 320 }
         loop: { link: loop }
 calls:
-    - {"verb":"openat","name":"file","flags":["O_RDONLY","O_NOFOLLOW","O_NONBLOCK"],"as":"f"}
-    - {"verb":"openat","name":"shut","flags":["O_RDONLY","O_DIRECTORY","O_NOFOLLOW"],"as":"s"}
-    - {"verb":"openat","name":"kept","flags":["O_RDONLY","O_DIRECTORY","O_NOFOLLOW"],"as":"k"}
-    - {"verb":"openat","name":"folder","flags":["O_RDONLY","O_DIRECTORY","O_NOFOLLOW"],"as":"g"}
-    - {"verb":"openat","name":"file","flags":["O_WRONLY","O_CREAT","O_NOFOLLOW"],"mode":384,"as":"again"}
-    - {"verb":"openat","name":"folder","flags":["O_RDONLY","O_DIRECTORY","O_NOFOLLOW"],"as":"closed"}
-    - {"verb":"close","fd":"closed","answer":{"value":null}}
-    - {"verb":"close","fd":"closed","answer":{"errno":"EBADF"}}
-    - {"verb":"openat","dir":"closed","name":"file","flags":["O_RDONLY","O_NOFOLLOW","O_NONBLOCK"],"answer":{"errno":"EBADF"}}
-    - {"verb":"openat","dir":"f","name":"file","flags":["O_RDONLY","O_NOFOLLOW","O_NONBLOCK"],"answer":{"errno":"ENOTDIR"}}
-    - {"verb":"openat","dir":"s","name":"inner","flags":["O_RDONLY","O_NOFOLLOW","O_NONBLOCK"],"answer":{"errno":"EACCES"}}
-    - {"verb":"openat","name":"made","flags":["O_WRONLY","O_CREAT"],"mode":384,"answer":{"errno":"EINVAL"}}
-    - {"verb":"openat","name":"folder","flags":["O_WRONLY","O_NOFOLLOW","O_NONBLOCK"],"answer":{"errno":"EISDIR"}}
-    - {"verb":"mkdirat","dir":"closed","name":"made","mode":448,"answer":{"errno":"EBADF"}}
-    - {"verb":"mkdirat","dir":"f","name":"made","mode":448,"answer":{"errno":"ENOTDIR"}}
-    - {"verb":"mkdirat","dir":"k","name":"made","mode":448,"answer":{"errno":"EACCES"}}
-    - {"verb":"mkdirat","name":"folder/made","mode":448,"answer":{"errno":"EINVAL"}}
-    - {"verb":"fchmodat","name":"file","mode":384,"answer":{"value":null}}
-    - {"verb":"fchmodat","dir":"closed","name":"file","mode":384,"answer":{"errno":"EBADF"}}
-    - {"verb":"fchmodat","dir":"f","name":"file","mode":384,"answer":{"errno":"ENOTDIR"}}
-    - {"verb":"fchmodat","name":"secret","mode":384,"answer":{"errno":"EACCES"}}
-    - {"verb":"fchmodat","name":"folder/inner","mode":384,"answer":{"errno":"EINVAL"}}
-    - {"verb":"fchmodat","name":"loop","mode":384,"answer":{"errno":"ELOOP"}}
-    - {"verb":"fchmodat","name":"missing","mode":384,"answer":{"errno":"ENOENT"}}
-    - {"verb":"fchmodat","dir":"s","name":"inner","mode":384,"answer":{"errno":"EACCES"}}
-    - {"verb":"fstatat","dir":"closed","name":"file","answer":{"errno":"EBADF"}}
-    - {"verb":"fstatat","name":"shut/inner","answer":{"errno":"EACCES"}}
-    - {"verb":"fstatat","name":"loop/inner","answer":{"errno":"ELOOP"}}
-    - {"verb":"linkat","dir":"closed","from":"file","to":"made","answer":{"errno":"EBADF"}}
-    - {"verb":"linkat","dir":"f","from":"file","to":"made","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"linkat","dir":"k","from":"a","to":"c","answer":{"errno":"EACCES"}}
-    - {"verb":"symlinkat","dir":"closed","name":"made","target":"file","answer":{"errno":"EBADF"}}
-    - {"verb":"symlinkat","dir":"f","name":"made","target":"file","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"symlinkat","dir":"k","name":"made","target":"a","answer":{"errno":"EACCES"}}
-    - {"verb":"readlinkat","dir":"closed","name":"loop","answer":{"errno":"EBADF"}}
-    - {"verb":"readlinkat","dir":"f","name":"loop","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"readlinkat","dir":"s","name":"inner","answer":{"errno":"EACCES"}}
-    - {"verb":"readlinkat","name":"missing","answer":{"errno":"ENOENT"}}
-    - {"verb":"readdir","fd":"closed","answer":{"errno":"EBADF"}}
-    - {"verb":"readdir","fd":"f","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"fchmod","fd":"g","mode":192,"answer":{"value":null}}
-    - {"verb":"readdir","fd":"g","answer":{"errno":"EACCES"}}
-    - {"verb":"fchmod","fd":"g","mode":493,"answer":{"value":null}}
-    - {"verb":"unlinkat","dir":"closed","name":"file","answer":{"errno":"EBADF"}}
-    - {"verb":"unlinkat","name":"folder/inner","answer":{"errno":"EINVAL"}}
-    - {"verb":"unlinkat","dir":"k","name":"a","answer":{"errno":"EACCES"}}
-    - {"verb":"unlinkat","dir":"k","name":"sub","answer":{"darwin":{"errno":"EPERM"},"linux":{"errno":"EACCES"}}}
-    - {"verb":"unlinkat","name":"folder","answer":{"darwin":{"errno":"EPERM"},"linux":{"errno":"EISDIR"}}}
-    - {"verb":"renameat","dir":"closed","from":"file","to":"moved","answer":{"errno":"EBADF"}}
-    - {"verb":"renameat","from":"folder/inner","to":"moved","answer":{"errno":"EINVAL"}}
-    - {"verb":"renameat","from":"missing","to":"moved","answer":{"errno":"ENOENT"}}
-    - {"verb":"renameat","from":"file","to":"folder","answer":{"errno":"EISDIR"}}
-    - {"verb":"renameat","from":"folder","to":"file","answer":{"errno":"ENOTDIR"}}
-    - {"verb":"renameat","from":"file","to":"secret","flags":["RENAME_EXCLUSIVE"],"answer":{"errno":"EEXIST"}}
-    - {"verb":"renameat","dir":"k","from":"a","to":"c","answer":{"errno":"EACCES"}}
-    - {"verb":"renameat","from":"file","to":"secret","flags":["RENAME_SWAP"],"answer":{"value":null}}
-    - {"verb":"flock","fd":"closed","flags":["LOCK_EX","LOCK_NB"],"answer":{"errno":"EBADF"}}
+    - {
+          'verb': 'openat',
+          'name': 'file',
+          'flags': ['O_RDONLY', 'O_NOFOLLOW', 'O_NONBLOCK'],
+          'as': 'f',
+      }
+    - {
+          'verb': 'openat',
+          'name': 'shut',
+          'flags': ['O_RDONLY', 'O_DIRECTORY', 'O_NOFOLLOW'],
+          'as': 's',
+      }
+    - {
+          'verb': 'openat',
+          'name': 'kept',
+          'flags': ['O_RDONLY', 'O_DIRECTORY', 'O_NOFOLLOW'],
+          'as': 'k',
+      }
+    - {
+          'verb': 'openat',
+          'name': 'folder',
+          'flags': ['O_RDONLY', 'O_DIRECTORY', 'O_NOFOLLOW'],
+          'as': 'g',
+      }
+    - {
+          'verb': 'openat',
+          'name': 'file',
+          'flags': ['O_WRONLY', 'O_CREAT', 'O_NOFOLLOW'],
+          'mode': 384,
+          'as': 'again',
+      }
+    - {
+          'verb': 'openat',
+          'name': 'folder',
+          'flags': ['O_RDONLY', 'O_DIRECTORY', 'O_NOFOLLOW'],
+          'as': 'closed',
+      }
+    - { 'verb': 'close', 'fd': 'closed', 'answer': { 'value': null } }
+    - { 'verb': 'close', 'fd': 'closed', 'answer': { 'errno': 'EBADF' } }
+    - {
+          'verb': 'openat',
+          'dir': 'closed',
+          'name': 'file',
+          'flags': ['O_RDONLY', 'O_NOFOLLOW', 'O_NONBLOCK'],
+          'answer': { 'errno': 'EBADF' },
+      }
+    - {
+          'verb': 'openat',
+          'dir': 'f',
+          'name': 'file',
+          'flags': ['O_RDONLY', 'O_NOFOLLOW', 'O_NONBLOCK'],
+          'answer': { 'errno': 'ENOTDIR' },
+      }
+    - {
+          'verb': 'openat',
+          'dir': 's',
+          'name': 'inner',
+          'flags': ['O_RDONLY', 'O_NOFOLLOW', 'O_NONBLOCK'],
+          'answer': { 'errno': 'EACCES' },
+      }
+    - {
+          'verb': 'openat',
+          'name': 'made',
+          'flags': ['O_WRONLY', 'O_CREAT'],
+          'mode': 384,
+          'answer': { 'errno': 'EINVAL' },
+      }
+    - {
+          'verb': 'openat',
+          'name': 'folder',
+          'flags': ['O_WRONLY', 'O_NOFOLLOW', 'O_NONBLOCK'],
+          'answer': { 'errno': 'EISDIR' },
+      }
+    - {
+          'verb': 'mkdirat',
+          'dir': 'closed',
+          'name': 'made',
+          'mode': 448,
+          'answer': { 'errno': 'EBADF' },
+      }
+    - {
+          'verb': 'mkdirat',
+          'dir': 'f',
+          'name': 'made',
+          'mode': 448,
+          'answer': { 'errno': 'ENOTDIR' },
+      }
+    - {
+          'verb': 'mkdirat',
+          'dir': 'k',
+          'name': 'made',
+          'mode': 448,
+          'answer': { 'errno': 'EACCES' },
+      }
+    - { 'verb': 'mkdirat', 'name': 'folder/made', 'mode': 448, 'answer': { 'errno': 'EINVAL' } }
+    - { 'verb': 'fchmodat', 'name': 'file', 'mode': 384, 'answer': { 'value': null } }
+    - {
+          'verb': 'fchmodat',
+          'dir': 'closed',
+          'name': 'file',
+          'mode': 384,
+          'answer': { 'errno': 'EBADF' },
+      }
+    - {
+          'verb': 'fchmodat',
+          'dir': 'f',
+          'name': 'file',
+          'mode': 384,
+          'answer': { 'errno': 'ENOTDIR' },
+      }
+    - { 'verb': 'fchmodat', 'name': 'secret', 'mode': 384, 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'fchmodat', 'name': 'folder/inner', 'mode': 384, 'answer': { 'errno': 'EINVAL' } }
+    - { 'verb': 'fchmodat', 'name': 'loop', 'mode': 384, 'answer': { 'errno': 'ELOOP' } }
+    - { 'verb': 'fchmodat', 'name': 'missing', 'mode': 384, 'answer': { 'errno': 'ENOENT' } }
+    - {
+          'verb': 'fchmodat',
+          'dir': 's',
+          'name': 'inner',
+          'mode': 384,
+          'answer': { 'errno': 'EACCES' },
+      }
+    - { 'verb': 'fstatat', 'dir': 'closed', 'name': 'file', 'answer': { 'errno': 'EBADF' } }
+    - { 'verb': 'fstatat', 'name': 'shut/inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'fstatat', 'name': 'loop/inner', 'answer': { 'errno': 'ELOOP' } }
+    - {
+          'verb': 'linkat',
+          'dir': 'closed',
+          'from': 'file',
+          'to': 'made',
+          'answer': { 'errno': 'EBADF' },
+      }
+    - {
+          'verb': 'linkat',
+          'dir': 'f',
+          'from': 'file',
+          'to': 'made',
+          'answer': { 'errno': 'ENOTDIR' },
+      }
+    - { 'verb': 'linkat', 'dir': 'k', 'from': 'a', 'to': 'c', 'answer': { 'errno': 'EACCES' } }
+    - {
+          'verb': 'symlinkat',
+          'dir': 'closed',
+          'name': 'made',
+          'target': 'file',
+          'answer': { 'errno': 'EBADF' },
+      }
+    - {
+          'verb': 'symlinkat',
+          'dir': 'f',
+          'name': 'made',
+          'target': 'file',
+          'answer': { 'errno': 'ENOTDIR' },
+      }
+    - {
+          'verb': 'symlinkat',
+          'dir': 'k',
+          'name': 'made',
+          'target': 'a',
+          'answer': { 'errno': 'EACCES' },
+      }
+    - { 'verb': 'readlinkat', 'dir': 'closed', 'name': 'loop', 'answer': { 'errno': 'EBADF' } }
+    - { 'verb': 'readlinkat', 'dir': 'f', 'name': 'loop', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'readlinkat', 'dir': 's', 'name': 'inner', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'readlinkat', 'name': 'missing', 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'readdir', 'fd': 'closed', 'answer': { 'errno': 'EBADF' } }
+    - { 'verb': 'readdir', 'fd': 'f', 'answer': { 'errno': 'ENOTDIR' } }
+    - { 'verb': 'fchmod', 'fd': 'g', 'mode': 192, 'answer': { 'value': null } }
+    - { 'verb': 'readdir', 'fd': 'g', 'answer': { 'errno': 'EACCES' } }
+    - { 'verb': 'fchmod', 'fd': 'g', 'mode': 493, 'answer': { 'value': null } }
+    - { 'verb': 'unlinkat', 'dir': 'closed', 'name': 'file', 'answer': { 'errno': 'EBADF' } }
+    - { 'verb': 'unlinkat', 'name': 'folder/inner', 'answer': { 'errno': 'EINVAL' } }
+    - { 'verb': 'unlinkat', 'dir': 'k', 'name': 'a', 'answer': { 'errno': 'EACCES' } }
+    - {
+          'verb': 'unlinkat',
+          'dir': 'k',
+          'name': 'sub',
+          'answer': { 'darwin': { 'errno': 'EPERM' }, 'linux': { 'errno': 'EACCES' } },
+      }
+    - {
+          'verb': 'unlinkat',
+          'name': 'folder',
+          'answer': { 'darwin': { 'errno': 'EPERM' }, 'linux': { 'errno': 'EISDIR' } },
+      }
+    - {
+          'verb': 'renameat',
+          'dir': 'closed',
+          'from': 'file',
+          'to': 'moved',
+          'answer': { 'errno': 'EBADF' },
+      }
+    - { 'verb': 'renameat', 'from': 'folder/inner', 'to': 'moved', 'answer': { 'errno': 'EINVAL' } }
+    - { 'verb': 'renameat', 'from': 'missing', 'to': 'moved', 'answer': { 'errno': 'ENOENT' } }
+    - { 'verb': 'renameat', 'from': 'file', 'to': 'folder', 'answer': { 'errno': 'EISDIR' } }
+    - { 'verb': 'renameat', 'from': 'folder', 'to': 'file', 'answer': { 'errno': 'ENOTDIR' } }
+    - {
+          'verb': 'renameat',
+          'from': 'file',
+          'to': 'secret',
+          'flags': ['RENAME_EXCLUSIVE'],
+          'answer': { 'errno': 'EEXIST' },
+      }
+    - { 'verb': 'renameat', 'dir': 'k', 'from': 'a', 'to': 'c', 'answer': { 'errno': 'EACCES' } }
+    - {
+          'verb': 'renameat',
+          'from': 'file',
+          'to': 'secret',
+          'flags': ['RENAME_SWAP'],
+          'answer': { 'value': null },
+      }
+    - {
+          'verb': 'flock',
+          'fd': 'closed',
+          'flags': ['LOCK_EX', 'LOCK_NB'],
+          'answer': { 'errno': 'EBADF' },
+      }
 then:
     names: [file, folder, kept, loop, secret, shut]
     folders: { kept: [a, b, sub] }
     texts: { secret: text }
 branches:
-    linux: [boot.fchmod/done, close/EBADF, close/done, fchmodat/EACCES, fchmodat/EBADF, fchmodat/EINVAL, fchmodat/ELOOP, fchmodat/ENOENT, fchmodat/ENOTDIR, fchmodat/done, flock/EBADF, fstatat/EACCES, fstatat/EBADF, fstatat/ELOOP, linkat/EACCES, linkat/EBADF, linkat/ENOTDIR, mkdirat/EACCES, mkdirat/EBADF, mkdirat/EINVAL, mkdirat/ENOTDIR, openat/EACCES, openat/EBADF, openat/EINVAL, openat/EISDIR, openat/ENOTDIR, openat/opened, openat/opened-existing, readdir/EACCES, readdir/EBADF, readdir/ENOTDIR, readlinkat/EACCES, readlinkat/EBADF, readlinkat/ENOENT, readlinkat/ENOTDIR, renameat/EACCES, renameat/EBADF, renameat/EEXIST, renameat/EINVAL, renameat/EISDIR, renameat/ENOENT, renameat/ENOTDIR, renameat/swapped, symlinkat/EACCES, symlinkat/EBADF, symlinkat/ENOTDIR, unlinkat/EACCES, unlinkat/EBADF, unlinkat/EINVAL, unlinkat/EISDIR]
-    darwin: [boot.fchmod/done, close/EBADF, close/done, fchmodat/EACCES, fchmodat/EBADF, fchmodat/EINVAL, fchmodat/ELOOP, fchmodat/ENOENT, fchmodat/ENOTDIR, fchmodat/done, flock/EBADF, fstatat/EACCES, fstatat/EBADF, fstatat/ELOOP, linkat/EACCES, linkat/EBADF, linkat/ENOTDIR, mkdirat/EACCES, mkdirat/EBADF, mkdirat/EINVAL, mkdirat/ENOTDIR, openat/EACCES, openat/EBADF, openat/EINVAL, openat/EISDIR, openat/ENOTDIR, openat/opened, openat/opened-existing, readdir/EACCES, readdir/EBADF, readdir/ENOTDIR, readlinkat/EACCES, readlinkat/EBADF, readlinkat/ENOENT, readlinkat/ENOTDIR, renameat/EACCES, renameat/EBADF, renameat/EEXIST, renameat/EINVAL, renameat/EISDIR, renameat/ENOENT, renameat/ENOTDIR, renameat/swapped, symlinkat/EACCES, symlinkat/EBADF, symlinkat/ENOTDIR, unlinkat/EACCES, unlinkat/EBADF, unlinkat/EINVAL, unlinkat/EPERM]
+    linux:
+        [
+            boot.fchmod/done,
+            close/EBADF,
+            close/done,
+            fchmodat/EACCES,
+            fchmodat/EBADF,
+            fchmodat/EINVAL,
+            fchmodat/ELOOP,
+            fchmodat/ENOENT,
+            fchmodat/ENOTDIR,
+            fchmodat/done,
+            flock/EBADF,
+            fstatat/EACCES,
+            fstatat/EBADF,
+            fstatat/ELOOP,
+            linkat/EACCES,
+            linkat/EBADF,
+            linkat/ENOTDIR,
+            mkdirat/EACCES,
+            mkdirat/EBADF,
+            mkdirat/EINVAL,
+            mkdirat/ENOTDIR,
+            openat/EACCES,
+            openat/EBADF,
+            openat/EINVAL,
+            openat/EISDIR,
+            openat/ENOTDIR,
+            openat/opened,
+            openat/opened-existing,
+            readdir/EACCES,
+            readdir/EBADF,
+            readdir/ENOTDIR,
+            readlinkat/EACCES,
+            readlinkat/EBADF,
+            readlinkat/ENOENT,
+            readlinkat/ENOTDIR,
+            renameat/EACCES,
+            renameat/EBADF,
+            renameat/EEXIST,
+            renameat/EINVAL,
+            renameat/EISDIR,
+            renameat/ENOENT,
+            renameat/ENOTDIR,
+            renameat/swapped,
+            symlinkat/EACCES,
+            symlinkat/EBADF,
+            symlinkat/ENOTDIR,
+            unlinkat/EACCES,
+            unlinkat/EBADF,
+            unlinkat/EINVAL,
+            unlinkat/EISDIR,
+        ]
+    darwin:
+        [
+            boot.fchmod/done,
+            close/EBADF,
+            close/done,
+            fchmodat/EACCES,
+            fchmodat/EBADF,
+            fchmodat/EINVAL,
+            fchmodat/ELOOP,
+            fchmodat/ENOENT,
+            fchmodat/ENOTDIR,
+            fchmodat/done,
+            flock/EBADF,
+            fstatat/EACCES,
+            fstatat/EBADF,
+            fstatat/ELOOP,
+            linkat/EACCES,
+            linkat/EBADF,
+            linkat/ENOTDIR,
+            mkdirat/EACCES,
+            mkdirat/EBADF,
+            mkdirat/EINVAL,
+            mkdirat/ENOTDIR,
+            openat/EACCES,
+            openat/EBADF,
+            openat/EINVAL,
+            openat/EISDIR,
+            openat/ENOTDIR,
+            openat/opened,
+            openat/opened-existing,
+            readdir/EACCES,
+            readdir/EBADF,
+            readdir/ENOTDIR,
+            readlinkat/EACCES,
+            readlinkat/EBADF,
+            readlinkat/ENOENT,
+            readlinkat/ENOTDIR,
+            renameat/EACCES,
+            renameat/EBADF,
+            renameat/EEXIST,
+            renameat/EINVAL,
+            renameat/EISDIR,
+            renameat/ENOENT,
+            renameat/ENOTDIR,
+            renameat/swapped,
+            symlinkat/EACCES,
+            symlinkat/EBADF,
+            symlinkat/ENOTDIR,
+            unlinkat/EACCES,
+            unlinkat/EBADF,
+            unlinkat/EINVAL,
+            unlinkat/EPERM,
+        ]

@@ -16,20 +16,32 @@ export function unfollowed(way: Doorway, inode: number, flags: number): void {
 }
 
 // value: the open flags a kernel case names, beside the two bits of the access asked.
-const namedFlags = ['O_APPEND', 'O_CREAT', 'O_DIRECTORY', 'O_EXCL', 'O_NOFOLLOW', 'O_NONBLOCK'] as const;
+const namedFlags = [
+    'O_APPEND',
+    'O_CREAT',
+    'O_DIRECTORY',
+    'O_EXCL',
+    'O_NOFOLLOW',
+    'O_NONBLOCK',
+] as const;
 
 // invariant: an open asks one of the three accesses with flags of the named set alone, and never makes a folder nor
 // asks O_EXCL without making: any other bit, O_TRUNC by its number among them, is unproven, never answered by guess.
 function flagsKnown(way: Doorway, flags: number): void {
     const { numbers } = way;
-    let rest = Number.isInteger(flags) && flags >= 0 ? flags : unproven(`the open flags ${String(flags)}`);
+    let rest =
+        Number.isInteger(flags) && flags >= 0 ? flags : unproven(`the open flags ${String(flags)}`);
     for (const name of namedFlags) {
         if (has(rest, numbers[name])) {
             rest -= numbers[name];
         }
     }
     const making = has(flags, numbers.O_CREAT);
-    if (rest > numbers.O_RDWR || (making && has(flags, numbers.O_DIRECTORY)) || (!making && has(flags, numbers.O_EXCL))) {
+    if (
+        rest > numbers.O_RDWR ||
+        (making && has(flags, numbers.O_DIRECTORY)) ||
+        (!making && has(flags, numbers.O_EXCL))
+    ) {
         unproven(`the open flags ${flags.toString(8)} (octal), outside the named set`);
     }
 }
