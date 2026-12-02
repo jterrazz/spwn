@@ -4,8 +4,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { askings, bare, built, comparedOf, writtenAskings } from '../__setup__/lines.ts';
+import { oracleFile } from '../__setup__/oracle.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
+
+// value: the oracle's test that writes the recording, wherever the Go stands.
+const recordedTest = oracleFile('app/specs/recorded_test.go');
 
 const root = resolve(import.meta.dir, '../../..');
 const folders: string[] = [];
@@ -131,7 +135,7 @@ describe('lines', () => {
         const read = recordings(
             lay({
                 'app/desktop/specs/pages/engine.json': recordingText,
-                'app/specs/recorded_test.go': recorder,
+                [recordedTest]: recorder,
             }),
         );
 
@@ -154,7 +158,7 @@ describe('lines', () => {
         const swapped = recordings(
             lay({
                 'app/desktop/specs/pages/engine.json': recordingText,
-                'app/specs/recorded_test.go': recorder.replace(
+                [recordedTest]: recorder.replace(
                     '\t{call: "machines.stop", input: `{}`, target: "dev"},\n\t{call: "engine.status", input: `{}`},',
                     '\t{call: "engine.status", input: `{}`},\n\t{call: "machines.stop", input: `{}`, target: "dev"},',
                 ),
@@ -163,20 +167,17 @@ describe('lines', () => {
         const elsewhere = recordings(
             lay({
                 'app/desktop/specs/pages/engine.json': recordingText,
-                'app/specs/recorded_test.go': recorder.replace(
-                    'pages/engine.json',
-                    'pages/other.json',
-                ),
+                [recordedTest]: recorder.replace('pages/engine.json', 'pages/other.json'),
             }),
         );
 
         // Then - each is named
         expect([swapped.refused, elsewhere.refused]).toStrictEqual([
             [
-                'app/desktop/specs/pages/engine.json holds 2 lines of machines.stop, engine.status, where app/specs/recorded_test.go asks 2: engine.status, machines.stop',
+                `app/desktop/specs/pages/engine.json holds 2 lines of machines.stop, engine.status, where ${recordedTest} asks 2: engine.status, machines.stop`,
             ],
             [
-                'app/specs/recorded_test.go writes app/desktop/specs/pages/other.json, not app/desktop/specs/pages/engine.json',
+                `${recordedTest} writes app/desktop/specs/pages/other.json, not app/desktop/specs/pages/engine.json`,
             ],
         ]);
     });

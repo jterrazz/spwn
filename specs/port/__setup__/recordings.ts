@@ -2,13 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { document, field } from './differential.ts';
+import { oracleFile } from './oracle.ts';
 
 // value: the file the desktop replays the engine from, which the oracle's `app/specs/recorded_test.go` writes and pins:
 // one line of the desktop each, as it asks it, beside the line the Go engine wrote back.
 export const recording = 'app/desktop/specs/pages/engine.json';
 
 // value: the oracle's test that writes the recording, and how it names the file and lists each call it asks.
-const recorder = 'app/specs/recorded_test.go';
+const recorder = oracleFile('app/specs/recorded_test.go');
 const recordingOf = /^const recording = "(?<path>[^"]+)"$/mu;
 const askingOf = /^\t\{call: "(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 
