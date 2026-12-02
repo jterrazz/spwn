@@ -10,13 +10,10 @@ export type Asking = { readonly asked: string; readonly told: string };
 
 const recording = join(import.meta.dir, '../../desktop/specs/pages/engine.json');
 
-// value: the calls of the recording the trial replayed: the life of a machine, and the removal of an automation.
-const ported = new Set([
-    'automations.remove',
-    'machines.delete',
-    'machines.start',
-    'machines.stop',
-]);
+// value: the calls of the recording the trial replayed that the core declares: the life of a machine. The line of an
+// extension's call the trial replayed too is replayed once the program composes that extension, since the core never
+// names one.
+const ported = new Set(['machines.delete', 'machines.start', 'machines.stop']);
 
 function isRecorded(
     line: unknown,
@@ -44,13 +41,6 @@ const machineReleased = new Mode({
     repair: 'do it from the released Spwn, which runs the machines of this Mac',
     type: refused,
     when: 'this machine is still run by the released Spwn',
-});
-
-const extensionReleased = new Mode({
-    code: 'extension.released',
-    repair: 'do it from the released Spwn; --plan still says what it would do',
-    type: refused,
-    when: 'the machine is still run by the released Spwn, so nothing acts on it before the swap',
 });
 
 const machine = { machine: { help: 'the machine', how: 'argument' } } as const;
@@ -101,23 +91,5 @@ export const releasedCalls: readonly Handler[] = [
             summary: 'Delete a machine and its disk, for good.',
         },
         async (_context, input) => await Promise.reject(machineReleased.of(input.name)),
-    ),
-    bind(
-        {
-            confirm: (input) => ({
-                consequence: `the job ${input.label}, which stops and no longer starts by itself`,
-            }),
-            errors: [extensionReleased],
-            example: 'automations remove this-mac com.example.sync --confirm com.example.sync',
-            inputs: {
-                machine: { help: 'the machine', how: 'on' },
-                label: { help: 'the job', how: 'argument' },
-            },
-            mark: 'confirm',
-            name: 'automations.remove',
-            names: 'label',
-            summary: "Remove a job of the machine's user: stop it, then delete its file.",
-        },
-        async () => await Promise.reject(extensionReleased.of('automations.remove')),
     ),
 ];

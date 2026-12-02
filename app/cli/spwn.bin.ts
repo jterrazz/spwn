@@ -1,8 +1,8 @@
+import { variable } from '@spwn/core/engine/engine';
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { marshal } from '@spwn/core/kernel/call/json';
 import { Program } from '@spwn/core/kernel/command/command';
-import { variable } from '@spwn/core/kernel/configuration/environment';
 import { program as named, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';

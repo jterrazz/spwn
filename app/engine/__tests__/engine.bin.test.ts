@@ -76,7 +76,7 @@ describe('engine.bin', () => {
         const ended = await opened.exited;
         const [open, pid, since, socket] = fields(said.stdout);
 
-        // Then - the status of the engine that answered, since a second of today, and an engine that ended well
+        // Then - the status of the engine that answered, since a moment written to the second in UTC, and an engine that ended well
         expect([said.exit, said.stderr, ended, open, pid, socket]).toStrictEqual([
             0,
             '',

@@ -1,7 +1,7 @@
+import { variable } from '@spwn/core/engine/engine';
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { opened } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
-import { variable } from '@spwn/core/kernel/configuration/environment';
 import { socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';

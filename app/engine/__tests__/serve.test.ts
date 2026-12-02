@@ -149,7 +149,7 @@ describe('serve', () => {
             askings.map((one) => one.asked),
         );
 
-        // Then - the seven lines, each answered as the recording holds it, to the byte
-        expect([askings.length, read]).toStrictEqual([7, askings.map((one) => one.told)]);
+        // Then - the six lines, each answered as the recording holds it, to the byte
+        expect([askings.length, read]).toStrictEqual([6, askings.map((one) => one.told)]);
     });
 });
