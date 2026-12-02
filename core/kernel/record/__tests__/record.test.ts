@@ -58,6 +58,23 @@ function thrown(act: () => unknown): boolean {
     return false;
 }
 
+const mute: Bound<string, typeof fallback> = {
+    of: string(),
+    presence: fallback,
+    role: label,
+    says: 'The word.',
+};
+
+const lamp = new Document({ kind: 'lamp', root: object('a lamp', 'A lamp.', { says: mute }) });
+
+// value: a book of lamps, whose key falls back to nothing, bound by hand with no default, and its shelf.
+type Lamp = NonNullable<ReturnType<typeof lamp.parse>[0]>;
+
+function lit(): readonly [Book<Lamp>, Process] {
+    const shelf = inProcess();
+    return [open(declare('probe.lamps', refillable, lamp), lamp, shelf), shelf];
+}
+
 async function kept(shelf: Process, key: string): Promise<string> {
     const [written] = await shelf.get(background(), store.name, key);
     return decoder.decode(written);
@@ -151,20 +168,9 @@ describe('record', () => {
     });
 
     test('aDocumentReadToNoValueIsDamagedAndNeverHandedAsRead', async () => {
-        // Given - a lamp whose key falls back to nothing, and a lamp kept that leaves the key out
+        // Given - a lamp kept that leaves out the key that falls back to nothing
         const context = background();
-        const mute: Bound<string, typeof fallback> = {
-            of: string(),
-            presence: fallback,
-            role: label,
-            says: 'The word.',
-        };
-        const lamp = new Document({
-            kind: 'lamp',
-            root: object('a lamp', 'A lamp.', { says: mute }),
-        });
-        const shelf = inProcess();
-        const lamps = open(declare('probe.lamps', refillable, lamp), lamp, shelf);
+        const [lamps, shelf] = lit();
         shelf.plant('probe.lamps', 'a', bytes('kind: lamp\n'));
         const answered = await code(async () => await lamps.get(context, 'a'));
         const listed = await lamps.list(context);
@@ -172,6 +178,23 @@ describe('record', () => {
         // Then - the reading refuses nothing, and still the book hands no lamp: the document is damaged
         expect([answered, listed]).toStrictEqual([damaged.code, [[], ['a']]]);
     });
+
+    test('aDocumentReadToNoValueIsNeverWritten', async () => {
+        // Given - a lamp put that leaves out the key that falls back to nothing, and an amend that answers one
+        const context = background();
+        const [lamps, shelf] = lit();
+        const put = await code(async () => {
+            await lamps.put(context, 'a', bytes('kind: lamp\n'));
+        });
+        const amended = await code(async () => {
+            await lamps.amend(context, 'b', () => bytes('kind: lamp\n'));
+        });
+        const left = await shelf.list(context, 'probe.lamps');
+
+        // Then - each is refused as unfit, and the store holds nothing
+        expect([put, amended, left]).toStrictEqual([unfit.code, unfit.code, []]);
+    });
+
 
     test('aRekeyThatNamesAStoreTwiceIsRefusedWhole', async () => {
         // Given - a store with a row, and a rekey that names it twice

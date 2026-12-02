@@ -118,9 +118,12 @@ export function declare<T>(name: string, keeping: Keeping, document: Reading<T>)
     return { document, keeping, name };
 }
 
+// value: what a document read with no refusal and no value is told.
+const noValue = 'it is read to no value';
+
 // value: the refusals of a document as the cause of a failure, worded as the reading words them.
 function refusal(refusals: Refusals): Error {
-    return new Error(refusals.error(), { cause: refusals });
+    return new Error(refusals.length > 0 ? refusals.error() : noValue, { cause: refusals });
 }
 
 // value: a store whose documents are read as T.
@@ -183,9 +186,11 @@ export class Book<T> {
         await this.#shelf.delete(context, this.store.name, key);
     }
 
+    // invariant: a document is written only when it reads to a value: one refused, or read to no value with no
+    // refusal, is unfit, so nothing is kept that the book could not read back.
     #judged(key: string, document: Uint8Array): void {
-        const [, refusals] = this.#document.judge(`${this.store.name}/${key}`, document);
-        if (refusals.length > 0) {
+        const [, refusals] = this.#parsed(key, document);
+        if (refusals !== undefined) {
             throw unfit.because(`${this.store.name}/${key}`, refusal(refusals));
         }
     }
@@ -203,7 +208,8 @@ export class Book<T> {
     #read(key: string, raw: Uint8Array): T {
         const [read, refusals] = this.#parsed(key, raw);
         if (refusals !== undefined) {
-            throw damaged.of(`${this.store.name}/${key}: ${refusals.sentences().join('; ')}`);
+            const said = refusals.length > 0 ? refusals.sentences().join('; ') : noValue;
+            throw damaged.of(`${this.store.name}/${key}: ${said}`);
         }
         return read;
     }
