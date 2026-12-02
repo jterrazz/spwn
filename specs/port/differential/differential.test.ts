@@ -1,4 +1,4 @@
-import { calls } from '@spwn/core/engine/engine/calls';
+import { calls } from '@spwn/core/engine/engine';
 import { settled } from '@spwn/specs/systems';
 import { ubuntu } from '@spwn/specs/systems/kit';
 import { world } from '@spwn/specs/systems/shim';
