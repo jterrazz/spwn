@@ -30,14 +30,6 @@ const libraries: Readonly<Record<string, readonly string[]>> = {
 
 const replaces = 'the workspace requires the listed libraries alone, and replaces none';
 
-// value: the bridges to delete at the swap, the oracle's one table (`Bridges`, held by M-01): each is one folder, the
-// only place that imports what is replaced.
-const bridges = ['app/desktop/src/infrastructure/outbound/replaced-engine'];
-
-function bridged(file: string, path: string): boolean {
-    return within(path, '__legacy__') && bridges.some((bridge) => within(file, bridge));
-}
-
 // value: an import of the native door's file is the doors' rule to judge, never a place outside the skeleton.
 function native(path: string): boolean {
     return path.endsWith('.door') || path.endsWith('.node');
@@ -61,10 +53,7 @@ function judgedEdge(tree: Tree, file: string, edge: Edge): string | undefined {
     const { target } = edge;
     if (target.kind === 'local') {
         const outside =
-            zoneOf(tree, target.path) === '' &&
-            target.path !== coreFile &&
-            !native(target.path) &&
-            !bridged(file, target.path);
+            zoneOf(tree, target.path) === '' && target.path !== coreFile && !native(target.path);
         const proofs = proof(tree, file) && forProofs(target.path);
         return outside && !proofs
             ? `${file}: imports ${target.path}, which is not the skeleton`

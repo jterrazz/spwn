@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 
 // value: what the process must know of the engine it reaches, said once by the one adapter that reaches it.
-const REACHED: &str = "../src/infrastructure/outbound/replaced-engine/native.json";
+const REACHED: &str = "native.json";
 
 fn one_line(reached: &serde_json::Value, pointer: &str) -> String {
     let value = reached

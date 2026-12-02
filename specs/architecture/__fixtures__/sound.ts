@@ -238,7 +238,6 @@ const app = {
     'app/cli/package.json': member('@spwn/cli'),
     'app/cli/spwn.bin.ts': "import '@spwn/core/kernel/command';\n",
     'app/cli/infrastructure/outbound/engine/engine.ts': "import { connect } from 'node:net';\n",
-    'app/desktop/src/infrastructure/outbound/replaced-engine/engine.ts': "import '../../../../../../__legacy__/machines/x.ts';\n",
 };
 
 // value: the smallest tree that keeps every rule this engine holds: each fixture is this one with a single thing wrong.
