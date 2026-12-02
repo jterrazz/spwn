@@ -1,5 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { failed, interrupted, tooLoud } from '../../contract/errors.ts';
+import { failed, interrupted, rootUnsupervised, tooLoud } from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
 import type { Command, Ran, Runner as Runs } from '../../contract/local.ts';
 import { environmentOf, resolved } from './resolved.ts';
@@ -12,11 +12,20 @@ export const defaultMost = 1_048_576;
 // milliseconds, as the Go waits them; past it, what was read is the answer, and the group is ended.
 const waitDelay = 1000;
 
-// value: how long a program asked to stop is given to end by itself before it is killed, in milliseconds. A program
-// run by sudo runs as root, which only sudo may signal: told to stop, sudo hands SIGTERM to its command, which a
-// command that ends on it does. A root command that ignores SIGTERM, and what a root command started, are out of this
-// user's reach: they live on to their own end.
-const stopDelay = 2000;
+// value: how long a program asked to stop is given to end by itself before it is killed, in milliseconds: two
+// seconds in a session of its own; five in this process's session, where the child of a plan runs its sudo alone,
+// whose guard, handed SIGTERM by sudo, gives the step's processes one second to end and then kills them all.
+const stopDelay: Readonly<Record<Sessions, number>> = { own: 2000, shared: 5000 };
+
+// value: the exit of a sudo whose program, the guard of a step, was killed: 128 plus SIGKILL.
+const killedGuard = 137;
+
+// invariant: a sudo stopped in this process's session that ended killed, by this runner at its bound or by 137, left
+// its guard's sweep unproved; any other stop is an interrupt.
+function stoppedBy(sessions: Sessions, exit: Exit, program: string): Error {
+    const killed = 'signal' in exit ? exit.signal === 'SIGKILL' : exit.code === killedGuard;
+    return sessions === 'shared' && killed ? rootUnsupervised.of(program) : interrupted.of(program);
+}
 
 // value: where a program runs: in a session of its own, whose group it leads, or in this process's session and group.
 // The child of a plan runs its sudo in its own session, since sudo keys the ticket it gives to the session it runs in.
@@ -76,18 +85,28 @@ export class Runner implements Runs {
         }
         const most = command.most !== undefined && command.most > 0 ? command.most : defaultMost;
         const { exit, said } = await this.#ended(context, started.value, command, most);
+        return this.#answered(context, command.program, exit, said);
+    }
+
+    // invariant: a program too loud or stopped answers its error; in this process's session, a sudo that ended by
+    // SIGKILL unasked, killed or killing itself as its guard was, is unproved the same way as one stopped and killed;
+    // any other signal is an interrupt or a failure; a program that ended by itself answers what it said.
+    #answered(context: Context, program: string, exit: Exit, said: Said): Ran {
         if (said.over) {
-            throw tooLoud.of(command.program);
+            throw tooLoud.of(program);
         }
         if (context.signal.aborted) {
-            throw interrupted.of(command.program);
+            throw stoppedBy(this.#sessions, exit, program);
         }
-        if ('signal' in exit) {
-            throw exit.signal === 'SIGINT'
-                ? interrupted.of(command.program)
-                : failed.because(command.program, exit.signal);
+        if (!('signal' in exit)) {
+            return { errors: said.text('errors'), exit: exit.code, output: said.text('output') };
         }
-        return { errors: said.text('errors'), exit: exit.code, output: said.text('output') };
+        if (this.#sessions === 'shared' && exit.signal === 'SIGKILL') {
+            throw rootUnsupervised.of(program);
+        }
+        throw exit.signal === 'SIGINT'
+            ? interrupted.of(program)
+            : failed.because(program, exit.signal);
     }
 
     // invariant: once its context ends, or once it says past its bound, the child is asked to stop with SIGTERM, which
@@ -156,7 +175,10 @@ export class Runner implements Runs {
         const waited = new AbortController();
         await Promise.race([
             exited,
-            this.#kernel.clock.timer(this.#kernel.clock.now() + stopDelay, waited.signal),
+            this.#kernel.clock.timer(
+                this.#kernel.clock.now() + stopDelay[this.#sessions],
+                waited.signal,
+            ),
         ]);
         waited.abort();
         await swept();

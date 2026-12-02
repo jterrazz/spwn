@@ -2,7 +2,7 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Git as Typed } from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
-import type { GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
+import type { Guard, GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
 import type { Signatures } from './contract/signatures.ts';
 import type { Attended as Attends, Sessions as Read } from './contract/terminal.ts';
 import { account as accountOf } from './internal/application/account.ts';
@@ -22,6 +22,7 @@ import { Runner } from './internal/application/runner.ts';
 import { Sessions } from './internal/application/sessions.ts';
 import { Codesign } from './internal/application/signatures.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
+import { guardDigest } from './internal/infrastructure/local/kernel.ts';
 import { opened } from './internal/infrastructure/local/local.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
@@ -86,19 +87,20 @@ export function createRoot(kernel: Kernel): Root {
 }
 
 // value: the process `internal root-plan` of this computer: the child of one plan, reading the engine on its input and
-// answering on its output, which gives the rights back however it ends, a signal included.
+// answering on its output, each step under the guard beside this program held to the digest the build fixed, which
+// gives the rights back however it ends, a signal included.
 export async function rootPlan(kernel: Kernel): Promise<void> {
-    await served(kernel);
+    await served(kernel, guardDigest());
 }
 
-// value: the child of one plan over the programs it is handed, ended by the signal `signals` settles with, if any.
+// value: the child of one plan over the programs and the guard it is handed, ended by the signal `signals` settles
+// with, if any.
 export async function serveRoot(
-    context: Context,
-    programs: Runs,
+    child: { readonly context: Context; readonly guard: Guard; readonly programs: Runs },
     pipes: Pipes,
     signals: Promise<Signal> | undefined,
 ): Promise<void> {
-    await childProcess(context, programs, pipes, signals);
+    await childProcess(child, pipes, signals);
 }
 
 // value: gives back whatever rights of an administrator the user holds on this computer, which the engine does once

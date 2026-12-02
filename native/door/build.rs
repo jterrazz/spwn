@@ -43,10 +43,17 @@ fn main() {
 // value: the four names the standard library asks the linker for on macOS, each one the system's one library there.
 const ASKED: [&str; 4] = ["System", "c", "m", "iconv"];
 
+// invariant: the addon and the guard each link against their own list, so the addon binds no call the guard alone
+// makes: `darwin/libSystem.tbd` for the addon, `darwin/supervise.tbd` for `spwn-supervise`.
 fn stand_in() {
     let out = env::var("OUT_DIR").expect("cargo names the folder a build script writes in");
-    for name in ASKED {
-        fs::copy("darwin/libSystem.tbd", format!("{out}/lib{name}.tbd")).expect("the list of the system's calls is copied");
+    for (list, folder) in [("darwin/libSystem.tbd", "door"), ("darwin/supervise.tbd", "supervise")] {
+        println!("cargo:rerun-if-changed={list}");
+        fs::create_dir_all(format!("{out}/{folder}")).expect("a folder of the build is made");
+        for name in ASKED {
+            fs::copy(list, format!("{out}/{folder}/lib{name}.tbd")).expect("the list of the system's calls is copied");
+        }
     }
-    println!("cargo:rustc-link-search=native={out}");
+    println!("cargo:rustc-cdylib-link-arg=-L{out}/door");
+    println!("cargo:rustc-link-arg-bins=-L{out}/supervise");
 }
