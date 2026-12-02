@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import ts from 'typescript';
 
 import { factsOf } from '../graph.ts';
@@ -23,6 +24,7 @@ const emulatorFaces = new Set([
     emulatorName,
     '@spwn/test/cases',
     '@spwn/test/data',
+    '@spwn/test/kernel',
     '@spwn/test/shim',
 ]);
 export function emulatorModule(module: string): boolean {
@@ -88,9 +90,9 @@ export const throughItsApi: Rule = {
         "an extension's programs and slices are written against the package's primitives alone, so the package can change its machine without breaking one",
 };
 
-// value: the one file that reads the package's data into a folder, and where that data stays, which the Go oracle reads
-// too.
-export const dataLoader = 'packages/test/specs/__setup__/data.ts';
+// value: the one file that reads the package's data into a folder, beside the data it reads, which the Go oracle reads
+// too through a copy.
+export const dataLoader = 'packages/test/case/own.ts';
 // value: where the package reads its data (`packages/test/double/src/data.ts`), the two functions that make the package's data and
 // the files that may name each: the loader reads the folder at a path, and the package's own tests of its strictness
 // write one in memory. A machine takes a folder the package made alone, so no other file makes the package's data.
@@ -102,7 +104,7 @@ const confined: ReadonlyMap<string, (file: string) => boolean> = new Map([
         (file) => file.startsWith('packages/test/specs/emulator/') || file === reader,
     ],
 ]);
-const dataSteps = ['specs', 'systems'] as const;
+const dataSteps = ['packages', 'test', 'systems'] as const;
 const dataFolder = dataSteps.join('/');
 
 function isText(node: ts.Node): node is ts.NoSubstitutionTemplateLiteral | ts.StringLiteral {
@@ -151,9 +153,40 @@ function handed(source: ts.SourceFile): ReadonlySet<string> {
     return names;
 }
 
-function joined(call: ts.CallExpression): boolean {
+// value: the folder a file stands in, as `import.meta.dir`, `import.meta.dirname` or `__dirname` says it.
+function here(node: ts.Node): boolean {
+    return (
+        (ts.isPropertyAccessExpression(node) &&
+            ts.isMetaProperty(node.expression) &&
+            (node.name.text === 'dir' || node.name.text === 'dirname')) ||
+        (ts.isIdentifier(node) && node.text === '__dirname')
+    );
+}
+
+// invariant: a path built from the file's own folder and texts alone is resolved against that folder, so `..` steps
+// that land on the package's data are caught as the literal path is.
+function landed(call: ts.CallExpression, file: string): boolean {
+    const [first, ...rest] = call.arguments;
+    if (first === undefined || !here(first)) {
+        return false;
+    }
+    const steps = [];
+    for (const argument of rest) {
+        if (!isText(argument)) {
+            break;
+        }
+        steps.push(argument.text);
+    }
+    const reached = posix.join(posix.dirname(file), ...steps);
+    return reached === dataFolder || reached.startsWith(`${dataFolder}/`);
+}
+
+function joined(call: ts.CallExpression, file: string): boolean {
     const texts = call.arguments.map((argument) => (isText(argument) ? argument.text : undefined));
-    return texts.some((text, index) => text === dataSteps[0] && texts[index + 1] === dataSteps[1]);
+    return (
+        texts.some((_, index) => dataSteps.every((step, at) => texts[index + at] === step)) ||
+        landed(call, file)
+    );
 }
 
 // value: the name a node says, as an identifier or a text.
@@ -174,7 +207,7 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
         if (isText(node) && node.text === dataFolder) {
             return [`${at} names ${dataFolder}: ${one}`];
         }
-        if (ts.isCallExpression(node) && joined(node)) {
+        if (ts.isCallExpression(node) && joined(node, file)) {
             return [`${at} joins ${dataFolder}: ${one}`];
         }
         const naming = lawless(file, node);
@@ -192,9 +225,9 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
 }
 
 const one =
-    'the package data has one loader, packages/test/specs/__setup__/data.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
+    'the package data has one loader, packages/test/case/own.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
 
-// invariant: the package's data, the cases, rows and ledgers of `specs/systems/`, is read into a folder by one loader
+// invariant: the package's data, the cases, rows and ledgers of `packages/test/systems/`, is read into a folder by one loader
 // alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader
 // handed it into a folder of its own. An extension reads its own folder with its own loader, and a folder a proof
 // writes in memory names none of the package's. This is the second line: the first is the runtime's, which a machine

@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { packageData } from './own.ts';
 
 // value: one call a kernel case makes: its verb, its arguments by name, the name its answer is kept under, and the
 // answer the real kernel gives, if the case says one.
@@ -37,8 +38,8 @@ export type KernelCase = {
 // value: the system an answer is said for, when a case says one answer per system: the two differ there.
 export type KernelSystem = 'darwin' | 'linux';
 
-// value: the folder of the kernel cases, one folder per verb, one file per behaviour.
-const casesFolder = join(import.meta.dir, '..', 'cases');
+// value: where the kernel cases are in the package's data, one folder per verb, one file per behaviour.
+const casesFolder = 'kernel/cases/';
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -171,8 +172,8 @@ function branchesOf(
     throw malformed(path);
 }
 
-function read(path: string): KernelCase {
-    const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
+function read(path: string, text: string): KernelCase {
+    const parsed: unknown = Bun.YAML.parse(text);
     const { branches, calls, description, given, then } = isRecord(parsed) ? parsed : {};
     const realOnly = isRecord(parsed) ? parsed['real-only'] : undefined;
     if (
@@ -197,20 +198,29 @@ function read(path: string): KernelCase {
 
 // value: the kernel cases of the verbs named, by their verb's folder then their name, each read whole.
 export function kernelCases(verbs: readonly string[]): readonly KernelCase[] {
-    return readdirSync(casesFolder)
+    const { files, path } = packageData();
+    return caseVerbs()
         .filter((verb) => verbs.includes(verb))
-        .toSorted()
         .flatMap((verb) =>
-            readdirSync(join(casesFolder, verb))
-                .filter((name) => name.endsWith('.case.yaml'))
+            Object.keys(files)
+                .filter(
+                    (name) =>
+                        name.startsWith(`${casesFolder}${verb}/`) && name.endsWith('.case.yaml'),
+                )
                 .toSorted()
-                .map((name) => read(join(casesFolder, verb, name))),
+                .map((name) => read(`${path}/${name}`, files[name] ?? '')),
         );
 }
 
 // value: every folder of verbs the cases hold, so that a test can say none is left out.
 export function caseVerbs(): readonly string[] {
-    return readdirSync(casesFolder).toSorted();
+    return [
+        ...new Set(
+            Object.keys(packageData().files)
+                .filter((name) => name.startsWith(casesFolder))
+                .map((name) => name.slice(casesFolder.length).split('/')[0] ?? ''),
+        ),
+    ].toSorted();
 }
 
 // invariant: an answer is held to what the case says of it: text and numbers exactly, each word of `words` in a text

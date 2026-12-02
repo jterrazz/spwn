@@ -1,9 +1,9 @@
+import { packageData } from '../../../case/own.ts';
 import { mapTree, read } from '../../../double/src/case.ts';
 import { Fake } from '../../../double/src/machine.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { macOS } from '../../../double/src/systems.ts';
 import { same, verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../__setup__/data.ts';
 
 const kit = mapTree(packageData().files);
 

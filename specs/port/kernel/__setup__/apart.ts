@@ -1,5 +1,5 @@
 import { realKernel } from '@spwn/core/engine/system';
-import type { KernelCase } from '@spwn/specs/systems/kernel';
+import type { KernelCase } from '@spwn/test/kernel';
 
 // value: the name and the home the system's list of users holds for this user, read by a shell handed no environment,
 // as the words `$name` and `$home` of a case's answers.

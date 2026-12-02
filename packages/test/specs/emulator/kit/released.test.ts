@@ -1,6 +1,6 @@
+import { packageData } from '../../../case/own.ts';
 import { macOS } from '../../../double/src/kit.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
 
 // value: the name the released Spwn keeps its files under in each root the system gives it, and the name of its
 // command line on the PATH: its own name, said here and in the `replaced` adapters alone.

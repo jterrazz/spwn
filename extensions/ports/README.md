@@ -21,7 +21,7 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 3. `internal/domain/ports.go`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, which port a share may take, and what `ss` and `lsof` read as and who reaches each address.
 4. `internal/application/ports.go`: one use case per call, the beat that takes back what is owed, the line of the overview.
 5. `page/ports.go`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
-6. `__legacy__/go/extensions/ports/specs/ports_test.go`: the conformance suite of the API, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `specs/systems` and its `tailscale` model.
+6. `__legacy__/go/extensions/ports/specs/ports_test.go`: the conformance suite of the API, the word of a public share, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `__legacy__/go/specs/systems` and its `tailscale` model.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 
@@ -46,8 +46,8 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 
 - `ports list` reads the listeners as the machine's user: on a Mac, `lsof` lists that user's sockets alone, so a port a program of another account listens on is not listed. Where a machine sits is no concept of the API, so a port of a guest behind its Mac that listens on every interface needs you, though only its Mac reaches it.
 - A declared port checked at each list is owed.
-- What `ss` and `lsof` print of a listener is the models' HYPOTHESIS of 2026-11-30 (`specs/systems/programs/ss`, `lsof`), attested by no real run yet: the real runner starts no listener.
+- What `ss` and `lsof` print of a listener is the models' HYPOTHESIS of 2026-11-30 (`packages/test/systems/programs/ss`, `lsof`), attested by no real run yet: the real runner starts no listener.
 - `ports https off` serves the private shares of a machine over plain http; a public share stays https, the one scheme Funnel takes. That Tailscale serves `--http` as the model says is part of the model's HYPOTHESIS of 2026-11-30, the last line below.
 - A share is served by the Tailscale of the machine it names, and a port of a machine is reached on that machine's own loopback: a guest's port carried to its Mac's tailnet is no concept of the API yet.
 - The ports declared public are a record of this extension until the Machinefile holds them as a key (S4-08).
-- What a signed-in Tailscale answers is the model's HYPOTHESIS of 2026-11-30 (`specs/systems/programs/tailscale`), attested by no real run: no proof signs in to a tailnet.
+- What a signed-in Tailscale answers is the model's HYPOTHESIS of 2026-11-30 (`packages/test/systems/programs/tailscale`), attested by no real run: no proof signs in to a tailnet.

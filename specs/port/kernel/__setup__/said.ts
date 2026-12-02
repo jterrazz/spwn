@@ -1,4 +1,4 @@
-import { isRecord } from '@spwn/specs/systems/kernel';
+import { isRecord } from '@spwn/test/kernel';
 
 import type { Kernel } from './ground.ts';
 import { opens } from './steps.ts';

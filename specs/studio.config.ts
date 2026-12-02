@@ -32,8 +32,6 @@ export default defineConfig({
             port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
-            systems:
-                "the emulator's data the Go oracle reads too: the cases of its programs, what real systems attested, and its ledgers",
             workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },
