@@ -13,7 +13,7 @@ import { packageSlices } from './slices.ts';
 import { systemOf } from './systems.ts';
 import type { System } from './systems.ts';
 
-const formatVersion = 1;
+const formatVersion = 2;
 
 // value: a machine as JSON alone, which a restore reads back: its format, its system, each slice by its name, its
 // files, and the fields no slice owns yet, each owed by the lot that makes it one (TEST-SYSTEM 2.3).

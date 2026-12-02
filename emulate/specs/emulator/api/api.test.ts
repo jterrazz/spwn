@@ -83,7 +83,7 @@ describe('api', () => {
             Object.keys(taken.slices),
             JSON.parse(written),
         ]).toStrictEqual([
-            1,
+            2,
             'ubuntu-24.04',
             ['accounts', 'clock', 'hardware', 'network', 'random', 'services'],
             taken,
@@ -118,22 +118,27 @@ describe('api', () => {
     });
 
     test('a snapshot of another system, or of another format, is refused', () => {
-        // Given - a Mac's snapshot, and an Ubuntu one of a format to come
+        // Given - a Mac's snapshot, an Ubuntu one of the format before the services slice, and one of a format to come
         const machine = createMachine(ubuntu, { data });
         const mac = createMachine(macos, { data }).snapshot();
-        const later = { ...machine.snapshot(), formatVersion: 2 };
+        const earlier = { ...machine.snapshot(), formatVersion: 1 };
+        const later = { ...machine.snapshot(), formatVersion: 3 };
 
-        // Then - both restores are refused, each with its reason
+        // Then - each restore is refused, with its reason
         expect([
             refusal(() => {
                 machine.restore(mac);
+            }),
+            refusal(() => {
+                machine.restore(earlier);
             }),
             refusal(() => {
                 machine.restore(later);
             }),
         ]).toStrictEqual([
             'a snapshot of macos restores a machine of macos, and this one is ubuntu-24.04',
-            'a snapshot of format 2 is refused: this package reads format 1',
+            'a snapshot of format 1 is refused: this package reads format 2',
+            'a snapshot of format 3 is refused: this package reads format 2',
         ]);
     });
 
