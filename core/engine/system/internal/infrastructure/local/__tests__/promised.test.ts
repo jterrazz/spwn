@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'door-peer-'));
 const user = process.getuid?.() ?? -1;
@@ -28,7 +29,9 @@ function accepting(accepted: (connection: object) => void): {
     };
 }
 
-describe('promised', () => {
+onGuest('promised', () => {
+    afterEach(settled);
+
     test('the peer of a local socket is the user it runs as', async () => {
         // Given - a local socket in a folder of its own, listened on and connected to by this process
         const far = Promise.withResolvers<object>();

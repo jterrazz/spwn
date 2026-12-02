@@ -9,23 +9,32 @@ export type Call = Readonly<Record<string, unknown>> & {
     readonly verb: string;
 };
 
-// value: what a tree of a case holds at a name: a file and its text, a folder and what it holds, or a link and what it
-// names.
+// value: what a tree of a case holds at a name: a file and its text, a folder and what it holds, a link and what it
+// names, or a pipe; a file, a folder or a pipe at its mode when the case says one.
 export type Laid =
-    | { readonly file: string }
-    | { readonly folder: Readonly<Record<string, Laid>> }
+    | { readonly fifo: true; readonly mode?: number }
+    | { readonly file: string; readonly mode?: number }
+    | { readonly folder: Readonly<Record<string, Laid>>; readonly mode?: number }
     | { readonly link: string };
 
 // value: one behaviour of the kernel: what it says, the tree it is given, the environment its process runs in when it
-// says one, the calls made in order, and the names the folder holds after them.
+// says one, the calls made in order, the branches of the emulated kernel its calls go through on each system when it
+// names them, the names the folder holds after them, the names each folder below it named holds, and the text each file
+// named holds.
 export type KernelCase = {
     readonly after: readonly string[] | undefined;
+    readonly branches: Readonly<Record<KernelSystem, readonly string[]>> | undefined;
     readonly calls: readonly Call[];
     readonly description: string;
     readonly environment: Readonly<Record<string, string>> | undefined;
+    readonly folders: Readonly<Record<string, readonly string[]>>;
     readonly path: string;
+    readonly texts: Readonly<Record<string, string>>;
     readonly tree: Readonly<Record<string, Laid>>;
 };
+
+// value: the system an answer is said for, when a case says one answer per system: the two differ there.
+export type KernelSystem = 'darwin' | 'linux';
 
 // value: the folder of the kernel cases, one folder per verb, one file per behaviour.
 const casesFolder = join(import.meta.dir, '..', 'cases');
@@ -46,8 +55,33 @@ function isLaid(value: unknown): value is Laid {
     if (!isRecord(value)) {
         return false;
     }
-    const { file, folder, link } = value;
-    return typeof file === 'string' || typeof link === 'string' || isTree(folder);
+    const { fifo, file, folder, link, mode } = value;
+    return (
+        (mode === undefined || typeof mode === 'number') &&
+        (typeof file === 'string' || typeof link === 'string' || fifo === true || isTree(folder))
+    );
+}
+
+function isTexts(value: unknown): value is Readonly<Record<string, string>> {
+    return isRecord(value) && Object.values(value).every((each) => typeof each === 'string');
+}
+
+function isFolders(value: unknown): value is Readonly<Record<string, readonly string[]>> {
+    return (
+        isRecord(value) &&
+        Object.values(value).every(
+            (each) => Array.isArray(each) && each.every((name) => typeof name === 'string'),
+        )
+    );
+}
+
+// value: what a case says a call answers on a system: the answer, or the one said for that system when the case says
+// one per system.
+export function answerFor(said: unknown, system: KernelSystem): unknown {
+    if (isRecord(said) && ('linux' in said || 'darwin' in said)) {
+        return said[system];
+    }
+    return said;
 }
 
 // invariant: a name a case hands to the real kernel is one below the case's own folder: one from the root, or one
@@ -69,30 +103,74 @@ function isEnvironment(value: unknown): value is Readonly<Record<string, string>
     );
 }
 
+function malformed(path: string): Error {
+    return new Error(
+        `${path}: a kernel case says what it proves, the tree it is given and its calls`,
+    );
+}
+
+function givenOf(given: unknown, path: string) {
+    const { environment, tree } = isRecord(given) ? given : {};
+    if (!isTree(tree) || !isEnvironment(environment)) {
+        throw malformed(path);
+    }
+    return { environment, tree };
+}
+
+function thenOf(then: unknown, path: string) {
+    const { folders, names, texts } = isRecord(then) ? then : {};
+    if (
+        (folders !== undefined && !isFolders(folders)) ||
+        (texts !== undefined && !isTexts(texts))
+    ) {
+        throw malformed(path);
+    }
+    return {
+        after: Array.isArray(names) ? names.map(String) : undefined,
+        folders: folders ?? {},
+        texts: texts ?? {},
+    };
+}
+
+function isNames(value: unknown): value is readonly string[] {
+    return Array.isArray(value) && value.every((each) => typeof each === 'string');
+}
+
+// value: the branches a case names: one list for both systems, or one list per system.
+function branchesOf(
+    branches: unknown,
+    path: string,
+): Readonly<Record<KernelSystem, readonly string[]>> | undefined {
+    if (branches === undefined) {
+        return undefined;
+    }
+    if (isNames(branches)) {
+        return { darwin: branches, linux: branches };
+    }
+    if (isRecord(branches) && isNames(branches.darwin) && isNames(branches.linux)) {
+        return { darwin: branches.darwin, linux: branches.linux };
+    }
+    throw malformed(path);
+}
+
 function read(path: string): KernelCase {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
-    const { calls, description, given, then } = isRecord(parsed) ? parsed : {};
-    const { environment, tree } = isRecord(given) ? given : {};
-    const names = isRecord(then) ? then.names : undefined;
+    const { branches, calls, description, given, then } = isRecord(parsed) ? parsed : {};
     if (
         typeof description !== 'string' ||
         description === '' ||
         !Array.isArray(calls) ||
-        !calls.every(isCall) ||
-        !isTree(tree) ||
-        !isEnvironment(environment)
+        !calls.every(isCall)
     ) {
-        throw new Error(
-            `${path}: a kernel case says what it proves, the tree it is given and its calls`,
-        );
+        throw malformed(path);
     }
     return {
-        after: Array.isArray(names) ? names.map(String) : undefined,
+        branches: branchesOf(branches, path),
         calls,
         description,
-        environment,
         path,
-        tree,
+        ...givenOf(given, path),
+        ...thenOf(then, path),
     };
 }
 

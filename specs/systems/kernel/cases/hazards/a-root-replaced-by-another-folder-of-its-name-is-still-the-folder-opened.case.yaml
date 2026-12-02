@@ -1,0 +1,25 @@
+description: a root replaced by another folder of its name is still the folder that was opened (hazards.go:290)
+given:
+    tree:
+        home: { folder: { config: { file: mine } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: renameat, from: home, to: home.moved, answer: { value: null } }
+    - { verb: mkdirat, name: home, mode: 448, answer: { value: null } }
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: other }
+    - {
+          verb: openat,
+          dir: other,
+          name: config,
+          flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW],
+          mode: 420,
+          as: w,
+      }
+    - { verb: write, fd: w, text: "another's", at: 0, answer: { value: 9 } }
+    - { verb: openat, dir: h, name: config, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: c }
+    - { verb: read, fd: c, count: 64, answer: { text: mine } }
+then:
+    names: [home, home.moved]
+    texts: { home/config: "another's", home.moved/config: mine }
+branches:
+    [boot.read/done, boot.write/done, mkdirat/done, openat/created, openat/opened, renameat/moved]

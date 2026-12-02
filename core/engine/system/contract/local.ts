@@ -1,5 +1,6 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
+import type { Files } from './files.ts';
 import type { Connection, Hold, Listener } from './kernel.ts';
 
 export type { Connection, Hold, Listener };
@@ -35,13 +36,16 @@ export type Held = {
     readonly socket: (name: string) => Promise<Identity | undefined>;
 };
 
-// value: the system as the engine's socket needs it, once its door is open: the peer of a connection, the folder of
-// its state held, or the sentence that refuses it, a dial of a socket's path, which opens a connection its asker ends
-// or fails, and the process's end, which lets go of what the folder handed it; the process's number and its user's,
-// the time of the wall in milliseconds, and a wait of so many, which ends at once when its signal is aborted.
+// value: the system as the engine needs it, once its door is open: the peer of a connection, the folder of its state
+// held, or the sentence that refuses it, a dial of a socket's path, which opens a connection its asker ends or fails,
+// and the process's end, which lets go of what the folder handed it; the files below a folder, through the door, its
+// path resolved once, a root that is a link holding the folder it names, and held open from then on, the same files
+// answering every ask of the same folder, or `system.no-folder` thrown; the process's number and its user's, the time of the wall in milliseconds, and a wait of
+// so many, which ends at once when its signal is aborted.
 export type Local = {
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly exit: (code: number) => never;
+    readonly files: (root: string) => Promise<Files>;
     readonly held: (state: string) => Promise<Held | string>;
     readonly now: () => number;
     readonly peer: Peer;

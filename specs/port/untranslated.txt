@@ -179,10 +179,10 @@ call::storage.move owed by T4-STORAGE: the oracle composes it and the port's eng
 call::storage.show owed by T4-STORAGE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-STORAGE
 call::teams.list owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
 call::teams.show owed by T3-AGENT-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-AGENT-1
-call::vault.add owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.grant owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.list owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.remove owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
-call::vault.revoke owed by T1-VAULT: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.add owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.grant owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.list owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.remove owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
+call::vault.revoke owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
 call::workflows.list owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
 call::workflows.run owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS

@@ -15,3 +15,4 @@ calls:
     - { verb: linkat, from: real, to: folder/made, answer: { errno: EINVAL } }
     - { verb: linkat, from: folder, to: made, answer: { errno: EPERM } }
 then: { names: [folder, other, real] }
+branches: [linkat/EEXIST, linkat/EINVAL, linkat/ENOENT, linkat/EPERM]

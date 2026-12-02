@@ -21,6 +21,7 @@ import { join } from 'node:path';
 
 import type { Answer } from '../door.ts';
 import { loadedDoor } from './__setup__/door.ts';
+import { settled as kit, onGuest } from './__setup__/guest.ts';
 
 const { door, state } = loadedDoor();
 const {
@@ -85,18 +86,21 @@ function ground(): void {
     symlinkSync('folder', at('way'));
 }
 
-afterEach(() => {
+function settled(): void {
     for (const fd of opened.filter((each) => each >= 0)) {
         closeSync(fd);
     }
     rmSync(root, { force: true, recursive: true });
-});
+    kit();
+}
 
 afterAll(() => {
     rmSync(state, { force: true, recursive: true });
 });
 
-describe('door', () => {
+onGuest('door', () => {
+    afterEach(settled);
+
     test('a link is never followed when a name is opened with no link followed', () => {
         // Given - a file, a folder, and a link to each, under one folder held open
         ground();

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
 
 const states: string[] = [];
 
@@ -22,7 +23,9 @@ afterAll(() => {
     }
 });
 
-describe('spawned', () => {
+onGuest('spawned', () => {
+    afterEach(settled);
+
     test('every verb added for the system brick answers a promise run at once, and the process stays where it was while they interleave', async () => {
         // Given - the door loaded by the kernel, a folder held with a file in it, and the folder and mask of the process
         const kernel = realKernel(ending);
@@ -82,7 +85,6 @@ describe('spawned', () => {
             mask,
         ]);
         expect(readdirSync(path).toSorted()).toStrictEqual(['again', 'file', 'link']);
-        process.chdir(import.meta.dir);
         await kernel.boot.close(opened);
         await kernel.boot.close(fd);
     });

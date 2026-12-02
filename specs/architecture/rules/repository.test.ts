@@ -11,7 +11,7 @@ import { fieldOf } from '../__setup__/fields.ts';
 import { measured } from '../__setup__/graph.ts';
 import { brickLayers } from '../__setup__/layers.ts';
 import { doorFace } from '../__setup__/rules/doors.ts';
-import { kernelFace, simulated } from '../__setup__/rules/schedule.ts';
+import { adapter, kernelFace, reach, simulated } from '../__setup__/rules/schedule.ts';
 import { load } from '../__setup__/tree.ts';
 
 function declared(config: unknown): unknown {
@@ -45,6 +45,19 @@ describe('repository', () => {
 
         // Then - each is there, so the rule judges the real compositions
         expect(named.filter((file) => tree.files.read(file) === undefined)).toStrictEqual([]);
+    });
+
+    test('the system createSystem builds reaches no file of the real kernel, at any depth, so no door is loaded over another kernel', () => {
+        // Given - the files the policy `createSystem` hands the kernel to reaches by value, and the real kernel's own
+        const folder = kernelFace.slice(0, kernelFace.lastIndexOf('/'));
+        const policy = reach(tree, [`${folder}/local.ts`]);
+        const own = adapter(tree);
+
+        // Then - the policy is there, and none of the real kernel's files is among what it reaches
+        expect([policy.size > 1, [...policy].filter((file) => own.has(file))]).toStrictEqual([
+            true,
+            [],
+        ]);
     });
 
     test('each zone on Bun hands the toolchain the layers of its bricks', () => {

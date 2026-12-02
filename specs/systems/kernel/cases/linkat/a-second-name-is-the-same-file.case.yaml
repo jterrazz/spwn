@@ -15,3 +15,4 @@ calls:
           answer: { value: { kind: file, nlink: 2, size: 4 } },
       }
 then: { names: [again, real] }
+branches: [fstatat/done, linkat/done]
