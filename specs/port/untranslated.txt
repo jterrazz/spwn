@@ -20,10 +20,10 @@ __legacy__/go/app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing owe
 __legacy__/go/app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing owed by T5-LIFE: a recall, as above
 __legacy__/go/app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth owed by T5-LIFE: a recall, as above
 __legacy__/go/app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine owed by T1-ENGINE-1: it walks every call of the composed engine, and the TypeScript engine composes none but engine.status
-__legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack owed by T5-LIFE: the upgrade trial is the engine's process life
-__legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack owed by T5-LIFE: the upgrade trial, as above
-__legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure owed by T5-LIFE: the upgrade trial, as above
-__legacy__/go/app/engine/trial_test.go::TestANewEngineThatAnswersIsKept owed by T5-LIFE: the upgrade trial, as above
+__legacy__/go/app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade and its trial leave the port until V1 (amendment 71 (f)), saved to __drafts__/ at GO-DELETE
+__legacy__/go/app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
+__legacy__/go/app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
+__legacy__/go/app/engine/trial_test.go::TestANewEngineThatAnswersIsKept dropped by DECISIONS "no backward compatibility before a real V1": the upgrade trial, as above
 __legacy__/go/app/specs/engine_test.go::TestASecondEngineIsRefusedTheSocket owed by T5-BESIDE: a story of the built program, ported with __legacy__/go/app/specs; meanwhile the TypeScript engine refusing a second engine is app/engine/__tests__/engine.test.ts, "the engine opened on the real system answers its socket, refuses a second engine, and ends with its stream"
 __legacy__/go/app/specs/engine_test.go::TestASocketThatAnswersIsNeverTaken owed by T5-BESIDE: a story of the built program; meanwhile held by the same test
 __legacy__/go/app/specs/engine_test.go::TestWhatIsNoSocketIsLeft owed by T5-BESIDE: a story of the built program; the leftover socket removed before the bind is the engine's process life, T5-LIFE
@@ -141,7 +141,7 @@ call::engine.notices owed by T1-ENGINE-1: the oracle composes it and the port's 
 call::engine.quit owed by T5-LIFE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T5-LIFE
 call::engine.restart owed by T5-LIFE: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T5-LIFE
 call::engine.uninstall owed by T1-ENGINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-2
-call::engine.upgrade owed by T1-ENGINE-2: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-2
+call::engine.upgrade dropped by DECISIONS "no backward compatibility before a real V1": the oracle composes it, and the upgrade and its way back return with the chain of the memory at V1 (amendment 71 (a), (f))
 call::extensions.list owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
 call::extensions.off owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
 call::extensions.on owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-ENGINE-1
