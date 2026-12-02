@@ -1,7 +1,6 @@
 import { keyOf, preparedOf } from '../../../../../extension/bind.ts';
 import { machineSpace, runAsRoot, runOnMachine } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import type { Machine } from '../../../../../extension/machine.ts';
 import { writes, writesUnknown } from '../../../../../extension/vocabulary.ts';
 import type { Step } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -10,7 +9,7 @@ import { Effect } from '../../../../../plugin/plugin.ts';
 import { noMachine } from '../../../../host/host.ts';
 import { over } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
-import { lift, lifter, portOf, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
+import { lift, lifter, named, portOf, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
 import type { Heard, Reach } from './__setup__/lifter.ts';
 
 // value: a part of the proofs whose key plans the step its document names: one that claims root, one that reaches
@@ -33,31 +32,6 @@ function climber(): Extension {
         name: 'climber',
         space: machineSpace,
         summary: 'A part of the proofs that plans a step of each kind.',
-    };
-}
-
-async function refused(): Promise<never> {
-    return await Promise.reject(new Error('not reached'));
-}
-
-// value: the machine a key is planned for, of which the engine reads the name alone.
-function named(name: string): Machine {
-    return {
-        configuration: () => new Map(),
-        engine: () => 0,
-        entries: refused,
-        guest: () => true,
-        history: refused,
-        home: refused,
-        installed: refused,
-        name: () => name,
-        read: refused,
-        remember: refused,
-        remove: refused,
-        root: refused,
-        run: refused,
-        turn: refused,
-        turnedOn: refused,
     };
 }
 

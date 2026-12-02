@@ -40,6 +40,31 @@ export function portOf(heard: Heard): RootPort {
     };
 }
 
+async function unreached(): Promise<never> {
+    return await Promise.reject(new Error('not reached'));
+}
+
+// value: the machine a key is planned for, of which the engine reads the name alone.
+export function named(name: string): Machine {
+    return {
+        configuration: () => new Map(),
+        engine: () => 0,
+        entries: unreached,
+        guest: () => true,
+        history: unreached,
+        home: unreached,
+        installed: unreached,
+        name: () => name,
+        read: unreached,
+        remember: unreached,
+        remove: unreached,
+        root: unreached,
+        run: unreached,
+        turn: unreached,
+        turnedOn: unreached,
+    };
+}
+
 // value: a plan of the proofs that can be changed after it was handed, as a part could change its own.
 export type Plan = { name: string; does: Step[]; undo: Step[] };
 

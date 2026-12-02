@@ -1,12 +1,19 @@
-import { bind } from '../../../../../extension/bind.ts';
-import { homeFiles, machineSpace, runAsRoot } from '../../../../../extension/extension.ts';
+import { bind, keyOf } from '../../../../../extension/bind.ts';
+import {
+    homeFiles,
+    machineSpace,
+    runAsRoot,
+    runOnMachine,
+} from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
+import type { Key } from '../../../../../extension/key.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { createRoot, realKernel } from '../../../../system/composition.ts';
 import type { Root, Start } from '../../../../system/contract/root.ts';
-import { rooted } from '../../../composition.ts';
-import { lifter, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
+import { over, rooted } from '../../../composition.ts';
+import { lifter, named, raise, refusedOf, rootCore } from './__setup__/lifter.ts';
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
@@ -74,6 +81,22 @@ function reader(): Extension {
     };
 }
 
+// value: a part granted to run on a machine alone, whose key reads a file of the home of the machine it is planned for.
+function prober(): Extension {
+    return {
+        grants: [runOnMachine],
+        keys: [
+            keyOf(wire.text(), 'probe', async (context, machine) => {
+                await machine.read(context, 'notes', 'a.txt');
+                return [];
+            }),
+        ],
+        name: 'prober',
+        space: machineSpace,
+        summary: 'A part of the proofs that runs a command as it plans.',
+    };
+}
+
 describe('seam', () => {
     test('a plan on This Mac is refused before any child of a plan starts while no face draws the question', async () => {
         // Given - the engine over the one root of its composition
@@ -129,5 +152,37 @@ describe('seam', () => {
 
         // Then - no door
         expect(refused.endsWith('system.no-door: dev')).toBe(true);
+    });
+
+    test('a key of a part is planned through the handle of that part: what its grants refuse, its plan reaches nowhere', async () => {
+        // Given - the key the engine gives for a part not granted the files of a home, whose plan reads one
+        let keys: readonly Key[] = [];
+        over(
+            { started: { pid: 0, since: '', socket: '' } },
+            {
+                fleet: () => ({
+                    locate: async () => {
+                        await Promise.resolve();
+                    },
+                }),
+                parts: ({ keys: handed }) => {
+                    keys = handed;
+                    return [];
+                },
+            },
+            prober(),
+        );
+        const probe = keys.find((key) => key.name === 'probe');
+
+        // When - it is planned on dev
+        let said = '';
+        try {
+            await probe?.plan?.(background(), named('dev'), '"x"');
+        } catch (error) {
+            said = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - the plan reached the machine through the part's own handle, which its grants refuse
+        expect(said).toBe('extension.not-granted: prober: home-files');
     });
 });
