@@ -1,4 +1,3 @@
-import { unlock, wake } from '../../../contract/macs.ts';
 import {
     cleanup,
     copy,
@@ -16,11 +15,12 @@ import {
     stop,
     watch,
 } from '../../../contract/machines.ts';
+import { unlock, wake } from '../../../contract/macs.ts';
 
-describe('the place of a copy', () => {
+describe('here', () => {
     test('an end of a copy is a path of this Mac unless it is plainly <machine>:<path>', () => {
         // Given - ends written as a machine's path, and ends a far device could spell to reach this Mac
-        const ends: readonly (readonly [string, boolean])[] = [
+        const ends: [string, boolean][] = [
             ['build:report.pdf', false],
             ['build:~/Documents/', false],
             ['build:/etc/hosts', false],
@@ -46,10 +46,10 @@ describe('the place of a copy', () => {
         ];
 
         // When - each end is read
-        const read = ends.map(([end]) => [end, ofThisMac(end)] as const);
+        const spelled = ends.map(([end]) => [end, ofThisMac(end)]);
 
         // Then - only the plain spelling of a machine's path is a machine's
-        expect(read).toStrictEqual(ends);
+        expect(spelled).toStrictEqual(ends);
     });
 
     test('a far copy is refused when either end is a path of this Mac', () => {
@@ -70,7 +70,24 @@ describe('the place of a copy', () => {
 
     test('no call of the machines declares the refusal of a machine the released Spwn runs', () => {
         // Given - every call the brick declares
-        const declared = [cleanup, copy, create, edit, exec, list, logs, read, remove, restart, ssh, start, stop, unlock, wake, watch];
+        const declared = [
+            cleanup,
+            copy,
+            create,
+            edit,
+            exec,
+            list,
+            logs,
+            read,
+            remove,
+            restart,
+            ssh,
+            start,
+            stop,
+            unlock,
+            wake,
+            watch,
+        ];
 
         // When - the modes each declares are read
         const released = declared.flatMap((one) =>

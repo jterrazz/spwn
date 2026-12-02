@@ -1,5 +1,5 @@
-import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { noImage, noMachine, running, taken, unlocked } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { disk as sizedDisk } from '../../../internal/domain/machine.ts';
@@ -35,7 +35,9 @@ export class Host implements Port {
     }
 
     async run(_context: Context, _name: string, command: readonly string[]): Promise<Ran> {
-        return await Promise.resolve(this.#says.get(command.join(' ')) ?? { exit: 127, output: '' });
+        return await Promise.resolve(
+            this.#says.get(command.join(' ')) ?? { exit: 127, output: '' },
+        );
     }
 
     async machines(): Promise<readonly Machine[]> {
@@ -94,7 +96,7 @@ export class Host implements Port {
         if (found.state === 'running') {
             throw running.of(name);
         }
-        this.#fleet[at] = { ...found, disk: size.disk === 0 ? found.disk : size.disk };
+        this.#fleet[at] = size.disk === 0 ? found : { ...found, disk: size.disk };
         await Promise.resolve();
     }
 
@@ -128,13 +130,13 @@ export class Host implements Port {
     }
 
     async watch(context: Context, changed: () => Promise<void>): Promise<void> {
-        await this.changes.reduce(async (before, change) => {
-            await before;
-            if (!context.signal.aborted) {
-                this.#set(change);
-                await changed();
+        for (const change of this.changes) {
+            if (context.signal.aborted) {
+                return;
             }
-        }, Promise.resolve());
+            this.#set(change);
+            await changed();
+        }
     }
 
     #set(change: Machine): void {

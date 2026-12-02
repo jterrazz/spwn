@@ -2,8 +2,7 @@ import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { macCalls } from '../../../composition.ts';
 import type { Macs, Paired } from '../../../composition.ts';
-import { told, unproved } from '../__setup__/outcomes.ts';
-import type { Outcome } from '../__setup__/outcomes.ts';
+import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 
 // value: the paired Macs of the proofs as a link would report them: `mini`, whose address and hardware address it
 // knows, `far`, which it knows nothing of, and `odd`, whose address ssh would read as an option; any other name is
@@ -18,11 +17,13 @@ class Pairing {
     readonly #fails: Error | undefined;
     readonly #sendTo: Error | undefined;
 
-    constructor(given: {
-        readonly answers?: readonly boolean[];
-        readonly fails?: Error;
-        readonly sendTo?: Error;
-    } = {}) {
+    constructor(
+        given: {
+            readonly answers?: readonly boolean[];
+            readonly fails?: Error;
+            readonly sendTo?: Error;
+        } = {},
+    ) {
         this.#answers = given.answers ?? [];
         this.#fails = given.fails;
         this.#sendTo = given.sendTo;
@@ -65,36 +66,36 @@ class Pairing {
     }
 }
 
-function row(
-    call: string,
-    outcome: string,
-    calls: Outcome['calls'],
-    args: string,
-    exit: Outcome['exit'],
-    answered: string,
-    refused: string,
-): Outcome {
-    return { answered, args: args.split(' '), call, calls, exit, outcome, refused };
-}
+// value: every outcome, in the order it is asked: `call | outcome | calls | words | exit | answered | refused`.
+const lines = [
+    'machines.unlock | done | calls | machines unlock mini | 0 | {"mac":"mini","address":"192.168.1.20","known":"/state/ssh/mini.preboot"} | ',
+    'machines.unlock | machine.no-mac | calls | machines unlock ghost | 2 |  | machine.no-mac: ghost',
+    'machines.unlock | machine.unaddressed | calls | machines unlock far | 2 |  | machine.unaddressed: far',
+    'machines.unlock | machine.unaddressed, an option | calls | machines unlock odd | 2 |  | machine.unaddressed: odd',
+    'machines.unlock | machine.host-failed | failing | machines unlock mini | 1 |  | machine.host-failed: mini: the book is unreadable',
+    'machines.wake | done | calls | machines wake mini | 0 | {"mac":"mini","sent":true,"told":false} | ',
+    'machines.wake | machine.bad-wake | calls | machines wake mini --no-packet | 2 |  | machine.bad-wake: mini',
+    'machines.wake | machine.no-mac | calls | machines wake ghost | 2 |  | machine.no-mac: ghost',
+    'machines.wake | machine.unaddressed | calls | machines wake far | 2 |  | machine.unaddressed: far',
+    'machines.wake | machine.unaddressed, half an address | calls | machines wake odd | 2 |  | machine.unaddressed: odd',
+    'machines.wake | machine.host-failed | refusing | machines wake mini | 1 |  | machine.host-failed: mini: no route to the local network',
+];
 
 // value: a watch of a told wake let run to its end: its looks are promises the runner settles once nothing waits.
 async function settled(macs: Macs, args: readonly string[]): Promise<readonly [number, string]> {
-    let ended: () => void = () => {};
-    const done = new Promise<void>((resolve) => {
-        ended = resolve;
-    });
+    const { promise: done, resolve: ended } = Promise.withResolvers<undefined>();
     const watched: Macs = {
         ...macs,
         look: async (context) => {
             const again = await macs.look(context);
             if (!again) {
-                ended();
+                ended(undefined);
             }
             return again;
         },
         tell: (title, body) => {
             macs.tell(title, body);
-            ended();
+            ended(undefined);
         },
     };
     const [exit, answered] = await new Program({ calls: macCalls(watched), name: 'spwn' }).told(
@@ -110,23 +111,13 @@ describe('macs', () => {
         // Given - the paired Macs, a book that cannot be read, and a network that refuses the packet
         const p = new Pairing();
         const calls = macCalls(p.macs());
-        const failing = macCalls(new Pairing({ fails: new Error('the book is unreadable') }).macs());
+        const failing = macCalls(
+            new Pairing({ fails: new Error('the book is unreadable') }).macs(),
+        );
         const refusing = macCalls(
             new Pairing({ sendTo: new Error('no route to the local network') }).macs(),
         );
-        const outcomes = [
-            row('machines.unlock', 'done', calls, 'machines unlock mini', 0, '{"mac":"mini","address":"192.168.1.20","known":"/state/ssh/mini.preboot"}\n', ''),
-            row('machines.unlock', 'machine.no-mac', calls, 'machines unlock ghost', 2, '', 'machine.no-mac: ghost'),
-            row('machines.unlock', 'machine.unaddressed', calls, 'machines unlock far', 2, '', 'machine.unaddressed: far'),
-            row('machines.unlock', 'machine.unaddressed, an option', calls, 'machines unlock odd', 2, '', 'machine.unaddressed: odd'),
-            row('machines.unlock', 'machine.host-failed', failing, 'machines unlock mini', 1, '', 'machine.host-failed: mini: the book is unreadable'),
-            row('machines.wake', 'done', calls, 'machines wake mini', 0, '{"mac":"mini","sent":true,"told":false}\n', ''),
-            row('machines.wake', 'machine.bad-wake', calls, 'machines wake mini --no-packet', 2, '', 'machine.bad-wake: mini'),
-            row('machines.wake', 'machine.no-mac', calls, 'machines wake ghost', 2, '', 'machine.no-mac: ghost'),
-            row('machines.wake', 'machine.unaddressed', calls, 'machines wake far', 2, '', 'machine.unaddressed: far'),
-            row('machines.wake', 'machine.unaddressed, half an address', calls, 'machines wake odd', 2, '', 'machine.unaddressed: odd'),
-            row('machines.wake', 'machine.host-failed', refusing, 'machines wake mini', 1, '', 'machine.host-failed: mini: no route to the local network'),
-        ];
+        const outcomes = outcomesOf({ calls, failing, refusing }, lines);
 
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);
@@ -136,7 +127,10 @@ describe('macs', () => {
         expect(got).toStrictEqual(want);
         expect(unproved(outcomes, calls)).toStrictEqual([]);
         expect(p.sent.map((one) => [...one])).toStrictEqual([
-            [...Array.from({ length: 6 }, () => 0xff), ...Array.from({ length: 16 }, () => mini).flat()],
+            [
+                ...Array.from({ length: 6 }, () => 0xff),
+                ...Array.from({ length: 16 }, () => mini).flat(),
+            ],
         ]);
     });
 

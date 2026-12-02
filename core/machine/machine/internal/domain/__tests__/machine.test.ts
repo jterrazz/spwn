@@ -36,7 +36,7 @@ describe('machine', () => {
 
     test('testAMachineIsNamedInLowercaseLettersDigitsAndDashes', () => {
         // Given - names a machine may take, and names it may not
-        const names: readonly (readonly [string, boolean])[] = [
+        const names: [string, boolean][] = [
             ['dev', true],
             ['build-2', true],
             ['', false],
@@ -50,7 +50,7 @@ describe('machine', () => {
         ];
 
         // When - each is read as a name
-        const read = names.map(([raw]) => [raw, code(() => named(raw)) === ''] as const);
+        const read = names.map(([raw]) => [raw, code(() => named(raw)) === '']);
 
         // Then - the valid ones read, every other is refused
         expect(read).toStrictEqual(names);
@@ -70,14 +70,14 @@ describe('machine', () => {
 
     test('testAThirdMachineRunningMacOSIsNotStarted', () => {
         // Given - two machines running macOS, a third stopped, and a Linux machine
+        const third: Machine = { name: 'three', state: 'stopped', system: macOS };
+        const linux: Machine = { name: 'box', state: 'stopped', system: 'linux' };
         const fleet: Machine[] = [
             { name: 'one', state: 'running', system: macOS },
             { name: 'two', state: 'running', system: macOS },
-            { name: 'three', state: 'stopped', system: macOS },
-            { name: 'box', state: 'stopped', system: 'linux' },
+            third,
+            linux,
         ];
-        const third = fleet[2] ?? fleet[0];
-        const linux = fleet[3] ?? fleet[0];
 
         // When - the third macOS and the Linux machine ask for room, then the third once one macOS stopped
         const refusal = said(() => {
