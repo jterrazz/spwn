@@ -1,4 +1,5 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
@@ -53,6 +54,32 @@ describe('engine.bin', () => {
             1,
             '',
             "the engine has no place to answer on: \n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n",
+        ]);
+    });
+
+    test('a home whose folder on the way others may write refuses the start, said with its repair, and binds nothing', () => {
+        // Given - a home whose `.local` its group may write
+        const home = homed();
+        mkdirSync(join(home, '.local'), { mode: 0o700 });
+        chmodSync(join(home, '.local'), 0o770);
+        const run = Bun.spawnSync([process.execPath, entry], {
+            env: { HOME: home },
+            stdin: 'ignore',
+            timeout: 10_000,
+        });
+        const state = `${home}/.local/state/spwn-next`;
+
+        // Then - it is refused as foreign, the folder named with its mode, and no folder of state was made
+        expect([
+            run.exitCode,
+            run.stdout.toString(),
+            run.stderr.toString(),
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([
+            2,
+            '',
+            `a folder the engine works in is not spwn-next's own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            false,
         ]);
     });
 
