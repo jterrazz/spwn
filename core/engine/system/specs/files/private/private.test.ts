@@ -1,6 +1,6 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { readOnly } from '../../../composition.ts';
-import { bytes, code, context, fresh, kernels, settled, text } from '../__setup__/disk.ts';
+import { bytes, context, fresh, kernels, settled, text } from '../__setup__/disk.ts';
 
 describe('private', () => {
     afterEach(settled);
@@ -36,7 +36,7 @@ describe('private', () => {
             await disk.lay('.gitconfig', '[user]\n', 0o644);
             const files = readOnly(under, 'dev');
 
-            // When - it is read, then written, removed, unpacked into, made and discarded in
+            // When - it is read, then written, removed, unpacked into, made, discarded and erased in
             const read = await files.read(context, '.gitconfig', 1024);
             const refused = [];
             for (const act of [
@@ -59,25 +59,28 @@ describe('private', () => {
                 async () => {
                     await files.discard(context, 'skills');
                 },
+                async () => {
+                    await files.erase(context, 'skills');
+                },
             ]) {
-                refused.push(await code(act));
+                refused.push(
+                    await act().then(
+                        () => 'none',
+                        (error: unknown) =>
+                            `${held(error)?.mode.code ?? 'none'} of ${held(error)?.subject ?? 'none'}`,
+                    ),
+                );
             }
-            const subject = await files.erase(context, 'skills').then(
-                () => 'none',
-                (error: unknown) => held(error)?.subject ?? 'none',
-            );
 
-            // Then - the read, every write refused as read only, the machine named, and nothing changed under it
+            // Then - the read, every write refused as read only naming the machine, and nothing changed under it
             expect([
                 text(read.bytes),
                 refused,
-                subject,
                 await disk.dataOf('.gitconfig'),
                 await files.list(context, '.'),
             ]).toStrictEqual([
                 '[user]\n',
-                refused.map(() => 'system.read-only'),
-                'dev',
+                Array.from({ length: 6 }, () => 'system.read-only of dev'),
                 '[user]\n',
                 ['.gitconfig'],
             ]);
