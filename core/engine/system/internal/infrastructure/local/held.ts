@@ -43,7 +43,7 @@ function judged(path: string, stat: BigIntStats): string | undefined {
 }
 
 // invariant: a folder made at 0700, or found made by a start beside this one, is read again and judged like any other.
-function made(path: string): BigIntStats | string {
+export function made(path: string): BigIntStats | string {
     try {
         mkdirSync(path, { mode: 0o700 });
     } catch (error) {

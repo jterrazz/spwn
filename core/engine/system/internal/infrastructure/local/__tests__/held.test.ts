@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { held, trusted } from '../held.ts';
+import { held, made, trusted } from '../held.ts';
 import { loadedDoor } from './__setup__/door.ts';
 
 const { door, state: doorState } = loadedDoor();
@@ -96,6 +96,24 @@ describe('held', () => {
         ]).toStrictEqual([
             `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${join(home, '.local')} is a link`,
             undefined,
+        ]);
+    });
+
+    test('a folder on the way that a start beside has just made is read and judged, never refused for being there', () => {
+        // Given - a folder another start made between this one's read and make, and a folder whose parent is gone
+        const { home } = homed();
+        const beside = join(home, '.local');
+        mkdirSync(beside, { mode: 0o700 });
+        const told = made(beside);
+        const orphan = made(join(home, 'gone', 'state'));
+
+        // Then - the folder made beside is read as a folder of this user's, and a make that cannot be is still said
+        expect([
+            typeof told === 'string' ? told : [told.isDirectory(), Number(told.uid)],
+            orphan,
+        ]).toStrictEqual([
+            [true, user],
+            `refused: ${join(home, 'gone', 'state')} could not be made: ENOENT`,
         ]);
     });
 
