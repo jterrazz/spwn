@@ -39,23 +39,21 @@ function holding(given: Partial<Holding>): Holding {
 const nothing = holding({});
 
 // value: how a whole number is written, by the shape that describes it: `integer` reads as Go reads an `int`, `unsigned`
-// as a `uint`. It is kept beside the shape and never in it, since Go's describer says `number` of both and so do two
-// builds that compare what they describe.
+// as a `uint`. The word sits on the shape under a symbol that is no enumerable key, never among its fields, since Go's
+// describer says `number` of both and so do two builds that compare what they describe.
 export type Whole = 'integer' | 'unsigned';
 
-const wholes = new WeakMap<Shape, Whole>();
+const wholeKey: unique symbol = Symbol('whole');
+
+type Marked = Shape & { readonly [wholeKey]?: Whole };
 
 function whole(how: Whole): Wired<number> {
-    return form(() => {
-        const shape = shaped('number');
-        wholes.set(shape, how);
-        return shape;
-    });
+    return form(() => Object.defineProperty(shaped('number'), wholeKey, { value: how }));
 }
 
 // value: whether a shape of the number form is a whole one, and which.
 export function wholeOf(shape: Shape): undefined | Whole {
-    return wholes.get(shape);
+    return (shape as Marked)[wholeKey];
 }
 
 function form<T>(
