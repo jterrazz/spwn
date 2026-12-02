@@ -4,7 +4,7 @@ import { join } from 'node:path';
 // value: one call a kernel case makes: its verb, its arguments by name, the name its answer is kept under, and the
 // answer the real kernel gives, if the case says one.
 export type Call = Readonly<Record<string, unknown>> & {
-    readonly answer?: Readonly<Record<string, unknown>>;
+    readonly answer?: unknown;
     readonly as?: string;
     readonly verb: string;
 };
@@ -19,18 +19,34 @@ export type Laid =
 // value: one behaviour of the kernel: what it says, the tree it is given, the calls made in order, and the names the
 // folder holds after them.
 export type KernelCase = {
+    readonly after: readonly string[] | undefined;
     readonly calls: readonly Call[];
     readonly description: string;
-    readonly given: { readonly tree: Readonly<Record<string, Laid>> };
     readonly path: string;
-    readonly then?: { readonly names: readonly string[] };
+    readonly tree: Readonly<Record<string, Laid>>;
 };
 
 // value: the folder of the kernel cases, one folder per verb, one file per behaviour.
-export const casesFolder = join(import.meta.dir, '..', 'cases');
+const casesFolder = join(import.meta.dir, '..', 'cases');
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isCall(value: unknown): value is Call {
+    return isRecord(value) && typeof value.verb === 'string';
+}
+
+function isTree(value: unknown): value is Readonly<Record<string, Laid>> {
+    return isRecord(value) && Object.values(value).every(isLaid);
+}
+
+function isLaid(value: unknown): value is Laid {
+    if (!isRecord(value)) {
+        return false;
+    }
+    const { file, folder, link } = value;
+    return typeof file === 'string' || typeof link === 'string' || isTree(folder);
 }
 
 // invariant: a name a case hands to the real kernel is one below the case's own folder: one from the root, or one
@@ -47,19 +63,33 @@ export function refusedName(name: string): string | undefined {
 
 function read(path: string): KernelCase {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
-    if (!isRecord(parsed) || !Array.isArray(parsed.calls) || !isRecord(parsed.given)) {
-        throw new Error(`${path}: a kernel case holds a description, given and calls`);
+    const { calls, description, given, then } = isRecord(parsed) ? parsed : {};
+    const tree = isRecord(given) ? given.tree : undefined;
+    const names = isRecord(then) ? then.names : undefined;
+    if (
+        typeof description !== 'string' ||
+        description === '' ||
+        !Array.isArray(calls) ||
+        !calls.every(isCall) ||
+        !isTree(tree)
+    ) {
+        throw new Error(
+            `${path}: a kernel case says what it proves, the tree it is given and its calls`,
+        );
     }
-    const description = typeof parsed.description === 'string' ? parsed.description : '';
-    if (description === '') {
-        throw new Error(`${path}: a kernel case says what it proves in its description`);
-    }
-    return { ...(parsed as unknown as KernelCase), description, path };
+    return {
+        after: Array.isArray(names) ? names.map(String) : undefined,
+        calls,
+        description,
+        path,
+        tree,
+    };
 }
 
-// value: every kernel case, by its verb's folder then its name, each read whole.
-export function kernelCases(): readonly KernelCase[] {
+// value: the kernel cases of the verbs named, by their verb's folder then their name, each read whole.
+export function kernelCases(verbs: readonly string[]): readonly KernelCase[] {
     return readdirSync(casesFolder)
+        .filter((verb) => verbs.includes(verb))
         .toSorted()
         .flatMap((verb) =>
             readdirSync(join(casesFolder, verb))
@@ -67,4 +97,39 @@ export function kernelCases(): readonly KernelCase[] {
                 .toSorted()
                 .map((name) => read(join(casesFolder, verb, name))),
         );
+}
+
+// value: every folder of verbs the cases hold, so that a test can say none is left out.
+export function caseVerbs(): readonly string[] {
+    return readdirSync(casesFolder).toSorted();
+}
+
+// invariant: an answer is held to what the case says of it: text and numbers exactly, `$root` as the case's folder, an
+// object by the keys the case names alone, and `{ pidOf: <name> }` as the process `pidOf` says that name is.
+export function matches(
+    actual: unknown,
+    said: unknown,
+    root: string,
+    pidOf: (name: unknown) => number,
+): boolean {
+    if (typeof said === 'string') {
+        return actual === said.replaceAll('$root', root);
+    }
+    if (Array.isArray(said)) {
+        return (
+            Array.isArray(actual) &&
+            actual.length === said.length &&
+            said.every((each, at) => matches(actual[at], each, root, pidOf))
+        );
+    }
+    if (!isRecord(said)) {
+        return actual === said || (said === null && actual === undefined);
+    }
+    if ('pidOf' in said) {
+        return actual === pidOf(said.pidOf);
+    }
+    return (
+        isRecord(actual) &&
+        Object.entries(said).every(([key, value]) => matches(actual[key], value, root, pidOf))
+    );
 }

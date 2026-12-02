@@ -1,6 +1,15 @@
 description: what a program is handed reaches its input, and what it says on each stream and its exit come back apart
 given: { tree: {} }
 calls:
-  - { verb: spawn, program: /bin/sh, args: ['-c', 'read line; echo "got $line"; echo said >&2; exit 3'], as: started }
-  - { verb: input, child: started, text: "this\n", answer: { value: 5 } }
-  - { verb: wait, child: started, answer: { value: { output: "got this\n", errors: "said\n", exit: { code: 3 } } } }
+    - {
+          verb: spawn,
+          program: /bin/sh,
+          args: ['-c', 'read line; echo "got $line"; echo said >&2; exit 3'],
+          as: started,
+      }
+    - { verb: input, child: started, text: "this\n", answer: { value: 5 } }
+    - {
+          verb: wait,
+          child: started,
+          answer: { value: { output: "got this\n", errors: "said\n", exit: { code: 3 } } },
+      }

@@ -18,14 +18,14 @@ import {
 import { constants as system } from 'node:os';
 
 import type { Answer, Boot } from '../../../contract/kernel.ts';
-import { described, done, settled } from './answered.ts';
+import { done, settled, described as stated } from './answered.ts';
 import type { Numbering } from './answered.ts';
 
 // value: the nine bits of permission and the three above them: every bit a mode may hold.
 const modeBits = 0o7777;
 
-// value: the most bytes one read is asked for.
-const mostRead = 1 << 24;
+// value: the most bytes one read is asked for, 16 MiB.
+const mostRead = 16_777_216;
 
 // invariant: a mode is set only as it is given, and a read asks for a whole count: a mode with a bit past the twelve a
 // mode holds, or a count that is no whole number or past the most, is refused as the system refuses an argument,
@@ -42,13 +42,37 @@ function read(fd: number, count: number): Uint8Array {
     return bytes.subarray(0, readSync(fd, bytes, 0, count, null));
 }
 
-// value: the verbs of the system's files that need no door, each run at once and answered as a promise settled with
-// it, a refusal numbered by `numbered`; a descriptor closed through them is told to `closed` first, so that the
-// process does not let it go again at its end.
+// value: the verbs on a descriptor that need no door, the door's own descriptors among them, each run at once and
+// answered as a promise settled with it.
+export function described(
+    numbered: Numbering['numbered'],
+): Pick<Boot, 'fchmod' | 'fstat' | 'fsync' | 'read' | 'write'> {
+    return {
+        fchmod: async (fd, mode) =>
+            refused(mode, modeBits) ??
+            (await done(numbered, () => {
+                fchmodSync(fd, mode);
+            })),
+        fstat: async (fd) => await settled(numbered, () => stated(fstatSync(fd, { bigint: true }))),
+        fsync: async (fd) =>
+            await done(numbered, () => {
+                fsyncSync(fd);
+            }),
+        read: async (fd, count) =>
+            refused(count, mostRead) ?? (await settled(numbered, () => read(fd, count))),
+        write: async (fd, bytes, at) =>
+            refused(at, Number.MAX_SAFE_INTEGER) ??
+            (await settled(numbered, () => writeSync(fd, bytes, 0, bytes.length, at))),
+    };
+}
+
+// value: the verbs of the system's files on a path, which need no door, each run at once and answered as a promise
+// settled with it, a refusal numbered by `numbered`; a descriptor closed through them is told to `closed` first, so
+// that the process does not let it go again at its end.
 export function filed(
     closed: (fd: number) => void,
     numbered: Numbering['numbered'],
-): Omit<Boot, 'carried' | 'load'> {
+): Omit<Boot, 'carried' | 'fchmod' | 'fstat' | 'fsync' | 'load' | 'read' | 'write'> {
     return {
         chmod: async (path, mode) =>
             await done(numbered, () => {
@@ -60,19 +84,8 @@ export function filed(
                 closeSync(fd);
             });
         },
-        fchmod: async (fd, mode) =>
-            refused(mode, modeBits) ??
-            (await done(numbered, () => {
-                fchmodSync(fd, mode);
-            })),
-        fstat: async (fd) =>
-            await settled(numbered, () => described(fstatSync(fd, { bigint: true }))),
-        fsync: async (fd) =>
-            await done(numbered, () => {
-                fsyncSync(fd);
-            }),
         lstat: async (path) =>
-            await settled(numbered, () => described(lstatSync(path, { bigint: true }))),
+            await settled(numbered, () => stated(lstatSync(path, { bigint: true }))),
         mkdir: async (path, mode) =>
             await done(numbered, () => {
                 mkdirSync(path, { mode });
@@ -93,8 +106,6 @@ export function filed(
             await settled(numbered, () =>
                 openSync(path, files.O_RDONLY + files.O_DIRECTORY + files.O_NOFOLLOW),
             ),
-        read: async (fd, count) =>
-            refused(count, mostRead) ?? (await settled(numbered, () => read(fd, count))),
         readdir: async (path) => await settled(numbered, () => readdirSync(path)),
         realpath: async (path) => await settled(numbered, () => realpathSync.native(path)),
         rm: async (path) =>
@@ -102,7 +113,6 @@ export function filed(
                 rmSync(path, { force: true });
             }),
         stat: async (path) =>
-            await settled(numbered, () => described(statSync(path, { bigint: true }))),
-        write: async (fd, bytes, at) => await settled(numbered, () => writeSync(fd, bytes, at)),
+            await settled(numbered, () => stated(statSync(path, { bigint: true }))),
     };
 }

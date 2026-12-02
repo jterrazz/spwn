@@ -1,14 +1,7 @@
 import { constants as system, userInfo } from 'node:os';
 import { isatty } from 'node:tty';
 
-import type {
-    Account,
-    Answer,
-    Child,
-    Exit,
-    Sent,
-    Spawn,
-} from '../../../contract/kernel.ts';
+import type { Account, Answer, Child, Exit, Sent, Spawn } from '../../../contract/kernel.ts';
 import { done, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
 
@@ -18,65 +11,81 @@ import type { Numbering } from './answered.ts';
 // and has no terminal; otherwise it stays in this process's group. A program at the terminal is handed this process's
 // three streams and has none of its own to read.
 
+type Started = ReturnType<
+    typeof Bun.spawn<'inherit' | 'pipe', 'inherit' | 'pipe', 'inherit' | 'pipe'>
+>;
+
+const ended: Uint8Array | undefined = undefined;
+
 // value: the next bytes of a stream of a program, nothing once it ended or when the program has none of its own.
-function reading(stream: ReadableStream<Uint8Array> | number | undefined): () => Promise<Uint8Array | undefined> {
+function reading(
+    stream: number | ReadableStream<Uint8Array> | undefined,
+): () => Promise<Uint8Array | undefined> {
     if (stream === undefined || typeof stream === 'number') {
-        return async () => await Promise.resolve(undefined);
+        return async () => await Promise.resolve(ended);
     }
     const reader = stream.getReader();
     return async () => {
         const next = await reader.read();
-        return next.done ? undefined : next.value;
+        return next.done ? ended : next.value;
     };
 }
 
-function exitOf(code: number | null, signal: string | null): Exit {
-    return signal === null ? { code: code ?? 0 } : { signal };
+async function exited(started: Started): Promise<Exit> {
+    const code = await started.exited;
+    const signal = started.signalCode;
+    return signal === null ? { code } : { signal: String(signal) };
 }
-
-type Started = ReturnType<typeof Bun.spawn<'pipe' | 'inherit', 'pipe' | 'inherit', 'pipe' | 'inherit'>>;
 
 function child(started: Started, numbered: Numbering['numbered']): Child {
     const input = typeof started.stdin === 'object' ? started.stdin : undefined;
     return {
         end: () => {
-            void input?.end();
+            if (input !== undefined) {
+                void input.end();
+            }
         },
         errors: reading(started.stderr),
-        exited: started.exited.then(() => exitOf(started.exitCode, started.signalCode)),
+        exited: exited(started),
         output: reading(started.stdout),
         pid: started.pid,
-        write: async (bytes) =>
-            input === undefined
-                ? { errno: system.errno.EBADF }
-                : await settled(numbered, () => input.write(bytes)),
+        write: async (bytes) => {
+            if (input === undefined) {
+                return { errno: system.errno.EBADF };
+            }
+            try {
+                return { value: await input.write(bytes) };
+            } catch (error) {
+                return { errno: numbered(error) };
+            }
+        },
     };
 }
 
-export function spawned(numbered: Numbering['numbered']): (spawn: Spawn) => Promise<Answer<Child>> {
-    return async (spawn) => {
-        if (!spawn.program.startsWith('/') || (spawn.folder !== undefined && !spawn.folder.startsWith('/'))) {
-            return { errno: system.errno.EINVAL };
-        }
-        const streams = spawn.streams === 'piped' ? 'pipe' : 'inherit';
-        return await settled(numbered, () =>
-            child(
-                Bun.spawn([spawn.program, ...spawn.args], {
-                    cwd: spawn.folder,
-                    detached: spawn.session,
-                    env: { ...spawn.environment },
-                    stderr: streams,
-                    stdin: streams,
-                    stdout: streams,
-                }),
-                numbered,
-            ),
-        );
-    };
+export async function spawned(
+    numbered: Numbering['numbered'],
+    spawn: Spawn,
+): Promise<Answer<Child>> {
+    if (!spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
+        return { errno: system.errno.EINVAL };
+    }
+    const streams = spawn.streams === 'piped' ? 'pipe' : 'inherit';
+    return await settled(numbered, () =>
+        child(
+            Bun.spawn([spawn.program, ...spawn.args], {
+                ...(spawn.folder === undefined ? {} : { cwd: spawn.folder }),
+                detached: spawn.session,
+                env: { ...spawn.environment },
+                stderr: streams,
+                stdin: streams,
+                stdout: streams,
+            }),
+            numbered,
+        ),
+    );
 }
 
-// value: a signal sent to a process, or to the group it leads when its number is below zero; none asks whether it is
-// there, a process of another user's being there and not this one's to signal.
+// value: a signal sent to a process, or to the group it leads when its number is below zero.
 export async function killed(
     numbered: Numbering['numbered'],
     pid: number,

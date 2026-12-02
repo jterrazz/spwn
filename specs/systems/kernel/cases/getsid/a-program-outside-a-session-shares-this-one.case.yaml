@@ -1,9 +1,39 @@
-description: a program started outside a session of its own leads no group: it stays in the group of the process that started it
+description: a program started outside a session of its own leads no group, staying in the group of the process that started it, and one started in its own leads it
 given: { tree: {} }
 calls:
-  - { verb: spawn, program: /bin/sh, args: ['-c', 'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows'], environment: { PATH: '/usr/bin:/bin' }, session: false, as: started }
-  - { verb: input, child: started, text: '' }
-  - { verb: wait, child: started, answer: { value: { output: "follows\n", errors: '', exit: { code: 0 } } } }
-  - { verb: spawn, program: /bin/sh, args: ['-c', 'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows'], environment: { PATH: '/usr/bin:/bin' }, session: true, as: alone }
-  - { verb: input, child: alone, text: '' }
-  - { verb: wait, child: alone, answer: { value: { output: "leads\n", errors: '', exit: { code: 0 } } } }
+    - {
+          verb: spawn,
+          program: /bin/sh,
+          args:
+              [
+                  '-c',
+                  'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows',
+              ],
+          environment: { PATH: '/usr/bin:/bin' },
+          session: false,
+          as: started,
+      }
+    - { verb: input, child: started, text: '' }
+    - {
+          verb: wait,
+          child: started,
+          answer: { value: { output: "follows\n", errors: '', exit: { code: 0 } } },
+      }
+    - {
+          verb: spawn,
+          program: /bin/sh,
+          args:
+              [
+                  '-c',
+                  'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows',
+              ],
+          environment: { PATH: '/usr/bin:/bin' },
+          session: true,
+          as: alone,
+      }
+    - { verb: input, child: alone, text: '' }
+    - {
+          verb: wait,
+          child: alone,
+          answer: { value: { output: "leads\n", errors: '', exit: { code: 0 } } },
+      }

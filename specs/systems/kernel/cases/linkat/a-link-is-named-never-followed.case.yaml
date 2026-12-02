@@ -1,8 +1,18 @@
 description: a second name given to a link names the link itself, never the file it points to
 given: { tree: { real: { file: real }, link: { link: real } } }
 calls:
-  - { verb: linkat, from: link, to: linked, answer: { value: null } }
-  - { verb: fstatat, name: linked, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link, nlink: 2 } } }
-  - { verb: fstatat, name: real, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: file, nlink: 1 } } }
-  - { verb: readlinkat, name: linked, answer: { value: real } }
+    - { verb: linkat, from: link, to: linked, answer: { value: null } }
+    - {
+          verb: fstatat,
+          name: linked,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link, nlink: 2 } },
+      }
+    - {
+          verb: fstatat,
+          name: real,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: file, nlink: 1 } },
+      }
+    - { verb: readlinkat, name: linked, answer: { value: real } }
 then: { names: [link, linked, real] }

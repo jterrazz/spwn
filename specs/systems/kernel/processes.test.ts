@@ -1,0 +1,20 @@
+import { guest, guestMarker } from '../__setup__/world.ts';
+import { kernelCases } from './__setup__/case.ts';
+import { runKernelCase } from './__setup__/run.ts';
+
+// invariant: tier C, as `files.test.ts` says: the cases of the verbs that start a program, send it a signal or ask its
+// group and session, on the real kernel in a marked throwaway guest alone.
+describe('processes', () => {
+    test.each(
+        kernelCases(['getpgid', 'getsid', 'kill', 'spawn']).map(
+            (laid) => [laid.path.split('/cases/')[1] ?? laid.path, laid] as const,
+        ),
+    )('%s', async (_name, laid) => {
+        // Given - the case's tree laid in a folder of its own on a marked guest, the door loaded by the kernel
+        expect(guest(guestMarker)).toBe(true);
+        const wrong = await runKernelCase(laid);
+
+        // Then - every call answered as the case says
+        expect(wrong).toStrictEqual([]);
+    });
+});

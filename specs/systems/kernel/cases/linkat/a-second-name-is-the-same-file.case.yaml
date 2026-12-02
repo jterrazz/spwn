@@ -1,7 +1,17 @@
 description: a second name given in the folder held open is the same file, which then has two names
 given: { tree: { real: { file: real } } }
 calls:
-  - { verb: linkat, from: real, to: again, answer: { value: null } }
-  - { verb: fstatat, name: real, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: file, nlink: 2 } } }
-  - { verb: fstatat, name: again, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: file, nlink: 2, size: 4 } } }
+    - { verb: linkat, from: real, to: again, answer: { value: null } }
+    - {
+          verb: fstatat,
+          name: real,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: file, nlink: 2 } },
+      }
+    - {
+          verb: fstatat,
+          name: again,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: file, nlink: 2, size: 4 } },
+      }
 then: { names: [again, real] }

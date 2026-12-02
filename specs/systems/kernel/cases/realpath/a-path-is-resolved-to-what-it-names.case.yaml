@@ -1,6 +1,16 @@
 description: a path is resolved whole, every link on its way and at its end followed, and one that leads nowhere is refused
-given: { tree: { real: { file: real }, link: { link: real }, way: { link: folder }, folder: { folder: { inner: { file: inner } } }, dangling: { link: absent } } }
+given:
+    {
+        tree:
+            {
+                real: { file: real },
+                link: { link: real },
+                way: { link: folder },
+                folder: { folder: { inner: { file: inner } } },
+                dangling: { link: absent },
+            },
+    }
 calls:
-  - { verb: realpath, path: link, answer: { value: $root/real } }
-  - { verb: realpath, path: way/inner, answer: { value: $root/folder/inner } }
-  - { verb: realpath, path: dangling, answer: { errno: ENOENT } }
+    - { verb: realpath, path: link, answer: { value: $root/real } }
+    - { verb: realpath, path: way/inner, answer: { value: $root/folder/inner } }
+    - { verb: realpath, path: dangling, answer: { errno: ENOENT } }

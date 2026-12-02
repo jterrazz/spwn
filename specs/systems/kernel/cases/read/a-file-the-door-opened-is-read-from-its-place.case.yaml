@@ -1,9 +1,9 @@
 description: a file the door opened is read from where the last read left it, and answers nothing at its end
 given: { tree: { real: { file: real } } }
 calls:
-  - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
-  - { verb: read, fd: fd, count: 2, answer: { text: re } }
-  - { verb: read, fd: fd, count: 10, answer: { text: al } }
-  - { verb: read, fd: fd, count: 10, answer: { text: '' } }
-  - { verb: close, fd: fd, answer: { value: null } }
-  - { verb: read, fd: fd, count: 10, answer: { errno: EBADF } }
+    - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
+    - { verb: read, fd: fd, count: 2, answer: { text: re } }
+    - { verb: read, fd: fd, count: 10, answer: { text: al } }
+    - { verb: read, fd: fd, count: 10, answer: { text: '' } }
+    - { verb: close, fd: fd, answer: { value: null } }
+    - { verb: read, fd: fd, count: 10, answer: { errno: EBADF } }

@@ -1,8 +1,8 @@
 description: a descriptor of a file or a folder is no terminal, and neither is one closed
 given: { tree: { real: { file: real } } }
 calls:
-  - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
-  - { verb: isatty, fd: fd, answer: { value: false } }
-  - { verb: isatty, answer: { value: false } }
-  - { verb: close, fd: fd, answer: { value: null } }
-  - { verb: isatty, fd: fd, answer: { value: false } }
+    - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
+    - { verb: isatty, fd: fd, answer: { value: false } }
+    - { verb: isatty, answer: { value: false } }
+    - { verb: close, fd: fd, answer: { value: null } }
+    - { verb: isatty, fd: fd, answer: { value: false } }

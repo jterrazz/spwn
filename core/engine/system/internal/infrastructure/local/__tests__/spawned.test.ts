@@ -1,0 +1,114 @@
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { realKernel } from '../kernel.ts';
+import { kernelDoor } from './__setup__/door.ts';
+import { ending } from './__setup__/ending.ts';
+
+const states: string[] = [];
+
+afterAll(() => {
+    for (const state of states) {
+        rmSync(state, { force: true, recursive: true });
+    }
+});
+
+describe('spawned', () => {
+    test('every verb added for the system brick answers a promise run at once, and the process stays where it was while they interleave', async () => {
+        // Given - the door loaded by the kernel, a folder held with a file in it, and the folder and mask of the process
+        const kernel = realKernel(ending);
+        const { door, state } = await kernelDoor(kernel);
+        states.push(state);
+        const path = join(state, 'held');
+        mkdirSync(path, { mode: 0o700 });
+        writeFileSync(join(path, 'file'), 'file');
+        const held = await kernel.boot.openFolder(path);
+        const fd = 'value' in held ? held.value : -1;
+        const file = await door.openat(
+            fd,
+            'file',
+            door.constants.O_RDWR + door.constants.O_NOFOLLOW,
+            0,
+        );
+        const opened = 'value' in file ? file.value : -1;
+        process.chdir(state);
+        const came = process.cwd();
+        const mask = process.umask(0o022);
+        process.umask(mask);
+
+        // When - every verb is called at once, a program started in the held folder among them
+        const told = [
+            kernel.boot.fsync(fd),
+            kernel.boot.fchmod(opened, 0o600),
+            kernel.boot.read(opened, 2),
+            kernel.boot.stat(join(path, 'file')),
+            kernel.boot.realpath(join(path, 'file')),
+            kernel.boot.openFile(join(path, 'file')),
+            kernel.isatty(opened),
+            kernel.account(),
+            kernel.kill(process.pid, 0),
+            door.dup(opened),
+            door.getpgid(0),
+            door.linkat(fd, 'file', 'again'),
+            door.symlinkat(fd, 'link', 'file'),
+            kernel.spawn({
+                args: ['-P'],
+                environment: {},
+                folder: path,
+                program: '/bin/pwd',
+                session: true,
+                streams: 'piped',
+            }),
+        ];
+        const during = [process.cwd(), process.umask(mask)];
+
+        // Then - each is a promise answering a value, and neither the folder nor the mask moved at any time
+        expect(told.every((each) => each instanceof Promise)).toBe(true);
+        const answers = await Promise.all(told);
+        expect(answers.filter((each) => 'errno' in each)).toStrictEqual([]);
+        expect([...during, process.cwd(), process.umask(mask)]).toStrictEqual([
+            came,
+            mask,
+            came,
+            mask,
+        ]);
+        expect(readdirSync(path).toSorted()).toStrictEqual(['again', 'file', 'link']);
+        process.chdir(import.meta.dir);
+        await kernel.boot.close(opened);
+        await kernel.boot.close(fd);
+    });
+
+    test('the account is the one the system lists for this user, and the program is the one running', async () => {
+        // Given - the name and the home the system's list of users holds, as a shell reads them with no HOME
+        const kernel = realKernel(ending);
+        const listed = Bun.spawnSync(
+            ['/bin/sh', '-c', 'name=$(/usr/bin/id -un); eval "echo $name ~$name"'],
+            { env: {} },
+        );
+        const told = await kernel.account();
+
+        // Then - the name and the home are the system's, and the program is this process's own
+        expect('value' in told ? `${told.value.name} ${told.value.home}` : told).toBe(
+            listed.stdout.toString().trim(),
+        );
+        expect(kernel.self.executable).toBe(process.execPath);
+    });
+
+    test('a program at the terminal of this process shares its streams, and its exit is the answer', async () => {
+        // Given - a program started on this process's own streams, outside a session of its own
+        const kernel = realKernel(ending);
+        const started = await kernel.spawn({
+            args: ['-c', 'exit 4'],
+            environment: {},
+            program: '/bin/sh',
+            session: false,
+            streams: 'attended',
+        });
+        const child = 'value' in started ? started.value : undefined;
+        const exit = await child?.exited;
+        const output = await child?.output();
+
+        // Then - it exits with 4, and has no stream of its own to read
+        expect([exit, output, child === undefined]).toStrictEqual([{ code: 4 }, undefined, false]);
+    });
+});

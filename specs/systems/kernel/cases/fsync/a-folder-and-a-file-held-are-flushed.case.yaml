@@ -1,8 +1,8 @@
 description: a folder held open and a file the door opened are flushed to the disk through their descriptors, and a closed one is not
 given: { tree: { real: { file: real } } }
 calls:
-  - { verb: fsync, answer: { value: null } }
-  - { verb: openat, name: real, flags: [O_RDWR, O_NOFOLLOW], as: fd }
-  - { verb: fsync, fd: fd, answer: { value: null } }
-  - { verb: close, fd: fd, answer: { value: null } }
-  - { verb: fsync, fd: fd, answer: { errno: EBADF } }
+    - { verb: fsync, answer: { value: null } }
+    - { verb: openat, name: real, flags: [O_RDWR, O_NOFOLLOW], as: fd }
+    - { verb: fsync, fd: fd, answer: { value: null } }
+    - { verb: close, fd: fd, answer: { value: null } }
+    - { verb: fsync, fd: fd, answer: { errno: EBADF } }

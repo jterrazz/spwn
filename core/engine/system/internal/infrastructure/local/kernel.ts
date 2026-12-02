@@ -14,7 +14,7 @@ import type { Numbering } from './answered.ts';
 import { clock } from './clock.ts';
 import { carried, loaded } from './door.ts';
 import type { Door as Native } from './door.ts';
-import { filed } from './filed.ts';
+import { described, filed } from './filed.ts';
 import { holding } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
@@ -69,6 +69,7 @@ function booted(loading: Loading, closed: (fd: number) => void): Boot {
     const { numbered } = loading;
     return {
         ...filed(closed, numbered),
+        ...described(numbered),
         carried: async () => await settled(numbered, carried),
         load: async (fd, path) => {
             const told = loaded(fd, path);
@@ -136,6 +137,6 @@ export function realKernel(ending: Ending): Kernel {
         named,
         random: (count) => new Uint8Array(randomBytes(count)),
         self: processed(releasing, ending),
-        spawn: spawned(numbered),
+        spawn: async (spawn) => await spawned(numbered, spawn),
     };
 }

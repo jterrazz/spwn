@@ -1,9 +1,17 @@
 description: a second name is refused where a name is already, from a name not there, and across a separator, never replacing anything
-given: { tree: { real: { file: real }, other: { file: other }, folder: { folder: { inner: { file: inner } } } } }
+given:
+    {
+        tree:
+            {
+                real: { file: real },
+                other: { file: other },
+                folder: { folder: { inner: { file: inner } } },
+            },
+    }
 calls:
-  - { verb: linkat, from: real, to: other, answer: { errno: EEXIST } }
-  - { verb: linkat, from: absent, to: made, answer: { errno: ENOENT } }
-  - { verb: linkat, from: folder/inner, to: made, answer: { errno: EINVAL } }
-  - { verb: linkat, from: real, to: folder/made, answer: { errno: EINVAL } }
-  - { verb: linkat, from: folder, to: made, answer: { errno: EPERM } }
+    - { verb: linkat, from: real, to: other, answer: { errno: EEXIST } }
+    - { verb: linkat, from: absent, to: made, answer: { errno: ENOENT } }
+    - { verb: linkat, from: folder/inner, to: made, answer: { errno: EINVAL } }
+    - { verb: linkat, from: real, to: folder/made, answer: { errno: EINVAL } }
+    - { verb: linkat, from: folder, to: made, answer: { errno: EPERM } }
 then: { names: [folder, other, real] }
