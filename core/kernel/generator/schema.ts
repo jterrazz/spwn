@@ -50,19 +50,22 @@ function propertyOf(field: Field): Keyed {
 }
 
 function objectOf(shape: Shape, kind?: string): Keyed {
-    const properties: Keyed = kind === undefined ? {} : { kind: { const: kind } };
-    const required: string[] = kind === undefined ? [] : ['kind'];
+    const properties: Keyed = {};
+    const required: string[] = [];
     for (const field of shape.fields) {
         properties[field.key] = propertyOf(field);
         if (field.presence === 'required') {
             required.push(field.key);
         }
     }
+    if (kind !== undefined) {
+        properties.kind = { const: kind };
+    }
     const object: Keyed = {
         additionalProperties: false,
         description: shape.says,
         properties,
-        required,
+        required: kind === undefined ? required : ['kind', ...required],
         type: 'object',
     };
     if (shape.groups.length > 0) {
