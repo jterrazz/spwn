@@ -1,8 +1,12 @@
 import { settled } from '@spwn/specs/systems';
 import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel';
 import { guest, guestMarker } from '@spwn/specs/systems/shim';
+import { join } from 'node:path';
 
 import { runKernelCase } from './__setup__/run.ts';
+
+// value: the program a case that says its environment runs in, started with that environment alone.
+const alone = join(import.meta.dir, '__fixtures__/alone.ts');
 
 // value: the verbs on files and descriptors whose cases this file runs; `processes.test.ts` runs the others.
 const fileVerbs = [
@@ -51,7 +55,7 @@ describe('files', () => {
     )('%s', async (_name, laid) => {
         // Given - the case's tree laid in a folder of its own on a marked guest, the door loaded by the kernel
         expect(guest(guestMarker)).toBe(true);
-        const wrong = await runKernelCase(laid);
+        const wrong = await runKernelCase(laid, alone);
 
         // Then - every call answered as the case says
         expect(wrong).toStrictEqual([]);

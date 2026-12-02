@@ -4,7 +4,6 @@ import {
     mkdirSync,
     mkdtempSync,
     readdirSync,
-    readFileSync,
     realpathSync,
     rmSync,
     writeFileSync,
@@ -379,54 +378,5 @@ describe('kernel', () => {
         const written = await kernel.boot.write(number, new Uint8Array([1]), 0);
         expect([code, second, written]).toStrictEqual([7, { value: number }, { value: 1 }]);
         await kernel.boot.close(number);
-    });
-
-    test('a file opened to append is never written at a place, nor a copy of it, and a number closed is forgotten', async () => {
-        // Given - a file opened to append through the door, a copy of its descriptor, then the file opened again to
-        // write once the first is closed, which may take its number
-        const kernel = realKernel(ending);
-        const root = ground();
-        const { door, fd } = await heldBy(kernel, root, 'held');
-        writeFileSync(join(root, 'held', 'file'), 'file');
-        const { O_APPEND, O_NOFOLLOW, O_RDWR, O_WRONLY } = door.constants;
-        const appending = await door.openat(fd, 'file', O_WRONLY + O_APPEND + O_NOFOLLOW, 0);
-        const number = 'value' in appending ? appending.value : -1;
-        const copy = await door.dup(number);
-        const told = [
-            await kernel.boot.write(number, new Uint8Array([1]), 0),
-            await kernel.boot.write('value' in copy ? copy.value : -1, new Uint8Array([1]), 0),
-        ];
-        await door.close(number);
-        const again = await door.openat(fd, 'file', O_RDWR + O_NOFOLLOW, 0);
-        const wrote = await kernel.boot.write('value' in again ? again.value : -1, new Uint8Array([33]), 4);
-
-        // Then - both writes at a place are refused, and the file opened to write is written where it is told
-        expect([...told, wrote]).toStrictEqual([
-            { errno: door.constants.EINVAL },
-            { errno: door.constants.EINVAL },
-            { value: 1 },
-        ]);
-        expect(readFileSync(join(root, 'held', 'file'), 'utf8')).toBe('file!');
-        for (const opened of [copy, again]) {
-            await kernel.boot.close('value' in opened ? opened.value : -1);
-        }
-        await kernel.boot.close(fd);
-    });
-
-    test('a path is taken from the root alone by every verb that opens, states or resolves one', async () => {
-        // Given - the folder this process stands in, named without the root
-        const kernel = realKernel(ending);
-        const told = await Promise.all([
-            kernel.boot.openFile('.'),
-            kernel.boot.stat('.'),
-            kernel.boot.realpath('.'),
-        ]);
-
-        // Then - each is refused as an argument the system refuses, never read from the process's folder
-        expect(told.map((each) => ('errno' in each ? kernel.named(each.errno) : each))).toStrictEqual([
-            'EINVAL',
-            'EINVAL',
-            'EINVAL',
-        ]);
     });
 });

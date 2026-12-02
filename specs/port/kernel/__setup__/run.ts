@@ -266,9 +266,10 @@ export async function runKernelCaseHere(laid: KernelCase): Promise<readonly stri
     }
 }
 
-// value: a case run on the real kernel, in a process of its own when the case says the environment it runs in.
-export async function runKernelCase(laid: KernelCase): Promise<readonly string[]> {
+// value: a case run on the real kernel, in a process of its own, the program `alone` names, when the case says the
+// environment it runs in.
+export async function runKernelCase(laid: KernelCase, alone: string): Promise<readonly string[]> {
     return laid.environment === undefined
         ? await runKernelCaseHere(laid)
-        : await apart(laid, laid.environment);
+        : await apart(laid, laid.environment, alone);
 }

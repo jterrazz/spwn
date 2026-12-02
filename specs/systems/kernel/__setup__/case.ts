@@ -124,10 +124,11 @@ export function matches(
     pidOf: (name: unknown) => number,
 ): boolean {
     if (typeof said === 'string') {
-        return (
-            actual ===
-            Object.entries(words).reduce((text, [word, meant]) => text.replaceAll(word, meant), said)
-        );
+        let text = said;
+        for (const [word, meant] of Object.entries(words)) {
+            text = text.replaceAll(word, meant);
+        }
+        return actual === text;
     }
     if (Array.isArray(said)) {
         return (

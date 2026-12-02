@@ -42,15 +42,15 @@ function read(fd: number, count: number): Uint8Array {
     return bytes.subarray(0, readSync(fd, bytes, 0, count, null));
 }
 
-// invariant: a write puts its bytes at the place it is given, so a descriptor opened to append, which `appending`
-// holds, is never written: Linux would append the bytes and macOS put them at the place, and the kernel answers one
-// thing on both, EINVAL.
+// value: EINVAL for a descriptor opened to append, which `appending` holds.
 function appended(fd: number, appending: ReadonlySet<number>): Answer<never> | undefined {
     return appending.has(fd) ? { errno: system.errno.EINVAL } : undefined;
 }
 
-// value: the verbs on a descriptor that need no door, the door's own descriptors among them, each run at once and
-// answered as a promise settled with it.
+// invariant: the verbs on a descriptor that need no door, the door's own descriptors among them, each run at once and
+// answered as a promise settled with it. A write puts its bytes at the place it is given, so a descriptor opened to
+// append is never written: Linux would append the bytes and macOS put them at the place, and the kernel answers one
+// thing on both, EINVAL.
 export function described(
     numbered: Numbering['numbered'],
     appending: ReadonlySet<number>,
@@ -75,16 +75,15 @@ export function described(
     };
 }
 
-// invariant: a path a file is opened, stated or resolved by is read from the root, never from the folder this process
-// stands in, which another verb may have moved: one that does not start at `/` is refused as an argument the system
-// refuses.
+// value: EINVAL for a path that does not start at the root.
 function rooted(path: string): Answer<never> | undefined {
     return path.startsWith('/') ? undefined : { errno: system.errno.EINVAL };
 }
 
-// value: the verbs of the system's files on a path, which need no door, each run at once and answered as a promise
+// invariant: the verbs of the system's files on a path, which need no door, each run at once and answered as a promise
 // settled with it, a refusal numbered by `numbered`; a descriptor closed through them is told to `closed` first, so
-// that the process does not let it go again at its end.
+// that the process does not let it go again at its end. A path a file is opened, stated or resolved by is read from
+// the root, never from the folder this process stands in: one that does not start at `/` is refused with EINVAL.
 export function filed(
     closed: (fd: number) => void,
     numbered: Numbering['numbered'],

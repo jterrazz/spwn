@@ -88,8 +88,7 @@ describe('spawned', () => {
     });
 
     test('the account is the one the system lists for this user, whatever HOME, USER and LOGNAME say', () => {
-        // Given - the name and the home the system's list of users holds, as a shell reads them with no environment,
-        // and a program that asks the kernel, started with HOME, USER and LOGNAME naming another
+        // Given - the account a shell with no environment lists, and a program started with HOME, USER, LOGNAME lying
         const listed = Bun.spawnSync(
             ['/bin/sh', '-c', 'name=$(/usr/bin/id -un); eval "echo $name ~$name"'],
             { env: {} },
@@ -150,12 +149,14 @@ describe('spawned', () => {
         );
 
         // Then - each is refused as an argument the system refuses
-        expect(told).toStrictEqual([{ errno: system.errno.EINVAL }, { errno: system.errno.EINVAL }]);
+        expect(told).toStrictEqual([
+            { errno: system.errno.EINVAL },
+            { errno: system.errno.EINVAL },
+        ]);
     });
 
     test('a signal is sent to one process or one group, named by a whole number, never to every one', async () => {
-        // Given - this process's own group, every process, the first one, a number with a fraction, none, and a
-        // number as text
+        // Given - this group, every process, the first one, a fraction, no number, and a number as text
         const kernel = realKernel(ending);
         const text: unknown = await Reflect.apply(kernel.kill, undefined, [String(process.pid), 0]);
         const told = await Promise.all([
