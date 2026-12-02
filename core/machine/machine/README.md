@@ -42,7 +42,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - Which pages exist: every part of the program gives its own through `core/extension`, and the engine hands the list in.
 - A value of a machine (a setting, what it keeps): the core brick or the extension that owns the noun.
 - Asking for the confirmation, or reading `--yes` or `--confirm`: `core/kernel/command` does, from the `Confirm` and `Names` of the declaration.
-- An agent placed on a machine: `core/agent/agent`, which needs this brick and is never needed by it.
+- An agent placed on a machine: `core/agent/agent`, a draft (`__drafts__/outline/core/agent/agent`), which needs this brick and is never needed by it.
 
 ## What is a seed here
 

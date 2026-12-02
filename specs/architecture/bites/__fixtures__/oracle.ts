@@ -2,6 +2,8 @@ import type { Fixture } from '../../__setup__/bites.ts';
 
 const outside =
     'a file of Go outside __legacy__/: the Go is the oracle, frozen in __legacy__/go, and the root is the port';
+const drafted =
+    'a module of Go among the drafts: a draft is reading, never a module that builds, so it holds no go.mod, go.sum or go.work';
 
 export const fixturesI27: readonly Fixture[] = [
     {
@@ -25,5 +27,17 @@ export const fixturesI27: readonly Fixture[] = [
             'go.work': 'go 1.27\n',
         },
         says: [`go.mod: ${outside}`, `go.sum: ${outside}`, `go.work: ${outside}`],
+    },
+    {
+        rule: 'I-27',
+        breaks: 'a module of Go among the drafts',
+        patch: {
+            '__drafts__/go/core/agent/go.mod': 'module spwn.sh\n',
+            '__drafts__/go/core/agent/go.sum': 'golang.org/x/sys v0.1.0 h1:\n',
+        },
+        says: [
+            `__drafts__/go/core/agent/go.mod: ${drafted}`,
+            `__drafts__/go/core/agent/go.sum: ${drafted}`,
+        ],
     },
 ];

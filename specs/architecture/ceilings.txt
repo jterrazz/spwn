@@ -1,6 +1,6 @@
 api ceiling 31
 app/cli/presentation/presenter/pending.txt ceiling 127
-app/cli/specs/stories/pending.txt ceiling 574
+app/cli/specs/stories/pending.txt ceiling 457
 compared floor 1
 core/plugin/specs/schema/pending.txt ceiling 154
 extensions/accounts/specs/stories/pending.txt ceiling 15
@@ -14,11 +14,12 @@ plugin-api ceiling 7
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
 specs/architecture/patched.txt ceiling 1
-specs/port/divergences.md:go-tests ceiling 28
+specs/port/divergences.md:go-tests ceiling 31
 specs/port/divergences.md:lines ceiling 0
+specs/port/stories-dropped.txt ceiling 26
 specs/port/stories-passing.txt floor 0
-specs/port/untranslated.txt:calls ceiling 143
-specs/port/untranslated.txt:dropped ceiling 0
+specs/port/untranslated.txt:calls ceiling 111
+specs/port/untranslated.txt:dropped ceiling 130
 specs/port/untranslated.txt:tests ceiling 45
 specs/systems/declared.txt ceiling 1
 specs/systems/dropped.txt ceiling 5

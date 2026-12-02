@@ -7,21 +7,20 @@ Every unit, living or outline, is listed in [the map](../reference/map.md), gene
 ```text
 app/ ── extensions.go ── the only file that names an extension
     │
-    ├── extensions/   accounts · storage · activity · ports · awake · automations · bridge
+    ├── extensions/   accounts · storage · activity · ports · awake · automations · servers
     │        │  a FEATURE each; imports core/extension, the standard library, itself
     │        ▼
     ├── core/extension    THE API: Extension{Grants, Kinds, Calls, Keys, Pages, Checks, Jobs, Histories, Configuration}
     │        ▲  the core's own bricks give through it too
 
-    ├── core/os           THE OS SPACE: composes primitives, machines and agents: project · studio · workflow · wiki, outlines
-    ├── core/agent        THE AGENT SPACE: agent
     ├── core/machine      THE MACHINE SPACE: machine · setting · machinefile · overview
     ├── core/engine       THE ENGINE, under the spaces: engine · permissions, and eight outlines; it names no brick of a space
     ├── core/kernel       call · failure · confirmation · configuration · effect · schema · command · generator
     ├── core/plugin       THE API OF A PLUGIN: Document{app, settings, skills, service, permissions, requires, provides, internal}, Effect
     │        ▲  a plugin is a manifest of it; store.go lists the few that hold an effect, written with it alone
     ├── store/            images · plugins · packs · templates: four sizes that nest, each one file
-    └── primitives/       board · spec       (stand alone: the kernel and nothing else)
+    ├── primitives/       journal · library · quality       (stand alone: the kernel and nothing else)
+    └── __drafts__/       the Agent and OS spaces, kept to migrate later: read by nothing
 ```
 
 ## The engine, under the three spaces
@@ -30,7 +29,7 @@ The core is four parts: the kernel, the two APIs, the engine, and the three spac
 
 ## The three spaces
 
-The product is three spaces, and each is a zone of the core: Machine in `core/machine`, Agent in `core/agent`, OS in `core/os`. They lean one way: Agent may lean on Machine, OS on both, never the reverse. The OS space composes primitives, machines and agents; its bricks are outlines for now: `project`, `studio`, `workflow` and `wiki`.
+The product is three spaces, Machine, Agent and OS, and each is a zone of the core or drafted. Beta 1.0 is the Machine domain alone, so only Machine is a zone, `core/machine`; Agent and OS are declared `drafted` in `product.yaml`, their outlines and, from GO-DELETE, their Go kept in [the drafts](../../__drafts__/README.md) to migrate later into `core/agent` and `core/os`. The spaces lean one way: Agent may lean on Machine, OS on both, never the reverse.
 
 An extension says which space it adds a capability to, by `Space` in its value, and [the map](../reference/map.md) shows it as a column.
 
