@@ -236,7 +236,7 @@ export const ownWorld = '<world of the proof>';
 
 // invariant: a world is read before it is closed: its kit's last state from `world.json`, then what its programs ran,
 // each named with its home and its folder as the recording names them.
-export function settled(world: {
+export function settledWorld(world: {
     readonly close: () => { readonly ran: readonly string[] };
     readonly folder: string;
     readonly home: string;

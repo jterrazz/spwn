@@ -1,4 +1,5 @@
-import { calls } from '@spwn/core/engine/engine';
+import { calls } from '@spwn/core/engine/engine/calls';
+import { settled } from '@spwn/specs/systems';
 import { ubuntu } from '@spwn/specs/systems/kit';
 import { world } from '@spwn/specs/systems/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,8 +10,8 @@ import {
     listed,
     normalized,
     pathOf,
-    settled,
     settledAlike,
+    settledWorld,
     tree,
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
@@ -197,6 +198,8 @@ function stale(
 }
 
 describe('differential', () => {
+    afterEach(settled);
+
     test('the port answers every call it declares, and every refusal, as the oracle does, and leaves the same files', async () => {
         // Given - the oracle and the port each in a world of Ubuntu, the port asked every call the oracle composes
         const oracle = mode === 'frozen' ? '' : goOracle();
@@ -231,8 +234,8 @@ describe('differential', () => {
         const written = composed
             .map((call) => `${call} ${known.includes(call) ? 'compared' : 'unknown to the port'}\n`)
             .join('');
-        const theirsSettled = settled(theirs);
-        const oursSettled = settled(ours);
+        const theirsSettled = settledWorld(theirs);
+        const oursSettled = settledWorld(ours);
         const worlds = settledAlike(
             mode === 'frozen' ? frozenSettled(fixture) : theirsSettled,
             oursSettled,

@@ -1,4 +1,5 @@
-import { calls, home } from '@spwn/core/engine/engine';
+import { home } from '@spwn/core/engine/engine';
+import { calls } from '@spwn/core/engine/engine/calls';
 import { opened } from '@spwn/core/engine/system';
 import { socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
