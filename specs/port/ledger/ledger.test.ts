@@ -1,3 +1,4 @@
+import { calls } from '@spwn/core/engine/engine';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -25,6 +26,14 @@ function onBase(path: string): string | undefined {
     }
     const shown = Bun.spawnSync(['git', 'show', `origin/rework/skeleton:${path}`], { cwd: root });
     return shown.exitCode === 0 ? shown.stdout.toString() : undefined;
+}
+
+// value: the dropped calls the engine declares, so a dropped family cannot come back half-ported.
+function droppedAndDeclared(
+    dropped: readonly string[],
+    declared: readonly string[],
+): readonly string[] {
+    return dropped.filter((name) => declared.includes(name));
 }
 
 function read(name: string): string {
@@ -196,6 +205,25 @@ describe('ledger', () => {
             'core/kernel/schema/types.ts is no test file a ledger may name',
             'core/kernel/schema/__tests__/composer.test.ts declares no test named `a yes or no the port refuses`',
         ]);
+    });
+
+    test('no call a line drops by a decision is declared by the engine the port serves', () => {
+        // Given - the calls the shipped engine declares, the calls the ledger drops, and a declaration that would bring one back
+        const declared = calls({ pid: 0, since: '', socket: '' }).map(
+            (handler) => handler.meta().name,
+        );
+        const dropped = untranslated(read('untranslated.txt'))
+            .lines.filter((one) => one.path === 'call' && one.dropped !== '')
+            .map((one) => one.name);
+        const first = dropped[0] ?? '';
+        const back = [...declared, first];
+
+        // Then - none is declared, the ledger drops calls, and the same check names a dropped call that is declared
+        expect({
+            brought: droppedAndDeclared(dropped, back),
+            declared: droppedAndDeclared(dropped, declared),
+            drops: first !== '',
+        }).toStrictEqual({ brought: [first], declared: [], drops: true });
     });
 
     test('the kept source sum never moves from the base branch', () => {
