@@ -4,7 +4,7 @@ import { bind } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { calls, every, hold, reads, scoped, validate } from '../../../host/host.ts';
+import { calls, every, hold, reads, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { off, on } from '../../contract/switches.ts';
@@ -48,19 +48,23 @@ export type Parts = {
     readonly parts: readonly Extension[];
 };
 
-// invariant: a page is listed on a machine where its part is on; a switch that cannot be read lists the page, since
-// the tree never fails on what could not be read.
+// invariant: a page is listed on a machine where its part is on; a part of a space, which no switch turns, is on
+// everywhere; a switch that cannot be read lists the page, since the tree never fails on what could not be read.
 function switched(
     switches: Switches,
     part: Extension,
-): (context: Context, machine: string) => Promise<boolean> {
-    return async (context, machine) => {
+): { readonly on?: (context: Context, machine: string) => Promise<boolean> } {
+    if (!switches.holds(part.name)) {
+        return {};
+    }
+    const turned = async (context: Context, machine: string): Promise<boolean> => {
         try {
             return await switches.turnedOn(context, machine, part.name);
         } catch {
             return true;
         }
     };
+    return { on: turned };
 }
 
 function spaced(part: Extension): { readonly space?: string } {
@@ -76,9 +80,9 @@ function shownOf(part: Extension, open: Open, switches: Switches): readonly Show
         return {
             icon: page.icon,
             id: page.id,
-            on: switched(switches, part),
             order: page.order,
             title: page.title,
+            ...switched(switches, part),
             ...spaced(part),
             ...(read === undefined ? {} : { read }),
             ...(across === undefined ? {} : { every: across }),
@@ -112,8 +116,8 @@ function reachedOf(fleet: () => Fleet): Reached {
 
 // invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
 // alike, each judged by the same rules before any call runs, and a program that cannot be composed is refused here.
-// Each part reaches a machine through its handle alone, scoped by what it declared, opened on a machine the space
-// gives; a switch is the engine's, read in one order, and turns one row of the memory.
+// Each part reaches a machine through its handle alone, opened on a machine the space gives and scoped by what it
+// declared where its calls are bound (`host.calls`); a switch is the engine's, read in one order, and turns one row of the memory.
 export function composeParts(given: {
     readonly extensions: readonly Extension[];
     readonly process: number;
@@ -135,10 +139,7 @@ export function composeParts(given: {
         (part: Extension): Open =>
         async (context, machine) => {
             await reached.locate(context, machine);
-            return scoped(
-                part,
-                handle({ fleet: reached, machine, of: part, process: given.process, switches }),
-            );
+            return handle({ fleet: reached, machine, of: part, process: given.process, switches });
         };
     const keys: Given = { keys: [switches.key()] };
     const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];

@@ -229,6 +229,40 @@ describe('switches', () => {
         ]);
     });
 
+    test('an extension that turns its own switch on a machine that is not there is refused, and writes no row', async () => {
+        // Given - the chosen probe, which turns its own switch
+        const { run } = await composed(none());
+
+        // When - it is asked on lab, which the space does not give, its name typed again
+        const told = await toldOf(run, 'chosen', 'enable', '--on', 'lab', '--confirm', 'lab');
+        const kept = keysOf(await dumped(run));
+
+        // Then - the machine is refused before the extension hears of it, and nothing is written
+        expect([told, kept]).toStrictEqual([[2, '', 'extension.no-machine: lab'], []]);
+    });
+
+    test('the far calls of the engine over its parts are the needs alone: no switch and no call of a part is far', async () => {
+        // Given - the engine over the specimen and the probes
+        const { calls } = await composed(none());
+
+        // When - its far calls are read
+        const far = calls.filter((one) => one.meta().far).map((one) => one.meta().name);
+
+        // Then - the two reads of the needs, and nothing else
+        expect(far.toSorted()).toStrictEqual(['needs.list', 'needs.show']);
+    });
+
+    test('a switch that cannot be read lists the page, since the tree never fails on what could not be read', async () => {
+        // Given - dev follows a file whose key `extensions` holds no switch
+        const { run } = await composed({ declared: '{"example":"maybe"}', follows: 'Machinefile' });
+
+        // When - the tree is read
+        const listed = await listedOn(run, exampleOnDev);
+
+        // Then - the page of example is listed on dev
+        expect(listed).toBe(true);
+    });
+
     test('a switch of a part reaches nothing the part holds: one row of the memory is all it writes', async () => {
         // Given - the engine over the specimen, its memory as it opened
         const { run } = await composed(none());
