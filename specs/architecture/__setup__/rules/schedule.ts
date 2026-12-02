@@ -46,7 +46,7 @@ function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {
 
 // value: the real adapter of the system brick: the face that loads the door, and the real kernel with every file of
 // the adapter's folder it reaches.
-function adapter(tree: Tree): ReadonlySet<string> {
+export function adapter(tree: Tree): ReadonlySet<string> {
     return new Set([
         doorFace,
         ...[...reach(tree, [kernelFace])].filter((file) => within(file, adapterFolder)),
