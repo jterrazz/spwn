@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { link, noFolder, notAFile, otherDisk, twoNames } from '../../contract/errors.ts';
 import type { Answer } from '../../contract/kernel.ts';
-import { readAll } from './named.ts';
+import { writeAll } from './named.ts';
 import type { Reach } from './reach.ts';
 
 // value: one name under a folder a move walked: its path from that folder, whether it is a folder, and its nine bits
@@ -91,6 +91,32 @@ export async function beneath(
     return { value: at };
 }
 
+// value: how many bytes a copy or a sum reads at a time.
+export const chunk = 1_048_576;
+
+// invariant: a descriptor is read from where its last read left to its end one chunk at a time, each chunk summed
+// and, when a file to copy into is given, written there at the same place before the next is read: no more than one
+// chunk is held, whatever the file's length.
+export async function summed(
+    reach: Reach,
+    fd: number,
+    name: string,
+    into?: number,
+): Promise<string> {
+    const sum = createHash('sha256');
+    for (let at = 0; ;) {
+        const bytes = reach.sure(name, await reach.kernel.boot.read(fd, chunk));
+        if (bytes.length === 0) {
+            return sum.digest('hex');
+        }
+        sum.update(bytes);
+        if (into !== undefined) {
+            await writeAll(reach, into, bytes, { at, name });
+        }
+        at += bytes.length;
+    }
+}
+
 export async function summedAt(
     reach: Reach,
     dir: number,
@@ -101,9 +127,7 @@ export async function summedAt(
         return undefined;
     }
     try {
-        return createHash('sha256')
-            .update(await readAll(reach, opened.value, Number.MAX_SAFE_INTEGER, name))
-            .digest('hex');
+        return await summed(reach, opened.value, name);
     } catch {
         return undefined;
     } finally {

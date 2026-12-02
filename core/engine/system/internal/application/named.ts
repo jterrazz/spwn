@@ -98,15 +98,21 @@ export async function readAll(
     return whole;
 }
 
-// value: bytes written whole through a descriptor from its start.
+// value: where bytes are written: the place in the file the first of them goes, and the name said.
+export type Place = { readonly at: number; readonly name: string };
+
+// value: bytes written whole through a descriptor from a place in its file.
 export async function writeAll(
     reach: Reach,
     fd: number,
     data: Uint8Array,
-    name: string,
+    place: Place,
 ): Promise<void> {
-    for (let at = 0; at < data.length;) {
-        at += reach.sure(name, await reach.kernel.boot.write(fd, data.subarray(at), at));
+    for (let done = 0; done < data.length;) {
+        done += reach.sure(
+            place.name,
+            await reach.kernel.boot.write(fd, data.subarray(done), place.at + done),
+        );
     }
 }
 
@@ -232,7 +238,7 @@ export async function land(
     const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
     const fd = reach.sure(name, await reach.door.openat(dir, temporary, flags, mode));
     try {
-        await writeAll(reach, fd, data, name);
+        await writeAll(reach, fd, data, { at: 0, name });
         reach.sure(name, await reach.kernel.boot.fchmod(fd, mode));
         reach.sure(name, await reach.kernel.boot.fsync(fd));
     } catch (error) {

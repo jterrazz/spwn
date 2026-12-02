@@ -1,11 +1,8 @@
-import { createHash } from 'node:crypto';
-
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, failed, interrupted, noFolder, taken } from '../../contract/errors.ts';
 import { removeAt } from './discard.ts';
-import { readAll, writeAll } from './named.ts';
 import type { Reach, Spot } from './reach.ts';
-import { beneath, parted, summedAt, survey } from './walk.ts';
+import { beneath, parted, summed, summedAt, survey } from './walk.ts';
 import type { Walked } from './walk.ts';
 
 // value: the descriptors of a copy: the folder copied from and the folder it lands in.
@@ -60,27 +57,25 @@ async function copiedFile(reach: Reach, copy: Copy, walked: Walked, said: string
     if ('errno' in opened) {
         throw changed.because(said, reach.named(opened.errno));
     }
-    let data: Uint8Array;
+    const [, base] = parted(walked.name);
+    let sum: string;
     try {
         const stat = await reach.kernel.boot.fstat(opened.value);
         if ('errno' in stat || stat.value.kind !== 'file' || stat.value.nlink > 1) {
             throw changed.of(said);
         }
-        data = await readAll(reach, opened.value, Number.MAX_SAFE_INTEGER, said);
+        const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
+        const out = reach.sure(said, await reach.door.openat(into, base, flags, 0o600));
+        try {
+            sum = await summed(reach, opened.value, said, out);
+            reach.sure(said, await reach.kernel.boot.fchmod(out, walked.mode));
+            reach.sure(said, await reach.kernel.boot.fsync(out));
+        } finally {
+            await reach.close(out);
+        }
     } finally {
         await reach.close(opened.value);
     }
-    const [, base] = parted(walked.name);
-    const flags = numbers.O_WRONLY + numbers.O_CREAT + numbers.O_EXCL + numbers.O_NOFOLLOW;
-    const out = reach.sure(said, await reach.door.openat(into, base, flags, 0o600));
-    try {
-        await writeAll(reach, out, data, said);
-        reach.sure(said, await reach.kernel.boot.fchmod(out, walked.mode));
-        reach.sure(said, await reach.kernel.boot.fsync(out));
-    } finally {
-        await reach.close(out);
-    }
-    const sum = createHash('sha256').update(data).digest('hex');
     if ((await summedAt(reach, into, base)) !== sum) {
         throw failed.because(said, 'the copy does not read back as its source');
     }
