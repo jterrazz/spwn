@@ -280,4 +280,42 @@ describe('cases', () => {
             ['programs/true/cases/list.spec.yaml: a stream is a scalar, never a list or a mapping'],
         ]);
     });
+
+    test('a case in emulated/ is the emulator`s alone and is read beside the shared ones', () => {
+        // Given - a case of `true` in each folder, the one in emulated/ saying what a Mac of uid 502 answers of `id -u`
+        const seeded =
+            'description: seeded\nenv:\n    - HOME=$WORKDIR\nserve:\n    - given: { accounts: \'{"home":"/Users/x","uid":502,"users":[]}\' }\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          502\n';
+        const found = read(
+            mapTree({
+                'programs/id/cases/user.spec.yaml': setting,
+                'programs/id/emulated/seeded.spec.yaml': seeded,
+            }),
+        );
+        const run = verify(mapTree({ 'programs/id/emulated/seeded.spec.yaml': seeded }));
+
+        // Then - both are cases, and the one in emulated/ passes where the shared folder's glob never reaches
+        expect([Object.keys(found), run.findings]).toStrictEqual([
+            ['programs/id/cases/user.spec.yaml', 'programs/id/emulated/seeded.spec.yaml'],
+            [],
+        ]);
+    });
+
+    test('a case a line of dropped.txt names is no case of the emulator, and its rows no longer pend', () => {
+        // Given - a case of the shared folder that a Mac contradicts, and the line that drops it by an amendment
+        const old =
+            'description: old\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -u\n      exit: 0\n      stdout: |\n          999\n';
+        const tree = mapTree({
+            'dropped.txt':
+                'programs/id/cases/user.spec.yaml: dropped by PLAN-TS-2026-12-01.md amendment 42\n',
+            'programs/id/cases/user.spec.yaml': old,
+        });
+        const kept = mapTree({ 'programs/id/cases/user.spec.yaml': old });
+
+        // Then - the loader skips it, and without the line it is a case that the model contradicts
+        expect([
+            verify(tree).findings,
+            verify(kept).findings.length > 0,
+            Object.keys(read(tree)),
+        ]).toStrictEqual([[], true, []]);
+    });
 });
