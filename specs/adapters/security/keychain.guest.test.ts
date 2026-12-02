@@ -4,6 +4,7 @@ import { keychainFile } from '@spwn/core/engine/vault';
 import type { Keychain } from '@spwn/core/engine/vault';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { hold } from '@spwn/core/kernel/secret/value';
+import { settled } from '@spwn/emulate';
 import { guest, guestMarker } from '@spwn/emulate/shim';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -56,10 +57,10 @@ async function keychainOfTheRun(): Promise<string> {
     const path = join(keychains, `proof-${String(made.length)}.keychain-db`);
     made.push(path);
     const created = await securitySaid(['-i'], `create-keychain -p throwaway "${path}"\n`);
-    const settled = await securitySaid(['set-keychain-settings', path]);
-    if (created.exit !== 0 || settled.exit !== 0) {
+    const unlocked = await securitySaid(['set-keychain-settings', path]);
+    if (created.exit !== 0 || unlocked.exit !== 0) {
         throw new Error(
-            `the keychain of the run was not made: ${created.errors} ${settled.errors}`,
+            `the keychain of the run was not made: ${created.errors} ${unlocked.errors}`,
         );
     }
     for (const service of others) {
@@ -135,6 +136,8 @@ afterAll(async () => {
 });
 
 describe('keychain.guest', () => {
+    afterEach(settled);
+
     test('the keychain in a file keeps as the vault says, beside the items of other services, on the real security', async () => {
         // Given - a marked throwaway guest
         if (!guest(guestMarker)) {
