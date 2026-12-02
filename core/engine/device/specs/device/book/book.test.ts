@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { rolledBack, unchecked, unpaired } from '../../../contract/modes.ts';
+import { rolledBack, unchecked, unknown, unpaired } from '../../../contract/modes.ts';
 import { storedOf } from '../__setup__/answers.ts';
 import { device } from '../__setup__/lines.ts';
 import {
@@ -178,6 +178,25 @@ describe('book', () => {
 
         // Then - its digest is not the head's, so it trusts nobody
         expect([brief(listing), admitted]).toStrictEqual([[0, 1, true, false], unpaired.code]);
+    });
+
+    test('a device of a book edited outside Spwn is forgotten by no one, and the head stays', async () => {
+        // Given - a Mac that paired a phone, and its book edited in place so that it holds a mini the Mac never paired
+        const mac = newMac();
+        await paired(mac, 'phone', device());
+        const edited = decoder
+            .decode(await written(mac))
+            .replace('"name":"phone"', '"name":"mini"');
+        mac.shelf.plant('device.book', 'book', encoder.encode(edited));
+        const before = mac.anchor.head();
+        const { writes } = mac.anchor;
+
+        // When - the mini is forgotten
+        const forgot = await asked(mac, 'devices.forget', { device: 'mini' });
+
+        // Then - it is unknown, nothing is written, and the head is the one the Mac wrote
+        expect([code(forgot.error), mac.anchor.writes - writes]).toStrictEqual([unknown.code, 0]);
+        expect(mac.anchor.head()).toStrictEqual(before);
     });
 
     test('testALockedKeychainChecksNothingAndWritesNothing', async () => {
