@@ -14,7 +14,7 @@ calls:
     - { by: reader, verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: f }
     - { by: swapper, verb: renameat, dir: h, from: folder, to: kept, answer: { value: null } }
     - { by: swapper, verb: symlinkat, dir: h, name: folder, target: decoy, answer: { value: null } }
-    - { by: reader, verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ELOOP } }
+    - { by: reader, verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { linux: { errno: ENOTDIR }, darwin: { errno: ELOOP } } }
     - { by: reader, verb: openat, dir: f, name: config, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: c }
     - { by: reader, verb: read, fd: c, count: 64, answer: { text: ours } }
     - { by: reader, verb: openat, dir: f, name: made, flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW], mode: 420, as: made }

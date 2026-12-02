@@ -5,7 +5,7 @@ given:
         home: { folder: { agents: { link: ../outside } } }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
-    - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ELOOP } }
+    - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { linux: { errno: ENOTDIR }, darwin: { errno: ELOOP } } }
     - { verb: fstatat, dir: h, name: agents, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link } } }
 then:
     folders: { home: [agents], outside: [folder, target], outside/folder: [config] }

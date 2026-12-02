@@ -1,7 +1,7 @@
 description: a folder in a folder others can write is said open by the folder above it, so it is not discarded, and what it holds stays (hazards.go:411)
 given:
     tree:
-        home: { folder: { shared: { folder: { neo: { folder: { agent.yaml: { file: x } } } }, mode: 511 } } }
+        home: { folder: { shared: { folder: { neo: { folder: { agent.yaml: { file: x } }, mode: 493 } }, mode: 511 } } }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: openat, dir: h, name: shared, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: s }

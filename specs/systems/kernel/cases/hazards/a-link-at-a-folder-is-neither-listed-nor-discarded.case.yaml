@@ -6,7 +6,7 @@ given:
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
-    - { verb: openat, dir: a, name: neo, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ELOOP } }
+    - { verb: openat, dir: a, name: neo, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { linux: { errno: ENOTDIR }, darwin: { errno: ELOOP } } }
     - { verb: fstatat, dir: a, name: neo, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link } } }
     - { verb: unlinkat, dir: a, name: neo, flags: [AT_REMOVEDIR], answer: { errno: ENOTDIR } }
     - { verb: readdir, fd: a, answer: { value: [neo] } }

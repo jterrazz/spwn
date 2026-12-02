@@ -1,6 +1,6 @@
 import { Refusal } from '../fs/files.ts';
 import type { Files } from '../fs/files.ts';
-import { chmodded } from './door.ts';
+import { chmodded, unfollowed } from './door.ts';
 import type { Doorway } from './door.ts';
 import { stated } from './stated.ts';
 import type { Described } from './stated.ts';
@@ -97,11 +97,10 @@ export function openFile(way: Doorway, path: string): number {
 
 export function openFolder(way: Doorway, path: string): number {
     const { numbers } = way;
+    const flags = numbers.O_RDONLY + numbers.O_DIRECTORY + numbers.O_NOFOLLOW;
     const found = way.files.walk(way.files.state.root, path, false, way.actor);
-    if (way.files.inode(found.inode).kind === 'link') {
-        refuse('ELOOP');
-    }
-    return way.descriptors.opened(found.inode, numbers.O_RDONLY + numbers.O_DIRECTORY, way.actor);
+    unfollowed(way, found.inode, flags);
+    return way.descriptors.opened(found.inode, flags, way.actor);
 }
 
 export function listed(way: Doorway, path: string): readonly string[] {
@@ -167,6 +166,9 @@ export function fsync(way: Doorway, fd: number): void {
 
 export function read(way: Doorway, fd: number, count: number): Uint8Array {
     const asked = whole(count, mostRead);
+    if (asked === 0) {
+        return new Uint8Array();
+    }
     const description = way.descriptors.description(fd);
     if (!description.readable) {
         refuse('EBADF');
@@ -182,6 +184,8 @@ export function read(way: Doorway, fd: number, count: number): Uint8Array {
     description.offset += bytes.length;
     return Uint8Array.from(bytes);
 }
+
+// invariant: a read of no byte asks the system nothing, as Bun's `readSync` answers it at once, whatever the descriptor.
 
 // invariant: a write puts every byte at the place it is given, the gap before it filled with zeros, and moves no read; a
 // file opened to append is never written at a place (EINVAL), as the real kernel refuses it on both systems.

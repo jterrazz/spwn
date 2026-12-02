@@ -6,7 +6,7 @@ given:
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: openat, dir: h, name: .spwn, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: s }
-    - { verb: openat, dir: s, name: settings, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ELOOP } }
+    - { verb: openat, dir: s, name: settings, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { linux: { errno: ENOTDIR }, darwin: { errno: ELOOP } } }
     - { verb: mkdirat, dir: s, name: settings, mode: 448, answer: { errno: EEXIST } }
 then:
     folders: { home/.spwn: [settings], outside/folder: [config] }

@@ -48,6 +48,16 @@ function searched(way: Doorway, dir: number): number {
     return way.files.may(folder, way.actor, 1) ? folder : refuse('EACCES');
 }
 
+// invariant: a link met at the end of an open that follows none is refused: as no folder on Linux when a folder was
+// asked (ENOTDIR comes first there), else as a link (ELOOP).
+export function unfollowed(way: Doorway, inode: number, flags: number): void {
+    if (way.files.inode(inode).kind !== 'link') {
+        return;
+    }
+    const folder = has(flags, way.numbers.O_DIRECTORY);
+    refuse(folder && way.files.state.system === 'linux' ? 'ENOTDIR' : 'ELOOP');
+}
+
 export function openat(way: Doorway, dir: number, name: string, flags: number, mode: number): number {
     const { actor, descriptors, files, numbers } = way;
     const making = has(flags, numbers.O_CREAT);
@@ -59,9 +69,7 @@ export function openat(way: Doorway, dir: number, name: string, flags: number, m
     const folder = searched(way, dir);
     if (!making) {
         const found = files.walk(folder, named, !has(flags, numbers.O_NOFOLLOW), actor);
-        if (files.inode(found.inode).kind === 'link') {
-            refuse('ELOOP');
-        }
+        unfollowed(way, found.inode, flags);
         return descriptors.opened(found.inode, flags, actor);
     }
     const existing = files.entry(folder, named);
