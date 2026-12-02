@@ -215,10 +215,9 @@ describe('extension', () => {
         const machine = createMachine(ubuntu, { data, programs: [chime] });
 
         // Then - it answers, counted among the declared
-        expect([machine.run({ argv: ['chime', 'strike'] }).stdout, machine.declared]).toStrictEqual([
-            'chime\n',
-            ['chime strike'],
-        ]);
+        expect([machine.run({ argv: ['chime', 'strike'] }).stdout, machine.declared]).toStrictEqual(
+            ['chime\n', ['chime strike']],
+        );
     });
 
     test('a declared program is a line of declared.txt, the list T0-RATCHET caps', () => {

@@ -22,5 +22,5 @@ export interface WorldOptions {
 
 export async function world(definition: SystemDefinition, options: WorldOptions): Promise<World> {
     const { data, ...rest } = options;
-    return opened(systemOf(definition).heldTo(kitOf(data)), rest);
+    return await opened(systemOf(definition).heldTo(kitOf(data)), rest);
 }
