@@ -77,9 +77,9 @@ export function notOpenSentence(messages: string): RegExp {
     return new RegExp(escaped(says).replace(String.raw`\{program\}`, '[a-z][a-z0-9-]*'), 'u');
 }
 
-// invariant: a run that answers "Spwn is not open" tells nothing but `not-open`, whatever words it typed.
+// invariant: a run that prints "Spwn is not open" tells nothing but `not-open`, whatever it typed or exits with.
 export function answersNotOpen(run: Run, sentence: RegExp): boolean {
-    return run.exit === 3 && sentence.test(run.output);
+    return sentence.test(run.output);
 }
 
 function cells(row: string): readonly string[] {

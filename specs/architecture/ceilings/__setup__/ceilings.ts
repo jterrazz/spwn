@@ -97,45 +97,71 @@ export function held(kept: readonly Count[], measured: readonly Measured[]): rea
     ];
 }
 
-// invariant: no count moves the wrong way from the base branch: a ceiling never rises, a floor never falls, a count
-// keeps its direction, and a count leaves the file only with what it counted.
+// value: the two APIs, each a number that is a ceiling of its own and no debt: the extension API's and the plugin API's.
+const apis = [
+    { name: 'api', path: 'core/extension/api.txt' },
+    { name: 'plugin-api', path: 'core/plugin/api.txt' },
+];
+const numbers = new Set(apis.map((one) => one.name));
+
+// invariant: a ceiling never rises, a floor never falls, a count keeps its direction, and a count leaves the file only
+// with what it counted.
+function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
+    const is = now.find((one) => one.name === was.name);
+    if (is === undefined) {
+        return counted.has(was.name)
+            ? [`the ${was.direction} of ${was.name} left ceilings.txt, and it still counts`]
+            : [];
+    }
+    if (is.direction !== was.direction) {
+        return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
+    }
+    if (was.direction === 'ceiling' && is.count > was.count) {
+        return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
+    }
+    return was.direction === 'floor' && is.count < was.count
+        ? [`the floor of ${was.name} fell from ${said(was.count)} to ${said(is.count)}`]
+        : [];
+}
+
+function debtOf(counts: readonly Count[]): number {
+    return counts
+        .filter((one) => one.direction === 'ceiling' && !numbers.has(one.name))
+        .reduce((sum, one) => sum + one.count, 0);
+}
+
+// invariant: the whole debt never grows from the base branch: the ceilings but the API numbers sum to no more than the
+// base's, so a list renamed, moved or new cannot carry more lines than the lists it replaces.
+function grown(base: readonly Count[], now: readonly Count[]): readonly string[] {
+    const was = debtOf(base);
+    const is = debtOf(now);
+    return is > was
+        ? [
+              `the ceilings sum to ${said(is)}, above the ${said(was)} of the base branch: no list, renamed or new, grows the debt`,
+          ]
+        : [];
+}
+
+// invariant: no count moves the wrong way from the base branch, and the sum of the ceilings never rises.
 export function loosened(
     base: readonly Count[],
     now: readonly Count[],
     counted: ReadonlySet<string>,
 ): readonly string[] {
-    return base.flatMap((was) => {
-        const is = now.find((one) => one.name === was.name);
-        if (is === undefined) {
-            return counted.has(was.name)
-                ? [`the ${was.direction} of ${was.name} left ceilings.txt, and it still counts`]
-                : [];
-        }
-        if (is.direction !== was.direction) {
-            return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
-        }
-        if (was.direction === 'ceiling' && is.count > was.count) {
-            return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
-        }
-        return was.direction === 'floor' && is.count < was.count
-            ? [`the floor of ${was.name} fell from ${said(was.count)} to ${said(is.count)}`]
-            : [];
-    });
+    return [...base.flatMap((was) => moved(was, now, counted)), ...grown(base, now)];
 }
 
-// value: the names of the lists that hold a debt, wherever in the tree they are, and the folders no count looks in:
-// the proofs' fixtures, the leaving tree, and what an install or a build puts down.
+// value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in
+// wherever they are (the proofs' fixtures, the leaving tree, what an install puts down); and the folders a build or a
+// fuzz writes, skipped at their own place alone.
 const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
 const debts = 'baseline.txt';
-const unread = new Set([
-    '.artifacts',
-    '.git',
-    '__fixtures__',
-    '__legacy__',
-    'dist',
-    'node_modules',
-    'target',
-    'testdata',
+const unread = new Set(['.artifacts', '.git', '__fixtures__', '__legacy__', 'node_modules']);
+const built = new Set([
+    'app/desktop/dist',
+    'app/desktop/native/target',
+    'native/door/target',
+    'specs/port/schema-fuzz/testdata',
 ]);
 
 function found(files: Files, folder: string): readonly string[] {
@@ -144,6 +170,9 @@ function found(files: Files, folder: string): readonly string[] {
         .filter((entry) => !unread.has(entry.name))
         .flatMap((entry) => {
             const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
+            if (built.has(path)) {
+                return [];
+            }
             if (entry.folder) {
                 return found(files, path);
             }
@@ -159,14 +188,22 @@ function lines(text: string): readonly string[] {
 // no twin yet.
 const compared = 'specs/port/compared.txt';
 const untranslated = 'specs/port/untranslated.txt';
-const api = 'core/extension/api.txt';
+
+const commandsPage = 'docs/reference/commands.md';
+const messagesFile = 'app/cli/messages.yaml';
+
+function needed(files: Files, path: string, why: string): string {
+    const text = files.read(path);
+    if (text === undefined) {
+        throw new Error(`${path} is not in the tree, and ${why}`);
+    }
+    return text;
+}
 
 function storiesBeyond(files: Files, list: string, text: string): readonly string[] {
-    const page = files.read('docs/reference/commands.md');
-    const messages = files.read('app/cli/messages.yaml');
-    if (page === undefined || messages === undefined) {
-        return [];
-    }
+    const why = `${list} is counted with the lines a not-open run alone stands for`;
+    const page = needed(files, commandsPage, why);
+    const messages = needed(files, messagesFile, why);
     const extensions = new Set(
         files
             .list('extensions')
@@ -198,32 +235,43 @@ function listCount(files: Files, path: string): Measured {
     return { beyond, count: lines(text).length + beyond.length, direction: 'ceiling', name: path };
 }
 
-function apiNumber(text: string): number {
+function apiNumber(files: Files, path: string): number {
+    const text = needed(files, path, 'its API number is a count of the ratchet');
     const number = /^const API = (?<number>\d+)$/mu.exec(text)?.groups?.number;
     if (number === undefined) {
-        throw new Error(`${api} says no \`const API = <number>\``);
+        throw new Error(`${path} says no \`const API = <number>\``);
     }
     return Number(number);
 }
 
+// invariant: the floor of compared calls leaves only with the port: while `untranslated.txt` is in the tree,
+// `compared.txt` is too, or the count of what the port compares is refused rather than read as gone.
+function comparedCount(files: Files): readonly Measured[] {
+    const text = files.read(compared);
+    if (text === undefined) {
+        if (files.read(untranslated) !== undefined) {
+            throw new Error(
+                `${compared} is not in the tree while ${untranslated} is: the floor of compared calls leaves only with the port`,
+            );
+        }
+        return [];
+    }
+    const gained = lines(text).filter((line) => line.endsWith(' compared'));
+    return [{ count: gained.length, direction: 'floor', name: 'compared' }];
+}
+
 // invariant: the counts of the tree: the lines of every pending or debt list, a stories list's with the lines a
-// not-open run alone stands for; the crossings each rules' baseline owes; the extension API's number; and, while the
+// not-open run alone stands for; the crossings each rules' baseline owes; the number of each API; and, while the
 // port lives, its untranslated tests (a ceiling) and its compared calls (a floor).
 export function measure(files: Files): readonly Measured[] {
-    const page = files.read(api);
-    const comparedText = files.read(compared);
     const owing = files.read(untranslated) === undefined ? [] : [untranslated];
     const listed = [...found(files, ''), ...owing].map((path) => listCount(files, path));
-    const gained =
-        comparedText === undefined
-            ? []
-            : lines(comparedText).filter((line) => line.endsWith(' compared'));
-    const numbered: Measured[] =
-        page === undefined ? [] : [{ count: apiNumber(page), direction: 'ceiling', name: 'api' }];
-    const floors: Measured[] =
-        comparedText === undefined
-            ? []
-            : [{ count: gained.length, direction: 'floor', name: 'compared' }];
+    const numbered: Measured[] = apis.map((one) => ({
+        count: apiNumber(files, one.path),
+        direction: 'ceiling',
+        name: one.name,
+    }));
+    const floors = comparedCount(files);
     return [...listed, ...numbered, ...floors].toSorted((left, right) =>
         left.name < right.name ? -1 : 1,
     );

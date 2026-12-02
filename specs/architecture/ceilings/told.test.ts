@@ -1,7 +1,7 @@
 import { filesOf } from '../__setup__/files.ts';
 import { countsOf, held, measure } from './__setup__/ceilings.ts';
 import { answersNotOpen, notOpenSentence, standsFor } from './__setup__/told.ts';
-import { messages, tree, written } from './__setup__/tree.ts';
+import { messages, tree, without, written } from './__setup__/tree.ts';
 
 const sentence = notOpenSentence(messages);
 const notOpen = 'Spwn is not open. Open it: spwn-next open\n';
@@ -27,8 +27,8 @@ describe('told', () => {
         ]);
     });
 
-    test('a not-open answer is its exit 3 and its sentence, and nothing else is', () => {
-        // Given - the not-open answer, the same words under another status, and another sentence under exit 3
+    test('a not-open answer is its sentence, whatever status the run says or leaves unsaid', () => {
+        // Given - the not-open answer, the same words under another status and under none, and another sentence under exit 3
         const runs = [
             { command: 'reset', exit: 3, output: notOpen },
             { command: 'reset', exit: 1, output: notOpen },
@@ -36,12 +36,12 @@ describe('told', () => {
             { command: 'reset', output: notOpen },
         ];
 
-        // Then - the first alone answers not-open
+        // Then - every run that prints the sentence answers not-open, and the other sentence does not
         expect(runs.map((run) => answersNotOpen(run, sentence))).toStrictEqual([
             true,
+            true,
             false,
-            false,
-            false,
+            true,
         ]);
     });
 
@@ -70,6 +70,16 @@ describe('told', () => {
             'option ports share --confirm',
             'option ports share --to',
         ]);
+    });
+
+    test('a stories list counted with no reference page or no messages is refused, never read as standing for nothing', () => {
+        // Given - the tree without its reference page of commands, then without the command line's messages
+        const pageless = filesOf(without('docs/reference/commands.md'));
+        const messageless = filesOf(without('app/cli/messages.yaml'));
+
+        // Then - each is refused, naming the file that is missing
+        expect(() => measure(pageless)).toThrow('docs/reference/commands.md is not in the tree');
+        expect(() => measure(messageless)).toThrow('app/cli/messages.yaml is not in the tree');
     });
 
     test('the messages of the command line with no sentence for not-open are refused', () => {

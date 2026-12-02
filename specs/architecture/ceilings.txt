@@ -11,6 +11,7 @@ extensions/awake/specs/stories/pending.txt ceiling 20
 extensions/ports/specs/stories/pending.txt ceiling 32
 extensions/servers/specs/stories/pending.txt ceiling 16
 extensions/storage/specs/stories/pending.txt ceiling 24
+plugin-api ceiling 7
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
 specs/architecture/skeleton/baseline.txt ceiling 76

@@ -62,6 +62,7 @@ export function tree(
         'app/cli/specs/stories/pending.txt': 'refusal reset needs-confirmation\n',
         'app/cli/specs/stories/reset/not-open.spec.yaml': closed,
         'core/extension/api.txt': 'package extension\n\nconst API = 31\n',
+        'core/plugin/api.txt': 'package plugin\n\nconst API = 7\n',
         'docs/reference/commands.md': page,
         'extensions/ports/specs/stories/not-open.spec.yaml': portsClosed,
         'extensions/ports/specs/stories/open.spec.yaml': portsOpen,
@@ -76,12 +77,18 @@ export function tree(
     };
 }
 
+// value: the tree with the named files taken out.
+export function without(...paths: readonly string[]): Readonly<Record<string, string>> {
+    return Object.fromEntries(Object.entries(tree()).filter(([path]) => !paths.includes(path)));
+}
+
 // value: the file of counts the tree stands at.
 export const written = [
     'api ceiling 31',
     'app/cli/specs/stories/pending.txt ceiling 3',
     'compared floor 1',
     'extensions/ports/specs/stories/pending.txt ceiling 4',
+    'plugin-api ceiling 7',
     'specs/architecture/baseline.txt ceiling 6',
     'specs/port/untranslated.txt ceiling 1',
     'specs/systems/pending.txt ceiling 2',

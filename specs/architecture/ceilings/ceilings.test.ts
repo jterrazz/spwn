@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { filesOf, filesOnDisk } from '../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
-import { tree, written } from './__setup__/tree.ts';
+import { tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 
@@ -41,10 +41,10 @@ describe('ceilings', () => {
         const base = onBase(ceilingsFile);
         const now = countsOf(readFileSync(join(root, ceilingsFile), 'utf8')).counts;
         const counted = new Set(measure(filesOnDisk(root)).map((one) => one.name));
-        const kept = base === undefined ? [] : countsOf(base).counts;
+        const wrong = base === undefined ? [] : loosened(countsOf(base).counts, now, counted);
 
-        // Then - no ceiling rose, no floor fell, none turned or left while it counts
-        expect(loosened(kept, now, counted)).toStrictEqual([]);
+        // Then - no ceiling rose, no floor fell, none turned or left while it counts, and the debt did not grow
+        expect(wrong).toStrictEqual([]);
     });
 
     test('a pending line added with no ceiling change, a ceiling raised and a floor lowered are each red', () => {
@@ -113,6 +113,66 @@ describe('ceilings', () => {
             'the floor of compared fell from 1 to 0',
             'the ceiling of extensions/ports/specs/stories/pending.txt left ceilings.txt, and it still counts',
             'the ceiling of specs/architecture/baseline.txt rose from 6 to 7',
+        ]);
+    });
+
+    test('a list renamed and grown, or a new list, cannot grow the debt from the base branch', () => {
+        // Given - the reader's attack: `declared.txt` moved to `kit/declared.txt` and grown from 1 to 6, its old line gone with its file; then a new ledger whose lines another list gave up
+        const base = countsOf(`${written}specs/systems/declared.txt ceiling 1\n`).counts;
+        const renamed = countsOf(`${written}specs/systems/kit/declared.txt ceiling 6\n`).counts;
+        const traded = countsOf(
+            `${written.replace('pending.txt ceiling 2', 'pending.txt ceiling 0')}extensions/ports/specs/programs/pending.txt ceiling 3\n`,
+        ).counts;
+        const counted = new Set(['specs/systems/kit/declared.txt']);
+
+        // Then - the rename is red on the sum alone, the trade within the sum is not
+        expect(loosened(base, renamed, counted)).toStrictEqual([
+            'the ceilings sum to 22, above the 17 of the base branch: no list, renamed or new, grows the debt',
+        ]);
+        expect(loosened(base, traded, counted)).toStrictEqual([]);
+    });
+
+    test('the API numbers stand outside the sum, and each is a count of its own', () => {
+        // Given - the plugin API raised by one, and its file gone
+        const base = countsOf(written).counts;
+        const raised = countsOf(
+            written.replace('plugin-api ceiling 7', 'plugin-api ceiling 8'),
+        ).counts;
+        const gone = filesOf(without('core/plugin/api.txt'));
+
+        // Then - the rise is named once, not counted as debt, and a tree with no plugin API number is refused
+        expect(loosened(base, raised, new Set(['plugin-api']))).toStrictEqual([
+            'the ceiling of plugin-api rose from 7 to 8',
+        ]);
+        expect(() => measure(gone)).toThrow('core/plugin/api.txt is not in the tree');
+    });
+
+    test('the floor of compared calls cannot leave while the port lives', () => {
+        // Given - the port's compared calls gone, its untranslated tests still there; then both gone
+        const alone = filesOf(without('specs/port/compared.txt'));
+        const both = filesOf(without('specs/port/compared.txt', 'specs/port/untranslated.txt'));
+
+        // Then - the first is refused, the second counts neither
+        expect(() => measure(alone)).toThrow('specs/port/compared.txt is not in the tree while');
+        expect(measure(both).map((one) => one.name)).not.toContain('compared');
+    });
+
+    test('a folder named target, dist or testdata is skipped at a build root alone', () => {
+        // Given - a list in an extension's `dist`, `target` and `testdata`, and one in the door's build folder
+        const files = filesOf(
+            tree({
+                'extensions/ports/dist/pending.txt': 'a\n',
+                'extensions/ports/target/pending.txt': 'a\n',
+                'extensions/ports/testdata/pending.txt': 'a\n',
+                'native/door/target/pending.txt': 'a\n',
+            }),
+        );
+
+        // Then - the three in the extension count, the door's build output does not
+        expect(held(countsOf(written).counts, measure(files))).toStrictEqual([
+            'extensions/ports/dist/pending.txt counts 1 and has no line in ceilings.txt',
+            'extensions/ports/target/pending.txt counts 1 and has no line in ceilings.txt',
+            'extensions/ports/testdata/pending.txt counts 1 and has no line in ceilings.txt',
         ]);
     });
 
