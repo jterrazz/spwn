@@ -20,16 +20,19 @@ board.post dropped by a decision
 board.read dropped by a decision
 configuration.show unknown to the port
 devices.forget compared
-  refusal {"call":"devices.forget","input":{"device":"spwn"}}
+  refusal {"call":"devices.forget","input":{"device":"phone"},"typed":"phone"}
+  unaccepted {"call":"devices.forget","input":{"device":"spwn"}}
   refused {"call":"devices.forget","input":{"device":"spwn","undeclared":true}}
 devices.list compared
   accepted {"call":"devices.list","input":{}}
   refused {"call":"devices.list","input":{"undeclared":true}}
 devices.pair compared
-  refusal {"call":"devices.pair","input":{"channels":"spwn","key":"spwn","name":"spwn"}}
+  refusal {"call":"devices.pair","input":{"name":"phone","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC","channels":"needs"}}
+  unaccepted {"call":"devices.pair","input":{"channels":"spwn","key":"spwn","name":"spwn"}}
   refused {"call":"devices.pair","input":{"channels":"spwn","key":"spwn","name":"spwn","undeclared":true}}
 devices.show compared
-  refusal {"call":"devices.show","input":{"device":"spwn"}}
+  refusal {"call":"devices.show","input":{"device":"phone"}}
+  unaccepted {"call":"devices.show","input":{"device":"spwn"}}
   refused {"call":"devices.show","input":{"device":"spwn","undeclared":true}}
 engine.beat unknown to the port
 engine.doctor unknown to the port
@@ -87,31 +90,36 @@ machines.unlock unknown to the port
 machines.wake unknown to the port
 machines.watch unknown to the port
 memory.dump compared
-  written {"call":"memory.dump","input":{"store":"device.book"}}
+  written {"call":"memory.dump","input":{}}
   unaccepted {"call":"memory.dump","input":{"store":"spwn"}}
   refused {"call":"memory.dump","input":{"store":"spwn","undeclared":true}}
 memory.reset compared
-  refusal {"call":"memory.reset","input":{}}
+  written {"call":"memory.reset","input":{},"typed":"reset"}
+  unaccepted {"call":"memory.reset","input":{}}
   refused {"call":"memory.reset","input":{"undeclared":true}}
 navigation.read unknown to the port
 needs.clear compared
-  refusal {"call":"needs.clear","input":{"id":"spwn"}}
+  refusal {"call":"needs.clear","input":{"id":"d326b5cc"},"confirmed":true}
+  unaccepted {"call":"needs.clear","input":{"id":"spwn"}}
   refused {"call":"needs.clear","input":{"id":"spwn","undeclared":true}}
 needs.fix compared
-  refusal {"call":"needs.fix","input":{"id":"spwn"}}
+  refusal {"call":"needs.fix","input":{"id":"d326b5cc"},"confirmed":true}
+  unaccepted {"call":"needs.fix","input":{"id":"spwn"}}
   refused {"call":"needs.fix","input":{"id":"spwn","undeclared":true}}
 needs.list compared
   accepted {"call":"needs.list","input":{"all":"spwn"}}
   refused {"call":"needs.list","input":{"all":"spwn","undeclared":true}}
 needs.show compared
-  refusal {"call":"needs.show","input":{"id":"spwn"}}
+  refusal {"call":"needs.show","input":{"id":"d326b5cc"}}
+  unaccepted {"call":"needs.show","input":{"id":"spwn"}}
   refused {"call":"needs.show","input":{"id":"spwn","undeclared":true}}
 overview.brief unknown to the port
 overview.read unknown to the port
 pages.list unknown to the port
 pages.read unknown to the port
 permissions.ask compared
-  refusal {"call":"permissions.ask","input":{"permission":"spwn"}}
+  refusal {"call":"permissions.ask","input":{"permission":"Local Network"}}
+  unaccepted {"call":"permissions.ask","input":{"permission":"spwn"}}
   refused {"call":"permissions.ask","input":{"permission":"spwn","undeclared":true}}
 permissions.list compared
   accepted {"call":"permissions.list","input":{}}
@@ -164,19 +172,23 @@ storage.show unknown to the port
 teams.list dropped by a decision
 teams.show dropped by a decision
 vault.add compared
-  refusal {"call":"vault.add","input":{"from-sign-in":"spwn","kind":"spwn","name":"spwn"}}
+  refusal {"call":"vault.add","input":{"name":"deploy","kind":"token"}}
+  unaccepted {"call":"vault.add","input":{"from-sign-in":"spwn","kind":"spwn","name":"spwn"}}
   refused {"call":"vault.add","input":{"from-sign-in":"spwn","kind":"spwn","name":"spwn","undeclared":true}}
 vault.grant compared
-  refusal {"call":"vault.grant","input":{"secret":"spwn","to":"spwn"}}
+  refusal {"call":"vault.grant","input":{"secret":"deploy","to":"dev"}}
+  unaccepted {"call":"vault.grant","input":{"secret":"spwn","to":"spwn"}}
   refused {"call":"vault.grant","input":{"secret":"spwn","to":"spwn","undeclared":true}}
 vault.list compared
   accepted {"call":"vault.list","input":{}}
   refused {"call":"vault.list","input":{"undeclared":true}}
 vault.remove compared
-  refusal {"call":"vault.remove","input":{"secret":"spwn"}}
+  refusal {"call":"vault.remove","input":{"secret":"deploy"},"confirmed":true}
+  unaccepted {"call":"vault.remove","input":{"secret":"spwn"}}
   refused {"call":"vault.remove","input":{"secret":"spwn","undeclared":true}}
 vault.revoke compared
-  refusal {"call":"vault.revoke","input":{"from":"spwn","secret":"spwn"}}
+  refusal {"call":"vault.revoke","input":{"secret":"deploy","from":"dev"},"confirmed":true}
+  unaccepted {"call":"vault.revoke","input":{"from":"spwn","secret":"spwn"}}
   refused {"call":"vault.revoke","input":{"from":"spwn","secret":"spwn","undeclared":true}}
 workflows.list dropped by a decision
 workflows.run dropped by a decision

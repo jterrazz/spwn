@@ -92,65 +92,19 @@ const comparedKinds: ReadonlySet<Kind> = new Set(['accepted', 'recorded', 'refus
 const repair =
     'write an accepted input in `specs/port/accepted.txt`, or the call in `specs/port/refused.txt` when no empty home accepts it';
 
-// value: the file of the calls no empty home accepts, compared on their refusal, one `<call> <why>` a line.
-export const refusedFile = 'specs/port/refused.txt';
-
-// invariant: `refused.txt` is read whole or refused: each line a call, one space, and why no empty home accepts it.
-export function refusedCalls(text: string): {
-    readonly calls: ReadonlySet<string>;
-    readonly refused: readonly string[];
-} {
-    const calls = new Set<string>();
-    const refused: string[] = [];
-    for (const [index, line] of text.split('\n').entries()) {
-        const [call = '', ...why] = line.split(' ');
-        if (line !== '' && (!/^[a-z-]+\.[a-z-]+$/u.test(call) || why.join(' ').trim() === '')) {
-            refused.push(`refused.txt:${String(index + 1)}: \`${line}\` is no \`<call> <why>\``);
-        } else if (line !== '') {
-            calls.add(call);
-        }
-    }
-    return { calls, refused };
-}
-
 export type Asking = { readonly kind: Kind; readonly line: string };
 
-// value: the file of inputs written by hand for a call whose built input the oracle refuses, one `<call> <input>` a
-// line, the input as JSON; kept beside the ledgers of the port.
-export const acceptedFile = 'specs/port/accepted.txt';
-
-// invariant: `accepted.txt` is read whole or refused: each line a call, one space, and a JSON document.
-export function writtenInputs(text: string): {
-    readonly lines: ReadonlyMap<string, readonly string[]>;
-    readonly refused: readonly string[];
-} {
-    const lines = new Map<string, string[]>();
-    const refused: string[] = [];
-    for (const [index, line] of text.split('\n').entries()) {
-        const cut = line.indexOf(' ');
-        const call = line.slice(0, Math.max(0, cut));
-        const input = document(line.slice(cut + 1));
-        if (line === '') {
-            continue;
-        }
-        if (!/^[a-z-]+\.[a-z-]+$/u.test(call) || !isDocument(input)) {
-            refused.push(
-                `accepted.txt:${String(index + 1)}: \`${line}\` is no \`<call> <input as a JSON document>\``,
-            );
-        } else {
-            lines.set(call, [...(lines.get(call) ?? []), lineOf(call, input)]);
-        }
-    }
-    return { lines, refused };
-}
-
-// invariant: a compared call is asked every line the recording holds of it, in the order recorded, every input written
-// for it in `accepted.txt`, then the input it accepts and the one it refuses, both built from the document it declares;
-// each kind is listed, and the engines are asked a line once however many kinds name it.
+// invariant: a compared call is asked every line the recording holds of it, in the order recorded, every line written
+// for it in `accepted.txt` and in `refused.txt`, then the input it accepts and the one it refuses, both built from the
+// document it declares; each kind is listed, and the engines are asked a line once however many kinds name it.
 export function askings(
     call: string,
     reads: Wired<unknown>,
-    given: { readonly lines: readonly Recorded[]; readonly written: readonly string[] },
+    given: {
+        readonly lines: readonly Recorded[];
+        readonly refusals?: readonly string[];
+        readonly written: readonly string[];
+    },
 ): { readonly asked: readonly Asking[]; readonly refused: readonly string[] } {
     const two = built(call, reads);
     const made: readonly Asking[] =
@@ -166,6 +120,7 @@ export function askings(
                 .filter((one) => one.call === call)
                 .map((one): Asking => ({ kind: 'recorded', line: one.asked })),
             ...given.written.map((line): Asking => ({ kind: 'written', line })),
+            ...(given.refusals ?? []).map((line): Asking => ({ kind: 'refusal', line })),
             ...made,
         ],
         refused: typeof two === 'string' ? [two] : [],
@@ -178,38 +133,49 @@ export function answered(told: string): boolean {
     return isDocument(read) && 'answer' in read && !('failure' in read);
 }
 
-function judgedKind(one: Asking, oracle: (line: string) => string, byRefusal: boolean): Kind {
+function judgedKind(one: Asking, oracle: (line: string) => string): Kind {
     if (one.kind === 'accepted' && !answered(oracle(one.line))) {
-        return byRefusal ? 'refusal' : 'unaccepted';
+        return 'unaccepted';
     }
     return one.kind === 'recorded' && !answered(oracle(one.line)) ? 'recorded-refusal' : one.kind;
+}
+
+// value: the code of the failure an answer tells, empty when it tells none.
+function codeOf(told: string): string {
+    const read = document(told);
+    const { failure } = isDocument(read) ? read : {};
+    return isDocument(failure) && typeof failure.code === 'string' ? failure.code : '';
 }
 
 // invariant: the oracle judges the inputs of a call: an input written must be answered, the input built to be refused
 // must be refused, the input built to be accepted is `accepted` when the oracle answers it, and a recorded line is
 // `recorded` when it answers it; when it refuses the built input, the call is compared only once a recorded line or an
 // input written in `accepted.txt` is answered, never on its built input: the rule `askedUnanswered` holds at the layer.
-// A call no empty home accepts, listed in `refused.txt`, is compared on its refusal: its built input is a `refusal`,
-// which both engines must answer with the same failure, code and sentence; the oracle answering any of its lines makes
-// its listing stale.
+// A call no empty home accepts is compared on its `refusal`, a line of `refused.txt`, which the oracle must refuse with
+// the very code written there, the deep refusal past every confirmation, and both engines with the same failure, code
+// and sentence; the oracle answering it makes the line stale.
 export function judgedAskings(
     call: string,
     asked: readonly Asking[],
     oracle: (line: string) => string,
-    byRefusal = false,
+    expected: ReadonlyMap<string, string> = new Map(),
 ): { readonly asked: readonly Asking[]; readonly differences: readonly string[] } {
-    const judged = asked.map((one): Asking => ({
-        ...one,
-        kind: judgedKind(one, oracle, byRefusal),
-    }));
-    const otherwise = judged.some((one) => one.kind === 'recorded' || one.kind === 'written');
+    const judged = asked.map((one): Asking => ({ ...one, kind: judgedKind(one, oracle) }));
+    const otherwise = judged.some(
+        (one) => one.kind === 'recorded' || one.kind === 'written' || one.kind === 'refusal',
+    );
     return {
         asked: judged,
         differences: judged.flatMap((one) => {
             const told = oracle(one.line).trim();
-            if (byRefusal && one.kind !== 'refused' && answered(told)) {
+            if (one.kind === 'refusal' && answered(told)) {
                 return [
-                    `refused.txt lists ${call} as no empty home accepts it, and the oracle answers ${one.line}: ${told}`,
+                    `refused.txt writes ${one.line} as refused, and the oracle answers it: ${told}`,
+                ];
+            }
+            if (one.kind === 'refusal' && codeOf(told) !== expected.get(one.line)) {
+                return [
+                    `refused.txt expects ${expected.get(one.line) ?? 'no code'} of ${one.line}, and the oracle told ${told}`,
                 ];
             }
             if (one.kind === 'written' && !answered(told)) {

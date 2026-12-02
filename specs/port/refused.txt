@@ -1,12 +1,11 @@
-devices.forget no device is paired on an empty home: a pair needs the device key, which no build of the oracle holds (device.no-key)
-devices.pair no build of the oracle holds the device key that seals the book (device.no-key), so no pair is accepted
-devices.show no device is paired on an empty home (device.unknown)
-memory.reset its word travels in the line's `typed`, beside its input, which accepted.txt does not write
-needs.clear nothing needs the owner on an empty home, so no id names a need (findings.no-need)
-needs.fix nothing needs the owner on an empty home, so no id names a need (findings.no-need)
-needs.show nothing needs the owner on an empty home, so no id names a need (findings.no-need)
-permissions.ask the pane of a permission opens only on a Mac, and the differential runs on Linux (permissions.not-opened)
-vault.add a value is typed in a field this Mac shows, which an engine asked on its socket has none of (vault.no-field)
-vault.grant the vault keeps no secret on an empty home, and none can be added there (vault.unknown)
-vault.remove the vault keeps no secret on an empty home, and none can be added there
-vault.revoke the vault keeps no secret on an empty home, and none can be added there
+devices.forget {"device":"phone"} typed=phone | device.unknown | no device is paired on an empty home, since a pair needs the device key no build of the oracle holds; past the name typed again
+devices.pair {"name":"phone","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC","channels":"needs"} | device.no-key | a sound key line is refused only because no build holds the device key that seals the book
+devices.show {"device":"phone"} | device.unknown | no device is paired on an empty home
+needs.clear {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+needs.fix {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+needs.show {"id":"d326b5cc"} | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+permissions.ask {"permission":"Local Network"} | permissions.not-opened | a permission the program asks for, whose pane opens only on a Mac, and the differential runs on Linux
+vault.add {"name":"deploy","kind":"token"} | vault.no-field | a sound secret, refused only because an engine asked on its socket shows no field its value is typed in
+vault.grant {"secret":"deploy","to":"dev"} | vault.unknown | the vault keeps no secret on an empty home, and none can be added there
+vault.remove {"secret":"deploy"} confirmed | vault.unknown | the vault keeps no secret on an empty home; past the yes
+vault.revoke {"secret":"deploy","from":"dev"} confirmed | vault.unknown | the vault keeps no secret on an empty home; past the yes
