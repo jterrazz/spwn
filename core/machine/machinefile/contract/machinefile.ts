@@ -1,0 +1,222 @@
+import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { applied, diff, explained, following, listing, plan, validation } from './documents.ts';
+import type { Applied, Diff, Explained, Following, Listing, Plan, Validation } from './documents.ts';
+import {
+    applyInput,
+    diffInput,
+    explainInput,
+    fileInput,
+    followInput,
+    listInput,
+    unfollowInput,
+    updateInput,
+    validateInput,
+} from './inputs.ts';
+import {
+    badExtends,
+    badFile,
+    badNightly,
+    badPhase,
+    followsAnother,
+    followsNone,
+    keyRefused,
+    noFile,
+    noKey,
+    planChanged,
+    rootKept,
+    rootRefused,
+    rootUnsupervised,
+    stepFailed,
+    unknownKey,
+    unreadable,
+    unseen,
+    waitsOnItself,
+} from './modes.ts';
+
+const bare = /^[a-z0-9][a-z0-9-]{0,62}$/u;
+
+// invariant: a word names a file of the Library when it says its source, `@<source>/<name>`, or is a bare name, small
+// letters, digits and dashes with no dot and no slash, the owner's own; any other word is a path of the project, so
+// `./dev` names the project's file where `dev` names his Library's. A path of the project is a path of the Mac that
+// answers, refused to a paired Mac; a Library name is not.
+export function libraryName(word: string): boolean {
+    return word.startsWith('@') || bare.test(word);
+}
+
+// value: whether a call that reads a file of the project by the word given names a path of the Mac that answers: any
+// word given does, since these calls read the project alone; none given is the file the machine follows.
+function projectPath(file: string): boolean {
+    return file !== '';
+}
+
+function named(file: string): string {
+    return file === '' ? 'the file the machine follows' : file;
+}
+
+export const planOf: Reads<typeof fileInput, Plan> = {
+    answers: plan,
+    errors: [noFile, badFile, unreadable, unknownKey, keyRefused, followsNone, badPhase, waitsOnItself, badExtends],
+    example: 'machinefile plan --on dev',
+    far: true,
+    here: (input) => projectPath(input.machinefile),
+    inputs: fileInput,
+    mark: 'reads',
+    name: 'machinefile.plan',
+    summary: 'Say what would bring a machine to what its file declares, and change nothing.',
+};
+
+export const apply: Confirms<typeof applyInput, Applied> = {
+    answers: applied,
+    confirm: (input) => {
+        let removes =
+            input.remove === 'true'
+                ? ', what Spwn installed for it that it no longer lists taken back'
+                : '';
+        if (input.seen === null) {
+            removes += removes === '' ? '' : ',';
+            return {
+                consequence: `nothing yet: the plan of ${named(input.machinefile)}${removes} is shown first, with its digest, and only that plan runs, given back with --seen`,
+            };
+        }
+        return {
+            consequence: `the machine is changed by the plan ${input.seen} of ${named(input.machinefile)}${removes}, and by nothing else`,
+        };
+    },
+    erases: 'remove',
+    errors: [
+        noFile,
+        badFile,
+        unreadable,
+        unknownKey,
+        keyRefused,
+        stepFailed,
+        followsAnother,
+        followsNone,
+        unseen,
+        planChanged,
+        rootRefused,
+        rootKept,
+        rootUnsupervised,
+        badPhase,
+        waitsOnItself,
+        badExtends,
+    ],
+    example: 'machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes',
+    far: true,
+    here: (input) => projectPath(input.machinefile),
+    inputs: applyInput,
+    mark: 'confirm',
+    name: 'machinefile.apply',
+    summary:
+        'Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.',
+};
+
+export const update: Confirms<typeof updateInput, Applied> = {
+    answers: applied,
+    confirm: (input) =>
+        input.seen === null
+            ? {
+                  consequence: `nothing yet: the update of ${named(input.machinefile)} is shown first, with its digest, and only those steps run, given back with --seen`,
+              }
+            : {
+                  consequence: `the machine is changed by the update ${input.seen} of ${named(input.machinefile)}, and by nothing else; the file is not written`,
+              },
+    errors: [
+        noFile,
+        badFile,
+        unreadable,
+        unknownKey,
+        keyRefused,
+        stepFailed,
+        followsAnother,
+        followsNone,
+        unseen,
+        planChanged,
+        rootRefused,
+        rootKept,
+        rootUnsupervised,
+        waitsOnItself,
+        badExtends,
+    ],
+    example: 'machinefile update --on dev --seen 6f5fd6b874e3a3ad --yes',
+    far: true,
+    here: (input) => projectPath(input.machinefile),
+    inputs: updateInput,
+    mark: 'confirm',
+    name: 'machinefile.update',
+    summary:
+        'Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.',
+};
+
+export const diffOf: Reads<typeof diffInput, Diff> = {
+    answers: diff,
+    errors: [noFile, badFile, unreadable, unknownKey, keyRefused, followsNone, waitsOnItself, badExtends],
+    example: 'machinefile diff --on dev --files',
+    far: true,
+    here: (input) => projectPath(input.machinefile),
+    inputs: diffInput,
+    mark: 'reads',
+    name: 'machinefile.diff',
+    summary: 'Say where a machine differs from its file, one row per key, and never act.',
+};
+
+export const follow: Acts<typeof followInput, Following> = {
+    answers: following,
+    errors: [noFile, badFile, unreadable, unknownKey, badNightly, badExtends],
+    example: 'machinefile follow --on dev machines/dev.yaml --nightly 03:00',
+    far: true,
+    here: (input) => projectPath(input.machinefile),
+    inputs: followInput,
+    mark: 'acts',
+    name: 'machinefile.follow',
+    summary: 'Make a machine follow a file from now on, and apply nothing.',
+};
+
+export const unfollow: Confirms<typeof unfollowInput, Following> = {
+    answers: following,
+    confirm: () => ({
+        consequence:
+            'the machine is no longer brought to what its file says; nothing installed is removed',
+    }),
+    errors: [],
+    example: 'machinefile unfollow --on dev --yes',
+    far: true,
+    inputs: unfollowInput,
+    mark: 'confirm',
+    name: 'machinefile.unfollow',
+    summary: 'Make a machine follow no file, and remove nothing it holds.',
+};
+
+export const list: Reads<typeof listInput, Listing> = {
+    answers: listing,
+    errors: [],
+    example: 'machinefile list --on dev',
+    far: true,
+    inputs: listInput,
+    mark: 'reads',
+    name: 'machinefile.list',
+    summary:
+        'List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.',
+};
+
+export const explain: Reads<typeof explainInput, Explained> = {
+    answers: explained,
+    errors: [noFile, badFile, unreadable, followsNone, badExtends, noKey],
+    example: 'machinefile explain greeting --on dev',
+    inputs: explainInput,
+    mark: 'reads',
+    name: 'machinefile.explain',
+    summary:
+        'Say each value a Machinefile ends up with, and the file it comes from, and change nothing.',
+};
+
+export const validate: Reads<typeof validateInput, Validation> = {
+    answers: validation,
+    errors: [],
+    example: 'machinefile validate machines/laptop.yaml',
+    inputs: validateInput,
+    mark: 'reads',
+    name: 'machinefile.validate',
+    summary:
+        'Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.',
+};

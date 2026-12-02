@@ -1,0 +1,222 @@
+import type { Key, Prepared } from '../../../../extension/key.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Step } from '../../../../kernel/step/step.ts';
+import type { Step as Shown } from '../../contract/documents.ts';
+import { keyRefused } from '../../contract/modes.ts';
+import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
+import type { Declared } from '../domain/machinefile.ts';
+
+// value: one step of a plan, with the key that asked for it, and whether it takes back what the key installed.
+export type Planned = { readonly key: string; readonly removes: boolean; readonly step: Step };
+
+// value: one key of the file, in the order of the plan, with the steps its owner answered for it, then, asked to
+// remove, the steps that take back what it installed and the file no longer lists. For a key whose owner carries out
+// its own steps, the act that carries out these steps and no other.
+export type Keyed = {
+    readonly key: string;
+    readonly wanted: string;
+    readonly held: boolean;
+    readonly steps: readonly Step[];
+    readonly removes: readonly Step[];
+    readonly carry?: Prepared['carry'];
+};
+
+export function flat(keys: readonly Keyed[]): readonly Planned[] {
+    return keys.flatMap((k) => [
+        ...k.steps.map((step) => ({ key: k.key, removes: false, step })),
+        ...k.removes.map((step) => ({ key: k.key, removes: true, step })),
+    ]);
+}
+
+export function shown(steps: readonly Planned[]): readonly Shown[] {
+    return steps.map((p) => ({
+        key: p.key,
+        does: p.step.does(),
+        run: p.step.run().join(' '),
+        ...(p.step.root() ? { root: true } : {}),
+        ...(p.removes ? { removes: true } : {}),
+    }));
+}
+
+function listed(owner: Key, document: string): readonly string[] {
+    if (document === '' || document === 'null' || owner.items === undefined) {
+        return [];
+    }
+    return owner.items(document);
+}
+
+// value: the items of the document the record keeps for a key that the wanted one no longer lists.
+function goneOf(owner: Key, recorded: string, wanted: string): readonly string[] {
+    return gone(listed(owner, recorded), listed(owner, wanted));
+}
+
+// value: the error an owner threw, as an error.
+export function errorOf(thrown: unknown): Error {
+    return thrown instanceof Error ? thrown : new Error(String(thrown));
+}
+
+// invariant: a key is handed for removal only the items of the document its record keeps that the wanted one no longer
+// lists, and is never asked with none; of what it answers, only the removals of those items are kept, so nothing the
+// record does not list is ever taken back, whatever the key answers.
+async function removes(
+    context: Context,
+    machine: Machine,
+    owner: Key,
+    recorded: string,
+    wanted: string,
+): Promise<readonly Step[]> {
+    const items = goneOf(owner, recorded, wanted);
+    if (items.length === 0 || owner.remove === undefined) {
+        return [];
+    }
+    const removals = await owner.remove(context, machine, items);
+    return removals.filter((removal) => items.includes(removal.item)).flatMap((removal) => removal.steps);
+}
+
+// invariant: a key that carries out its own steps is handed, asked to remove, only the items its record lists and the
+// wanted document no longer does, as any key is; a removal it answers of any other item refuses its whole plan, since
+// the core cannot take one removal out of an act the key carries out itself. The steps kept are the core's own copy,
+// taken here, so what the key still holds of them never changes what was shown, digested and authorized.
+async function prepared(
+    context: Context,
+    machine: Machine,
+    owner: Key,
+    k: Keyed,
+    recorded: string,
+    remove: boolean,
+): Promise<Keyed> {
+    const prepare = owner.prepare;
+    if (prepare === undefined) {
+        return k;
+    }
+    let items: readonly string[] = [];
+    let plan: Prepared;
+    try {
+        items = remove ? goneOf(owner, recorded, k.wanted) : [];
+        plan = await prepare(context, machine, k.held ? k.wanted : '', items);
+    } catch (error) {
+        throw keyRefused.because(k.key, error);
+    }
+    const stranger = plan.removes.find((removal) => !items.includes(removal.item));
+    if (stranger !== undefined) {
+        throw keyRefused.of(`${k.key}: it would take back ${stranger.item}, which the record of the file does not list`);
+    }
+    const taken: Keyed = {
+        ...k,
+        removes: plan.removes.flatMap((removal) => [...removal.steps]),
+        steps: [...plan.steps],
+        ...(plan.carry === undefined ? {} : { carry: plan.carry }),
+    };
+    if (taken.steps.length + taken.removes.length > 0 && taken.carry === undefined) {
+        throw keyRefused.of(`${k.key}: it answered steps and nothing that carries them out`);
+    }
+    return taken;
+}
+
+// value: what the brick asks of the keys of the program: each by its name, and what each waits on.
+export type Owners = {
+    readonly keys: readonly Key[];
+    readonly owner: (name: string) => Key | undefined;
+    readonly owned: readonly string[];
+    readonly waits: ReadonlyMap<string, readonly string[]>;
+};
+
+export function ownersOf(keys: readonly Key[]): Owners {
+    const byName = new Map(keys.map((key) => [key.name, key]));
+    return {
+        keys,
+        owned: keys.map((key) => key.name),
+        owner: (name) => byName.get(name),
+        waits: new Map(keys.map((key) => [key.name, key.waits])),
+    };
+}
+
+async function keyedOf(
+    context: Context,
+    machine: Machine,
+    owner: Key,
+    k: Keyed,
+    remove: boolean,
+    recorded: string,
+): Promise<Keyed> {
+    if (owner.prepare !== undefined) {
+        return await prepared(context, machine, owner, k, recorded, remove);
+    }
+    try {
+        const steps = k.held && owner.plan !== undefined ? await owner.plan(context, machine, k.wanted) : [];
+        const taken = remove && owner.remove !== undefined ? await removes(context, machine, owner, recorded, k.wanted) : [];
+        return { ...k, removes: [...taken], steps: [...steps] };
+    } catch (error) {
+        throw keyRefused.because(k.key, error);
+    }
+}
+
+// invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
+// another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
+// read, the ones the file no longer holds included, each handed what the record of the file keeps for it.
+export async function planned(
+    context: Context,
+    machine: Machine,
+    given: {
+        readonly declared: Declared;
+        readonly owners: Owners;
+        readonly part: string;
+        readonly recorded: ReadonlyMap<string, string> | undefined;
+    },
+): Promise<readonly Keyed[]> {
+    const { declared, owners, part, recorded } = given;
+    const names = [...ordered([...declared.keys()], owners.owned)];
+    if (recorded !== undefined) {
+        for (const key of owners.keys) {
+            if ((key.remove !== undefined || key.prepare !== undefined) && !names.includes(key.name)) {
+                names.push(key.name);
+            }
+        }
+    }
+    const keys: Keyed[] = [];
+    for (const name of waiting(names, owners.waits)) {
+        const owner = owners.owner(name);
+        if (owner === undefined || !inPhase(owner.phase, part)) {
+            continue;
+        }
+        const wanted = declared.get(name);
+        const k: Keyed = { held: wanted !== undefined, key: name, removes: [], steps: [], wanted: wanted ?? '' };
+        const read = await keyedOf(context, machine, owner, k, recorded !== undefined, recorded?.get(name) ?? '');
+        if (read.held || read.removes.length > 0) {
+            keys.push(read);
+        }
+    }
+    return keys;
+}
+
+// invariant: an update reads the file as a plan does, whole and in the same order, and asks only the owners of the
+// apply part that move their items, for the document the file gives them; a key whose owner moves nothing, or moves
+// nothing now, is left out.
+export async function moves(
+    context: Context,
+    machine: Machine,
+    declared: Declared,
+    owners: Owners,
+): Promise<readonly Keyed[]> {
+    const names = waiting(ordered([...declared.keys()], owners.owned), owners.waits);
+    const keys: Keyed[] = [];
+    for (const name of names) {
+        const owner = owners.owner(name);
+        const update = owner?.update;
+        if (update === undefined || !inPhase(owner?.phase, 'apply')) {
+            continue;
+        }
+        const wanted = declared.get(name) ?? '';
+        let steps: readonly Step[];
+        try {
+            steps = await update(context, machine, wanted);
+        } catch (error) {
+            throw keyRefused.because(name, error);
+        }
+        if (steps.length > 0) {
+            keys.push({ held: true, key: name, removes: [], steps: [...steps], wanted });
+        }
+    }
+    return keys;
+}

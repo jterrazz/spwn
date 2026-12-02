@@ -1,0 +1,80 @@
+import { noFile as noSystemFile, noFolder } from '../../../../../engine/system/contract/errors.ts';
+import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
+import { marshalPlain } from '../../../../../kernel/call/json.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
+import { plain } from '../../../../../kernel/schema/schema.ts';
+import { libraryName } from '../../../contract/machinefile.ts';
+import { unreadable } from '../../../contract/modes.ts';
+import type { Files } from '../../application/gateway/files.ts';
+
+// value: the most bytes of a Machinefile that is read.
+const most = 1_048_576;
+
+// invariant: a Machinefile is one YAML document of keys, read by the strict tree every file of the program is read by:
+// each key's document is written as JSON as Go writes what go-yaml decoded; a file that holds nothing declares nothing,
+// and a list or a text is no document of keys.
+function keyed(read: Uint8Array): ReadonlyMap<string, string> {
+    const document = plain(read);
+    if (document === null) {
+        return new Map();
+    }
+    if (!(document instanceof Map)) {
+        throw new Error('it is no document of keys: a Machinefile holds one key per thing the machine should have');
+    }
+    return new Map([...document].map(([key, value]) => [key, marshalPlain(value)]));
+}
+
+// value: the Machinefiles of a project, written as YAML, read through the door below the project's folder alone.
+export function projectOf(door: Door): Files {
+    return {
+        read: async (context, name) => {
+            let bytes: Uint8Array;
+            try {
+                bytes = (await door.read(context, name, most)).bytes;
+            } catch (error) {
+                const code = held(error)?.mode.code;
+                if (code === noSystemFile.code || code === noFolder.code) {
+                    return [new Map(), false];
+                }
+                throw unreadable.because('', error);
+            }
+            return [keyed(bytes), true];
+        },
+    };
+}
+
+// value: a Machinefile of the Library by its name, as the program reads it: its bytes, and whether its source holds
+// it.
+export type Library = (context: Context, name: string) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+
+// invariant: a Library name is read from the Library alone, never from the project, and a path from the project alone,
+// `./` before it said and left: `./dev` is the project's `dev`. A file of the Library says its kind and its summary, the
+// Library's own words, which no key owns: one of another kind than `machinefile` is refused, and the two are left out
+// of what it declares. With no Library, a Library name is a file nobody gives.
+export function sourced(project: Files, library: Library | undefined): Files {
+    return {
+        read: async (context, name) => {
+            if (!libraryName(name)) {
+                return await project.read(context, name.startsWith('./') ? name.slice(2) : name);
+            }
+            if (library === undefined) {
+                return [new Map(), false];
+            }
+            const [raw, found] = await library(context, name);
+            if (!found) {
+                return [new Map(), false];
+            }
+            const keys = new Map(keyed(raw));
+            const kind = keys.get('kind') ?? '';
+            if (kind !== '"machinefile"') {
+                throw new Error(
+                    `${name}: a file of the Library whose kind is ${kind === '' ? 'none' : kind}, where a Machinefile says \`kind: machinefile\``,
+                );
+            }
+            keys.delete('kind');
+            keys.delete('summary');
+            return [keys, true];
+        },
+    };
+}
