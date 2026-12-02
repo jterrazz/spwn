@@ -3,6 +3,7 @@ import type { Algorithms, Negotiated, ParsedKey } from 'ssh2';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { blobOf, lineOf, marshal, mpint, typeOf } from './ssh.ts';
+import { Started } from './started.ts';
 
 // value: this Mac's device key as the door holds it: its public line, and its signature of a message, in ASN.1, of
 // the SHA-256 of that message, as an enclave signs, with the line of the key that signed. None of either is a Mac that
@@ -174,6 +175,7 @@ export function hostKeyOf(own: Signer): ParsedKey {
 // asked through a callback, so a signer that answers later fits.
 export class Enclave extends BaseAgent {
     readonly #own: Signer;
+    readonly #started = new Started();
 
     constructor(own: Signer) {
         super();
@@ -192,8 +194,13 @@ export class Enclave extends BaseAgent {
         _options: { hash?: string },
         callback: (error: Error | null, signature?: Buffer) => void,
     ): void => {
-        void this.#answer(data, callback);
+        this.#started.hold(this.#answer(data, callback));
     };
+
+    // value: once every signature asked of it has answered, so the dial that logged in with it holds none still open.
+    async settled(): Promise<void> {
+        await this.#started.settled();
+    }
 
     async #answer(
         data: Buffer,

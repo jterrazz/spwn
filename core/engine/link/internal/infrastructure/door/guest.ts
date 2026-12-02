@@ -145,6 +145,7 @@ export async function guest(
         throw error;
     }
     const client = new Client();
+    const agent = new Enclave(own);
     let other = false;
     try {
         await connected(
@@ -152,7 +153,7 @@ export async function guest(
             client,
             {
                 algorithms: algorithms(guestHostKeys()),
-                authHandler: [{ agent: new Enclave(own), type: 'agent', username: user }],
+                authHandler: [{ agent, type: 'agent', username: user }],
                 hostVerifier: (blob) => {
                     other =
                         typeOf(blob) !== guestHostKeys()[0] || fingerprintOf(blob) !== fingerprint;
@@ -173,6 +174,8 @@ export async function guest(
         client.end();
         stream.destroy();
         throw error;
+    } finally {
+        await agent.settled();
     }
     return new Shell(client);
 }

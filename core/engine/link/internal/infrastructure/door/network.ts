@@ -4,6 +4,7 @@ import type { Server, Socket } from 'node:net';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { answer } from './door.ts';
 import type { Door } from './door.ts';
+import { Started } from './started.ts';
 import { handshake } from './wire.ts';
 
 // value: an address as `host:port`, the host bracketed when it is IPv6.
@@ -53,22 +54,27 @@ async function served(door: Door, context: Context, socket: Socket): Promise<voi
 // the listener.
 export async function open(door: Door, context: Context, address: string): Promise<void> {
     const server = await listen(address);
-    await new Promise<void>((resolve, reject) => {
-        server.on('connection', (socket: Socket) => {
-            void served(door, context, socket);
-        });
-        server.on('error', reject);
-        const stop = (): void => {
-            server.close(() => {
-                resolve();
+    const started = new Started();
+    try {
+        await new Promise<void>((resolve, reject) => {
+            server.on('connection', (socket: Socket) => {
+                started.hold(served(door, context, socket));
             });
-        };
-        if (context.signal.aborted) {
-            stop();
-            return;
-        }
-        context.signal.addEventListener('abort', stop, { once: true });
-    });
+            server.on('error', reject);
+            const stop = (): void => {
+                server.close(() => {
+                    resolve();
+                });
+            };
+            if (context.signal.aborted) {
+                stop();
+                return;
+            }
+            context.signal.addEventListener('abort', stop, { once: true });
+        });
+    } finally {
+        await started.settled();
+    }
 }
 
 // value: a connection to a far Mac's door, at the address given, given up after the handshake's time.

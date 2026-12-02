@@ -169,6 +169,7 @@ export async function dial(
         throw error;
     }
     const client = new Client();
+    const agent = new Enclave(own);
     let answered = '';
     let other = false;
     try {
@@ -177,7 +178,7 @@ export async function dial(
             client,
             {
                 algorithms: algorithms(signing()),
-                authHandler: [{ agent: new Enclave(own), type: 'agent', username: 'spwn' }],
+                authHandler: [{ agent, type: 'agent', username: 'spwn' }],
                 hostVerifier: (blob) => {
                     if (typeOf(blob) !== signing()[0] || fingerprintOf(blob) !== fingerprint) {
                         other = true;
@@ -202,5 +203,7 @@ export async function dial(
         client.end();
         stream.destroy();
         throw error;
+    } finally {
+        await agent.settled();
     }
 }

@@ -14,6 +14,7 @@ import { judge } from './judge.ts';
 import type { Judged, Recognize } from './judge.ts';
 import { agreed, algorithms, broke, hostKeyOf, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
+import { Started } from './started.ts';
 import {
     askChallenge,
     askGreet,
@@ -118,6 +119,7 @@ type Answering = {
     readonly judged: Judged;
     proved: string;
     readonly socket: Duplex;
+    readonly started: Started;
 };
 
 async function authenticate(
@@ -164,10 +166,10 @@ function welcome(answering: Answering, connection: Connection): void {
         }
     });
     connection.on('authentication', (asked) => {
-        void authenticate(answering, connection, asked);
+        answering.started.hold(authenticate(answering, connection, asked));
     });
     connection.on('ready', () => {
-        void recognized(answering);
+        answering.started.hold(recognized(answering));
     });
     connection.on('channel', (type, accept, refuse) => {
         if (type !== channelType) {
@@ -178,7 +180,7 @@ function welcome(answering: Answering, connection: Connection): void {
             refuse(prohibited);
             return;
         }
-        void carry(door, context, answering.proved, accept());
+        answering.started.hold(carry(door, context, answering.proved, accept()));
     });
     connection.on('request', (_accept, reject) => {
         reject?.();
@@ -207,11 +209,12 @@ function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Lis
 // unknown, a `link@spwn` asked before that is refused, every request answered no, and each ask on it is handed to the
 // link under the key ssh proved. The connection ends with the context. What breaks while the door answers ends that
 // connection alone and is told; the door answers the next. It answers once the connection is closed: nothing when
-// both keys were proved, the reason when they were not.
+// both keys were proved, the reason when they were not, once all it started on that connection settled.
 export async function answer(door: Door, context: Context, stream: Duplex): Promise<void> {
     const own = await signer(context, door.key, door.broke);
     const host = hostKeyOf(own);
-    await new Promise<void>((resolve, reject) => {
+    const started = new Started();
+    const failure = await new Promise<Error | undefined>((resolve) => {
         let ready = false;
         let failed: Error | undefined;
         const ended: Ended = (error) => {
@@ -226,7 +229,7 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
             cut();
         });
         const judged = { failures: 0, line: '', nones: 0, queries: 0, seen: 0 };
-        const answering = { context, door, ended, judged, proved: '', socket: stream };
+        const answering = { context, door, ended, judged, proved: '', socket: stream, started };
         const server = serverOf(answering, host, () => {
             ready = true;
             disarm();
@@ -237,11 +240,11 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
         stream.on('close', () => {
             disarm();
             context.signal.removeEventListener('abort', cut);
-            if (ready) {
-                resolve();
-                return;
-            }
-            reject(failed ?? new Error('the connection ended before both keys were proved'));
+            resolve(
+                ready
+                    ? undefined
+                    : (failed ?? new Error('the connection ended before both keys were proved')),
+            );
         });
         try {
             server.injectSocket(stream);
@@ -254,4 +257,8 @@ export async function answer(door: Door, context: Context, stream: Duplex): Prom
             cut();
         }
     });
+    await started.settled();
+    if (failure !== undefined) {
+        throw failure;
+    }
 }
