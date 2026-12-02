@@ -14,6 +14,7 @@ import {
     fixturesI18,
     namedPatch,
 } from './__fixtures__/borders.ts';
+import { fixturesI29 } from './__fixtures__/builtins.ts';
 import {
     fixturesI01,
     fixturesI02,
@@ -23,7 +24,7 @@ import {
 } from './__fixtures__/declarations.ts';
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
-import { fixturesI19, fixturesI20, fixturesI21 } from './__fixtures__/emulator.ts';
+import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import { fixturesI22 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 
@@ -52,6 +53,8 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI25,
     ...fixturesI26,
     ...fixturesI27,
+    ...fixturesI28,
+    ...fixturesI29,
     ...fixturesV01,
 ];
 

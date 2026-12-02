@@ -7,7 +7,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { guest, guestMarker } from '@spwn/specs/systems/shim';
+import { guest, guestMarker } from '@spwn/emulate/shim';
 
 // value: how many keys of each kind the real ssh-keygen makes for one run.
 const made = 24;

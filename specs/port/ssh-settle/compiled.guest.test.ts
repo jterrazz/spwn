@@ -1,4 +1,4 @@
-import { settled } from '@spwn/specs/systems';
+import { settled } from '@spwn/emulate';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';

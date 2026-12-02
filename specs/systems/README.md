@@ -36,19 +36,6 @@ specs/systems/
                                          the ground the footprint story of `__legacy__/go/app/specs/engine_test.go` lays,
                                          and the name of its command line the hold stories lay a stand-in of
 
-  __setup__/                             the same kit in TypeScript, the emulator `@spwn/specs/systems` (below): its
-                                         public API in index.ts, cases.ts and world.ts; programs/<program>/program.ts,
-                                         one program each, defined with defineProgram over the flat state; ubuntu and
-                                         macos in definitions.ts; world.ts and shim.ts put its programs on a PATH, one
-                                         script for every name a host keeps and every modelled program, for an engine
-                                         built to ship
-  kit/, world/, oracle/, api/,           its tests; oracle/ runs the Go oracle built as it ships on a world, and
-  extension/                             its __setup__/fleet.ts lays a fleet a story owns: the owner's marker,
-                                         the engine's own `tart` (own-tart.ts, built as a program, answered by
-                                         the kit's `tart` and mirrored where the engine reads its guests), and
-                                         one image; extension/ holds a fixture extension, bells, with its own
-                                         ledgers
-
   unattested.txt                         the answers a fake gives that no real run attested: one line a claim shape
                                          per system, `<system>: <claim>`, for a claim some case runs there that is
                                          not attested; it only shrinks once T0-RATCHET caps it
@@ -59,13 +46,9 @@ Thirty-three programs are modelled. Three answer whether a server is up and heal
 
 The state holds, besides files, folders and locks, the accounts a system knows (name, number, shell, home) and the owner and mode of each path that is not laid as the machine's user lays it: a path no owner is named for is that user's, whose name no case says, since a guest names its user after the account that made it; and a path no mode is named for has the mode that user's umask 0002 leaves, 0664 for a file and 0775 for a folder. It holds the packages of the system's package manager too, by name and version: the ground of a system names those the store installs, so a package it does not name is one the system does not hold; and the services of its service manager, each by its unit, with whether it runs and whether it starts with the system, each a word of a closed set; and the ports its tailnet is served on, each with the loopback port it reaches. A path's owner is an `Owner`, `MachineUser` or an account by name, never an empty name. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`__legacy__/go/core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect. A machine of the kit of extensions is put on one by `extensiontest.NewMachine(name, extension).On(systems.Ubuntu())`: each command it runs is answered by these models, from the state the runs before it left. A program a proof makes up, as `say` for a key of its own, is a model the proof declares in its own folder with `program`, handed to the system by `System.With`; the system has it beside these, and it never stands for a program modelled here, a run of which is then an error.
 
-## The emulator, and what an extension adds to it
+## The emulator
 
-The TypeScript kit is the emulator a proof composes its machine from, imported by its name alone, `@spwn/specs/systems`, a subpath the specs member exports, with `@spwn/specs/systems/cases` (an extension's ledgers read and checked) and `@spwn/specs/systems/shim` (the PATH face). Its primitives: `defineState` (a slice of state, JSON alone), `defineProgram`, each refused without a `description`, the sentence its reference is generated from, `defineSystem`, `defineSeed`, and `createMachine(system, { programs, seeds })`, a machine that runs argv and is taken as a `snapshot`, `restore`d from one and `reset` to its system and seeds; `ubuntu` and `macos` are its systems, `accounts`, `clock`, `hardware`, `network` and `random` its slices so far.
-
-- **The package's**: the machine and its slices, the systems, the strictness and the ledgers of this folder, the two faces, and the 33 programs. Its own programs answer the flat state; each of its fields becomes a slice as its lot comes (`fs` is EMULATE-KERNEL's).
-- **An extension's**, in its own folder, never in this one: its programs, defined with `defineProgram`, which answer through handles on the slices they declare and never the state itself; its own slices, named `<extension>/<name>`; its seeds; and its ledgers, beside its cases in `extensions/<extension>/specs/programs/`, the folder its definitions name: `<program>/cases/*.spec.yaml`, `attested/<system>.yaml`, `pending.txt` and `unattested.txt`. Its code sits in `extensions/<extension>/specs/__setup__/programs/`, as the toolchain puts a module of a specs tree. A program of its own is declared (`declared: { by, at, why }`), its name a line of this folder's `declared.txt`, or held to those ledgers, and is refused when it names a program the package models.
-- The rules I-19 (the emulator is a proof's), I-20 (reached through its public API) and I-21 (it imports no extension) hold that border, in `specs/architecture`.
+The TypeScript kit is the emulator, a workspace member of its own, [`emulate/`](../../emulate/README.md), imported as `@spwn/emulate`. This folder is its data, which the Go oracle reads too: the cases of its 33 programs, their attested rows, and its ledgers, `pending.txt`, `unattested.txt`, `declared.txt` and `typed.txt`. What the oracle reads of it, `make oracle-shared` copies under `__legacy__/go` (`__legacy__/go/.gitignore`).
 
 ## What holds in it
 

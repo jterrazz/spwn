@@ -1,7 +1,7 @@
 import { calls } from '@spwn/core/engine/engine';
-import { settled } from '@spwn/specs/systems';
-import { ubuntu } from '@spwn/specs/systems/kit';
-import { world } from '@spwn/specs/systems/shim';
+import { settled, ubuntu } from '@spwn/emulate';
+import { packageData } from '@spwn/emulate/data';
+import { world } from '@spwn/emulate/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -240,8 +240,9 @@ describe('differential', () => {
         const oracle = mode === 'frozen' ? '' : goOracle();
         const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
         const composed = oracleCalls();
-        const ours = await world(ubuntu());
-        const theirs = await world(ubuntu());
+        const held = { data: packageData() };
+        const ours = await world(ubuntu, held);
+        const theirs = await world(ubuntu, held);
         // invariant: each home is its owner's alone, as a real home is whatever the guest's umask: the port refuses any other
         chmodSync(ours.home, 0o700);
         chmodSync(theirs.home, 0o700);
