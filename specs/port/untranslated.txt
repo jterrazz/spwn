@@ -11,6 +11,8 @@ specs/systems/real/real_test.go::TestARunAsRootOutsideAMarkedGuestIsRefusedBefor
 specs/systems/real/real_test.go::TestTheGuestHalfRunsOnlyInAMarkedGuestOfItsSystemFromAHomeUnderTheTemporaryFolder owed by T2-HYPERVISOR: the attestation runner, as above
 specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWordOfItsEnvironment owed by T2-HYPERVISOR: the attestation runner, as above
 specs/systems/real/real_test.go::TestARunNamesWhatItNeeds owed by T2-HYPERVISOR: the attestation runner, as above
+core/kernel/generator/reference_test.go::TestTheReferenceIsBuiltFromTheSectionsAndShowsNoSecret owed by T0-GEN: `Reference` reads `configuration.Section`, a brick T0-RECORDS ports and T0-PAGE does not have; owed once T0-RECORDS is merged
+core/kernel/generator/types_test.go::TestTheDocumentsOfABrickAreWrittenForTheOtherLanguage owed by T0-GEN: `Types` reflects on the answer type of a call (`call.Meta.Answers`), which the TypeScript `Meta` does not carry, since a page imports the type (PLAN-TS 2.5); whether it is dropped or rewritten over the declared `wire` shapes is a call the Go does not settle
 app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T5-LIFE: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life
 app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone owed by T1-ENGINE-1: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed, which answers engine.status alone
 app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts owed by T5-LIFE: the engine's trust at its start is its process life
