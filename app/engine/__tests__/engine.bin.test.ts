@@ -110,6 +110,14 @@ function modeOf(path: string): number | undefined {
     return stat === undefined ? undefined : stat.mode % 0o1000;
 }
 
+function ranIn(home: string): Bun.SyncSubprocess<'pipe', 'pipe'> {
+    return Bun.spawnSync([process.execPath, entry], {
+        env: { HOME: home },
+        stdin: 'ignore',
+        timeout: 10_000,
+    });
+}
+
 function fields(line: string): readonly unknown[] {
     const read: unknown = JSON.parse(line);
     return ['open', 'pid', 'since', 'socket'].map((name): unknown =>
@@ -135,11 +143,7 @@ describe('engine.bin', () => {
         const home = homed();
         mkdirSync(join(home, '.local'), { mode: 0o700 });
         chmodSync(join(home, '.local'), 0o770);
-        const run = Bun.spawnSync([process.execPath, entry], {
-            env: { HOME: home },
-            stdin: 'ignore',
-            timeout: 10_000,
-        });
+        const run = ranIn(home);
         const state = `${home}/.local/state/spwn-next`;
 
         // Then - it is refused as foreign, the folder named with its mode, and no folder of state was made
@@ -319,11 +323,7 @@ describe('engine.bin', () => {
         mkdirSync(data, { mode: 0o700, recursive: true });
         mkdirSync(join(home, 'elsewhere'), { mode: 0o700 });
         symlinkSync(join(home, 'elsewhere'), join(data, 'vms'));
-        const run = Bun.spawnSync([process.execPath, entry], {
-            env: { HOME: home },
-            stdin: 'ignore',
-            timeout: 10_000,
-        });
+        const run = ranIn(home);
 
         // Then - it is refused as foreign, the link named, and no folder of state was made
         expect([
@@ -345,14 +345,14 @@ describe('engine.bin', () => {
         const machines = join(dataOf(home), 'vms');
         mkdirSync(machines, { mode: 0o700, recursive: true });
         chmodSync(machines, 0o755);
-        const run = Bun.spawnSync([process.execPath, entry], {
-            env: { HOME: home },
-            stdin: 'ignore',
-            timeout: 10_000,
-        });
+        const run = ranIn(home);
 
         // Then - it is refused as foreign, and the folder keeps its mode
-        expect([run.exitCode, run.stderr.toString().split('\n')[0], modeOf(machines)]).toStrictEqual([
+        expect([
+            run.exitCode,
+            run.stderr.toString().split('\n')[0],
+            modeOf(machines),
+        ]).toStrictEqual([
             2,
             `a folder the engine works in is not spwn-next's own: ${dataOf(home)}: vms is not yours alone with mode 0700`,
             0o755,
