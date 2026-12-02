@@ -37,13 +37,9 @@ describe('strict', () => {
         const whole = 'json: count holds a number, not a whole number';
 
         // Then - an int refuses a fraction, an exponent and `1.0`, and takes a negative; a uint refuses a negative
-        expect(['1.5', '1e3', '1.0', '-1', '12'].map((one) => answered('integer', one))).toStrictEqual([
-            whole,
-            whole,
-            whole,
-            '{"count":-1}',
-            '{"count":12}',
-        ]);
+        expect(
+            ['1.5', '1e3', '1.0', '-1', '12'].map((one) => answered('integer', one)),
+        ).toStrictEqual([whole, whole, whole, '{"count":-1}', '{"count":12}']);
         expect(['-1', '1e2', '1.5', '7'].map((one) => answered('unsigned', one))).toStrictEqual([
             `${whole} from 0`,
             `${whole} from 0`,

@@ -1,6 +1,7 @@
 import { fold } from '../kernel/call/json.ts';
-import { parsed } from '../kernel/channel/strict.ts';
+import { parsed, whole } from '../kernel/channel/strict.ts';
 import type { Value } from '../kernel/channel/strict.ts';
+import { wholeOf } from '../kernel/schema/schema.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
 import type { Shape } from '../kernel/schema/shape.ts';
 
@@ -164,7 +165,11 @@ function mapped(value: Value, shape: Shape, path: string): Readonly<Record<strin
 const readers: Readonly<Record<string, (value: Value, shape: Shape, path: string) => unknown>> = {
     list: opened,
     map: mapped,
-    number: (value, _shape, path) => {
+    number: (value, shape, path) => {
+        const how = wholeOf(shape);
+        if (how !== undefined) {
+            return whole(value, at(path), how === 'integer');
+        }
         const read = Number(value.raw);
         if (value.kind !== 'scalar' || isText(value) || !Number.isFinite(read)) {
             throw wrong(value, path, 'a number');
