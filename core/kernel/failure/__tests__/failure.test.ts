@@ -66,7 +66,10 @@ describe('failure', () => {
     test('a failure printed as a log prints it shows no word of its cause in clear', () => {
         // Given - a failure because of an error that holds a password, inside a failure that holds it again
         const inner = full.because('data', new Error('said https://bot:hunter2@host/x'));
-        const outer = full.because('again', new Error(`asked twice: ${inner.message}`, { cause: inner }));
+        const outer = full.because(
+            'again',
+            new Error(`asked twice: ${inner.message}`, { cause: inner }),
+        );
 
         // Then - an inspector, as console.error and an uncaught error's log print it, shows no password
         const printed = [Bun.inspect(inner), Bun.inspect(outer), Bun.inspect({ failure: outer })];

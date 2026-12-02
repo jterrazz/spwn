@@ -52,7 +52,7 @@ export async function handed(calls: readonly Handler[], args: readonly string[])
     const [exit, answered, refusal] = await asked.told(background(), args);
     const codes: string[] = [];
     const failed = await failure(asked.answer(background(), args, () => undefined));
-    for (let at = failed; at !== undefined; at = held(at.cause)) {
+    for (let at = failed; at !== undefined; at = held(at.unwrap())) {
         codes.push(at.mode.code);
     }
     const quoted = codes.map((code) => JSON.stringify(code)).join(' ');

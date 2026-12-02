@@ -146,7 +146,7 @@ function recorded(handlers: readonly Handler[], wire: string[]): readonly Handle
 // its cause, and the same of each failure its cause holds.
 function said(error: FailureError | undefined): string {
     const words: string[] = [];
-    for (let at = error; at !== undefined; at = held(at.cause)) {
+    for (let at = error; at !== undefined; at = held(at.unwrap())) {
         words.push(at.error(), at.subject, at.said());
     }
     return words.join(' | ');
