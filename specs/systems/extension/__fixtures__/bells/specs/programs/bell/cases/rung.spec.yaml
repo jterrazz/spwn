@@ -1,0 +1,13 @@
+description: the bells rung are said one a line, in the order they rang
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: ring door
+      exit: 0
+      stdout: "{{iso8601}} door\n"
+    - command: ring hall
+      exit: 0
+      stdout: "{{iso8601}} hall\n"
+    - command: rung
+      exit: 0
+      stdout: "door\nhall\n"

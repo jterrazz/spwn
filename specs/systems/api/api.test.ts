@@ -1,0 +1,149 @@
+import {
+    accounts,
+    clock,
+    createMachine,
+    defineProgram,
+    defineSeed,
+    defineState,
+    defineSystem,
+    hardware,
+    macos,
+    network,
+    random,
+    settled,
+    ubuntu,
+} from '@spwn/systems';
+
+import { refusal } from '../__setup__/proof.ts';
+
+describe('api', () => {
+    afterEach(settled);
+
+    test('a snapshot is JSON alone: its format, its system, its slices and its files', () => {
+        // Given - a fresh Ubuntu machine
+        const taken = createMachine(ubuntu).snapshot();
+
+        // Then - it reads back the same through JSON, and names the package's slices
+        expect([
+            taken.formatVersion,
+            taken.system,
+            Object.keys(taken.slices),
+            JSON.parse(JSON.stringify(taken)),
+        ]).toStrictEqual([1, 'ubuntu-24.04', ['accounts', 'clock', 'hardware', 'network', 'random'], taken]);
+    });
+
+    test('a restore takes the machine back to a snapshot', () => {
+        // Given - a folder made, a snapshot, then another folder made, and the snapshot restored
+        const machine = createMachine(ubuntu);
+        machine.run(['mkdir', '-p', 'kept']);
+        const before = machine.snapshot();
+        machine.run(['mkdir', '-p', 'gone']);
+        machine.restore(before);
+
+        // Then - the machine is as the snapshot says
+        expect(machine.snapshot()).toStrictEqual(before);
+    });
+
+    test('a reset lays the system and the seeds again, as a fresh machine has them', () => {
+        // Given - a machine seeded with a file of its home, which a run removes
+        const seed = defineSeed({ files: { notes: 'kept\n' } });
+        const machine = createMachine(ubuntu, { seeds: [seed] });
+        const fresh = machine.snapshot();
+        machine.run(['rm', '-f', 'notes']);
+        machine.reset();
+
+        // Then - the file is there again, and nothing else moved
+        expect([fresh.fs.files['/home/admin/notes'], machine.snapshot()]).toStrictEqual(['kept\n', fresh]);
+    });
+
+    test('a snapshot of another system, or of another format, is refused', () => {
+        // Given - a Mac's snapshot, and an Ubuntu one of a format to come
+        const machine = createMachine(ubuntu);
+        const mac = createMachine(macos).snapshot();
+        const later = { ...machine.snapshot(), formatVersion: 2 };
+
+        // Then - both restores are refused, each with its reason
+        expect([refusal(() => machine.restore(mac)), refusal(() => machine.restore(later))]).toStrictEqual([
+            'a snapshot of macos restores a machine of macos, and this one is ubuntu-24.04',
+            'a snapshot of format 2 is refused: this package reads format 1',
+        ]);
+    });
+
+    test('two machines share nothing', () => {
+        // Given - two machines of one system, a folder made on the first
+        const first = createMachine(ubuntu);
+        const second = createMachine(ubuntu);
+        first.run(['mkdir', '-p', 'only-here']);
+
+        // Then - the second never sees it
+        expect([
+            first.snapshot().fs.folders['/home/admin/only-here'],
+            second.snapshot().fs.folders['/home/admin/only-here'],
+        ]).toStrictEqual([true, undefined]);
+    });
+
+    test("the package's slices read the state a system lays", () => {
+        // Given - a Mac and an Ubuntu machine
+        const mac = createMachine(macos);
+        const linux = createMachine(ubuntu);
+
+        // Then - each slice reads the fields it owns
+        expect([
+            mac.read(accounts).uid,
+            linux.read(accounts).home,
+            linux.read(clock).moment,
+            mac.read(hardware).hardware.kernel,
+            linux.read(network).listening,
+            linux.read(random).seed,
+        ]).toStrictEqual([501, '/home/admin', '2026-11-30T14:02:00Z', 'Darwin', [], 1]);
+    });
+
+    test('a slice is named by its owner, and its state is JSON alone', () => {
+        // Given - a slice with a name of no owner's form, and one whose first state JSON cannot carry
+
+        // Then - each definition is refused
+        expect([
+            refusal(() => defineState({ initial: () => ({}), name: 'Bells', validate: () => ({}) })),
+            refusal(() =>
+                defineState({ initial: () => ({ at: new Date(0) }), name: 'bells/at', validate: () => undefined }),
+            ),
+        ]).toStrictEqual([
+            'a slice is named `<owner>/<name>` or by the package, in lower-case words: `Bells` is not',
+            'the first state of bells/at is not JSON alone: a slice holds what a snapshot can carry',
+        ]);
+    });
+
+    test('a definition is frozen once made', () => {
+        // Given - a program, a slice, a seed and a system, each defined
+        const program = defineProgram({
+            claims: [{ answer: () => ({}), shape: '' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the API' },
+            path: { 'ubuntu-24.04': '/usr/local/bin/hush' },
+            program: 'hush',
+        });
+        const system = defineSystem({ ...ubuntu, name: 'ubuntu-24.04' });
+
+        // Then - none of them can be changed
+        expect([program, clock, defineSeed({}), system].map((each) => Object.isFrozen(each))).toStrictEqual([
+            true,
+            true,
+            true,
+            true,
+        ]);
+    });
+
+    test("an extension's program answers through handles, never the flat state the package's programs read", () => {
+        // Given - a program whose claim answers the flat state, handed to a machine as an extension's
+        const flat = defineProgram({
+            claims: [{ respond: (state) => [{ exit: 0, stderr: '', stdout: '', unproven: false }, state], shape: '' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            path: { 'ubuntu-24.04': '/usr/local/bin/flat' },
+            program: 'flat',
+        });
+
+        // Then - the machine refuses it
+        expect(refusal(() => createMachine(ubuntu, { programs: [flat] }))).toBe(
+            "`flat` answers the flat state, which the package's own programs alone read: an extension's program answers through the slices it declares",
+        );
+    });
+});

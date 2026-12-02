@@ -1,0 +1,149 @@
+import { join } from 'node:path';
+
+import { createMachine, defineProgram, defineSeed, macos, settled, ubuntu } from '@spwn/systems';
+import { ledger } from '@spwn/systems/cases';
+
+import { refusal } from '../__setup__/proof.ts';
+import { bell } from './__fixtures__/bells/specs/programs/bell/program.ts';
+import { rung } from './__fixtures__/bells/specs/programs/rung.ts';
+
+const folder = join(import.meta.dir, '__fixtures__', 'bells', 'specs', 'programs');
+
+describe('extension', () => {
+    afterEach(settled);
+
+    test("an extension's program answers through the slices it declares, held to its own ledgers", () => {
+        // Given - an Ubuntu machine with the bells extension's program, which no real run attested
+        const machine = createMachine(ubuntu, { programs: [bell] });
+
+        // Then - it rings, reads the package's clock and its own slice, and each answer is counted as unattested
+        expect([
+            machine.run(['bell', 'ring', 'door']),
+            machine.run(['bell', 'rung']).stdout,
+            machine.read(rung),
+            machine.unattested,
+        ]).toStrictEqual([
+            { attested: false, exit: 0, stderr: '', stdout: '2026-11-30T14:02:00Z door\n', unproven: false },
+            'door\n',
+            { bells: ['door'] },
+            ['bell ring <name>', 'bell rung'],
+        ]);
+    });
+
+    test("its cases are answered by its program, and its own pending and unattested lists are what they say", () => {
+        // Given - the ledgers of the bells extension, read from the folder its program names
+        const read = ledger([bell]);
+
+        // Then - every case agrees, every case waits in its pending list, and every answer is a line of its own list
+        expect([
+            read.findings,
+            read.pending,
+            read.waiting,
+            read.unattested.every((line) => read.listed.includes(line)),
+        ]).toStrictEqual([
+            [],
+            ['bell/cases/rings.spec.yaml', 'bell/cases/rung.spec.yaml'],
+            ['bell/cases/rings.spec.yaml', 'bell/cases/rung.spec.yaml'],
+            true,
+        ]);
+    });
+
+    test('a system its program is not on has no such program', () => {
+        // Given - a Mac, where the bells extension says its program is not
+        const machine = createMachine(macos, { programs: [bell] });
+
+        // Then - the run is refused as a program the system does not have
+        expect(refusal(() => machine.run(['bell', 'rung']))).toBe(
+            'macos has no bell: a step runs a program the system has',
+        );
+    });
+
+    test("an answer its own unattested list does not wait for is refused, naming that list", () => {
+        // Given - a program of the same folder whose claim no case runs and no line of its list names
+        const knell = defineProgram({
+            claims: [{ answer: () => ({ stdout: 'toll\n' }), shape: 'toll' }],
+            ledgers: folder,
+            path: { 'ubuntu-24.04': '/usr/local/bin/knell' },
+            program: 'knell',
+        });
+        const machine = createMachine(ubuntu, { programs: [knell] });
+
+        // Then - the answer is refused, and the refusal names the extension's own list
+        expect(refusal(() => machine.run(['knell', 'toll']))).toBe(
+            `nobody attested what \`knell toll\` answers on ubuntu-24.04, and no line of ${folder}/unattested.txt waits for it: attest it on ubuntu-24.04, or list it there`,
+        );
+    });
+
+    test('an extension never defines a program the package models', () => {
+        // Given - a program named as one of the package's
+        const rm = defineProgram({
+            claims: [{ answer: () => ({}), shape: '-f <path>' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            path: { 'ubuntu-24.04': '/usr/bin/rm' },
+            program: 'rm',
+        });
+
+        // Then - no machine takes it
+        expect(refusal(() => createMachine(ubuntu, { programs: [rm] }))).toBe(
+            '`rm` is a program of @spwn/systems: an extension defines only a program of its own',
+        );
+    });
+
+    test('an answer that reaches a slice its program does not declare is refused', () => {
+        // Given - a declared program that reads the bells' slice without declaring it
+        const peek = defineProgram({
+            claims: [{ answer: ({ slice }) => ({ stdout: slice(rung).read().bells.join('') }), shape: '' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            path: { 'ubuntu-24.04': '/usr/local/bin/peek' },
+            program: 'peek',
+        });
+        const machine = createMachine(ubuntu, { programs: [peek] });
+
+        // Then - the run is refused, the slice named
+        expect(refusal(() => machine.run(['peek']))).toBe(
+            '`peek` reaches the slice bells/rung, which it does not declare: a program declares every slice it reads or writes',
+        );
+    });
+
+    test('a seed lays the slice of an extension, and a reset lays it again', () => {
+        // Given - a machine seeded with a bell already rung, which rings another
+        const machine = createMachine(ubuntu, {
+            programs: [bell],
+            seeds: [defineSeed({ slices: { 'bells/rung': { bells: ['gate'] } } })],
+        });
+        machine.run(['bell', 'ring', 'door']);
+        const before = machine.run(['bell', 'rung']).stdout;
+        machine.reset();
+
+        // Then - the seed's bell is there before and after, and the one rung since is gone
+        expect([before, machine.run(['bell', 'rung']).stdout]).toStrictEqual(['gate\ndoor\n', 'gate\n']);
+    });
+
+    test('a seed of a slice no program of the machine declares is refused', () => {
+        // Given - a seed of a slice nobody declares
+
+        // Then - the machine is not made
+        expect(
+            refusal(() =>
+                createMachine(ubuntu, { seeds: [defineSeed({ slices: { 'bells/rung': { bells: [] } } })] }),
+            ),
+        ).toBe('a seed lays the slice bells/rung, which no program of the machine declares');
+    });
+
+    test('a declared program is counted as declared, and needs no ledger', () => {
+        // Given - a stand-in declared by the lot that needs it
+        const gong = defineProgram({
+            claims: [{ answer: () => ({ stdout: 'gong\n' }), shape: 'strike' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a stand-in no system has' },
+            path: { 'ubuntu-24.04': '/usr/local/bin/gong' },
+            program: 'gong',
+        });
+        const machine = createMachine(ubuntu, { programs: [gong] });
+
+        // Then - it answers, counted among the declared
+        expect([machine.run(['gong', 'strike']).stdout, machine.declared]).toStrictEqual([
+            'gong\n',
+            ['gong strike'],
+        ]);
+    });
+});

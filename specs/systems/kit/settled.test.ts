@@ -34,14 +34,20 @@ function code(file: string): string {
         .replaceAll(/(?<kept>^|[^:])\/\/[^\n]*/gu, '$<kept>');
 }
 
-// invariant: a file reaches the kit when it imports from specs/systems/__setup__/, or imports a file of the repository
-// that does, however far down; a file outside the repository's own sources ends the walk.
+const packaged = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"]@spwn\/systems(?:\/[^'"]*)?['"]/u;
+
+// invariant: a file reaches the kit when it imports @spwn/systems by its name, or from specs/systems/__setup__/, or
+// imports a file of the repository that does, however far down; a file outside the repository's own sources ends the
+// walk.
 
 function reaches(root: string, file: string, seen = new Set<string>()): boolean {
     if (seen.has(file) || !existsSync(file)) {
         return false;
     }
     seen.add(file);
+    if (packaged.test(code(file))) {
+        return true;
+    }
     return [...code(file).matchAll(importing)].some((found) => {
         const reached = join(dirname(file), found.groups?.path ?? '');
         const named = posix.normalize(relative(root, reached));
@@ -94,5 +100,20 @@ describe('settled', () => {
 
         // Then - the one that settles in a comment alone is named
         expect(named).toStrictEqual(['specs/commented.test.ts']);
+    });
+
+    test('a test file that reaches the kit by the name of its package, and never settles, is named', () => {
+        // Given - an extension's test that imports @spwn/systems and hands nothing to afterEach
+        const root = mkdtempSync(join(tmpdir(), 'settled-'));
+        mkdirSync(join(root, 'extensions', 'bells'), { recursive: true });
+        writeFileSync(
+            join(root, 'extensions', 'bells', 'bells.test.ts'),
+            "import { createMachine } from '@spwn/systems';\n",
+        );
+        const named = unsettled(root);
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - it is named
+        expect(named).toStrictEqual(['extensions/bells/bells.test.ts']);
     });
 });
