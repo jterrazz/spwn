@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::relay::connect_within;
+use crate::link::connect_within;
 
 // value: where the engine lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn-next`.
 pub const UNDER_RESOURCES: &str = "bin/spwn-next";

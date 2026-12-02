@@ -2,7 +2,7 @@
 
 The process the system runs for the desktop app: it holds the window, the menu bar and their links to the engine, and starts one program, its own engine.
 
-It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, a relay between its page and the socket of the engine the Mac already runs, and the engine of this tree, started as its child. It installs and updates nothing, and the one file its own code writes is its log, under the folder the system gives this application. Closing the window hides it: the process, its menu bar item, its links and its engine live until Quit.
+It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, and the engine of this tree, started as its child. It installs and updates nothing, and its own code writes no file. Closing the window hides it: the process, its menu bar item, its links and its engine live until Quit.
 
 ## The engine, a child of the app
 
@@ -12,21 +12,19 @@ WebKit, which draws the page, writes too, under the same identifier: `~/Library/
 
 `src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file: one module, `src/engine_child.rs`, starts one program, once. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
-| File                     | Is                                                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `src/main.rs`            | the entry: the window, the commands of the relay, the supervisor of the link, the engine and the menu bar started    |
-| `src/engine_child.rs`    | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit        |
-| `src/relay.rs`           | one exchange per request of the page, checked as the engine checks it, its secrets never logged                      |
-| `src/engine.rs`          | the link: a hello to the engine, said again when its socket changes, and never an engine started                     |
-| `src/socket_watch.rs`    | the folder of the socket watched, so an engine that replaces another is heard at once                                |
-| `src/link_log.rs`        | the log of the link, the one file the process writes                                                                 |
-| `src/window.rs`          | the window shown once its page has drawn, or after a cap, and hidden when it is closed                               |
-| `src/menubar.rs`         | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite     |
-| `src/notices.rs`         | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post   |
-| `macos/menubar/`         | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                         |
-| `macos/menubar/stories/` | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it               |
-| `build.rs`               | the calls let through and the place of the socket, read from the adapter of the engine in `../src/`; the panel built |
-| `tauri.conf.json`        | the name, the identifier and the window of the application                                                           |
+| File                     | Is                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `src/main.rs`            | the entry: the window, the commands to the engine, the engine and the menu bar started                              |
+| `src/engine_child.rs`    | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit       |
+| `src/next.rs`            | the commands of the window to the engine: one connection per call to the engine's socket, the calls it lets through |
+| `src/link.rs`            | a connection to the engine's socket, given up after a limit when the engine accepts nothing                         |
+| `src/window.rs`          | the window shown once its page has drawn, or after a cap, and hidden when it is closed                              |
+| `src/menubar.rs`         | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite    |
+| `src/notices.rs`         | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post  |
+| `macos/menubar/`         | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                        |
+| `macos/menubar/stories/` | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it              |
+| `build.rs`               | the panel built, and the table of its stories                                                                       |
+| `tauri.conf.json`        | the name, the identifier and the window of the application                                                          |
 
 ## The menu bar
 

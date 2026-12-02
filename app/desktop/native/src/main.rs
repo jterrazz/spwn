@@ -1,16 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod engine;
 mod engine_child;
+mod link;
 mod menubar;
 mod next;
 mod notices;
-mod relay;
 mod window;
 
 use std::sync::Arc;
 
-use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 #[cfg(target_os = "macos")]
@@ -21,7 +19,6 @@ fn reopen(app: &AppHandle, event: &RunEvent) {
     } = event
     {
         window::reopened(app);
-        app.state::<Arc<engine::Relay>>().wake();
     }
 }
 
@@ -65,45 +62,26 @@ fn panel(app: &AppHandle) {
 #[cfg(not(target_os = "macos"))]
 fn panel(_app: &AppHandle) {}
 
-// invariant: this process holds a window, the menu bar of macOS, their links to the engines, and its own engine as a
-// invariant: child. It starts no other program, installs nothing and updates nothing; `footprint_test.rs` holds it to
-// invariant: that.
+// invariant: this process holds a window, the menu bar of macOS, their links to the engine, and its own engine as a
+// invariant: child. It starts no other program, installs nothing, updates nothing and writes no file;
+// invariant: `footprint_test.rs` holds it to that.
 fn main() {
-    let relay = engine::Relay::new();
-    let loading = relay.exchanges.clone();
-    let closing = relay.exchanges.clone();
     tauri::Builder::default()
-        .manage(relay.clone())
         .manage(Arc::new(engine_child::Engine::default()))
         .manage(Arc::new(next::Calls::default()))
         .manage(window::Shown::default())
         .invoke_handler(tauri::generate_handler![
-            engine::engine_link,
-            engine::engine_open,
-            engine::engine_cancel,
-            engine::engine_close,
             next::next_ask,
             next::next_hang,
             notices::notices_allow,
             window::window_ready,
             window::window_asked
         ])
-        .on_page_load(move |webview, payload| {
-            if payload.event() == PageLoadEvent::Started {
-                loading.close_owner(webview.label());
-            }
-        })
-        .on_window_event(move |window, event| {
-            on_window(window, event);
-            if matches!(event, WindowEvent::Destroyed) {
-                closing.close_owner(window.label());
-            }
-        })
-        .setup(move |app| {
+        .on_window_event(on_window)
+        .setup(|app| {
             child(app.handle());
             window::sized(app.handle());
             window::backstop(app.handle().clone());
-            engine::supervise(app.handle().clone(), relay);
             panel(app.handle());
             Ok(())
         })

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::relay::connect_within;
+use crate::link::connect_within;
 
 // value: the watch the app asks the engine: what the engine tells the owner of, each as it happens.
 pub const WATCHED: &str = "engine.notices";

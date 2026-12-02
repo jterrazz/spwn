@@ -18,7 +18,7 @@ use tauri::State;
 pub const ASKED: [&str; 5] = ["engine.judge", "engine.status", "navigation.read", "pages.list", "pages.read"];
 
 // value: the gestures of a machine's life the place of a machine offers, which no part's page declares. The engine
-// judges each one; before the swap it refuses each one on a machine the released Spwn runs.
+// judges each one.
 pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
 
 #[path = "acts.generated.rs"]

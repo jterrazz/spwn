@@ -1,13 +1,10 @@
-const SOURCES: [(&str, &str); 10] = [
+const SOURCES: [(&str, &str); 7] = [
     ("main.rs", include_str!("main.rs")),
     ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
     ("notices.rs", include_str!("notices.rs")),
-    ("relay.rs", include_str!("relay.rs")),
-    ("engine.rs", include_str!("engine.rs")),
-    ("link_log.rs", include_str!("link_log.rs")),
-    ("socket_watch.rs", include_str!("socket_watch.rs")),
+    ("link.rs", include_str!("link.rs")),
     ("window.rs", include_str!("window.rs")),
 ];
 
@@ -24,8 +21,6 @@ const WRITES: [&str; 9] = [
     "fs::copy",
     "set_permissions",
 ];
-
-const LOG: &str = "link_log.rs";
 
 fn saying<'a>(words: &'a [&'a str], source: &'a str) -> Vec<&'a str> {
     words
@@ -58,20 +53,18 @@ fn the_process_starts_one_program_its_bundled_engine() {
 }
 
 #[test]
-fn the_process_writes_its_own_log_and_nothing_else() {
-    // Given - every source of the process but the log of the link
+fn the_process_writes_no_file() {
+    // Given - every source of the process
 
     // When - each is read for what writes, moves or removes a file
     let writing: Vec<(&str, Vec<&str>)> = SOURCES
         .iter()
-        .filter(|(name, _)| *name != LOG)
         .map(|(name, source)| (*name, saying(&WRITES, source)))
         .filter(|(_, said)| !said.is_empty())
         .collect();
 
-    // Then - none does, and the log is written under the folder the system gives this application alone
+    // Then - none does
     assert_eq!(writing, []);
-    assert!(include_str!("engine.rs").contains("LinkLog::in_folder(app.path().app_log_dir().ok())"));
 }
 
 const PANEL: [(&str, &str); 7] = [
@@ -196,9 +189,8 @@ fn the_permission_of_notifications_is_asked_from_one_place_only() {
 
 #[test]
 fn every_source_of_the_process_is_read() {
-    // Given - the modules the process declares, in its entry and under its link
-    let declared = [include_str!("main.rs"), include_str!("engine.rs")]
-        .concat()
+    // Given - the modules the process declares, in its entry
+    let declared = include_str!("main.rs")
         .lines()
         .filter(|line| {
             line.starts_with("mod ") && *line != "mod tests;" && *line != "mod footprint;"
