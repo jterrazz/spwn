@@ -34,13 +34,13 @@ function tree(folder: string, below = ''): readonly string[] {
         .flatMap((name) => {
             const path = below === '' ? name : `${below}/${name}`;
             const stat = statSync(join(folder, path));
-            const line = `${path} ${(stat.mode & 0o777).toString(8)}`;
+            const line = `${path} ${(stat.mode % 0o1000).toString(8)}`;
             return stat.isDirectory() ? [line, ...tree(folder, path)] : [line];
         });
 }
 
-describe('ssh files', () => {
-    test("Spwn's own ssh files are written only in the folder ssh of its state, closed to others, each file 0600", async () => {
+describe('ssh', () => {
+    test("the files of Spwn's own ssh are written only in the folder ssh of its state, closed to others, each file 0600", async () => {
         // Given - an empty folder of the program's state
         const [state, at] = await fresh();
 

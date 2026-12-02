@@ -260,3 +260,34 @@ export class Sshd implements Shell {
         }
     }
 }
+
+// value: a guest's shell as the system's own `sh` answers it, a folder its user's home and another its working folder,
+// so the scripts a copy sends run as they are written, each path a parameter; every command it was handed is kept.
+export function sh(
+    home: string,
+    working: string,
+): Shell & { readonly asked: (readonly string[])[] } {
+    const asked: (readonly string[])[] = [];
+    return {
+        asked,
+        close: async () => {
+            await Promise.resolve();
+        },
+        run: async (_context: Context, words: readonly string[], input?: Uint8Array) => {
+            asked.push([...words]);
+            const ran = Bun.spawn([...words], {
+                cwd: working,
+                env: { HOME: home, PATH: '/usr/bin:/bin' },
+                stderr: 'pipe',
+                stdin: input ?? new Uint8Array(),
+                stdout: 'pipe',
+            });
+            const [output, errors, exit] = await Promise.all([
+                new Response(ran.stdout).bytes(),
+                new Response(ran.stderr).text(),
+                ran.exited,
+            ]);
+            return { errors, exit, output };
+        },
+    };
+}

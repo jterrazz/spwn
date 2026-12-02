@@ -21,8 +21,7 @@ import type { Guests, Shell } from '../../../internal/application/gateway/guest.
 import { Machines } from '../../../internal/application/machines.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from './host.adapter.ts';
-import { Sh } from './sh.adapter.ts';
-import { Sshd } from './shell.adapter.ts';
+import { sh, Sshd } from './shell.adapter.ts';
 
 let scratch: string | undefined;
 let opening: Promise<Local> | undefined;
@@ -88,8 +87,22 @@ export type Copying = {
     readonly homes: ReadonlyMap<string, string>;
     readonly mac: string;
     readonly machines: Machines;
-    readonly shells: (Sh | Sshd)[];
+    readonly shells: (Shell & { readonly asked: (readonly string[])[] })[];
 };
+
+// value: the home of this Mac a copy of the proofs reaches: the program's own tree beside the owner's files, a folder
+// of a project among them, and a link to his keys.
+function laidHome(mac: string): void {
+    for (const [name, content] of Object.entries(ownTree)) {
+        lay(mac, name, content);
+    }
+    lay(mac, 'Documents/report.pdf', 'the report\n');
+    lay(mac, 'Projects/site/index.html', '<p>site</p>\n');
+    lay(mac, 'Projects/site/assets/logo.bin', spread(3000));
+    mkdirSync(join(mac, 'Projects/site/empty'), { recursive: true });
+    mkdirSync(join(mac, 'Downloads'), { recursive: true });
+    symlinkSync('../.ssh', join(mac, 'Documents/keys'));
+}
 
 // value: the copy of the proofs, its machines answered by the proofs' sshd, or by the system's own `sh` running the
 // scripts as they are written.
@@ -102,15 +115,7 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
         mkdirSync(join(root, name), { recursive: true });
     }
     homes.set('far', join(root, 'lab'));
-    for (const [name, content] of Object.entries(ownTree)) {
-        lay(mac, name, content);
-    }
-    lay(mac, 'Documents/report.pdf', 'the report\n');
-    lay(mac, 'Projects/site/index.html', '<p>site</p>\n');
-    lay(mac, 'Projects/site/assets/logo.bin', spread(3000));
-    mkdirSync(join(mac, 'Projects/site/empty'), { recursive: true });
-    mkdirSync(join(mac, 'Downloads'), { recursive: true });
-    symlinkSync('../.ssh', join(mac, 'Documents/keys'));
+    laidHome(mac);
     opening ??= opened();
     const local = await opening;
     const files = await local.files(mac);
@@ -122,7 +127,7 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
         { name: 'off', state: 'stopped' },
     );
     const dialed: string[] = [];
-    const shells: (Sh | Sshd)[] = [];
+    const shells: Copying['shells'] = [];
     const working = mkdtempSync(join(root, 'working-'));
     const guests: Guests = {
         dial: async (_context: Context, name: string, fingerprint: string): Promise<Shell> => {
@@ -135,7 +140,7 @@ export async function copying(answered: 'real' | 'sshd' = 'sshd'): Promise<Copyi
             dialed.push(name);
             const shell =
                 answered === 'real'
-                    ? new Sh(homes.get(name) ?? '', working)
+                    ? sh(homes.get(name) ?? '', working)
                     : new Sshd(homes.get(name) ?? '', scratchFolder());
             shells.push(shell);
             return await Promise.resolve(shell);

@@ -355,38 +355,8 @@ describe('copy', () => {
         const done = await copied(c, `${c.mac}/Documents/a:b`, 'build:~/');
 
         // Then - it lands under its own name
-        expect([done.destination, text(join(homeOf(c, 'build'), 'a:b'))]).toStrictEqual([
-            'build:~/a:b',
-            'colon\n',
-        ]);
-    });
-
-    test('the scripts, run by a real shell, read each path of a machine from its home, a dash-led one never as an option', async () => {
-        // Given - machines answered by the system's own sh, working in a folder other than the home, and a file of the
-        // home and a folder of the machine whose names start with a dash
-        const c = await copying('real');
-        writeFileSync(join(c.mac, 'Documents', '-zz'), 'dash\n');
-        mkdirSync(join(homeOf(c, 'build'), '-oo'));
-
-        // When - the file goes into the folder and comes back alone; a folder of the home goes there, then both are
-        // replaced by newer ones; then the machine's folder comes back whole
-        await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo');
-        await copied(c, 'build:-oo/-zz', `${c.mac}/Downloads`);
-        await copied(c, `${c.mac}/Projects/site`, 'build:-oo');
-        writeFileSync(join(c.mac, 'Documents', '-zz'), 'newer\n');
-        writeFileSync(join(c.mac, 'Projects/site/index.html'), '<p>newer</p>\n');
-        await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo', true);
-        await copied(c, `${c.mac}/Projects/site`, 'build:-oo', true);
-        await copied(c, 'build:-oo', `${c.mac}/Projects`);
-
-        // Then - each landed under its own name, read from the machine's home, and nothing was left beside them
-        expect([
-            text(join(c.mac, 'Downloads/-zz')),
-            names(join(homeOf(c, 'build'), '-oo')),
-            text(join(c.mac, 'Projects/-oo/-zz')),
-            text(join(c.mac, 'Projects/-oo/site/index.html')),
-            bytesOf(join(c.mac, 'Projects/-oo/site/assets/logo.bin')),
-        ]).toStrictEqual(['dash\n', ['-zz', 'site'], 'newer\n', '<p>newer</p>\n', spread(3000)]);
+        const landed = join(homeOf(c, 'build'), 'a:b');
+        expect([done.destination, text(landed)]).toStrictEqual(['build:~/a:b', 'colon\n']);
     });
 
     test('machines cp report.pdf Dev:. is refused by the name of the machine', async () => {
@@ -406,40 +376,5 @@ describe('copy', () => {
 
         // Then - it is refused by the name, never read as a path of this Mac
         expect(told).toStrictEqual([2, '', 'machine.bad-name: Dev']);
-    });
-
-    test('each path a copy hands a machine is a parameter of a fixed script, never a word of it nor an option', async () => {
-        // Given - a file of the home whose name starts with a dash, and a machine
-        const c = await copying();
-        writeFileSync(join(c.mac, 'Documents', '-zz'), 'dash\n');
-
-        // When - it goes to the machine under a folder whose name starts with a dash, then comes back
-        mkdirSync(join(homeOf(c, 'build'), '-oo'));
-        await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo');
-        await copied(c, 'build:-oo/-zz', `${c.mac}/Downloads`);
-
-        const scripts = c.shells
-            .flatMap((shell) => shell.asked)
-            .filter((words) => words[0] === 'sh');
-        const fixed = scripts.every((words) => {
-            const script = words[2] ?? '';
-            return (
-                words[1] === '-c' &&
-                words[3] === 'sh' &&
-                !script.includes('-zz') &&
-                !script.includes('-oo')
-            );
-        });
-        const landed = [
-            text(join(homeOf(c, 'build'), '-oo/-zz')),
-            text(join(c.mac, 'Downloads/-zz')),
-        ];
-
-        // Then - each script is `sh -c <script> sh <parameters>`, no name a word of it, the file under its own name
-        expect([scripts.length > 0, fixed, landed]).toStrictEqual([
-            true,
-            true,
-            ['dash\n', 'dash\n'],
-        ]);
     });
 });

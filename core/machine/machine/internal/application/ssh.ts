@@ -12,7 +12,7 @@ export const configFile = 'ssh/config';
 export const includedFile = 'ssh/included';
 export const knownFile = 'ssh/known_hosts';
 export const deviceFile = 'ssh/device.pub';
-const most = 1 << 20;
+const most = 1024 * 1024;
 
 const encoder = new TextEncoder();
 
@@ -29,7 +29,12 @@ function same(one: Uint8Array, other: Uint8Array): boolean {
     return one.length === other.length && one.every((byte, at) => byte === other[at]);
 }
 
-async function rewritten(context: Context, state: Files, name: string, text: string): Promise<void> {
+async function rewritten(
+    context: Context,
+    state: Files,
+    name: string,
+    text: string,
+): Promise<void> {
     const data = encoder.encode(text);
     let seen: Seen = { sum: '', there: false };
     try {
@@ -37,7 +42,7 @@ async function rewritten(context: Context, state: Files, name: string, text: str
         if (same(got.bytes, data)) {
             return;
         }
-        seen = got.seen;
+        ({ seen } = got);
     } catch (error) {
         if (!is(error, noFile) && !is(error, noFolder)) {
             throw error;
