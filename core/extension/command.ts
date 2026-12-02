@@ -14,7 +14,7 @@ export const nameGrammar: Grammar = 'name';
 export const addressGrammar: Grammar = 'address';
 // value: the words of a command, run as they are given.
 export const commandGrammar: Grammar = 'command';
-// value: what a person writes for a person or an agent to read.
+// value: what a person writes for another to read.
 export const wordsGrammar: Grammar = 'words';
 // value: no grammar is written for it yet: it is read as it is given. The list of these only shrinks.
 export const freeGrammar: Grammar = 'free';

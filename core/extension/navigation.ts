@@ -1,5 +1,5 @@
 import type { Stamp } from './blocks.ts';
-import type { Quantity, Space } from './values.ts';
+import type { Quantity } from './values.ts';
 
 /** A count or a size said at the end of an entry's row, as a number in its unit, `urgent` when it waits for the owner. */
 export type NavigationNote = {
@@ -60,8 +60,13 @@ export type NavigationWaiting = {
     readonly settings: number;
 };
 
-/** The navigation of the program: the tree of each space, the inbox, the places, and what waits outside them. */
-export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
+/**
+ * The navigation of the program: the tree of each space it names, the inbox, the places, and what waits outside them.
+ * The API names the Machine space alone; a face that draws more spaces names them itself.
+ */
+export type Navigation<Spaces extends string = 'machine'> = Readonly<
+    Record<Spaces, readonly NavigationGroup[]>
+> & {
     readonly inbox?: NavigationInbox;
     readonly places?: readonly NavigationPlace[];
     readonly waiting?: NavigationWaiting;

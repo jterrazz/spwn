@@ -227,6 +227,36 @@ export const fixturesI09: readonly Fixture[] = [
     },
     {
         rule: 'I-09',
+        breaks: "an extension's code that imports its own test, which reaches the host",
+        patch: {
+            'extensions/accounts/internal/application/signins.ts': "import '../../__tests__/accounts.test.ts';\n",
+        },
+        says: [
+            "extensions/accounts/internal/application/signins.ts: imports extensions/accounts/__tests__/accounts.test.ts: an extension's code never imports a proof of its own, which reaches what its code may not",
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension's code that imports its own specs, which reach the emulator",
+        patch: { 'extensions/accounts/extension.ts': "import { fake } from './specs/fake/fake.ts';\n" },
+        says: [
+            "extensions/accounts/extension.ts: imports extensions/accounts/specs/fake/fake.ts: an extension's code never imports a proof of its own, which reaches what its code may not",
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by Bun's import.meta.require",
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = import.meta.require('node:fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports node:fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by the runtime's process.getBuiltinModule",
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = process.getBuiltinModule('fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
         breaks: 'an extension that names another in a type',
         patch: { 'extensions/accounts/contract/list.ts': "export type Other = typeof import('../../storage/extension.ts');\n" },
         says: ['extensions/accounts/contract/list.ts: imports extensions/storage/extension.ts: an extension never imports another'],

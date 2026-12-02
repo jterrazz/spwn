@@ -4,11 +4,12 @@ import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import type { Space } from '../../../../application/gateway/engine.ts';
 import { AROUND, opened, START } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
 import { Foot, Switch, Tree } from '../frame.tsx';
 
-const NAVIGATION: Navigation = {
+const NAVIGATION: Navigation<Space> = {
     agent: [
         {
             entries: [{ label: 'Agents', mark: 'agent', nested: false, page: 'agent/agents' }],
@@ -30,7 +31,7 @@ const NAVIGATION: Navigation = {
     os: [],
 };
 
-function unread(why: string | undefined): Navigation {
+function unread(why: string | undefined): Navigation<Space> {
     return {
         ...NAVIGATION,
         machine: [{ entries: [], title: 'Machines', unread: why === undefined ? {} : { why } }],
@@ -39,7 +40,7 @@ function unread(why: string | undefined): Navigation {
 
 const still = (): void => undefined;
 
-async function tree(navigation: Navigation, state: Navigated): Promise<string> {
+async function tree(navigation: Navigation<Space>, state: Navigated): Promise<string> {
     return await rendered(createElement(Tree, { act: still, navigation, state }));
 }
 

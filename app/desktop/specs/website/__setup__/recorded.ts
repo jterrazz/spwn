@@ -1,7 +1,7 @@
 import { api } from '@spwn/core/extension/display';
 import type { ListedPage, Navigation, PageRead } from '@spwn/core/extension/display';
 
-import type { Engine } from '../../../src/application/gateway/engine.ts';
+import type { Engine, Space } from '../../../src/application/gateway/engine.ts';
 import type {
     Heard,
     Transport,
@@ -117,7 +117,7 @@ function answered(call: string, input: unknown): unknown {
     return typeof line === 'object' && line !== null && 'answer' in line ? line.answer : undefined;
 }
 
-function isNavigation(value: unknown): value is Navigation {
+function isNavigation(value: unknown): value is Navigation<Space> {
     return typeof value === 'object' && value !== null && 'machine' in value && 'places' in value;
 }
 

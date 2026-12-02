@@ -57,7 +57,7 @@ export type PageRead =
  * gives the input. It holds no word of confirmation: only the sheet of the program confirms. It is never the API's
  * `Call`, the act an extension declares.
  */
-export type Made = {
+export type CallLine = {
     readonly arguments: Readonly<Record<string, string>>;
     readonly call: string;
     readonly target?: string;
@@ -82,7 +82,7 @@ export type Page = {
  * of the page, and made through the sheets of the program.
  */
 export type Client = {
-    readonly act: (call: Made) => Promise<Outcome>;
+    readonly act: (call: CallLine) => Promise<Outcome>;
     readonly read: (call: string, asked: Asked) => Promise<unknown>;
 };
 

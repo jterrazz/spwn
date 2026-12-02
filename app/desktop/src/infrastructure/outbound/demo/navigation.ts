@@ -4,10 +4,9 @@ import type {
     NavigationEntry,
     NavigationGroup,
     NavigationPlace,
-    Space,
 } from '@spwn/core/extension/display';
 
-import type { Contribution } from '../../../application/gateway/engine.ts';
+import type { Contribution, Space } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, count } from './cells.ts';
 import { declared, EXTENDING } from './declared.ts';
@@ -242,7 +241,10 @@ function waiting(contributions: readonly Contribution[]): NonNullable<Navigation
  * the extensions of each space drawn from the contributions of the program, the tree of each Mac and machine, and
  * what waits for the owner outside the spaces.
  */
-export function navigation(contributions: readonly Contribution[], standIns: StandIns): Navigation {
+export function navigation(
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): Navigation<Space> {
     return {
         agent: [
             group('agent', undefined, OPENING),

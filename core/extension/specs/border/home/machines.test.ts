@@ -26,15 +26,15 @@ describe('machines', () => {
         }
     });
 
-    test('(d) the home is answered for This Mac alone, and every other machine has none', async () => {
-        // Given - the specimen granted the files of the host, on This Mac homed in a folder and on two other machines
+    test('(d) the home is answered for This Mac alone, though every other machine holds one', async () => {
+        // Given - the specimen granted the files of the host, on This Mac and on two other machines, each homed
         const e: Extension = { ...example(), grants: [hostFiles] };
         const root = mkdtempSync(join(tmpdir(), 'border-home-'));
         folders.push(root);
         const handles = [
             scoped(e, newMachine(thisMac, e).homed(root)),
-            scoped(e, newMachine('dev', e)),
-            scoped(e, newMachine('build', e)),
+            scoped(e, newMachine('dev', e).homed(root)),
+            scoped(e, newMachine('build', e).homed(root)),
         ];
 
         // When - each is asked for its home
@@ -44,7 +44,7 @@ describe('machines', () => {
             reached.push(await said(asked));
         }
 
-        // Then - This Mac answers, and each other machine is said to have no home
+        // Then - This Mac answers, and the core refuses the home of each other machine
         expect(reached).toStrictEqual([
             'answered',
             'extension.no-home: dev',

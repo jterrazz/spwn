@@ -1,7 +1,7 @@
 import type { Asked, Block, Navigation, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import type { Contribution } from '../../../../application/gateway/engine.ts';
+import type { Contribution, Space } from '../../../../application/gateway/engine.ts';
 import { demoEngine } from '../demo.ts';
 import type { StandIns } from '../stand-in.ts';
 
@@ -88,7 +88,7 @@ describe('navigation', () => {
 
     test('the tree of a machine lists only the extensions on there', () => {
         // Given - the navigation of the demo
-        let heard: Navigation | undefined;
+        let heard: Navigation<Space> | undefined;
         demoEngine('drawn', LISTED, STOOD, unasked).navigate((navigation) => {
             heard = navigation;
         });

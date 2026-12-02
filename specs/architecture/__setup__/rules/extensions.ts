@@ -60,6 +60,9 @@ function refused(tree: Tree, file: string, brick: string, edge: Edge): string | 
         return hostRefused(tree, file, brick, edge.specifier);
     }
     const inside = edge.target.kind === 'local' ? edge.target.path : '';
+    if (!proved && within(inside, brick) && proof(tree, inside)) {
+        return `${file}: imports ${inside}: an extension's code never imports a proof of its own, which reaches what its code may not`;
+    }
     if (reached(inside, brick, proved)) {
         return undefined;
     }

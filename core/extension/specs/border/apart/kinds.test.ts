@@ -46,4 +46,16 @@ describe('kinds', () => {
             'extension.not-granted: example: the folder of the home other-cache',
         ]);
     });
+
+    test('(b) an extension reads no key of the configuration of another, on the machine that resolved it', () => {
+        // Given - a machine that resolved the specimen's section, a word of it set as the environment sets it
+        const machine = newMachine('dev', example()).configure('word', 'hello');
+
+        // When - the specimen and the other extension read their configuration on it
+        const own = scoped(example(), machine).configuration();
+        const theirs = scoped(other, machine).configuration();
+
+        // Then - the specimen reads its word, and the other reads no key at all
+        expect([own.get('word'), [...theirs.keys()]]).toStrictEqual(['hello', []]);
+    });
 });

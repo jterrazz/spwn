@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { Call, Engine, EngineLine } from '../../../../application/gateway/engine.ts';
+import type { Call, Engine, EngineLine, Space } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import {
@@ -23,7 +23,7 @@ const work = working((error) => {
     throw error;
 });
 
-const NAVIGATION: Navigation = {
+const NAVIGATION: Navigation<Space> = {
     agent: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' }],
@@ -44,7 +44,7 @@ type Spoken = {
     readonly engine: Engine;
     readonly following: () => number;
     readonly line: (line: EngineLine) => void;
-    readonly navigation: (navigation: Navigation) => void;
+    readonly navigation: (navigation: Navigation<Space>) => void;
     readonly page: (page: string, read: PageRead) => void;
     readonly reading: () => string[];
 };
@@ -57,7 +57,7 @@ const DOCUMENT: PageRead = {
 
 function spoken(): Spoken {
     const lines = new Set<(line: EngineLine) => void>();
-    const navigations = new Set<(navigation: Navigation) => void>();
+    const navigations = new Set<(navigation: Navigation<Space>) => void>();
     const pages = new Map<string, (read: PageRead) => void>();
     const asks: Asked[] = [];
     const calls: Call[] = [];

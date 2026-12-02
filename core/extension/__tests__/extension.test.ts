@@ -263,4 +263,14 @@ describe('extension', () => {
             'This Mac',
         ]);
     });
+
+    test('no file of the two faces names the Agent or the OS space, which beta 1.0 leaves out', () => {
+        // Given - every file of the zone, each read whole
+        const named = files.flatMap((file) =>
+            /\b(?:agents?|os)\b/iu.test(readFileSync(join(zone, file), 'utf8')) ? [file] : [],
+        );
+
+        // Then - none says either word
+        expect(named).toStrictEqual([]);
+    });
 });

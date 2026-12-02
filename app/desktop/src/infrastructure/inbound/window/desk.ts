@@ -1,6 +1,6 @@
 import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/core/extension/display';
 
-import type { Confirmed, Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import type { Confirmed, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Begin, Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
@@ -30,7 +30,7 @@ export type Held = {
     readonly asking: Calling | undefined;
     readonly beneath: PageRead | undefined;
     readonly line: EngineLine;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
     readonly pending: readonly string[];
     readonly read: PageRead;
     readonly state: Navigated;

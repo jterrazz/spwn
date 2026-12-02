@@ -1,5 +1,5 @@
 import { api, definePage, escaped, isDocument } from '../display.ts';
-import type { Block, Made, PageDocument } from '../display.ts';
+import type { Block, CallLine, PageDocument } from '../display.ts';
 
 interface Note {
     says: string;
@@ -53,7 +53,7 @@ describe('display', () => {
         // When - it is read as the document of a page
         const document = pageOf(written);
         const kinds = document.blocks.map((block: Block) => block.kind);
-        const asked: Made = { arguments: {}, call: 'example.free', target: 'dev' };
+        const asked: CallLine = { arguments: {}, call: 'example.free', target: 'dev' };
 
         // Then - its blocks say their kind, and its button names the call a typed action makes
         expect(api).toBe(31);

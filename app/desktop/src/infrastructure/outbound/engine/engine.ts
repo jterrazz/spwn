@@ -7,7 +7,7 @@ import type {
     PageRead,
 } from '@spwn/core/extension/display';
 
-import type { Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import type { Call, Engine, EngineLine, Space } from '../../../application/gateway/engine.ts';
 import { once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
@@ -83,7 +83,7 @@ function isRead(value: unknown): value is PageRead {
     );
 }
 
-function isNavigation(value: unknown): value is Navigation {
+function isNavigation(value: unknown): value is Navigation<Space> {
     return (
         isObject(value) &&
         Array.isArray(value.agent) &&

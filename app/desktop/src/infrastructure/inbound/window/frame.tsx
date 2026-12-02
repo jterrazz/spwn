@@ -3,12 +3,11 @@ import type {
     NavigationEntry,
     NavigationGroup,
     NavigationPlace,
-    Space,
 } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';
-import type { EngineLine } from '../../../application/gateway/engine.ts';
+import type { EngineLine, Space } from '../../../application/gateway/engine.ts';
 import {
     AROUND,
     entered,
@@ -177,7 +176,7 @@ export function Tree({
     state,
 }: {
     readonly act: Act;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
     readonly state: Navigated;
 }): ReactElement {
     const place = placed(navigation, state.page);

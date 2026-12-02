@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Extension } from '../../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot } from '../../../../extension/extension.ts';
 import type { AdminPlan } from '../../../../extension/machine.ts';
+import { thisMac } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { scoped } from '../../../host/host.ts';
@@ -90,7 +91,7 @@ describe('homed', () => {
         // Given - a machine homed in a folder of two files
         const e = shelving();
         const root = homeOf();
-        const handle = scoped(e, newMachine('mac', e).homed(root));
+        const handle = scoped(e, newMachine(thisMac, e).homed(root));
 
         // When - its home is asked for its folders, its files, a folder to make and a whole path
         const home = await handle.home(background());
@@ -114,7 +115,7 @@ describe('homed', () => {
         const e = shelving();
         const root = homeOf();
         const why = new Error('the disk is gone');
-        const handle = scoped(e, newMachine('mac', e).homedFailing(root, why));
+        const handle = scoped(e, newMachine(thisMac, e).homedFailing(root, why));
 
         // When - its home is read, and asked to make, to erase and to move
         const home = await handle.home(background());
