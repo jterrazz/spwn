@@ -1,0 +1,128 @@
+import type { Extension } from '../../../../extension/extension.ts';
+import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../../extension/extension.ts';
+import type { AdminPlan } from '../../../../extension/machine.ts';
+import { writes } from '../../../../extension/vocabulary.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import { scoped } from '../../../host/host.ts';
+import { example } from '../__fixtures__/example.ts';
+import { newMachine } from './__setup__/machine.adapter.ts';
+
+async function said(promise: Promise<unknown>): Promise<string> {
+    try {
+        await promise;
+        return 'answered';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+function plain(name: string): string {
+    return `extension.not-granted: example: the name ${JSON.stringify(name)}, which is no plain name`;
+}
+
+const warm: AdminPlan = { does: [writes('warm up', ['up']).asRoot()], name: 'warm' };
+
+function declaring(more: Partial<Extension> = {}): Extension {
+    return { ...example(), grants: [], ...more };
+}
+
+describe('scoped', () => {
+    test('a reach to the machine is answered only for the grant the extension declares', async () => {
+        // Given - the specimen with and without the grant to run on the machine
+        const granted = declaring({ grants: [runOnMachine] });
+        const ungranted = declaring();
+        const machine = newMachine('dev', granted).answer('hi\n', 0, 'motd');
+
+        // When - each asks the machine to run a command
+        const ran = await scoped(granted, machine).run(background(), 'motd');
+        const refused = await said(scoped(ungranted, machine).run(background(), 'motd'));
+
+        // Then - the first is answered, the second is not granted, and the machine ran the first alone
+        expect(ran).toStrictEqual({ exit: 0, output: 'hi\n' });
+        expect(refused).toBe('extension.not-granted: example: run-on-machine');
+        expect(machine.ran).toStrictEqual(['motd']);
+    });
+
+    test('the entries and histories an extension reaches are the kinds and histories it declares', async () => {
+        // Given - the specimen, which declares the kind greeting and the history greetings
+        const e = declaring();
+        const handle = scoped(e, newMachine('dev', e));
+
+        // When - it reaches those it declares, and others
+        const shelf = await handle.entries(background(), 'greeting');
+        const other = await said(handle.entries(background(), 'other'));
+        await handle.remember(background(), 'greetings', '{"at":"now"}');
+        const kept = await handle.history(background(), 'greetings');
+        const unkept = await said(handle.history(background(), 'other'));
+        const forgotten = await said(handle.remember(background(), 'other', '{}'));
+
+        // Then - what it declares is answered, and each other is not granted
+        expect(shelf.map((one) => one.name)).toStrictEqual(['hello']);
+        expect(kept).toStrictEqual(['{"at":"now"}']);
+        expect(other).toBe('extension.not-granted: example: the kind other');
+        expect(unkept).toBe('extension.not-granted: example: the history other');
+        expect(forgotten).toBe('extension.not-granted: example: the history other');
+    });
+
+    test('the home of the machine is reached only with the grant `host-files`', async () => {
+        // Given - the specimen with and without the grant
+        const granted = declaring({ grants: [hostFiles] });
+        const ungranted = declaring();
+
+        // When - each asks the machine for its home
+        const reached = await said(scoped(granted, newMachine('dev', granted)).home(background()));
+        const refused = await said(
+            scoped(ungranted, newMachine('dev', ungranted)).home(background()),
+        );
+
+        // Then - the first reaches the machine, which has none, and the second is not granted
+        expect(reached).toBe('extension.no-home: dev');
+        expect(refused).toBe('extension.not-granted: example: host-files');
+    });
+
+    test('a file of the home is reached only with the grant `home-files`, in a folder the extension names, by one plain name', async () => {
+        // Given - the specimen with the grant and a folder `cache`, and the same with no grant
+        const granted = declaring({ grants: [homeFiles], home: ['cache'] });
+        const handle = scoped(granted, newMachine('dev', granted));
+        const ungranted = declaring();
+        const without = scoped(ungranted, newMachine('dev', ungranted));
+
+        // When - it reads and removes in that folder, in another, and by names that are no plain name
+        const read = await said(handle.read(background(), 'cache', 'a.txt'));
+        const removed = await said(handle.remove(background(), 'cache', 'a.txt'));
+        const elsewhere = await said(handle.read(background(), 'other', 'a.txt'));
+        const path = await said(handle.read(background(), 'cache', 'a/b'));
+        const empty = await said(handle.remove(background(), 'cache', ''));
+        const up = await said(handle.read(background(), 'cache', '..'));
+        const here = await said(handle.read(background(), 'cache', '.'));
+        const installed = await said(handle.installed(background(), '/usr/bin/tool'));
+        const refused = await said(without.read(background(), 'cache', 'a.txt'));
+        const unseen = await said(without.installed(background(), '/usr/bin/tool'));
+
+        // Then - a reach it may make arrives at the machine, which holds no door, and every other is not granted
+        const held = 'dev: a machine held in memory holds no door to files and no port of root';
+        const grant = 'extension.not-granted: example: home-files';
+        expect([read, removed, installed]).toStrictEqual([held, held, held]);
+        expect(elsewhere).toBe('extension.not-granted: example: the folder of the home other');
+        expect([path, empty, up, here]).toStrictEqual(['a/b', '', '..', '.'].map(plain));
+        expect([refused, unseen]).toStrictEqual([grant, grant]);
+    });
+
+    test('a plan is run as root only with the grant `run-as-root` and for a plan the extension declares', async () => {
+        // Given - the specimen with the grant and one plan, and the same with no grant
+        const granted = declaring({ admin: [warm], grants: [runAsRoot] });
+        const handle = scoped(granted, newMachine('dev', granted));
+        const ungranted = declaring({ admin: [warm] });
+        const without = scoped(ungranted, newMachine('dev', ungranted));
+
+        // When - it asks for the plan, for another, and the one without the grant asks for the plan
+        const asked = await said(handle.root(background(), 'warm'));
+        const other = await said(handle.root(background(), 'cool'));
+        const refused = await said(without.root(background(), 'warm'));
+
+        // Then - the plan it declares arrives at the machine, and the others are not granted
+        expect(asked).toContain('holds no door to files and no port of root');
+        expect(other).toBe('extension.not-granted: example: the admin plan cool');
+        expect(refused).toBe('extension.not-granted: example: run-as-root');
+    });
+});

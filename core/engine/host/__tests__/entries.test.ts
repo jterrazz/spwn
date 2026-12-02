@@ -4,7 +4,9 @@ import { join, resolve } from 'node:path';
 
 import type { Kind } from '../../../extension/concepts.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
+import { noFolder } from '../../system/contract/errors.ts';
 import { entries } from '../host.ts';
+import { door } from './__setup__/files.adapter.ts';
 
 const root = resolve(import.meta.dir, '../../../..');
 
@@ -227,7 +229,101 @@ function differs(one: Case, go: Answer, port: Answer): string {
     return alike ? '' : `${one.name}: Go ${JSON.stringify(go)}, TypeScript ${JSON.stringify(port)}`;
 }
 
+function sayingOf(says: string): Uint8Array {
+    return encoder.encode(`kind: probe\nsays: ${says}\n`);
+}
+
+// value: a kind of the proof, with the files its extension ships, that accepts what `accepts` lets through.
+function probing(
+    shipped: readonly (readonly [string, Uint8Array])[],
+    accepts: Kind['accepts'] = () => undefined,
+): Kind {
+    return { accepts, name: 'probe', shipped: new Map(shipped) };
+}
+
+async function failureOf(promise: Promise<unknown>): Promise<string> {
+    try {
+        await promise;
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
 describe('entries', () => {
+    test('the entries of the project and of the extension are one list by name, the project read through its door, and the files that are no entry are none', async () => {
+        // Given - a project with an entry and a text file, and an extension that ships one entry and a folder's file
+        const project = door({
+            list: async () => await Promise.resolve(['mine.yaml', 'notes.txt']),
+            read: async (_context, name) =>
+                await Promise.resolve({
+                    bytes: sayingOf(name),
+                    seen: { sum: '', there: true },
+                }),
+        });
+        const kind = probing([
+            ['theirs.yaml', sayingOf('shipped')],
+            ['folder/inner.yaml', sayingOf('inner')],
+        ]);
+
+        // When - they are listed, and listed again with no door to a project
+        const both = await entries(background(), kind, project);
+        const shipped = await entries(background(), kind, undefined);
+
+        // Then - the project's entry and the shipped one are sorted together, and the shipped alone is the one
+        expect(both.map((one) => one.name)).toStrictEqual(['mine', 'theirs']);
+        expect(both[0]?.document).toContain('store/probe/mine.yaml');
+        expect(shipped.map((one) => one.name)).toStrictEqual(['theirs']);
+    });
+
+    test('a project with no folder of the kind has no entry of its own, and any other failure of its door is answered', async () => {
+        // Given - a door that says there is no folder, and one that fails otherwise
+        const kind = probing([['theirs.yaml', sayingOf('shipped')]]);
+        const missing = door({
+            list: async (_context, folder) => await Promise.reject(noFolder.of(folder)),
+        });
+        const broken = door({
+            list: async () => await Promise.reject(new Error('the door is shut')),
+        });
+
+        // When - each is asked for the entries
+        const none = await entries(background(), kind, missing);
+        const refused = await failureOf(entries(background(), kind, broken));
+
+        // Then - the first answers the shipped entry alone, the second its failure
+        expect(none.map((one) => one.name)).toStrictEqual(['theirs']);
+        expect(refused).toBe('the door is shut');
+    });
+
+    test('an entry of the project under the name of one the extension ships, one the door cannot read, and one its kind refuses are each named by their file', async () => {
+        // Given - a project whose door reads a file of a shipped name and fails on another, and a kind that refuses what says `no`
+        const project = door({
+            list: async () => await Promise.resolve(['theirs.yaml']),
+            read: async () =>
+                await Promise.resolve({ bytes: sayingOf('mine'), seen: { sum: '', there: true } }),
+        });
+        const unread = door({
+            list: async () => await Promise.resolve(['cut.yaml']),
+            read: async () => await Promise.reject(new Error('the file is gone')),
+        });
+        const shipped = probing([['theirs.yaml', sayingOf('shipped')]]);
+        const refusing = probing([['no.yaml', sayingOf('no')]], (document) =>
+            document.includes('"no"') ? new Error('the kind says no') : undefined,
+        );
+
+        // When - each is listed
+        const twice = await failureOf(entries(background(), shipped, project));
+        const gone = await failureOf(entries(background(), shipped, unread));
+        const said = await failureOf(entries(background(), refusing, undefined));
+
+        // Then - each failure names the file it is about
+        expect(twice).toBe(
+            'store/probe/theirs.yaml: the extension ships an entry of that name, and nothing replaces one by its name: give yours another',
+        );
+        expect(gone).toBe('store/probe/cut.yaml: the file is gone');
+        expect(said).toBe('store/probe/no.yaml: the kind says no');
+    });
+
     test('the port reads every entry of the stores, and each document of the proof, as go-yaml and Go read them', async () => {
         // Given - the stores' entries and the documents of the proof, each read by the oracle's `Entries`
         const cases = [...stores(), ...documents];

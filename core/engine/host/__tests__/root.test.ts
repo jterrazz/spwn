@@ -6,7 +6,11 @@ import { background } from '../../../kernel/confirmation/context.ts';
 import type { RootPort } from '../../system/contract/root.ts';
 import { hold, plan, root, validate } from '../host.ts';
 
-type Door = { readonly ending?: boolean; readonly failing?: readonly string[] };
+type Door = {
+    readonly ending?: boolean;
+    readonly failing?: readonly string[];
+    readonly gate?: Promise<void>;
+};
 
 // value: a port of root that notes what it is asked, and answers the exit status of the programs it is told fail.
 function portOf(log: string[], door: Door = {}): RootPort {
@@ -23,12 +27,17 @@ function portOf(log: string[], door: Door = {}): RootPort {
                 },
                 run: async (_run, command) => {
                     log.push(`run ${[command.program, ...(command.args ?? [])].join(' ')}`);
+                    await door.gate;
                     const exit = (door.failing ?? []).includes(command.program) ? 3 : 0;
                     return await Promise.resolve({ errors: '', exit, output: '' });
                 },
             });
         },
     };
+}
+
+function nothing(): void {
+    return undefined;
 }
 
 function warming(): AdminPlan {
@@ -125,6 +134,32 @@ describe('root', () => {
         ]);
     });
 
+    test('an end asked while the steps run waits for them, so nothing is taken back before it was set', async () => {
+        // Given - a port whose steps wait on a gate, and a plan authorized on it
+        const log: string[] = [];
+        let release: () => void = nothing;
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const rooted = await root(background(), portOf(log, { gate }), held());
+
+        // When - the plan is asked to run and to end together, and the gate opens
+        const running = rooted.run(background());
+        const ending = rooted.end(background());
+        release();
+        await running;
+        await ending;
+
+        // Then - every step ran before the undo, and the authorization ended last
+        expect(log).toStrictEqual([
+            'authorize up,more,down',
+            'run up',
+            'run more x',
+            'run down',
+            'end',
+        ]);
+    });
+
     test('the engine holds its own copy of each plan: a plan changed after it was held never reaches root', () => {
         // Given - an extension whose plan is held, then changed
         const steps = [writes('warm up', ['up']).asRoot()];
@@ -139,6 +174,7 @@ describe('root', () => {
 
         // Then - it has the one step it was held with, the other name is none, and a part with no plan is itself
         expect(found?.does.map((step) => step.run().join(' '))).toStrictEqual(['up']);
+        expect(found).not.toBe(owned?.admin?.[0]);
         expect(none).toBeUndefined();
         expect(bare[0]?.admin).toBeUndefined();
     });

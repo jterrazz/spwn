@@ -1,33 +1,8 @@
 import { background } from '../../../kernel/confirmation/context.ts';
 import { noFile, noFolder } from '../../system/contract/errors.ts';
-import type { Files } from '../../system/contract/files.ts';
 import { claimed, home } from '../host.ts';
 import type { Held } from '../host.ts';
-
-async function unused(): Promise<never> {
-    return await Promise.reject(new Error('the proof did not expect this reach of the door'));
-}
-
-// value: a door to files that reaches nothing but what the proof gives it.
-function door(given: Partial<Files>): Files {
-    return {
-        discard: unused,
-        erase: unused,
-        exchange: unused,
-        identity: unused,
-        list: unused,
-        make: unused,
-        move: unused,
-        private: unused,
-        read: unused,
-        remove: unused,
-        under: unused,
-        unlink: unused,
-        unpack: unused,
-        write: unused,
-        ...given,
-    };
-}
+import { door } from './__setup__/files.adapter.ts';
 
 async function failureOf(promise: Promise<unknown>): Promise<string> {
     try {
@@ -102,15 +77,21 @@ describe('home', () => {
     test('a file is read as nothing when the door says it is not there, and a plain file is removed as it was read', async () => {
         // Given - a home whose door has one file, and notes what it is asked to remove
         const removed: string[] = [];
+        const bounds: number[] = [];
         const files = door({
             list: async (_context, folder) => await Promise.reject(noFolder.of(folder)),
-            read: async (_context, name) =>
-                name === 'a/b'
+            read: async (_context, name, most) => {
+                bounds.push(most);
+                if (name === 'a/none/x') {
+                    return await Promise.reject(noFolder.of(name));
+                }
+                return name === 'a/b'
                     ? await Promise.resolve({
                           bytes: new TextEncoder().encode('kept'),
                           seen: { sum: 'abc', there: true },
                       })
-                    : await Promise.reject(noFile.of(name)),
+                    : await Promise.reject(noFile.of(name));
+            },
             remove: async (_context, name, seen) => {
                 removed.push(`${name} ${seen.sum}`);
                 await Promise.resolve();
@@ -121,13 +102,44 @@ describe('home', () => {
         // When - a file is read by the settings door, by the plain one, and removed
         const [bytes, found] = await held.read(background(), 'a/b');
         const [none, lost] = await held.read(background(), 'a/missing');
+        const [nowhere, unfound] = await held.read(background(), 'a/none/x');
         const plain = await held.file(background(), 'a/b');
         await held.remove(background(), 'a/b');
 
-        // Then - the one there is found, the other is nothing, and the removal holds what was read
+        // Then - the one there is found, the others are nothing, the settings are bounded at 64 KiB and a plain file at 1 MiB
         expect([new TextDecoder().decode(bytes), found]).toStrictEqual(['kept', true]);
-        expect([none.length, lost]).toStrictEqual([0, false]);
+        expect([none.length, lost, nowhere.length, unfound]).toStrictEqual([0, false, 0, false]);
         expect(new TextDecoder().decode(plain)).toBe('kept');
         expect(removed).toStrictEqual(['a/b abc']);
+        expect(bounds).toStrictEqual([65_536, 65_536, 65_536, 1_048_576, 1_048_576]);
+    });
+
+    test('every reach of a folder another program keeps in the home is claimed before the door is asked', async () => {
+        // Given - a home whose door claims every name, and reaches nothing else
+        const files = door({
+            list: async () => await Promise.resolve(['spwn-next', 'tool']),
+            under: async (_context, name) => await Promise.resolve(name.startsWith('tool')),
+        });
+        const held = home('/h', files);
+
+        // When - each way to change or place a name in it is tried
+        const erased = await failureOf(held.erase(background(), 'tool/x'));
+        const made = await failureOf(held.make(background(), 'tool/x'));
+        const from = await failureOf(held.move(background(), 'tool/x', 'mine'));
+        const to = await failureOf(held.move(background(), 'mine', 'tool/x'));
+        const kept = await failureOf(held.private(background(), 'tool/x'));
+        const removed = await failureOf(held.remove(background(), 'tool/x'));
+        const placed = await failureOf(held.within(background(), '/h/tool/x'));
+
+        // Then - each is refused as claimed, and none reached the files
+        expect([erased, made, from, to, kept, removed, placed]).toStrictEqual([
+            'extension.claimed: tool/x',
+            'extension.claimed: tool/x',
+            'extension.claimed: tool/x',
+            'extension.claimed: tool/x',
+            'extension.claimed: tool/x',
+            'extension.claimed: tool/x',
+            'extension.claimed: tool/x',
+        ]);
     });
 });
