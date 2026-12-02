@@ -2,37 +2,46 @@ import ts from 'typescript';
 
 import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
-import { emulatorFolder, isScript, marker, proof, walk, within, zoneScripts } from '../place.ts';
+import {
+    isScript,
+    marker,
+    proof,
+    walk,
+    walkEmulator,
+    within,
+    withinEmulator,
+    zoneScripts,
+} from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import { artefact } from '../tree.ts';
 import type { Tree } from '../tree.ts';
 
-// value: the folder of tier R's harness, whose name the rules read from its manifest, so a rename is the manifest's;
+// value: the folder of tier R's harness and the name it is imported by, which its files alone sit behind;
 // and the folder of the rules, which name what they refuse.
-export const sandboxFolder = 'sandbox';
-export const laws = 'specs/architecture';
-
-function harnessName(tree: Tree): string {
-    return tree.members.find((member) => member.folder === sandboxFolder)?.name ?? '';
+export const sandboxFolders = [
+    'packages/test/cell',
+    'packages/test/specs/box',
+    'packages/test/specs/contract',
+] as const;
+const sandboxSource = 'packages/test/cell';
+export const harnessName = '@spwn/test/cell';
+export function withinSandbox(path: string): boolean {
+    return sandboxFolders.some((folder) => within(path, folder));
 }
+
+export const laws = 'specs/architecture';
 
 // value: every TypeScript file outside the harness: the zones', the emulator's and the proofs of the root.
 export function outside(tree: Tree): readonly string[] {
-    return [
-        ...zoneScripts(tree),
-        ...walk(tree, emulatorFolder, isScript),
-        ...walk(tree, marker, isScript),
-    ];
+    return [...zoneScripts(tree), ...walkEmulator(tree, isScript), ...walk(tree, marker, isScript)];
 }
 
-function reachesHarness(tree: Tree, edge: Edge): boolean {
-    const name = harnessName(tree);
+function reachesHarness(edge: Edge): boolean {
     return (
-        (edge.target.kind === 'local' && within(edge.target.path, sandboxFolder)) ||
+        (edge.target.kind === 'local' && withinSandbox(edge.target.path)) ||
         (edge.target.kind === 'unexported' &&
-            name !== '' &&
-            (edge.specifier === name || edge.specifier.startsWith(`${name}/`)))
+            (edge.specifier === harnessName || edge.specifier.startsWith(`${harnessName}/`)))
     );
 }
 
@@ -41,10 +50,10 @@ function reachesHarness(tree: Tree, edge: Edge): boolean {
 export const harnessApart: Rule = {
     check(tree) {
         return outside(tree)
-            .filter((file) => within(file, emulatorFolder) || !proof(tree, file))
+            .filter((file) => withinEmulator(file) || !proof(tree, file))
             .flatMap((file) =>
                 factsOf(tree, file)
-                    .edges.filter((edge) => reachesHarness(tree, edge))
+                    .edges.filter((edge) => reachesHarness(edge))
                     .map(
                         (edge) =>
                             `${file}: imports ${edge.specifier}: tier R's harness is a test's, and no product or emulator file imports it`,
@@ -61,18 +70,20 @@ export const harnessApart: Rule = {
 // tests of the product and is held by none of it (TIER-R c10).
 export const harnessAlone: Rule = {
     check(tree) {
-        return walk(tree, sandboxFolder, isScript).flatMap((file) =>
-            factsOf(tree, file)
-                .edges.filter(
-                    (edge) =>
-                        edge.target.kind === 'unexported' ||
-                        (edge.target.kind === 'local' && !within(edge.target.path, sandboxFolder)),
-                )
-                .map(
-                    (edge) =>
-                        `${file}: imports ${edge.specifier}: tier R's harness imports no member of the workspace`,
-                ),
-        );
+        return sandboxFolders
+            .flatMap((folder) => walk(tree, folder, isScript))
+            .flatMap((file) =>
+                factsOf(tree, file)
+                    .edges.filter(
+                        (edge) =>
+                            edge.target.kind === 'unexported' ||
+                            (edge.target.kind === 'local' && !withinSandbox(edge.target.path)),
+                    )
+                    .map(
+                        (edge) =>
+                            `${file}: imports ${edge.specifier}: tier R's harness imports no member of the workspace`,
+                    ),
+            );
     },
     id: 'R-02',
     name: "tier R's harness imports no member",
@@ -120,8 +131,8 @@ export const boxRead: Rule = {
 // and the folder of the reader's own tests, which hand it the words to prove it takes them.
 const ciMark = 'marked for TIER-R by amendment 61';
 const writer = '.github/workflows/real.yaml';
-const reader = `${sandboxFolder}/src/linux/marker.regex`;
-const readerTests = `${sandboxFolder}/src/__tests__`;
+const reader = `${sandboxSource}/src/linux/marker.regex`;
+const readerTests = `${sandboxSource}/src/__tests__`;
 const kept = /(?:\.[cm]?tsx?|\.sh|\.ya?ml|\.regex|^Makefile|\/Makefile)$/u;
 const unread: ReadonlySet<string> = new Set(['__legacy__', 'docs']);
 

@@ -6,8 +6,7 @@ packages:
     - 'app/cli'
     - 'app/desktop'
     - 'app/engine'
-    - 'emulate'
-    - 'sandbox'
+    - 'packages/test'
     - 'specs'
 
 minimumReleaseAgeExclude:

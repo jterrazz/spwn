@@ -19,8 +19,7 @@
         "ssh2": "1.17.0"
     },
     "devDependencies": {
-        "@spwn/emulate": "workspace:*",
-        "@spwn/sandbox": "workspace:*",
+        "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"
     }

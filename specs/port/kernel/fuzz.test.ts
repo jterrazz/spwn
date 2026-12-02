@@ -1,5 +1,5 @@
-import { settled } from '@spwn/emulate';
 import { refusedName } from '@spwn/specs/systems/kernel';
+import { settled } from '@spwn/test/double';
 
 import { caseRoot, machineOf, processOf } from './__setup__/emulated.ts';
 import { drawn, fuzzedOn, gate } from './__setup__/fuzzed.ts';

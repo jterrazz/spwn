@@ -1,5 +1,5 @@
-import { settled } from '@spwn/emulate';
-import { real } from '@spwn/sandbox';
+import { real } from '@spwn/test/cell';
+import { settled } from '@spwn/test/double';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';

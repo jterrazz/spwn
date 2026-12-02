@@ -5,7 +5,7 @@ on:
     push:
         branches: [main]
 
-# invariant: tier R on a throwaway GitHub runner: the runner is marked as one in the words of `sandbox/src/linux/marker.regex`, which this file alone writes (rule R-07), then the tests of tier S run, then every test of tier R in a box of its own by `make real`; the runner is gone after the job, with its mark
+# invariant: tier R on a throwaway GitHub runner: the runner is marked as one in the words of `packages/test/cell/src/linux/marker.regex`, which this file alone writes (rule R-07), then the tests of tier S run, then every test of tier R in a box of its own by `make real`; the runner is gone after the job, with its mark
 jobs:
     real:
         name: Real

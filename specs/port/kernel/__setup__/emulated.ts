@@ -1,7 +1,7 @@
-import { createMachine, defineSeed, macos, ubuntu } from '@spwn/emulate';
-import type { EmulatedKernel, Machine } from '@spwn/emulate';
-import { packageData } from '@spwn/emulate/data';
 import type { KernelCase, KernelSystem } from '@spwn/specs/systems/kernel';
+import { packageData } from '@spwn/test/data';
+import { createMachine, defineSeed, macos, ubuntu } from '@spwn/test/double';
+import type { EmulatedKernel, Machine } from '@spwn/test/double';
 
 import { loaded } from './ground.ts';
 import { runOn } from './run.ts';

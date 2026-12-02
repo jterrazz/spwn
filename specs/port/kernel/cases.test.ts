@@ -1,6 +1,6 @@
-import { settled } from '@spwn/emulate';
-import { processBranches } from '@spwn/emulate/cases';
 import { kernelCases } from '@spwn/specs/systems/kernel';
+import { processBranches } from '@spwn/test/cases';
+import { settled } from '@spwn/test/double';
 
 import { runEmulatedCase } from './__setup__/emulated.ts';
 import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
