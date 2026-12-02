@@ -4,7 +4,7 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Document } from '../../kernel/page/page.ts';
 import { list, page, read } from './contract/navigation.ts';
 import { Navigation } from './internal/application/navigation.ts';
-import type { Shown } from './internal/application/navigation.ts';
+import type { Shown } from './internal/application/shown.ts';
 
 // value: a page a part of the program gave, as the engine hands it: its id, its title, the icon and the place the tree
 // lists it under, the space of its part, what reads it for a machine under the span picked, none for a page whose body

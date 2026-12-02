@@ -15,19 +15,20 @@ export const asleep = new Mode({
     when: 'the machine is asleep',
 });
 
+async function disk(_context: Context, machine: string): Promise<Document> {
+    if (machine === 'lab') {
+        throw asleep.of(machine);
+    }
+    if (machine === 'odd') {
+        throw new Error('block 1 is a tiles, which the pattern table does not hold');
+    }
+    return await Promise.resolve(document({ says: `The disk of ${machine}.` }));
+}
+
 // value: what a proof hands the brick: a page of blocks of the Machine space, a page of code of the core, a page of
 // blocks of the Agent space, a page of code of the Machine space given after the one it is listed before, and two
 // machines, one of which refuses.
 export function given(machines?: Machines): Given {
-    const disk = async (_context: Context, machine: string): Promise<Document> => {
-        if (machine === 'lab') {
-            throw asleep.of(machine);
-        }
-        if (machine === 'odd') {
-            throw new Error('block 1 is a tiles, which the pattern table does not hold');
-        }
-        return await Promise.resolve(document({ says: `The disk of ${machine}.` }));
-    };
     return {
         machines,
         pages: [

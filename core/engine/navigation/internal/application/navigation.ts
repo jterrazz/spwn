@@ -1,103 +1,37 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
+import { machines as machineSpace } from '../../../../kernel/page/navigation.ts';
+import type { Entry, Place } from '../../../../kernel/page/navigation.ts';
 import {
     absent,
     answered,
     back,
-    entry,
     everywhere,
     group,
     inbox,
     listed,
     machinePlace,
     navigation,
-    note,
     place,
-    quantity,
     refusal,
     soundNavigation,
-    unread as unreadGroup,
     waiting,
 } from '../../../../kernel/page/page.ts';
-import type { Document, Navigation as Tree, Read } from '../../../../kernel/page/page.ts';
-import { machines as machineSpace } from '../../../../kernel/page/navigation.ts';
-import type { Entry, Group, Place } from '../../../../kernel/page/navigation.ts';
+import type { Document, Read, Navigation as Tree } from '../../../../kernel/page/page.ts';
 import { unlisted, unread, unsound } from '../../contract/navigation.ts';
 import type { Asked, Pages } from '../../contract/navigation.ts';
 import { first, fleet, fleetParsed, named, parsed } from '../domain/name.ts';
-
-// value: a page a part of the program gave, as the tree lists it and as it is read: its id and title; the mark of its
-// entry, the icon its part said; its place among the pages of its space, from 1; the space of the part that gave it,
-// none for a part of the core, which is listed first; what reads it for a machine under the span picked, none for a
-// page whose body is code; what reads it over every machine of a scope, none for a page read one machine at a time;
-// whether its part is on for a machine, none for a part on everywhere; whether its part is an outline, an entry of the
-// tree of its space that nothing reads yet; the title of the group of its space that lists it, for a page of a space
-// read once for the whole space and never for a machine; and what reads that page once, none for the page of a list
-// its brick does not answer yet.
-export type Shown = {
-    readonly every?: (
-        context: Context,
-        machines: readonly string[],
-        scope: string,
-        span: string,
-    ) => Promise<Document>;
-    readonly group?: string;
-    readonly icon: string;
-    readonly id: string;
-    readonly on?: (context: Context, machine: string) => Promise<boolean>;
-    readonly order: number;
-    readonly outline?: boolean;
-    readonly read?: (context: Context, machine: string, span: string) => Promise<Document>;
-    readonly space?: string;
-    readonly title: string;
-    readonly whole?: (context: Context) => Promise<Document>;
-};
-
-async function isOn(shown: Shown, context: Context, machine: string): Promise<boolean> {
-    return shown.on === undefined || (await shown.on(context, machine));
-}
-
-// value: whether the page is one of its space, listed in a group of its own and never under a machine.
-function isSpaced(shown: Shown): boolean {
-    return (shown.group ?? '') !== '';
-}
-
-// value: the space a page is listed in: its part's, or the Machine space for a part of the core.
-function spaceOf(shown: Shown): string {
-    return (shown.space ?? '') === '' ? machineSpace : (shown.space ?? '');
-}
-
-// value: the title of the group the pages of every machine are listed under, in the tree of each space.
-const everyTitle = 'Extensions';
-
-// value: the mark of the entry of a machine, and the words of its groups. The entry of a page says the icon of its page.
-const machineMark = 'machine';
-const fleetTitle = 'Machines';
-
-// value: the groups of the tree of a machine, in their order: the pages of the core and of the Machine space under
-// no title, then the ones of each other space under its own.
-const grouped: readonly { readonly space: string; readonly title: string }[] = [
-    { space: '', title: '' },
-    { space: 'machine', title: '' },
-    { space: 'agent', title: 'Agent' },
-    { space: 'os', title: 'OS' },
-];
-
-const spaces = [machineSpace, 'agent', 'os'] as const;
-
-type Space = (typeof spaces)[number];
-
-// value: the groups of the three trees, as they are built.
-type Trees = Record<Space, Group[]>;
-
-function isSpace(space: string): space is Space {
-    return spaces.some((one) => one === space);
-}
-
-function ordered(pages: readonly Shown[]): readonly Shown[] {
-    return pages.toSorted((a, b) => a.order - b.order);
-}
+import { isOn, spaceOf } from './shown.ts';
+import type { Shown } from './shown.ts';
+import {
+    emptyTrees,
+    everyPage,
+    fleetTitle,
+    fleetUnread,
+    groupsOf,
+    machineEntry,
+    spacedPage,
+} from './tree.ts';
 
 function pageOf(name: string, document: Document | undefined, error: unknown): Read {
     if (error === undefined && document !== undefined) {
@@ -150,48 +84,29 @@ export class Navigation {
     async tree(context: Context): Promise<Tree> {
         const [names, error] = await this.#listed(context);
         if (error !== undefined) {
-            const trees: Trees = {
-                agent: [],
-                machine: [
-                    group({ title: fleetTitle, unread: unreadGroup({ why: from(error).mode.when }) }),
-                ],
-                os: [],
-            };
-            this.#spaced(trees);
-            this.#every(trees);
-            return navigation({ ...trees });
+            return fleetUnread(this.#pages, error);
         }
-        const trees: Trees = { agent: [], machine: [], os: [] };
+        const trees = emptyTrees();
         const entries: Entry[] = [];
         const needs: Entry[] = [];
         const places: Place[] = [];
         let waits = 0;
         for (const machine of names) {
             const count = this.#needs === undefined ? 0 : await this.#needs(context, machine);
-            const opens = entry({
-                label: machine,
-                mark: machineMark,
-                page: machinePlace(machine),
-                ...(count > 0
-                    ? { note: note({ amount: quantity({ unit: 'count', value: count }), urgent: true }) }
-                    : {}),
-            });
+            const opens = machineEntry(machine, count);
             if (count > 0) {
                 needs.push(opens);
                 waits += count;
             }
             entries.push(opens);
+            const groups = await groupsOf(this.#pages, context, machine);
             places.push(
-                place({
-                    back: back({ label: fleetTitle, page: first }),
-                    entry: opens,
-                    groups: await this.#groups(context, machine),
-                }),
+                place({ back: back({ label: fleetTitle, page: first }), entry: opens, groups }),
             );
         }
         trees.machine.push(group({ entries, title: fleetTitle }));
-        this.#spaced(trees);
-        this.#every(trees);
+        spacedPage(this.#pages, trees);
+        everyPage(this.#pages, trees);
         const built = navigation({
             ...trees,
             inbox: inbox({ needs }),
@@ -250,79 +165,11 @@ export class Navigation {
         }
         return await this.#machines(context).then(
             (names): readonly [readonly string[], unknown] => [names, undefined],
-            (error: unknown): readonly [readonly string[], unknown] => [[], error ?? new Error('')],
+            (error: unknown): readonly [readonly string[], unknown] => [
+                [],
+                error ?? new Error('the machines were refused with no reason'),
+            ],
         );
-    }
-
-    // invariant: a page read over every machine, and the page of an outline, is an entry of the tree of its space,
-    // once, by its order, under its own group after the machines; it opens the page of its space, never a machine's.
-    #every(trees: Trees): void {
-        for (const space of spaces) {
-            const entries = ordered(this.#pages)
-                .filter(
-                    (shown) =>
-                        (shown.every !== undefined || shown.outline === true) &&
-                        !isSpaced(shown) &&
-                        spaceOf(shown) === space,
-                )
-                .map((shown) => entry({ label: shown.title, mark: shown.icon, page: fleet(space, shown.id) }));
-            if (entries.length > 0) {
-                trees[space].push(group({ entries, title: everyTitle }));
-            }
-        }
-    }
-
-    // invariant: a page of a space is an entry of the tree of its space, once, under the group its brick named,
-    // before the group Extensions; the groups come in the order of their first page, and the pages of a group by
-    // their order. It opens the page of its space, never a machine's.
-    #spaced(trees: Trees): void {
-        const filled = new Map<Group[], Map<string, Entry[]>>();
-        for (const shown of ordered(this.#pages)) {
-            const space = spaceOf(shown);
-            if (!isSpaced(shown) || !isSpace(space)) {
-                continue;
-            }
-            const groups = trees[space];
-            const titled = filled.get(groups) ?? new Map<string, Entry[]>();
-            filled.set(groups, titled);
-            const title = shown.group ?? '';
-            let entries = titled.get(title);
-            if (entries === undefined) {
-                entries = [];
-                titled.set(title, entries);
-                groups.push(group({ entries, title }));
-            }
-            entries.push(entry({ label: shown.title, mark: shown.icon, page: fleet(space, shown.id) }));
-        }
-    }
-
-    // invariant: the pages of one space are listed by their order, and the ones of the core before the ones of the
-    // Machine space, whatever order the parts were given in. A page whose part is off on the machine is not listed there.
-    async #groups(context: Context, machine: string): Promise<readonly Group[]> {
-        const groups: { entries: Entry[]; title: string }[] = [];
-        for (const { space, title } of grouped) {
-            const entries: Entry[] = [];
-            for (const shown of ordered(this.#pages)) {
-                if (
-                    (shown.space ?? '') === space &&
-                    shown.outline !== true &&
-                    !isSpaced(shown) &&
-                    (await isOn(shown, context, machine))
-                ) {
-                    entries.push(entry({ label: shown.title, mark: shown.icon, page: named(machine, shown.id) }));
-                }
-            }
-            const [head] = groups;
-            if (entries.length === 0) {
-                continue;
-            }
-            if (title === '' && head !== undefined) {
-                head.entries.push(...entries);
-            } else {
-                groups.push({ entries, title });
-            }
-        }
-        return groups.map((one) => group(one));
     }
 
     // invariant: a page of every machine is read over the scope asked: every machine there is where its part is on, or
@@ -354,7 +201,10 @@ export class Navigation {
         }
         const scoped = on.includes(input.scope) ? [input.scope] : on;
         const scope = on.includes(input.scope) ? input.scope : everywhere;
-        return await readOf(input.page, async () => await every(context, scoped, scope, input.span));
+        return await readOf(
+            input.page,
+            async () => await every(context, scoped, scope, input.span),
+        );
     }
 
     // invariant: the place of a machine is read under the name its entry opens, for a machine that is there alone; a

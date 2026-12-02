@@ -1,10 +1,10 @@
-import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
-import { document } from '../../../../kernel/page/page.ts';
-import type { Document } from '../../../../kernel/page/page.ts';
-import { compose } from '../../composition.ts';
-import type { Given, Machines } from '../../composition.ts';
-import { asked, asleep, given, these, two, unlisted } from './__setup__/given.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
+import { document } from '../../../../../kernel/page/page.ts';
+import type { Document } from '../../../../../kernel/page/page.ts';
+import { compose } from '../../../composition.ts';
+import type { Given, Machines } from '../../../composition.ts';
+import { asked, asleep, given, these, two, unlisted } from '../__setup__/given.ts';
 
 const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
 const lab =
@@ -30,6 +30,14 @@ function page(name: string): string {
     return `{"page":"${name}"}`;
 }
 
+async function crew(): Promise<Document> {
+    return await Promise.resolve(document({ says: '2 crew' }));
+}
+
+async function desks(): Promise<Document> {
+    throw await Promise.resolve(asleep.of('the desks'));
+}
+
 // value: a page of the Machine space read over every machine, which says the scope, the span and the machines it was
 // handed, and the machine where its part is off.
 function fleet(machines: Machines): Given {
@@ -37,11 +45,19 @@ function fleet(machines: Machines): Given {
         machines,
         pages: [
             {
-                every: async (_context: Context, scoped: readonly string[], scope: string, span: string) =>
-                    await Promise.resolve(document({ says: `${scope} ${span} ${scoped.join(',')}` })),
+                every: async (
+                    _context: Context,
+                    scoped: readonly string[],
+                    scope: string,
+                    span: string,
+                ) =>
+                    await Promise.resolve(
+                        document({ says: `${scope} ${span} ${scoped.join(',')}` }),
+                    ),
                 icon: 'pulse',
                 id: 'load',
-                on: async (_context: Context, machine: string) => await Promise.resolve(machine !== 'off'),
+                on: async (_context: Context, machine: string) =>
+                    await Promise.resolve(machine !== 'off'),
                 order: 1,
                 read: async (_context: Context, machine: string, span: string) =>
                     await Promise.resolve(document({ says: `${machine} ${span}` })),
@@ -55,22 +71,41 @@ function fleet(machines: Machines): Given {
 // value: the pages of the Agent and OS spaces a proof hands the brick: two lists of Agent in one group, given out of
 // their order, one of which its brick refuses; a list of OS its brick does not answer yet; and an outline of Agent.
 function spaces(machines: Machines): Given {
-    const crew = async (): Promise<Document> => await Promise.resolve(document({ says: '2 crew' }));
-    const desks = async (): Promise<Document> => {
-        throw await Promise.resolve(asleep.of('the desks'));
-    };
     return {
         machines,
         pages: [
-            { group: 'Crew', icon: 'box', id: 'desks', order: 2, space: 'agent', title: 'Desks', whole: desks },
-            { group: 'Crew', icon: 'agent', id: 'crew', order: 1, space: 'agent', title: 'Crew', whole: crew },
+            {
+                group: 'Crew',
+                icon: 'box',
+                id: 'desks',
+                order: 2,
+                space: 'agent',
+                title: 'Desks',
+                whole: desks,
+            },
+            {
+                group: 'Crew',
+                icon: 'agent',
+                id: 'crew',
+                order: 1,
+                space: 'agent',
+                title: 'Crew',
+                whole: crew,
+            },
             { group: 'Work', icon: 'flow', id: 'runs', order: 1, space: 'os', title: 'Runs' },
-            { icon: 'shapes', id: 'atlas', order: 3, outline: true, space: 'agent', title: 'Atlas' },
+            {
+                icon: 'shapes',
+                id: 'atlas',
+                order: 3,
+                outline: true,
+                space: 'agent',
+                title: 'Atlas',
+            },
         ],
     };
 }
 
-describe('navigation', () => {
+describe('read', () => {
     test('testTheTreeIsBuiltFromWhatThePartsGave', async () => {
         // Given - the pages the parts gave, and one machine
         const handlers = compose(given(these('dev')));
@@ -138,8 +173,22 @@ describe('navigation', () => {
             ...outlined,
             pages: [
                 ...outlined.pages.slice(0, 1),
-                { icon: 'shapes', id: 'atlas', order: 2, outline: true, space: 'os', title: 'Atlas' },
-                { icon: 'checklist', id: 'ledger', order: 1, outline: true, space: 'os', title: 'Ledger' },
+                {
+                    icon: 'shapes',
+                    id: 'atlas',
+                    order: 2,
+                    outline: true,
+                    space: 'os',
+                    title: 'Atlas',
+                },
+                {
+                    icon: 'checklist',
+                    id: 'ledger',
+                    order: 1,
+                    outline: true,
+                    space: 'os',
+                    title: 'Ledger',
+                },
             ],
         });
 
@@ -171,9 +220,13 @@ describe('navigation', () => {
         const [listed, error] = await asked(handlers, 'pages.list', '');
         const read = await reads(
             handlers,
-            ['machine/dev/disk', 'machine/lab/disk', 'machine/dev/overview', 'machine/dev/moon', 'agent/dev/disk'].map(
-                page,
-            ),
+            [
+                'machine/dev/disk',
+                'machine/lab/disk',
+                'machine/dev/overview',
+                'machine/dev/moon',
+                'agent/dev/disk',
+            ].map(page),
         );
         const [, unsound] = await asked(handlers, 'pages.read', page('machine/odd/disk'));
 
@@ -183,7 +236,10 @@ describe('navigation', () => {
             undefined,
         ]);
         expect(read).toStrictEqual([
-            ['{"document":{"blocks":[],"says":"The disk of dev."},"kept":false,"state":"read"}', undefined],
+            [
+                '{"document":{"blocks":[],"says":"The disk of dev."},"kept":false,"state":"read"}',
+                undefined,
+            ],
             ['{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}', undefined],
             ['{"state":"absent"}', undefined],
             ['{"state":"absent"}', undefined],
@@ -207,7 +263,10 @@ describe('navigation', () => {
 
         // When - the pages are listed and each place is read, and a place in a build that gives none
         const [listed, error] = await asked(handlers, 'pages.list', '');
-        const read = await reads(handlers, ['machine/dev', 'machine/lab', 'machine/moon', 'agent/dev'].map(page));
+        const read = await reads(
+            handlers,
+            ['machine/dev', 'machine/lab', 'machine/moon', 'agent/dev'].map(page),
+        );
         const none = await reads(compose(given(two)), [page('machine/dev')]);
 
         // Then - the place is listed before its pages and read for a machine that is there alone
@@ -216,7 +275,10 @@ describe('navigation', () => {
             undefined,
         ]);
         expect(read).toStrictEqual([
-            ['{"document":{"blocks":[],"says":"dev is stopped."},"kept":false,"state":"read"}', undefined],
+            [
+                '{"document":{"blocks":[],"says":"dev is stopped."},"kept":false,"state":"read"}',
+                undefined,
+            ],
             ['{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}', undefined],
             ['{"state":"absent"}', undefined],
             ['{"state":"absent"}', undefined],
@@ -244,15 +306,24 @@ describe('navigation', () => {
         // Then - it is one entry after the machines, listed first, read over its scope where its part is on
         const group =
             '{"entries":[{"label":"Load","mark":"pulse","nested":false,"page":"machine/load"}],"title":"Extensions"}';
-        expect([tree.includes(`"title":"Machines"},${group}],"os":[]`), error]).toStrictEqual([true, undefined]);
+        expect([tree.includes(`"title":"Machines"},${group}],"os":[]`), error]).toStrictEqual([
+            true,
+            undefined,
+        ]);
         expect([listed, listError]).toStrictEqual([
             '{"pages":[{"page":"machine/load","title":"Load"},{"page":"machine/dev/load","title":"Load"},{"page":"machine/lab/load","title":"Load"}]}',
             undefined,
         ]);
         expect(read).toStrictEqual([
-            ['{"document":{"blocks":[],"says":"all 1h dev,lab"},"kept":false,"state":"read"}', undefined],
+            [
+                '{"document":{"blocks":[],"says":"all 1h dev,lab"},"kept":false,"state":"read"}',
+                undefined,
+            ],
             ['{"document":{"blocks":[],"says":"lab  lab"},"kept":false,"state":"read"}', undefined],
-            ['{"document":{"blocks":[],"says":"all  dev,lab"},"kept":false,"state":"read"}', undefined],
+            [
+                '{"document":{"blocks":[],"says":"all  dev,lab"},"kept":false,"state":"read"}',
+                undefined,
+            ],
             ['{"document":{"blocks":[],"says":"dev 24h"},"kept":false,"state":"read"}', undefined],
             ['{"state":"absent"}', undefined],
             ['{"state":"absent"}', undefined],
@@ -271,26 +342,41 @@ describe('navigation', () => {
 
         // When - the trees, the list and each read are asked
         const [tree, error] = await asked(handlers, 'navigation.read', '');
-        const [unlistedTree, unlistedError] = await asked(compose(spaces(unlisted)), 'navigation.read', '');
+        const [unlistedTree, unlistedError] = await asked(
+            compose(spaces(unlisted)),
+            'navigation.read',
+            '',
+        );
         const [listed, listError] = await asked(handlers, 'pages.list', '');
         const read = await reads(
             handlers,
-            ['agent/crew', 'agent/desks', 'os/runs', 'os/crew', 'machine/dev/crew', 'agent/atlas'].map(page),
+            [
+                'agent/crew',
+                'agent/desks',
+                'os/runs',
+                'os/crew',
+                'machine/dev/crew',
+                'agent/atlas',
+            ].map(page),
         );
 
         // Then - each is an entry under its group before Extensions, listed once, read once for its space
         const agent =
             '"agent":[{"entries":[{"label":"Crew","mark":"agent","nested":false,"page":"agent/crew"},{"label":"Desks","mark":"box","nested":false,"page":"agent/desks"}],"title":"Crew"},' +
             '{"entries":[{"label":"Atlas","mark":"shapes","nested":false,"page":"agent/atlas"}],"title":"Extensions"}]';
-        const os = '"os":[{"entries":[{"label":"Runs","mark":"flow","nested":false,"page":"os/runs"}],"title":"Work"}]';
-        expect([tree.startsWith(`{${agent},`), tree.includes(os), tree.includes('machine/dev/crew'), error]).toStrictEqual(
-            [true, true, false, undefined],
-        );
-        expect([unlistedTree.startsWith(`{${agent},`), unlistedTree.includes(os), unlistedError]).toStrictEqual([
-            true,
-            true,
-            undefined,
-        ]);
+        const os =
+            '"os":[{"entries":[{"label":"Runs","mark":"flow","nested":false,"page":"os/runs"}],"title":"Work"}]';
+        expect([
+            tree.startsWith(`{${agent},`),
+            tree.includes(os),
+            tree.includes('machine/dev/crew'),
+            error,
+        ]).toStrictEqual([true, true, false, undefined]);
+        expect([
+            unlistedTree.startsWith(`{${agent},`),
+            unlistedTree.includes(os),
+            unlistedError,
+        ]).toStrictEqual([true, true, undefined]);
         expect([listed, listError]).toStrictEqual([
             '{"pages":[{"page":"agent/desks","title":"Desks"},{"page":"agent/crew","title":"Crew"}]}',
             undefined,

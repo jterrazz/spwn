@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-import { compose } from '../../composition.ts';
-import { asked, two } from '../navigation/__setup__/given.ts';
+import { compose } from '../../../composition.ts';
+import { asked, two } from '../__setup__/given.ts';
 
 // value: the part of the navigation the golden holds, written compact, keys in the order they were written.
 function machineOf(answer: string): string {
