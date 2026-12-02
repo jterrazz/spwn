@@ -142,8 +142,8 @@ function reportAll(): number {
 }
 
 // invariant: `local` is `make run` on one host: the suites of this host's classes, looked up, the misses run one after
-// the other in this clone, each from a clean one, recorded, and reported; it refuses a clone that differs from its
-// commit, since the clean between two suites would remove what differs.
+// the other in this clone, each from a clean one, recorded, and reported, each suite's log in `<store>/last/`; it
+// refuses a clone that differs from its commit, since the clean between two suites would remove what differs.
 async function local(): Promise<number> {
     if (!equalToCommit()) {
         return refuse(dirty);
@@ -153,7 +153,7 @@ async function local(): Promise<number> {
     if (typeof lines === 'string') {
         return refuse(lines);
     }
-    const out = join(root, '.artifacts/runner');
+    const out = join(option('store', ''), 'last');
     const results = new Map<string, Result>();
     for (const line of lines.filter((one) => one.kind === 'run')) {
         const suite = suiteNamed(line.suite);

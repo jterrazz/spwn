@@ -143,7 +143,12 @@ function callsOf(text: string): Call[] {
     return calls;
 }
 
+// value: a quoted name as strace printed it, `NULL` the empty name of a call on the descriptor itself, and
+// undefined for a name it cut short or did not print.
 function stringOf(arg: string | undefined): string | undefined {
+    if (arg === 'NULL') {
+        return '';
+    }
     if (arg === undefined || !arg.startsWith('"') || arg.endsWith('...')) {
         return undefined;
     }
@@ -242,8 +247,9 @@ function namedBy(call: Call): Named[] {
     return [{ act: 'probe', path: named(folderOf(call.args[0]), stringOf(call.args[1])) }];
 }
 
-// invariant: every call strace printed is either an access with a path, or a line of `cut`, the calls whose path
-// could not be read; a caller that keys a run on its accesses refuses to key one with any line in `cut`.
+// invariant: every call strace printed is an access with a path, a line of `cut`, the calls whose path could not be
+// read, or a call on a descriptor that is no file (a pipe, a socket, an anonymous inode), which names no path; a
+// caller that keys a run on its accesses refuses to key one with any line in `cut`.
 export function traceOf(text: string): Traced {
     const accesses: Access[] = [];
     const argvs = new Map<number, readonly string[]>();
@@ -256,7 +262,7 @@ export function traceOf(text: string): Traced {
         for (const one of namedBy(call)) {
             if (one.path === undefined) {
                 cut.push(`${call.pid} ${call.name}(${call.args.slice(0, 2).join(', ')})`);
-            } else {
+            } else if (isAbsolute(one.path)) {
                 accesses.push({
                     act: one.act,
                     argv: argvs.get(call.pid) ?? none,

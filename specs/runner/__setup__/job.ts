@@ -55,8 +55,8 @@ function resolver(): (path: string) => string {
     const known = new Map<string, string>();
     const real = (path: string): string => {
         const found = known.get(path);
-        if (found !== undefined) {
-            return found;
+        if (found !== undefined || path.startsWith('/proc/')) {
+            return found ?? path;
         }
         let answer: string;
         try {

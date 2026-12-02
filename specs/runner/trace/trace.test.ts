@@ -60,6 +60,35 @@ describe('trace', () => {
         expect(trace.cut).toStrictEqual(['110 newfstatat(AT_FDCWD</r>, "lo"...)']);
     });
 
+    test('takes a call on a descriptor that is no file for no access at all', () => {
+        // Given - a status asked of an epoll descriptor by its empty name
+        const trace = traceOf(
+            '112 newfstatat(5<anon_inode:[eventpoll]>, "", 0xffff, AT_EMPTY_PATH) = 0',
+        );
+
+        // Then - it is neither an access nor a name cut short
+        expect([trace.accesses, trace.cut]).toStrictEqual([[], []]);
+    });
+
+    test('reads a NULL name as the descriptor itself, never as a name cut short', () => {
+        // Given - a status asked of a descriptor of the tree by a NULL name
+        const trace = traceOf('114 statx(4</r/a>, NULL, AT_EMPTY_PATH, STATX_ALL, 0xffff) = 0');
+
+        // Then - it is a probe of the descriptor's own path
+        expect(trace.accesses.map((one) => `${one.act} ${one.path}`)).toStrictEqual(['probe /r/a']);
+        expect(trace.cut).toStrictEqual([]);
+    });
+
+    test('takes a path that resolves to no absolute one for no path of the tree', () => {
+        // Given - a link of /proc that resolves to an anonymous inode
+        const trace = traceOf(
+            '113 readlinkat(AT_FDCWD</r>, "/proc/self/fd/5", "anon_inode:[eventpoll]", 4096) = 22',
+        );
+
+        // Then - observed from /r it is no input
+        expect(observe(trace.accesses, '/r', () => 'anon_inode:[eventpoll]').inputs).toStrictEqual([]);
+    });
+
     test('keys a run on what it read of the tree before writing it', () => {
         // Given - the printed run
         const trace = traceOf(printed);

@@ -1,4 +1,4 @@
-import { basename, relative, sep } from 'node:path';
+import { basename, isAbsolute, relative, sep } from 'node:path';
 
 import type { Access } from './trace.ts';
 
@@ -44,7 +44,7 @@ const placeFlags = new Set([
 
 function inTree(root: string, path: string): string | undefined {
     const rel = relative(root, path);
-    if (rel.startsWith('..') || rel.startsWith(sep)) {
+    if (!isAbsolute(path) || rel.startsWith('..') || rel.startsWith(sep)) {
         return undefined;
     }
     return rel.split(sep).join('/');
