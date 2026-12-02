@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 // value: the root of the repository, where `make real` writes the run it began.
 const repository = join(import.meta.dir, '..', '..', '..');
@@ -86,10 +86,19 @@ function checked(
 
 const said = (argv: readonly string[]): Buffer => Buffer.from(Bun.spawnSync([...argv]).stdout);
 
+// value: the folder a listing run is started in, which is how it knows it lists: bun test hands a test file neither
+// the words it was started with nor, by the rule of the port, an environment it may read.
+export const listingFolder = 'spwn-sandbox-listing';
+
+export const listingRun = (): boolean => basename(process.cwd()) === listingFolder;
+
 // invariant: a box is opened for one subject: a folder of the run's image holds what the subject is started with
 // (its words, the opener's environment, mask and limits, the declared users), `enter.sh` enters it by sudo and
 // removes all of it but `meta`, and the opener removes `meta` once it has read what the subject left there.
 export async function openBox(argv: readonly string[], declared: Declared = {}): Promise<Opened> {
+    if (listingRun()) {
+        throw new Error('refused: a listing run lists names and opens no box');
+    }
     const settings = checked(declared);
     const run = currentRun();
     const box = mkdtempSync(join(run, 'boxes', 'box-'));

@@ -1,12 +1,20 @@
-import { existsSync, readdirSync, readlinkSync, statfsSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readlinkSync,
+    statfsSync,
+    writeFileSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
 
 import type { Declared } from '../box.ts';
-import { currentRun, openBox } from '../box.ts';
+import { currentRun, listingFolder, openBox } from '../box.ts';
 
 // value: the subjects the rules are asked through: a shell's words, and the fixtures beside this file.
 const folderSubject = join(import.meta.dir, '__fixtures__/folder.ts');
 const listenSubject = join(import.meta.dir, '__fixtures__/listen.ts');
+const opensSubject = join(import.meta.dir, '__fixtures__/opens.ts');
 const shell = async (script: string, declared?: Declared) =>
     await openBox(['/bin/sh', '-c', script], declared);
 
@@ -31,6 +39,37 @@ const free = (): number => {
 // invariant: the rules of a box, each asked from the guest that opens it, in a run `make real` began on a marked
 // Linux guest; a box is the subject's whole world, and nothing of it is left on the guest after.
 describe('box', () => {
+    test('a listing run opens no box, from a declared file or by asking for one', () => {
+        // Given - a listing folder of the run, and two programs started in it, each bounded in time
+        const folder = join(currentRun(), 'ran', 'probe', listingFolder);
+        mkdirSync(folder, { recursive: true });
+        const declared = join(
+            import.meta.dir,
+            '..',
+            '..',
+            '..',
+            'specs/box/declared/declared.real.test.ts',
+        );
+        const listed = Bun.spawnSync(
+            [process.execPath, 'test', declared, '-t', '^spwn-sandbox-listing$'],
+            { cwd: folder, timeout: 30_000 },
+        );
+        const asked = Bun.spawnSync([process.execPath, opensSubject], {
+            cwd: folder,
+            timeout: 30_000,
+        });
+
+        // Then - the listing ended by itself having run no test, and the ask is refused before any box
+        expect(listed.signalCode).toBeUndefined();
+        expect(listed.stderr.toString()).toContain(
+            'matched 0 tests. Searched 1 file (skipping 2 tests)',
+        );
+        expect(asked.signalCode).toBeUndefined();
+        expect(asked.stderr.toString()).toContain(
+            'refused: a listing run lists names and opens no box',
+        );
+    });
+
     test('a folder a test holds is refused on the overlay and on a memory file system, and taken on /tmp', async () => {
         // Given - the bind check asked of the box's /tmp, of /etc on the overlay and of /run on its tmpfs
         const kept = await openBox([process.execPath, folderSubject, '/tmp']);

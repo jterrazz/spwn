@@ -44,10 +44,22 @@ echo 512 >"$group/pids.max"
 echo "${said[memory]}" >"$group/memory.max"
 install -d -m 1777 -o root -g root "$box/tmp"
 
+layer=none
+if [[ -d $box/meta/users ]]; then
+	key=$(cd "$box/meta/users" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+	layer=/var/tmp/spwn-r/$run/layers/${key:0:16}
+	mkdir -p "/var/tmp/spwn-r/$run/layers"
+	exec 9>"$layer.lock"
+	flock 9
+	[[ -f $layer/built ]] || "$here/layer.sh" "$box/meta/users" "$layer"
+	flock -u 9
+	exec 9>&-
+fi
+
 set +e
 bash -c 'echo $$ >"$1/cgroup.procs"; shift; exec "$@"' bound "$group" \
 	timeout --kill-after=5 "${said[limit]}" \
-	unshare --mount --pid --net --ipc --uts --fork --kill-child --propagation private "$here/inside.sh" "$box"
+	unshare --mount --pid --net --ipc --uts --fork --kill-child --propagation private "$here/inside.sh" "$box" "$layer"
 code=$?
 set -e
 exit "$code"

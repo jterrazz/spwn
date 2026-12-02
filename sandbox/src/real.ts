@@ -1,8 +1,16 @@
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 import type { Declared } from './linux/box.ts';
-import { currentRun, inBox, markedLinux, openBox, runFile } from './linux/box.ts';
+import {
+    currentRun,
+    inBox,
+    listingFolder,
+    listingRun,
+    markedLinux,
+    openBox,
+    runFile,
+} from './linux/box.ts';
 import { realFolder } from './linux/folder.ts';
 import { contracted, markedMacos } from './macos/contract.ts';
 
@@ -115,12 +123,6 @@ function declaringFile(): string {
 function counted(kind: 'names' | 'ran', line: string): void {
     appendFileSync(join(currentRun(), 'ran', `${kind}-${process.pid}.txt`), `${line}\n`);
 }
-
-// value: the folder a listing run is started in, which is how it knows it lists: bun test hands a test file neither
-// the words it was started with nor, by the rule of the port, an environment it may read.
-const listingFolder = 'spwn-sandbox-listing';
-
-const listingRun = (): boolean => basename(process.cwd()) === listingFolder;
 
 function listed(file: string, described: string): readonly string[] {
     const folder = join(currentRun(), 'ran', listingFolder);

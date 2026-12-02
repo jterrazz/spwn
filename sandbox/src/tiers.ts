@@ -1,3 +1,6 @@
+// value: the name the package is imported by, said here alone, so the rules that hold its border read it from here.
+export const packageName = '@spwn/sandbox';
+
 // value: the one table of the tiers a test file declares by its name: the suffix, the tier, the host that runs it
 // and the target that does. A test of S is any other `*.test.ts`.
 export const tiers = [

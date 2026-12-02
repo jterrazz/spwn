@@ -10,6 +10,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 init=$(realpath -e "$here/../../../.artifacts/sandbox/init")
 box=$1
+accounts=$2
+lower=/
+[[ $accounts == none ]] || lower=$accounts/upper:/
 
 declare -A said
 while IFS='=' read -r key value; do
@@ -21,7 +24,7 @@ done <"$box/meta/settings"
 layer=$box/layer
 mount -t tmpfs -o "size=${said[size]},mode=0755" spwn-box "$layer"
 mkdir "$layer/upper" "$layer/work" "$layer/root"
-mount -t overlay spwn-root -o "lowerdir=/,upperdir=$layer/upper,workdir=$layer/work" "$layer/root"
+mount -t overlay spwn-root -o "lowerdir=$lower,upperdir=$layer/upper,workdir=$layer/work" "$layer/root"
 root=$layer/root
 
 mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
@@ -32,6 +35,9 @@ mkdir -m 0755 "$root/run/spwn-box" "$root/run/sshd" "$root/run/user"
 mount --bind "$box/meta" "$root/run/spwn-box"
 mount --bind "$box/tmp" "$root/tmp"
 mount -t tmpfs -o size=1m,mode=0750 spwn-sudoers "$root/etc/sudoers.d"
+if [[ $accounts != none ]]; then
+	find "$accounts/sudoers" -maxdepth 1 -type f -exec cp -p {} "$root/etc/sudoers.d/" \;
+fi
 mount -t tmpfs -o size=1m,mode=0755,nosuid spwn-dev "$root/dev"
 for device in null zero full random urandom; do
 	touch "$root/dev/$device"
@@ -61,14 +67,7 @@ if [[ -d /run/spwn-box/users ]]; then
 	for declared in /run/spwn-box/users/*/; do
 		name=$(basename "$declared")
 		[[ $name =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] || exit 2
-		useradd --home-dir "/tmp/home/$name" --create-home --shell /bin/bash "$name"
-		if [[ -f $declared/password ]]; then
-			printf '%s:%s\n' "$name" "$(<"$declared/password")" | chpasswd
-		fi
-		if [[ -f $declared/sudoers ]]; then
-			install -m 0440 -o root -g root "$declared/sudoers" "/etc/sudoers.d/$name"
-			visudo -cqf "/etc/sudoers.d/$name"
-		fi
+		install -d -m 0750 -o "$name" -g "$name" "/tmp/home/$name"
 		install -d -m 0700 -o "$name" -g "$name" "/run/user/$(id -u "$name")"
 	done
 fi

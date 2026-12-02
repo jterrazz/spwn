@@ -10,6 +10,8 @@ export default defineConfig({
             entry: {
                 'src/linux/__tests__/__fixtures__/folder.ts':
                     'a subject a box runs by its path, which asks the bind check of the folder it is given',
+                'src/linux/__tests__/__fixtures__/opens.ts':
+                    'a program a test starts by its path in a listing folder, which asks for a box',
                 'src/linux/__tests__/__fixtures__/listen.ts':
                     "a subject a box runs by its path, which listens on the box's own loopback",
             },
