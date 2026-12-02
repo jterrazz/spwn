@@ -98,14 +98,15 @@ onGuest('real', () => {
     });
 });
 
-// value: the throwaway accounts the real root tests run their plans as, each taken away when its test ends.
+// value: the throwaway accounts the real root tests run their plans as, all taken away when the file ends.
 const accounts: Sudoer[] = [];
 
-afterEach(() => {
+afterEach(settled);
+
+afterAll(() => {
     for (const account of accounts.splice(0)) {
         account.end();
     }
-    settled();
 });
 
 // value: a throwaway account whose sudo asks its password, and the child of a plan compiled where it reads it.
