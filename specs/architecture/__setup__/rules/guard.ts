@@ -60,7 +60,7 @@ export const guardNamed: Rule = {
 // value: the crate of the door, and the most lines of Rust it holds outside its tests, its proofs and its build: the
 // addon and the root guard, at their measured size and a small margin (PLAN-TS amendment 73).
 const crate = 'native/door';
-const budget = 1400;
+const budget = 1520;
 const aside = new Set(['target', 'tests']);
 
 function counted(path: string): boolean {
