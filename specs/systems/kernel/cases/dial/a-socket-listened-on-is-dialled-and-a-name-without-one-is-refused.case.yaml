@@ -8,4 +8,4 @@ calls:
     - { verb: hangup, dialled: dialled }
     - { verb: stop, listener: listener }
     - { verb: dial, path: s.sock, answer: { errno: ENOENT } }
-after: []
+then: { names: [] }

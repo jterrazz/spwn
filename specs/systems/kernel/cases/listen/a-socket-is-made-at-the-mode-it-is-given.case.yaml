@@ -17,4 +17,4 @@ calls:
       }
     - { verb: stop, listener: owned }
     - { verb: stop, listener: open }
-after: []
+then: { names: [] }

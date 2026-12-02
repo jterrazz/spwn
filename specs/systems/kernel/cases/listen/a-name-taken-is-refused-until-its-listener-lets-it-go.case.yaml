@@ -1,5 +1,5 @@
 description: a socket is listened on at a name nothing holds; a name a file holds, or a socket listened on, is refused, and a listener let go takes its name away, so the name is listened on again
-given: { tree: { taken: '' } }
+given: { tree: { taken: { file: '' } } }
 calls:
     - { verb: listen, name: taken, answer: { errno: EADDRINUSE } }
     - { verb: listen, name: s.sock, as: first, answer: { value: {} } }
@@ -7,4 +7,4 @@ calls:
     - { verb: stop, listener: first }
     - { verb: listen, name: s.sock, as: again, answer: { value: {} } }
     - { verb: stop, listener: again }
-after: [taken]
+then: { names: [taken] }
