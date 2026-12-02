@@ -1,4 +1,12 @@
-import { exit, exitFailure, exitUsage, failed, notFound, refused } from '../failure.ts';
+import {
+    exit,
+    exitFailure,
+    exitUsage,
+    failed,
+    FailureError,
+    notFound,
+    refused,
+} from '../failure.ts';
 import { from, Mode, unexpected } from '../mode.ts';
 
 const full = new Mode({
@@ -53,5 +61,27 @@ describe('failure', () => {
         expect(error.message).toBe(
             'disk.full: https://withheld@host/x: said https://withheld@host/x',
         );
+    });
+
+    test('a failure printed as a log prints it shows no word of its cause in clear', () => {
+        // Given - a failure because of an error that holds a password, inside a failure that holds it again
+        const inner = full.because('data', new Error('said https://bot:hunter2@host/x'));
+        const outer = full.because(
+            'again',
+            new Error(`asked twice: ${inner.message}`, { cause: inner }),
+        );
+
+        // Then - an inspector, as console.error and an uncaught error's log print it, shows no password
+        const printed = [Bun.inspect(inner), Bun.inspect(outer), Bun.inspect({ failure: outer })];
+        expect(printed.filter((text) => text.includes('hunter2'))).toStrictEqual([]);
+        expect(from(outer.unwrap()).mode.code).toBe(full.code);
+    });
+
+    test('a failure holds its subject screened', () => {
+        // Given - a failure made directly about a URL that holds a password
+        const error = new FailureError(full, 'https://bot:hunter2@host/x');
+
+        // Then - its subject is the screened one
+        expect(error.subject).toBe('https://withheld@host/x');
     });
 });

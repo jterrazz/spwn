@@ -162,8 +162,12 @@ function drawn(draw: (below: number) => number): string {
     );
 }
 
-// value: the hostile texts: each starts a shape again and again and never ends it, 200 kB long.
+// value: the hostile texts: each starts a shape again and again and never ends it, 200 kB long; or holds many runs
+// and segments in one word of a path, 400 kB long, where each was read against its whole word.
 const hostile: readonly (readonly [string, string])[] = [
+    ['segments of one path', `/a/${'aaaaaaaaaaaaaaaaaaa1-'.repeat(19_000)}`],
+    ['runs of one word', `x${'.Ab3dE5fG7hIj9kL1mNo3pQ5rSt7uV9wXy1'.repeat(11_500)}`],
+    ['UUIDs in a path', `/srv/${'123e4567-e89b-12d3-a456-426614174000/'.repeat(10_800)}`],
     ['JWT starts with no dot', 'eyJ-'.repeat(50_000)],
     ['JWT starts with one dot', `${'eyJ-'.repeat(50_000)}.a`],
     ['private key headers', '-----BEGIN A A A '.repeat(12_000)],
@@ -243,12 +247,12 @@ describe('screen', () => {
         expect(kept(text)).toBe(text);
     });
 
-    // invariant: the bound is the test's own timeout, which a linear screen keeps by far on 200 kB, and which the
-    // oracle's JWT pattern overruns on a backtracking engine.
+    // invariant: the bound is the test's own timeout, which a linear screen keeps by far on 400 kB, and which the
+    // oracle's JWT pattern overruns on a backtracking engine, as a screen that reads a word once per run does.
     test.each(hostile)(
         'a hostile text is screened in linear time on a backtracking engine: %s',
         (_what, text) => {
-            // Given - a text that starts a shape again and again, 200 kB long
+            // Given - a text that starts a shape again and again, or holds many runs in one word, 200 to 400 kB long
 
             // Then - it is screened
             expect(kept(text).length).toBeGreaterThan(0);

@@ -27,20 +27,23 @@ function words(cause: unknown): string {
     return cause instanceof Error ? cause.message : String(cause);
 }
 
-// invariant: every word of a failure crosses a contract screened: its subject, and the words of its cause, which a
-// tool or another program wrote, read through `kept`. The cause is kept as it was, so a caller still matches what it
-// holds. Go names it `failure.Error`; here it is `FailureError`, since `Error` would hide JavaScript's own in every
-// module that imports it.
+// invariant: every word of a failure crosses a contract screened: its subject, held screened, and the words of its
+// cause, which a tool or another program wrote, read through `kept`. The cause is kept as it was, so a caller still
+// matches what it holds, but behind `unwrap` alone: never on JavaScript's own `cause`, which every inspector, and so
+// `console.error` and the log of an uncaught error, prints whole. Go names it `failure.Error`; here it is
+// `FailureError`, since `Error` would hide JavaScript's own in every module that imports it.
 export class FailureError extends Error {
     readonly mode: Mode;
     readonly subject: string;
+    readonly #cause: unknown;
 
     constructor(mode: Mode, subject: string, cause?: unknown) {
         const said = cause === undefined ? '' : `: ${kept(words(cause))}`;
-        super(`${mode.code}${subject === '' ? '' : `: ${kept(subject)}`}${said}`, { cause });
+        super(`${mode.code}${subject === '' ? '' : `: ${kept(subject)}`}${said}`);
         this.name = 'FailureError';
         this.mode = mode;
-        this.subject = subject;
+        this.subject = kept(subject);
+        this.#cause = cause;
     }
 
     error(): string {
@@ -48,20 +51,22 @@ export class FailureError extends Error {
     }
 
     said(): string {
-        return this.cause === undefined ? '' : kept(words(this.cause));
+        return this.#cause === undefined ? '' : kept(words(this.#cause));
     }
 
     unwrap(): unknown {
-        return this.cause;
+        return this.#cause;
     }
 }
 
-// value: the first declared failure along a chain of causes, as Go's `errors.As` finds it.
+// value: the first declared failure along a chain of causes, as Go's `errors.As` finds it: a failure's cause behind
+// `unwrap`, any other error's on its `cause`.
 export function held(error: unknown): FailureError | undefined {
-    for (let at: unknown = error; at instanceof Error; at = at.cause) {
+    for (let at: unknown = error; at instanceof Error;) {
         if (at instanceof FailureError) {
             return at;
         }
+        at = at.cause;
     }
     return undefined;
 }

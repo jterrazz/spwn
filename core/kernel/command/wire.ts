@@ -1,4 +1,4 @@
-import { isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
+import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import { isGiven, isNamed, namedOf, typedOf } from '../confirmation/confirmation.ts';
@@ -6,7 +6,7 @@ import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
-import { askedLine, askedOf, targeted } from './asked.ts';
+import { askedLine, askedOf, targeted, writtenTwice } from './asked.ts';
 import type { Asked } from './asked.ts';
 import { carriedOf, carry, failureOf } from './carried.ts';
 import { fieldsOf } from './document.ts';
@@ -132,6 +132,17 @@ export async function serve(
         throw new Error('EOF');
     }
     const asked = askedOf(line);
+    const again = writtenTwice(line);
+    if (again !== undefined) {
+        const cause = new TypeError(
+            `json: the key ${JSON.stringify(again)} writes a field of the line again`,
+        );
+        send(
+            connection,
+            toldLine({ failure: badInput.because(asked.call, cause), kind: 'failure' }),
+        );
+        return;
+    }
     const handler = handlers.findLast((one) => one.meta().name === asked.call);
     if (handler === undefined) {
         send(connection, toldLine({ failure: unknown.of(asked.call), kind: 'failure' }));
@@ -150,30 +161,47 @@ export async function serve(
     }
 }
 
+// invariant: what the engine wrote is read and parsed here alone, so a line it did not write whole, or a connection
+// that ends before the answer, is a lost engine, and nothing a face does with a document is told as one. A connection
+// that ends once the context it was asked in ended answers nothing.
+async function nextHeard(meta: Meta, context: Context, reading: Lines): Promise<Heard | undefined> {
+    try {
+        const line = await reading.next();
+        if (line !== undefined) {
+            return heardOf(line);
+        }
+    } catch (error) {
+        if (!context.signal.aborted) {
+            throw lost.because(meta.name, error);
+        }
+    }
+    if (context.signal.aborted) {
+        return undefined;
+    }
+    throw lost.because(meta.name, new Error('EOF'));
+}
+
 async function listened(
     meta: Meta,
     context: Context,
     reading: Lines,
     each: ((document: unknown) => void) | undefined,
 ): Promise<unknown> {
-    const line = await reading.next();
-    if (line === undefined) {
-        if (context.signal.aborted) {
+    for (;;) {
+        const read = await nextHeard(meta, context, reading);
+        if (read === undefined) {
             return undefined;
         }
-        throw lost.because(meta.name, new Error('EOF'));
+        if (read.kind === 'failure') {
+            throw read.failure;
+        }
+        if (read.kind === 'answer') {
+            return read.answer;
+        }
+        if (read.kind === 'each' && each !== undefined) {
+            each(read.each);
+        }
     }
-    const read = heardOf(line);
-    if (read.kind === 'failure') {
-        throw read.failure;
-    }
-    if (read.kind === 'answer') {
-        return read.answer;
-    }
-    if (read.kind === 'each' && each !== undefined) {
-        each(read.each);
-    }
-    return await listened(meta, context, reading, each);
 }
 
 async function remotely(
@@ -192,13 +220,10 @@ async function remotely(
     });
     try {
         send(connection, line);
-        return await listened(meta, context, lines(connection), asking.each);
     } catch (error) {
-        if (error instanceof SyntaxError || error instanceof TypeError) {
-            throw lost.because(meta.name, error);
-        }
-        throw error;
+        throw lost.because(meta.name, error);
     }
+    return await listened(meta, context, lines(connection), asking.each);
 }
 
 async function dialled(meta: Meta, dial: () => Promise<Dialled>): Promise<Dialled> {

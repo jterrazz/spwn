@@ -49,7 +49,8 @@ func isTypeScript(name string) bool {
 	return strings.HasSuffix(name, ".ts") || strings.HasSuffix(name, ".tsx")
 }
 
-// value: the entries of a folder this rule judges: every one but the port's.
+// value: the entries of a brick's folder this rule judges: every one but the port's. A zone's root and the folders
+// among zones are judged whole: the port's TypeScript lives in a brick, or is one of the three files of a workspace.
 func (t Tree) anatomyOf(dir string) []fs.DirEntry {
 	return slices.DeleteFunc(t.entries(dir), func(entry fs.DirEntry) bool { return t.ofThePort(dir, entry) })
 }
@@ -61,7 +62,7 @@ func (t Tree) anatomy() []string {
 		if zone.Program {
 			continue
 		}
-		for _, entry := range t.anatomyOf(zonePath) {
+		for _, entry := range t.entries(zonePath) {
 			name := entry.Name()
 			_, isBrick := t.Bricks[zonePath+"/"+name]
 			ofTheAPI := zone.API && !entry.IsDir() && (isGo(name) || name == "api.txt" || strings.HasSuffix(name, ".schema.json"))
@@ -72,7 +73,7 @@ func (t Tree) anatomy() []string {
 		}
 	}
 	for _, parent := range t.parents() {
-		for _, entry := range t.anatomyOf(parent) {
+		for _, entry := range t.entries(parent) {
 			composed := parent == path.Dir(coreFile) && (parent+"/"+entry.Name() == coreFile || entry.Name() == marker)
 			if _, isZone := t.Zones[parent+"/"+entry.Name()]; !isZone && entry.Name() != "README.md" && !composed && !ofTheWorkspace(parent, entry.Name()) {
 				v = append(v, fmt.Sprintf("%s/%s: sits among zones and is not one", parent, entry.Name()))

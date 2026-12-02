@@ -6,26 +6,18 @@ import type { Declaration, Plans, Unplanned } from './declaration.ts';
 import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 import { marshal } from './json.ts';
-import {
-    badInput,
-    field,
-    isPanic,
-    isPlanning,
-    metaOf,
-    undeclared,
-    unknown,
-    worded,
-} from './meta.ts';
+import { badInput, field, isPlanning, metaOf, undeclared, unknown, worded } from './meta.ts';
 import type { Handler, Meta, Plan } from './meta.ts';
+import { isPanic } from './panic.ts';
 
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export type { Handler, Meta, Plan } from './meta.ts';
+export { isPanic } from './panic.ts';
 export {
     badInput,
     brick,
     field,
-    isPanic,
     isPlanning,
     planning,
     reading,

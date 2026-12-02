@@ -1,11 +1,13 @@
 import { issuedSpans, replaced } from './issued.ts';
 import { bare, credentials, header, privateKey, query, run } from './shapes.ts';
 import { marker } from './value.ts';
+import { wordsOf } from './words.ts';
 
 function bareRuns(text: string): string {
+    const words = wordsOf(text);
     const spans = [...text.matchAll(run)]
         .map((found) => [found.index, found.index + found[0].length] as const)
-        .filter((at) => bare(text, at));
+        .filter((at) => bare(text, words, at));
     return replaced(text, spans);
 }
 

@@ -24,7 +24,7 @@ export type Carried = {
 };
 
 export function carry(failure: FailureError): Carried {
-    const { cause } = failure;
+    const cause = failure.unwrap();
     const holds = cause === undefined ? undefined : held(cause);
     const said = failure.said();
     return {

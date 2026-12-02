@@ -118,19 +118,6 @@ export function worded(meta: Meta, raw: string): boolean {
     return meta.word !== '' && (meta.when === '' || field(raw, meta.when) === meta.word);
 }
 
-// value: a thrown value no code threw on purpose, JavaScript's own errors and anything that is no error: a Go panic.
-export function isPanic(thrown: unknown): boolean {
-    return (
-        !(thrown instanceof Error) ||
-        thrown instanceof TypeError ||
-        thrown instanceof RangeError ||
-        thrown instanceof ReferenceError ||
-        thrown instanceof SyntaxError ||
-        thrown instanceof EvalError ||
-        thrown instanceof URIError
-    );
-}
-
 // value: a declaration as composition reads it, whatever its mark: whether it says what it destroys, and whether it
 // judges a path of the Mac that answers.
 export type Shape = {

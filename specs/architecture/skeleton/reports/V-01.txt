@@ -26,3 +26,9 @@ core/kernel/call/specs: not a name of the anatomy
 core/kernel/call/notes.txt: not a name of the anatomy
 -- a folder of a brick that holds no TypeScript --
 core/kernel/call/notes: not a name of the anatomy
+-- a folder of TypeScript in the kernel that is no brick --
+core/kernel/helpers: neither a brick nor a name its zone declares
+-- a file of TypeScript at the root of a zone --
+core/kernel/x.ts: neither a brick nor a name its zone declares
+-- a file of TypeScript among the zones of core --
+core/x.ts: sits among zones and is not one
