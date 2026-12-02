@@ -18,12 +18,9 @@ const statistics: Respond = (state) => {
     ];
 };
 
-// value: `ioreg -r -c IOBlockStorageDriver -k Statistics`, the drivers of a Mac's disks with what each counted since
-// the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written,
-// every other count a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of
-// a machine.
-
 export const program = defineModel({
     claims: [{ respond: statistics, shape: '-r -c IOBlockStorageDriver -k Statistics' }],
+    description:
+        "`ioreg -r -c IOBlockStorageDriver -k Statistics`, the drivers of a Mac's disks with what each counted since the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written, every other count a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of a machine.",
     program: 'ioreg',
 });

@@ -1,10 +1,11 @@
 import { RefusedError } from './refused.ts';
 import type { Fields } from './state.ts';
 
-// value: one slice of a machine's state, as `defineState` makes it: its name, the state it starts from, and the check
-// that takes a given value as the slice's or refuses it.
+// value: one slice of a machine's state, as `defineState` makes it: its name, what it holds in a sentence, the state it
+// starts from, and the check that takes a given value as the slice's or refuses it.
 
 export interface Slice<T> {
+    readonly description: string;
     readonly initial: () => T;
     readonly name: string;
     readonly validate: (given: unknown) => T | undefined;
@@ -36,17 +37,30 @@ export function json(value: unknown): boolean {
     return typeof value === 'object' && plain(value) && Object.values(value).every(json);
 }
 
+// invariant: a definition says what it is in a sentence of its own, which the reference of the package is generated
+// from: a description that is no text, or only blanks, is none.
+
+export function described(description: unknown, what: string): string {
+    if (typeof description !== 'string' || description.trim() === '') {
+        throw new RefusedError(
+            `${what} has no description: a definition says what it is in a sentence, which its reference is made of`,
+        );
+    }
+    return description;
+}
+
 // invariant: a slice starts from a state that JSON can carry, and is known by its identity once made: a copy or a
 // literal of the same shape is no slice.
 
 export function sliceOf<T>(definition: Slice<T>, fields?: readonly (keyof Fields)[]): Slice<T> {
+    const description = described(definition.description, `the slice ${definition.name}`);
     if (!json(definition.initial())) {
         throw new RefusedError(
             `the first state of ${definition.name} is not JSON alone: a slice holds what a snapshot can carry`,
         );
     }
     const { initial, name, validate } = definition;
-    const slice = Object.freeze({ initial, name, validate });
+    const slice = Object.freeze({ description, initial, name, validate });
     made.set(slice, fields);
     return slice;
 }

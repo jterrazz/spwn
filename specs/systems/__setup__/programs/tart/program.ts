@@ -258,9 +258,6 @@ function observe(state: State): string[] {
     );
 }
 
-// value: `tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to
-// one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is unproven.
-
 export const program = defineModel({
     claims: [
         { respond: (state) => [said({ stdout: `${version}\n` }), state], shape: '--version' },
@@ -280,6 +277,8 @@ export const program = defineModel({
         { respond: stop(true), shape: 'stop --timeout <seconds> <name>' },
         { respond: execute, shape: 'exec <name> <command>' },
     ],
+    description:
+        '`tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is unproven.',
     env: ['TART_HOME=$WORKDIR/.tart'],
     observe,
     program: 'tart',

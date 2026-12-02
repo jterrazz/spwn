@@ -48,10 +48,6 @@ const network: Respond = (state) =>
             `  eth0:${hardware.received}  500000    0    0    0     0          0         0 20971520  200000    0    0    0     0       0          0\n`,
     );
 
-// value: `cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its
-// partition with what the state wrote, and the loopback and one interface with what it received; every other count a
-// constant. A kernel that is not Linux has no such file, which no case has said, so it is unproven.
-
 export const program = defineModel({
     claims: [
         { respond: load, shape: '/proc/loadavg' },
@@ -59,5 +55,7 @@ export const program = defineModel({
         { respond: disks, shape: '/proc/diskstats' },
         { respond: network, shape: '/proc/net/dev' },
     ],
+    description:
+        '`cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its partition with what the state wrote, and the loopback and one interface with what it received; every other count a constant. A kernel that is not Linux has no such file, which no case has said, so it is unproven.',
     program: 'cat',
 });

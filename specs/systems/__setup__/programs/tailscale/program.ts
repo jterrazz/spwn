@@ -166,14 +166,6 @@ function observe(state: Parameters<Respond>[0]): string[] {
         });
 }
 
-// value: `tailscale status`, `serve status` and `funnel status`, the reads a share of a port starts from, and the six
-// runs that set a share and take it back, each to the tailnet alone (`serve`), over https or plain http, or to the
-// internet too (`funnel`), over https alone, as far as a case has said what they answer. A node signed in to no
-// tailnet says it is logged out, exiting 1, and a tailnet served nothing is an empty JSON object: a real run attested
-// both. A node signed in, which a case starts by `signed-in`, and what it answers once signed in, are a HYPOTHESIS of
-// 2026-11-30 written from Tailscale's own words: no proof signs in to a tailnet, so no real run can attest them. What
-// it reads of a machine is each port served, its target, and whether the internet reaches it.
-
 export const program = defineModel({
     claims: [
         { respond: status, shape: 'status' },
@@ -186,6 +178,8 @@ export const program = defineModel({
         { respond: off(false, true), shape: 'serve --http <port> off' },
         { respond: off(true, false), shape: 'funnel --https <port> off' },
     ],
+    description:
+        "`tailscale status`, `serve status` and `funnel status`, the reads a share of a port starts from, and the six runs that set a share and take it back, each to the tailnet alone (`serve`), over https or plain http, or to the internet too (`funnel`), over https alone, as far as a case has said what they answer. A node signed in to no tailnet says it is logged out, exiting 1, and a tailnet served nothing is an empty JSON object: a real run attested both. A node signed in, which a case starts by `signed-in`, and what it answers once signed in, are a HYPOTHESIS of 2026-11-30 written from Tailscale's own words: no proof signs in to a tailnet, so no real run can attest them. What it reads of a machine is each port served, its target, and whether the internet reaches it.",
     observe,
     program: 'tailscale',
     serves: { 'signed-in': signIn },

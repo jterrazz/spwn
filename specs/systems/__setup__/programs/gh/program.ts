@@ -38,11 +38,9 @@ const login: Respond = (state) => {
     ];
 };
 
-// value: GitHub's own program, `gh`, as far as a case has said what it answers: `api user --jq .login`, the account
-// the token of its file is taken as. With no file it asks to be signed in and exits 4; a token GitHub refuses is a 401
-// and exits 1; a token the state says GitHub takes prints its account. It reads nothing of a machine it writes.
-
 export const program = defineModel({
     claims: [{ respond: login, shape: 'api user --jq .login' }],
+    description:
+        "GitHub's own program, `gh`, as far as a case has said what it answers: `api user --jq .login`, the account the token of its file is taken as. With no file it asks to be signed in and exits 4; a token GitHub refuses is a 401 and exits 1; a token the state says GitHub takes prints its account. It reads nothing of a machine it writes.",
     program: 'gh',
 });

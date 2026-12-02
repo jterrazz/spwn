@@ -36,14 +36,13 @@ function observe(state: State): string[] {
     return named.map((at) => `${at} ${state.owner(at).toString()}:${octal(state.mode(at))}`);
 }
 
-// value: GNU `stat -c`, the mode of a path in octal, and its owner beside it when the state names one; it reads the
-// owner and the mode of every path the state names one of.
-
 export const program = defineModel({
     claims: [
         { respond: mode, shape: '-c %a <path>' },
         { respond: owned, shape: '-c %U:%a <path>' },
     ],
+    description:
+        'GNU `stat -c`, the mode of a path in octal, and its owner beside it when the state names one; it reads the owner and the mode of every path the state names one of.',
     observe,
     program: 'stat',
 });

@@ -47,30 +47,32 @@ function conforms<T>(example: T): (given: unknown) => T | undefined {
 // an example of its shape.
 
 function view<K extends keyof Fields>(
-    name: string,
+    named: { readonly description: string; readonly name: string },
     fields: readonly K[],
     example: Pick<Fields, K>,
     ground: () => Pick<Fields, K>,
 ): Slice<Pick<Fields, K>> {
-    return sliceOf({ initial: ground, name, validate: conforms(example) }, fields);
+    return sliceOf({ ...named, initial: ground, validate: conforms(example) }, fields);
 }
 
 const disk = { size: 0, used: 0 };
 
-// value: the accounts a system knows, the user a run is, and that user's home.
-
 export const accounts = view(
-    'accounts',
+    {
+        description: "The accounts a system knows, the user a run is, and that user's home.",
+        name: 'accounts',
+    },
     ['home', 'uid', 'users'],
     { home: '', uid: 0, users: [{ home: '', name: '', shell: '', uid: 0 }] },
     () => ({ home: '', uid: 0, users: [] }),
 );
 
-// value: the moment the machine's clock says, UTC to the second.
-
-export const clock = view('clock', ['moment'], { moment: '' }, () => ({ moment: '' }));
-
-// value: the machine at work as its kernel reports it, and where its power comes from.
+export const clock = view(
+    { description: "The moment the machine's clock says, UTC to the second.", name: 'clock' },
+    ['moment'],
+    { moment: '' },
+    () => ({ moment: '' }),
+);
 
 const unreported: Pick<Fields, 'hardware' | 'power'> = {
     hardware: {
@@ -86,14 +88,22 @@ const unreported: Pick<Fields, 'hardware' | 'power'> = {
     power: { battery: false, onBattery: false, percent: 0 },
 };
 
-export const hardware = view('hardware', ['hardware', 'power'], unreported, () =>
-    structuredClone(unreported),
+export const hardware = view(
+    {
+        description:
+            'The machine at work as its kernel reports it, and where its power comes from.',
+        name: 'hardware',
+    },
+    ['hardware', 'power'],
+    unreported,
+    () => structuredClone(unreported),
 );
 
-// value: the TCP ports that listen, the tailnet node, and the ports it is served on.
-
 export const network = view(
-    'network',
+    {
+        description: 'The TCP ports that listen, the tailnet node, and the ports it is served on.',
+        name: 'network',
+    },
     ['listening', 'node', 'shares'],
     {
         listening: [{ address: '', http: 0, port: 0 }],
@@ -103,9 +113,9 @@ export const network = view(
     () => ({ listening: [], node: '', shares: {} }),
 );
 
-// value: the seed every random draw of the machine starts from, the same on every fresh machine.
-
 export const random = sliceOf({
+    description:
+        'The seed every random draw of the machine starts from, the same on every fresh machine.',
     initial: () => ({ seed: 1 }),
     name: 'random',
     validate: conforms({ seed: 0 }),

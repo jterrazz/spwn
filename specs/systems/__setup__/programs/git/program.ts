@@ -115,9 +115,6 @@ const initialised: Respond = (state, words) => {
     return [said({}), next];
 };
 
-// value: `git config` of the global file and of a file of its own, as far as a case has said, and the copies of a
-// shared source as the engine's git runs them; it reads the keys of the global file and of each file it includes.
-
 export const program = defineModel({
     claims: [
         {
@@ -162,6 +159,8 @@ export const program = defineModel({
         { respond: set, shape: 'config --global <key> <value>' },
         { respond: setIn, shape: 'config --file <path> <key> <value>' },
     ],
+    description:
+        "`git config` of the global file and of a file of its own, as far as a case has said, and the copies of a shared source as the engine's git runs them; it reads the keys of the global file and of each file it includes.",
     observe: (state) => keys(state, global, [include, everywhere]),
     program: 'git',
 });

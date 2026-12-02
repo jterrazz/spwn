@@ -1,9 +1,6 @@
 import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 
-// value: `id -u`, on both systems: the number of the machine's user. A state that names none is unproven. It reads
-// nothing of a machine.
-
 export const program = defineModel({
     claims: [
         {
@@ -14,5 +11,7 @@ export const program = defineModel({
             shape: '-u',
         },
     ],
+    description:
+        "`id -u`, on both systems: the number of the machine's user. A state that names none is unproven. It reads nothing of a machine.",
     program: 'id',
 });

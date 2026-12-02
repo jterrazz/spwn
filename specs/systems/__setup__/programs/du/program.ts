@@ -89,10 +89,9 @@ const size: Respond = (state, words) => {
     ];
 };
 
-// value: `du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its
-// own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.
-
 export const program = defineModel({
     claims: [{ respond: size, shape: '-skPx <path>' }],
+    description:
+        "`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.",
     program: 'du',
 });

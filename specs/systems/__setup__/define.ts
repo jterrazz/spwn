@@ -11,7 +11,7 @@ import type {
     State,
 } from './program.ts';
 import { RefusedError } from './refused.ts';
-import { json, sliceOf } from './slice.ts';
+import { described, json, sliceOf } from './slice.ts';
 
 // value: a slice of state as a program's answer holds it: read a copy, write a value the slice takes.
 
@@ -56,12 +56,14 @@ export interface Declared {
     readonly why: string;
 }
 
-// value: a program as its definition says it: its name, its claims, the slices it reads and writes, where it lives on
-// each system that has it, and either who declared it or the folder of the ledgers it is held to.
+// value: a program as its definition says it: its name, what it answers in a sentence, its claims, the slices it reads
+// and writes, where it lives on each system that has it, and either who declared it or the folder of the ledgers it is
+// held to.
 
 export interface ProgramDefinition {
     readonly claims: readonly ProgramClaim[];
     readonly declared?: Declared;
+    readonly description: string;
     readonly env?: readonly string[];
     readonly ledgers?: string;
     readonly path?: Readonly<Record<string, string>>;
@@ -82,6 +84,7 @@ export interface ModelDefinition extends Omit<ProgramDefinition, 'claims'> {
 
 export interface Program extends Model {
     readonly declared?: Declared;
+    readonly description: string;
     readonly ledgers?: string;
     readonly path: Readonly<Record<string, string>>;
     readonly slices: readonly Slice<unknown>[];
@@ -147,6 +150,7 @@ export function defineModel(definition: ModelDefinition): Program {
     return Object.freeze({
         ...rest,
         claims: Object.freeze(claims.map((claim) => claimOf(definition.program, slices, claim))),
+        description: described(definition.description, `\`${definition.program}\``),
         path: Object.freeze({ ...path }),
         slices: Object.freeze([...slices]),
     });
@@ -165,7 +169,7 @@ export function definedProgram(program: Program): boolean {
 // and each claim's answer is a function.
 
 export function defineProgram(definition: ProgramDefinition): Program {
-    const { declared, env, ledgers, path, program, slices } = definition;
+    const { declared, description, env, ledgers, path, program, slices } = definition;
     const claims = definition.claims.map((claim): ProgramClaim => {
         if (typeof claim.answer !== 'function') {
             throw new RefusedError(
@@ -182,6 +186,7 @@ export function defineProgram(definition: ProgramDefinition): Program {
     });
     const made = defineModel({
         claims,
+        description,
         path: path ?? {},
         program,
         slices: slices ?? [],

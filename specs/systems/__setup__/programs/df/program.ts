@@ -21,11 +21,6 @@ function mounted(device: string, on: string, disk: (hardware: Hardware) => Disk)
     };
 }
 
-// value: `df -Pk` of a folder a disk is mounted on, in the portable form: its head, then one line of the disk in
-// kibibytes, its size, what is used, what is left and the share used rounded up, as the state reports it: `/`, the
-// disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. A state that reports no
-// such disk is unproven. It reads nothing of a machine.
-
 export const program = defineModel({
     claims: [
         { respond: mounted('/dev/root', '/', (hardware) => hardware.root), shape: '-Pk /' },
@@ -34,5 +29,7 @@ export const program = defineModel({
             shape: '-Pk /System/Volumes/Data',
         },
     ],
+    description:
+        '`df -Pk` of a folder a disk is mounted on, in the portable form: its head, then one line of the disk in kibibytes, its size, what is used, what is left and the share used rounded up, as the state reports it: `/`, the disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. A state that reports no such disk is unproven. It reads nothing of a machine.',
     program: 'df',
 });

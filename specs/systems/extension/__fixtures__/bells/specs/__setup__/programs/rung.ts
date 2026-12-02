@@ -4,9 +4,9 @@ export interface Rung {
     readonly bells: readonly string[];
 }
 
-// value: the bells rung on a machine, in the order they rang: a slice of state the extension owns, named by its folder.
-
 export const rung = defineState({
+    description:
+        'The bells rung on a machine, in the order they rang: a slice of state the extension owns, named by its folder.',
     initial: (): Rung => ({ bells: [] }),
     name: 'bells/rung',
     validate: (given: unknown): Rung | undefined =>

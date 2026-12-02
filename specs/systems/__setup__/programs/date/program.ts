@@ -12,14 +12,12 @@ const offset: Respond = (state) => [
     state,
 ];
 
-// value: `date`, on both systems: `-u` in ISO 8601 to the second, the moment the machine's clock says, in UTC; and
-// `+%z`, the offset of its time zone from UTC, which every ground holds at UTC, so `+0000`. A state whose clock says no
-// moment is unproven. It reads nothing of a machine.
-
 export const program = defineModel({
     claims: [
         { respond: now, shape: '-u +%Y-%m-%dT%H:%M:%SZ' },
         { respond: offset, shape: '+%z' },
     ],
+    description:
+        "`date`, on both systems: `-u` in ISO 8601 to the second, the moment the machine's clock says, in UTC; and `+%z`, the offset of its time zone from UTC, which every ground holds at UTC, so `+0000`. A state whose clock says no moment is unproven. It reads nothing of a machine.",
     program: 'date',
 });

@@ -20,12 +20,9 @@ const interfaces: Respond = (state) => {
     ];
 };
 
-// value: `netstat -ib`, a Mac's interfaces with the bytes each moved since the Mac started, as far as a case has said
-// it: the loopback, then one interface whose bytes received are what the state reports received, each with its row of
-// the link and its row of an address. Every other count is a constant the state does not hold. A kernel that is not a
-// Mac's is unproven. It reads nothing of a machine.
-
 export const program = defineModel({
     claims: [{ respond: interfaces, shape: '-ib' }],
+    description:
+        "`netstat -ib`, a Mac's interfaces with the bytes each moved since the Mac started, as far as a case has said it: the loopback, then one interface whose bytes received are what the state reports received, each with its row of the link and its row of an address. Every other count is a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of a machine.",
     program: 'netstat',
 });

@@ -4,9 +4,6 @@ import { defineProgram, slices } from '@spwn/specs/systems';
 
 import { rung } from '../rung.ts';
 
-// value: a program no system has, as an extension declares one in its own folder: `bell ring <name>` rings a bell and
-// says the moment of the machine's clock and its name, and `bell rung` says every bell rung, one a line, in order.
-
 export const bell = defineProgram({
     claims: [
         {
@@ -28,6 +25,8 @@ export const bell = defineProgram({
             shape: 'rung',
         },
     ],
+    description:
+        "A program no system has, as an extension declares one in its own folder: `bell ring <name>` rings a bell and says the moment of the machine's clock and its name, and `bell rung` says every bell rung, one a line, in order.",
     ledgers: join(import.meta.dir, '..', '..', '..', 'programs'),
     path: { 'ubuntu-24.04': '/usr/local/bin/bell' },
     program: 'bell',

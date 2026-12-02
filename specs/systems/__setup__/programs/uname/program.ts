@@ -1,9 +1,6 @@
 import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 
-// value: `uname -s`, the name of the kernel the state reports, as each kernel says it: `Linux`, `Darwin`. A state that
-// reports none is unproven. It reads nothing of a machine.
-
 export const program = defineModel({
     claims: [
         {
@@ -16,5 +13,7 @@ export const program = defineModel({
             shape: '-s',
         },
     ],
+    description:
+        '`uname -s`, the name of the kernel the state reports, as each kernel says it: `Linux`, `Darwin`. A state that reports none is unproven. It reads nothing of a machine.',
     program: 'uname',
 });

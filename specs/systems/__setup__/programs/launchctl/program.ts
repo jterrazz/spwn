@@ -24,14 +24,13 @@ const bootout: Respond = (state, words) => {
     return [said({}), next];
 };
 
-// value: `launchctl`, on the Mac alone, for its user's jobs: `list`, and `bootout gui/<number>/<label>`; a domain of
-// another user is unproven. It reads the jobs it holds.
-
 export const program = defineModel({
     claims: [
         { respond: list, shape: 'list' },
         { respond: bootout, shape: 'bootout <target>' },
     ],
+    description:
+        "`launchctl`, on the Mac alone, for its user's jobs: `list`, and `bootout gui/<number>/<label>`; a domain of another user is unproven. It reads the jobs it holds.",
     observe: (state) => Object.keys(state.jobs).toSorted(compare),
     program: 'launchctl',
 });

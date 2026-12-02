@@ -26,16 +26,13 @@ const startup: Respond = (state, words) => {
     return [service.startup === enabled ? said({ stdout: `${enabled}\n` }) : unproven, state];
 };
 
-// value: `systemctl is-active` and `is-enabled`, as far as a case has said what they respond: a unit is named with or
-// without its `.service`; a service the state knows says its word, `active` and `enabled` exiting 0 and `disabled`
-// exiting 1; a unit the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is
-// unproven. What it reads of a machine is every service and its two words.
-
 export const program = defineModel({
     claims: [
         { respond: activity, shape: 'is-active <unit>' },
         { respond: startup, shape: 'is-enabled <unit>' },
     ],
+    description:
+        '`systemctl is-active` and `is-enabled`, as far as a case has said what they respond: a unit is named with or without its `.service`; a service the state knows says its word, `active` and `enabled` exiting 0 and `disabled` exiting 1; a unit the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is unproven. What it reads of a machine is every service and its two words.',
     observe: (state) =>
         Object.keys(state.services)
             .toSorted(compare)

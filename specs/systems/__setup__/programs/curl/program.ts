@@ -42,11 +42,10 @@ const ask: Respond = (state, words) => {
 
 const listening: Process = (state, env) => ('STATUS' in env ? listen(state, env) : [state, false]);
 
-// value: `curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from
-// 400; a host of `.invalid` unresolved, exit 6; anything else is unproven.
-
 export const program = defineModel({
     claims: [{ respond: ask, shape: '-fsS -o /dev/null --max-time 5 -- <url>' }],
+    description:
+        '`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is unproven.',
     program: 'curl',
     serves: { listening },
 });

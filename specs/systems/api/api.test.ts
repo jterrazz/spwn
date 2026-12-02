@@ -11,10 +11,12 @@ import {
 } from '@spwn/specs/systems';
 import type { Machine, MachineOptions, Program, Slice } from '@spwn/specs/systems';
 
+import { modelled } from '../__setup__/modelled.ts';
 import { refusal } from '../__setup__/proof.ts';
 
 function rung(): Slice<unknown> {
     return defineState({
+        description: 'The bells rung.',
         initial: () => ({ bells: [] }),
         name: 'bells/rung',
         validate: () => ({ bells: [] }),
@@ -25,6 +27,7 @@ function ringing(slice: Slice<unknown>): Program {
     return defineProgram({
         claims: [{ answer: () => ({}), shape: '' }],
         declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+        description: 'A chime that rings nothing.',
         path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
         program: 'chime',
         slices: [slice],
@@ -165,10 +168,16 @@ describe('api', () => {
         // Then - each definition is refused
         expect([
             refusal(() =>
-                defineState({ initial: () => ({}), name: 'Bells', validate: () => ({}) }),
+                defineState({
+                    description: 'The bells.',
+                    initial: () => ({}),
+                    name: 'Bells',
+                    validate: () => ({}),
+                }),
             ),
             refusal(() =>
                 defineState({
+                    description: 'The moment a bell rang.',
                     initial: () => ({ at: new Date(0) }),
                     name: 'bells/at',
                     validate: () => undefined,
@@ -180,11 +189,44 @@ describe('api', () => {
         ]);
     });
 
+    test('a program and a slice say what they are, and a description of blanks is none', () => {
+        // Given - a program and a slice whose descriptions are blank, and the package's own definitions
+
+        // Then - each blank one is refused, and every slice and program of the package has its sentence
+        expect([
+            refusal(() =>
+                defineProgram({
+                    claims: [{ answer: () => ({}), shape: '' }],
+                    declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the API' },
+                    description: ' ',
+                    path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+                    program: 'chime',
+                }),
+            ),
+            refusal(() =>
+                defineState({
+                    description: '',
+                    initial: () => ({}),
+                    name: 'bells/rung',
+                    validate: () => ({}),
+                }),
+            ),
+            Object.values(slices).filter((slice) => slice.description.trim() === ''),
+            modelled.filter((program) => program.description.trim() === ''),
+        ]).toStrictEqual([
+            '`chime` has no description: a definition says what it is in a sentence, which its reference is made of',
+            'the slice bells/rung has no description: a definition says what it is in a sentence, which its reference is made of',
+            [],
+            [],
+        ]);
+    });
+
     test('a definition is frozen once made', () => {
         // Given - a program, a slice, a seed and a system, each defined
         const program = defineProgram({
             claims: [{ answer: () => ({}), shape: '' }],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the API' },
+            description: 'A hush that says nothing.',
             path: { 'ubuntu-24.04': '/usr/local/bin/hush' },
             program: 'hush',
         });
@@ -199,6 +241,7 @@ describe('api', () => {
     test('a slice defineState did not make never reaches the state', () => {
         // Given - a literal of a slice's shape that names a field of the flat state, declared by a program that writes it
         const forged = {
+            description: 'The files of the machine.',
             fields: ['files'],
             initial: () => ({ files: {} }),
             name: 'bells/files',
@@ -215,6 +258,7 @@ describe('api', () => {
                 },
             ],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            description: 'A chime that writes the files.',
             path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
             program: 'chime',
             slices: [forged],
@@ -232,7 +276,12 @@ describe('api', () => {
         // Then - the bare name is refused, and so is a machine with two slices of one name
         expect([
             refusal(() =>
-                defineState({ initial: () => ({}), name: 'accounts', validate: () => ({}) }),
+                defineState({
+                    description: 'The accounts again.',
+                    initial: () => ({}),
+                    name: 'accounts',
+                    validate: () => ({}),
+                }),
             ),
             refusal(() => createMachine(ubuntu, { programs: [ringing(rung()), ringing(rung())] })),
         ]).toStrictEqual([
@@ -246,6 +295,7 @@ describe('api', () => {
         const made = defineProgram({
             claims: [{ answer: () => ({}), shape: '' }],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            description: 'A chime that rings nothing.',
             path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
             program: 'chime',
         });

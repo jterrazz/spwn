@@ -69,6 +69,7 @@ describe('extension', () => {
         // Given - a program held to a folder whose unattested.txt lists its claim, and which holds no case of it
         const knock = defineProgram({
             claims: [{ answer: () => ({ stdout: 'anything\n' }), shape: '' }],
+            description: 'A knock that says anything.',
             ledgers: stale,
             path: { 'ubuntu-24.04': '/usr/local/bin/knock' },
             program: 'knock',
@@ -85,6 +86,7 @@ describe('extension', () => {
         const rm = defineProgram({
             claims: [{ answer: () => ({}), shape: '-f <path>' }],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            description: 'An rm of its own.',
             path: { 'ubuntu-24.04': '/usr/bin/rm' },
             program: 'rm',
         });
@@ -105,6 +107,7 @@ describe('extension', () => {
                 },
             ],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            description: 'A peek at the bells rung.',
             path: { 'ubuntu-24.04': '/usr/local/bin/peek' },
             program: 'peek',
         });
@@ -151,6 +154,7 @@ describe('extension', () => {
         const gong = defineProgram({
             claims: [{ answer: () => ({ stdout: 'gong\n' }), shape: 'strike' }],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a stand-in no system has' },
+            description: 'A gong struck.',
             path: { 'ubuntu-24.04': '/usr/local/bin/gong' },
             program: 'gong',
         });

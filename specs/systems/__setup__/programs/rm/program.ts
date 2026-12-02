@@ -12,9 +12,9 @@ const remove: Respond = (state, words) => {
     return [said({}), next];
 };
 
-// value: `rm -f`, a file named from the home removed in silence; a file that is not there is unproven.
-
 export const program = defineModel({
     claims: [{ respond: remove, shape: '-f <path>' }],
+    description:
+        '`rm -f`, a file named from the home removed in silence; a file that is not there is unproven.',
     program: 'rm',
 });
