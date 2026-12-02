@@ -62,4 +62,30 @@ describe('strict', () => {
             answered('integer', '9007199254740993'),
         ]).toStrictEqual([described(forms.float), described(forms.float), whole]);
     });
+
+    test('a closed list of words reads one of its words alone', () => {
+        // Given - a document whose mark is one of two words, and a union written under the word of its variant
+        const marked = wire.document('', { mark: wire.words('confirm', 'warn') });
+        const union = wire.document('', {
+            by: wire.variants('kind', { plain: wire.document('', { size: wire.number() }) }),
+        });
+        const answered = (raw: string, declared: Parameters<typeof strict>[1]): string =>
+            refused(raw, declared) || JSON.stringify(strict(raw, declared));
+
+        // Then - a word of the list is read, any other text is refused in a sentence naming the list, and the union reads
+        expect(
+            ['{"mark":"warn"}', '{"mark":"zzz"}', '{"mark":""}', '{"mark":3}', '{}'].map((raw) =>
+                answered(raw, marked),
+            ),
+        ).toStrictEqual([
+            '{"mark":"warn"}',
+            'json: mark holds "zzz", which is none of confirm, warn',
+            'json: mark holds "", which is none of confirm, warn',
+            'json: mark holds a number, not a text',
+            '{"mark":""}',
+        ]);
+        expect(answered('{"by":{"kind":"plain","size":2}}', union)).toBe(
+            '{"by":{"kind":"plain","size":2}}',
+        );
+    });
 });
