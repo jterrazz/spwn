@@ -155,6 +155,24 @@ describe('refused', () => {
         ]);
     });
 
+    test('a variable of any name the shell allows reaches the child, `__proto__` among them', async () => {
+        // Given - a program that says `__proto__` and `constructor`
+        const place = places.place();
+        install(
+            join(place, 'says'),
+            "#!/bin/sh\nprintf '%s %s' \"${__proto__-unset}\" \"${constructor-unset}\"\n",
+        );
+
+        // When - it is given both
+        const ran = await realSystem().programs.run(context, {
+            env: ['__proto__=x', 'constructor=y'],
+            program: join(place, 'says'),
+        });
+
+        // Then - it said both
+        expect(ran.output).toBe('x y');
+    });
+
     test('a folder not from the root is refused before anything runs', async () => {
         // Given - a program that marks a file if it runs
         const place = places.place();

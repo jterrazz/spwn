@@ -25,9 +25,10 @@ function cleaned(path: string): string {
 }
 
 // value: the environment a command is handed, as the child receives it: each line `NAME=value`, a name written twice
-// the last of its values; a line with no `=` or no name is refused before anything runs.
+// the last of its values; a line with no `=` or no name is refused before anything runs. The map has no prototype, so a
+// name such as `__proto__` is a variable like any other.
 function environmentOf(command: Command): Readonly<Record<string, string>> {
-    const environment: Record<string, string> = {};
+    const environment = Object.create(null) as Record<string, string>;
     for (const line of command.env ?? []) {
         const at = line.indexOf('=');
         if (at < 1) {
