@@ -53,10 +53,13 @@ describe('api', () => {
                 'defineSeed',
                 'defineState',
                 'defineSystem',
+                'grounds',
                 'macos',
+                'messageOf',
                 'readExtensionFolder',
                 'settled',
                 'states',
+                'systems',
                 'ubuntu',
             ],
             [
