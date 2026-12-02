@@ -1,7 +1,18 @@
+import type { Shape } from '../../kernel/schema/schema.ts';
 import { document, root } from '../manifest.ts';
 import { cases, swapped, whole } from './__setup__/documents.ts';
 
 const ends = '\nevery key it reads: docs/reference/plugin-manifest.md';
+
+// value: every sentence a shape says, its own, those of its keys and words, and those of the shapes under it.
+function described(shape: Shape): string[] {
+    return [
+        shape.says,
+        ...shape.words.map((word) => word.says),
+        ...shape.fields.flatMap((field) => [field.says, ...described(field.shape)]),
+        ...(shape.of === null ? [] : described(shape.of)),
+    ];
+}
 
 describe('manifest', () => {
     // invariant: a manifest is shelved only when it is read whole, and each refusal says where and what, in these words:
@@ -126,8 +137,11 @@ describe('manifest', () => {
 
     // invariant: beta 1.0 is the Machine domain alone: no key of the manifest is described by an agent.
     test('a key of the manifest is described with no agent in it', () => {
-        // Given - the description of every key the manifest reads
-        const said = document.properties().map((one) => `${one.path} ${one.says}`);
+        // Given - every sentence of the description: each key's, each object's, each word's
+        const said = [
+            ...document.properties().map((one) => one.says),
+            ...described(document.describe()),
+        ];
 
         // Then - none says the word, and the list is not empty
         expect(said.length).toBeGreaterThan(0);

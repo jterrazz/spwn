@@ -9,8 +9,8 @@ A plugin is a document, described once, by `plugin.Document`, with the schema of
 | `app`              | the one app it installs, with one method per system and one way per method | the brick that owns apps          |
 | `settings`         | named values of a machine: the values each takes, the files it puts there  | the brick that owns settings      |
 | `settings.effect`  | that a setting needs a procedure: the `effect.go` of its folder            | the brick that owns settings      |
-| `skills`           | files an agent reads to use what the plugin installs                       | the brick that owns skills        |
-| `service`          | one service of the host shown to an agent as a command: what starts it     | the extension that relays it      |
+| `skills`           | files read to use what the plugin installs                                 | the brick that owns skills        |
+| `service`          | one service of the host shown as a command on a machine: what starts it    | the extension that relays it      |
 | `service.cookies`  | the cookies of a browser session the host keeps for it: domains and names  | the extension that keeps secrets  |
 | `permissions`      | what it needs granted in the machine, asked for when it is installed       | the brick that installs a plugin  |
 | `requires`         | the plugins put on the machine before it                                   | the brick that owns apps          |
