@@ -13,6 +13,8 @@ export default defineConfig({
             entry: {
                 'systems/__setup__/shim.ts':
                     'the program every name of a world of fake programs on the PATH runs, by its path',
+                'systems/oracle/__setup__/own-tart.ts':
+                    "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },

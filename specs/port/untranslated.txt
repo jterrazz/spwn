@@ -13,3 +13,28 @@ specs/systems/real/real_test.go::TestTheFolderACaseRanFromIsWrittenBackAsTheWord
 specs/systems/real/real_test.go::TestARunNamesWhatItNeeds: as above, owed by T2-HYPERVISOR
 core/kernel/generator/reference_test.go::TestTheReferenceIsBuiltFromTheSectionsAndShowsNoSecret: `Reference` reads `configuration.Section`, a brick T0-RECORDS ports and T0-PAGE does not have; owed by T0-GEN, once T0-RECORDS is merged
 core/kernel/generator/types_test.go::TestTheDocumentsOfABrickAreWrittenForTheOtherLanguage: `Types` reflects on the answer type of a call (`call.Meta.Answers`), which the TypeScript `Meta` does not carry, since a page imports the type (PLAN-TS 2.5); whether it is dropped or rewritten over the declared `wire` shapes is a call the Go does not settle; owed by T0-GEN
+app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock: the TypeScript engine of T0-WIRE takes the lock of its place before the socket, but writes no pid in it, which is what this test reads; the pid in the lock is the engine's process life, owed by T5-LIFE
+app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone: the guarded calls (alone, watched, timed, journaled) are not in the socket T0-WIRE landed, which answers engine.status alone; owed by T1-ENGINE-1
+app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts: the engine's trust at its start is its process life, owed by T5-LIFE
+app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded: the guest programs and their sums are T5-GUESTS's
+app/engine/log_test.go::TestTheLogOfTheEnginesFolderKeepsThePort: the TypeScript engine writes no log file yet; the log is its process life, owed by T5-LIFE
+app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read; owed by T5-LIFE
+app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing: as above, owed by T5-LIFE
+app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth: as above, owed by T5-LIFE
+app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine: it walks every call of the composed engine, and the TypeScript engine composes none but engine.status; owed by T1-ENGINE-1
+app/engine/trial_test.go::TestANewEngineThatNeverAnswersIsPutBack: the upgrade trial is the engine's process life, owed by T5-LIFE
+app/engine/trial_test.go::TestANewEngineThatEndsBeforeItsHelloIsPutBack: as above, owed by T5-LIFE
+app/engine/trial_test.go::TestATrialThatCannotBePutBackIsItsFailure: as above, owed by T5-LIFE
+app/engine/trial_test.go::TestANewEngineThatAnswersIsKept: as above, owed by T5-LIFE
+app/specs/engine_test.go::TestASecondEngineIsRefusedTheSocket: a story of the built program, ported with app/specs by T5-BESIDE; meanwhile the TypeScript engine refusing a second engine is app/engine/__tests__/engine.test.ts, "the engine opened on the real system answers its socket, refuses a second engine, and ends with its stream"
+app/specs/engine_test.go::TestASocketThatAnswersIsNeverTaken: a story of the built program, owed by T5-BESIDE; meanwhile held by the same test
+app/specs/engine_test.go::TestWhatIsNoSocketIsLeft: a story of the built program, owed by T5-BESIDE; the leftover socket removed before the bind is the engine's process life, T5-LIFE
+app/specs/engine_test.go::TestAFolderOfAnothers: a story of the built program, owed by T5-BESIDE; meanwhile core/engine/system/internal/infrastructure/local/__tests__/held.test.ts, "a folder of state open to others, or a link, is not held"
+app/specs/engine_test.go::TestNoPlaceComesFromOutside: a story of the built program, owed by T5-BESIDE; meanwhile core/kernel/configuration/__tests__/place.test.ts
+app/specs/engine_test.go::TestAnUncleanHomeIsRefused: a story of the built program, owed by T5-BESIDE; meanwhile app/engine/__tests__/engine.bin.test.ts, "with no home the engine has no place to answer on", and place.test.ts
+app/specs/engine_test.go::TestAHomeTooLongForTheSocketIsRefused: a story of the built program, owed by T5-BESIDE; meanwhile engine.test.ts, "a start with no state, or whose socket would pass the bytes of its path, is unplaced"
+app/specs/engine_test.go::TestTheSocketIsTheOwnersAlone: a story of the built program, owed by T5-BESIDE; meanwhile engine.test.ts, "the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600", and the peer tests of serve.test.ts and agent.test.ts
+app/specs/engine_test.go::TestTheEngineEndsWithItsStdin: a story of the built program, owed by T5-BESIDE; meanwhile engine.bin.test.ts, "a call asked of the engine is answered through its socket, and the engine ends when its stdin closes"
+app/specs/engine_test.go::TestTheEngineEndsOnTerm: the engine's end on a signal is its process life, owed by T5-LIFE
+app/specs/engine_test.go::TestTheEngineDiesWithItsParent: death with its parent is the engine's process life, owed by T5-LIFE
+app/desktop/specs/pages/engine.json::automations.remove: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one, so serve.test.ts replays the machines' six lines alone; owed by T4-AUTOMATIONS
