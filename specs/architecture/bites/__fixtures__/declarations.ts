@@ -111,6 +111,13 @@ export const fixturesI03: readonly Fixture[] = [
 
 const lostOs = zone('core/os', osZone.replace('space: os\n', ''));
 
+const noZone = (space: string): string =>
+    `product.yaml: the space ${space} is no zone and not drafted: the core is the kernel, the two APIs and the three spaces, core/${space} among them, or a part of that space drafted with its home in __drafts__/outline/core/${space}`;
+
+// value: the sound product with one part of the OS space, in the state and at the home given.
+const withPart = (state: string, home: string): string =>
+    `${product}parts:\n    - {name: Workflows, space: os, state: ${state}, home: [${home}]}\n`;
+
 export const fixturesI13: readonly Fixture[] = [
     {
         rule: 'I-13',
@@ -157,16 +164,26 @@ export const fixturesI13: readonly Fixture[] = [
         says: [
             'core/agent/zone.yaml: space "cloud" is not one of [machine agent os]',
             'core/agent/zone.yaml: imports core/machine: the spaces lean one way, machine <- agent <- os, and the space cloud never leans on the space machine',
-            'product.yaml: the space agent is no zone: the core is the kernel, the two APIs and the three spaces, core/agent among them',
+            noZone('agent'),
         ],
+    },
+    {
+        rule: 'I-13',
+        breaks: 'a space neither a zone nor drafted, its part still being made',
+        patch: { 'core/os/zone.yaml': lostOs, 'product.yaml': withPart('being-made', '__drafts__/outline/core/os') },
+        says: [noZone('os')],
+    },
+    {
+        rule: 'I-13',
+        breaks: 'a space drafted with its home outside the drafts of the core',
+        patch: { 'core/os/zone.yaml': lostOs, 'product.yaml': withPart('drafted', 'primitives/flow') },
+        says: [noZone('os')],
     },
     {
         rule: 'I-13',
         breaks: 'a space that is lost',
         patch: { 'core/os/zone.yaml': lostOs },
-        says: [
-            'product.yaml: the space os is no zone: the core is the kernel, the two APIs and the three spaces, core/os among them',
-        ],
+        says: [noZone('os')],
     },
     {
         rule: 'I-13',
