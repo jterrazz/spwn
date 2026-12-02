@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { Reading } from '../reading.ts';
 import type { Node } from '../schema.ts';
 import { tree } from '../tree.ts';
-import { attacks } from './__setup__/attacks.ts';
+import { attacks, byteAttacks } from './__setup__/attacks.ts';
 import { recipes } from './__setup__/recipes.ts';
 
 const root = resolve(import.meta.dir, '../../../..');
@@ -151,12 +151,15 @@ describe('composer', () => {
 
     test('the port reads the documents that were read wrong, or refused, before it', () => {
         // Given - the documents a reader that is not go-yaml reads otherwise, judged by the oracle
-        const given = attacks.map((one) => JSON.stringify(one)).join('\n');
-        const [count, found] = driven([], given);
+        const texts = attacks.map((one) => JSON.stringify(one));
+        const bytes = byteAttacks.map((one) =>
+            JSON.stringify({ base64: Buffer.from(one).toString('base64') }),
+        );
+        const [count, found] = driven([], [...texts, ...bytes].join('\n'));
 
         // Then - the port answers each as the oracle does
         expect(found.slice(0, 10)).toStrictEqual([]);
-        expect(count).toBe(attacks.length);
+        expect(count).toBe(attacks.length + byteAttacks.length);
     }, 300_000);
 
     test('the port reads the two state files the oracle keeps under internal as the oracle does', () => {

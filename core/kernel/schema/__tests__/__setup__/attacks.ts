@@ -65,6 +65,13 @@ export const attacks: readonly string[] = [
     `${head}    - boil: |\n        water`,
     `${head}    - boil: >\n        water`,
     `${head}    - boil: |+\n        water`,
+    `${head}    - boil: |+\n      water\n\n\n`,
+    `${head}    - boil: |+\n      water\n\n\n    - fry: y\n`,
+    `${head}    - boil: |+\n      water\n\n    \n    - fry: y\n`,
+    `${head}    - boil: >+\n      hot\n      water\n\n\n    - fry: y\n`,
+    `${head}    - boil: |+\n\n\n    - fry: y\n`,
+    `${head}    - boil: |+\n\n\n`,
+    `${head}    - boil: |2+\n        water\n\n\n    - fry: y\n`,
     `${head}    - boil: "so${separator}up"\n`,
     `${head}    - boil: x\nnote: ${'['.repeat(256)}${']'.repeat(256)}\n`,
     `kind: recipe\nname: soup\t\n${head.slice(24)}    - boil: x\n`,
@@ -104,6 +111,12 @@ export const attacks: readonly string[] = [
     `${head}    - boil: x\n   - fry: y\n`,
     `${head}    - boil: ${'a'.repeat(1030)}: x\n`,
     `${head}    - ${'a'.repeat(1030)}: x\n`,
+    `${head}    - boil: x\n${'a'.repeat(1023)}: x\n`,
+    `${head}    - boil: x\n${'a'.repeat(1024)}: x\n`,
+    `${head}    - boil: x\n${'a'.repeat(1025)}: x\n`,
+    `${head}    - boil: x\nnote: [${'a'.repeat(1023)}: x]\n`,
+    `${head}    - boil: x\nnote: [${'a'.repeat(1024)}: x]\n`,
+    `${head}    - boil: x\nnote: [${'a'.repeat(1025)}: x]\n`,
     `${head}    - boil: x\n"heat": low\n'tags': [hot]\n`,
     `${head}    - boil: x\nheat: low\nheat: high\n`,
     `${head}    - {boil: x, boil: y}\n`,
@@ -122,4 +135,69 @@ export const attacks: readonly string[] = [
     `@\n`,
     `\t`,
     `key: [\tvalue\t]\n`,
+];
+
+const encoder = new TextEncoder();
+const frame = [`${head}    - boil: `, 'x\n'] as const;
+
+function framed(middle: readonly number[]): Uint8Array {
+    const [before, after] = frame;
+    return Uint8Array.from([...encoder.encode(before), ...middle, ...encoder.encode(after)]);
+}
+
+function units(text: string): number[] {
+    return Array.from(text, (one) => one.codePointAt(0) ?? 0);
+}
+
+function utf16(codes: readonly number[], little: boolean): Uint8Array {
+    const order = little ? ([0xff, 0xfe] as const) : ([0xfe, 0xff] as const);
+    const bytes = codes.flatMap((code) => {
+        const pair = [Math.floor(code / 256), code % 256];
+        return little ? pair.toReversed() : pair;
+    });
+    return Uint8Array.from([...order, ...bytes]);
+}
+
+function utf16Cases(little: boolean): readonly Uint8Array[] {
+    const [before, after] = frame;
+    const wrap = (middle: readonly number[]): Uint8Array =>
+        utf16([...units(before), ...middle, ...units(after)], little);
+    return [
+        wrap(units('soup')),
+        wrap([0xd8_3d, 0xde_00]),
+        wrap([0xd8_00]),
+        wrap([0xdc_00]),
+        wrap([0xdb_ff, 0xdb_ff]),
+        wrap([0xd8_00, 0x00_41]),
+        wrap([0xdf_ff, 0xd8_00, 0xdc_00]),
+        utf16(units(before), little).subarray(0, 2 * units(before).length + 3),
+        utf16([...units(before), 0xd8_00], little),
+    ];
+}
+
+// value: the documents that are bytes no JSON string holds: a UTF-8 text that is no text (a surrogate, a code past the
+// last plane, an overlong form, a lead or a trailing octet that is wrong, a sequence cut short) and the same document
+// in UTF-16 of either order, with its pairs whole, cut or wrong. The oracle judges every one in the differential.
+export const byteAttacks: readonly Uint8Array[] = [
+    framed([0xed, 0xa0, 0x80]),
+    framed([0xed, 0xaf, 0xbf]),
+    framed([0xed, 0xb0, 0x80]),
+    framed([0xed, 0xbf, 0xbf]),
+    framed([0xed, 0xa0, 0x80, 0xed, 0xb0, 0x80]),
+    framed([0xf4, 0x90, 0x80, 0x80]),
+    framed([0xf4, 0x8f, 0xbf, 0xbf]),
+    framed([0xee, 0x80, 0x80]),
+    framed([0xc0, 0x80]),
+    framed([0xe0, 0x80, 0x80]),
+    framed([0xf0, 0x80, 0x80, 0x80]),
+    framed([0x80]),
+    framed([0xff]),
+    framed([0xf8, 0x88, 0x80, 0x80, 0x80]),
+    framed([0xe2, 0x28, 0xa1]),
+    framed([0xe2, 0x82]),
+    framed([0xc3]),
+    Uint8Array.from([...encoder.encode(`${head}    - boil: x\n`), 0xed, 0xa0, 0x80]),
+    Uint8Array.from([...encoder.encode(`${head}    - boil: x\n`), 0xe2, 0x82]),
+    ...utf16Cases(true),
+    ...utf16Cases(false),
 ];

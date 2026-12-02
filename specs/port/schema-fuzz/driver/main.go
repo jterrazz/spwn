@@ -249,11 +249,28 @@ func scalars(encoder *json.Encoder, seed uint64, count int) {
 	}
 }
 
+// invariant: a line of the given file is one JSON string, or one object {"base64": "..."} for the bytes no JSON
+// string holds: a lone surrogate, a byte that is no UTF-8, a UTF-16 document.
+func givenBytes(line string) ([]byte, bool) {
+	var text string
+	if json.Unmarshal([]byte(line), &text) == nil {
+		return []byte(text), true
+	}
+	var held struct {
+		Base64 string `json:"base64"`
+	}
+	if json.Unmarshal([]byte(line), &held) != nil {
+		return nil, false
+	}
+	decoded, err := base64.StdEncoding.DecodeString(held.Base64)
+	return decoded, err == nil
+}
+
 func main() {
 	seed := flag.Uint64("seed", 1, "the first seed")
 	count := flag.Int("n", 100, "how many seeds")
 	out := flag.String("out", "", "where the documents are written, one JSON line each")
-	given := flag.String("given", "", "a file of documents, one JSON string a line, judged as recipes alone")
+	given := flag.String("given", "", "a file of documents, one JSON string or one {\"base64\": \"...\"} a line, judged as recipes alone")
 	describing := flag.String("describe", "", "where the describer's answer for the specimen documents is written")
 	scalared := flag.Bool("scalars", false, "judge the words of the resolver and one generated scalar a seed, in place of documents")
 	flag.Parse()
@@ -281,11 +298,11 @@ func main() {
 			os.Exit(1)
 		}
 		for i, line := range strings.Split(strings.TrimSpace(string(lines)), "\n") {
-			var raw string
-			if json.Unmarshal([]byte(line), &raw) != nil {
+			raw, ok := givenBytes(line)
+			if !ok {
 				continue
 			}
-			_ = encoder.Encode(judge(recipes, fmt.Sprintf("given %d", i+1), []byte(raw)))
+			_ = encoder.Encode(judge(recipes, fmt.Sprintf("given %d", i+1), raw))
 		}
 		return
 	}
