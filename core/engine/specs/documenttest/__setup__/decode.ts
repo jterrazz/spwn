@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 import type { Document as Page } from '../../../../kernel/page/page.ts';
 
+const kernelPage = fileURLToPath(new URL('../../../../kernel/page', import.meta.url));
+
 // value: every closed list of a document, by the union it is in the kernel, with each kind of it by the name of its
 // type: what a value of that list is read as, by the word it says under `kind`.
 const closed: Readonly<Record<string, readonly string[]>> = {
@@ -46,8 +48,6 @@ type Declared = {
     readonly fields: ReadonlyMap<string, readonly Field[]>;
     readonly words: ReadonlyMap<string, string>;
 };
-
-const kernelPage = fileURLToPath(new URL('../../../../kernel/page', import.meta.url));
 
 function fieldsOf(body: string): readonly Field[] {
     return body
