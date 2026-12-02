@@ -5,6 +5,7 @@ import { divergences, untranslated } from './ledger.ts';
 import type { Named, Untranslated } from './ledger.ts';
 import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
+import { brickOf, oracle } from './oracle.ts';
 import { callBy } from './owing.ts';
 import { recordings } from './recordings.ts';
 
@@ -50,9 +51,6 @@ export type Ceilings = { readonly stories: Level; readonly untranslated: Level }
 export type Judged = { readonly lines: readonly string[]; readonly missing: readonly string[] };
 
 const skipped = new Set(['.artifacts', '.git', 'node_modules']);
-
-// value: the oracle's module from the root, where the Go of a zone stands at the zone's own path.
-export const oracle = '__legacy__/go';
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 const testOf = /^func (?<name>Test\w+)\(/gmu;
 const caseOf = /<testcase\b(?<attributes>[^>]*?)(?:\/>|>(?<body>[\s\S]*?)<\/testcase>)/gu;
@@ -197,13 +195,6 @@ function lineCount(count: number): string {
 // value: the calls of a zone the differential compares, which it runs for.
 export function compares(found: Facts): readonly string[] {
     return found.calls.filter((one) => found.declared.has(one));
-}
-
-// value: the brick of a Go test: the folder just under the zone that holds it in the oracle's module, or the zone when it
-// holds it directly.
-function brickOf(zone: string, path: string): string {
-    const [first = '', ...rest] = path.slice(oracle.length + zone.length + 2).split('/');
-    return rest.length === 0 ? zone : `${zone}/${first}`;
 }
 
 // invariant: a Go test has a twin when a test of its brick ran, passed and asserted, named `test<Name>` alone or
