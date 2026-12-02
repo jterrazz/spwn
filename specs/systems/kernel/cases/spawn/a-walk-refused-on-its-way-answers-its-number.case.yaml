@@ -1,0 +1,8 @@
+description: a program named under a file is refused as no folder, and one under a folder its user may not search as no leave
+given:
+    tree:
+        plain: { file: 'x' }
+        shut: { folder: {}, mode: 384 }
+calls:
+    - { verb: spawn, under: plain/program, answer: { errno: ENOTDIR } }
+    - { verb: spawn, under: shut/program, answer: { errno: EACCES } }
