@@ -2,7 +2,7 @@ import { serveRoot } from '../../../composition.ts';
 import { interrupted } from '../../../contract/errors.ts';
 import type { Signal as Ending } from '../../../contract/kernel.ts';
 import { collected, context, host, pipe, text } from '../../__setup__/plan.ts';
-import { code, lines } from '../../__setup__/runner.adapter.ts';
+import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
 
 const plan =
     '{"askpass":"/opt/spwn/ask","steps":[{"does":"install git","run":["apt-get","install","git"]}]}\n';
@@ -76,6 +76,25 @@ describe('child', () => {
         expect(mac.asked()[0]?.args?.[2]).toBe(
             `Spwn asks the rights of an administrator for this plan alone, to run say it (printf ${fromGo} "100%%"). Password: `,
         );
+    });
+
+    test('two values on one line are no line of the wire: the child answers nothing, runs nothing as root, and gives the rights back', async () => {
+        // Given - the plan and a step written on one line, with no new line between them
+        const { mac } = host(0, 0);
+        const answered = collected();
+        const written = `${plan.trim()}{"run":["apt-get","install","git"]}\n`;
+
+        // When - the child reads them
+        const told = await thrown(async () => {
+            await serveRoot(context, mac, { input: text(written), output: answered.writer }, undefined);
+        });
+
+        // Then - it failed on the line, answered nothing, and only gave the rights back
+        expect([told instanceof SyntaxError, answered.said(), lines(mac.asked())]).toStrictEqual([
+            true,
+            '',
+            ['/usr/bin/sudo -k'],
+        ]);
     });
 
     test('testASignalGivesTheRightsBackBeforeTheChildExits: an interrupt', async () => {

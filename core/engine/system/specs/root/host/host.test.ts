@@ -135,6 +135,21 @@ describe('host', () => {
         ]);
     });
 
+    test('the hold on root is the composition that made it: a root composed apart holds its own', async () => {
+        // Given - a plan that holds root through the roots of one engine
+        const { start } = host(0, 0);
+        const steps = [admin('install git', 'apt-get', 'install', 'git')];
+        const first = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+
+        // When - roots composed apart are asked for a plan while the first holds root
+        const apart = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+        await apart.end(context);
+        await first.end(context);
+
+        // Then - it held root at once, since no module holds a hold of its own
+        expect(apart).toBeDefined();
+    });
+
     test('testAHostRunsOnlyTheStepsOfItsPlan', async () => {
         // Given - a child that answers every line as done, counting the lines it is written
         let written = 0;
