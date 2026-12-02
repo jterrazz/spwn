@@ -40,8 +40,8 @@ Thumbs.db
 # The guest's own programs `make guests` builds for the engine to embed: a
 # build's output, never a source. The placeholder keeps the folder there for
 # a build of the sources, which ships none.
-/app/engine/guests/*
-!/app/engine/guests/.gitkeep
+/__legacy__/go/app/engine/guests/*
+!/__legacy__/go/app/engine/guests/.gitkeep
 
 # Archives (agent exports etc.)
 *.tar.gz

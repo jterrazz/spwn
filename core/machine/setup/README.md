@@ -6,10 +6,10 @@ The first run on a machine, which names it and prepares the folders the program 
 
 - `setup.init`, the command `init`. It judges the name first, a word of lowercase letters, digits and dashes; then keeps it in the memory of the engine, one record of the store `setup.name`, which is Spwn's state and no preference of the owner; then makes the folder of the program's data, `~/.local/share/spwn-next`, with `vms` and `sources` in it, below the home through the one door. A second run with the same name changes nothing; with no name it keeps the one this Mac has; with another it renames.
 - Imports: `core/kernel`, and `core/engine/system` through its contract, for the door.
-- Imported by: `core/core.go`, which composes it on the shelf of the memory and declares its store.
+- Imported by: `__legacy__/go/core/core.go`, which composes it on the shelf of the memory and declares its store.
 - For an extension: nothing.
 
 ## Never
 
-- A file of the released program, or one of the owner: no shell file, no shim, no file of its configuration, never his preferences file. The proof is `app/specs/init_test.go`: a home seeded with the released tree, its folder of state closed to everyone, sees `init` run twice, and every seeded path keeps its bytes.
+- A file of the released program, or one of the owner: no shell file, no shim, no file of its configuration, never his preferences file. The proof is `__legacy__/go/app/specs/init_test.go`: a home seeded with the released tree, its folder of state closed to everyone, sees `init` run twice, and every seeded path keeps its bytes.
 - A question: with no name given and none kept it is refused, `setup.unnamed`, naming `--name`. The question at a terminal is the command line's: refused this way with a person at the terminal, it asks the name once and asks the call again with it.

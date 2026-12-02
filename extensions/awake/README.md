@@ -19,7 +19,7 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 3. `internal/domain/awake.go`: the rules, pure: a term, a length or an hour's next coming, the power read from `pmset -g batt`, and the one rule that refuses a start and ends a keep-awake.
 4. `internal/application/awake.go`: one use case per call, the guard at each beat, the line of the overview. The Mac's clock is read by `date -u`, and its time zone by `date +%z` for an hour, never the host's.
 5. `page/awake.go`: the presenter, which folds what `awake.show` answered into the desktop's Awake page of one Mac; it asks for nothing.
-6. `specs/awake_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `specs/systems`.
+6. `__legacy__/go/extensions/awake/specs/awake_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `specs/systems`.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 
@@ -34,7 +34,7 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 - Running a command by itself: the handle is its only way to a Mac, and a plan it declares, which the engine runs through the one port of root, its only way to root.
 - Reading the host's clock: a term is counted on the Mac's own clock.
-- Keeping a keep-awake past the engine's shutdown: it is held in memory, and the end of the engine's stdin or SIGTERM lets the Mac go as the engine ends (`app/specs/hold_test.go`); on the Mac the engine runs on, `caffeinate -w` lets it go even when the engine is killed with no word.
+- Keeping a keep-awake past the engine's shutdown: it is held in memory, and the end of the engine's stdin or SIGTERM lets the Mac go as the engine ends (`__legacy__/go/app/specs/hold_test.go`); on the Mac the engine runs on, `caffeinate -w` lets it go even when the engine is killed with no word.
 - Holding a machine that is no Mac.
 
 ## What is a seed here

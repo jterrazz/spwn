@@ -17,16 +17,16 @@ Taking a setting back asks a yes, `--yes`, as the approved command says (`spwn s
 1. `contract/settings.go`, `errors.go`: three calls and the ways they fail. None names a machine: the core reads it first.
 2. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other. `block.go`: a marked block, the only part of a file Spwn writes; `merge.go`: a JSON fragment merged into the owner's file and taken back; `diff.go`: a diff of two texts, drawn both ways.
 3. `internal/application/settings.go`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order; `blocks.go` writes and takes back the blocks of an effect through the door of the machine's home, all or none.
-4. `internal/application/gateway/contract.go`: the shelf and the values; the adapter `files/` and the fake of `specs/fake/` pass the one suite of `specs/gatewaytest/`.
+4. `internal/application/gateway/contract.go`: the shelf and the values; the adapter `files/` and the fake of `__legacy__/go/core/machine/setting/specs/fake/` pass the one suite of `__legacy__/go/core/machine/setting/specs/gatewaytest/`.
 5. `composition.go`: the brick gives its calls, and the key `settings` of a Machinefile, as an `extension.Extension`, the form every part of the program takes. `internal/application/key.go`: the key, a map of setting names to values, set and taken back through `Set` and `Unset` alone, one step per setting naming the files it writes; a setting whose kept value is the one the file says plans nothing, and only a setting whose value is kept for the machine is taken back.
-6. `specs/settings_test.go`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
+6. `__legacy__/go/core/machine/setting/specs/settings_test.go`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
 
 ## A setting is held by a plugin of the store
 
-| What it is      | Where                                         | What it takes to add one                       |
-| --------------- | --------------------------------------------- | ---------------------------------------------- |
-| data            | `settings:` in `store/plugins/<plugin>.yaml`  | a few lines of a document: no code, no rebuild |
-| data, an effect | `effect.go` in the folder beside its manifest | its one file, and its line in `store/store.go` |
+| What it is      | Where                                         | What it takes to add one                                     |
+| --------------- | --------------------------------------------- | ------------------------------------------------------------ |
+| data            | `settings:` in `store/plugins/<plugin>.yaml`  | a few lines of a document: no code, no rebuild               |
+| data, an effect | `effect.go` in the folder beside its manifest | its one file, and its line in `__legacy__/go/store/store.go` |
 
 Adding either leaves this brick untouched.
 

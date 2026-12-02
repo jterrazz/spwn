@@ -22,7 +22,7 @@ rm -rf $R $H $RUNS $FIFO
 mkdir -p $R "$APP/Contents/Resources/bin"
 mark() { print -r -- "$(date +%s) $*" >> $R/phases.txt }
 
-(cd $TREE && go build -o "$BIN" ./app/cli) > $R/build.log 2>&1 || { echo "the program does not build: $R/build.log" >&2; exit 1 }
+(cd $TREE && make -s oracle-shared && cd __legacy__/go && GOWORK=off go build -o "$BIN" ./app/cli) > $R/build.log 2>&1 || { echo "the program does not build: $R/build.log" >&2; exit 1 }
 git -C $TREE log -1 --format=%H > $R/commit.txt
 shasum -a 256 "$BIN" > $R/binary.sha
 

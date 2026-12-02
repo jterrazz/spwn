@@ -43,7 +43,7 @@ One thing waits for a concept and is written nowhere: a record only the owner ca
 3. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate. The same surface as a page, with what each comment says, is [the API of extensions](../../docs/reference/extension-api.md), generated.
 4. `package/`: the same API for the other language, `@spwn/extension`: the types of a page as the kernel writes it, and `definePage`, the one way a coded page is written. Its surface is `package/api.txt`, generated, and it says the same number `api` as `API`.
 
-It is a surface and holds no holder. How the core holds an extension, `core/engine/host/`, and the conformance suite the specs of every extension run, `core/engine/specs/extensiontest/`, are the engine's.
+It is a surface and holds no holder. How the core holds an extension, `__legacy__/go/core/engine/host/`, and the conformance suite the specs of every extension run, `__legacy__/go/core/engine/specs/extensiontest/`, are the engine's.
 
 ## Owns
 

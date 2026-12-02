@@ -20,7 +20,7 @@ export type Compared = {
     }[];
 };
 
-// value: the home of an engine as a recording writes it (`app/specs/recorded_test.go`), so a place the engine names
+// value: the home of an engine as a recording writes it (`__legacy__/go/app/specs/recorded_test.go`), so a place the engine names
 // does not move from one engine to the other.
 export const ownHome = '<home of the proof>';
 

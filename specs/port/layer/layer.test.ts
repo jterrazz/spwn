@@ -53,18 +53,19 @@ function repository(): string {
             { call: 'two.show', input: {}, told: {} },
             { call: 'two.show', input: { x: 1 }, told: {} },
         ]),
-        'core/multi/a/a_test.go': 'func TestAa(t *testing.T) {}\n',
-        'core/one/__tests__/one.test.ts': "const stray = 'testGamma';\n",
-        'core/one/one.go': 'var read = call.Declaration{\n\tName: "one.read",\n}\n',
-        'core/one/one_test.go':
+        '__legacy__/go/core/multi/a/a_test.go': 'func TestAa(t *testing.T) {}\n',
+        '__legacy__/go/core/one/one.go': 'var read = call.Declaration{\n\tName: "one.read",\n}\n',
+        '__legacy__/go/core/one/one_test.go':
             'func TestAlpha(t *testing.T) {}\nfunc TestBeta(t *testing.T) {}\nfunc TestDelta(t *testing.T) {}\n',
-        'core/three/three.go': 'var show = call.Declaration{\n\tName: "three.show",\n}\n',
-        'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
-        'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
+        '__legacy__/go/core/three/three.go':
+            'var show = call.Declaration{\n\tName: "three.show",\n}\n',
+        '__legacy__/go/core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
+        '__legacy__/go/core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
+        'core/one/__tests__/one.test.ts': "const stray = 'testGamma';\n",
         'specs/port/divergences.md':
-            "## The kernel's port\n\n| Case | The oracle | Now | Asked by | Red |\n| --- | --- | --- | --- | --- |\n| a delta | it writes one | it writes none | a plan row | `core/one/one_test.go` › TestDelta |\n",
+            "## The kernel's port\n\n| Case | The oracle | Now | Asked by | Red |\n| --- | --- | --- | --- | --- |\n| a delta | it writes one | it writes none | a plan row | `__legacy__/go/core/one/one_test.go` › TestDelta |\n",
         'specs/port/untranslated.txt':
-            'core/one/one_test.go::TestBeta owed by T1-KERNEL: needs the system brick\ncall::three.show owed by T4-THREE: the port does not declare it yet\n',
+            '__legacy__/go/core/one/one_test.go::TestBeta owed by T1-KERNEL: needs the system brick\ncall::three.show owed by T4-THREE: the port does not declare it yet\n',
     });
     return root;
 }
@@ -94,7 +95,7 @@ describe('layer', () => {
         expect(told.missing).toStrictEqual([]);
         expect(told.lines).toContain('core/one matches');
         expect(told.lines).toContain(
-            'not held by a machine: bun test in the macOS VM, the replay of recorded lines (the recordings of app/specs/recorded_test.go are not read), the guards seen red, the reads, typescript check',
+            'not held by a machine: bun test in the macOS VM, the replay of recorded lines (the recordings of __legacy__/go/app/specs/recorded_test.go are not read), the guards seen red, the reads, typescript check',
         );
     });
 
@@ -105,7 +106,7 @@ describe('layer', () => {
         // Then - three things are missing
         const told = judged(found, green, { ...level, untranslated: { base: 0, now: 0 } });
         expect(told.missing).toStrictEqual([
-            'core/two/two_test.go::TestGamma has no twin `testGamma` that ran and passed in core/two, and no line of untranslated.txt',
+            '__legacy__/go/core/two/two_test.go::TestGamma has no twin `testGamma` that ran and passed in core/two, and no line of untranslated.txt',
             'the differential does not compare two.show: the port does not declare it and no line of untranslated.txt owes it',
             '2 recorded lines of two.show ask a call the port does not declare',
         ]);
@@ -142,13 +143,13 @@ describe('layer', () => {
             'core/multi/b/b.test.ts testAa 1',
         ]);
         expect(judged(zone('core/one', probes), green, level).missing).toStrictEqual([
-            'core/one/one_test.go::TestAlpha has no twin `testAlpha` that ran and passed in core/one, and no line of untranslated.txt',
+            '__legacy__/go/core/one/one_test.go::TestAlpha has no twin `testAlpha` that ran and passed in core/one, and no line of untranslated.txt',
         ]);
         expect(judged(zone('core/multi', probes), green, level).missing).toStrictEqual([
-            'core/multi/a/a_test.go::TestAa has no twin `testAa` that ran and passed in core/multi/a, and no line of untranslated.txt',
+            '__legacy__/go/core/multi/a/a_test.go::TestAa has no twin `testAa` that ran and passed in core/multi/a, and no line of untranslated.txt',
         ]);
         expect(judged(zone('core/two', probes), green, level).missing[0]).toBe(
-            'core/two/two_test.go::TestGamma has no twin `testGamma` that ran and passed in core/two, and no line of untranslated.txt',
+            '__legacy__/go/core/two/two_test.go::TestGamma has no twin `testGamma` that ran and passed in core/two, and no line of untranslated.txt',
         );
     });
 
@@ -158,7 +159,7 @@ describe('layer', () => {
 
         // Then - it is named, and does not match
         expect(judged(found, green, level).missing).toStrictEqual([
-            'core/one/one_test.go::TestAlpha has a twin `testAlpha` that asserts nothing',
+            '__legacy__/go/core/one/one_test.go::TestAlpha has a twin `testAlpha` that asserts nothing',
         ]);
     });
 
