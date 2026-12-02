@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { listen, quote, said, uint16, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -41,7 +41,7 @@ const ask: Respond = (state, words) => {
 // the table names is said by a name the state does not hold, and any other host needs a network it does not hold
 // either: all three are unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: ask, shape: '-z -w 5 <host> <port>' }],
     program: 'nc',
     serves: { listening: listen },

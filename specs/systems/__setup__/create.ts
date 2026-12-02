@@ -1,4 +1,5 @@
 import { kitAttestation } from './attested.ts';
+import { definedProgram } from './define.ts';
 import type { Program, Seed, SystemDefinition } from './define.ts';
 import { folderOf, heldBy } from './ledgers.ts';
 import { Fake } from './machine.ts';
@@ -42,9 +43,9 @@ export interface MachineOptions {
 }
 
 function admitted(program: Program): void {
-    if (program.flat) {
+    if (!definedProgram(program)) {
         throw new RefusedError(
-            `\`${program.program}\` answers the flat state, which the package's own programs alone read: an extension's program answers through the slices it declares`,
+            `\`${program.program}\` was not made by defineProgram: a machine takes an extension's program as the package's primitive made it, answering through the slices it declares`,
         );
     }
     if (program.declared === undefined && program.ledgers === undefined) {

@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Hardware, Respond } from '../../program.ts';
 
@@ -21,7 +21,7 @@ function read(value: (hardware: Hardware) => string): Respond {
 // size of a page, then the pages free, speculative, backed by a file and purgeable. The state's available memory is
 // its free pages, every other count zero. A kernel that is not a Mac's is unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: read((hardware) => String(hardware.processors)), shape: '-n hw.ncpu' },
         {

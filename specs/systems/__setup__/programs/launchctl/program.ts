@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { compare, said, unproven, without } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -27,7 +27,7 @@ const bootout: Respond = (state, words) => {
 // value: `launchctl`, on the Mac alone, for its user's jobs: `list`, and `bootout gui/<number>/<label>`; a domain of
 // another user is unproven. It reads the jobs it holds.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: list, shape: 'list' },
         { respond: bootout, shape: 'bootout <target>' },

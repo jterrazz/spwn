@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Answer, Respond, State } from '../../program.ts';
 
@@ -52,7 +52,7 @@ const network: Respond = (state) =>
 // partition with what the state wrote, and the loopback and one interface with what it received; every other count a
 // constant. A kernel that is not Linux has no such file, which no case has said, so it is unproven.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: load, shape: '/proc/loadavg' },
         { respond: memory, shape: '/proc/meminfo' },

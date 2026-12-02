@@ -1,10 +1,10 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 
 // value: `nproc`, the count of processors the state reports. A state that reports none is unproven. It reads nothing
 // of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         {
             respond: (state) => [

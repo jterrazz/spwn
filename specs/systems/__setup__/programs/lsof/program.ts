@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { listen, said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -30,7 +30,7 @@ const listeners: Respond = (state) => {
 // HYPOTHESIS of 2026-11-30, settled by the first real run with `SYSTEM=macos`. A case starts a listener by
 // `listening`. A kernel that is not a Mac's is unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: listeners, shape: '-nP -iTCP -sTCP:LISTEN -Fn' }],
     program: 'lsof',
     serves: { listening: listen },

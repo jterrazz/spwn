@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { active, compare, disabled, enabled, said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -31,7 +31,7 @@ const startup: Respond = (state, words) => {
 // exiting 1; a unit the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is
 // unproven. What it reads of a machine is every service and its two words.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: activity, shape: 'is-active <unit>' },
         { respond: startup, shape: 'is-enabled <unit>' },

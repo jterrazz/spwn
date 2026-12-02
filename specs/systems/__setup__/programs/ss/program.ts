@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { listen, said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -22,7 +22,7 @@ const listeners: Respond = (state) => {
 // 2026-11-30, settled by the first real run that starts a listener: a reader splits a line on its blanks. A case
 // starts a listener by `listening`. A kernel that is not Linux is unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: listeners, shape: '-Hltn' }],
     program: 'ss',
     serves: { listening: listen },

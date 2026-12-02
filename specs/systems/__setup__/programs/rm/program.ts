@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { clean, said, unproven, without } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -14,7 +14,7 @@ const remove: Respond = (state, words) => {
 
 // value: `rm -f`, a file named from the home removed in silence; a file that is not there is unproven.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: remove, shape: '-f <path>' }],
     program: 'rm',
 });

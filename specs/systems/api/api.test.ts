@@ -9,7 +9,7 @@ import {
     slices,
     ubuntu,
 } from '@spwn/specs/systems';
-import type { Machine, MachineOptions } from '@spwn/specs/systems';
+import type { Machine, MachineOptions, Program } from '@spwn/specs/systems';
 
 import { refusal } from '../__setup__/proof.ts';
 
@@ -178,26 +178,30 @@ describe('api', () => {
         ).toStrictEqual([true, true, true, true]);
     });
 
-    test("an extension's program answers through handles, never the flat state the package's programs read", () => {
-        // Given - a program whose claim answers the flat state, handed to a machine as an extension's
-        const flat = defineProgram({
+    test('a program defineProgram did not make is refused, however it is shaped', () => {
+        // Given - a program defineProgram made, copied with a claim that answers the whole state
+        const made = defineProgram({
+            claims: [{ answer: () => ({}), shape: '' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+            program: 'chime',
+        });
+        const forged: Program = {
+            ...made,
             claims: [
                 {
                     respond: (state) => [
-                        { exit: 0, stderr: '', stdout: '', unproven: false },
+                        { exit: 0, stderr: '', stdout: 'anything\n', unproven: false },
                         state,
                     ],
                     shape: '',
                 },
             ],
-            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
-            path: { 'ubuntu-24.04': '/usr/local/bin/flat' },
-            program: 'flat',
-        });
+        };
 
-        // Then - the machine refuses it
-        expect(refusal(() => createMachine(ubuntu, { programs: [flat] }))).toBe(
-            "`flat` answers the flat state, which the package's own programs alone read: an extension's program answers through the slices it declares",
+        // Then - the machine refuses the copy
+        expect(refusal(() => createMachine(ubuntu, { programs: [forged] }))).toBe(
+            "`chime` was not made by defineProgram: a machine takes an extension's program as the package's primitive made it, answering through the slices it declares",
         );
     });
 });

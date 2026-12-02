@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -16,7 +16,7 @@ const watching: Respond = (state, words, stdin) =>
 // has ended, however it ended, so a hold never outlives the process it watches. It prints nothing. A term or a process
 // that is no whole number above zero is unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: held, shape: '-i -t <seconds>' },
         { respond: watching, shape: '-i -w <process> -t <seconds>' },

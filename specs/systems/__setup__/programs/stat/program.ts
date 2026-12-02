@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { clean, compare, octal, said, unproven } from '../../program.ts';
 import type { Respond, State } from '../../program.ts';
 
@@ -39,7 +39,7 @@ function observe(state: State): string[] {
 // value: GNU `stat -c`, the mode of a path in octal, and its owner beside it when the state names one; it reads the
 // owner and the mode of every path the state names one of.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: mode, shape: '-c %a <path>' },
         { respond: owned, shape: '-c %U:%a <path>' },

@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { compare, said, targetString, uint16, unproven, without } from '../../program.ts';
 import type { Process, Respond } from '../../program.ts';
 
@@ -174,7 +174,7 @@ function observe(state: Parameters<Respond>[0]): string[] {
 // 2026-11-30 written from Tailscale's own words: no proof signs in to a tailnet, so no real run can attest them. What
 // it reads of a machine is each port served, its target, and whether the internet reaches it.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: status, shape: 'status' },
         { respond: served, shape: 'serve status --json' },

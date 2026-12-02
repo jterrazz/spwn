@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -42,7 +42,7 @@ const login: Respond = (state) => {
 // the token of its file is taken as. With no file it asks to be signed in and exits 4; a token GitHub refuses is a 401
 // and exits 1; a token the state says GitHub takes prints its account. It reads nothing of a machine it writes.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: login, shape: 'api user --jq .login' }],
     program: 'gh',
 });

@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -20,7 +20,7 @@ const account: Respond = (state, words) => {
 // account a guest was made by, and an account that is not there prints nothing and exits 2, which no case can say, so
 // both are unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: account, shape: 'passwd <name>' }],
     program: 'getent',
 });

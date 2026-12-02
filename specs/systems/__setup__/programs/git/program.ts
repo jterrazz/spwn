@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Answer, Respond, State } from '../../program.ts';
 import { at, get, global, keys, placed, removed } from './file.ts';
@@ -118,7 +118,7 @@ const initialised: Respond = (state, words) => {
 // value: `git config` of the global file and of a file of its own, as far as a case has said, and the copies of a
 // shared source as the engine's git runs them; it reads the keys of the global file and of each file it includes.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         {
             respond: clone,

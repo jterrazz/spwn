@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { listen, said, uint16, unproven } from '../../program.ts';
 import type { Process, Respond } from '../../program.ts';
 
@@ -45,7 +45,7 @@ const listening: Process = (state, env) => ('STATUS' in env ? listen(state, env)
 // value: `curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from
 // 400; a host of `.invalid` unresolved, exit 6; anything else is unproven.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: ask, shape: '-fsS -o /dev/null --max-time 5 -- <url>' }],
     program: 'curl',
     serves: { listening },

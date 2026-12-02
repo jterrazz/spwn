@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -25,7 +25,7 @@ const interfaces: Respond = (state) => {
 // the link and its row of an address. Every other count is a constant the state does not hold. A kernel that is not a
 // Mac's is unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: interfaces, shape: '-ib' }],
     program: 'netstat',
 });

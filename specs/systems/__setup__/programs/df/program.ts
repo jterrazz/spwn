@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Disk, Hardware, Respond } from '../../program.ts';
 
@@ -26,7 +26,7 @@ function mounted(device: string, on: string, disk: (hardware: Hardware) => Disk)
 // disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. A state that reports no
 // such disk is unproven. It reads nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: mounted('/dev/root', '/', (hardware) => hardware.root), shape: '-Pk /' },
         {

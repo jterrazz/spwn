@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { clean, reads, said, unproven } from '../../program.ts';
 import type { Respond, State } from '../../program.ts';
 
@@ -92,7 +92,7 @@ const size: Respond = (state, words) => {
 // value: `du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its
 // own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: size, shape: '-skPx <path>' }],
     program: 'du',
 });

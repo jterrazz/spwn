@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -23,7 +23,7 @@ const statistics: Respond = (state) => {
 // every other count a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of
 // a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: statistics, shape: '-r -c IOBlockStorageDriver -k Statistics' }],
     program: 'ioreg',
 });

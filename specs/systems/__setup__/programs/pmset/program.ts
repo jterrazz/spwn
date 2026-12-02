@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -19,7 +19,7 @@ const battery: Respond = (state) => {
 // value: `pmset -g batt`, on the Mac alone: where the Mac draws its power from, and, for a Mac with a battery, the
 // battery's charge on a line of its own. What it reads of a machine is its power.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: battery, shape: '-g batt' }],
     observe: ({ power }) => [
         `battery=${power.battery} percent=${power.percent} on-battery=${power.onBattery}`,

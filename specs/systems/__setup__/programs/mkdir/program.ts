@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { clean, said } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -20,7 +20,7 @@ const made: Respond = (state, words) => {
 // which is the home, is made with every folder above it, whether or not it was there, and nothing is printed. It reads
 // nothing of a machine.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [{ respond: made, shape: '-p <path>' }],
     program: 'mkdir',
 });

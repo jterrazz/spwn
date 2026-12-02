@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { asRoot, said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -23,7 +23,7 @@ const installed: Respond = (state, words) => {
 // carry dpkg's progress, which no case can say, and a name its archive lacks needs the archive in the state. It reads
 // nothing of a machine; what the packages are is read by `dpkg-query`.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: refused, shape: 'install -y -qq <name>' },
         { respond: installed, as: asRoot, shape: 'install -y -qq <name>' },

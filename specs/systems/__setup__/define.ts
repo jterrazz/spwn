@@ -60,23 +60,28 @@ export interface Declared {
 // each system that has it, and either who declared it or the folder of the ledgers it is held to.
 
 export interface ProgramDefinition {
-    readonly claims: readonly (ProgramClaim | Responding)[];
+    readonly claims: readonly ProgramClaim[];
     readonly declared?: Declared;
     readonly env?: readonly string[];
     readonly ledgers?: string;
-    readonly observe?: (state: State) => string[];
     readonly path?: Readonly<Record<string, string>>;
     readonly program: string;
-    readonly serves?: Readonly<Record<string, Process>>;
     readonly slices?: readonly Slice<unknown>[];
 }
 
-// value: a program a machine runs: a model of the kit, with what its definition said beside it, and whether one of
-// its claims answers the flat state.
+// value: a program of the package's own, which may still answer the flat state, say what it reads of a machine, and
+// start the processes a case of it needs: never an extension's.
+
+export interface ModelDefinition extends Omit<ProgramDefinition, 'claims'> {
+    readonly claims: readonly (ProgramClaim | Responding)[];
+    readonly observe?: (state: State) => string[];
+    readonly serves?: Readonly<Record<string, Process>>;
+}
+
+// value: a program a machine runs: a model of the kit, with what its definition said beside it.
 
 export interface Program extends Model {
     readonly declared?: Declared;
-    readonly flat: boolean;
     readonly ledgers?: string;
     readonly path: Readonly<Record<string, string>>;
     readonly slices: readonly Slice<unknown>[];
@@ -143,18 +148,58 @@ function claimOf(
     };
 }
 
-// invariant: a definition is frozen once made; an extension's claim is turned into one the machine runs, over a copy
-// of the state that becomes the next only through the handles of the slices its program declares.
+// invariant: a definition is frozen once made; a claim that answers through handles is turned into one the machine
+// runs, over a copy of the state that becomes the next only through the handles of the slices its program declares.
 
-export function defineProgram(definition: ProgramDefinition): Program {
+export function defineModel(definition: ModelDefinition): Program {
     const { claims, path = {}, slices = [], ...rest } = definition;
     return Object.freeze({
         ...rest,
         claims: Object.freeze(claims.map((claim) => claimOf(definition.program, slices, claim))),
-        flat: claims.some((claim) => 'respond' in claim),
         path: Object.freeze({ ...path }),
         slices: Object.freeze([...slices]),
     });
+}
+
+const defined = new WeakSet<Program>();
+
+// invariant: a program defineProgram made is known by its identity alone: a copy, a spread or a literal of the same
+// shape is none, so a machine never runs a claim that reaches past the handles of its slices.
+
+export function definedProgram(program: Program): boolean {
+    return defined.has(program);
+}
+
+// invariant: an extension's program answers through handles alone: whatever else its definition carries is dropped,
+// and each claim's answer is a function.
+
+export function defineProgram(definition: ProgramDefinition): Program {
+    const { declared, env, ledgers, path, program, slices } = definition;
+    const claims = definition.claims.map((claim): ProgramClaim => {
+        if (typeof claim.answer !== 'function') {
+            throw new RefusedError(
+                `\`${program}\` has a claim with no answer: an extension's claim answers through the handles of its slices`,
+            );
+        }
+        const { answer, as, keyed, shape } = claim;
+        return {
+            answer,
+            shape,
+            ...(as === undefined ? {} : { as }),
+            ...(keyed === undefined ? {} : { keyed }),
+        };
+    });
+    const made = defineModel({
+        claims,
+        path: path ?? {},
+        program,
+        slices: slices ?? [],
+        ...(declared === undefined ? {} : { declared }),
+        ...(env === undefined ? {} : { env }),
+        ...(ledgers === undefined ? {} : { ledgers }),
+    });
+    defined.add(made);
+    return made;
 }
 
 // value: a system a machine is made of: its name, the programs it has by name, whether its user runs as root by

@@ -1,4 +1,4 @@
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { quote, said, unproven } from '../../program.ts';
 import type { Process, Respond, State } from '../../program.ts';
 import { readdressed, redrawn, sha } from './config.ts';
@@ -261,7 +261,7 @@ function observe(state: State): string[] {
 // value: `tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to
 // one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is unproven.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: (state) => [said({ stdout: `${version}\n` }), state], shape: '--version' },
         { respond: list, shape: 'list --quiet' },

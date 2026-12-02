@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 
-import { defineProgram } from '../../define.ts';
+import { defineModel } from '../../define.ts';
 import { clean, said, unproven } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
@@ -87,7 +87,7 @@ const whoami: Respond = (state) => {
 // needs a sign-in, a token the registry refuses is a 401, each exiting 1; a token the state says the registry takes
 // prints its account. And `config get cache`, the whole path of the folder it keeps its cache in.
 
-export const program = defineProgram({
+export const program = defineModel({
     claims: [
         { respond: whoami, shape: 'whoami --logs-max=0' },
         { respond: cached, shape: 'config get cache' },
