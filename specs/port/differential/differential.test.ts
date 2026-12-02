@@ -17,7 +17,10 @@ import {
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
 import { divergences, engines, untranslated } from '../__setup__/ledger.ts';
+import { askings, writtenAskings } from '../__setup__/lines.ts';
+import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy } from '../__setup__/owing.ts';
+import { recordings } from '../__setup__/recordings.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -33,8 +36,32 @@ const mode = existsSync(join(root, '.artifacts/port/oracle'))
 const fixture = join(import.meta.dir, '__fixtures__/oracle.json');
 const compared = join(port, 'compared.txt');
 
-// value: the calls the port declares, read from the composition its shipped engine serves, never asked of its socket.
-const declared = calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name);
+// value: the calls the port declares, read from the composition its shipped engine serves, never asked of its socket,
+// each with the document it declares it reads.
+const handlers = calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta());
+const declared = handlers.map((meta) => meta.name);
+
+// invariant: a compared call is asked every line the oracle's recording holds of it, and an input it accepts and one it
+// refuses, both built from the document it declares; never `{}` alone.
+function askedOf(
+    known: readonly string[],
+    kept: ReturnType<typeof recordings>,
+): {
+    readonly asked: ReadonlyMap<string, readonly Asking[]>;
+    readonly refused: readonly string[];
+} {
+    const asked = new Map<string, readonly Asking[]>();
+    const refused: string[] = [...kept.refused];
+    for (const call of known) {
+        const meta = handlers.find((one) => one.name === call);
+        if (meta !== undefined) {
+            const made = askings(call, meta.reads, kept.lines);
+            asked.set(call, made.asked);
+            refused.push(...made.refused);
+        }
+    }
+    return { asked, refused };
+}
 
 // value: the lines every engine is asked whatever it declares: a call no engine has, a line that is no JSON, a line
 // with no call, and an input the status does not read.
@@ -88,10 +115,6 @@ function goOracle(): string {
         throw new Error(`the oracle was not built from ./app/cli: ${made.stderr.toString()}`);
     }
     return binary;
-}
-
-function line(call: string): string {
-    return JSON.stringify({ call, input: {} });
 }
 
 // value: where both engines answer in a home, as `core/kernel/configuration/place` draws it for each.
@@ -223,7 +246,14 @@ describe('differential', () => {
         const recording = mode === 'record' ? recorded(live, fixture, composed) : undefined;
         const oracleSide = recording ?? live;
         const lets = allowed();
-        const asked = [opening, ...refusals, ...known.map(line)];
+        const perCall = askedOf(known, recordings(root));
+        const asked = [
+            ...new Set([
+                opening,
+                ...refusals,
+                ...known.flatMap((call) => (perCall.asked.get(call) ?? []).map((one) => one.line)),
+            ]),
+        ];
         const found = await compare(
             [...asked, ...[...lets.lines.keys()].filter((one) => !asked.includes(one))],
             oracleSide,
@@ -232,7 +262,11 @@ describe('differential', () => {
         );
         const unused = stale(lets.left, oracleSide.left(), portSide.left());
         const written = composed
-            .map((call) => `${call} ${known.includes(call) ? 'compared' : 'unknown to the port'}\n`)
+            .map((call) =>
+                known.includes(call)
+                    ? `${call} compared\n${writtenAskings(perCall.asked.get(call) ?? [])}`
+                    : `${call} unknown to the port\n`,
+            )
             .join('');
         const theirsSettled = settledWorld(theirs);
         const oursSettled = settledWorld(ours);
@@ -241,22 +275,29 @@ describe('differential', () => {
             oursSettled,
         );
         const green =
-            [...fixtureSum, ...lists.differences, ...found.differences, ...unused, ...worlds]
-                .length === 0;
+            [
+                ...fixtureSum,
+                ...perCall.refused,
+                ...lists.differences,
+                ...found.differences,
+                ...unused,
+                ...worlds,
+            ].length === 0;
         if (recording !== undefined && green) {
             writeFileSync(compared, written);
             recording.keep(theirsSettled);
             keepSums(sumFile, { fixture: fileSum(fixture), source: kept.source });
         }
 
-        // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, the fixture is the one recorded, and the list of what is compared is the one kept
-        expect([fixtureSum, lists.differences, found.differences, unused, worlds]).toStrictEqual([
-            [],
-            [],
-            [],
-            [],
-            [],
-        ]);
+        // Then - nothing differs that no divergence lets through, every compared call was asked its recorded lines and its two built inputs, every call the port does not declare is owed, the fixture is the one recorded, and the list of what is compared, with the lines each was asked, is the one kept
+        expect([
+            fixtureSum,
+            perCall.refused,
+            lists.differences,
+            found.differences,
+            unused,
+            worlds,
+        ]).toStrictEqual([[], [], [], [], [], []]);
         expect(written).toBe(readFileSync(compared, 'utf8'));
         expect(composed.length).toBeGreaterThan(0);
     }, 300_000);
