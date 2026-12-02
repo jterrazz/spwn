@@ -23,9 +23,7 @@ import { buildA, described, hello, meta, named, told } from './__setup__/build.t
 
 // value: what the oracle wrote of build A, its moods, its hello and its frames, printed by a Go test made once on a
 // bench beside `core/kernel/channel/channel_test.go` and never committed (`t0-channel-proof.txt`, step 4).
-const oracle = JSON.parse(
-    readFileSync(join(import.meta.dir, '__fixtures__/oracle.json'), 'utf8'),
-) as {
+type Oracle = {
     readonly answer: string;
     readonly canonical: Readonly<Record<string, string>>;
     readonly frame: string;
@@ -36,6 +34,37 @@ const oracle = JSON.parse(
     readonly page: string;
     readonly proved: string;
 };
+
+const texts = ['answer', 'frame', 'greeting', 'hello', 'helloA', 'moods', 'page', 'proved'];
+
+function isTexts(value: unknown): value is Readonly<Record<string, string>> {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        Object.values(value).every((one) => typeof one === 'string')
+    );
+}
+
+function isOracle(value: unknown): value is Oracle {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        texts.every((key) => typeof Reflect.get(value, key) === 'string') &&
+        isTexts(Reflect.get(value, 'canonical'))
+    );
+}
+
+function oracleOf(): Oracle {
+    const read: unknown = JSON.parse(
+        readFileSync(join(import.meta.dir, '__fixtures__/oracle.json'), 'utf8'),
+    );
+    if (!isOracle(read)) {
+        throw new TypeError('the oracle fixture holds not the words the proofs read');
+    }
+    return read;
+}
+
+const oracle = oracleOf();
 
 const linkPin = 'f3f4df35262a05b879631284bf021085acbb735c9c39071ef28a97da97fd5de2';
 
@@ -48,13 +77,20 @@ function refusal(read: () => unknown): string {
     }
 }
 
+function raising(committed: string): string {
+    return refusal(() => {
+        raised(committed);
+    });
+}
+
 describe('hello', () => {
     test('testTheLyingHashIsCaught', () => {
         // Given - example's description, its mark, and three descriptions that are not the one announced
         const d = named(described(buildA()), 'example');
         const written = canonical(d);
+        const other = named(described(buildA()), 'notes');
         const lies = {
-            'another channel': canonical(named(described(buildA()), 'notes')),
+            'another channel': canonical(other),
             'another field': written.replace('"answer"', '"answers"'),
             spaces: written.replace(',', ', '),
         };
@@ -129,44 +165,64 @@ describe('hello', () => {
                 `- \`vault\`: a guard of 1 call, marked \`${mark(named(descriptions, 'vault'))}\`\n`,
             ].filter((line) => !written.includes(line)),
         ).toStrictEqual([]);
-        expect(refusal(() => raised(written))).toBe('');
-        expect(refusal(() => raised(moved))).toContain('raise `channel.Format`');
-        expect(refusal(() => raised(older))).toBe('');
-        expect(refusal(() => raised(newer))).not.toBe('');
+        expect(raising(written)).toBe('');
+        expect(raising(moved)).toContain('raise `channel.Format`');
+        expect(raising(older)).toBe('');
+        expect(raising(newer)).not.toBe('');
     });
 
-    test('what is written is the oracle, byte for byte', () => {
-        // Given - build A, its moods, its hello, a frame, an answer, a greeting and the bytes a key signs
+    test('what is written of the descriptions is the oracle, byte for byte', () => {
+        // Given - build A, its moods and its hello
         const descriptions = described(buildA());
         const moods = described([...buildA(), meta('moods.read', 'Read the mood.', told)]);
-        const signed = proved(
-            format,
-            'ecdsa-sha2-nistp256 AAAA',
-            'ecdsa-sha2-nistp256 BBBB',
-            new Uint8Array(32),
-            new TextEncoder().encode('hello'),
-        );
+        const canonicals = Object.fromEntries(descriptions.map((d) => [d.channel, canonical(d)]));
+        const first = greet({ commit: '52bcdb61d', version: '0.42.0' }, descriptions.slice(0, 1));
 
         // Then - every byte is the one the oracle wrote
-        expect(
-            Object.fromEntries(descriptions.map((d) => [d.channel, canonical(d)])),
-        ).toStrictEqual(oracle.canonical);
-        expect(canonical(named(moods, 'moods'))).toBe(oracle.moods);
         expect([
-            greet({ commit: '52bcdb61d', version: '0.42.0' }, descriptions.slice(0, 1)).written(),
+            canonicals,
+            canonical(named(moods, 'moods')),
+            first.written(),
             hello('0.42.0', buildA()).written(),
-        ]).toStrictEqual([oracle.hello, oracle.helloA]);
+            page('demo', descriptions),
+        ]).toStrictEqual([
+            oracle.canonical,
+            oracle.moods,
+            oracle.hello,
+            oracle.helloA,
+            oracle.page,
+        ]);
+    });
+
+    test('what is written of a link is the oracle, byte for byte', () => {
+        // Given - a frame, an answer, a greeting and the bytes a key signs
+        const challenge = new Uint8Array(32);
+        const frame = new Frame({
+            call: 'example.read',
+            challenge,
+            count: 1,
+            input: '{"machine":"dev"}',
+        });
+        const answer = new Answer({ document: '', failure: { code: 'x.y', says: 'a<b' } });
+        const greeting = new Greeting({
+            hello: '{"spwn":3}',
+            key: 'k',
+            proof: new Uint8Array([1]),
+        });
+        const signed = proved({
+            challenge,
+            dialer: 'ecdsa-sha2-nistp256 AAAA',
+            door: 'ecdsa-sha2-nistp256 BBBB',
+            format,
+            hello: new TextEncoder().encode('hello'),
+        });
+
+        // Then - every byte is the one the oracle wrote
         expect([
-            new Frame({
-                call: 'example.read',
-                challenge: new Uint8Array(32),
-                count: 1,
-                input: '{"machine":"dev"}',
-            }).written(),
-            new Answer({ document: '', failure: { code: 'x.y', says: 'a<b' } }).written(),
-            new Greeting({ hello: '{"spwn":3}', key: 'k', proof: new Uint8Array([1]) }).written(),
-        ]).toStrictEqual([oracle.frame, oracle.answer, oracle.greeting]);
-        expect(Buffer.from(signed).toString('hex')).toBe(oracle.proved);
-        expect(page('demo', descriptions)).toBe(oracle.page);
+            frame.written(),
+            answer.written(),
+            greeting.written(),
+            Buffer.from(signed).toString('hex'),
+        ]).toStrictEqual([oracle.frame, oracle.answer, oracle.greeting, oracle.proved]);
     });
 });

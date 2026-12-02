@@ -3,8 +3,8 @@ import { diff, says } from '../schema/schema.ts';
 import type { Change } from '../schema/schema.ts';
 import { absentHere, absentThere, needsOff, on, tripped } from './compare.ts';
 import type { Status, Verdict } from './compare.ts';
-import type { Call, Description } from './describe.ts';
 import type { Build, Hello } from './hello.ts';
+import type { Call, Description } from './of.ts';
 
 function builtAs(build: Build): string {
     return build.commit === '' ? build.version : `${build.version} (${build.commit})`;
@@ -134,14 +134,15 @@ function place(
 // value: what the owner reads of a link, named by the other computer: the link refused and why, or each channel off
 // with the first place its two descriptions differ, then that everything else works. A description the other build
 // has not sent yet leaves its channel said off with no place.
-export function sentence(
-    peer: string,
-    here: Hello,
-    there: Hello,
-    v: Verdict,
-    mine: ReadonlyMap<string, Description>,
-    theirs: ReadonlyMap<string, Description>,
-): string {
+export function sentence(link: {
+    readonly here: Hello;
+    readonly mine: ReadonlyMap<string, Description>;
+    readonly peer: string;
+    readonly theirs: ReadonlyMap<string, Description>;
+    readonly there: Hello;
+    readonly verdict: Verdict;
+}): string {
+    const { here, mine, peer, theirs, there, verdict: v } = link;
     const builds = `Spwn ${builtAs(there.build)} there, ${builtAs(here.build)} here`;
     if (v.refused === 'spwn' || v.refused === 'link') {
         return `${peer}: the link is refused: the two builds do not say hello the same way (${builds}); nothing passes until both run the same build.`;

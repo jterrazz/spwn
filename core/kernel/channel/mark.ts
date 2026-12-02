@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { byBytes, marshal } from '../call/json.ts';
 import { label } from '../schema/schema.ts';
 import type { Shape } from '../schema/schema.ts';
-import type { Call, Description } from './describe.ts';
+import type { Call, Description } from './of.ts';
 import { shapeOf } from './read.ts';
 import { fieldsOf, flag, list, parsed, text } from './strict.ts';
 
@@ -15,8 +15,7 @@ function sorted(names: readonly string[]): string[] {
     return names.toSorted(byBytes);
 }
 
-// value: a list as Go writes the slice the oracle's canonical form leaves: `null` when it holds nothing, as Go writes a
-// slice never made, which is what sorting an empty one, and cloning a nil one, give.
+// value: a list as Go writes a slice never made when it holds nothing: `null`.
 function orNull<T>(items: readonly T[]): null | readonly T[] {
     return items.length === 0 ? null : items;
 }
@@ -130,6 +129,7 @@ export function verify(channel: string, announced: string, written: string): Des
     } catch (error) {
         throw new Error(
             `the description of ${channel} is not a description: ${error instanceof Error ? error.message : String(error)}`,
+            { cause: error },
         );
     }
     if (d.channel !== channel) {

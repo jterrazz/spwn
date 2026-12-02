@@ -53,7 +53,9 @@ export class Verdict {
 
     // invariant: a call passes only on a link that is open, on a channel that is on.
     on(channel: string): boolean {
-        return this.open() && this.channels.some((one) => one.channel === channel && one.state === on);
+        return (
+            this.open() && this.channels.some((one) => one.channel === channel && one.state === on)
+        );
     }
 
     of(channel: string): Status {
@@ -80,7 +82,10 @@ export class Verdict {
             [absentThere]: absentHere,
         };
         return new Verdict({
-            channels: this.channels.map((one) => ({ ...one, state: flipped[one.state] ?? one.state })),
+            channels: this.channels.map((one) => ({
+                ...one,
+                state: flipped[one.state] ?? one.state,
+            })),
             guards: this.guards,
             needs: this.needs,
             refused: this.refused,
@@ -96,7 +101,7 @@ function settled(
     const settling = [...channels];
     const stateOf = (channel: string): State =>
         settling.find((one) => one.channel === channel)?.state ?? absentHere;
-    for (let changed = true; changed; ) {
+    for (let changed = true; changed;) {
         changed = false;
         for (const [at, one] of settling.entries()) {
             const needed =
@@ -146,13 +151,14 @@ export function compare(here: Hello, there: Hello): Verdict {
     let refused = '';
     if (here.spwn !== there.spwn) {
         refused = 'spwn';
-    } else if (here.link !== there.link) {
-        refused = 'link';
-    } else {
+    } else if (here.link === there.link) {
         refused =
             guards.find(
-                (guard) => (channels.find((one) => one.channel === guard)?.state ?? absentHere) !== on,
+                (guard) =>
+                    (channels.find((one) => one.channel === guard)?.state ?? absentHere) !== on,
             ) ?? '';
+    } else {
+        refused = 'link';
     }
     return new Verdict({ channels, guards, needs, refused });
 }

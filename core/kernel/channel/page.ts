@@ -1,7 +1,7 @@
-import type { Description } from './describe.ts';
-import { format } from './frame.ts';
 import { linkMark } from './hello.ts';
+import { format } from './link.ts';
 import { mark } from './mark.ts';
+import type { Description } from './of.ts';
 
 // invariant: the page of channels is written from the descriptions alone: the hello's format and link mark first, then
 // one line per channel, its class, what it needs, its calls and its mark, in the order they are handed.
@@ -21,7 +21,7 @@ export function page(program: string, descriptions: readonly Description[]): str
     ].join('');
 }
 
-const announced = /The hello is format (\d+), and its link mark is `([^`]+)`/u;
+const announced = /The hello is format (?<format>\d+), and its link mark is `(?<link>[^`]+)`/u;
 
 // invariant: the link mark moves only with the format: a page committed under this format with another link mark is a
 // hello changed in place, which a build of the same format would misread, so the format is raised first.
@@ -30,8 +30,9 @@ export function raised(committed: string): void {
     if (found === null) {
         return;
     }
-    const said = Number(found[1]);
-    if (said === format && found[2] !== linkMark()) {
+    const { format: digits, link } = found.groups ?? {};
+    const said = Number(digits);
+    if (said === format && link !== linkMark()) {
         throw new Error(
             `the hello changed its shape and kept format ${String(format)}: raise \`channel.Format\`, so a build of the old hello refuses this one`,
         );

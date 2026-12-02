@@ -27,8 +27,10 @@ export type Description = {
 // value: the document a value is once its lists and maps are opened.
 function opened(document: Wired<unknown>): Wired<unknown> {
     let held = document;
-    for (let opens = held.holds().opens; opens !== undefined; opens = held.holds().opens) {
+    let { opens } = held.holds();
+    while (opens !== undefined) {
         held = opens;
+        ({ opens } = held.holds());
     }
     return held;
 }
@@ -36,7 +38,7 @@ function opened(document: Wired<unknown>): Wired<unknown> {
 // value: every named document a value holds, however deep, each once, by its name.
 function holds(document: Wired<unknown>, held: Set<string>): void {
     const holding = opened(document).holds();
-    const named = holding.named;
+    const { named } = holding;
     if (named !== undefined) {
         if (held.has(named.name)) {
             return;
@@ -65,7 +67,7 @@ export function of(calls: readonly Meta[], guards: readonly string[]): readonly 
     const owners = new Map<string, string[]>();
     for (const [family, metas] of families) {
         for (const document of metas.flatMap((meta) => [meta.reads, meta.answers])) {
-            const named = opened(document).holds().named;
+            const { named } = opened(document).holds();
             const owned = owners.get(named?.name ?? '') ?? [];
             if (named !== undefined && !named.kernel && !owned.includes(family)) {
                 owners.set(named.name, [...owned, family]);

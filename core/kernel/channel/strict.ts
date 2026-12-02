@@ -38,6 +38,14 @@ function scalarEnd(raw: string, from: number): number {
     return at;
 }
 
+function unquoted(quoted: string): string {
+    const read: unknown = JSON.parse(quoted);
+    if (typeof read !== 'string') {
+        throw new TypeError(`json: ${quoted} is no text`);
+    }
+    return read;
+}
+
 function scanned(raw: string, from: number): { readonly end: number; readonly value: Value } {
     const opening = raw.charAt(from);
     if (opening === '{') {
@@ -45,7 +53,7 @@ function scanned(raw: string, from: number): { readonly end: number; readonly va
         let at = past(raw, from + 1);
         while (raw.charAt(at) === '"') {
             const keyEnd = textEnd(raw, at);
-            const key = JSON.parse(raw.slice(at, keyEnd)) as string;
+            const key = unquoted(raw.slice(at, keyEnd));
             const inner = scanned(raw, past(raw, past(raw, keyEnd) + 1));
             entries.push({ key, value: inner.value });
             at = past(raw, inner.end);
@@ -125,17 +133,17 @@ export function fieldsOf(
     return read;
 }
 
-export function text(value: Value | undefined, at: string): string {
+export function text(value: undefined | Value, at: string): string {
     if (value === undefined || isNull(value)) {
         return '';
     }
     if (value.kind !== 'scalar' || !value.raw.startsWith('"')) {
         throw wrong(value, at, 'a text');
     }
-    return JSON.parse(value.raw) as string;
+    return unquoted(value.raw);
 }
 
-export function flag(value: Value | undefined, at: string): boolean {
+export function flag(value: undefined | Value, at: string): boolean {
     if (value === undefined || isNull(value)) {
         return false;
     }
@@ -147,7 +155,7 @@ export function flag(value: Value | undefined, at: string): boolean {
 
 // invariant: a whole number is written as one, with no fraction and no exponent, as Go reads an `int`; one past what a
 // number of JavaScript holds exactly is refused, never rounded.
-export function whole(value: Value | undefined, at: string, signed: boolean): number {
+export function whole(value: undefined | Value, at: string, signed: boolean): number {
     if (value === undefined || isNull(value)) {
         return 0;
     }
@@ -161,7 +169,7 @@ export function whole(value: Value | undefined, at: string, signed: boolean): nu
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
 
-export function bytes(value: Value | undefined, at: string): Uint8Array {
+export function bytes(value: undefined | Value, at: string): Uint8Array {
     const written = text(value, at);
     if (!base64.test(written)) {
         throw new Error(`json: ${at} holds a text that is no bytes in base64`);
@@ -169,12 +177,12 @@ export function bytes(value: Value | undefined, at: string): Uint8Array {
     return new Uint8Array(Buffer.from(written, 'base64'));
 }
 
-export function raw(value: Value | undefined): string {
+export function kept(value: undefined | Value): string {
     return value === undefined ? '' : value.raw;
 }
 
 export function list<T>(
-    value: Value | undefined,
+    value: undefined | Value,
     at: string,
     each: (item: Value, at: string) => T,
 ): T[] {
@@ -188,7 +196,7 @@ export function list<T>(
 }
 
 export function map<T>(
-    value: Value | undefined,
+    value: undefined | Value,
     at: string,
     each: (item: Value, at: string) => T,
 ): Map<string, T> {

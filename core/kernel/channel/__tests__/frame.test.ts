@@ -65,54 +65,70 @@ describe('frame', () => {
     });
 
     test('testAChallengeAndAGreetingAreReadStrictly', () => {
-        // Given - a challenge, a greeting, what is not one, and the bytes a key signs for a hello
+        // Given - a challenge, a greeting, and what is not one
         const drawn = new Uint8Array(challengeSize);
         drawn[0] = 7;
-        const other = Uint8Array.from(drawn);
-        other[1] = 1;
         const g = new Greeting({
             hello: '{"spwn":3}',
             key: 'ecdsa-sha2-nistp256 AAAA',
             proof: new Uint8Array([1]),
         });
         const read = readGreeting(g.written());
+        const notChallenges = [
+            '{"challenge":"AAAA"}',
+            '{}',
+            `{"challenge":"${'A'.repeat(43)}=","for":"mini"}`,
+        ];
+        const notGreetings = [
+            '{"hello":{"spwn":3},"key":"k","proof":""}',
+            '{"hello":{"spwn":3},"key":"","proof":"AQ=="}',
+            '{"hello":{"spwn":3},"key":"k","proof":"AQ==","device":"mini"}',
+            '{"spwn":3}',
+        ];
+
+        // Then - each reads back, and each other is refused
+        expect(
+            readChallenge(new Challenge({ challenge: drawn }).written()).challenge,
+        ).toStrictEqual(drawn);
+        expect(
+            notChallenges.filter((written) => reads(() => readChallenge(written))),
+        ).toStrictEqual([]);
+        expect([read.key, read.hello]).toStrictEqual([g.key, g.hello]);
+        expect(notGreetings.filter((written) => reads(() => readGreeting(written)))).toStrictEqual(
+            [],
+        );
+    });
+
+    test('testNoTwoMessagesAKeySignsAreOne', () => {
+        // Given - the bytes a key signs for a hello, and the bytes it would sign for anything that differs
+        const drawn = new Uint8Array(challengeSize);
+        drawn[0] = 7;
+        const other = Uint8Array.from(drawn);
+        other[1] = 1;
         const a = 'ecdsa-sha2-nistp256 AAAA';
         const b = 'ecdsa-sha2-nistp256 BBBB';
         const c = 'ecdsa-sha2-nistp256 CCCC';
-        const signed = proved(format, a, b, drawn, bytes('hello'));
+        const base = { challenge: drawn, dialer: a, door: b, format, hello: bytes('hello') };
+        const signed = proved(base);
         const others = {
-            'a key cut short': proved(format, 'ecdsa-sha2-nistp256 AAA', `A${b}`, drawn, bytes('hello')),
-            'another challenge': proved(format, a, b, other, bytes('hello')),
-            'another dialer': proved(format, c, b, drawn, bytes('hello')),
-            'another door': proved(format, a, c, drawn, bytes('hello')),
-            'another hello': proved(format, a, b, drawn, bytes('hellO')),
-            'the format before': proved(format - 1, a, b, drawn, bytes('hello')),
-            'the keys swapped': proved(format, b, a, drawn, bytes('hello')),
+            'a key cut short': { dialer: 'ecdsa-sha2-nistp256 AAA', door: `A${b}` },
+            'another challenge': { challenge: other },
+            'another dialer': { dialer: c },
+            'another door': { door: c },
+            'another hello': { hello: bytes('hellO') },
+            'the format before': { format: format - 1 },
+            'the keys swapped': { dialer: b, door: a },
         };
 
-        // Then - each reads back, each other is refused, and no two messages a key signs are one
-        expect(readChallenge(new Challenge({ challenge: drawn }).written()).challenge).toStrictEqual(
-            drawn,
-        );
-        expect(
-            ['{"challenge":"AAAA"}', '{}', `{"challenge":"${'A'.repeat(43)}=","for":"mini"}`].filter(
-                (written) => reads(() => readChallenge(written)),
-            ),
-        ).toStrictEqual([]);
-        expect([read.key, read.hello]).toStrictEqual([g.key, g.hello]);
-        expect(
-            [
-                '{"hello":{"spwn":3},"key":"k","proof":""}',
-                '{"hello":{"spwn":3},"key":"","proof":"AQ=="}',
-                '{"hello":{"spwn":3},"key":"k","proof":"AQ==","device":"mini"}',
-                '{"spwn":3}',
-            ].filter((written) => reads(() => readGreeting(written))),
-        ).toStrictEqual([]);
-        expect(
-            Object.entries(others)
-                .filter(([, another]) => Buffer.from(another).equals(Buffer.from(signed)))
-                .map(([name]) => name),
-        ).toStrictEqual([]);
+        // When - each is signed
+        const same = Object.entries(others)
+            .filter(([, changes]) =>
+                Buffer.from(proved({ ...base, ...changes })).equals(Buffer.from(signed)),
+            )
+            .map(([name]) => name);
+
+        // Then - none is the first
+        expect(same).toStrictEqual([]);
     });
 
     test('a key written twice in any case refuses a frame', () => {

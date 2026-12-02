@@ -1,9 +1,9 @@
 import { byBytes, fold, marshal, marshalMap } from '../call/json.ts';
 import { describe, shapeDocument, wire } from '../schema/schema.ts';
 import { shaped } from '../schema/shape.ts';
-import type { Description } from './describe.ts';
-import { describing, format } from './frame.ts';
+import { describing, format } from './link.ts';
 import { canonical, mark, sum } from './mark.ts';
+import type { Description } from './of.ts';
 import { fieldsOf, list, map, parsed, text, whole } from './strict.ts';
 import type { Value } from './strict.ts';
 
@@ -83,17 +83,16 @@ const answerDocument = wire.vocabulary('Answer', {
     failure: wire.sometimes(failureDocument),
 });
 const describeDocument = wire.vocabulary('Describe', { channel: wire.text() });
+const callDocument = wire.vocabulary('Call', {
+    answers: shapeDocument,
+    confirms: wire.bool(),
+    fails: strings,
+    name: wire.text(),
+    reads: shapeDocument,
+    watches: wire.bool(),
+});
 const descriptionDocument = wire.vocabulary('Description', {
-    calls: wire.list(
-        wire.vocabulary('Call', {
-            answers: shapeDocument,
-            confirms: wire.bool(),
-            fails: strings,
-            name: wire.text(),
-            reads: shapeDocument,
-            watches: wire.bool(),
-        }),
-    ),
+    calls: wire.list(callDocument),
     channel: wire.text(),
     guard: wire.bool(),
     needs: strings,
@@ -221,6 +220,7 @@ export function readHello(written: string): Hello {
     } catch (error) {
         throw new Error(
             `its hello is format ${String(format)} and does not read as one: ${message(error)}`,
+            { cause: error },
         );
     }
 }

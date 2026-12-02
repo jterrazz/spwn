@@ -32,7 +32,69 @@ function moods(answers: Wired<unknown>): Meta[] {
     return [...buildA(), meta('moods.read', 'Read the mood.', answers)];
 }
 
-describe('describe', () => {
+const reworded = new Mode({
+    code: gone.code,
+    repair: 'say hello once more',
+    type: gone.type,
+    when: 'the greeting went away',
+});
+
+const read = meta('example.read', 'Read the greeting.', greeting, gone);
+
+const listed = wire.document('', { Kind: wire.text(), Name: wire.text() });
+
+const pairs = wire.document('', { answer: wire.text(), greeting: wire.text() });
+
+// value: the builds that change a word and nothing that crosses, so the mark of example stays.
+function still(): Readonly<Record<string, readonly Meta[]>> {
+    return {
+        'a channel beside it, changed': replacing(buildA(), meta('vault.list', 'List.', listed)),
+        "a failure's words reworded": replacing(
+            buildA(),
+            meta('example.read', 'Read the greeting.', greeting, reworded),
+        ),
+        'a summary reworded': replacing(
+            buildA(),
+            meta('example.read', 'Say what the greeting is.', greeting, gone),
+        ),
+        'another Go type of one shape': replacing(
+            buildA(),
+            meta('example.read', 'Read the greeting.', pairs, gone),
+        ),
+        'the calls in another order': [...buildA().slice(1), ...buildA().slice(0, 1)],
+        'the example of its command': replacing(buildA(), {
+            ...read,
+            example: 'example read --now',
+        }),
+        'the fields in another order': replacing(
+            buildA(),
+            meta('example.read', 'Read the greeting.', spoken, gone),
+        ),
+    };
+}
+
+// value: the builds that change what crosses, so the mark of example moves.
+function moved(): Readonly<Record<string, readonly Meta[]>> {
+    return {
+        'a call added': [...buildA(), meta('example.list', 'List the greetings.', greeting)],
+        'a call that answers again': replacing(buildA(), { ...read, watch: true }),
+        'a call that asks first': replacing(buildA(), { ...read, confirms: true }),
+        'a failure code removed': replacing(
+            buildA(),
+            meta('example.read', 'Read the greeting.', greeting),
+        ),
+        'a field added': replacing(
+            buildA(),
+            meta('example.read', 'Read the greeting.', routed, gone),
+        ),
+        "a field's type changed": replacing(
+            buildA(),
+            meta('example.read', 'Read the greeting.', numbered, gone),
+        ),
+    };
+}
+
+describe('of', () => {
     test('testAWordOrAVariantAddedToAClosedListMovesTheMark', () => {
         // Given - the mood a build answers, and three builds whose closed lists hold one thing more or another
         const here = described(moods(told));
@@ -51,102 +113,57 @@ describe('describe', () => {
             },
         ];
 
-        // Then - each moves the mark of its channel, switches it alone off, and the sentence names the list and the word
-        for (const one of cases) {
+        // When - each is compared with the first
+        const seen = cases.map((one) => {
             const there = described(moods(one.there));
-            const mine = byChannel(here);
-            const theirs = byChannel(there);
             const helloHere = greet({ commit: '', version: '0.42.0' }, here);
             const helloThere = greet({ commit: '', version: '0.43.0' }, there);
             const verdict = compare(helloHere, helloThere);
-            expect(mark(named(here, 'moods'))).not.toBe(mark(named(there, 'moods')));
-            expect([verdict.of('moods').state, verdict.on('example')]).toStrictEqual([
-                differs,
-                true,
-            ]);
-            expect(sentence('Mac mini', helloHere, helloThere, verdict, mine, theirs)).toContain(
-                one.says,
-            );
-        }
-        const plain = marks([meta('moods.say', 'Say.', wire.document('', { words: wire.text() }))]);
-        const kinded = marks([
-            meta(
-                'moods.say',
-                'Say.',
-                wire.document('said', { kind: wire.words('said'), words: wire.text() }),
-            ),
-        ]);
+            const sentenced = sentence({
+                here: helloHere,
+                mine: byChannel(here),
+                peer: 'Mac mini',
+                theirs: byChannel(there),
+                there: helloThere,
+                verdict,
+            });
+            return {
+                moved: mark(named(here, 'moods')) !== mark(named(there, 'moods')),
+                off: [verdict.of('moods').state, verdict.on('example')],
+                says: sentenced.includes(one.says),
+            };
+        });
+
+        // Then - each moves the mark of its channel, switches it alone off, and the sentence names the list and the word
+        expect(seen).toStrictEqual(
+            cases.map(() => ({ moved: true, off: [differs, true], says: true })),
+        );
+    });
+
+    test('a closed list moves the mark of the document that holds it', () => {
+        // Given - a document with no word closed, and one that closes its kind
+        const words = wire.document('', { words: wire.text() });
+        const kinds = wire.words('said');
+        const closed = wire.document('said', { kind: kinds, words: wire.text() });
+        const plain = marks([meta('moods.say', 'Say.', words)]);
+        const kinded = marks([meta('moods.say', 'Say.', closed)]);
+
+        // Then - the marks differ
         expect(kinded.get('moods')).not.toBe(plain.get('moods'));
     });
 
     test('testAMarkMovesWithAFieldAndNeverWithAWord', () => {
         // Given - the mark of build A's example, and builds that change a word or what crosses
         const base = marks(buildA()).get('example');
-        const reworded = new Mode({
-            code: gone.code,
-            repair: 'say hello once more',
-            type: gone.type,
-            when: 'the greeting went away',
-        });
-        const read = meta('example.read', 'Read the greeting.', greeting, gone);
-        const still: Readonly<Record<string, readonly Meta[]>> = {
-            'a channel beside it, changed': replacing(
-                buildA(),
-                meta('vault.list', 'List.', wire.document('', { Kind: wire.text(), Name: wire.text() })),
-            ),
-            "a failure's words reworded": replacing(
-                buildA(),
-                meta('example.read', 'Read the greeting.', greeting, reworded),
-            ),
-            'a summary reworded': replacing(
-                buildA(),
-                meta('example.read', 'Say what the greeting is.', greeting, gone),
-            ),
-            'another Go type of one shape': replacing(
-                buildA(),
-                meta(
-                    'example.read',
-                    'Read the greeting.',
-                    wire.document('', { answer: wire.text(), greeting: wire.text() }),
-                    gone,
-                ),
-            ),
-            'the calls in another order': [...buildA().slice(1), ...buildA().slice(0, 1)],
-            'the example of its command': replacing(buildA(), {
-                ...read,
-                example: 'example read --now',
-            }),
-            'the fields in another order': replacing(
-                buildA(),
-                meta('example.read', 'Read the greeting.', spoken, gone),
-            ),
-        };
-        const moved: Readonly<Record<string, readonly Meta[]>> = {
-            'a call added': [...buildA(), meta('example.list', 'List the greetings.', greeting)],
-            'a call that answers again': replacing(buildA(), { ...read, watch: true }),
-            'a call that asks first': replacing(buildA(), { ...read, confirms: true }),
-            'a failure code removed': replacing(
-                buildA(),
-                meta('example.read', 'Read the greeting.', greeting),
-            ),
-            'a field added': replacing(
-                buildA(),
-                meta('example.read', 'Read the greeting.', routed, gone),
-            ),
-            "a field's type changed": replacing(
-                buildA(),
-                meta('example.read', 'Read the greeting.', numbered, gone),
-            ),
-        };
 
         // Then - a word moves nothing, and each change of what crosses moves the mark
         expect(
-            Object.entries(still)
+            Object.entries(still())
                 .filter(([, metas]) => marks(metas).get('example') !== base)
                 .map(([does]) => does),
         ).toStrictEqual([]);
         expect(
-            Object.entries(moved)
+            Object.entries(moved())
                 .filter(([, metas]) => marks(metas).get('example') === base)
                 .map(([does]) => does),
         ).toStrictEqual([]);

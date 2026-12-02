@@ -4,8 +4,8 @@ import { notFound } from '../../../failure/failure.ts';
 import { Mode } from '../../../failure/mode.ts';
 import { wire } from '../../../schema/schema.ts';
 import type { Wired } from '../../../schema/schema.ts';
-import { greet, mark, of } from '../../channel.ts';
-import type { Description, Hello } from '../../channel.ts';
+import { greet, Hello, mark, of } from '../../channel.ts';
+import type { Description } from '../../channel.ts';
 
 // value: the documents of the oracle's proofs, each its Go type declared as a value.
 export const greeting = wire.document('greeting', { answer: wire.text(), greeting: wire.text() });
@@ -60,7 +60,9 @@ export function meta(
             name,
             summary,
         },
-        async () => await Promise.resolve(undefined),
+        async () => {
+            await Promise.resolve();
+        },
     ).meta();
 }
 
@@ -100,14 +102,35 @@ export function hello(version: string, metas: readonly Meta[]): Hello {
     return greet({ commit: `c0ffee${version.slice(-1)}`, version }, described(metas));
 }
 
-// value: a generator of numbers drawn from a seed, the same on every run: the port's own, where the oracle drew from
-// Go's PCG.
+// value: a hello with some of its words changed, the others as they were.
+export function changed(
+    base: Hello,
+    words: {
+        readonly channels?: ReadonlyMap<string, string>;
+        readonly guards?: readonly string[];
+        readonly link?: string;
+        readonly needs?: ReadonlyMap<string, readonly string[]>;
+        readonly spwn?: number;
+    },
+): Hello {
+    return new Hello({
+        build: base.build,
+        channels: words.channels ?? base.channels,
+        guards: words.guards ?? base.guards,
+        link: words.link ?? base.link,
+        needs: words.needs ?? base.needs,
+        spwn: words.spwn ?? base.spwn,
+    });
+}
+
+const modulus = 2_147_483_647;
+
+// value: a generator of numbers drawn from a seed, the same on every run: the port's own (the Park and Miller
+// generator, whose products stay exact in a number), where the oracle drew from Go's PCG.
 export function seeded(seed: number): (below: number) => number {
-    let state = seed >>> 0;
+    let state = seed % modulus || 1;
     return (below) => {
-        state = (state + 0x6d_2b_79_f5) >>> 0;
-        let mixed = Math.imul(state ^ (state >>> 15), state | 1);
-        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-        return ((mixed ^ (mixed >>> 14)) >>> 0) % below;
+        state = (state * 48_271) % modulus;
+        return Math.floor((state / modulus) * below);
     };
 }
