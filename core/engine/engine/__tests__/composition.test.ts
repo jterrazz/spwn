@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
+import { forgetRoot, rootOnThisMac } from '../composition.ts';
+
 const told = fileURLToPath(new URL('__fixtures__/told.ts', import.meta.url));
 
 describe('composition', () => {
@@ -29,5 +31,12 @@ describe('composition', () => {
                 home: '/tmp/home',
             },
         ]);
+    });
+
+    test('testTheEngineRunsNoSudoWhileNoPlanRunsOnThisMac', () => {
+        // Given - no face draws the question of a plan, so no plan with an admin step runs on This Mac
+
+        // Then - the engine has no ticket of sudo to give back, and hands its start nothing to run for it
+        expect([rootOnThisMac, forgetRoot]).toStrictEqual([false, undefined]);
     });
 });

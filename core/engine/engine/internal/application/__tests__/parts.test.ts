@@ -13,12 +13,14 @@ describe('parts', () => {
         // Given - the specimen handed once as a part of a space, once as an extension the program listed
         const shelf = inProcess();
         const ofSpace = composeParts({
+            effects: [],
             extensions: [],
             process: 0,
             shelf: () => shelf,
             spaces: { parts: () => [example()] },
         });
         const listed = composeParts({
+            effects: [],
             extensions: [example()],
             process: 0,
             shelf: () => shelf,

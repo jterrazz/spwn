@@ -2,9 +2,13 @@ import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { entries, homeless, noMachine, refused } from '../../../host/host.ts';
+import { entries, homeless, noMachine, plan, refused, root } from '../../../host/host.ts';
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
+import type { RootPort } from '../../../system/contract/root.ts';
 import type { Switches } from './switches.ts';
+
+// value: the one port of root of a machine, reached through the handle the engine opened on it.
+export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 
 // value: the machines as a part of the program meets them: whether one is there, and a command run on one, each
 // refused in the words of the space that gave them; with no space, no machine is there.
@@ -14,25 +18,26 @@ export type Fleet = {
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
-// ship, whether it is on there, and the process the engine runs as when it runs on that machine. The section of the
-// configuration, the histories, the files of a home and the one port of root are handed by the engine that holds
-// them; this engine holds none yet, so the section is empty and the handle refuses each other in the words of what
-// it lacks.
+// ship, whether it is on there, the process the engine runs as when it runs on that machine, and the one port of root
+// of the machine, none when no space hands one. The section of the configuration, the histories and the files of a home
+// are handed by the engine that holds them; this engine holds none yet, so the section is empty and the handle refuses
+// each other in the words of what it lacks.
 export type Handed = {
     readonly fleet: Fleet;
     readonly machine: string;
     readonly of: Extension;
+    readonly port: Port | undefined;
     readonly process: number;
     readonly switches: Switches;
 };
 
 export function handle(given: Handed): Machine {
-    const { fleet, machine, of } = given;
+    const { fleet, machine, of, port } = given;
     const unkept = async (name: string): Promise<never> =>
         await Promise.reject(
             refused.of(`${of.name}: the history ${name}: this engine keeps no history`),
         );
-    return {
+    const opened: Machine = {
         configuration: () => new Map(),
         engine: () => (machine === thisMac ? given.process : 0),
         entries: async (context, kind) => {
@@ -51,11 +56,18 @@ export function handle(given: Handed): Machine {
         remove: async () => {
             await Promise.reject(noDoor.of(machine));
         },
-        root: async () => await Promise.reject(rootRefused.of(machine)),
+        root: async (context, name) => {
+            const declared = plan(of, name);
+            if (port === undefined || declared === undefined) {
+                throw rootRefused.of(machine);
+            }
+            return await root(context, await port(context, opened), declared);
+        },
         run: async (context, ...command) => await fleet.run(context, machine, command),
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };
+    return opened;
 }
 
 // value: the machines when no space gave them: none is there, and nothing runs.

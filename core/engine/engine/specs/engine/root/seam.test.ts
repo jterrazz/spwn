@@ -74,7 +74,7 @@ function reader(): Extension {
     };
 }
 
-describe('the root seam', () => {
+describe('seam', () => {
     test('a plan on This Mac is refused before any child of a plan starts while no face draws the question', async () => {
         // Given - the engine over the one root of its composition
         const [starts, hosts, ran]: [string[], string[], string[]] = [[], [], []];

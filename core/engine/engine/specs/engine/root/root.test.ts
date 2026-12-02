@@ -36,9 +36,12 @@ function climber(): Extension {
     };
 }
 
+async function refused(): Promise<never> {
+    return await Promise.reject(new Error('not reached'));
+}
+
 // value: the machine a key is planned for, of which the engine reads the name alone.
 function named(name: string): Machine {
-    const refused = async (): Promise<never> => await Promise.reject(new Error('not reached'));
     return {
         configuration: () => new Map(),
         engine: () => 0,
@@ -104,6 +107,24 @@ function thrownBy(act: () => unknown): string {
     } catch (error) {
         return error instanceof Error ? error.message : String(error);
     }
+}
+
+// value: parts whose plans of root are wrong: plans without the grant, the grant with none, a program that reaches
+// root by itself by its name or its path, a plan named twice or that does nothing, and a step that claims no root.
+function wrongParts(): readonly Extension[] {
+    const granted = [runAsRoot];
+    const unclaimed = raise('raise', 'pmset');
+    unclaimed.undo = [writes('lower it', ['pmset', '-a', '0'])];
+    return [
+        lifter([], [raise('raise', 'pmset')]),
+        lifter(granted, []),
+        lifter(granted, [raise('raise', 'sudo')]),
+        lifter(granted, [raise('raise', 'osascript')]),
+        lifter(granted, [raise('raise', '/usr/bin/pmset')]),
+        lifter(granted, [raise('raise', 'pmset'), raise('raise', 'pmset')]),
+        lifter(granted, [{ does: [], name: 'raise', undo: [] }]),
+        lifter(granted, [unclaimed]),
+    ];
 }
 
 const raised = [
@@ -185,14 +206,13 @@ describe('root', () => {
         });
         const composed = thrownBy(() => handed(claimed));
 
-        // Then - a value that reaches root and one that cannot say its writes are refused; an undo that claims root
-        // refuses the program
-        expect(up).toBe('system.escalates: run as root');
-        expect(down).toBe(1);
-        expect(blind).toContain(
-            'the effect climbing, step 1: it cannot say what it writes (a script)',
-        );
-        expect(composed).toContain('system.not-admin: take it back as root');
+        // Then - a value that reaches root, or cannot say its writes, is refused; an undo that claims root refuses all
+        expect([
+            up,
+            down,
+            blind.includes('the effect climbing, step 1: it cannot say what it writes (a script)'),
+            composed.includes('system.not-admin: take it back as root'),
+        ]).toStrictEqual(['system.escalates: run as root', 1, true, true]);
     });
 
     test('testAnExtensionsKeyThatCarriesItsOwnStepsIsRefused', () => {
@@ -210,10 +230,12 @@ describe('root', () => {
         };
 
         // When - the program is composed over it
-        const refused = thrownBy(() => over({ started: { pid: 0, since: '', socket: '' } }, {}, carrier));
+        const composing = thrownBy(() =>
+            over({ started: { pid: 0, since: '', socket: '' } }, {}, carrier),
+        );
 
         // Then - only a brick of the core carries out its own steps
-        expect(refused).toContain(
+        expect(composing).toContain(
             'the key carry of climber carries out its own steps, which only a brick of the core does',
         );
     });
@@ -225,46 +247,52 @@ describe('root', () => {
         const granted = [runAsRoot];
 
         // When - a declared plan is asked
-        const [declared, composed] = await lift(reach, lifter(granted, [raise('raise', 'pmset')]), 'raise');
+        const [declared, composed] = await lift(
+            reach,
+            lifter(granted, [raise('raise', 'pmset')]),
+            'raise',
+        );
 
         // Then - the port is asked once with every step, runs them, and ends
-        expect([declared, composed, heard.asked, heard.said]).toStrictEqual(['', undefined, 1, raised]);
+        expect([declared, composed, heard.asked, heard.said]).toStrictEqual([
+            '',
+            undefined,
+            1,
+            raised,
+        ]);
 
         // When - a plan it does not declare, with no port, and with no grant
         heard.said = [];
         heard.asked = 0;
         const [undeclared] = await lift(reach, lifter(granted, [raise('raise', 'pmset')]), 'other');
-        const [portless] = await lift(undefined, lifter(granted, [raise('raise', 'pmset')]), 'raise');
+        const [portless] = await lift(
+            undefined,
+            lifter(granted, [raise('raise', 'pmset')]),
+            'raise',
+        );
         const [ungranted] = await lift(reach, lifter([], []), 'raise');
 
         // Then - each is refused, and the port is asked nothing
-        expect(undeclared.endsWith('extension.not-granted: lifter: the admin plan other')).toBe(true);
-        expect(portless.endsWith('system.root-refused: dev')).toBe(true);
-        expect(ungranted.endsWith('extension.not-granted: lifter: run-as-root')).toBe(true);
-        expect(heard.asked).toBe(0);
+        expect([
+            undeclared.endsWith('extension.not-granted: lifter: the admin plan other'),
+            portless.endsWith('system.root-refused: dev'),
+            ungranted.endsWith('extension.not-granted: lifter: run-as-root'),
+            heard.asked,
+        ]).toStrictEqual([true, true, true, 0]);
 
         // When - parts whose plans are wrong are composed
-        const unclaimed = raise('raise', 'pmset');
-        unclaimed.undo = [writes('lower it', ['pmset', '-a', '0'])];
-        const wrong = [
-            lifter([], [raise('raise', 'pmset')]),
-            lifter(granted, []),
-            lifter(granted, [raise('raise', 'sudo')]),
-            lifter(granted, [raise('raise', 'osascript')]),
-            lifter(granted, [raise('raise', '/usr/bin/pmset')]),
-            lifter(granted, [raise('raise', 'pmset'), raise('raise', 'pmset')]),
-            lifter(granted, [{ does: [], name: 'raise', undo: [] }]),
-            lifter(granted, [unclaimed]),
-        ];
+        const wrong = wrongParts();
         const refusals = await Promise.all(
             wrong.map(async (part) => {
-                const [, refused] = await lift(reach, part, 'raise');
-                return refused instanceof Error && refused.message.startsWith('extension.refused: lifter: ');
+                const [, composing] = await lift(reach, part, 'raise');
+                return composing instanceof Error ? composing.message : '';
             }),
         );
 
         // Then - each is refused before anything runs
-        expect(refusals).toStrictEqual(wrong.map(() => true));
+        expect(refusals.map((one) => one.startsWith('extension.refused: lifter: '))).toStrictEqual(
+            wrong.map(() => true),
+        );
     });
 
     test('testAPlanChangedAfterTheProgramIsComposedRunsAsItWasChecked', async () => {

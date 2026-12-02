@@ -1,10 +1,12 @@
 import type { Extension } from '../../extension/extension.ts';
+import { thisMac } from '../../extension/machine.ts';
 import { bind, brick, Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
 import type { Connection } from '../../kernel/command/lines.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
 import type {
     Device,
@@ -25,7 +27,10 @@ import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory } from '../memory/composition.ts';
 import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
+import { forgetRoot as forgetRootOf, guest } from '../system/composition.ts';
+import type { Kernel } from '../system/contract/kernel.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
+import type { Root } from '../system/contract/root.ts';
 import {
     compose as composeVault,
     keychainFile,
@@ -35,12 +40,14 @@ import {
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
+import type { Port } from './internal/application/handle.ts';
 import { composeParts } from './internal/application/parts.ts';
-import type { Spaces } from './internal/application/parts.ts';
+import type { Made, Spaces } from './internal/application/parts.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 
-export type { Fleet, Given, Reach, Spaces } from './internal/application/parts.ts';
+export type { Port } from './internal/application/handle.ts';
+export type { Fleet, Given, Made, Reach, Spaces } from './internal/application/parts.ts';
 export type { Declared } from './internal/application/switches.ts';
 
 export { home } from './internal/infrastructure/process/environment.ts';
@@ -85,6 +92,8 @@ export type Doors = {
 export type World = {
     readonly clock?: { readonly now: () => Date };
     readonly devices?: Doors;
+    // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
+    readonly effects?: readonly Effect[];
     readonly keychain?: Keychain;
     readonly presence?: Presence;
     readonly programs?: Runner;
@@ -95,7 +104,8 @@ export type World = {
 // its lock, which answers what closes it. `link` is the link of this Mac, joined once the program knows every call it
 // answers and their channels: its door answers those calls behind the book of devices. `agent` is the ssh agent the
 // owner's own ssh signs a login to a machine of this Mac through, over one connection the engine took: this Mac's
-// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else.
+// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else. `open` is what
+// the parts set right on This Mac as the engine opens, before it takes a call.
 export type Core = {
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
@@ -104,8 +114,41 @@ export type Core = {
         channels: readonly Description[],
         program: readonly Handler[],
     ) => Link;
+    readonly open: (context: Context) => Promise<void>;
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
+
+// value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
+// its question.
+const askpass = '';
+
+// value: whether a plan with an admin step can run on This Mac, so that a child of one may have been killed holding
+// sudo's ticket; while none can, the engine has no ticket to give back, and runs no `sudo` at its start.
+export const rootOnThisMac: boolean = askpass.length > 0;
+
+// value: what the engine runs at its start to give back the rights of an administrator a killed child of a plan may
+// have left: nothing while no plan with an admin step runs on This Mac.
+export const forgetRoot: ((kernel: Kernel) => Promise<void>) | undefined = rootOnThisMac
+    ? forgetRootOf
+    : undefined;
+
+// invariant: root is reached through the one port of the system, over the one root of the composition, made once by
+// its root: This Mac is a host, and no face draws its question yet, so every plan with an admin step is refused there
+// before any child of a plan starts. Every other machine is a guest; whether Spwn made it is read from the record the
+// engine of this Mac wrote when it made it, never from the guest.
+export function rooted(root: Root): (made: Made) => Port {
+    return (made) => async (context, machine) => {
+        const name = machine.name();
+        if (name === thisMac) {
+            return root.host(askpass);
+        }
+        const spwns = await made(context, name);
+        return guest(name, spwns, async (running, argv) => {
+            const ran = await machine.run(running, ...argv);
+            return { errors: '', exit: ran.exit, output: ran.output };
+        });
+    };
+}
 
 // value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
 async function unpinned(): Promise<boolean> {
@@ -174,6 +217,7 @@ export function over(
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
     const held = composeParts({
+        effects: world.effects ?? [],
         extensions,
         process: world.started.pid,
         shelf: () => remembered.shelf,
@@ -216,6 +260,7 @@ export function over(
     return {
         ...linked(devices, needs),
         calls: program,
+        open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };
 }

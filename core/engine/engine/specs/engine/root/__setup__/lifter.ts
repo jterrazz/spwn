@@ -62,12 +62,12 @@ const lifted = {
     summary: 'Ask the engine to run one declared plan as root.',
 } as const;
 
-async function failureOf(done: Promise<void>): Promise<unknown> {
+async function failureOf(done: Promise<void>): Promise<Error | undefined> {
     try {
         await done;
         return undefined;
     } catch (error) {
-        return error;
+        return error instanceof Error ? error : new Error(String(error));
     }
 }
 
@@ -126,11 +126,8 @@ export function rootCore(reach: Reach, part: Extension, spaces: Spaces = {}): Co
 
 // value: what the command line refused, asked on the program composed.
 export async function refusedOf(core: Core, ...args: readonly string[]): Promise<string> {
-    const [, , refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
-        background(),
-        args,
-    );
-    return refused;
+    const told = await new Program({ calls: core.calls, name: 'spwn' }).told(background(), args);
+    return told[2];
 }
 
 // value: the engine composed over the part with the port handed, then asked for the plan on `dev`: what it refused,
