@@ -9,7 +9,7 @@ import { copy } from '../../../contract/machines.ts';
 import { unpinned, unreached } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
-import { copying } from '../__setup__/copying.ts';
+import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 
@@ -208,6 +208,8 @@ function reachLines(mac: string): readonly string[] {
         `machines.cp | machine.host-failed | offHost | machines cp dev:report.pdf ${mac}/Downloads | 1 |  | machine.host-failed: dev: the host is unplugged`,
     ];
 }
+
+afterAll(cleaned);
 
 describe('machines', () => {
     test('testEveryDeclaredOutcomeOfMachines', async () => {

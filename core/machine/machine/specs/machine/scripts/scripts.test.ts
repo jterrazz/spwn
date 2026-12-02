@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { bytesOf, copying, names, spread, text } from '../__setup__/copying.ts';
+import { bytesOf, cleaned, copying, names, spread, text } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
 
 const context = background();
@@ -14,6 +14,8 @@ async function copied(c: Copying, source: string, destination: string, overwrite
         source,
     });
 }
+
+afterAll(cleaned);
 
 describe('scripts', () => {
     test('each path a copy hands a machine is a parameter of a fixed script, never a word of it nor an option', async () => {

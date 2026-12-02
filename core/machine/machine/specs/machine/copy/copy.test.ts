@@ -6,7 +6,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import { Copier } from '../../../internal/application/copy.ts';
-import { bytesOf, copying, names, ownTree, spread, text } from '../__setup__/copying.ts';
+import { bytesOf, cleaned, copying, names, ownTree, spread, text } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 
@@ -38,6 +38,8 @@ function lay(root: string, name: string, data: string): void {
 function homeOf(c: Copying, name: string): string {
     return c.homes.get(name) ?? '';
 }
+
+afterAll(cleaned);
 
 describe('copy', () => {
     test('testACopyToAMachineNeverWritesOverAFileUnlessAsked', async () => {

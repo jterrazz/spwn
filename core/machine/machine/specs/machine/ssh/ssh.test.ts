@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { spell } from '../../../internal/application/ssh.ts';
 import type { Spelled } from '../../../internal/application/ssh.ts';
-import { fresh } from '../__setup__/copying.ts';
+import { cleaned, fresh } from '../__setup__/copying.ts';
 
 const context = background();
 
@@ -38,6 +38,8 @@ function tree(folder: string, below = ''): readonly string[] {
             return stat.isDirectory() ? [line, ...tree(folder, path)] : [line];
         });
 }
+
+afterAll(cleaned);
 
 describe('ssh', () => {
     test("the files of Spwn's own ssh are written only in the folder ssh of its state, closed to others, each file 0600", async () => {

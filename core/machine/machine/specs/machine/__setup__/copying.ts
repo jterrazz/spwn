@@ -26,18 +26,22 @@ import { sh, Sshd } from './shell.adapter.ts';
 let scratch: string | undefined;
 let opening: Promise<Local> | undefined;
 
-// invariant: every folder of the proofs lies under one folder of the system's temporary files, made once for the
-// process and taken away with it; never the owner's home.
+// invariant: every folder of the proofs lies under one folder of the system's temporary files, made at its first use
+// and taken away by `cleaned`, which each file of proofs that uses it runs after all its tests; never the owner's home.
 function scratchFolder(): string {
-    if (scratch === undefined) {
-        const temporary = realpathSync(tmpdir());
-        const made = mkdtempSync(join(temporary, 'machine-copy-'));
-        process.once('exit', () => {
-            rmSync(made, { force: true, recursive: true });
-        });
-        scratch = made;
-    }
+    scratch ??= mkdtempSync(join(realpathSync(tmpdir()), 'machine-copy-'));
     return scratch;
+}
+
+// value: the folder of the proofs taken away whole, and the door opened in it forgotten, so the next proof makes both
+// again.
+export async function cleaned(): Promise<void> {
+    await opening?.catch(() => undefined);
+    if (scratch !== undefined) {
+        rmSync(scratch, { force: true, recursive: true });
+    }
+    scratch = undefined;
+    opening = undefined;
 }
 
 async function opened(): Promise<Local> {

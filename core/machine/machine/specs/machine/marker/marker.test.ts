@@ -6,7 +6,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { allowed, marker, markerSaid } from '../../../composition.ts';
 import type { Home } from '../../../composition.ts';
-import { fresh } from '../__setup__/copying.ts';
+import { cleaned, fresh } from '../__setup__/copying.ts';
 
 const context = background();
 
@@ -26,6 +26,8 @@ async function refusal(act: () => Promise<void>): Promise<string> {
     }
     return 'none';
 }
+
+afterAll(cleaned);
 
 describe('marker', () => {
     test('testTheEnginesOwnMachinesComposeOnlyBehindTheMarker', async () => {
