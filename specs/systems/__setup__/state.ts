@@ -3,6 +3,8 @@ import { posix } from 'node:path';
 import { account, machineUser } from './owner.ts';
 import type { Owner } from './owner.ts';
 import { copied } from './records.ts';
+import { fieldsOf, readOf, takenBy } from './slice.ts';
+import type { Slice } from './slice.ts';
 
 type Port = number;
 
@@ -210,6 +212,7 @@ export class State implements Fields {
     services: Record<string, Service> = {};
     shares: Record<string, Target> = {};
     signed: Record<string, string> = {};
+    slices: Record<string, unknown> = {};
     uid = 0;
     upgradable: string[] = [];
     users: User[] = [];
@@ -221,7 +224,28 @@ export class State implements Fields {
     }
 
     clone(): State {
-        return new State(fields(this));
+        const next = new State(fields(this));
+        next.slices = copied(this.slices);
+        return next;
+    }
+
+    read<T>(slice: Slice<T>): T {
+        const viewed = fieldsOf(slice);
+        return readOf(
+            slice,
+            viewed
+                ? Object.fromEntries(viewed.map((field) => [field, this[field]]))
+                : (this.slices[slice.name] ?? slice.initial()),
+        );
+    }
+
+    write<T>(slice: Slice<T>, value: T): void {
+        const taken = takenBy(slice, value);
+        if (fieldsOf(slice)) {
+            Object.assign(this, taken);
+        } else {
+            this.slices[slice.name] = taken;
+        }
     }
 
     // invariant: a path the state names no owner of is the machine's user's, whose name no case says.

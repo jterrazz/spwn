@@ -1,10 +1,11 @@
 import { posix } from 'node:path';
 
-import { fixture, programOf, read } from './case.ts';
+import { cases, fixture, programOf, read } from './case.ts';
 import type { Case, Run, Tree } from './case.ts';
-import { Machine } from './machine.ts';
+import { Fake } from './machine.ts';
 import { name as claimName, quote } from './program.ts';
-import { messageOf } from './refused.ts';
+import type { Model } from './program.ts';
+import { messageOf, RefusedError } from './refused.ts';
 import { all, models } from './systems.ts';
 import type { System } from './systems.ts';
 
@@ -13,15 +14,15 @@ const home = 'HOME=$WORKDIR';
 // value: a machine held to no attestation, which only the checks of the cases boot, since what is attested is read
 // from them.
 
-function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Machine {
-    return new Machine(system, system.laid(ground), false);
+function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Fake {
+    return new Fake(system, system.laid(ground), false);
 }
 
-function envOf(program: string): string[] {
-    return [
-        home,
-        ...models().flatMap((found) => (found.program === program ? (found.env ?? []) : [])),
-    ];
+function envOf(program: string, systems: readonly System[]): string[] {
+    const model = systems
+        .flatMap((system) => system.models())
+        .find((found) => found.program === program);
+    return [home, ...(model?.env ?? [])];
 }
 
 // value: what the checks of the cases found, the claims their runs answered by, and those claims case by case and
@@ -72,26 +73,59 @@ function differences(where: string, run: Run, answer: Run, system: System): stri
     ].filter((finding) => finding !== '');
 }
 
-function started(machine: Machine, path: string, program: string, c: Case): string | undefined {
+// value: the word of `serve:` whose variables are slices a case starts from, each named by the slice and valued in
+// JSON: the grammar of a case is the shared test framework's, closed, and `serve:` is where a case lays a state.
+
+const givenWord = 'given';
+
+// invariant: a slice a case gives is one the machine holds, its value JSON that a write of the slice takes.
+
+function given(machine: Fake, system: System, slices: Readonly<Record<string, string>>): void {
+    for (const [name, written] of Object.entries(slices)) {
+        const slice = system.slices.find((each) => each.name === name);
+        if (slice === undefined) {
+            throw new RefusedError(`given ${name}: no slice of the machine is named so`);
+        }
+        let value: unknown;
+        try {
+            value = JSON.parse(written);
+        } catch {
+            throw new RefusedError(`given ${name}: its value is no JSON`);
+        }
+        try {
+            machine.state.write(slice, value);
+        } catch (error) {
+            throw new RefusedError(`given ${name}: ${messageOf(error)}`);
+        }
+    }
+}
+
+function started(machine: Fake, system: System, path: string, c: Case): string | undefined {
+    const program = programOf(path);
+    const where = `${path} on ${system.name}`;
     try {
         for (const entry of c.serve) {
             const words = Object.entries(entry);
             if (words.length !== 1) {
-                return `${path} on ${machine.system.name}: serve: an entry is one word and its variables`;
+                return `${where}: serve: an entry is one word and its variables`;
             }
             for (const [word, env] of words) {
-                machine.serve(program, word, env);
+                if (word === givenWord) {
+                    given(machine, system, env);
+                } else {
+                    machine.serve(program, word, env);
+                }
             }
         }
     } catch (error) {
-        return `${path} on ${machine.system.name}: ${messageOf(error)}`;
+        return `${where}: ${messageOf(error)}`;
     }
     return undefined;
 }
 
-function runsOf(machine: Machine, system: System, path: string, c: Case): string[] {
+function runsOf(machine: Fake, system: System, path: string, c: Case): string[] {
     const program = programOf(path);
-    const refused = started(machine, path, program, c);
+    const refused = started(machine, system, path, c);
     if (refused !== undefined) {
         return [refused];
     }
@@ -118,7 +152,7 @@ function refusal(
     runnable: readonly System[],
 ): string | undefined {
     const program = programOf(path);
-    const env = envOf(program);
+    const env = envOf(program, runnable);
     if (runnable.length === 0) {
         return `${path}: runs ${program}, which no system has: a case runs on a system that has its program and its kernel`;
     }
@@ -137,8 +171,9 @@ function checked(
     tree: Tree,
     path: string,
     c: Case,
+    systems: readonly System[],
 ): { findings: string[]; ran: Record<string, string[]> } {
-    const runnable = all().filter((system) => system.runs(programOf(path), c.kernel));
+    const runnable = systems.filter((system) => system.runs(programOf(path), c.kernel));
     const refused = refusal(tree, path, c, runnable);
     if (refused !== undefined) {
         return { findings: [refused], ran: {} };
@@ -157,16 +192,16 @@ function checked(
 // invariant: a case runs on every system that has its program, from a fresh machine with its fixture laid as the
 // home; each run is the program and the words of its command, and what it answers is the case's, exact.
 
-export function verify(tree: Tree): Verified {
+export function verify(tree: Tree, systems: readonly System[] = all(), pattern = cases): Verified {
     let found: Record<string, Case>;
     try {
-        found = read(tree);
+        found = read(tree, pattern);
     } catch (error) {
         return { byCase: {}, findings: [messageOf(error)], ran: [] };
     }
     const results = Object.entries(found)
         .toSorted(([a], [b]) => (a < b ? -1 : 1))
-        .map(([path, c]) => [path, checked(tree, path, c)] as const);
+        .map(([path, c]) => [path, checked(tree, path, c, systems)] as const);
     return {
         byCase: Object.fromEntries(results.map(([path, result]) => [path, result.ran])),
         findings: results.flatMap(([, result]) => result.findings).toSorted(),
@@ -176,8 +211,11 @@ export function verify(tree: Tree): Verified {
     };
 }
 
-export function unexercised(ran: readonly string[]): string[] {
-    return models()
+export function unexercised(
+    ran: readonly string[],
+    programs: readonly Model[] = models(),
+): string[] {
+    return programs
         .flatMap((found) => found.claims.map((claim) => claimName(claim, found.program)))
         .filter((claim) => !ran.includes(claim))
         .map((claim) => `a claim nobody proved: \`${claim}\`: add a case that runs it`)

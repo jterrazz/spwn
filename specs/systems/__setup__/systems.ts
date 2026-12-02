@@ -1,31 +1,30 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Program, SystemDefinition } from './define.ts';
+import { macosSystem, ubuntuSystem } from './definitions.ts';
 import { declaredList, declaredNames, hostNames } from './hosts.ts';
-import { Machine } from './machine.ts';
+import { Fake } from './machine.ts';
+import type { Found, Ledger } from './machine.ts';
 import { modelled } from './modelled.ts';
 import { State } from './program.ts';
-import type { Disk, Model } from './program.ts';
+import type { Model } from './program.ts';
 import { RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
-
-const user = 'admin';
-
-// value: the disk the root of a fresh machine is on, of either system, so that a case of `df` reads one line.
-
-const root: Disk = { size: 31_025_332_224, used: 4_978_831_360 };
-
-const now = '2026-11-30T14:02:00Z';
+import type { Slice } from './slice.ts';
+import { packageSlices } from './slices.ts';
 
 // value: one system a machine runs, as a proof sees it: its name, its programs, the state a fresh machine of it starts
-// from, the programs a proof made up for it, and the attestation its answers are held to.
+// from, the programs a proof made up for it and the slices they declare, and the attestation its answers are held to.
 
 export class System {
     attestation: Held | undefined;
     capabilities: string[];
     ground: State;
+    ledgers: ReadonlyMap<string, Ledger> = new Map();
     readonly name: string;
     own: Model[] = [];
+    slices: readonly Slice<unknown>[] = packageSlices;
 
     constructor(named: string, capabilities: string[], ground: State) {
         this.name = named;
@@ -65,7 +64,46 @@ export class System {
         return next;
     }
 
-    model(program: string): undefined | { readonly made: boolean; readonly model: Model } {
+    // invariant: an extension's program is the system's beside its own, on the systems its definition names alone: it
+    // is held to the ledgers of its own folder, or declared and listed in `declared.txt`, the list T0-RATCHET caps; it
+    // never stands for a program the package models, nor for a program the host keeps when it is declared.
+
+    extended(
+        programs: readonly Program[],
+        on: readonly string[],
+        ledgers: ReadonlyMap<string, Ledger>,
+    ): System {
+        const kept = hostNames();
+        const listed = declaredNames();
+        for (const { program } of programs) {
+            if (modelled.some((kit) => kit.program === program)) {
+                throw new RefusedError(
+                    `\`${program}\` is a program the emulator models: an extension defines only a program of its own`,
+                );
+            }
+            if (ledgers.has(program)) {
+                continue;
+            }
+            if (kept.has(program)) {
+                throw new RefusedError(
+                    `\`${program}\` is a program this host keeps: a proof declares only a program no system has`,
+                );
+            }
+            if (!listed.includes(program)) {
+                throw new RefusedError(
+                    `\`${program}\` is no line of ${declaredList}: a stand-in a proof declares is listed there`,
+                );
+            }
+        }
+        const next = this.copy();
+        next.own = [...this.own, ...programs];
+        next.capabilities = [...this.capabilities, ...on];
+        next.ledgers = new Map([...this.ledgers, ...ledgers]);
+        next.slices = [...this.slices, ...programs.flatMap((each) => each.slices)];
+        return next;
+    }
+
+    model(program: string): Found | undefined {
         const kit = modelled.find((found) => found.program === program);
         const made = this.own.find((found) => found.program === program);
         if (made !== undefined && kit !== undefined) {
@@ -73,8 +111,11 @@ export class System {
                 `\`${program}\` is modelled by specs/systems: a proof models only a program it makes up`,
             );
         }
+        const ledger = this.ledgers.get(program);
         if (made !== undefined) {
-            return { made: true, model: made };
+            return ledger === undefined
+                ? { made: true, model: made }
+                : { ledger, made: false, model: made };
         }
         return kit === undefined ? undefined : { made: false, model: kit };
     }
@@ -94,8 +135,8 @@ export class System {
         );
     }
 
-    boot(ground: Readonly<Record<string, string>> = {}): Machine {
-        return new Machine(this, this.laid(ground), true);
+    boot(ground: Readonly<Record<string, string>> = {}): Fake {
+        return new Fake(this, this.laid(ground), true);
     }
 
     laid(ground: Readonly<Record<string, string>>): State {
@@ -109,121 +150,30 @@ export class System {
     private copy(): System {
         const next = new System(this.name, [...this.capabilities], this.ground.clone());
         next.own = [...this.own];
+        next.ledgers = this.ledgers;
+        next.slices = this.slices;
         next.attestation = this.attestation;
         return next;
     }
 }
 
-// value: Ubuntu with Tailscale from its own archive, signed in to no tailnet; its user runs as root by `sudo -n`; it
-// knows root; it holds git, which its archive holds newer, and Tailscale; ssh and tailscaled run; Linux on two
-// processors, 4 GB of memory of which 3 are free; it wrote 2 GiB and received 700 MiB.
+// value: a system as a proof boots it, from its definition: the programs it has, `sudo` among them when its user runs
+// as root by it, and its ground.
 
-export function ubuntu(): System {
+export function systemOf(definition: SystemDefinition): System {
     return new System(
-        'ubuntu-24.04',
-        [
-            'apt-get',
-            'cat',
-            'curl',
-            'date',
-            'df',
-            'dpkg-query',
-            'du',
-            'getent',
-            'gh',
-            'git',
-            'mkdir',
-            'nc',
-            'npm',
-            'nproc',
-            'printenv',
-            'rm',
-            'ss',
-            'stat',
-            'sudo',
-            'systemctl',
-            'tailscale',
-            'true',
-            'uname',
-        ],
-        new State({
-            hardware: {
-                data: { size: 0, used: 0 },
-                kernel: 'Linux',
-                load: [0.52, 0.58, 0.59],
-                memory: { available: 3_221_225_472, total: 4_118_327_296 },
-                processors: 2,
-                received: 734_003_200,
-                root,
-                written: 2_147_483_648,
-            },
-            home: `/home/${user}`,
-            modes: { '/etc/passwd': 0o644 },
-            moment: now,
-            owners: { '/etc/passwd': 'root' },
-            packages: { git: '1:2.43.0-1ubuntu7.3', tailscale: '1.104.7' },
-            services: {
-                ssh: { activity: 'active', startup: 'disabled' },
-                tailscaled: { activity: 'active', startup: 'enabled' },
-            },
-            upgradable: ['git'],
-            users: [{ home: '/root', name: 'root', shell: '/bin/bash', uid: 0 }],
-            workdir: `/home/${user}`,
-        }),
+        definition.name,
+        [...definition.programs, ...(definition.sudo ? ['sudo'] : [])],
+        new State(definition.ground),
     );
 }
 
-// value: macOS, which logs its user (501) in at its start, with Homebrew and Tailscale serving nothing; a Mac's kernel
-// on eight processors, 16 GB of memory of which 2 are free, its data on a volume of 12 GiB used; it wrote 8 GiB and
-// received 1 GiB; no battery, and no job of its user's.
+export function ubuntu(): System {
+    return systemOf(ubuntuSystem);
+}
 
 export function macOS(): System {
-    return new System(
-        'macos',
-        [
-            'brew',
-            'caffeinate',
-            'curl',
-            'date',
-            'defaults',
-            'df',
-            'du',
-            'gh',
-            'git',
-            'id',
-            'ioreg',
-            'launchctl',
-            'lsof',
-            'mkdir',
-            'netstat',
-            'npm',
-            'pmset',
-            'printenv',
-            'rm',
-            'sysctl',
-            'tailscale',
-            'tart',
-            'true',
-            'uname',
-        ],
-        new State({
-            hardware: {
-                data: { size: root.size, used: 12_884_901_888 },
-                kernel: 'Darwin',
-                load: [1.62, 1.83, 1.98],
-                memory: { available: 2_147_483_648, total: 17_179_869_184 },
-                processors: 8,
-                received: 1_073_741_824,
-                root,
-                written: 8_589_934_592,
-            },
-            home: `/Users/${user}`,
-            loginUser: user,
-            moment: now,
-            uid: 501,
-            workdir: `/Users/${user}`,
-        }),
-    );
+    return systemOf(macosSystem);
 }
 
 export function all(): System[] {
