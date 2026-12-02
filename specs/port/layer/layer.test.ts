@@ -117,6 +117,8 @@ describe('layer', () => {
         const root = repository();
 
         // Then - a refusal
-        expect(facts(root, 'core/none', new Set())).toBe('refused: core/none is no folder of the repository');
+        expect(facts(root, 'core/none', new Set())).toBe(
+            'refused: core/none is no folder of the repository',
+        );
     });
 });

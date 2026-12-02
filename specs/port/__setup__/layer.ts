@@ -90,11 +90,7 @@ export function owedIn(
 // the titles of the tests its TypeScript writes, its lines of `untranslated.txt` by the file each names, and the calls
 // its Go declares outside its tests (`Name: "x.y"`); a zone that is no folder is refused, never read as empty. The calls
 // the port declares are handed in, read by the caller from the engine's composition, never from a file of the ledger.
-export function facts(
-    root: string,
-    zone: string,
-    declared: ReadonlySet<string>,
-): Facts | string {
+export function facts(root: string, zone: string, declared: ReadonlySet<string>): Facts | string {
     const folder = join(root, zone);
     if (!existsSync(folder) || !statSync(folder).isDirectory()) {
         return `refused: ${zone} is no folder of the repository`;
