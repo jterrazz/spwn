@@ -72,10 +72,10 @@ describe('ledger', () => {
             'T0-GEN-1',
             'T5-GEN',
         ]);
-        expect([lots('T9-MADE-UP: by hand\n').size, lots(written).has('T5-GEN')]).toStrictEqual([
-            0,
-            true,
-        ]);
+        expect([
+            lots('T9-MADE-UP: by hand\nT0-WIRE: section 5\n').size,
+            lots(written).has('T5-GEN'),
+        ]).toStrictEqual([0, true]);
         expect(
             owed(root, lines, lots(written), mergedBy('merge(lot/t0-wire): the socket\n')),
         ).toStrictEqual([
