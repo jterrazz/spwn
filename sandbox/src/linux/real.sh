@@ -2,7 +2,8 @@
 # invariant: what `make real` runs, from the repository's root, on a marked Linux guest: the init built, one run
 # begun, every test of tier R under the paths it is given (each `*.real.test.ts`, and the box's own rules) on WORKERS
 # bun test processes over disjoint sets of files, SOAK times, never retried; the run ended however it ends. It fails
-# when a worker fails, when no box ran, or when the boxes run differ from the names the files declared.
+# when a worker fails, when no test passed, when the files that declare tier R listed no name, or when the boxes run
+# differ from the names the files declared.
 set -euo pipefail
 
 workers=${WORKERS:-$(($(nproc) - 1))}
@@ -26,6 +27,7 @@ install -m 0755 .artifacts/sandbox/target/release/init .artifacts/sandbox/init
 
 run=$(sudo -n sandbox/src/linux/run.sh begin $$ "$(id -u):$(id -g)")
 mkdir -p .artifacts/real
+rm -f .artifacts/real/worker-*.log
 ended() {
 	cat "$run"/ran/ran-*.txt >.artifacts/real/ran.txt 2>/dev/null || true
 	rm -f .artifacts/real/run
@@ -51,9 +53,13 @@ for round in $(seq "$soak"); do
 	done
 done
 
-names=$(cat "$run"/ran/names-*.txt 2>/dev/null | wc -l)
-ran=$(cat "$run"/ran/ran-*.txt 2>/dev/null | wc -l)
-echo "real: $ran boxes run for $names names declared, $soak round(s), $workers workers"
+lines() { (cat "$@" 2>/dev/null || true) | wc -l; }
+names=$(lines "$run"/ran/names-*.txt)
+ran=$(lines "$run"/ran/ran-*.txt)
+passed=$(awk '$2 == "pass" && $1 ~ /^[0-9]+$/ { sum += $1 } END { print sum + 0 }' .artifacts/real/worker-*.log)
+declaring=$(printf '%s\n' "${files[@]}" | grep -c '\.real\.test\.ts$' || true)
+echo "real: $passed tests passed, $ran boxes run for $names names declared, $soak round(s), $workers workers"
 ((failed == 0)) || refuse "a worker failed: read .artifacts/real/worker-*.log"
-((ran > 0)) || refuse "no box ran"
+((passed > 0)) || refuse "no test of tier R passed"
+((declaring == 0 || names > 0)) || refuse "$declaring files declare tier R and no name was listed: they were skipped"
 ((ran == names)) || refuse "$ran boxes ran for $names names declared: a declared test was skipped"
