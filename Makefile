@@ -82,8 +82,9 @@ PORT_GUEST  := ./specs/port/differential
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
 # target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; their tests are
 # `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
-# the same cases on the emulated kernels of both systems.
-KERNEL_CASES := ./specs/port/kernel
+# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too: those on the real
+# kernel are skipped outside a marked guest, so this run is the one that holds them.
+KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 
 # value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
 # agent's client: the one place its folder is named.
@@ -188,7 +189,7 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)
 
-kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case on the real kernel, the door built here
+kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case and the system brick's tests on the real kernel, the door built here
 	bun test $(KERNEL_CASES)
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
