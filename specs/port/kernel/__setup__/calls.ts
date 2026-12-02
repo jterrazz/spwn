@@ -159,6 +159,10 @@ export const verbs: Readonly<Record<string, Verb>> = {
     getpgid: async (run, call) => await run.door.getpgid(pid(run, call)),
     getpwuid: async (run) => await run.door.getpwuid(),
     getsid: async (run, call) => await run.door.getsid(pid(run, call)),
+    hush: async (run, call) => {
+        await child(run, call.child).close();
+        return { value: null };
+    },
     hangup: async (run, call) => {
         dialled(run, call.dialled).end();
         return await Promise.resolve({ value: null });
@@ -227,6 +231,14 @@ export const verbs: Readonly<Record<string, Verb>> = {
             session: call.session === true,
             streams: 'piped',
         }),
+    said: async (run, call) => {
+        const started = child(run, call.child);
+        const [output, errors] = await Promise.all([
+            drained(started.output),
+            drained(started.errors),
+        ]);
+        return { value: { errors, output } };
+    },
     stop: async (run, call) => {
         listener(run, call.listener).stop();
         return await Promise.resolve({ value: null });
