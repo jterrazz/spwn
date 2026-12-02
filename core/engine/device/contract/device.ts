@@ -1,0 +1,212 @@
+import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
+import {
+    Document,
+    label,
+    list as listOf,
+    nonEmpty,
+    object,
+    pattern,
+    required,
+    string,
+    unique,
+    wire,
+} from '../../../kernel/schema/schema.ts';
+import {
+    badChannels,
+    badKey,
+    badName,
+    duplicate,
+    noKey,
+    noPresence,
+    ownKey,
+    presenceRefused,
+    rolledBack,
+    unchecked,
+    unknown,
+} from './modes.ts';
+
+const listInput = {} as const;
+
+const showInput = {
+    device: {
+        help: "a device's name, as devices list says it; this Mac when none is named",
+        how: 'argument-optional',
+    },
+} as const;
+
+const pairInput = {
+    name: { help: 'the name this Mac gives the device', how: 'argument' },
+    key: {
+        help: "the device's public key line, its type then its base64; never a private key",
+        how: 'flag',
+    },
+    channels: {
+        help: 'the channels it may use, comma separated, each a family of calls; every channel when none',
+        how: 'flag',
+    },
+} as const;
+
+const forgetInput = {
+    device: { help: 'the name of a paired device, as devices list says it', how: 'argument' },
+} as const;
+
+export type ShowInput = InputOf<typeof showInput>;
+export type PairInput = InputOf<typeof pairInput>;
+export type ForgetInput = InputOf<typeof forgetInput>;
+
+// value: one device as every reader sees it: the name this Mac gave it, its key's fingerprint and never its key, the
+// channels it may use, and when it was paired, in UTC.
+const row = wire.document('Row', {
+    name: wire.text(),
+    fingerprint: wire.text(),
+    channels: wire.list(wire.text()),
+    paired: wire.text(),
+});
+
+export type Row = {
+    readonly channels: readonly string[];
+    readonly fingerprint: string;
+    readonly name: string;
+    readonly paired: string;
+};
+
+// value: the book as it is listed: this Mac's key by its fingerprint, empty on a Mac with no device key; whether the
+// book changed outside Spwn, or could not be checked yet, either of which leaves nothing of it trusted; the devices it
+// trusts, and the ones whose seal failed, which reach nothing until they are paired again. Both lists are empty, never
+// absent.
+const listing = wire.document('Listing', {
+    fingerprint: wire.text(),
+    changed: wire.bool(),
+    unchecked: wire.bool(),
+    devices: wire.list(row),
+    broken: wire.list(row),
+});
+
+export type Listing = {
+    readonly broken: readonly Row[];
+    readonly changed: boolean;
+    readonly devices: readonly Row[];
+    readonly fingerprint: string;
+    readonly unchecked: boolean;
+};
+
+// value: one device shown, or this Mac when none is named, which no book holds: its channels are then every one a
+// device may be paired for, by name.
+const shown = wire.document('Shown', {
+    name: wire.text(),
+    this: wire.bool(),
+    fingerprint: wire.text(),
+    channels: wire.list(wire.text()),
+    paired: wire.text(),
+});
+
+export type Shown = {
+    readonly channels: readonly string[];
+    readonly fingerprint: string;
+    readonly name: string;
+    readonly paired: string;
+    readonly this: boolean;
+};
+
+const forgot = wire.document('Forgot', { name: wire.text() });
+
+export type Forgot = { readonly name: string };
+
+// value: one entry as the book keeps it: the name, the fingerprint of the key, never the key, the channels, when it
+// was paired, and the seal, this Mac's device key's signature of the rest.
+export type Entry = {
+    readonly added: string;
+    readonly channels: readonly string[];
+    readonly fingerprint: string;
+    readonly name: string;
+    readonly seal: string;
+};
+
+// value: the book as the memory keeps it, one document: its generation and its entries in the order they were paired.
+export type BookDocument = { readonly devices: readonly Entry[]; readonly generation: string };
+
+const nameType = string(pattern('^[a-z][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
+const fingerprintType = string(
+    pattern('^SHA256:[A-Za-z0-9+/]{43}$', 'the SHA-256 fingerprint of a key'),
+);
+const generationType = string(pattern('^[0-9]{1,16}$', 'a whole number'));
+const wordType = string(nonEmpty());
+const channelsType = listOf(wordType, unique());
+
+const entry = object('a device', 'One device this Mac lets in.', {
+    name: required(nameType, 'the name this Mac gave the device', label),
+    fingerprint: required(fingerprintType, 'the fingerprint of its public key', label),
+    channels: required(channelsType, 'the channels it may use', label),
+    added: required(wordType, 'when it was paired, in UTC', label),
+    seal: required(wordType, "this Mac's signature of the entry", label),
+});
+
+const bookRoot = object('a device book', 'The devices this Mac lets in, at one generation.', {
+    generation: required(generationType, 'the change that wrote the book', label),
+    devices: required(listOf(entry), 'the devices, in the order they were paired', label),
+});
+
+export const bookOf = new Document({
+    address: 'core/engine/device/README.md',
+    kind: 'device-book',
+    root: bookRoot,
+});
+
+export const list: Reads<typeof listInput, Listing> = {
+    answers: listing,
+    errors: [rolledBack],
+    example: 'devices list',
+    inputs: listInput,
+    mark: 'reads',
+    name: 'devices.list',
+    summary:
+        "List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.",
+};
+
+export const show: Reads<typeof showInput, Shown> = {
+    answers: shown,
+    errors: [unknown, rolledBack],
+    example: 'devices show phone',
+    inputs: showInput,
+    mark: 'reads',
+    name: 'devices.show',
+    summary:
+        "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
+};
+
+export const pair: Acts<typeof pairInput, Row> = {
+    answers: row,
+    errors: [
+        badName,
+        badKey,
+        badChannels,
+        duplicate,
+        ownKey,
+        noKey,
+        presenceRefused,
+        noPresence,
+        unchecked,
+        rolledBack,
+    ],
+    example: "devices pair phone --key 'ssh-ed25519 AAAA...'",
+    inputs: pairInput,
+    mark: 'acts',
+    name: 'devices.pair',
+    summary:
+        'Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.',
+};
+
+export const forget: Confirms<typeof forgetInput, Forgot> = {
+    answers: forgot,
+    confirm: (input) => ({
+        consequence: `the pairing of ${input.device}, which reaches nothing of this Mac until it is paired again`,
+    }),
+    errors: [unknown, unchecked, rolledBack],
+    example: 'devices forget phone --confirm phone',
+    inputs: forgetInput,
+    mark: 'confirm',
+    name: 'devices.forget',
+    names: 'device',
+    summary:
+        'Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.',
+};
