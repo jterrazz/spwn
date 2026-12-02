@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,6 +11,7 @@ import {
     recorded,
 } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
+import { heldTo } from '../__setup__/sum.ts';
 
 const folders: string[] = [];
 
@@ -184,6 +185,7 @@ describe('harness', () => {
             scripted(told, ['a folder 700']),
             none,
         );
+        live.keep();
         const again = await compare(
             [status, unknown],
             frozen(file),
@@ -206,6 +208,30 @@ describe('harness', () => {
         ]);
         expect(later.differences).toStrictEqual([
             `engine.quit: the oracle told the frozen oracle was never asked ${added}, the port told {"failure":{"code":"call.unknown"}}`,
+        ]);
+    });
+
+    test('a recording writes nothing as it ends, and an oracle or a fixture whose sum is not the one kept is refused', async () => {
+        // Given - the reader's attack: a red run recorded, and another program standing for the oracle
+        const file = fixture();
+        const live = recorded(scripted({ [unknown]: refusal }), file);
+        const red = await compare([unknown], live, scripted({ [unknown]: '' }), none);
+        const kept = { fixture: 'f'.repeat(64), source: '0'.repeat(64) };
+
+        // Then - the red run left no fixture, and each sum not kept is named
+        expect([red.differences.length, existsSync(file)]).toStrictEqual([1, false]);
+        expect([
+            heldTo(kept, { source: '0'.repeat(64) }),
+            heldTo(kept, { source: '1'.repeat(64) }),
+            heldTo(kept, { fixture: 'e'.repeat(64) }),
+        ]).toStrictEqual([
+            [],
+            [
+                `the oracle's files sum to ${'1'.repeat(64)}, not to ${'0'.repeat(64)}, the sum of its Go at c4ea7bd6c`,
+            ],
+            [
+                `the fixture sums to ${'e'.repeat(64)}, not to ${'f'.repeat(64)}, the sum its last recording kept`,
+            ],
         ]);
     });
 });

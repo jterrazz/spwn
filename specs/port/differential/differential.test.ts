@@ -1,6 +1,5 @@
 import { calls } from '@spwn/core/engine/engine';
 import { ubuntu } from '@spwn/specs/systems/kit';
-import { built, oracle } from '@spwn/specs/systems/oracle';
 import { world } from '@spwn/specs/systems/world';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -17,6 +16,7 @@ import {
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { callBy, divergences, engines, leftBy, untranslated } from '../__setup__/ledger.ts';
+import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -67,6 +67,27 @@ function oracleCalls(): readonly string[] {
         .filter((one) => one !== '');
 }
 
+// value: what the kept sums say of this run: the oracle's files at the frozen commit while the Go is built, the fixture
+// once it is frozen.
+const sumFile = join(port, 'oracle.sum');
+const kept = sums(sumFile);
+
+// invariant: the oracle is the Go of `./app/cli`, built here from the files whose sum is the one kept at the frozen
+// commit, and named so by its own build information; no program left under `.artifacts` stands for it.
+function goOracle(): string {
+    const refused = heldTo(kept, { source: sourceSum(root) });
+    if (refused.length > 0) {
+        throw new Error(refused.join('; '));
+    }
+    const binary = join(root, '.artifacts/port/oracle-go');
+    const made = Bun.spawnSync(['go', 'build', '-o', binary, './app/cli'], { cwd: root });
+    const named = Bun.spawnSync(['go', 'version', '-m', binary], { cwd: root }).stdout.toString();
+    if (made.exitCode !== 0 || !/^\tpath\tspwn\.sh\/app\/cli$/mu.test(named)) {
+        throw new Error(`the oracle was not built from ./app/cli: ${made.stderr.toString()}`);
+    }
+    return binary;
+}
+
 function line(call: string): string {
     return JSON.stringify({ call, input: {} });
 }
@@ -103,7 +124,8 @@ function stale(
 describe('differential', () => {
     test('the port answers every call it declares, and every refusal, as the oracle does, and leaves the same files', async () => {
         // Given - the oracle and the port each in a world of Ubuntu, the port asked every call the oracle composes
-        const made = mode === 'frozen' || built();
+        const oracle = mode === 'frozen' ? '' : goOracle();
+        const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
         const composed = oracleCalls();
         const ours = await world(ubuntu());
         const theirs = await world(ubuntu());
@@ -120,7 +142,8 @@ describe('differential', () => {
             mode === 'frozen'
                 ? frozen(fixture)
                 : await started([oracle, 'internal', 'engine'], theirs);
-        const oracleSide = mode === 'record' ? recorded(live, fixture, composed) : live;
+        const recording = mode === 'record' ? recorded(live, fixture, composed) : undefined;
+        const oracleSide = recording ?? live;
         const lets = allowed();
         const asked = [opening, ...refusals, ...known.map(line)];
         const found = await compare(
@@ -133,16 +156,20 @@ describe('differential', () => {
         const written = composed
             .map((call) => `${call} ${known.includes(call) ? 'compared' : 'unknown to the port'}\n`)
             .join('');
-        if (mode === 'record') {
-            writeFileSync(compared, written);
-        }
         theirs.close();
         ours.close();
+        const green =
+            [...fixtureSum, ...lists.differences, ...found.differences, ...unused].length === 0;
+        if (recording !== undefined && green) {
+            writeFileSync(compared, written);
+            recording.keep();
+            keepSums(sumFile, { fixture: fileSum(fixture), source: kept.source });
+        }
 
-        // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, and
-        // the list of what is compared is the one kept
-        expect([made, lists.differences, found.differences, unused]).toStrictEqual([
-            true,
+        // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, the
+        // fixture is the one recorded, and the list of what is compared is the one kept
+        expect([fixtureSum, lists.differences, found.differences, unused]).toStrictEqual([
+            [],
             [],
             [],
             [],

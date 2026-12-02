@@ -316,10 +316,13 @@ export function frozenCalls(fixture: string): readonly string[] {
     return existsSync(fixture) ? thawed(fixture).calls : [];
 }
 
-// invariant: a side recorded answers as the side it wraps, and once it ended writes the calls the oracle composes,
-// each line asked with its answer, and the files left, to the fixture: the oracle's answers frozen, for the day its Go
-// is gone.
-export function recorded(side: Side, fixture: string, calls: readonly string[] = []): Side {
+// value: a side recorded, which `keep` writes to its fixture once the run that asked it is judged green.
+export type Recorded = Side & { readonly keep: () => void };
+
+// invariant: a side recorded answers as the side it wraps and writes nothing as it ends; `keep`, called once the
+// comparison is green and never before, writes the calls the oracle composes, each line asked with its answer, and the
+// files left, to the fixture: the oracle's answers frozen, for the day its Go is gone.
+export function recorded(side: Side, fixture: string, calls: readonly string[] = []): Recorded {
     const told: Record<string, string> = {};
     return {
         ask: async (line) => {
@@ -329,6 +332,8 @@ export function recorded(side: Side, fixture: string, calls: readonly string[] =
         },
         end: async () => {
             await side.end();
+        },
+        keep: () => {
             const kept: Frozen = { calls, left: side.left(), told };
             mkdirSync(dirname(fixture), { recursive: true });
             writeFileSync(fixture, `${JSON.stringify(kept, undefined, 4)}\n`);
