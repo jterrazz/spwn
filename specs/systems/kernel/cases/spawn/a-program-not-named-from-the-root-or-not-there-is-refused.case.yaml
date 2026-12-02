@@ -1,0 +1,5 @@
+description: a program named otherwise than from the root is refused before the system is asked, and one not there is refused by it
+given: { tree: {} }
+calls:
+  - { verb: spawn, program: sh, answer: { errno: EINVAL } }
+  - { verb: spawn, under: absent, answer: { errno: ENOENT } }

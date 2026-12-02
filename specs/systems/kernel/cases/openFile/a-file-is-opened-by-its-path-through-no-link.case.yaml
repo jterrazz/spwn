@@ -1,0 +1,7 @@
+description: a file is opened to read by its whole path, never through a link at its end, and is read from its start
+given: { tree: { real: { file: real }, link: { link: real } } }
+calls:
+  - { verb: openFile, path: real, as: fd }
+  - { verb: read, fd: fd, count: 10, answer: { text: real } }
+  - { verb: openFile, path: link, answer: { errno: ELOOP } }
+  - { verb: openFile, path: absent, answer: { errno: ENOENT } }

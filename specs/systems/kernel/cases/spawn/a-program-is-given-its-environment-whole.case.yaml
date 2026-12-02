@@ -1,0 +1,6 @@
+description: a program is given the environment it is handed and nothing of this process's own
+given: { tree: {} }
+calls:
+  - { verb: spawn, program: /usr/bin/env, environment: { A: '1' }, as: started }
+  - { verb: input, child: started, text: '' }
+  - { verb: wait, child: started, answer: { value: { output: "A=1\n", errors: '', exit: { code: 0 } } } }

@@ -1,0 +1,8 @@
+description: a file the door made where nothing was is written at its start, read back from its start, and said three bytes long
+given: { tree: {} }
+calls:
+  - { verb: openat, name: made, flags: [O_RDWR, O_CREAT, O_EXCL, O_NOFOLLOW], mode: 384, as: fd }
+  - { verb: write, fd: fd, text: abc, at: 0, answer: { value: 3 } }
+  - { verb: read, fd: fd, count: 10, answer: { text: abc } }
+  - { verb: fstat, fd: fd, answer: { value: { kind: file, size: 3, mode: 33152, nlink: 1 } } }
+then: { names: [made] }

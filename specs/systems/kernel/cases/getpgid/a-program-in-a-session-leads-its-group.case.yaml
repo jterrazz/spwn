@@ -1,0 +1,9 @@
+description: a program started in a session of its own leads its process group and its session, and a process not there has no group
+given: { tree: {} }
+calls:
+  - { verb: spawn, program: /bin/sleep, args: ['30'], session: true, as: started }
+  - { verb: getpgid, pid: started, answer: { value: { pidOf: started } } }
+  - { verb: getsid, pid: started, answer: { value: { pidOf: started } } }
+  - { verb: kill, pid: started, signal: SIGKILL, answer: { value: null } }
+  - { verb: wait, child: started, answer: { value: { exit: { signal: SIGKILL } } } }
+  - { verb: getpgid, pid: 2147483647, answer: { errno: ESRCH } }

@@ -1,0 +1,7 @@
+description: a path is said as what it names at its end, a link followed, and a link to nothing is not there
+given: { tree: { real: { file: real }, link: { link: real }, dangling: { link: absent }, folder: { folder: {} } } }
+calls:
+  - { verb: stat, path: link, answer: { value: { kind: file, size: 4, nlink: 1 } } }
+  - { verb: stat, path: folder, answer: { value: { kind: folder } } }
+  - { verb: stat, path: dangling, answer: { errno: ENOENT } }
+  - { verb: stat, path: real/inner, answer: { errno: ENOTDIR } }
