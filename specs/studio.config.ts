@@ -11,6 +11,8 @@ export default defineConfig({
         },
         knip: {
             entry: {
+                'port/ssh-settle/__setup__/marked.ts':
+                    'the first thing run.sh runs: whether the guest is marked, before any container or sshd; deleted when T1-LINK lands',
                 'port/ssh-settle/__setup__/settle.ts':
                     'the harness of lot T0-SSH as a program, which compiled.guest.test.ts builds with bun build --compile and runs; deleted when T1-LINK lands',
                 'systems/__setup__/shim.ts':
