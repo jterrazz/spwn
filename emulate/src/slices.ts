@@ -121,9 +121,34 @@ export const random = sliceOf({
     validate: conforms({ seed: 0 }),
 });
 
+export const services = view(
+    {
+        description:
+            "The machine's services: launchd's jobs by their label, and systemd's units, each active or not and enabled or not.",
+        name: 'services',
+    },
+    ['jobs', 'services'],
+    {
+        jobs: { [any]: { exit: 0, pid: 0 } },
+        services: { [any]: { activity: 'active', startup: 'enabled' } },
+    },
+    () => ({ jobs: {}, services: {} }),
+);
+
+// value: what each slice of the package holds, by the name a proof types it with.
+
+export type Accounts = Pick<Fields, 'home' | 'uid' | 'users'>;
+export type Clock = Pick<Fields, 'moment'>;
+export type Hardware = Pick<Fields, 'hardware' | 'power'>;
+export type Network = Pick<Fields, 'listening' | 'node' | 'shares'>;
+export interface Random {
+    readonly seed: number;
+}
+export type Services = Pick<Fields, 'jobs' | 'services'>;
+
 // value: the package's slices under one name, so a slice never meets another object of the package by its name.
 
-export const slices = Object.freeze({ accounts, clock, hardware, network, random });
+export const slices = Object.freeze({ accounts, clock, hardware, network, random, services });
 
 export const packageSlices: readonly Slice<unknown>[] = [
     accounts,
@@ -131,4 +156,5 @@ export const packageSlices: readonly Slice<unknown>[] = [
     hardware,
     network,
     random,
+    services,
 ];

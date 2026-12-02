@@ -5,7 +5,7 @@ The emulator: the systems a machine runs, in memory and on a PATH, every answer 
 ## Owns
 
 - The machine and its slices, the systems (`ubuntu`, `macos`), the strictness and the ledgers, the two faces, and the 33 programs every system has.
-- Its public API, which its member exports: `.` (the primitives), `./cases` (an extension's ledgers read and checked), `./kit` (the two systems as a world boots them) and `./shim` (the PATH face).
+- Its public API, which its member exports: `.` (the primitives and the types of its slices), `./cases` (an extension's ledgers read and checked) and `./shim` (the PATH face: `world(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
 - Imports nothing of the product and no extension: the runtime's own modules alone.
 
 ## Never
@@ -31,7 +31,11 @@ Its data stays where the Go oracle reads it too: the cases, the attested rows an
 
 ## The API, and what an extension adds to it
 
-A proof composes its machine from the emulator's primitives: `defineState` (a slice of state, JSON alone), `defineProgram`, each refused without a `description`, the sentence its reference is generated from, `defineSystem`, `defineSeed`, `defineExtension({ folder, programs })`, and `createMachine(system, { data, extensions, programs, seeds })`, a machine of the package's data, its extensions' programs and the stand-ins a proof declared, that runs argv and is taken as a `snapshot`, `restore`d from one and `reset` to its system and seeds; `ubuntu` and `macos` are its systems, `accounts`, `clock`, `hardware`, `network` and `random` its slices so far.
+A proof composes its machine from the emulator's primitives: `defineState` (a slice of state, JSON alone), `defineProgram`, each refused without a `description`, the sentence its reference is generated from, `defineSystem`, `defineSeed`, `defineExtension({ folder, programs })`, and `createMachine(system, { data, extensions, programs, seeds })`, a machine of the package's data, its extensions' programs and the stand-ins a proof declared, that runs argv and is taken as a `snapshot`, `restore`d from one and `reset` to its system and seeds; `ubuntu` and `macos` are its systems, `accounts`, `clock`, `hardware`, `network` and `random` its slices so far, typed `Accounts`, `Clock`, `Hardware`, `Network`, `Random` and `Services`. A machine runs `run({ argv, stdin, caller })`, `caller` being `user` or `root` (the run behind `sudo -n`), and starts a process by `serve({ program, process, env })`; a seed lays a file as its text, or as `{ content, mode, owner }` at its clean path.
+
+### What an answer may do
+
+A claim's `answer` is synchronous and handed one run: the words its shape named, the run's input, and a handle on each slice its program declares. One run is one atomic step: the answer reads and writes through those handles a copy of the machine's state, which becomes the machine's only when the answer returns; a run refused, or an answer that throws, leaves the state as it was. An answer reaches no clock, file, network or randomness but the slices it declares, and says `unproven` for a run of its shape no case has said.
 
 - **The package's**: the machine and its slices, the systems, the strictness and the ledgers of `specs/systems/`, the two faces, and the 33 programs. Its own programs answer the flat state; each of its fields becomes a slice as its lot comes (`fs` is EMULATE-KERNEL's).
 - **An extension's**, in its own folder, never in this one: its programs, defined with `defineProgram`, which answer through handles on the slices they declare and never the state itself; its own slices, named `<extension>/<name>`; its seeds; and its ledgers, beside its cases in `extensions/<extension>/specs/programs/`, the folder its definitions name: `<program>/cases/*.spec.yaml`, `attested/<system>.yaml`, `pending.txt` and `unattested.txt`, which its own setup reads and hands to `defineExtension` as its `folder`. Its code sits in `extensions/<extension>/specs/__setup__/programs/`, as the toolchain puts a module of a specs tree. A program of its own is held to those ledgers, or is a stand-in declared (`declared: { by, at, why }`), its name a line of `specs/systems/declared.txt`, and handed to a machine's `programs`; either is refused when it names a program the package models.

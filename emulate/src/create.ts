@@ -5,7 +5,7 @@ import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
 import { heldBy } from './ledgers.ts';
 import { Fake } from './machine.ts';
 import type { Given, Ledger } from './machine.ts';
-import { State } from './program.ts';
+import { clean, State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
 import { RefusedError } from './refused.ts';
 import { known } from './slice.ts';
@@ -25,16 +25,26 @@ export interface Snapshot {
     readonly system: string;
     readonly unsliced: Pick<
         Fields,
-        | 'casks'
-        | 'held'
-        | 'jobs'
-        | 'loginUser'
-        | 'packages'
-        | 'services'
-        | 'signed'
-        | 'upgradable'
-        | 'workdir'
+        'casks' | 'held' | 'loginUser' | 'packages' | 'signed' | 'upgradable' | 'workdir'
     >;
+}
+
+// value: one run a machine answers: its argv, what it reads on its input, and who runs it, its user unless it says
+// root, which is the run behind `sudo -n`.
+
+export interface Run {
+    readonly argv: readonly string[];
+    readonly caller?: 'root' | 'user';
+    readonly stdin?: string;
+}
+
+// value: a process a program of the machine starts and keeps alive, by the program, the process's name in its model,
+// and its variables.
+
+export interface Serve {
+    readonly env?: Readonly<Record<string, string>>;
+    readonly process: string;
+    readonly program: string;
 }
 
 // value: what a machine is made with: the package's data its caller read and handed in, which the package's programs
@@ -130,12 +140,13 @@ export class Machine {
         return this.#machine.unattested;
     }
 
-    run(argv: readonly string[], stdin = ''): Given {
-        return this.#machine.run(argv, stdin);
+    run(given: Run): Given {
+        const argv = given.caller === 'root' ? ['sudo', '-n', ...given.argv] : given.argv;
+        return this.#machine.run(argv, given.stdin ?? '');
     }
 
-    serve(program: string, word: string, env: Readonly<Record<string, string>>): void {
-        this.#machine.serve(program, word, env);
+    serve(given: Serve): void {
+        this.#machine.serve(given.program, given.process, given.env ?? {});
     }
 
     settle(): void {
@@ -148,8 +159,8 @@ export class Machine {
 
     snapshot(): Snapshot {
         const { state } = this.#machine;
-        const { casks, files, folders, held, jobs, loginUser, modes, owners, packages } = state;
-        const { services, signed, upgradable, workdir } = state;
+        const { casks, files, folders, held, loginUser, modes, owners, packages } = state;
+        const { signed, upgradable, workdir } = state;
         return structuredClone({
             formatVersion,
             fs: { files, folders, modes, owners },
@@ -160,10 +171,8 @@ export class Machine {
             unsliced: {
                 casks,
                 held,
-                jobs,
                 loginUser,
                 packages,
-                services,
                 signed,
                 upgradable,
                 workdir,
@@ -207,9 +216,21 @@ export class Machine {
         this.#machine.state = this.laid();
     }
 
+    // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.
+
     private laid(): State {
-        const files = Object.fromEntries(this.#seeds.flatMap((seed) => Object.entries(seed.files)));
-        const state = this.#system.laid(files);
+        const laid = this.#seeds.flatMap((seed) => Object.entries(seed.files));
+        const state = this.#system.laid({});
+        for (const [file, given] of laid) {
+            const at = clean(`${state.home}/${file}`);
+            state.files[at] = typeof given === 'string' ? given : given.content;
+            if (typeof given !== 'string' && given.mode !== undefined) {
+                state.modes[at] = given.mode;
+            }
+            if (typeof given !== 'string' && given.owner !== undefined) {
+                state.owners[at] = given.owner;
+            }
+        }
         for (const seed of this.#seeds) {
             for (const slice of this.#slices.filter((each) => each.name in seed.slices)) {
                 state.write(slice, seed.slices[slice.name]);

@@ -243,17 +243,23 @@ export function defineSystem(definition: SystemDefinition): SystemDefinition {
     return Object.freeze({ ...definition, programs: Object.freeze([...definition.programs]) });
 }
 
+// value: a file a seed lays: its text, or its text with the permission bits and the owner it is laid with.
+
+export type SeedFile =
+    | string
+    | { readonly content: string; readonly mode?: number; readonly owner?: string };
+
 // value: what a seed lays on a fresh machine, again at each reset: files of the home by their path under it, and
 // values of slices by their names.
 
 export interface Seed {
-    readonly files: Readonly<Record<string, string>>;
+    readonly files: Readonly<Record<string, SeedFile>>;
     readonly slices: Readonly<Record<string, unknown>>;
 }
 
 export function defineSeed(given: Partial<Seed>): Seed {
     const slices = given.slices ?? {};
-    if (!json(slices)) {
+    if (!json({ files: given.files ?? {}, slices })) {
         throw new RefusedError(
             'a seed lays JSON alone in a slice: a snapshot carries what it laid',
         );
