@@ -1,4 +1,5 @@
 import type { Files } from '../../../__setup__/files.ts';
+import { patchedFile } from '../../__setup__/rules/patched.ts';
 import { lines, untranslated } from './port.ts';
 
 const divergences = 'specs/port/divergences.md';
@@ -15,7 +16,27 @@ export const excusedTests = `${divergences}:go-tests`;
 export const excusedLines = `${divergences}:lines`;
 
 // value: the kinds that may rise, by lines that carry their form alone, and stand outside the debt sum; OWED only falls.
-export const mayRise: ReadonlySet<string> = new Set([droppedLines, excusedTests, excusedLines]);
+// DIVERGENT counts the patched dependencies beside the three of the port (plan amendment 40): the lines of
+// `specs/architecture/patched.txt`, each a name, an exact version, the sha256 of its patch, a record and an amendment,
+// which rule I-10 reads whole and refuses when a line lacks one.
+export const mayRise: ReadonlySet<string> = new Set([
+    droppedLines,
+    excusedTests,
+    excusedLines,
+    patchedFile,
+]);
+
+// value: the patched dependencies, a count while the file is in the tree; the file is the rule's, and may be absent.
+export function patchedCeilings(files: Files): readonly {
+    readonly count: number;
+    readonly direction: 'ceiling';
+    readonly name: string;
+}[] {
+    const patched = files.read(patchedFile);
+    return patched === undefined
+        ? []
+        : [{ count: lines(patched).length, direction: 'ceiling', name: patchedFile }];
+}
 
 // value: the sections of `divergences.md` whose rows let a line of an engine differ.
 const lineSections = new Set(['The two engines', 'The recordings']);

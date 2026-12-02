@@ -7,7 +7,7 @@ import {
     standsFor,
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
-import { mayRise, portCeilings } from './debts.ts';
+import { mayRise, patchedCeilings, portCeilings } from './debts.ts';
 import { lines, portFloors } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
@@ -251,7 +251,11 @@ export function measure(files: Files): readonly Measured[] {
         direction: 'ceiling',
         name: one.name,
     }));
-    return [...listed, ...numbered, ...portCeilings(files), ...portFloors(files)].toSorted(
-        (left, right) => (left.name < right.name ? -1 : 1),
-    );
+    return [
+        ...listed,
+        ...numbered,
+        ...patchedCeilings(files),
+        ...portCeilings(files),
+        ...portFloors(files),
+    ].toSorted((left, right) => (left.name < right.name ? -1 : 1));
 }

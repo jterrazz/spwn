@@ -14,6 +14,7 @@ import {
 } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
+import { patchedRefusals } from './patched.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
@@ -101,7 +102,6 @@ function required(tree: Tree): readonly string[] {
             : undefined;
     const replaced = [
         ['pnpm-workspace.yaml', keysOf(declared.overrides)],
-        ['pnpm-workspace.yaml', keysOf(declared.patchedDependencies)],
         [
             'package.json',
             [...keysOf(root.overrides), ...keysOf(root.resolutions), ...keysOf(pinned)],
@@ -110,7 +110,7 @@ function required(tree: Tree): readonly string[] {
     const overridden = replaced
         .filter(([, names]) => names.length > 0)
         .map(([file, names]) => `${file}: overrides ${names.join(', ')}: ${replaces}`);
-    return [...depended, ...overridden];
+    return [...depended, ...overridden, ...patchedRefusals(tree.files, declared, replaces)];
 }
 
 export const apart: Rule = {
