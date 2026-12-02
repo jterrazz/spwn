@@ -51,7 +51,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./app/engine ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='**/*.real.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='packages/test/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**'
+VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='packages/test/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -93,8 +93,8 @@ PORT_GUEST  := ./specs/port/differential
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
 # target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; their tests are
 # `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
-# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too: those on the real
-# kernel are skipped outside a marked guest, so this run is the one that holds them.
+# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too, through the router:
+# its suites of a cell or a contract are named and left to `make real` and `make mac-real`.
 KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 # value: the router: it runs the emulated suites with bun test and names each other suite with the target that runs it.
 ROUTE        := bun packages/test/route/route.ts
@@ -208,19 +208,20 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a bin of emulated programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)
 
-# invariant: tier R on Linux: every `*.real.test.ts` and the box's own rules, each test in a box of its own on a marked
-# Linux guest, by `packages/test/cell/src/linux/real.sh`, which builds the init, begins a run and ends it however the run ends;
-# PATHS narrows it to a brick, WORKERS and SOAK say how many bun test processes and rounds. Every other target leaves
-# those files by their path above.
-real: bun door ## On a marked Linux guest alone: every test of tier R, each in a box of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
+# invariant: the cell tier on Linux: every suite of a cell specification and the cell's own rules, each test in a cell
+# of its own on a marked Linux guest, by `packages/test/cell/src/linux/real.sh`, which builds the init, begins a run and
+# ends it however the run ends; PATHS narrows it to a brick, WORKERS and SOAK say how many cells at once and rounds.
+# Every other target leaves the cell's rules by their path above, and the router names the cell suites.
+real: bun door ## On a marked Linux guest alone: every test of a cell specification, each in a cell of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
 	bash packages/test/cell/src/linux/real.sh $(PATHS)
-# invariant: tier R on macOS: the contract convention's test, in a virtual Mac alone, between two sweeps that remove
-# every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing to the next.
-mac-real: mac-host bun ## In a macOS VM only: the contract tier's test, a folder, a keychain file and a launchd label of its own under the run's token
+# invariant: the contract tier on macOS: every suite of a contract specification, in a virtual Mac alone, between two
+# sweeps that remove every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing
+# to the next; the door is built first, since a suite of the system brick runs the guard it builds.
+mac-real: mac-host bun door ## In a macOS VM only: every contract suite, each chain with a folder, a keychain file and a launchd label of its own under the run's token
 	bash packages/test/cell/src/macos/mac-real.sh
 
 kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case and the system brick's tests on the real kernel, the door built here
-	bun test $(KERNEL_CASES)
+	$(ROUTE) test $(KERNEL_CASES)
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
 	mkdir -p .artifacts/kernel-fuzz

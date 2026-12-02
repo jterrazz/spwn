@@ -31,7 +31,7 @@ export function withinSandbox(path: string): boolean {
 }
 
 // value: beyond its folders, the harness imports the service port and the builder alone.
-function portOrBuilder(path: string): boolean {
+export function portOrBuilder(path: string): boolean {
     return path === 'packages/test/service.ts' || within(path, 'packages/test/specification');
 }
 

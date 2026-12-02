@@ -1,12 +1,13 @@
-import type { Cell } from '@spwn/test/cell';
 import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
 
+import type { Folders } from '../installed.ts';
+
 const mac = process.platform === 'darwin';
 
-// value: the account a box of tier R declares for the plans of the real root tests: its sudo asks its password for
-// any command, as the owner's Mac does. The password is a throwaway's, in a box that goes with its test.
+// value: the account the cell of the real root tests declares for their plans: its sudo asks its password for any
+// command, as the owner's Mac does. The password is a throwaway's, in a cell that goes with its test.
 export const declaredOwner = {
     name: 'owner',
     password: 'spwn-throwaway-owner',
@@ -15,17 +16,17 @@ export const declaredOwner = {
 
 // value: the account a plan runs as, and a folder every account reads holding the programs it runs, the program sudo
 // asks through, which answers the password and notes each question, and the guard `make door` built. On Linux the
-// box runs the test as root and the plan as the declared owner; on the macOS VM the suite's own user runs the test
-// and its sudo runs the plan as root, since that user's `sudo -v` asks a password it was never given.
+// cell runs the test as root and the plan as the declared owner; on the macOS VM the contract's own user runs the
+// test and its sudo runs the plan as root, since that user's `sudo -v` asks a password it was never given.
 export class Owner {
     readonly asked: string;
     readonly askpass: string;
     readonly folder: string;
     readonly name: string;
 
-    constructor(cell: Cell) {
+    constructor(folders: Folders) {
         this.name = mac ? userInfo().username : declaredOwner.name;
-        this.folder = cell.folder('owner');
+        this.folder = folders.folder('owner');
         chmodSync(this.folder, 0o755);
         this.asked = join(this.folder, 'asked');
         writeFileSync(this.asked, '');
@@ -37,7 +38,7 @@ export class Owner {
         const system = mac ? 'darwin-arm64' : 'linux-arm64';
         const guard = join(this.folder, 'spwn-supervise');
         copyFileSync(
-            join(import.meta.dir, '../../../../../../../.artifacts/door', `${system}.supervise`),
+            join(import.meta.dir, '../../../../../../.artifacts/door', `${system}.supervise`),
             guard,
         );
         chmodSync(guard, 0o755);

@@ -21,14 +21,6 @@ export const markerForm = new RegExp(
     'u',
 );
 
-export function markedLinux(): boolean {
-    return (
-        process.platform === 'linux' &&
-        existsSync(marker) &&
-        markerForm.test(readFileSync(marker, 'utf8').trimEnd())
-    );
-}
-
 export type User = { readonly name: string; readonly password?: string; readonly sudoers?: string };
 
 export type Declared = {

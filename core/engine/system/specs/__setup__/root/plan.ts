@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { Command } from '../../../../contract/local.ts';
-import type { Admin, Child } from '../../../../contract/root.ts';
+import type { Command } from '../../../contract/local.ts';
+import type { Admin, Child } from '../../../contract/root.ts';
 import type { Owner } from './owner.ts';
 
 export function command(...run: readonly string[]): Command {
@@ -17,7 +17,7 @@ export function admin(does: string, ...run: readonly string[]): Admin {
 // value: the child of one plan as the shipped program runs it, the fixture compiled beside the guard.
 export function planOf(owner: Owner): string {
     return owner.compiled(
-        fileURLToPath(new URL('../__fixtures__/plan.ts', import.meta.url)),
+        fileURLToPath(new URL('../../__fixtures__/root/plan.ts', import.meta.url)),
         'plan',
     );
 }
@@ -108,5 +108,3 @@ export async function terminated(
     await Bun.sleep(4500);
     return [held.given, exit, said, existsSync(marker), gone(word)];
 }
-
-export const interrupted = ['{}\n', 1, 'error: system.interrupted: terminated\n', false, true];

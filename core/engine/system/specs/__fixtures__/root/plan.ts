@@ -1,4 +1,4 @@
-import { realKernel, rootPlan } from '../../../../composition.ts';
+import { realKernel, rootPlan } from '../../../composition.ts';
 
 // invariant: the child of one plan as the shipped program runs it, `internal root-plan`: the engine on its input, its
 // answers on its output, ended by its input's end or by a signal; what it failed with is said on its stream of errors,
