@@ -205,7 +205,10 @@ export class Machine implements Handle {
         const system = this.#booted();
         if (system !== undefined) {
             const answer = system.run(command);
-            return await Promise.resolve({ exit: answer.exit, output: answer.stdout + answer.stderr });
+            return await Promise.resolve({
+                exit: answer.exit,
+                output: answer.stdout + answer.stderr,
+            });
         }
         return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };
