@@ -203,3 +203,52 @@
   host: Manageds-Virtual-Machine.local
   runner: 0d777542b37daae30278d038ac73deabf6c3fa89
   at: '2026-12-02T10:31:09Z'
+- case: programs/df/emulated/data-seeded-on-darwin.spec.yaml
+  hash: sha256:e3700204d25565aa958c706a128ead415b9c56ab454c999161a8fcdc06320b78
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: ab743d816e19493452785dfb25bbe967aeb54fd4
+  at: '2026-12-02T13:20:00Z'
+- case: programs/df/emulated/root-seeded-on-darwin.spec.yaml
+  hash: sha256:9ddcb2bc3ca11ce18ba0748d6d78afbac7b832493902100e37bfbe989805d551
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: ab743d816e19493452785dfb25bbe967aeb54fd4
+  at: '2026-12-02T13:20:00Z'
+- case: programs/id/emulated/user-seeded-on-darwin.spec.yaml
+  hash: sha256:e08cf26fbce0f920b6c9a977995883ed1ad4e3ef6cdf7c83b62180d93be0dc96
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: ab743d816e19493452785dfb25bbe967aeb54fd4
+  at: '2026-12-02T13:20:00Z'
+- case: programs/launchctl/emulated/bootout-in-an-ssh-session-on-darwin.spec.yaml
+  hash: sha256:174d2e164afab43b1c334824ddbac43380dd8e8f73ca83672edfb08daa61418a
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: ab743d816e19493452785dfb25bbe967aeb54fd4
+  at: '2026-12-02T13:20:00Z'
+- case: programs/launchctl/emulated/bootout-of-another-user-on-darwin.spec.yaml
+  hash: sha256:503356f760441432fb88b92267b04129581bd4c2499049cff4d9621534a07944
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: ab743d816e19493452785dfb25bbe967aeb54fd4
+  at: '2026-12-02T13:20:00Z'
+- case: programs/launchctl/emulated/bootout-of-none-in-the-user-domain-on-darwin.spec.yaml
+  hash: sha256:68800b833513e56a43a0a680d9b23d5118b631506bf0be626578f5a14b053c7c
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: ab743d816e19493452785dfb25bbe967aeb54fd4
+  at: '2026-12-02T13:20:00Z'
+- case: programs/sysctl/emulated/hardware-seeded-on-darwin.spec.yaml
+  hash: sha256:87ab2394c1fbd98a7256171e31147baec3782ae45d0d824fb07ee9a5e2879061
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 98f1c96850b4ae16990e3db48d15b9e643723f09
+  at: '2026-12-02T14:10:00Z'

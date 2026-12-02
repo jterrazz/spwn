@@ -11,7 +11,7 @@ import { unexercised, verify } from './verify.ts';
 
 // value: where an extension's cases are, under the folder of its programs: the folder a case is in names its program.
 
-const extensionCases = '*/cases/*.spec.yaml';
+export const extensionCases = '*/cases/*.spec.yaml';
 
 // value: the systems an extension's cases run on: the package's, each with the extension's programs it has, held to
 // nothing, since what is attested is read from the cases.

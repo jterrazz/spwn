@@ -10,6 +10,8 @@ export default defineConfig({
             entry: {
                 'src/shim.ts':
                     'the program every name of a world of fake programs on the PATH runs, by its path',
+                'specs/__setup__/generate.ts':
+                    "the script `make generate` runs: it writes the emulator's reference from its cases",
                 'specs/oracle/engine/__setup__/own-tart.ts':
                     "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
             },
