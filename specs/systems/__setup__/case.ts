@@ -166,10 +166,10 @@ function parsed(path: string, raw: string): Case {
 
 // value: every case of every program, by its path from the folder of the fake systems.
 
-export function read(tree: Tree): Record<string, Case> {
+export function read(tree: Tree, pattern = cases): Record<string, Case> {
     return Object.fromEntries(
         tree.files
-            .filter((path) => matches(path, cases))
+            .filter((path) => matches(path, pattern))
             .map((path) => [path, parsed(path, tree.read(path) ?? '')]),
     );
 }

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { background } from '../../confirmation/context.ts';
 import { refused } from '../../failure/failure.ts';
 import { from, Mode } from '../../failure/mode.ts';
+import { wire } from '../../schema/schema.ts';
 import { bind, isPanic, undeclared } from '../call.ts';
 
 const full = new Mode({
@@ -87,6 +88,7 @@ describe('panic', () => {
         // Given - a call whose I/O fails as the platform says
         const fetching = bind(
             {
+                answers: wire.any(),
                 errors: [],
                 example: 'specimen fetch',
                 inputs: {},

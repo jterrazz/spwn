@@ -2,7 +2,8 @@ import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
-import { inputsOf, once } from './inputs.ts';
+import type { Wired } from '../schema/schema.ts';
+import { documentOf, inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 
@@ -12,7 +13,12 @@ export type Plan = { readonly steps: readonly string[]; readonly writes: readonl
 
 export type Meta = {
     readonly acts: boolean;
+    // value: the documents the call reads and answers, as the wire carries them, for what is generated from them and
+    // what two builds compare of the call.
+    readonly answers: Wired<unknown>;
     readonly confirms: boolean;
+    // value: the inputs as the declaration states them, which the decode of the call's input reads.
+    readonly declared: Inputs;
     readonly erases: string;
     readonly errors: readonly Mode[];
     readonly example: string;
@@ -25,8 +31,7 @@ export type Meta = {
     readonly name: string;
     readonly names: string;
     readonly plans: boolean;
-    // value: the declared inputs the call reads, for what is generated from them.
-    readonly reads: Inputs;
+    readonly reads: Wired<unknown>;
     readonly summary: string;
     readonly watch: boolean;
     readonly when: string;
@@ -121,6 +126,7 @@ export function worded(meta: Meta, raw: string): boolean {
 // value: a declaration as composition reads it, whatever its mark: whether it says what it destroys, and whether it
 // judges a path of the Mac that answers.
 export type Shape = {
+    readonly answers: Wired<unknown>;
     readonly confirms: boolean;
     readonly erases?: string;
     readonly errors: readonly Mode[];
@@ -250,7 +256,9 @@ export function metaOf(
     }
     return {
         acts: d.mark === 'acts',
+        answers: d.answers,
         confirms: d.confirms,
+        declared: d.inputs,
         erases: d.erases ?? '',
         errors: d.errors,
         example: d.example,
@@ -261,7 +269,7 @@ export function metaOf(
         name: d.name,
         names: d.names ?? '',
         plans: how.plans,
-        reads: d.inputs,
+        reads: documentOf(d.inputs),
         summary: d.summary,
         watch: how.watch,
         when: d.when ?? '',

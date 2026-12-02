@@ -4,7 +4,7 @@ The rules of the tree, each a border with the fixtures that prove it bites, and 
 
 The Go rules are in [`skeleton/`](skeleton/README.md), the oracle the port is held to: what they print is [the borders](skeleton/borders.md), and what they list is [the map](../../docs/reference/map.md).
 
-The rules on the TypeScript are the I rules and V-01, ported under the same ids and names onto the import graph the TypeScript compiler's parser reads:
+The rules on the TypeScript are the I rules and V-01, ported under the same ids and names onto the import graph the TypeScript compiler's parser reads, and the port's own from I-22 on:
 
 | Folder                  | Holds                                                                                                                                                  |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |

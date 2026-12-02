@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { text } from './case.ts';
 import { named } from './kit.ts';
-import { Machine } from './machine.ts';
+import { Fake } from './machine.ts';
 import { modelled } from './modelled.ts';
 import { State } from './program.ts';
 import type { Fields } from './program.ts';
@@ -100,7 +100,7 @@ async function answer(folder: string, words: readonly string[], stdin: string): 
     const state = new State(fieldsOf(value(read, 'state')));
     variables(argv[0] === 'sudo' ? (argv[2] ?? '') : program, given, home);
     state.workdir = workdir(cwd, home, state.home);
-    const machine = new Machine(made, state, true);
+    const machine = new Fake(made, state, true);
     const ran = machine.run(argv, stdin);
     writeFileSync(
         join(folder, saved),

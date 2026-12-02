@@ -1,8 +1,8 @@
 export { openText, variantsOf, wordsOf } from './closed.ts';
-export type { Carried, Wired } from './described.ts';
-export { describe, wire } from './described.ts';
-export type { Difference } from './diff.ts';
-export { breaks, diff, report } from './diff.ts';
+export type { Carried, Holding, Wired } from './described.ts';
+export { describe, shapeDocument, wire } from './described.ts';
+export type { Change, Difference } from './diff.ts';
+export { breaks, diff, report, says } from './diff.ts';
 export { Document } from './document.ts';
 export { generate, print } from './generate.ts';
 export { generated } from './mutations.ts';

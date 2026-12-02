@@ -7,9 +7,9 @@ import type { Model } from '../../__setup__/program.ts';
 export const models: readonly Model[] = [
     {
         claims: [
-            { answer: (state, _words, stdin) => [said({ stdout: stdin }), state], shape: 'hear' },
+            { respond: (state, _words, stdin) => [said({ stdout: stdin }), state], shape: 'hear' },
             {
-                answer: (state, given) => {
+                respond: (state, given) => {
                     const next = state.clone();
                     const at = `${state.home}/.chimed`;
                     next.files[at] = `${next.files[at] ?? ''}${given.word ?? ''}\n`;
