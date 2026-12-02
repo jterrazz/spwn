@@ -18,6 +18,18 @@ export interface CellHandle {
 // once per name.
 const declarationFile = 'declaration.json';
 
+// value: the environment the cell's process stands in, as `env -0` says it: what a program a chain runs in the cell
+// is started with, and nothing of the host that entered it but what the cell kept.
+function environment(): Readonly<Record<string, string>> {
+    return Object.fromEntries(
+        Bun.spawnSync(['/usr/bin/env', '-0'])
+            .stdout.toString()
+            .split('\0')
+            .filter((pair) => pair.includes('='))
+            .map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]),
+    );
+}
+
 // invariant: a cell is entered by the router before the runner starts, one per test name, so the service never opens
 // one: it checks the process stands in a cell, refuses a second chain in it, and hands folders of the cell. In a
 // listing run it leaves its declaration for the router and starts nothing.
@@ -41,6 +53,7 @@ export function cell(declaration: Declared = {}): Service<CellHandle> {
                 );
             }
             return {
+                env: environment(),
                 handle: { folder: (name) => realFolder(mkdtempSync(join('/tmp', `${name}-`))) },
                 reset: () => undefined,
             };

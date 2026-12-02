@@ -1,0 +1,24 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { cli } from '../emulated.specification.ts';
+
+const said = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+describe('exec', () => {
+    test('a run of the built program on a specification with no cell is refused, and the program never runs', async () => {
+        // Given - a specification of the built `touch` and a machine alone, and a line that would make a file
+        const folder = mkdtempSync(join(tmpdir(), 'spwn-exec-'));
+        const made = join(folder, 'made');
+        const answer = await cli.exec(made).then(() => 'ran', said);
+        const touched = existsSync(made);
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - the run is refused with its sentence, and no file was made
+        expect([answer, touched]).toStrictEqual([
+            `refused: cli.exec runs the built program inside a cell alone, and this specification declares no cell(): declare one beside its machines, and run it by \`make real\` on a marked Linux guest (/usr/bin/touch ${made})`,
+            false,
+        ]);
+    });
+});
