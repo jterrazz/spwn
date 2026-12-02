@@ -247,8 +247,16 @@ export class Files {
         return { folder, name };
     }
 
+    // invariant: `.` and `..` are entries of every folder, the folder itself and the one above it, never names a folder
+    // holds among its own.
     entry(folder: number, name: string): number | undefined {
         const at = this.inode(folder);
+        if (name === '.' || name === '') {
+            return folder;
+        }
+        if (name === '..') {
+            return at.parent;
+        }
         const held = this.held(at, name);
         return held === undefined ? undefined : at.entries[held];
     }
