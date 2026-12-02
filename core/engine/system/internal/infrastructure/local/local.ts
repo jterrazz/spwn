@@ -4,6 +4,7 @@ import type { Kernel, Door as Verbs } from '../../../contract/kernel.ts';
 import type { Opened } from '../../../contract/local.ts';
 import { Files } from '../../application/files.ts';
 import { held, trusted } from './held.ts';
+import { housed } from './housed.ts';
 import { opened as loaded } from './placed.ts';
 
 // invariant: the system the engine runs on, opened once at its start over the kernel it is composed with: the folders
@@ -32,6 +33,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                 exit: (code) => kernel.self.exit(code),
                 files: async (root) => await folder(kernel, door, root, kept),
                 held: async (at) => await held(kernel, door, at),
+                housed: async (where) => await housed(kernel, door, where),
                 now: () => kernel.clock.now(),
                 peer: async (connection) => await door.peercred(connection),
                 pid: kernel.self.pid,

@@ -21,6 +21,7 @@ import {
 import { Runner } from './internal/application/runner.ts';
 import { Sessions } from './internal/application/sessions.ts';
 import { Codesign } from './internal/application/signatures.ts';
+import { looked } from './internal/infrastructure/local/housed.ts';
 import { opened } from './internal/infrastructure/local/local.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
@@ -34,6 +35,7 @@ export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
 export function createSystem(kernel: Kernel): System {
     return {
         installs: new Installs(kernel),
+        looked: async (where) => await looked(kernel, where),
         opened: async (state, home) => await opened(kernel, state, home),
         programs: new Runner(kernel),
     };

@@ -1,13 +1,19 @@
 import { bind, brick, Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
-import type { Description } from '../../kernel/channel/channel.ts';
+import type { Build, Description } from '../../kernel/channel/channel.ts';
+import type { Connection } from '../../kernel/command/lines.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
+import type { Device } from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
     store as findingsStore,
 } from '../findings/composition.ts';
+import type { Findings } from '../findings/composition.ts';
+import { compose as composeLink } from '../link/composition.ts';
+import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
@@ -20,6 +26,7 @@ import {
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
+import { streamOf } from './internal/infrastructure/connection/stream.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 
 export { home } from './internal/infrastructure/process/environment.ts';
@@ -61,11 +68,25 @@ export type World = {
 };
 
 // value: the engine composed: the calls it answers, and the opening of its memory in the folder it holds once it holds
-// its lock, which answers what closes it.
+// its lock, which answers what closes it. `link` is the link of this Mac, joined once the program knows every call it
+// answers and their channels: its door answers those calls behind the book of devices. `agent` is the ssh agent the
+// owner's own ssh signs a login to a machine of this Mac through, over one connection the engine took: this Mac's
+// device key alone, for a session bound to a host key pinned for a machine of this Mac, and nothing else.
 export type Core = {
+    readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
+    readonly link: (
+        build: Build,
+        channels: readonly Description[],
+        program: readonly Handler[],
+    ) => Link;
     readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
 };
+
+// value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
+async function unpinned(): Promise<boolean> {
+    return await Promise.resolve(false);
+}
 
 // value: the stores of the memory the engine's own bricks keep.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore];
@@ -75,11 +96,44 @@ async function machines(): Promise<readonly string[]> {
     return await Promise.resolve([]);
 }
 
+// value: the link of this Mac and its ssh agent, over the device key and the book the devices hold, and the needs that
+// are told what a device tried.
+function linked(devices: Device, needs: Findings): Pick<Core, 'agent' | 'link'> {
+    return {
+        agent: async (context, connection) => {
+            await composeLink({
+                build: { commit: '', version: '' },
+                calls: [],
+                channels: [],
+                own: devices.own,
+                recognize: devices.recognize,
+                sign: devices.sign,
+            }).agent(context, streamOf(connection), unpinned);
+        },
+        link: (build, described, answered) =>
+            composeLink({
+                build,
+                calls: devices.door(answered),
+                channels: described,
+                named: devices.named,
+                own: devices.own,
+                proves: devices.proves,
+                recognize: devices.recognize,
+                sign: devices.sign,
+                tried: (context, device) => {
+                    void needs.tried(context, device);
+                },
+            }),
+    };
+}
+
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
 // the one clock; the needs, and the permissions of this Mac. The families of its far calls are known once the program
 // is listed, as the devices ask. No machine is known until a space is handed, and the tree and its pages wait for the
-// Machine composition that gives them their lists (PLAN-TS amendment 76).
+// Machine composition that gives them their lists (PLAN-TS amendment 76). The link and the agent hold the device key
+// the devices hold, and the link's door answers the calls it is handed behind their book; with no machine known, the
+// agent pins no host key and so signs no login.
 export function compose(world: World): Core {
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
@@ -119,6 +173,7 @@ export function compose(world: World): Core {
     channels(program);
     peers.list(...program);
     return {
+        ...linked(devices, needs),
         calls: program,
         remember: async (folder, uid) =>
             await remembered.open({

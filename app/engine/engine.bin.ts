@@ -1,6 +1,6 @@
 import { compose, home, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
-import { loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
+import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -25,7 +25,9 @@ const core = compose({
     ...(mac ? { presence: sheetOf(system.programs) } : {}),
 });
 const engine = new Process({
+    agent: core.agent,
     calls: core.calls,
+    data: data(variable),
     held: kernel.self.held,
     remember: core.remember,
     home: home() ?? '',

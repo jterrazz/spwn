@@ -84,7 +84,7 @@ export async function trusted(
     return undefined;
 }
 
-async function opened(kernel: Kernel, state: string): Promise<number | string> {
+export async function opened(kernel: Kernel, state: string): Promise<number | string> {
     const refused = (what: string): string =>
         `refused: the engine works in a folder of its user's alone, at mode 0700, and ${state} ${what}`;
     const told = await kernel.boot.openFolder(state);

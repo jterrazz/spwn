@@ -43,17 +43,23 @@ export type Held = {
     readonly stat: (name: string) => Promise<Stat | undefined>;
 };
 
+// value: the folder of the program's data in a home, and the bare name of a folder inside it the engine keeps alone.
+export type Housed = { readonly data: string; readonly home: string; readonly name: string };
+
 // value: the system as the engine needs it, once its door is open: the peer of a connection, the folder of its state
 // held, or the sentence that refuses it, a dial of a socket's path, which opens a connection its asker ends or fails,
 // and the process's end, which lets go of what the folder handed it; the files below a folder, through the door, its
 // path resolved once, a root that is a link holding the folder it names, and held open from then on, the same files
 // answering every ask of the same folder, or `system.no-folder` thrown; the process's number and its user's, the time of the wall in milliseconds, and a wait of
-// so many, which ends at once when its signal is aborted.
+// so many, which ends at once when its signal is aborted. `housed` makes the folder of the data as the folder of the
+// state is made and judged, then the folder `name` in it at 0700 through its descriptor, opened with no link followed:
+// nothing when both are the user's alone at 0700, else the sentence that refuses.
 export type Local = {
     readonly dial: (path: string) => Promise<{ readonly end: () => void }>;
     readonly exit: (code: number) => never;
     readonly files: (root: string) => Promise<Files>;
     readonly held: (state: string) => Promise<Held | string>;
+    readonly housed: (where: Housed) => Promise<string | undefined>;
     readonly now: () => number;
     readonly peer: Peer;
     readonly pid: number;
@@ -120,8 +126,12 @@ export type Installs = {
 
 // value: the system the engine is composed with, over one kernel: the real one in a shipped program, never chosen at
 // run time; it opens for a state folder in a home, runs the programs of the computer, and reads a program installed.
+// `looked` reads, and makes nothing, whether the folders from the home to a folder `name` inside the folder of the data
+// that stand are the engine's own: nothing when they are, a folder not made yet included, else the sentence that
+// refuses.
 export type System = {
     readonly installs: Installs;
+    readonly looked: (where: Housed) => Promise<string | undefined>;
     readonly opened: (state: string, home: string) => Promise<Opened>;
     readonly programs: Runner;
 };
