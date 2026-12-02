@@ -69,6 +69,24 @@ onGuest('real', () => {
         ]);
     });
 
+    test("the child of a plan is given nothing of the engine's environment, by its path from the root", async () => {
+        // Given - a start of the program that says its whole environment, from a test whose own is not empty
+        const start = startOf(realKernel(ending), ['/usr/bin/env']);
+
+        // When - it is started, its input closed, and what it said read to its end
+        const child = await start(context);
+        await child.in.close();
+        const decoder = new TextDecoder();
+        let said = '';
+        for (let bytes = await child.out.read(); bytes !== undefined; bytes = await child.out.read()) {
+            said += decoder.decode(bytes, { stream: true });
+        }
+        await child.wait();
+
+        // Then - it said nothing: no variable reached it
+        expect(said).toBe('');
+    });
+
     test('a hang-up ends the child of a plan its own way: it gives the rights back and says it was ended', async () => {
         // Given - the child of a plan that holds the rights
         const { askpass } = askpassIn();
