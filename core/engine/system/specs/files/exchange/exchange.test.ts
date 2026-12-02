@@ -27,6 +27,29 @@ describe('exchange', () => {
     );
 
     test.each(kernels())(
+        'two names of a folder others can write do not trade places (%s)',
+        async (_name, open) => {
+            // Given - two files in a folder others can write
+            const [files, disk] = await fresh(await open());
+            await disk.lay('shared/one', 'first', 0o644);
+            await disk.lay('shared/two', 'second', 0o644);
+            await disk.ground.chmod(disk.at('shared'), 0o777);
+
+            // When - they are traded
+            const told = await code(async () => {
+                await files.exchange(context, 'shared/one', 'shared/two');
+            });
+
+            // Then - it is refused, and each stays at its name
+            expect([
+                told,
+                await disk.dataOf('shared/one'),
+                await disk.dataOf('shared/two'),
+            ]).toStrictEqual(['system.open-folder', 'first', 'second']);
+        },
+    );
+
+    test.each(kernels())(
         `${title}: a file is never discarded, and both it and nothing are no folder (%s)`,
         async (_name, open) => {
             // Given - a file where an agent would be

@@ -8,6 +8,7 @@ import type { Ground } from '../../../internal/infrastructure/local/__tests__/__
 export {
     kernels,
     settled,
+    strangers,
 } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
 export type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
 

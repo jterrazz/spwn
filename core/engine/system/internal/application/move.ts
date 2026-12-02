@@ -199,6 +199,15 @@ async function placed(
     }
 }
 
+// invariant: the folder a move takes is opened with no link followed.
+async function sourceOf(reach: Reach, spot: Spot): Promise<number> {
+    const opened = await reach.door.openat(spot.dir, spot.base, reach.folderFlags, 0);
+    if ('errno' in opened) {
+        throw await reach.refusal(spot, opened.errno, noFolder);
+    }
+    return opened.value;
+}
+
 // invariant: no file is lost. Every file under `from` is copied to a folder of its own beside `to`, read back and held
 // to the sum of the bytes read from `from`, then landed at `to` in one rename that never replaces anything; until then
 // `from` is whole, an interruption included. Only then is `from` removed, each file only while its bytes still sum to
@@ -212,15 +221,7 @@ export async function moved(
     const numbers = reach.door.constants;
     const [sourceDir, sourceBase] = await reach.folder(from);
     try {
-        const opened = await reach.door.openat(sourceDir, sourceBase, reach.folderFlags, 0);
-        if ('errno' in opened) {
-            throw await reach.refusal(
-                { base: sourceBase, dir: sourceDir, name: from },
-                opened.errno,
-                noFolder,
-            );
-        }
-        const source = opened.value;
+        const source = await sourceOf(reach, { base: sourceBase, dir: sourceDir, name: from });
         try {
             const stat = await reach.fstat(source, from);
             const walked = await survey(reach, source, { device: stat.dev, name: from, path: '.' });

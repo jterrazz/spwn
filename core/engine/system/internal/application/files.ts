@@ -16,7 +16,27 @@ import { discarded } from './discard.ts';
 import { moved } from './move.ts';
 import { held, land, ownFolder, readFile, still } from './named.ts';
 import { Reach } from './reach.ts';
+import type { Spot } from './reach.ts';
 import { unpacked } from './unpack.ts';
+
+// invariant: a name traded is there, a file or a folder of the owner's, and no link.
+async function traded(reach: Reach, spot: Spot): Promise<void> {
+    const numbers = reach.door.constants;
+    const { base, dir, name } = spot;
+    const stat = await reach.door.fstatat(dir, base, numbers.AT_SYMLINK_NOFOLLOW);
+    if ('errno' in stat) {
+        throw stat.errno === numbers.ENOENT ? noFile.of(name) : reach.failed(name, stat.errno);
+    }
+    if (stat.value.kind === 'link') {
+        throw link.of(name);
+    }
+    if (stat.value.kind !== 'file' && stat.value.kind !== 'folder') {
+        throw notAFile.of(name);
+    }
+    if (stat.value.uid !== reach.kernel.self.uid) {
+        throw notOwner.of(name);
+    }
+}
 
 // value: the files below one folder of this computer, its root, resolved once when it is opened, a root that is a
 // link holding the folder it names, and held open from then on: every name is reached from that descriptor, never from
@@ -143,26 +163,8 @@ export class Files implements Door {
             }
             ownFolder(reach, await reach.fstat(dir, one), one);
             const numbers = reach.door.constants;
-            for (const [name, said] of [
-                [base, one],
-                [parts.at(-1) ?? '', other],
-            ] as const) {
-                const stat = await reach.door.fstatat(dir, name, numbers.AT_SYMLINK_NOFOLLOW);
-                if ('errno' in stat) {
-                    throw stat.errno === numbers.ENOENT
-                        ? noFile.of(said)
-                        : reach.failed(said, stat.errno);
-                }
-                if (stat.value.kind === 'link') {
-                    throw link.of(said);
-                }
-                if (stat.value.kind !== 'file' && stat.value.kind !== 'folder') {
-                    throw notAFile.of(said);
-                }
-                if (stat.value.uid !== reach.kernel.self.uid) {
-                    throw notOwner.of(said);
-                }
-            }
+            await traded(reach, { base, dir, name: one });
+            await traded(reach, { base: parts.at(-1) ?? '', dir, name: other });
             reach.sure(
                 one,
                 await reach.door.renameat(dir, base, parts.at(-1) ?? '', numbers.RENAME_SWAP),

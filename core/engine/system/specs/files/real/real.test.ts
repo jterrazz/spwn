@@ -148,4 +148,31 @@ describe('real', () => {
             ]);
         },
     );
+
+    test.each(kernels({ real: true }))(
+        'real-only: a pipe is neither a file nor a folder to trade places with (%s)',
+        async (_name, open) => {
+            // Given - a pipe and a file of one folder
+            const [files, home] = await hazardous(open);
+            fifo(home.at('pipe'));
+            await home.lay('file', 'ours', 0o644);
+
+            // When - they are traded, each way
+            const told = [
+                await code(async () => {
+                    await files.exchange(context, 'pipe', 'file');
+                }),
+                await code(async () => {
+                    await files.exchange(context, 'file', 'pipe');
+                }),
+            ];
+
+            // Then - both are refused, and the file stays at its name
+            expect([...told, await home.dataOf('file')]).toStrictEqual([
+                'system.not-a-file',
+                'system.not-a-file',
+                'ours',
+            ]);
+        },
+    );
 });
