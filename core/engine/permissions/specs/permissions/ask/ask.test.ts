@@ -65,6 +65,8 @@ function askings(): readonly Asking[] {
             told(),
         ),
         refusedAsking('local-network', 'permissions.no-permission: local-network'),
+        refusedAsking('local network', 'permissions.no-permission: local network'),
+        refusedAsking('TOUCH ID', 'permissions.no-permission: TOUCH ID'),
         refusedAsking('Microphone', 'permissions.no-permission: Microphone'),
         refusedAsking('accessibility', 'permissions.no-permission: accessibility'),
         refusedAsking(

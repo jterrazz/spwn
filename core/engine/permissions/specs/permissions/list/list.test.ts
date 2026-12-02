@@ -9,6 +9,42 @@ const unread = {
     'Touch ID': 'not-read',
 };
 
+// value: what windows tell that is no state of a permission the window reads, a name in another case or other letters
+// among them, then the window's own words, each with the states the list reads of it.
+const unknowns = [
+    { told: told(), want: unread },
+    { told: told({ 'Open at login': 'granted' }, new Error('closed')), want: unread },
+    {
+        told: told({
+            Notifications: 'true',
+            'Open at login': 'approved',
+            'Touch ID': 'Not asked',
+        }),
+        want: unread,
+    },
+    { told: told({ 'Open at login': '' }), want: unread },
+    { told: told({ 'open-at-login': 'granted' }), want: unread },
+    {
+        told: told({ notifications: 'granted', 'OPEN AT LOGIN': 'granted', 'touch id': 'granted' }),
+        want: unread,
+    },
+    { told: told({ 'Local Network': 'granted' }), want: unread },
+    { told: told({ 'Local Network': 'missing' }), want: unread },
+    {
+        told: told({
+            Notifications: 'not-asked',
+            'Open at login': 'granted',
+            'Touch ID': 'missing',
+        }),
+        want: {
+            'Local Network': 'not-read',
+            Notifications: 'not-asked',
+            'Open at login': 'granted',
+            'Touch ID': 'missing',
+        },
+    },
+];
+
 describe('list', () => {
     test('testTheListIsThePermissionsPageAndNothingToldReadsNotRead', async () => {
         // Given - a Mac whose window told the engine nothing
@@ -73,35 +109,7 @@ describe('list', () => {
 
     test('testAnUnknownIsNeverGranted', async () => {
         // Given - windows that tell what is no state of a permission the window reads, then the window's own words
-        const cases = [
-            { told: told(), want: unread },
-            { told: told({ 'Open at login': 'granted' }, new Error('closed')), want: unread },
-            {
-                told: told({
-                    Notifications: 'true',
-                    'Open at login': 'approved',
-                    'Touch ID': 'Not asked',
-                }),
-                want: unread,
-            },
-            { told: told({ 'Open at login': '' }), want: unread },
-            { told: told({ 'open-at-login': 'granted' }), want: unread },
-            { told: told({ 'Local Network': 'granted' }), want: unread },
-            { told: told({ 'Local Network': 'missing' }), want: unread },
-            {
-                told: told({
-                    Notifications: 'not-asked',
-                    'Open at login': 'granted',
-                    'Touch ID': 'missing',
-                }),
-                want: {
-                    'Local Network': 'not-read',
-                    Notifications: 'not-asked',
-                    'Open at login': 'granted',
-                    'Touch ID': 'missing',
-                },
-            },
-        ];
+        const cases = unknowns;
 
         // When - the permissions are listed for each
         const read = [];
