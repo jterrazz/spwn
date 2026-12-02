@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
     chmodSync,
+    closeSync,
     copyFileSync,
     mkdirSync,
     mkdtempSync,
@@ -17,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { opened } from '../door.ts';
+import { loaded, opened } from '../door.ts';
 import { placed, written } from '../placed.ts';
 
 const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
@@ -198,9 +199,13 @@ describe('placed', () => {
     test('a door is written whole, for this user alone, under a name of its own each time', () => {
         // Given - the door placed twice in one state folder
         const state = ground();
-        const places = [placed(state, bytes, digest), placed(state, bytes, digest)].map((where) =>
-            'path' in where ? where.path : where.refused,
-        );
+        const places = [placed(state, bytes, digest), placed(state, bytes, digest)].map((where) => {
+            if ('refused' in where) {
+                return where.refused;
+            }
+            closeSync(where.fd);
+            return where.path;
+        });
         const [first = '', second = ''] = places;
 
         // Then - each name is new and unguessable, and the file is the door's bytes, readable by this user alone
@@ -312,6 +317,22 @@ describe('placed', () => {
         // Then - both are whole, the folder is this user's alone, and it holds no file
         expect(['door' in first, 'door' in second]).toStrictEqual([true, true]);
         expect([folder.uid, folder.mode % 0o1000]).toStrictEqual([user, 0o700]);
+        expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
+    });
+
+    test('a door swapped at its name after it was written is never loaded', () => {
+        // Given - the door placed, then another file of the same size put at its name before it is loaded
+        const state = ground();
+        const where = placed(state, bytes, digest);
+        const path = 'path' in where ? where.path : '';
+        rmSync(path);
+        writeFileSync(path, planted());
+        const told = 'path' in where ? loaded(where) : where;
+
+        // Then - it is refused by its name, and the file at that name is gone
+        expect(told).toStrictEqual({
+            refused: `refused: ${path} is no longer the door this program wrote`,
+        });
         expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
     });
 

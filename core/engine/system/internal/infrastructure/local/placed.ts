@@ -21,7 +21,7 @@ import { join } from 'node:path';
 // user's alone refuses the start.
 
 // value: where the door is put to be loaded: the file written, or the sentence that says why it is not.
-export type Placed = { readonly path: string } | { readonly refused: string };
+export type Placed = { readonly fd: number; readonly path: string } | { readonly refused: string };
 
 const held = 'door';
 
@@ -120,24 +120,15 @@ function swept(folder: string): string | undefined {
 // hands one that fails.
 export type Write = (fd: number, bytes: Uint8Array, at: number) => number;
 
-function filled(fd: number, bytes: Uint8Array, write: Write): void {
-    try {
-        let at = 0;
-        while (at < bytes.length) {
-            at += write(fd, bytes, at);
-        }
-    } finally {
-        closeSync(fd);
-    }
-}
-
 // invariant: a door is written only where no name is, through no link, readable and writable by this user alone, and
-// a door written in part is taken away, so that no file but a whole door is ever left to be loaded.
+// a door written in part is taken away, so that no file but a whole door is ever left to be loaded. A door written
+// whole answers the descriptor it was written through, still open: what is at its name when it is loaded is held to
+// that file, whose number the system gives no other file while it is open.
 export function written(
     path: string,
     bytes: Uint8Array,
     write: Write = (fd, given, at) => writeSync(fd, given, at),
-): string | undefined {
+): number | string {
     let fd = -1;
     try {
         fd = openSync(
@@ -145,15 +136,21 @@ export function written(
             constants.O_WRONLY + constants.O_CREAT + constants.O_EXCL + constants.O_NOFOLLOW,
             0o600,
         );
-        filled(fd, bytes, write);
+        let at = 0;
+        while (at < bytes.length) {
+            at += write(fd, bytes, at);
+        }
+        return fd;
     } catch (error) {
+        if (fd >= 0) {
+            closeSync(fd);
+        }
         const why = fd >= 0 ? stayed(path) : undefined;
         const refused = `refused: the door could not be written at ${path}: ${code(error)}`;
         return why === undefined
             ? refused
             : `${refused}, and the part written could not be taken away: ${why}`;
     }
-    return undefined;
 }
 
 // value: the door's bytes written into the folder `door` of the state folder, after they matched the digest its
@@ -168,10 +165,10 @@ export function placed(state: string, bytes: Uint8Array, digest: string): Placed
     const folder = join(state, held);
     const path = join(folder, `door-${randomBytes(16).toString('hex')}`);
     const refused =
-        judged(state, unwritable) ??
-        made(folder) ??
-        judged(folder, sealed) ??
-        swept(folder) ??
-        written(path, bytes);
-    return refused === undefined ? { path } : { refused };
+        judged(state, unwritable) ?? made(folder) ?? judged(folder, sealed) ?? swept(folder);
+    if (refused !== undefined) {
+        return { refused };
+    }
+    const fd = written(path, bytes);
+    return typeof fd === 'number' ? { fd, path } : { refused: fd };
 }

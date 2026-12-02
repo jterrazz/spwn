@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { closeSync, fstatSync, lstatSync, readFileSync } from 'node:fs';
 
 import { code, placed, stayed } from './placed.ts';
 
@@ -207,14 +207,32 @@ function faced(native: Native, constants: Numbers): Door {
 
 // invariant: the file the door is loaded from is gone once the system has loaded it, whether it loaded or not, and a
 // door that is not whole, a verb or a number missing, is refused.
-function loaded(path: string): Opened {
-    const addon: { exports: unknown } = { exports: {} };
-    let refused: string | undefined;
+function moved(fd: number, path: string): string | undefined {
     try {
-        process.dlopen(addon, path);
-    } catch {
-        refused = 'refused: the door of the system did not load';
+        const kept = fstatSync(fd, { bigint: true });
+        const found = lstatSync(path, { bigint: true });
+        return kept.dev === found.dev && kept.ino === found.ino
+            ? undefined
+            : `refused: ${path} is no longer the door this program wrote`;
+    } catch (error) {
+        return `refused: ${path} cannot be read: ${code(error)}`;
     }
+}
+
+// invariant: what is at the door's name when it is loaded is the file this program wrote, by its device and its
+// number, compared right before the system loads it by that name.
+export function loaded(where: { readonly fd: number; readonly path: string }): Opened {
+    const { fd, path } = where;
+    const addon: { exports: unknown } = { exports: {} };
+    let refused = moved(fd, path);
+    if (refused === undefined) {
+        try {
+            process.dlopen(addon, path);
+        } catch {
+            refused = 'refused: the door of the system did not load';
+        }
+    }
+    closeSync(fd);
     const why = stayed(path);
     if (refused !== undefined || why !== undefined) {
         return {
@@ -240,5 +258,5 @@ export function opened(state: string): Opened {
         return { refused: `refused: the door this program carries cannot be read: ${code(error)}` };
     }
     const where = placed(state, bytes, named(fixed));
-    return 'path' in where ? loaded(where.path) : where;
+    return 'path' in where ? loaded(where) : where;
 }
