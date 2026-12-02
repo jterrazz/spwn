@@ -20,6 +20,7 @@ import {
     fixturesI13,
     fixturesI14,
 } from './__fixtures__/declarations.ts';
+import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI19, fixturesI20, fixturesI21 } from './__fixtures__/emulator.ts';
 import { fixturesI22 } from './__fixtures__/kernel.ts';
@@ -44,6 +45,10 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI20,
     ...fixturesI21,
     ...fixturesI22,
+    ...fixturesI23,
+    ...fixturesI24,
+    ...fixturesI25,
+    ...fixturesI26,
     ...fixturesV01,
 ];
 
@@ -88,6 +93,21 @@ describe('bites', () => {
 
         // Then - the rule that keeps it to the kernel says nothing of it
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-22', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a module keeps constants, and a function its own names', () => {
+        // Given - the sound tree with a table frozen by `as const`, a map no code changes, and a parameter that takes
+        // the name of a map at the module's level
+        const files = {
+            ...sound(),
+            'core/machine/machine/composition.ts':
+                "const table = { a: 1 } as const;\nconst seen = new Map([['a', 1]]);\nexport function list(seen: Map<string, number>): number {\n    seen.set('b', table.a);\n    return seen.size;\n}\nexport const known = seen.get('a');\n",
+        };
+
+        // Then - the rule of a module's state says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-24', says: [] })).toStrictEqual(
             [],
         );
     });
