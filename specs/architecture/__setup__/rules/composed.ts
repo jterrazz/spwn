@@ -1,13 +1,5 @@
 import { factsOf } from '../graph.ts';
-import {
-    emulatorFolder,
-    isScript,
-    proof,
-    underSpecs,
-    within,
-    zoneOf,
-    zoneScripts,
-} from '../place.ts';
+import { isScript, proof, underSpecs, withinEmulator, zoneOf, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
@@ -24,7 +16,7 @@ function proofs(tree: Tree, path: string): boolean {
         proof(tree, path) ||
         underSpecs(path) ||
         /\.fixtures\.[cm]?tsx?$/u.test(path) ||
-        within(path, emulatorFolder)
+        withinEmulator(path)
     );
 }
 

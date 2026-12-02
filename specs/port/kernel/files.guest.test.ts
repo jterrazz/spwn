@@ -1,6 +1,6 @@
-import { settled } from '@spwn/emulate';
-import { guest, guestMarker } from '@spwn/emulate/shim';
 import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel';
+import { settled } from '@spwn/test/double';
+import { guest, guestMarker } from '@spwn/test/shim';
 import { join } from 'node:path';
 
 import { runEmulatedCase } from './__setup__/emulated.ts';
