@@ -36,9 +36,20 @@ async function values(): Promise<Readonly<Record<string, unknown>>> {
     };
 }
 
-// value: the bricks of the kernel the Go of the API imports (`__legacy__/go/core/extension/*.go`), and `schema`, whose
-// `Wired` is the declared value a document is read by where Go reads a type parameter (PLAN-TS section 2.5).
-const kernel = ['call', 'configuration', 'confirmation', 'failure', 'page', 'schema', 'step'];
+// value: the bricks of the kernel the Go of the API imports (`__legacy__/go/core/extension/*.go`), `schema`, whose
+// `Wired` is the declared value a document is read by where Go reads a type parameter (PLAN-TS section 2.5), and
+// `channel`, whose scan of a document keeps its keys in order, a key written twice and every number as it is written,
+// which `encoding/json` reads in the types of a Go struct and the port reads in the shape of a declaration.
+const kernel = [
+    'call',
+    'channel',
+    'configuration',
+    'confirmation',
+    'failure',
+    'page',
+    'schema',
+    'step',
+];
 
 describe('extension', () => {
     test('the port says the number of the API its api.txt says, and loads every file of the zone', () => {

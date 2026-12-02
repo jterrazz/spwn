@@ -1,31 +1,35 @@
 import { fold } from '../kernel/call/json.ts';
+import { parsed } from '../kernel/channel/strict.ts';
+import type { Value } from '../kernel/channel/strict.ts';
 import type { Wired } from '../kernel/schema/schema.ts';
 import type { Shape } from '../kernel/schema/shape.ts';
 
-type Keyed = Readonly<Record<string, unknown>>;
-
-function isKeyed(value: unknown): value is Keyed {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+function isNull(value: Value): boolean {
+    return value.kind === 'scalar' && value.raw === 'null';
 }
 
-function kindOf(value: unknown): string {
-    if (Array.isArray(value)) {
+function isText(value: Value): boolean {
+    return value.kind === 'scalar' && value.raw.startsWith('"');
+}
+
+function kindOf(value: Value): string {
+    if (value.kind === 'array') {
         return 'a list';
     }
-    if (isKeyed(value)) {
+    if (value.kind === 'object') {
         return 'a document';
     }
-    if (typeof value === 'string') {
+    if (isText(value)) {
         return 'a text';
     }
-    return typeof value === 'boolean' ? 'a yes or no' : 'a number';
+    return /^[tf]/u.test(value.raw) ? 'a yes or no' : 'a number';
 }
 
 function at(path: string): string {
     return path === '' ? 'the document' : path;
 }
 
-function wrong(value: unknown, path: string, wanted: string): Error {
+function wrong(value: Value, path: string, wanted: string): Error {
     return new Error(`json: ${at(path)} holds ${kindOf(value)}, not ${wanted}`);
 }
 
@@ -58,25 +62,34 @@ function empty(shape: Shape): unknown {
     return Object.hasOwn(empties, shape.form) ? empties[shape.form]?.(shape) : null;
 }
 
+function unquoted(value: Value): string {
+    const read: unknown = JSON.parse(value.raw);
+    return typeof read === 'string' ? read : '';
+}
+
 // value: a text, held to the limit its shape says: bytes are base64, an instant is written as RFC 3339 writes one.
-function text(value: unknown, shape: Shape, path: string): string {
-    if (typeof value !== 'string') {
+function text(value: Value, shape: Shape, path: string): string {
+    if (!isText(value)) {
         throw wrong(value, path, 'a text');
     }
+    const read = unquoted(value);
     const limits = new Set(shape.limits.map((one) => one.rule));
-    if (limits.has('bytes') && !base64.test(value)) {
+    if (limits.has('bytes') && !base64.test(read)) {
         throw new Error(`json: ${at(path)} holds a text that is no bytes in base64`);
     }
-    if (limits.has('instant') && !instant.test(value)) {
+    if (limits.has('instant') && !instant.test(read)) {
         throw new Error(`json: ${at(path)} holds a text that is no instant of RFC 3339`);
     }
-    return value;
+    return read;
 }
 
 // invariant: a key of a document names a key its shape declares, the key itself first, then in any case as Go matches
-// it; a key no declared key names refuses the document in Go's words, of two keys that name one the last is read, and
-// a key that may be left out and is given `null` is left out.
-function keyed(value: Keyed, shape: Shape, path: string): Keyed {
+// it; a key no declared key names refuses the document in Go's words, a key written again, in any case, refuses it
+// where Go read the last, and a key that may be left out and is given `null` is left out.
+function keyed(value: Value, shape: Shape, path: string): Readonly<Record<string, unknown>> {
+    if (value.kind !== 'object') {
+        throw wrong(value, path, 'a document');
+    }
     if (shape.limits.some((one) => one.rule === 'again')) {
         throw new Error(`json: ${at(path)} holds itself again, which no shape here reads`);
     }
@@ -85,28 +98,40 @@ function keyed(value: Keyed, shape: Shape, path: string): Keyed {
             .filter((field) => field.presence !== 'optional')
             .map((field) => [field.key, empty(field.shape)]),
     );
-    for (const [key, given] of Object.entries(value)) {
+    const written = new Set<string>();
+    for (const entry of value.entries) {
         const field =
-            shape.fields.find((one) => one.key === key) ??
-            shape.fields.find((one) => fold(one.key) === fold(key));
+            shape.fields.find((one) => one.key === entry.key) ??
+            shape.fields.find((one) => fold(one.key) === fold(entry.key));
         if (field === undefined) {
-            throw new Error(`json: unknown field ${JSON.stringify(key)}`);
+            throw new Error(`json: unknown field ${JSON.stringify(entry.key)}`);
         }
+        if (written.has(field.key)) {
+            throw new Error(
+                `json: the key ${JSON.stringify(entry.key)} writes a field written before`,
+            );
+        }
+        written.add(field.key);
         read.delete(field.key);
-        if (field.presence !== 'optional' || given !== null) {
-            read.set(field.key, held(given, field.shape, joined(path, field.key)));
+        if (field.presence !== 'optional' || !isNull(entry.value)) {
+            read.set(field.key, held(entry.value, field.shape, joined(path, field.key)));
         }
     }
     return Object.fromEntries(read);
 }
 
 // value: the variant of a union a document is, by the key every variant writes its word under.
-function variant(value: Keyed, shape: Shape, path: string): Keyed {
+function variant(value: Value, shape: Shape, path: string): Readonly<Record<string, unknown>> {
+    if (value.kind !== 'object') {
+        throw wrong(value, path, 'a document');
+    }
     const said = shape.fields.flatMap((arm) =>
         arm.shape.fields.filter((one) => one.shape.words.some((word) => word.value === arm.key)),
     );
     const key = said[0]?.key ?? '';
-    const arm = shape.fields.find((one) => one.key === value[key]);
+    const written = value.entries.find((one) => one.key === key)?.value;
+    const word = written !== undefined && isText(written) ? unquoted(written) : undefined;
+    const arm = shape.fields.find((one) => one.key === word);
     if (arm === undefined) {
         const arms = shape.fields.map((one) => one.key).join(', ');
         throw new Error(`json: ${at(joined(path, key))} says none of ${arms}`);
@@ -114,58 +139,57 @@ function variant(value: Keyed, shape: Shape, path: string): Keyed {
     return keyed(value, arm.shape, path);
 }
 
+function opened(value: Value, shape: Shape, path: string): readonly unknown[] {
+    if (value.kind !== 'array') {
+        throw wrong(value, path, 'a list');
+    }
+    return value.items.map((item) => held(item, shape.of ?? shape, path));
+}
+
+function mapped(value: Value, shape: Shape, path: string): Readonly<Record<string, unknown>> {
+    if (value.kind !== 'object') {
+        throw wrong(value, path, 'a map');
+    }
+    const read = new Map<string, unknown>();
+    for (const entry of value.entries) {
+        if (read.has(entry.key)) {
+            throw new Error(`json: the key ${JSON.stringify(entry.key)} is written twice`);
+        }
+        read.set(entry.key, held(entry.value, shape.of ?? shape, joined(path, entry.key)));
+    }
+    return Object.fromEntries(read);
+}
+
 // value: how a value that is given is read, by the form of its shape; a form not listed is anything at all.
-const readers: Readonly<Record<string, (value: unknown, shape: Shape, path: string) => unknown>> = {
-    list: (value, shape, path) => {
-        if (!Array.isArray(value)) {
-            throw wrong(value, path, 'a list');
-        }
-        return value.map((item: unknown) => held(item, shape.of ?? shape, path));
-    },
-    map: (value, shape, path) => {
-        if (!isKeyed(value)) {
-            throw wrong(value, path, 'a map');
-        }
-        const entries = Object.entries(value);
-        return Object.fromEntries(
-            entries.map(([key, item]) => [key, held(item, shape.of ?? shape, joined(path, key))]),
-        );
-    },
+const readers: Readonly<Record<string, (value: Value, shape: Shape, path: string) => unknown>> = {
+    list: opened,
+    map: mapped,
     number: (value, _shape, path) => {
-        if (typeof value !== 'number' || !Number.isFinite(value)) {
+        const read = Number(value.raw);
+        if (value.kind !== 'scalar' || isText(value) || !Number.isFinite(read)) {
             throw wrong(value, path, 'a number');
         }
-        return value;
+        return read;
     },
-    object: (value, shape, path) => {
-        if (!isKeyed(value)) {
-            throw wrong(value, path, 'a document');
-        }
-        return keyed(value, shape, path);
-    },
-    'one-of': (value, shape, path) => {
-        if (!isKeyed(value)) {
-            throw wrong(value, path, 'a document');
-        }
-        return variant(value, shape, path);
-    },
+    object: keyed,
+    'one-of': variant,
     text,
     word: text,
     'yes-or-no': (value, _shape, path) => {
-        if (typeof value !== 'boolean') {
+        if (value.kind !== 'scalar' || (value.raw !== 'true' && value.raw !== 'false')) {
             throw wrong(value, path, 'a yes or no');
         }
-        return value;
+        return value.raw === 'true';
     },
 };
 
 // invariant: `null` leaves a value empty, as Go leaves the field it decodes `null` into.
-function held(value: unknown, shape: Shape, path: string): unknown {
-    if (value === null) {
+function held(value: Value, shape: Shape, path: string): unknown {
+    if (isNull(value)) {
         return empty(shape);
     }
     const reader = Object.hasOwn(readers, shape.form) ? readers[shape.form] : undefined;
-    return reader === undefined ? value : reader(value, shape, path);
+    return reader === undefined ? (JSON.parse(value.raw) as unknown) : reader(value, shape, path);
 }
 
 // invariant: a value read through the shape of its declaration is the value the declaration carries.
@@ -180,13 +204,7 @@ export function strict<T>(raw: string, declared: Wired<T>): T {
     if (raw.trim() === '') {
         throw new Error('EOF');
     }
-    let parsed: unknown;
-    try {
-        parsed = JSON.parse(raw);
-    } catch {
-        throw new Error('json: it is not one JSON document');
-    }
-    const read = held(parsed, declared.described([], {}), '');
+    const read = held(parsed(raw), declared.described([], {}), '');
     if (!carried(read, declared)) {
         throw new Error('json: the document is not the one declared');
     }
