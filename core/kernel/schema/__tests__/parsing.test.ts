@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { Reading } from '../node.ts';
+import { Reading } from '../reading.ts';
 import type { Node } from '../schema.ts';
 import { tree } from '../tree.ts';
 import { recipes } from './__setup__/recipes.ts';
@@ -81,7 +81,7 @@ function unreadable(said: readonly Said[]): boolean {
 // to its tree and to the refusals of the reading itself.
 function compared(judged: Judged): string {
     const raw = Uint8Array.from(atob(judged.raw), (character) => character.codePointAt(0) ?? 0);
-    const reading = new Reading('fuzz.yaml', '', 'kind', []);
+    const reading = new Reading({ file: 'fuzz.yaml', head: 'kind', retired: [], see: '' });
     const root = judged.kind === 'recipe' ? recipes.judge('fuzz.yaml', raw)[0] : tree(raw, reading);
     const refusals =
         judged.kind === 'recipe' ? recipes.judge('fuzz.yaml', raw)[1].list : reading.sorted().list;
@@ -109,7 +109,7 @@ function parsed(line: string): Judged {
         : empty;
 }
 
-describe('fuzz', () => {
+describe('parsing', () => {
     test('the port reads 6,000 seeded documents exactly as the oracle reads them', () => {
         // Given - the Go driver's documents from seed 1: printed, written as the engine writes its state, and mutated
         const folder = mkdtempSync(join(tmpdir(), 'schema-fuzz-'));

@@ -44,6 +44,207 @@ function word(...words: readonly string[]): Shape {
 
 const fitted: Limit = { min: 0, pattern: '^[a-z]+$', rule: 'does-not-fit', says: 'lowercase' };
 const yes = shape('yes-or-no');
+const lamp = object('a lamp');
+const optionalTo = key('to', text(), sometimes);
+const requiredTo = key('to', text(), always);
+const listed = shape('list', { of: shape('text') });
+const boil = key('boil', object('a boil'), sometimes);
+const fry = key('fry', object('a fry'), sometimes);
+const heat = key('heat', text(), always);
+const heated = key('boil', object('a boil', heat), sometimes);
+const boiling = shape('object', { groups: [{ arms: ['boil'], id: 'way', says: '' }] });
+const either = shape('object', { groups: [{ arms: ['boil', 'fry'], id: 'way', says: '' }] });
+const ruled = shape('object', { rules: [{ at: 'heat', id: 'hot-says-why' }] });
+const trueByDefault = key('lit', yes, fallback, { default: 'true' });
+const falseByDefault = key('lit', yes, fallback, { default: 'false' });
+const reworded = text({ ...fitted, pattern: '^[a-z0-9]+$', says: '' });
+
+type Case = {
+    readonly after: Shape;
+    readonly before: Shape;
+    readonly newer: boolean;
+    readonly older: boolean;
+    readonly what: Difference;
+};
+
+const cases: readonly (readonly [string, Case])[] = [
+    [
+        'an optional key added',
+        {
+            after: object('a lamp', optionalTo),
+            before: lamp,
+            newer: false,
+            older: true,
+            what: 'key-added',
+        },
+    ],
+    [
+        'a required key added',
+        {
+            after: object('a lamp', requiredTo),
+            before: lamp,
+            newer: false,
+            older: false,
+            what: 'key-added',
+        },
+    ],
+    [
+        'an optional key removed',
+        {
+            after: lamp,
+            before: object('a lamp', optionalTo),
+            newer: true,
+            older: false,
+            what: 'key-removed',
+        },
+    ],
+    [
+        'a required key removed',
+        {
+            after: lamp,
+            before: object('a lamp', requiredTo),
+            newer: false,
+            older: false,
+            what: 'key-removed',
+        },
+    ],
+    [
+        'a text become a list',
+        {
+            after: object('a lamp', key('to', listed, always)),
+            before: object('a lamp', requiredTo),
+            newer: false,
+            older: false,
+            what: 'form',
+        },
+    ],
+    [
+        'a key made required',
+        {
+            after: object('a lamp', requiredTo),
+            before: object('a lamp', optionalTo),
+            newer: true,
+            older: false,
+            what: 'made-required',
+        },
+    ],
+    [
+        'a key made optional',
+        {
+            after: object('a lamp', optionalTo),
+            before: object('a lamp', requiredTo),
+            newer: false,
+            older: true,
+            what: 'made-optional',
+        },
+    ],
+    [
+        'a word added',
+        {
+            after: word('low', 'high'),
+            before: word('low'),
+            newer: false,
+            older: true,
+            what: 'word-added',
+        },
+    ],
+    [
+        'a word removed',
+        {
+            after: word('low'),
+            before: word('low', 'high'),
+            newer: true,
+            older: false,
+            what: 'word-removed',
+        },
+    ],
+    [
+        'a pattern added',
+        { after: text(fitted), before: text(), newer: true, older: false, what: 'limit-added' },
+    ],
+    [
+        'a pattern removed',
+        { after: text(), before: text(fitted), newer: false, older: true, what: 'limit-removed' },
+    ],
+    [
+        'a pattern changed',
+        {
+            after: reworded,
+            before: text(fitted),
+            newer: false,
+            older: false,
+            what: 'limit-changed',
+        },
+    ],
+    [
+        'an arm added',
+        { after: either, before: boiling, newer: false, older: true, what: 'arm-added' },
+    ],
+    [
+        'an arm removed',
+        { after: boiling, before: either, newer: true, older: false, what: 'arm-removed' },
+    ],
+    [
+        'a rule added',
+        {
+            after: ruled,
+            before: shape('object'),
+            newer: true,
+            older: false,
+            what: 'rule-added',
+        },
+    ],
+    [
+        'a rule removed',
+        {
+            after: shape('object'),
+            before: ruled,
+            newer: false,
+            older: true,
+            what: 'rule-removed',
+        },
+    ],
+    [
+        'a variant added',
+        {
+            after: shape('one-of', { fields: [boil, fry] }),
+            before: shape('one-of', { fields: [boil] }),
+            newer: false,
+            older: true,
+            what: 'variant-added',
+        },
+    ],
+    [
+        'a variant removed',
+        {
+            after: shape('one-of', { fields: [boil] }),
+            before: shape('one-of', { fields: [boil, fry] }),
+            newer: true,
+            older: false,
+            what: 'variant-removed',
+        },
+    ],
+    [
+        "a variant's key added",
+        {
+            after: shape('one-of', { fields: [heated] }),
+            before: shape('one-of', { fields: [boil] }),
+            newer: false,
+            older: false,
+            what: 'key-added',
+        },
+    ],
+    [
+        'a default changed',
+        {
+            after: object('a lamp', falseByDefault),
+            before: object('a lamp', trueByDefault),
+            newer: false,
+            older: false,
+            what: 'default',
+        },
+    ],
+];
 
 describe('diff', () => {
     test('testAWordingOrAnOrderChangesNothing', () => {
@@ -62,170 +263,15 @@ describe('diff', () => {
         ]).toStrictEqual([[], []]);
     });
 
-    test.each([
-        [
-            'an optional key added',
-            object('a lamp'),
-            object('a lamp', key('to', text(), sometimes)),
-            'key-added',
-            true,
-            false,
-        ],
-        [
-            'a required key added',
-            object('a lamp'),
-            object('a lamp', key('to', text(), always)),
-            'key-added',
-            false,
-            false,
-        ],
-        [
-            'an optional key removed',
-            object('a lamp', key('to', text(), sometimes)),
-            object('a lamp'),
-            'key-removed',
-            false,
-            true,
-        ],
-        [
-            'a required key removed',
-            object('a lamp', key('to', text(), always)),
-            object('a lamp'),
-            'key-removed',
-            false,
-            false,
-        ],
-        [
-            'a text become a list',
-            object('a lamp', key('to', text(), always)),
-            object('a lamp', key('to', shape('list', { of: shape('text') }), always)),
-            'form',
-            false,
-            false,
-        ],
-        [
-            'a key made required',
-            object('a lamp', key('to', text(), sometimes)),
-            object('a lamp', key('to', text(), always)),
-            'made-required',
-            false,
-            true,
-        ],
-        [
-            'a key made optional',
-            object('a lamp', key('to', text(), always)),
-            object('a lamp', key('to', text(), sometimes)),
-            'made-optional',
-            true,
-            false,
-        ],
-        ['a word added', word('low'), word('low', 'high'), 'word-added', true, false],
-        ['a word removed', word('low', 'high'), word('low'), 'word-removed', false, true],
-        ['a pattern added', text(), text(fitted), 'limit-added', false, true],
-        ['a pattern removed', text(fitted), text(), 'limit-removed', true, false],
-        [
-            'a pattern changed',
-            text(fitted),
-            text({ ...fitted, pattern: '^[a-z0-9]+$', says: '' }),
-            'limit-changed',
-            false,
-            false,
-        ],
-        [
-            'an arm added',
-            shape('object', { groups: [{ arms: ['boil'], id: 'way', says: '' }] }),
-            shape('object', { groups: [{ arms: ['boil', 'fry'], id: 'way', says: '' }] }),
-            'arm-added',
-            true,
-            false,
-        ],
-        [
-            'an arm removed',
-            shape('object', { groups: [{ arms: ['boil', 'fry'], id: 'way', says: '' }] }),
-            shape('object', { groups: [{ arms: ['boil'], id: 'way', says: '' }] }),
-            'arm-removed',
-            false,
-            true,
-        ],
-        [
-            'a rule added',
-            shape('object'),
-            shape('object', { rules: [{ at: 'heat', id: 'hot-says-why' }] }),
-            'rule-added',
-            false,
-            true,
-        ],
-        [
-            'a rule removed',
-            shape('object', { rules: [{ at: 'heat', id: 'hot-says-why' }] }),
-            shape('object'),
-            'rule-removed',
-            true,
-            false,
-        ],
-        [
-            'a variant added',
-            shape('one-of', { fields: [key('boil', object('a boil'), sometimes)] }),
-            shape('one-of', {
-                fields: [
-                    key('boil', object('a boil'), sometimes),
-                    key('fry', object('a fry'), sometimes),
-                ],
-            }),
-            'variant-added',
-            true,
-            false,
-        ],
-        [
-            'a variant removed',
-            shape('one-of', {
-                fields: [
-                    key('boil', object('a boil'), sometimes),
-                    key('fry', object('a fry'), sometimes),
-                ],
-            }),
-            shape('one-of', { fields: [key('boil', object('a boil'), sometimes)] }),
-            'variant-removed',
-            false,
-            true,
-        ],
-        [
-            "a variant's key added",
-            shape('one-of', { fields: [key('boil', object('a boil'), sometimes)] }),
-            shape('one-of', {
-                fields: [key('boil', object('a boil', key('heat', text(), always)), sometimes)],
-            }),
-            'key-added',
-            false,
-            false,
-        ],
-        [
-            'a default changed',
-            object('a lamp', key('lit', yes, fallback, { default: 'true' })),
-            object('a lamp', key('lit', yes, fallback, { default: 'false' })),
-            'default',
-            false,
-            false,
-        ],
-    ] as const satisfies readonly (readonly [
-        string,
-        Shape,
-        Shape,
-        Difference,
-        boolean,
-        boolean,
-    ])[])(
-        'testEachChangeSaysWhatItDoesToADocumentOfEitherSide: %s',
-        (_does, before, after, what, older, newer) => {
-            // Given - two descriptions that differ by one thing
-            const changes = diff(before, after);
+    test.each(cases)('testEachChangeSaysWhatItDoesToADocumentOfEitherSide: %s', (_does, given) => {
+        // Given - two descriptions that differ by one thing
+        const changes = diff(given.before, given.after);
 
-            // Then - one change, classified in both directions, breaking unless both sides still read
-            expect(
-                changes.map((one) => [one.what, one.older, one.newer, breaks(one)]),
-            ).toStrictEqual([[what, older, newer, !(older && newer)]]);
-        },
-    );
+        // Then - one change, classified in both directions, breaking unless both sides still read
+        expect(changes.map((one) => [one.what, one.older, one.newer, breaks(one)])).toStrictEqual([
+            [given.what, given.older, given.newer, !(given.older && given.newer)],
+        ]);
+    });
 
     test('testTheChangeReportSaysEveryChangeAtItsPath', () => {
         // Given - the recipe, with a key added below its steps and a word taken from its fire

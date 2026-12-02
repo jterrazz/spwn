@@ -1,4 +1,4 @@
-import { variantsOf } from '../schema.ts';
+import { openText, variantsOf, wordsOf } from '../schema.ts';
 
 const boiled = { toJSON: () => ({ way: 'boil' }) };
 const fried = { toJSON: () => ({ way: 'boil' }) };
@@ -15,6 +15,21 @@ describe('closed', () => {
             1,
             'boil',
             'way',
+        ]);
+    });
+
+    test('testANamedTextIsClosedByItsWordsOrOpenToAny', () => {
+        // Given - a named text of two words, and one that takes any word
+        const closed = wordsOf('tone', 'low', 'high');
+        const open = openText('name');
+
+        // Then - the first lists its words and the second lists none and says so
+        expect([closed.open, closed.type, closed.words, open.open, open.words]).toStrictEqual([
+            false,
+            'tone',
+            ['low', 'high'],
+            true,
+            [],
         ]);
     });
 

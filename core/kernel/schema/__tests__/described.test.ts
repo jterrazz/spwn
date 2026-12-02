@@ -50,12 +50,20 @@ const branch: Wired<unknown> = wire.document('branch', {
     name: wire.text(),
 });
 
+const failure = wire.document('Failure', { code: wire.text(), says: wire.text() });
+const strings = wire.list(wire.text());
+const tones = wire.words('low', 'high');
+const counts = wire.list(wire.number());
+const bell = wire.document('bell', { loud: wire.number(), times: wire.sometimes(counts) });
+const lamp = wire.document('lamp', { lit: wire.bool() });
+const shown = wire.list(wire.variants('kind', { bell, lamp }));
+
 // value: the documents of the oracle's link and a specimen of every form, declared as values: what the oracle's
 // describer read of their Go types is `__fixtures__/described.json`, written by `specs/port/schema-fuzz/driver -describe`.
 const documents: Readonly<Record<string, Wired<unknown>>> = {
     'specimen.answer': wire.document('Answer', {
         document: wire.sometimes(wire.any()),
-        failure: wire.sometimes(wire.document('Failure', { code: wire.text(), says: wire.text() })),
+        failure: wire.sometimes(failure),
     }),
     'specimen.challenge': wire.document('Challenge', { challenge: wire.bytes() }),
     'specimen.describe': wire.document('Describe', { channel: wire.text() }),
@@ -79,31 +87,23 @@ const documents: Readonly<Record<string, Wired<unknown>>> = {
     'specimen.hello': wire.document('Hello', {
         build: wire.document('Build', { commit: wire.text(), version: wire.text() }),
         channels: wire.map(wire.text()),
-        guards: wire.list(wire.text()),
+        guards: strings,
         link: wire.text(),
-        needs: wire.map(wire.list(wire.text())),
+        needs: wire.map(strings),
         spwn: wire.number(),
     }),
     'specimen.specimen': wire.document('specimen', {
         anything: wire.any(),
         count: wire.number(),
         label: wire.sometimes(wire.text()),
-        named: wire.map(wire.list(wire.words('low', 'high'))),
+        named: wire.map(wire.list(tones)),
         pointer: wire.sometimes(wire.text()),
         proof: wire.bytes(),
         raw: wire.any(),
         seen: wire.instant(),
-        shown: wire.list(
-            wire.variants('kind', {
-                bell: wire.document('bell', {
-                    loud: wire.number(),
-                    times: wire.sometimes(wire.list(wire.number())),
-                }),
-                lamp: wire.document('lamp', { lit: wire.bool() }),
-            }),
-        ),
+        shown,
         text: wire.text(),
-        tone: wire.words('low', 'high'),
+        tone: tones,
         tree: branch,
         Untagged: wire.bool(),
         where: wire.text(),
@@ -111,26 +111,24 @@ const documents: Readonly<Record<string, Wired<unknown>>> = {
 };
 
 const golden: unknown = JSON.parse(
-    readFileSync(join(import.meta.dir, '__fixtures__', 'described.json'), 'utf8'),
+    readFileSync(join(import.meta.dir, '__fixtures__/described.json'), 'utf8'),
 );
 
-describe('describe', () => {
+describe('described', () => {
     test.each(Object.keys(documents))(
         'a document declared as a value is described as the oracle describes its Go type: %s',
         (name) => {
             // Given - the document, declared once, and what the oracle's describer answered for its Go type
-            const wanted =
+            const wanted: unknown =
                 typeof golden === 'object' && golden !== null
                     ? Object.entries(golden).find(([key]) => key === name)?.[1]
                     : undefined;
             const declared = documents[name];
+            const shaped = declared === undefined ? undefined : described(declared);
+            const written = shaped === undefined ? undefined : wireShape(shaped, 'null');
 
             // Then - its shape, written as Go writes it, is the oracle's, byte for byte
-            expect(
-                declared === undefined
-                    ? undefined
-                    : JSON.stringify(wireShape(described(declared), 'null')),
-            ).toBe(JSON.stringify(wanted));
+            expect(JSON.stringify(written)).toBe(JSON.stringify(wanted));
         },
     );
 });

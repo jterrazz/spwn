@@ -25,29 +25,26 @@ import { noted, recipes } from './__setup__/recipes.ts';
 
 const way = exactlyOne('way', 'is cooked one way, by `boil` or by `fry`');
 
+const step = object('a step', 'One thing done.', {
+    boil: arm(way, string(), 'What is boiled.', effect),
+    fry: arm(way, string(), 'What is fried.', effect),
+});
+const steps = list(step, atLeast(1));
+const tags = list(string(nonEmpty()), unique());
+const fire = enumOf({ says: '', value: 'low' }, { says: '', value: 'high' });
+const note = maybe(noted);
+const name = required(string(), 'Its name.', label);
+const serves = defaulted(bool(), true, 'Whether it is served.', label);
+
 const lax = new Document({
     kind: 'recipe',
     root: object('a recipe', 'What is cooked.', {
-        name: required(string(), 'Its name.', label),
-        serves: defaulted(bool(), true, 'Whether it is served.', label),
-        steps: required(
-            list(
-                object('a step', 'One thing done.', {
-                    boil: arm(way, string(), 'What is boiled.', effect),
-                    fry: arm(way, string(), 'What is fried.', effect),
-                }),
-                atLeast(1),
-            ),
-            'What is done.',
-            effect,
-        ),
-        tags: optional(list(string(nonEmpty()), unique()), 'The words.', label),
-        heat: optional(
-            enumOf({ says: '', value: 'low' }, { says: '', value: 'high' }),
-            'The fire.',
-            effect,
-        ),
-        note: optional(maybe(noted), 'A word.', label),
+        name,
+        serves,
+        steps: required(steps, 'What is done.', effect),
+        tags: optional(tags, 'The words.', label),
+        heat: optional(fire, 'The fire.', effect),
+        note: optional(note, 'A word.', label),
     }),
 });
 
@@ -63,9 +60,9 @@ const lying: Described = {
 
 // value: a seeded draw for the fuzz, the same bytes for the same seed.
 function* drawn(seed: number): Generator<number> {
-    let state = seed >>> 0;
+    let state = seed % 4_294_967_296;
     for (;;) {
-        state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+        state = (state * 1_664_525 + 1_013_904_223) % 4_294_967_296;
         yield state;
     }
 }

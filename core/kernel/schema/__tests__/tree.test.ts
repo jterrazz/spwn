@@ -5,7 +5,7 @@ const steps = 'steps:\n    - boil: water\n';
 
 function timed(raw: string | Uint8Array): readonly [number, readonly string[]] {
     const start = performance.now();
-    const [, , refusals] = recipes.parse('hostile.yaml', raw);
+    const refusals = recipes.parse('hostile.yaml', raw)[2];
     return [performance.now() - start, refusals.sentences()];
 }
 
@@ -26,7 +26,7 @@ const hostile = {
     'one JSON line of many keys': `{"kind": "recipe", "name": "soup", "steps": [{"boil": "x"}], ${Array.from({ length: 30_000 }, (_, i) => `"k${String(i)}": "é😀"`).join(', ')}}`,
 };
 
-describe('hostile', () => {
+describe('tree', () => {
     test.each(Object.entries(hostile))('a reading stays linear on 400 kB of %s', (_does, raw) => {
         // Given - 400 kB a hostile writer shaped, read once to warm, then timed
         timed(raw);

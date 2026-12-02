@@ -1,8 +1,9 @@
+import type { Form } from '../schema.ts';
 import { recipes } from './__setup__/recipes.ts';
 
 // value: each scalar the oracle read, with the form go-yaml v3 gave it (`0` nothing, `1` text, `2` a number, `3` a yes
 // or no), as `specs/port/schema-fuzz/driver` printed them on bench 2 on 2026-12-02.
-const forms: readonly (readonly [string, number])[] = [
+const forms: readonly (readonly [string, Form])[] = [
     ['1e999', 1],
     ['.5e400', 1],
     ['0777', 2],

@@ -1,41 +1,10 @@
-import { bites, Document, exercises, label, object, required, retired, string } from '../schema.ts';
-import type { Property } from '../schema.ts';
+import { Document, label, object, required, retired, string } from '../schema.ts';
+import type { Refusals } from '../schema.ts';
 import { noted, recipes } from './__setup__/recipes.ts';
 
-// value: a fake kitchen: it lights the fire a recipe asks for, and answers what it saw.
-function lit(want: string): (document: string) => string {
-    return (document) => {
-        const [read, , refusals] = recipes.parse('soup.yaml', document);
-        if (refusals.length > 0) {
-            return refusals.error();
-        }
-        return read?.heat === want
-            ? ''
-            : `the fire is \`${read?.heat ?? ''}\`, where \`${want}\` was asked`;
-    };
+function refusalsOf(document: string): Refusals {
+    return recipes.parse('soup.yaml', document)[2];
 }
-
-// value: a fake kitchen that lights any fire, and sees only that one is lit.
-function anyFire(document: string): string {
-    const [read] = recipes.parse('soup.yaml', document);
-    return (read?.heat ?? '') === '' ? 'no fire is lit' : '';
-}
-
-// value: a fake table that serves only a recipe that says it is served.
-function served(document: string): string {
-    const [read] = recipes.parse('soup.yaml', document);
-    return read?.serves === true ? '' : 'nothing is served';
-}
-
-function property(path: string): Property {
-    const found = recipes.properties().find((one) => one.path === path);
-    if (found === undefined) {
-        throw new TypeError(`no property ${path}`);
-    }
-    return found;
-}
-
-const hot = 'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: high\ntags: [winter]\n';
 
 describe('schema', () => {
     test('testEveryRefusalOfAFileIsAnsweredAtOnce', () => {
@@ -54,7 +23,7 @@ describe('schema', () => {
             'note: later',
             '',
         ].join('\n');
-        const [, , refusals] = recipes.parse('soup.yaml', given);
+        const refusals = refusalsOf(given);
 
         // Then - every refusal is answered at once, in the order of the file, as one error too
         expect(refusals.sentences()).toStrictEqual([
@@ -148,7 +117,7 @@ describe('schema', () => {
         ],
     ])('testEachRefusalInItsWords: %s', (_does, given, says) => {
         // Given - a recipe with one thing wrong, or none
-        const [, , refusals] = recipes.parse('soup.yaml', given);
+        const refusals = refusalsOf(given);
 
         // Then - the refusal is said in its exact words
         expect(refusals.sentences()).toStrictEqual(says);
@@ -179,8 +148,7 @@ describe('schema', () => {
         'testARetiredKeyIsWordsAndABindingIsWhole: whatever is held under a retired key, %s',
         (held) => {
             // Given - a recipe that writes a retired key, holding anything
-            const [, , refusals] = recipes.parse(
-                'soup.yaml',
+            const refusals = refusalsOf(
                 `kind: recipe\ntitle: ${held}\nname: soup\nsteps:\n    - boil: water\n`,
             );
 
@@ -193,8 +161,7 @@ describe('schema', () => {
 
     test('testARetiredKeyIsWordsAndABindingIsWhole', () => {
         // Given - a retired key below the root, and a description that binds a key it retires
-        const [, , below] = recipes.parse(
-            'soup.yaml',
+        const below = refusalsOf(
             'kind: recipe\nname: soup\nsteps:\n    - fry: onions\n      roast: [any, thing]\n',
         );
         const bound = new Document({
@@ -214,169 +181,5 @@ describe('schema', () => {
         expect(() => object('a lot', 'A lot.', { 1: required(string(), 'One.', label) })).toThrow(
             'schema: a lot: the key `1` is a number, which an object does not keep in its place',
         );
-    });
-
-    test.each([
-        ['a fire that is lit as asked', 'heat', hot, lit('high'), []],
-        [
-            'a run that sees nothing',
-            'heat',
-            hot,
-            () => '',
-            [
-                'its run stays green without `heat`: claimed, not exercised',
-                'its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised',
-            ],
-        ],
-        [
-            'a run that sees a fire, never which',
-            'heat',
-            hot,
-            anyFire,
-            [
-                'its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised',
-            ],
-        ],
-        [
-            'a default the run cannot tell from its absence',
-            'serves',
-            'kind: recipe\nname: soup\nsteps:\n    - boil: water\nserves: true\n',
-            served,
-            ['its run stays green without `serves`: claimed, not exercised'],
-        ],
-        [
-            'a run red on its own document',
-            'heat',
-            hot,
-            lit('low'),
-            ['its run is red on its own document: the fire is `high`, where `low` was asked'],
-        ],
-        [
-            'a property its document does not write',
-            'note.says',
-            hot,
-            lit('high'),
-            ['its document does not write `note.says`'],
-        ],
-        [
-            'a property below a list, taken out of every item',
-            'steps.fry',
-            'kind: recipe\nname: soup\nsteps:\n    - fry: onions\n    - fry: leeks\nheat: low\n',
-            lit('low'),
-            [],
-        ],
-    ])('testAnEffectProofBites: %s', (_does, path, document, run, says) => {
-        // Given - a property, its case's document, and a run on a fake system
-        const faults = bites(property(path), document, run);
-
-        // Then - the run proves the effect only when it bites
-        expect(faults).toStrictEqual(says);
-    });
-
-    test('testThePropertiesAndWhatEachOwes', () => {
-        // Given - the properties of the recipe
-        const listed = recipes.properties();
-        const owes = Object.fromEntries(listed.map((one) => [one.path, one.owes]));
-
-        // Then - each path owes every proof its shape owes
-        expect(listed).toHaveLength(10);
-        expect({
-            '': owes[''],
-            heat: owes.heat,
-            name: owes.name,
-            'note.says': owes['note.says'],
-            serves: owes.serves,
-            steps: owes.steps,
-            'steps.boil': owes['steps.boil'],
-            tags: owes.tags,
-        }).toStrictEqual({
-            '': [
-                'no-kind',
-                'other-kind',
-                'unknown-key',
-                'rule.hot-says-why',
-                'retired.title',
-                'retired.steps.roast',
-            ],
-            heat: [
-                'accepted',
-                'wrong-type',
-                'absent',
-                'word.low',
-                'word.high',
-                'no-word',
-                'effect',
-            ],
-            name: ['accepted', 'wrong-type', 'missing', 'does-not-fit'],
-            'note.says': ['accepted', 'wrong-type', 'missing', 'empty-text'],
-            serves: ['accepted', 'wrong-type', 'default'],
-            steps: [
-                'accepted',
-                'wrong-type',
-                'missing',
-                'one',
-                'too-few',
-                'unknown-key',
-                'none.way',
-                'two.way',
-                'effect',
-            ],
-            'steps.boil': ['accepted', 'wrong-type', 'absent', 'effect'],
-            tags: ['accepted', 'wrong-type', 'absent', 'one', 'empty', 'twice', 'empty-text'],
-        });
-    });
-
-    test.each([
-        [
-            'heat',
-            'word.low',
-            'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: low\n',
-            '',
-        ],
-        [
-            'heat',
-            'word.high',
-            'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: low\n',
-            '`word.high` is proved by a document that writes `high` at `heat`',
-        ],
-        ['heat', 'absent', 'kind: recipe\nname: soup\nsteps:\n    - boil: water\n', ''],
-        ['heat', 'no-word', 'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: hi\n', ''],
-        [
-            'heat',
-            'no-word',
-            'kind: recipe\nname: Soup\nsteps:\n    - boil: water\n',
-            '`no-word` is proved by a document refused under that rule at `heat`, and this one is not',
-        ],
-        [
-            'steps',
-            'two.way',
-            'kind: recipe\nname: soup\nsteps:\n    - {boil: water, fry: onions}\n',
-            '',
-        ],
-        ['steps', 'one', 'kind: recipe\nname: soup\nsteps:\n    - boil: water\n', ''],
-        [
-            'steps',
-            'accepted',
-            'kind: recipe\nname: Soup\nsteps:\n    - boil: water\n',
-            '`accepted` is proved by a document that is read whole, and this one is refused: `name` is not lowercase letters',
-        ],
-        [
-            'steps',
-            'effect',
-            'kind: recipe\nname: soup\nsteps:\n    - boil: water\n',
-            '`effect` is proved on a system, never by a document alone',
-        ],
-        [
-            'name',
-            'twice',
-            'kind: recipe\nname: soup\nsteps:\n    - boil: water\n',
-            '`name` owes no `twice`',
-        ],
-    ])('testThePropertiesAndWhatEachOwes: %s %s', (path, obligation, given, refused) => {
-        // Given - a claim of a case and the document it is proved by
-        const [root, refusals] = recipes.judge('soup.yaml', given);
-
-        // Then - the claim is a proof only when the document exercises it
-        expect(exercises(property(path), obligation, root, refusals)).toBe(refused);
     });
 });

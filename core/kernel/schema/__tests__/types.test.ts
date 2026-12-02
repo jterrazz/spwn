@@ -13,17 +13,31 @@ function cook(read: Recipe): string {
 }
 
 const lamp = wire.document('lamp', { lit: wire.bool() });
-const bell = wire.document('bell', {
-    loud: wire.number(),
-    times: wire.sometimes(wire.list(wire.number())),
-});
+const counts = wire.list(wire.number());
+const bell = wire.document('bell', { loud: wire.number(), times: wire.sometimes(counts) });
 const shown = wire.variants('kind', { bell, lamp });
+
+// value: handlers written against the recipe and the bell, each wrong in one way.
+const wrong = (read: Recipe, said: Carried<typeof shown>): readonly unknown[] => [
+    // @ts-expect-error a key the recipe does not declare
+    read.title,
+    // @ts-expect-error an optional key may be absent
+    read.tags.length,
+    // @ts-expect-error a word the closed list does not hold
+    read.heat === 'medium',
+    // @ts-expect-error a text is no number
+    read.name * 2,
+    // @ts-expect-error an arm of a group may be absent
+    read.steps[0]?.boil.length,
+    // @ts-expect-error a field of one variant is not read on another
+    said.lit,
+];
 
 function ring(said: Carried<typeof shown>): string {
     return said.kind === 'bell' ? String(said.loud) : String(said.lit);
 }
 
-describe('inferred', () => {
+describe('types', () => {
     test('a declaration and what reads it cannot disagree', () => {
         // Given - a recipe read whole, handed to a handler typed by its declaration alone
         const [read] = recipes.parse(
@@ -40,20 +54,6 @@ describe('inferred', () => {
 
     test('the compiler refuses a handler that disagrees with its declaration', () => {
         // Given - handlers written against the recipe and the bell, each wrong in one way
-        const wrong = (read: Recipe, said: Carried<typeof shown>): readonly unknown[] => [
-            // @ts-expect-error a key the recipe does not declare
-            read.title,
-            // @ts-expect-error an optional key may be absent
-            read.tags.length,
-            // @ts-expect-error a word the closed list does not hold
-            read.heat === 'medium',
-            // @ts-expect-error a text is no number
-            read.name.toFixed(0),
-            // @ts-expect-error an arm of a group may be absent
-            read.steps[0]?.boil.length,
-            // @ts-expect-error a field of one variant is not read on another
-            said.lit,
-        ];
 
         // Then - each line is a compile error, and `tsc` fails as "Unused" when one compiles
         expect(wrong).toBeInstanceOf(Function);
