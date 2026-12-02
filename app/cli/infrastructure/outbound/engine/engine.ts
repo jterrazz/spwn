@@ -65,6 +65,44 @@ async function dialled(path: string): Promise<Dialled> {
     };
 }
 
+// value: how long the dial that asks whether the engine is open may take, the Go's `net.DialTimeout` of one second.
+export const dialBound = 1000;
+
+type Dial = (path: string) => Promise<{ readonly close: () => void }>;
+
+async function opened(path: string, dial: Dial): Promise<boolean> {
+    try {
+        const connection = await dial(path);
+        connection.close();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// invariant: the engine is open when a dial to its socket opens within the bound; a dial that fails, or does not end
+// within it, finds Spwn closed. A connection that opens late is still closed.
+export async function reached(
+    path: string,
+    dial: Dial = dialled,
+    bound: number = dialBound,
+): Promise<boolean> {
+    if (path === '') {
+        return false;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => {
+            resolve(false);
+        }, bound);
+    });
+    try {
+        return await Promise.race([opened(path, dial), late]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 // value: the engine as the command line reaches it: the program it composed, for the declaration of each call, and
 // the socket the engine answers on.
 export class Socket implements Engine {
@@ -89,7 +127,7 @@ export class Socket implements Engine {
             words.length > 0 &&
             !words.includes('--help') &&
             this.names(words) &&
-            !(await this.open())
+            !(await reached(this.path))
         ) {
             throw closed;
         }
@@ -109,18 +147,5 @@ export class Socket implements Engine {
     private names(words: readonly string[]): boolean {
         const [, found] = this.program.named(words);
         return found;
-    }
-
-    private async open(): Promise<boolean> {
-        if (this.path === '') {
-            return false;
-        }
-        try {
-            const connection = await dialled(this.path);
-            connection.close();
-            return true;
-        } catch {
-            return false;
-        }
     }
 }

@@ -21,7 +21,7 @@ function said(path: string, what: string): string {
     return `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${path} ${what}`;
 }
 
-function judged(user: number, path: string, stat: Described): string | undefined {
+export function judged(user: number, path: string, stat: Described): string | undefined {
     const mode = stat.mode % 0o1000;
     const owner = stat.uid;
     if (stat.kind === 'link') {
@@ -39,7 +39,7 @@ function judged(user: number, path: string, stat: Described): string | undefined
 }
 
 // invariant: a folder made at 0700, or found made by a start beside this one, is read again and judged like any other.
-async function made(kernel: Kernel, path: string): Promise<Described | string> {
+export async function made(kernel: Kernel, path: string): Promise<Described | string> {
     const told = await kernel.boot.mkdir(path, 0o700);
     if ('errno' in told && kernel.named(told.errno) !== 'EEXIST') {
         return `refused: ${path} could not be made: ${kernel.named(told.errno)}`;
@@ -122,10 +122,17 @@ async function identified(kernel: Kernel, path: string): Promise<Identity | unde
     return 'value' in told ? identity(told.value) : undefined;
 }
 
+// value: whether a name of the folder still leads to the file read, with no link followed.
+async function still(door: Door, folder: number, name: string, stat: Identity): Promise<boolean> {
+    const named = await door.fstatat(folder, name, door.constants.AT_SYMLINK_NOFOLLOW);
+    return 'value' in named && named.value.dev === stat.dev && named.value.ino === stat.ino;
+}
+
 // invariant: the lock is a file of the folder opened through its descriptor, made at 0600 when it is not there and
 // never through a link, and taken only when it is a regular file of its user's with one name; it is taken exclusive
 // without waiting, so a second engine is told `busy` at once, and its descriptor is held until it is let go. Once
-// taken it is handed to the kernel, which lets it go synchronously if the process exits first.
+// taken, the name must still lead to the file locked, a name swapped during the take is refused and the lock let go, and
+// it is handed to the kernel, which lets it go synchronously if the process exits first.
 async function locked(
     kernel: Kernel,
     door: Door,
@@ -169,12 +176,15 @@ async function locked(
               };
     }
     kernel.self.releaseAtExit({ fd });
-    return {
-        release: async () => {
-            await door.flock(fd, numbers.LOCK_UN);
-            await door.close(fd);
-        },
+    const release = async (): Promise<void> => {
+        await door.flock(fd, numbers.LOCK_UN);
+        await door.close(fd);
     };
+    if (!(await still(door, folder, name, stat.value))) {
+        await release();
+        return { refused: `refused: ${state}/${name} was swapped while it was taken` };
+    }
+    return { release };
 }
 
 // value: the folder of the state opened with no link followed, its user's alone at 0700, and held by its descriptor

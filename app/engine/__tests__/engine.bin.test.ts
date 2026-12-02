@@ -1,4 +1,5 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const entry = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
@@ -26,6 +27,16 @@ function told(
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
+// value: the status the command line tells once an engine answers in this home, asked again for up to five seconds.
+async function answered(home: string): Promise<{ exit: number; stderr: string; stdout: string }> {
+    let said = told(home, ['status']);
+    for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
+        await Bun.sleep(50);
+        said = told(home, ['status']);
+    }
+    return said;
+}
+
 function fields(line: string): readonly unknown[] {
     const read: unknown = JSON.parse(line);
     return ['open', 'pid', 'since', 'socket'].map((name): unknown =>
@@ -43,6 +54,32 @@ describe('engine.bin', () => {
             1,
             '',
             "the engine has no place to answer on: \n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n",
+        ]);
+    });
+
+    test('a home whose folder on the way others may write refuses the start, said with its repair, and binds nothing', () => {
+        // Given - a home whose `.local` its group may write
+        const home = homed();
+        mkdirSync(join(home, '.local'), { mode: 0o700 });
+        chmodSync(join(home, '.local'), 0o770);
+        const run = Bun.spawnSync([process.execPath, entry], {
+            env: { HOME: home },
+            stdin: 'ignore',
+            timeout: 10_000,
+        });
+        const state = `${home}/.local/state/spwn-next`;
+
+        // Then - it is refused as foreign, the folder named with its mode, and no folder of state was made
+        expect([
+            run.exitCode,
+            run.stdout.toString(),
+            run.stderr.toString(),
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([
+            2,
+            '',
+            `a folder the engine works in is not spwn-next's own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            false,
         ]);
     });
 
@@ -67,11 +104,7 @@ describe('engine.bin', () => {
             stdin: 'pipe',
             stdout: 'ignore',
         });
-        let said = told(home, ['status']);
-        for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
-            await Bun.sleep(50);
-            said = told(home, ['status']);
-        }
+        const said = await answered(home);
         await opened.stdin.end();
         const ended = await opened.exited;
         const [open, pid, since, socket] = fields(said.stdout);
@@ -86,5 +119,41 @@ describe('engine.bin', () => {
             `${home}/.local/state/spwn-next/engine.sock`,
         ]);
         expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u);
+    });
+
+    test('two engines started at once in one home: one answers, the other is refused as held and ends', async () => {
+        // Given - two engines' entries started together in one fresh home, their stdins held
+        const home = homed();
+        const engines = [0, 1].map(() =>
+            Bun.spawn([process.execPath, entry], {
+                env: { HOME: home },
+                stderr: 'pipe',
+                stdin: 'pipe',
+                stdout: 'ignore',
+            }),
+        );
+        const [first, second] = engines;
+        if (first === undefined || second === undefined) {
+            throw new Error('two engines were started');
+        }
+        const ended = await Promise.race([
+            first.exited.then(() => first),
+            second.exited.then(() => second),
+        ]);
+        const left = ended === first ? second : first;
+        const said = await answered(home);
+        await left.stdin.end();
+        const exits = [await ended.exited, await left.exited];
+        const refusal = await new Response(ended.stderr).text();
+        const [open, pid] = fields(said.stdout);
+
+        // Then - the first to end was refused as held, the other answered with its own pid and ended well
+        expect([exits, refusal.split('\n')[0], said.exit, open, pid]).toStrictEqual([
+            [2, 0],
+            `another engine answers on this socket: ${home}/.local/state/spwn-next/engine.sock`,
+            0,
+            true,
+            left.pid,
+        ]);
     });
 });

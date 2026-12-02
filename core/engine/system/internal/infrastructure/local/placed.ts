@@ -84,15 +84,36 @@ async function removed(kernel: Kernel, path: string): Promise<string | undefined
     return why === undefined ? undefined : `refused: ${path} could not be taken away: ${why}`;
 }
 
-// invariant: a door left in its folder by a start that did not end, or put there by anyone, is taken away before a
-// door is written, so that the folder holds no door but the one being loaded.
-async function swept(kernel: Kernel, folder: string): Promise<string | undefined> {
+// value: how long a door may sit in its folder before it is a leftover. A door lives milliseconds between its write
+// and its unlink; a door younger than this may be another start's, being loaded.
+const lifetime = 60_000;
+
+// value: whether a door at this path was last written over a minute from now, before or after (a time ahead is a clock
+// set back, or a time planted), or the sentence that says why it cannot be told. A door gone meanwhile is not old:
+// another start took it away.
+async function aged(kernel: Kernel, path: string, now: number): Promise<boolean | string> {
+    const told = await kernel.boot.lstat(path);
+    if ('errno' in told) {
+        return kernel.named(told.errno) === 'ENOENT'
+            ? false
+            : `refused: ${path} cannot be read: ${kernel.named(told.errno)}`;
+    }
+    return Math.abs(now - told.value.mtime) > lifetime;
+}
+
+// invariant: a door left in its folder over a minute ago, by a start that did not end or by anyone, is taken away
+// before a door is written. A younger door is spared: two starts in one state folder each load their own door, and
+// one start's sweep never takes away a door the other has written and not yet loaded.
+async function swept(kernel: Kernel, folder: string, now: number): Promise<string | undefined> {
     const told = await kernel.boot.readdir(folder);
     if ('errno' in told) {
         return `refused: the door's folder ${folder} cannot be listed: ${kernel.named(told.errno)}`;
     }
     for (const name of told.value.filter((each) => each.startsWith(`${held}-`))) {
-        const refused = await removed(kernel, join(folder, name));
+        const path = join(folder, name);
+        const old = await aged(kernel, path, now);
+        const refused =
+            typeof old === 'string' ? old : old ? await removed(kernel, path) : undefined;
         if (refused !== undefined) {
             return refused;
         }
@@ -133,12 +154,14 @@ function hex(bytes: Uint8Array): string {
 }
 
 // value: the door's bytes written into the folder `door` of the state folder, after they matched the digest its
-// build fixed; or why not, in a sentence. Nothing is written when the bytes or a folder are refused.
+// build fixed; or why not, in a sentence. Nothing is written when the bytes or a folder are refused. `now` is the
+// instant a leftover's age is measured from, in milliseconds since the epoch.
 export async function placed(
     kernel: Kernel,
     state: string,
     bytes: Uint8Array,
     digest: string,
+    now: number = kernel.clock.now(),
 ): Promise<Placed> {
     const carried = createHash('sha256').update(bytes).digest('hex');
     if (carried !== digest.trim()) {
@@ -157,7 +180,7 @@ export async function placed(
             sealed,
             `: \`chmod 700 ${folder}\` makes it this user's alone`,
         )) ??
-        (await swept(kernel, folder));
+        (await swept(kernel, folder, now));
     if (refused !== undefined) {
         return { refused };
     }

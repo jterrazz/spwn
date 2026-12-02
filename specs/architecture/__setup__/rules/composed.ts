@@ -1,5 +1,5 @@
 import { factsOf } from '../graph.ts';
-import { isScript, underSpecs, zoneOf, zoneScripts } from '../place.ts';
+import { isScript, proof, underSpecs, zoneOf, zoneScripts } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
@@ -10,9 +10,9 @@ function entries(tree: Tree): readonly string[] {
     );
 }
 
-// value: a proof's file: under any `specs` folder, the kit among them, or a test.
-function proofs(path: string): boolean {
-    return underSpecs(path) || /\.(?:test|spec)\.[cm]?tsx?$/u.test(path);
+// value: a proof as every rule reads one, a file under any `specs` folder, the kit among them, or a test's fixtures.
+function proofs(tree: Tree, path: string): boolean {
+    return proof(tree, path) || underSpecs(path) || /\.fixtures\.[cm]?tsx?$/u.test(path);
 }
 
 // value: every file an entry reaches by a value it imports, at any depth, each with the file that imports it; a type
@@ -43,7 +43,7 @@ export const composed: Rule = {
     check(tree) {
         return entries(tree).flatMap((entry) =>
             [...reached(tree, entry)]
-                .filter(([file]) => proofs(file))
+                .filter(([file]) => proofs(tree, file))
                 .map(
                     ([file, from]) =>
                         `${entry}: reaches ${file}, by ${from}: a shipped program composes the real system, and a proof's files are a proof's alone`,

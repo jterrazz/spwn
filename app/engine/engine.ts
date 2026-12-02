@@ -16,6 +16,7 @@ import { join } from 'node:path';
 
 import { agent } from './agent.ts';
 import type { Agent } from './agent.ts';
+import { answers } from './answers.ts';
 import { holding } from './holding.ts';
 import { serve, write } from './serve.ts';
 import type { Log } from './serve.ts';
@@ -70,8 +71,9 @@ function same(one: Identity, other: Identity): boolean {
 }
 
 // invariant: the socket is removed through the held folder only while what lies at its name is still the one bound,
-// then let go. The runtime removes whatever lies at the bare name when it lets a socket go, so the engine lets it go
-// only under the lock of its place, which no other engine can take meanwhile to bind there.
+// then let go. The runtime removes whatever lies at the bare name when it lets a socket go, here and when `serve`
+// stops the listener on the engine's end, so a socket is let go only under the lock of its place, in the held folder:
+// no other engine can take that lock meanwhile to bind there, and no one else may write in that folder.
 export async function unbound(
     folder: Held,
     listener: { readonly stop: () => void },
@@ -210,11 +212,11 @@ export class Process {
         return undefined;
     }
 
-    // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers is another
-    // engine's; on no answer, a socket there is removed through the held folder, and anything else is refused and
-    // left as it is.
+    // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not
+    // within the dial's bound, is another engine's; on no answer, a socket there is removed through the held folder,
+    // and anything else is refused and left as it is.
     private async stale(folder: Held, local: Local): Promise<FailureError | undefined> {
-        if (await local.answers(this.socket(), undefined)) {
+        if (await answers(this.socket(), local.dial)) {
             return held.of(this.socket());
         }
         if ((await folder.socket(socketName)) !== undefined) {

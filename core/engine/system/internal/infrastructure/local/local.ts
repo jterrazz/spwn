@@ -19,13 +19,11 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
         const { door } = told;
         return {
             local: {
-                answers: async (path, bound) => {
-                    const dialled = await kernel.dial(path, bound);
-                    if ('errno' in dialled) {
-                        return false;
-                    }
-                    dialled.value.end();
-                    return true;
+                dial: async (path) => {
+                    const dialled = await kernel.dial(path, undefined);
+                    return 'errno' in dialled
+                        ? await Promise.reject(new Error(kernel.named(dialled.errno)))
+                        : dialled.value;
                 },
                 exit: (code) => kernel.self.exit(code),
                 held: async (at) => await held(kernel, door, at),

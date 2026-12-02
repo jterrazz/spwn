@@ -11,8 +11,7 @@ export type Asking = { readonly asked: string; readonly told: string };
 const recording = join(import.meta.dir, '../../desktop/specs/pages/engine.json');
 
 // value: the calls of the recording the trial replayed that the core declares: the life of a machine. The line of an
-// extension's call the trial replayed too is replayed once the program composes that extension, since the core never
-// names one.
+// extension's call the trial replayed too is a row of specs/port/untranslated.txt, since the core never names one.
 const ported = new Set(['machines.delete', 'machines.start', 'machines.stop']);
 
 function isRecorded(

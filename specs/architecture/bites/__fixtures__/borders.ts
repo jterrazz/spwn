@@ -276,4 +276,22 @@ export const fixturesI18: readonly Fixture[] = [
         },
         says: [`app/cli/spwn.bin.ts: reaches extensions/accounts/specs/fake/fake.ts, by app/cli/infrastructure/outbound/engine/chosen.ts: ${realAlone}`],
     },
+    {
+        rule: 'I-18',
+        breaks: "an entry that reaches the setup of its unit's tests",
+        patch: {
+            'app/engine/engine.bin.ts': "import { ground } from './__tests__/__setup__/ground.ts';\nexport const opened = ground;\n",
+            'app/engine/__tests__/__setup__/ground.ts': 'export const ground = 0;\n',
+        },
+        says: [`app/engine/engine.bin.ts: reaches app/engine/__tests__/__setup__/ground.ts, by app/engine/engine.bin.ts: ${realAlone}`],
+    },
+    {
+        rule: 'I-18',
+        breaks: 'an entry that reaches the fixtures of a test',
+        patch: {
+            'app/cli/spwn.bin.ts': "import { told } from './told.fixtures.ts';\nexport const ran = told;\n",
+            'app/cli/told.fixtures.ts': 'export const told = 0;\n',
+        },
+        says: [`app/cli/spwn.bin.ts: reaches app/cli/told.fixtures.ts, by app/cli/spwn.bin.ts: ${realAlone}`],
+    },
 ];

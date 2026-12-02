@@ -4,12 +4,14 @@ import {
     mkdirSync,
     mkdtempSync,
     realpathSync,
+    renameSync,
     rmSync,
     symlinkSync,
+    writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { held as heldBy, trusted as trustedBy } from '../held.ts';
+import { held as heldBy, judged, made as madeBy, trusted as trustedBy } from '../held.ts';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 
@@ -18,6 +20,7 @@ const { door, state: doorState } = await kernelDoor(kernel);
 const trusted = async (state: string, home: string): ReturnType<typeof trustedBy> =>
     await trustedBy(kernel, state, home);
 const held = async (state: string): ReturnType<typeof heldBy> => await heldBy(kernel, door, state);
+const made = async (path: string): ReturnType<typeof madeBy> => await madeBy(kernel, path);
 const user = process.getuid?.() ?? -1;
 const homes: string[] = [];
 
@@ -104,6 +107,38 @@ describe('held', async () => {
         ]);
     });
 
+    test('a folder on the way that a start beside has just made is read and judged, never refused for being there', async () => {
+        // Given - a folder another start made between this one's read and make, and a folder whose parent is gone
+        const { home } = homed();
+        const beside = join(home, '.local');
+        mkdirSync(beside, { mode: 0o700 });
+        const told = await made(beside);
+        const orphan = await made(join(home, 'gone', 'state'));
+
+        // Then - the folder made beside is read as a folder of this user's, and a make that cannot be is still said
+        expect([
+            typeof told === 'string' ? told : [told.kind, told.uid],
+            orphan,
+        ]).toStrictEqual([
+            ['folder', user],
+            `refused: ${join(home, 'gone', 'state')} could not be made: ENOENT`,
+        ]);
+    });
+
+    test("a folder on the way owned by another user refuses the start, and root's is accepted", async () => {
+        // Given - one folder of this user's, read as owned by user 4242, then as owned by root
+        const { home } = homed();
+        const stat = await made(home);
+        const as = (uid: number): string | undefined =>
+            typeof stat === 'string' ? stat : judged(user, home, { ...stat, uid });
+
+        // Then - another user's folder is refused by its owner, named; root's is judged like the user's own
+        expect([as(4242), as(0)]).toStrictEqual([
+            `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home} is owned by user 4242`,
+            undefined,
+        ]);
+    });
+
     test('a folder of state that is not under its home refuses the start', async () => {
         // Given - a state folder placed beside the home, not in it
         const { home } = homed();
@@ -130,6 +165,37 @@ describe('held', async () => {
 
         // Then - it is held, and no socket is told where there is none
         expect(told).toStrictEqual([undefined, undefined]);
+    });
+
+    test('a lock whose name is swapped while it is taken is refused, and let go', async () => {
+        // Given - a held folder whose lock file is moved aside and replaced just before it is locked
+        const { home, state } = homed();
+        await trusted(state, home);
+        const lock = join(state, 'engine.lock');
+        let swapped = false;
+        const swapping = {
+            ...door,
+            flock: async (fd: number, operation: number) => {
+                if (!swapped) {
+                    swapped = true;
+                    renameSync(lock, join(state, 'aside'));
+                    writeFileSync(lock, '', { mode: 0o600 });
+                }
+                return await door.flock(fd, operation);
+            },
+        };
+        const folder = await heldBy(kernel, swapping, state);
+        const told = typeof folder === 'string' ? folder : await folder.lock('engine.lock');
+        const again = typeof folder === 'string' ? folder : await folder.lock('aside');
+        if (typeof folder !== 'string') {
+            await folder.close();
+        }
+
+        // Then - the take is refused by its name, and the file it locked is free again
+        expect([told, typeof again === 'object' && 'release' in again]).toStrictEqual([
+            { refused: `refused: ${lock} was swapped while it was taken` },
+            true,
+        ]);
     });
 
     test('a folder of state open to others, or a link, is not held', async () => {
