@@ -1,10 +1,14 @@
-import { guest, guestMarker } from '../__setup__/world.ts';
-import { kernelCases } from './__setup__/case.ts';
+import { settled } from '@spwn/specs/systems';
+import { kernelCases } from '@spwn/specs/systems/kernel';
+import { guest, guestMarker } from '@spwn/specs/systems/shim';
+
 import { runKernelCase } from './__setup__/run.ts';
 
 // invariant: tier C, as `files.test.ts` says: the cases of the verbs that start a program, send it a signal or ask its
 // group and session, on the real kernel in a marked throwaway guest alone.
 describe('processes', () => {
+    afterEach(settled);
+
     test.each(
         kernelCases(['getpgid', 'getsid', 'kill', 'spawn']).map(
             (laid) => [laid.path.split('/cases/')[1] ?? laid.path, laid] as const,

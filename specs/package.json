@@ -7,6 +7,7 @@
     "exports": {
         "./systems": "./systems/__setup__/index.ts",
         "./systems/cases": "./systems/__setup__/cases.ts",
+        "./systems/kernel": "./systems/kernel/__setup__/case.ts",
         "./systems/kit": "./systems/__setup__/kit.ts",
         "./systems/shim": "./systems/__setup__/world.ts"
     },

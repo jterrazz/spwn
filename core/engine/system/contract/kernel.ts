@@ -158,7 +158,7 @@ export type Exit = { readonly code: number } | { readonly signal: string };
 // value: a program started: its process, its input written and ended, the next bytes of each of its two streams,
 // nothing once one ended or when it was handed this process's own, and its end.
 export type Child = {
-    readonly end: () => void;
+    readonly end: () => Promise<void>;
     readonly errors: () => Promise<Uint8Array | undefined>;
     readonly exited: Promise<Exit>;
     readonly output: () => Promise<Uint8Array | undefined>;

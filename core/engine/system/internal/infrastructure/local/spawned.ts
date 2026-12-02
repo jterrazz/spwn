@@ -40,9 +40,9 @@ async function exited(started: Started): Promise<Exit> {
 function child(started: Started, numbered: Numbering['numbered']): Child {
     const input = typeof started.stdin === 'object' ? started.stdin : undefined;
     return {
-        end: () => {
+        end: async () => {
             if (input !== undefined) {
-                void input.end();
+                await input.end();
             }
         },
         errors: reading(started.stderr),

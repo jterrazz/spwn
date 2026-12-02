@@ -1,5 +1,7 @@
-import { guest, guestMarker } from '../__setup__/world.ts';
-import { caseVerbs, kernelCases, refusedName } from './__setup__/case.ts';
+import { settled } from '@spwn/specs/systems';
+import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel';
+import { guest, guestMarker } from '@spwn/specs/systems/shim';
+
 import { runKernelCase } from './__setup__/run.ts';
 
 // value: the verbs on files and descriptors whose cases this file runs; `processes.test.ts` runs the others.
@@ -20,6 +22,8 @@ const fileVerbs = [
 // invariant: the kernel cases are tier C: they run on the real kernel, in a marked throwaway guest alone, by `make
 // kernel-cases`, which every default target leaves; on any other host the run fails, never skips green.
 describe('files', () => {
+    afterEach(settled);
+
     test('the run stands in a marked throwaway guest', () => {
         // Given - the marker this host holds, or none
         const marked = guest(guestMarker);

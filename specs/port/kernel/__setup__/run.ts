@@ -1,9 +1,8 @@
 import { realKernel } from '@spwn/core/engine/system';
+import type { Call, KernelCase, Laid } from '@spwn/specs/systems/kernel';
+import { isRecord, matches, refusedName } from '@spwn/specs/systems/kernel';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import type { Call, KernelCase, Laid } from './case.ts';
-import { isRecord, matches, refusedName } from './case.ts';
 
 type Kernel = ReturnType<typeof realKernel>;
 type Door = Extract<Awaited<ReturnType<Kernel['boot']['load']>>, { door: unknown }>['door'];
@@ -165,7 +164,7 @@ const verbs: Readonly<Record<string, Verb>> = {
     input: async (run, call) => {
         const started = child(run, call.child);
         const wrote = await started.write(new TextEncoder().encode(text(call, 'text')));
-        started.end();
+        await started.end();
         return wrote;
     },
     isatty: async (run, call) => await run.kernel.isatty(fd(run, call)),
