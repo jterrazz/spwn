@@ -36,6 +36,8 @@ specs/systems/
                                          the ground the footprint story of `__legacy__/go/app/specs/engine_test.go` lays,
                                          and the name of its command line the hold stories lay a stand-in of
 
+  docs/reference/                        the reference of the emulator, generated from the cases and these rows by
+                                         `make generate`: a page for each program and slice, never edited
   unattested.txt                         the answers a fake gives that no real run attested: one line a claim shape
                                          per system, `<system>: <claim>`, for a claim some case runs there that is
                                          not attested; it only shrinks once T0-RATCHET caps it

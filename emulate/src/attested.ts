@@ -72,7 +72,7 @@ function lines(tree: Tree, file: string): string[] {
         .filter((line) => line !== '');
 }
 
-function hash(bytes: string): string {
+export function hash(bytes: string): string {
     return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
