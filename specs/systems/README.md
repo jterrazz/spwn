@@ -39,7 +39,11 @@ specs/systems/
   __setup__/                             the same kit in TypeScript (the port, T0-KIT), held to the same cases and
                                          rows; world.ts and shim.ts put its models on a PATH, one script for every
                                          name a host keeps and every modelled program, for an engine built to ship
-  kit/, world/, oracle/                  its tests; oracle/ runs the Go oracle built as it ships on a world
+  kit/, world/, oracle/                  its tests; oracle/ runs the Go oracle built as it ships on a world, and
+                                         its __setup__/fleet.ts lays a fleet a story owns: the owner's marker,
+                                         the engine's own `tart` (own-tart.ts, built as a program, answered by
+                                         the kit's `tart` and mirrored where the engine reads its guests), and
+                                         one image
   unattested.txt                         the answers a fake gives that no real run attested: one line a claim shape
                                          per system, `<system>: <claim>`, for a claim some case runs there that is
                                          not attested; it only shrinks once T0-RATCHET caps it
