@@ -13,11 +13,11 @@ function escaped(name: string): string {
 }
 
 // value: how a test file of each language declares a test of a name: `test('<name>'` (or `it`, `test.each(...)`) in
-// TypeScript, `func Test<Name>(` in Go, `#[test] fn <name>(` in Rust, and a fixture of the rules' bites by the rule
+// TypeScript, a `*.test.ts` or a spec, `func Test<Name>(` in Go, `#[test] fn <name>(` in Rust, and a fixture of the rules' bites by the rule
 // it `breaks`.
 function declares(path: string, name: string): RegExp | undefined {
     const quoted = String.raw`(['"\x60])${escaped(name)}\1`;
-    if (/\.test\.tsx?$/u.test(path)) {
+    if (/\.(?:spec|test)\.tsx?$/u.test(path)) {
         return new RegExp(String.raw`\b(?:test|it)(?:\.each[\s\S]*?\))?\(\s*${quoted}`, 'u');
     }
     if (path.startsWith('specs/architecture/bites/__fixtures__/') && path.endsWith('.ts')) {
