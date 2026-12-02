@@ -20,19 +20,16 @@ const sent = new Set<unknown>([0, 'SIGINT', 'SIGKILL', 'SIGTERM']);
 const pair = '/bin/sh -c sleep 30 & echo forked; exec sleep 30';
 const slept = '/bin/sleep 30';
 
-// invariant: the signals a kernel case proves, by what they reach: SIGKILL ends every process, whatever it runs;
-// SIGTERM ends `cat` and `sleep 30` named alone (kill/a-terminate-or-an-interrupt-ends-a-program-named-alone,
-// kill/no-signal-asks-whether-a-process-is-there) and every member of a group of `cat` or of the pair
-// (kill/a-terminate-ends-a-group-whole); SIGINT ends `cat` named alone, and no group, since the real shell starts its
+// invariant: the signals a kernel case proves, by what they reach (PLAN-TS amendment 61 freezes them): SIGKILL ends
+// every process, whatever it runs; SIGTERM ends `cat` and `sleep 30` named alone (kill/a-terminate-ends-a-program-
+// named-alone, kill/no-signal-asks-whether-a-process-is-there) and every member of a group of `cat` or of the pair
+// (kill/a-terminate-ends-a-group-whole). SIGINT reaches nothing: no case sends it, and the real shell starts its
 // background sleeps deaf to it. Anything else is refused.
 function provenEnd(signal: Ending, alone: boolean, label: string): boolean {
     if (signal === 'SIGKILL') {
         return true;
     }
-    if (signal === 'SIGINT') {
-        return alone && label === '/bin/cat';
-    }
-    return label === '/bin/cat' || label === slept || (!alone && label === pair);
+    return signal === 'SIGTERM' && (label === '/bin/cat' || label === slept || (!alone && label === pair));
 }
 
 // invariant: as the real kernel's `killed`: 0, -1, what is no whole number, and a signal to 1 are refused before the
@@ -94,7 +91,7 @@ function ended(processes: Processes, pid: number, targets: readonly Proc[], sign
         unproven(
             alone
                 ? `a ${signal} to ${unanswered.label}`
-                : `${signal === 'SIGINT' ? 'an interrupt' : `a ${signal}`} to a group of ${unanswered.label}`,
+                : `a ${signal} to a group of ${unanswered.label}`,
         );
     }
     if (targets.some((each) => each.feed.unread)) {
@@ -120,8 +117,8 @@ export function kill(
         processes.took('kill/asked');
         return;
     }
-    if (signal === 'SIGINT' && pid < 0) {
-        unproven('an interrupt to a group');
+    if (signal === 'SIGINT') {
+        unproven(pid < 0 ? 'an interrupt to a group' : 'an interrupt to a program named alone');
     }
     const targets = targetsOf(processes, who.own, pid);
     if (targets.length === 0) {

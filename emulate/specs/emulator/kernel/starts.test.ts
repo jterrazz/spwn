@@ -6,9 +6,9 @@ import { cat, started } from './__setup__/started.ts';
 const encoder = new TextEncoder();
 
 // invariant: a start is answered only where a kernel case proves it on both kernels: a program absent under a folder
-// whose files the machine holds, a walk refused by a file on its way (ENOTDIR) or a folder its user may not search
-// (EACCES), each by its named branch; a start in a folder its user may not search, of a program under a folder the
-// machine does not hold, or handed a NUL byte, is refused; so is a write past 64 KiB its program has not read.
+// whose files the machine holds; a walk refused by a file on its way (ENOTDIR) or a folder its user may not search
+// (EACCES), a start in a folder its user may not search, of a program under a folder the machine does not hold, or
+// handed a NUL byte, is refused; so is a write past 64 KiB its program has not read (PLAN-TS amendments 59 and 61).
 describe('starts', () => {
     afterEach(settled);
 
@@ -46,7 +46,7 @@ describe('starts', () => {
     );
 
     test.each(systems)(
-        '$name: a walk refused by a file on its way or a folder not searched answers by its branch',
+        '$name: a walk refused by a file on its way or a folder not searched is refused, never answered',
         async (at) => {
             // Given - a folder at mode 0600 beside the machine's file
             const { kernel, machine } = await grounded(at);
@@ -54,16 +54,22 @@ describe('starts', () => {
 
             // When - a program under the file, and one in the folder, are started
             const told = [
-                await kernel.spawn({ ...cat, program: `${at.root}/file/program`, session: true }),
-                await kernel.spawn({ ...cat, program: `${at.root}-s/shut/program`, session: true }),
+                await ending(
+                    async () =>
+                        await kernel.spawn({ ...cat, program: `${at.root}/file/program`, session: true }),
+                ),
+                await ending(
+                    async () =>
+                        await kernel.spawn({ ...cat, program: `${at.root}-s/shut/program`, session: true }),
+                ),
             ];
 
-            // Then - ENOTDIR, then EACCES, each by its branch
-            expect(told.map((each) => ('errno' in each ? kernel.named(each.errno) : 'started'))).toStrictEqual([
-                'ENOTDIR',
-                'EACCES',
+            // Then - each is refused, by no branch
+            expect(told).toStrictEqual([
+                expect.stringMatching(/its walk refused ENOTDIR answers/u),
+                expect.stringMatching(/its walk refused EACCES answers/u),
             ]);
-            expect(machine.processBranches).toStrictEqual(['spawn/EACCES', 'spawn/ENOTDIR']);
+            expect(machine.processBranches).toStrictEqual([]);
         },
     );
 

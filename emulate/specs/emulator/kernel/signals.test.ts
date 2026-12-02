@@ -5,9 +5,9 @@ import { cat, pair, started } from './__setup__/started.ts';
 
 const flood = "#!/bin/sh\nwhile :; do printf 'spwn '; done\nexit 0\n";
 
-// invariant: a signal is answered only where a kernel case proves what it does on both kernels: an interrupt to a
-// group is refused, since the real shell leaves its background sleeps deaf to it; a terminate or an interrupt reaches
-// alone only the program a case signals so; a signal to a program whose input holds bytes it may not have answered is
+// invariant: a signal is answered only where a kernel case proves what it does on both kernels: an interrupt is
+// refused, to a group since the real shell leaves its background sleeps deaf to it, and alone since no case sends one;
+// a terminate reaches alone only the program a case signals so; a signal to a program whose input holds bytes it may not have answered is
 // refused, since the real program may or may not have copied them before it ends; and a program that ended before its
 // end was read, or a group one of which did, is refused, since the real runtime reaps it when it gets to it.
 describe('signals', () => {
@@ -54,7 +54,7 @@ describe('signals', () => {
             // Then - each is refused
             expect(told).toStrictEqual([
                 expect.stringMatching(/^refused: nobody has proven what a SIGTERM to .*floods answers/u),
-                expect.stringMatching(/^refused: nobody has proven what a SIGINT to \/bin\/sh/u),
+                expect.stringMatching(/^refused: nobody has proven what an interrupt to a program named alone/u),
             ]);
             await kernel.kill(-floods.pid, 'SIGKILL');
             await kernel.kill(-sleeps.pid, 'SIGKILL');

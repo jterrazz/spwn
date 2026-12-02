@@ -54,10 +54,8 @@ export const processBranches = [
     'kill/signalled',
     'listen/EADDRINUSE',
     'listen/bound',
-    'spawn/EACCES',
     'spawn/EINVAL',
     'spawn/ENOENT',
-    'spawn/ENOTDIR',
     'spawn/laid',
     'spawn/started',
 ] as const;

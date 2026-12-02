@@ -92,8 +92,9 @@ function absentFrom(starter: Starter, program: string): 'absent' {
     return unproven(`a start of ${program}, under a folder whose files the machine does not hold`);
 }
 
-// invariant: a walk refused by a file on its way is ENOTDIR, and by a folder its user may not search EACCES, each by
-// its branch (spawn/a-walk-refused-on-its-way-answers-its-number); any other refusal of the walk no case proves.
+// invariant: a walk that finds nothing is absent under a folder the machine holds; any other refusal of the walk, a
+// file on its way (ENOTDIR) or a folder its user may not search (EACCES) among them, no case proves (PLAN-TS
+// amendment 61 freezes the processes: it is refused, never lifted here).
 function walkedTo(starter: Starter, program: string): number | 'absent' {
     try {
         return starter.files.walk(starter.files.state.root, program, true, starter.actor).inode;
@@ -103,10 +104,6 @@ function walkedTo(starter: Starter, program: string): number | 'absent' {
         }
         if (error.errno === 'ENOENT') {
             return absentFrom(starter, program);
-        }
-        if (error.errno === 'ENOTDIR' || error.errno === 'EACCES') {
-            starter.processes.took(error.errno === 'ENOTDIR' ? 'spawn/ENOTDIR' : 'spawn/EACCES');
-            throw error;
         }
         return unproven(`a start of ${program}, its walk refused ${error.errno}`);
     }
