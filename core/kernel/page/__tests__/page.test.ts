@@ -1,8 +1,10 @@
 import {
     ask,
+    asks,
     brief,
     briefs,
     browser,
+    card,
     document,
     empty,
     measured,
@@ -189,6 +191,17 @@ describe('page', () => {
 
         // Then - it is refused before it is sent, in words
         expect(sound(given)).toBe(want);
+    });
+
+    test('testADocumentIsWrittenAsItIsRead: what is empty by meaning is left out', () => {
+        // Given - a document, a card, an ask and a name given their empty actions, none, figures, opens and input
+        const bare = document({ actions: [], none: '', says: 'It.' });
+        const small = card({ figures: [], label: 'A', mark: 'a', opens: '' });
+
+        // Then - each key Go leaves out when empty is left out
+        expect(JSON.stringify([bare, small, asks({ input: '' }), named({ opens: '' })])).toBe(
+            '[{"blocks":[],"says":"It."},{"label":"A","line":"","mark":"a","nested":false},{"kind":"none"},{"kind":"named","label":"","mark":"","nested":false}]',
+        );
     });
 
     test('testATableWithNoTitleIsSound', () => {
