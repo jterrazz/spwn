@@ -4,7 +4,8 @@
 # the real sshd where the system has one to stand (Linux: a container; macOS: the system's sshd as this user on a
 # loopback port), and the world they make written to the file the proofs read, which is removed however the run ends.
 # Nothing reaches an ssh agent, a configuration of ssh, or a host beyond the loopback. Usage: run.sh <driver folder>
-# <world file>, then the proofs' own arguments.
+# <world file>, then the proofs' own arguments; a guest with no Go (the macOS build VM) is handed the driver built for it
+# elsewhere, by ORACLE_PROGRAM.
 set -uo pipefail
 unset SSH_AUTH_SOCK SSH_AGENT_PID
 driver="$1"
@@ -25,7 +26,11 @@ trap cleanup EXIT
 mkdir -p "$(dirname "$world")"
 
 oracle="$scratch/oracle"
-(cd "$driver" && go build -o "$oracle" .) || exit 3
+if [ -n "${ORACLE_PROGRAM:-}" ]; then
+	cp "$ORACLE_PROGRAM" "$oracle" || exit 3
+else
+	(cd "$driver" && go build -o "$oracle" .) || exit 3
+fi
 "$oracle" keygen "$scratch/go.pem" || exit 3
 ssh-keygen -q -t ecdsa -b 256 -m PEM -N '' -C ts -f "$scratch/ts.pem"
 ssh-keygen -q -t ed25519 -N '' -C guest -f "$scratch/guest"
