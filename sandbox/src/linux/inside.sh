@@ -89,5 +89,5 @@ if [[ ${said[as]} == user ]]; then
 fi
 
 cd "${said[cwd]}"
-exec setpriv --bounding-set -sys_time,-sys_module,-sys_boot,-sys_rawio,-mknod -- \
+exec setpriv --bounding-set -sys_time,-sys_module,-sys_boot,-sys_rawio,-mknod,-sys_admin -- \
 	"$init" "${as[@]}" env -i "${environment[@]}" "${words[@]}"

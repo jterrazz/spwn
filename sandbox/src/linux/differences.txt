@@ -1,7 +1,7 @@
 parent is the first process: no -> yes
 leads its session: no -> yes
 leads its group: no -> yes
-CapBnd: 000001ffffffffff -> 000001fff5bcffff
+CapBnd: 000001ffffffffff -> 000001fff59cffff
 file system of /: ext4 rw -> overlay rw
 file system of /proc/sys: proc rw -> proc ro
 file system of /dev: devtmpfs rw -> tmpfs rw

@@ -121,21 +121,68 @@ describe('box', () => {
         expect(said.ms).toBeLessThan(15_000);
     });
 
-    test('root in a box cannot climb out of it, set the clock or make a device', async () => {
-        // Given - a mark on the run's image, which the box's root never mounts, and root climbing out by a second chroot
+    test('root in a box cannot climb out of it, set the clock, make a device or mount anything', async () => {
+        // Given - a mark on the run's image, which the box's root never mounts, root climbing out by a second chroot,
+        // and root mounting the guest's disks by a devtmpfs, /proc/sys writable, a fresh /proc and the cgroup tree
         const run = currentRun();
         writeFileSync(join(run, 'escape-mark'), 'outside\n');
+        const written = `/var/tmp/spwn-escaped-${basename(run)}`;
         const climbed = await shell(
             `perl -e 'mkdir "/x"; chroot "/x"; chdir ".." for 1 .. 64; chroot "."; exit(-e "${run}/escape-mark" ? 0 : 3)'`,
             { as: 'root' },
         );
         const clock = await shell('date -s "@$(date +%s)"', { as: 'root' });
         const device = await shell('mknod /tmp/device c 1 3', { as: 'root' });
+        const disk = await shell(
+            `mkdir /tmp/devices /tmp/disk && mount -t devtmpfs spwn /tmp/devices || exit 3; for part in /tmp/devices/[vsn]*; do mount "$part" /tmp/disk 2>/dev/null && touch "/tmp/disk${written}"; umount /tmp/disk 2>/dev/null; done; exit 0`,
+            { as: 'root' },
+        );
+        const writable = await shell('mount -o remount,bind,rw /proc/sys', { as: 'root' });
+        const fresh = await shell(
+            'mkdir /tmp/proc && mount -t proc proc /tmp/proc && test -w /tmp/proc/sysrq-trigger',
+            { as: 'root' },
+        );
+        const groups = await shell(
+            'mkdir /tmp/groups && mount -t cgroup2 spwn /tmp/groups && echo max >"/tmp/groups$(cut -d: -f3 /proc/self/cgroup)/memory.max"',
+            { as: 'root' },
+        );
 
-        // Then - the mark is out of reach, the clock and the device are refused
-        expect(climbed.code).toBe(3);
-        expect(clock.code).not.toBe(0);
-        expect(device.code).not.toBe(0);
+        // Then - the mark is out of reach, the clock and the device are refused, and so is every mount: the guest's
+        // disk holds no file written from the box
+        const refused = (code: number) => (code === 0 ? 'done' : 'refused');
+        expect({
+            clock: refused(clock.code),
+            device: refused(device.code),
+            disk: disk.code === 3 ? 'refused' : 'mounted',
+            fresh: refused(fresh.code),
+            groups: refused(groups.code),
+            mark: climbed.code === 3 ? 'out of reach' : 'reached',
+            writable: refused(writable.code),
+            written: existsSync(written),
+        }).toStrictEqual({
+            clock: 'refused',
+            device: 'refused',
+            disk: 'refused',
+            fresh: 'refused',
+            groups: 'refused',
+            mark: 'out of reach',
+            writable: 'refused',
+            written: false,
+        });
+    });
+
+    test('a declared user is reached by su, and sudo takes her password on its input', async () => {
+        // Given - root in a box becoming alice by su, and alice asking sudo with her password on stdin
+        const said = await shell(
+            'su alice -c "id -un; echo throwaway | sudo -S -p \\"\\" -k id -un"',
+            {
+                as: 'root',
+                users: [{ name: 'alice', password: 'throwaway', sudoers: 'alice ALL=(ALL) ALL\n' }],
+            },
+        );
+
+        // Then - su made her, and sudo took her password and made root
+        expect([said.code, said.stdout]).toStrictEqual([0, 'alice\nroot\n']);
     });
 
     test('a box root bounded at 64 MiB fills, and a flood of /tmp leaves the guest its free space', async () => {
