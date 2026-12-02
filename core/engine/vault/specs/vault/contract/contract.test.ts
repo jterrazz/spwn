@@ -1,6 +1,11 @@
+import { of } from '../../../../../kernel/channel/channel.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
+import { compose as composeDevice } from '../../../../device/composition.ts';
+import { compose } from '../../../composition.ts';
 import { Keychain } from '../__setup__/keychain.adapter.ts';
+import { clock } from '../__setup__/mac.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -72,6 +77,19 @@ async function kept(keychain: Keychain, items: readonly string[], plain = 'v'): 
 }
 
 describe('contract', () => {
+    test('the vault and the device compose in one program, each document of the wire named once', () => {
+        // Given - the calls of the vault and the calls of the device
+        const vault = compose({ clock, shelf: inProcess() });
+        const device = composeDevice({ clock, shelf: inProcess() });
+        const calls = [...vault.calls, ...device.calls].map((handler) => handler.meta());
+
+        // When - the program's channels are taken
+        const channels = of(calls, []).map((description) => description.channel);
+
+        // Then - both families are there and nothing threw
+        expect(channels).toStrictEqual(['devices', 'vault']);
+    });
+
     test(`${title}: a value of any byte is kept and opened whole`, async () => {
         // Given - a keychain beside the items of other services
         const keychain = laid();

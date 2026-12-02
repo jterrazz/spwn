@@ -62,7 +62,7 @@ export type RevokeInput = InputOf<typeof revokeInput>;
 
 // value: one secret as every reader sees it: its name, its kind, the machines of this Mac it is granted to, sorted,
 // and when it was kept, in UTC. Never its value: no call answers one.
-const row = wire.document('Row', {
+const row = wire.document('VaultRow', {
     name: wire.text(),
     kind: wire.text(),
     granted: wire.list(wire.text()),
@@ -77,7 +77,7 @@ export type Row = {
 };
 
 // value: the secrets this Mac keeps, in the order they were kept; empty, never absent.
-const listing = wire.document('Listing', { secrets: wire.list(row) });
+const listing = wire.document('VaultListing', { secrets: wire.list(row) });
 
 export type Listing = { readonly secrets: readonly Row[] };
 
