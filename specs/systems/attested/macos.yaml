@@ -1,0 +1,205 @@
+- case: programs/caffeinate/cases/one-second-watching-a-process.spec.yaml
+  hash: sha256:3eb103f1a62b2d4b4783cf82c53fec9c460c9f0c5c3c525b01a2be139c701106
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/caffeinate/cases/one-second.spec.yaml
+  hash: sha256:b87e0dcfecc87e7fb09ddfecc25c337cd983801f6458394e3dbd5ab9ba99744c
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/curl/cases/unresolved.spec.yaml
+  hash: sha256:daafe8e42702018b532bb7c5b85e4936931b4244196af9becafb688cc637a668
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: curl 8.7.1 (x86_64-apple-darwin25.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.68.1
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/date/cases/offset.spec.yaml
+  hash: sha256:90c3c349e76358e8dea9043e805d6b243bae8895933d6a82dc151f7b897cdbed
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/date/cases/utc.spec.yaml
+  hash: sha256:796cd23361c0e95c863cec94315a61cd11de31ac693e17a68a68d2df5d264cdf
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/du/cases/one-block.spec.yaml
+  hash: sha256:d1416116a2afa510c4877ae72efcb8d7a4b98509ca075258b92bf6b195d2d7df
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/add-into-its-section.spec.yaml
+  hash: sha256:8b1994e91b4e8cd1564b55169766cbb12ce7d340ab706ec0d0c3cdf101cc9a09
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/clone-onto-a-held-folder.spec.yaml
+  hash: sha256:bcf208fd861aabb4e3adc4e4cb905767f81eb37a4ea7d1d9ce578ff3e1d4dbb0
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/clone-over-ext.spec.yaml
+  hash: sha256:f40f74a55114da470b9a4a4ef37150c56b7aea316a930857fca3296bf96dd6aa
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/clone-over-file.spec.yaml
+  hash: sha256:78e38ba1eb00ad4fc0269216d54bc33255eb2a34a904991bfb407e5d9b0cba62
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/fetch-outside-a-copy.spec.yaml
+  hash: sha256:d4d449b2719ad1b21372d90baaca2f79bf87d48ab6fd84dd9e965ad2f07bed29
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/fetch-over-ext.spec.yaml
+  hash: sha256:4921c39289070192d6fb426189a7ba3e85872ab2fde2c8948d0d3f8be128450c
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/fetch-over-file.spec.yaml
+  hash: sha256:f98fb174092cf040e5b24ab8088e32a4fa094f2fbba13e2227e0d523c01688f4
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/file-without-folder.spec.yaml
+  hash: sha256:f6b266ff89a9b1054c02c5f9485ebe9aa8fb6c25bfc14f064e5cee146300f122
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/include-from-home.spec.yaml
+  hash: sha256:105948a70215791e6e88e7a8f688f35a582b7948bdbb66ad2c4f8ca7f6232a8d
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/include-if.spec.yaml
+  hash: sha256:feb2a7bdab40b85d48e584bfa6e0b2ea2fe2cb806f452893ce4c966582c88806
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/include.spec.yaml
+  hash: sha256:cff5064f0bc6f1e671314d179e4022ea40cabf2726e467999af9e34056f0ef42
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/set-replaces.spec.yaml
+  hash: sha256:725e9160c6cfe51762975f8bf42883018babd5aa474136e194fe870cb716587f
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/set-sectionless.spec.yaml
+  hash: sha256:1c87b889b8e58572a1598a37903ba7716654759afd6ffa32aa93762475da6288
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/set-then-get.spec.yaml
+  hash: sha256:940a22daa854a9e04d9102ef5d38f5f983b301f32165eb44d5f21b1061795115
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/git/cases/unset-all.spec.yaml
+  hash: sha256:8b939d926043cd1ed6e3b2c942246ba2a91c59473932c8188eb59815b8d99470
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  version: git version 2.50.1 (Apple Git-155)
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/mkdir/cases/parents.spec.yaml
+  hash: sha256:2cd13ecc54365776346ef8e8523e5347995c59edb52e79a6042eb4d40015a006
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/pmset/cases/on-ac-with-no-battery.spec.yaml
+  hash: sha256:c9b16fe1dc7952af8d69629eb406f6f5d2016c2f2e4084d111516a27914d9fc0
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/printenv/cases/home.spec.yaml
+  hash: sha256:e5bc02cc83abaaab9897e3992cc13198f9c76192c2ed5c1df876e0ee7f9fb07b
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/rm/cases/force.spec.yaml
+  hash: sha256:345b0bb4d039c76bd7ac3d40003dfb9aac582528dbbec4f86e14d6d0e0dd253f
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/true/cases/answers.spec.yaml
+  hash: sha256:2f1fe0d487e7e0eec219116267eb4317db4068d103b31029eefc884061c590b3
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
+- case: programs/uname/cases/name-on-darwin.spec.yaml
+  hash: sha256:9faa55c433ee7f350bae2a0cfe97d3b65b084f0cd241fe12a63aaeb3198f45ac
+  image: base-macos tmp-desktop1-build
+  release: macOS 26.6.2
+  host: Manageds-Virtual-Machine.local
+  runner: 0d777542b37daae30278d038ac73deabf6c3fa89
+  at: '2026-12-02T10:31:09Z'
