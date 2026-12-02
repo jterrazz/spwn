@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
 
 // value: the root of the repository, where `make real` writes the run it began.
@@ -90,7 +98,8 @@ const said = (argv: readonly string[]): Buffer => Buffer.from(Bun.spawnSync([...
 // the words it was started with nor, by the rule of the port, an environment it may read.
 export const listingFolder = 'spwn-sandbox-listing';
 
-export const listingRun = (): boolean => basename(process.cwd()) === listingFolder;
+// invariant: by realpath, since Bun keeps process.cwd() once read, stale for a test that later fchdirs.
+export const listingRun = (): boolean => basename(realpathSync('.')) === listingFolder;
 
 // invariant: a box is opened for one subject: a folder of the run's image holds what the subject is started with
 // (its words, the opener's environment, mask and limits, the declared users), `enter.sh` enters it by sudo and
