@@ -1,0 +1,18 @@
+description: a script laid in a folder runs by its path, says a text on each stream as it is written, lines included, and ends with the code it exits with
+given:
+    tree:
+        fails: { file: "#!/bin/sh\nprintf '%s' 'up\n'\nprintf '%s' 'no\n' >&2\nexit 3\n", mode: 493 }
+        greets: { file: "#!/bin/sh\nprintf '%s' 'hello'\nexit 0\n", mode: 493 }
+calls:
+    - { verb: spawn, under: fails, as: fails }
+    - {
+          verb: wait,
+          child: fails,
+          answer: { value: { output: "up\n", errors: "no\n", exit: { code: 3 } } },
+      }
+    - { verb: spawn, under: greets, as: greets }
+    - {
+          verb: wait,
+          child: greets,
+          answer: { value: { output: hello, errors: '', exit: { code: 0 } } },
+      }

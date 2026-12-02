@@ -1,0 +1,9 @@
+description: a script that says a text for ever runs until the group it leads is ended, and then ends by that signal
+given:
+    tree:
+        floods: { file: "#!/bin/sh\nwhile :; do printf 'spwn spwn spwn spwn '; done\nexit 0\n", mode: 493 }
+calls:
+    - { verb: spawn, under: floods, session: true, as: floods }
+    - { verb: kill, pid: floods, signal: 0, answer: { value: null } }
+    - { verb: kill, pid: floods, group: true, signal: SIGKILL, answer: { value: null } }
+    - { verb: wait, child: floods, answer: { value: { errors: '', exit: { signal: SIGKILL } } } }

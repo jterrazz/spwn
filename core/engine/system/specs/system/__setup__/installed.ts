@@ -100,7 +100,7 @@ export function pipes(...paths: readonly string[]): void {
 
 // value: the programs the contract suite installs, by the folder and the name they are found at, under a place of its
 // own.
-const suite: Readonly<Record<string, Program>> = {
+export const suite: Readonly<Record<string, Program>> = {
     'first/echoes': { echoes: 'HOME' },
     'first/fails': { exits: 3, fails: 'no\n', says: 'up\n' },
     'first/floods': { floods: true },
@@ -112,9 +112,9 @@ const suite: Readonly<Record<string, Program>> = {
     'second/greets': { says: 'the second\n' },
 };
 
-export function installed(places: Places): string {
+export function installed(places: Places, programs: Readonly<Record<string, Program>> = suite): string {
     const place = places.place();
-    for (const [at, program] of Object.entries(suite)) {
+    for (const [at, program] of Object.entries(programs)) {
         install(join(place, at), script(program));
     }
     return place;
