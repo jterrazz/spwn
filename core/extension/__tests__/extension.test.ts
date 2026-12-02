@@ -181,9 +181,7 @@ describe('extension', () => {
     });
 
     test('a label is lowered one character at a time, as Go lowers it, whatever follows the character', () => {
-        // Given - labels and openings whose lowering JavaScript does otherwise than Go's strings.ToLower (go 1.27.3):
-        // a dotted capital I that is an `i` and no more, a capital sigma that ends a word and stays a small sigma, the
-        // Kelvin sign, a capital sharp s, and a capital I followed by a combining dot, which stays two characters
+        // Given - labels JavaScript lowers otherwise than strings.ToLower (go 1.27.3): a dotted I, a final sigma, Kelvin
         const cases: readonly (readonly [string, string])[] = [
             ['İx', 'ix'],
             ['ΑΣ', 'ασ'],

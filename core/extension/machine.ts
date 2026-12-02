@@ -31,8 +31,13 @@ export class Released {
 
     // invariant: a job is the released Spwn's when its label opens with an opening it owns, in any case of either.
     owns(label: string): boolean {
-        return this.labels.some((opening) => label.toLowerCase().startsWith(opening.toLowerCase()));
+        return this.labels.some((opening) => lowered(label).startsWith(lowered(opening)));
     }
+}
+
+// invariant: a character is lowered alone, never by the word around it, and a dotted capital I is an `i`, as Go does.
+function lowered(text: string): string {
+    return Array.from(text, (one) => (one === 'İ' ? 'i' : one.toLowerCase())).join('');
 }
 
 // value: the files of a home, each named by a clean path below it, never absolute and never climbing: what is outside
