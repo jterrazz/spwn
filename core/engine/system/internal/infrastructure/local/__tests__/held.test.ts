@@ -4,8 +4,10 @@ import {
     mkdirSync,
     mkdtempSync,
     realpathSync,
+    renameSync,
     rmSync,
     symlinkSync,
+    writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 
@@ -156,6 +158,37 @@ describe('held', () => {
 
         // Then - it is held, and no socket is told where there is none
         expect(told).toStrictEqual([undefined, undefined]);
+    });
+
+    test('a lock whose name is swapped while it is taken is refused, and let go', () => {
+        // Given - a held folder whose lock file is moved aside and replaced just before it is locked
+        const { home, state } = homed();
+        trusted(state, home);
+        const lock = join(state, 'engine.lock');
+        let swapped = false;
+        const swapping = {
+            ...door,
+            flock: (fd: number, operation: number) => {
+                if (!swapped) {
+                    swapped = true;
+                    renameSync(lock, join(state, 'aside'));
+                    writeFileSync(lock, '', { mode: 0o600 });
+                }
+                return door.flock(fd, operation);
+            },
+        };
+        const folder = held(swapping, state);
+        const told = typeof folder === 'string' ? folder : folder.lock('engine.lock');
+        const again = typeof folder === 'string' ? folder : folder.lock('aside');
+        if (typeof folder !== 'string') {
+            folder.close();
+        }
+
+        // Then - the take is refused by its name, and the file it locked is free again
+        expect([told, typeof again === 'object' && 'release' in again]).toStrictEqual([
+            { refused: `refused: ${lock} was swapped while it was taken` },
+            true,
+        ]);
     });
 
     test('a folder of state open to others, or a link, is not held', () => {

@@ -127,9 +127,16 @@ function identified(path: string): Identity | undefined {
     return typeof stat === 'object' ? identity(stat) : undefined;
 }
 
+// value: whether a name of the folder still leads to the file read, with no link followed.
+function still(door: Door, folder: number, name: string, stat: Identity): boolean {
+    const named = door.fstatat(folder, name, door.constants.AT_SYMLINK_NOFOLLOW);
+    return 'value' in named && named.value.dev === stat.dev && named.value.ino === stat.ino;
+}
+
 // invariant: the lock is a file of the folder opened through its descriptor, made at 0600 when it is not there and
 // never through a link, and taken only when it is a regular file of its user's with one name; it is taken exclusive
-// without waiting, so a second engine is told `busy` at once, and its descriptor is held until it is let go.
+// without waiting, so a second engine is told `busy` at once, and its descriptor is held until it is let go. Once
+// taken, the name must still lead to the file locked: a name swapped during the take is refused, the lock let go.
 function locked(door: Door, folder: number, state: string, name: string): Locked {
     const { constants: numbers } = door;
     const told = door.openat(
@@ -173,12 +180,15 @@ function locked(door: Door, folder: number, state: string, name: string): Locked
                   refused: `refused: ${state}/${name} cannot be locked: errno ${String(taken.errno)}`,
               };
     }
-    return {
-        release: () => {
-            door.flock(fd, numbers.LOCK_UN);
-            shut();
-        },
+    const release = (): void => {
+        door.flock(fd, numbers.LOCK_UN);
+        shut();
     };
+    if (!still(door, folder, name, stat)) {
+        release();
+        return { refused: `refused: ${state}/${name} was swapped while it was taken` };
+    }
+    return { release };
 }
 
 // value: the folder of the state opened with no link followed, its user's alone at 0700, and held by its descriptor
