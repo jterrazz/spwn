@@ -276,6 +276,51 @@ describe('kernel', () => {
         expect(free).toStrictEqual({ value: undefined });
     });
 
+    test('an exit lets go of the socket while the lock is still held, and of the lock last', async () => {
+        // Given - a lock taken and handed to the kernel, then a listener whose letting go asks whether the lock is free
+        const kernel = realKernel(ending);
+        const { door, fd } = await heldBy(kernel, ground(), 'place');
+        const { constants: numbers } = door;
+        const flags = numbers.O_RDWR + numbers.O_CREAT + numbers.O_NOFOLLOW;
+        const lock = await door.openat(fd, 'lock', flags, 0o600);
+        const lockFd = 'value' in lock ? lock.value : -1;
+        await door.flock(lockFd, numbers.LOCK_EX + numbers.LOCK_NB);
+        const other = await door.openat(fd, 'lock', flags, 0o600);
+        const listened = await kernel.listen(fd, 's.sock', 0o600);
+        const asked: Promise<unknown>[] = [];
+        kernel.self.releaseAtExit({ fd: lockFd });
+        kernel.self.releaseAtExit({
+            listener: {
+                accept: async () =>
+                    'value' in listened ? await listened.value.accept() : undefined,
+                stop: () => {
+                    asked.push(
+                        door.flock(
+                            'value' in other ? other.value : -1,
+                            numbers.LOCK_EX + numbers.LOCK_NB,
+                        ),
+                    );
+                    if ('value' in listened) {
+                        listened.value.stop();
+                    }
+                },
+            },
+        });
+
+        // When - the process exits
+        try {
+            kernel.self.exit(0);
+        } catch {
+            asked.push(Promise.resolve('ended'));
+        }
+
+        // Then - when the socket was let go, the lock was still held by the process
+        const answers = await Promise.all(asked);
+        expect(answers).toStrictEqual([{ errno: numbers.EWOULDBLOCK }, 'ended']);
+        await kernel.boot.close('value' in other ? other.value : -1);
+        await kernel.boot.close(fd);
+    });
+
     test('a descriptor closed by its owner through the kernel is forgotten, so an exit never closes its number again', async () => {
         // Given - a descriptor handed over then closed by its owner, and its number given to another file
         const kernel = realKernel(ending);
