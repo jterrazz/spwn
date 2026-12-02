@@ -254,3 +254,44 @@ export const fixturesI15: readonly Fixture[] = [
         says: ['primitives/board/composition.ts: imports core/core.ts: the composed core is a program\'s to import, and no unit below it'],
     },
 ];
+
+const realAlone = "a shipped program composes the real system, and a proof's files are a proof's alone";
+
+export const fixturesI18: readonly Fixture[] = [
+    {
+        rule: 'I-18',
+        breaks: 'an entry that composes the fake systems kit',
+        patch: {
+            'app/engine/engine.bin.ts': "import { world } from '../../specs/systems/__setup__/world.ts';\nexport const opened = world;\n",
+            'specs/systems/__setup__/world.ts': 'export const world = 0;\n',
+        },
+        says: [`app/engine/engine.bin.ts: reaches specs/systems/__setup__/world.ts, by app/engine/engine.bin.ts: ${realAlone}`],
+    },
+    {
+        rule: 'I-18',
+        breaks: 'an entry that reaches a fake through a file of its own',
+        patch: {
+            'app/cli/spwn.bin.ts': "import { chosen } from './infrastructure/outbound/engine/chosen.ts';\nexport const ran = chosen;\n",
+            'app/cli/infrastructure/outbound/engine/chosen.ts': "import { fake } from '../../../../../extensions/accounts/specs/fake/fake.ts';\nexport const chosen = fake;\n",
+        },
+        says: [`app/cli/spwn.bin.ts: reaches extensions/accounts/specs/fake/fake.ts, by app/cli/infrastructure/outbound/engine/chosen.ts: ${realAlone}`],
+    },
+    {
+        rule: 'I-18',
+        breaks: "an entry that reaches the setup of its unit's tests",
+        patch: {
+            'app/engine/engine.bin.ts': "import { ground } from './__tests__/__setup__/ground.ts';\nexport const opened = ground;\n",
+            'app/engine/__tests__/__setup__/ground.ts': 'export const ground = 0;\n',
+        },
+        says: [`app/engine/engine.bin.ts: reaches app/engine/__tests__/__setup__/ground.ts, by app/engine/engine.bin.ts: ${realAlone}`],
+    },
+    {
+        rule: 'I-18',
+        breaks: 'an entry that reaches the fixtures of a test',
+        patch: {
+            'app/cli/spwn.bin.ts': "import { told } from './told.fixtures.ts';\nexport const ran = told;\n",
+            'app/cli/told.fixtures.ts': 'export const told = 0;\n',
+        },
+        says: [`app/cli/spwn.bin.ts: reaches app/cli/told.fixtures.ts, by app/cli/spwn.bin.ts: ${realAlone}`],
+    },
+];
