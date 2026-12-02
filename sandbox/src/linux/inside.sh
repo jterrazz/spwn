@@ -2,7 +2,8 @@
 # invariant: the box, built by the first process of its new namespaces, as root, before it becomes the init: an
 # overlay over the guest's root on a bounded tmpfs, entered by pivot_root with the guest's root unmounted; a fresh
 # /proc with /proc/sys read-only, a fresh /run, an empty /etc/sudoers.d, a /dev of six devices, its own devpts and a
-# bounded /dev/shm; /tmp bound from the run's image; its own loopback, up. The declared users and their sudoers are
+# bounded /dev/shm; /tmp bound from the run's image; its own loopback, up, which /etc/hosts names the host on, since
+# the guest's resolver is not in the box. The declared users and their sudoers are
 # made on the overlay; then the init starts the subject with the bounding set narrowed, as the opener with the
 # opener's environment, mask and limits, unless it is declared root.
 set -euo pipefail
@@ -60,6 +61,7 @@ pivot_root . .guest
 cd /
 umount -l /.guest
 rmdir /.guest
+printf '127.0.1.1\t%s\n' "$(hostname)" >>/etc/hosts
 
 install -d -m 0755 -o root -g root /tmp/home
 install -d -m 0700 -o "${said[uid]}" -g "${said[gid]}" "/run/user/${said[uid]}"
