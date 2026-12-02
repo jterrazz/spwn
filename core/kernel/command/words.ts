@@ -1,0 +1,143 @@
+import type { Input, Meta } from '../call/call.ts';
+import { marshal, marshalMap } from '../call/json.ts';
+import type { FailureError } from '../failure/failure.ts';
+import { badUsage } from './modes.ts';
+import { on, usage } from './usage.ts';
+
+// value: the flags given, by name, each with every value typed for it in its order.
+export type Flags = Map<string, string[]>;
+
+// value: what one input of a command holds: a text, or each word a list holds.
+type Held = readonly string[] | string;
+
+// value: a flag by its name, or by its letter as `-<letter>`; none for a word.
+function flagOf(word: string): string | undefined {
+    if (word.startsWith('--')) {
+        return word.slice(2);
+    }
+    return /^-[a-z]$/u.test(word) ? word : undefined;
+}
+
+// invariant: a word that opens with `--` is a flag; a switch takes no value, every other flag takes the next word or
+// what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter, kept as
+// `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
+// out first. A flag given again adds its value after the ones before. A lone `--` ends the flags: every word after it
+// is a word, one that opens with a dash included.
+export function parse(
+    args: readonly string[],
+    switches: ReadonlySet<string>,
+): readonly [words: string[], flags: Flags, complete: boolean] {
+    const words: string[] = [];
+    const flags: Flags = new Map();
+    let complete = true;
+    for (let at = 0; at < args.length; at += 1) {
+        const word = args[at] ?? '';
+        if (word === '--') {
+            return [[...words, ...args.slice(at + 1)], flags, complete];
+        }
+        const flag = flagOf(word);
+        if (flag === undefined) {
+            words.push(word);
+            continue;
+        }
+        const equal = flag.indexOf('=');
+        const name = equal === -1 ? flag : flag.slice(0, equal);
+        let value = flag.slice(equal + 1);
+        if (equal === -1 && !switches.has(name)) {
+            if (at + 1 === args.length) {
+                complete = false;
+                continue;
+            }
+            at += 1;
+            value = args[at] ?? '';
+        } else if (equal === -1) {
+            value = '';
+        }
+        flags.set(name, [...(flags.get(name) ?? []), value]);
+    }
+    return [words, flags, complete];
+}
+
+// value: the value a flag given once holds: the last one typed when it was given again.
+export function last(values: readonly string[]): string {
+    return values.at(-1) ?? '';
+}
+
+function machine(flags: Flags): Held | undefined {
+    const values = flags.get(on);
+    if (values === undefined) {
+        return undefined;
+    }
+    flags.delete(on);
+    return last(values);
+}
+
+function argued(one: Input, left: string[], refused: () => FailureError): Held | undefined {
+    if (left.length === 0) {
+        if (one.optional) {
+            return undefined;
+        }
+        throw refused();
+    }
+    if (one.rest) {
+        const taken = left.splice(0);
+        return one.many ? taken : taken.join(' ');
+    }
+    return left.shift();
+}
+
+function flagged(one: Input, flags: Flags, refused: () => FailureError): Held | undefined {
+    const letter = one.short === '' ? undefined : flags.get(`-${one.short}`);
+    let values = flags.get(one.name);
+    if (letter !== undefined) {
+        if (values !== undefined) {
+            throw refused();
+        }
+        values = letter;
+        flags.delete(`-${one.short}`);
+    }
+    if (values === undefined) {
+        return undefined;
+    }
+    flags.delete(one.name);
+    if (one.switch) {
+        if (values.some((value) => value !== '')) {
+            throw refused();
+        }
+        return 'true';
+    }
+    return one.many ? values : last(values);
+}
+
+// invariant: the words left after the command are its arguments in their order; one that may be left out is left out
+// only once every word is taken. A flag that holds many values holds each one typed, in its order; any other flag
+// given again holds the last. `--on` is read by a call that acts on a machine alone: any other command refuses it, as
+// it refuses every flag it does not read, and one that acts on a machine without it is answered for This Mac. The
+// input is written as Go writes the map it is built in, its keys sorted.
+export function input(
+    program: string,
+    meta: Meta,
+    words: readonly string[],
+    flags: Flags,
+): readonly [raw: string, document: ReadonlyMap<string, Held>] {
+    const document = new Map<string, Held>();
+    const left = [...words];
+    const refused = (): FailureError => badUsage.of(usage(program, meta));
+    for (const one of meta.inputs) {
+        let held: Held | undefined;
+        if (one.on) {
+            held = machine(flags);
+        } else if (one.argument) {
+            held = argued(one, left, refused);
+        } else {
+            held = flagged(one, flags, refused);
+        }
+        if (held !== undefined) {
+            document.set(one.name, held);
+        }
+    }
+    if (left.length > 0 || flags.size > 0) {
+        throw refused();
+    }
+    return [marshalMap([...document].map(([key, held]) => [key, marshal(held)])), document];
+}

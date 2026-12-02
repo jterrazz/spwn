@@ -20,3 +20,15 @@ extensions/bunfig.toml: neither a brick nor a name its zone declares
 core/kernel/package.json: neither a brick nor a name its zone declares
 -- a file of a workspace in a brick --
 primitives/board/tsconfig.json: not a name of the anatomy
+-- a Go file in a folder of TypeScript --
+core/kernel/call/specs: not a name of the anatomy
+-- a file of a brick of the kernel that is neither Go nor TypeScript --
+core/kernel/call/notes.txt: not a name of the anatomy
+-- a folder of a brick that holds no TypeScript --
+core/kernel/call/notes: not a name of the anatomy
+-- a folder of TypeScript in the kernel that is no brick --
+core/kernel/helpers: neither a brick nor a name its zone declares
+-- a file of TypeScript at the root of a zone --
+core/kernel/x.ts: neither a brick nor a name its zone declares
+-- a file of TypeScript among the zones of core --
+core/x.ts: sits among zones and is not one
