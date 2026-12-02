@@ -66,12 +66,12 @@ export class Machinefiles {
             phase: input.phase,
             remove: false,
         });
-        const steps = shown(flat(keys));
+        const every = flat(keys);
         return {
             machine: machine.name(),
             file,
-            steps,
-            digest: digest(machine.name(), file, steps),
+            steps: shown(every),
+            digest: digest(machine.name(), file, every, 'plan'),
         };
     }
 
