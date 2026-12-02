@@ -1,5 +1,6 @@
 import {
     chmodSync,
+    linkSync,
     lstatSync,
     mkdirSync,
     mkdtempSync,
@@ -207,6 +208,23 @@ describe('held', () => {
 
         // Then - the lock is taken, after the three refusals
         expect([typeof told === 'object' && 'release' in told, refusals]).toStrictEqual([true, 0]);
+    });
+
+    test('a lock file with a second name is not a lock of its own, and is refused', async () => {
+        // Given - a held folder whose lock file has another name in the same folder
+        const { home, state } = homed();
+        await trusted(state, home);
+        const lock = join(state, 'engine.lock');
+        writeFileSync(lock, '', { mode: 0o600 });
+        linkSync(lock, join(state, 'other'));
+        const folder = await held(state);
+        const told = typeof folder === 'string' ? folder : await folder.lock('engine.lock');
+        if (typeof folder !== 'string') {
+            await folder.close();
+        }
+
+        // Then - refused, by what it is
+        expect(told).toStrictEqual({ refused: `refused: ${lock} is not a lock of its own` });
     });
 
     test('a lock whose name is swapped while it is taken is refused, and let go', async () => {

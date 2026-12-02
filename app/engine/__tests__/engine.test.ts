@@ -1,7 +1,7 @@
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { foreign, held, Process, unbound, unplaced } from '../engine.ts';
@@ -122,6 +122,36 @@ describe('engine', () => {
             process.getuid?.(),
             undefined,
         ]);
+    });
+
+    test('a socket at the name that is not the one bound is never removed when the engine lets its own go', async () => {
+        // Given - the engine's socket bound, then taken away and another socket bound at its name
+        const g = await grounded();
+        const bound = await g.p.bound(g.folder);
+        rmSync(g.p.socket());
+        const other = Bun.listen({ socket: { data: () => undefined }, unix: g.p.socket() });
+        const theirs = lstatSync(g.p.socket()).ino;
+        let stopped = false;
+        if (!('refused' in bound)) {
+            await unbound(
+                g.folder,
+                {
+                    stop: () => {
+                        stopped = true;
+                    },
+                },
+                bound.made,
+            );
+        }
+        const after = lstatSync(g.p.socket(), { throwIfNoEntry: false })?.ino;
+        other.stop(true);
+        if (!('refused' in bound)) {
+            bound.listener.stop();
+        }
+        await g.folder.close();
+
+        // Then - its own listener was let go, and the other socket is still at the name
+        expect([stopped, after]).toStrictEqual([true, theirs]);
     });
 
     test('a start the system refuses ends as a declared failure, with the system sentence, and binds nothing', async () => {
