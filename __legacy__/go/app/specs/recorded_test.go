@@ -3,6 +3,8 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -18,7 +20,6 @@ import (
 	"spwn.sh/core/engine/engine/specs/fake"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
-	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
 var updateRecording = flag.Bool("record", false, "rewrite the recording of the engine the desktop replays")
@@ -48,13 +49,13 @@ type asking struct {
 // value: Storage, Sign-ins and Ports of the running machine; the place of each machine and the Machinefile of the
 // value: running one; each list of the Agent and OS spaces. Then each gesture of a machine's life its pages offer, made
 // value: as the sheet makes it, with the code the engine refuses it with: with no word, with the yes, with the name
-// value: typed right and wrong; before the swap, an act given all it asks is refused on a machine the released Spwn
-// value: runs, `machine.released`, and so is an apply there, `extension.released`, before anything is planned. Then
-// value: the acts of the pages of the extensions as their sheets send them, each on `dev`, a machine the released Spwn
-// value: runs, so each refused `extension.released` before its part is asked: a move whose plugin's name was typed and
-// value: an erase made on its row's plugin; a share pressed on its port's row, asking nothing; a free confirmed by its
-// value: yes; a removal made on its job's label, typed again. The engine judges the extension API this tree speaks,
-// value: and the next one, which a desktop newer than the engine would speak.
+// value: typed right and wrong; the machines are the engine's own, `dev` made and running, `lab` made and stopped, on
+// value: its own `tart`, so a start of `lab` is made and an apply of a machine that follows no file is refused
+// value: `machinefile.follows-none`. Then the acts of the pages of the extensions as their sheets send them, each on
+// value: `dev`: a move whose plugin's name was typed and an erase made on its row's plugin, a share pressed on its port's
+// value: row, a free confirmed by its yes, a removal made on its job's label, typed again, each as a Linux guest
+// value: answers; then the delete of `lab` it still runs refuses, and the stop of `dev` its last. The engine judges the
+// value: extension API this tree speaks, and the next one, which a desktop newer than the engine would speak.
 var askings = []struct {
 	call, input, target string
 	confirmed           bool
@@ -79,18 +80,18 @@ var askings = []struct {
 	{call: "pages.read", input: `{"page":"agent/sandboxes"}`},
 	{call: "pages.read", input: `{"page":"os/projects"}`},
 	{call: "pages.read", input: `{"page":"os/workflows"}`},
-	{call: "machines.start", input: `{}`, target: "lab", refused: "machine.released"},
+	{call: "machines.start", input: `{}`, target: "lab"},
 	{call: "machines.stop", input: `{}`, target: "dev", refused: "confirmation.needed"},
-	{call: "machines.stop", input: `{}`, target: "dev", confirmed: true, refused: "machine.released"},
 	{call: "machines.delete", input: `{}`, target: "lab", confirmed: true, refused: "confirmation.name-needed"},
 	{call: "machines.delete", input: `{}`, target: "lab", typed: "dev", refused: "confirmation.mismatch"},
-	{call: "machines.delete", input: `{}`, target: "lab", typed: "lab", refused: "machine.released"},
-	{call: "machinefile.apply", input: `{"seen":"6f5fd6b874e3a3ad"}`, target: "dev", confirmed: true, refused: "extension.released"},
-	{call: "storage.move", input: `{"machine":"dev","plugin":"npm"}`, typed: "npm", refused: "extension.released"},
-	{call: "storage.erase", input: `{"machine":"dev"}`, target: "npm", typed: "npm", refused: "extension.released"},
-	{call: "ports.share", input: `{"machine":"dev","port":"22"}`, refused: "extension.released"},
-	{call: "storage.free", input: `{}`, target: "dev", confirmed: true, refused: "extension.released"},
-	{call: "automations.remove", input: `{"machine":"dev"}`, target: "com.example.sync", typed: "com.example.sync", refused: "extension.released"},
+	{call: "machinefile.apply", input: `{"seen":"6f5fd6b874e3a3ad"}`, target: "dev", confirmed: true, refused: "machinefile.follows-none"},
+	{call: "storage.move", input: `{"machine":"dev","plugin":"npm"}`, typed: "npm", refused: "storage.no-home"},
+	{call: "storage.erase", input: `{"machine":"dev"}`, target: "npm", typed: "npm", refused: "storage.no-home"},
+	{call: "ports.share", input: `{"machine":"dev","port":"22"}`, refused: "ports.reserved"},
+	{call: "storage.free", input: `{}`, target: "dev", confirmed: true},
+	{call: "automations.remove", input: `{"machine":"dev"}`, target: "com.example.sync", typed: "com.example.sync", refused: "automations.no-job-manager"},
+	{call: "machines.delete", input: `{}`, target: "lab", typed: "lab", refused: "machine.running"},
+	{call: "machines.stop", input: `{}`, target: "dev", confirmed: true},
 }
 
 // value: the project the engine of the recording runs in, by the path of each of its files: the project `site`, two
@@ -102,6 +103,46 @@ var recordedFiles = map[string]string{
 	"agents/trinity.yaml":    "kind: agent\nsummary: Reads what neo writes.\nteam: core\nharness: codex\n",
 	"teams/core.yaml":        "kind: team\ntitle: Core\nsummary: The two who keep the site.\n",
 	"sandboxes/lab.yaml":     "kind: sandbox\nagents:\n  - neo\n  - trinity\n",
+}
+
+// value: the engine's own `tart` of the recording, the stand-in program of `replaced/tart` built here, placed in the
+// value: folder of data with the sum recorded for it, an image `base` beside it, and the owner's marker in the home.
+func ownTart(t *testing.T, home string) {
+	t.Helper()
+	program, err := os.ReadFile(build(t, root, "./app/specs/replaced/tart"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := filepath.Join(home, ".local", "share", "spwn-next")
+	place := filepath.Join(data, "tart", "tart.app", "Contents", "MacOS")
+	if err := os.MkdirAll(place, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(place, "tart"), program, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	summed := sha256.Sum256(program)
+	if err := os.WriteFile(filepath.Join(data, "tart", "tart.sum"), []byte(hex.EncodeToString(summed[:])), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(data, "vms", "vms", "base"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "vms", "vms", "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(data, "vms", "programs"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range inside {
+		if err := os.WriteFile(filepath.Join(data, "vms", "programs", name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(data, "vms", "programs", "printenv"), []byte("echo /home/admin\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	marked(t, home)
 }
 
 func seededProject(t *testing.T) string {
@@ -137,9 +178,12 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	home := t.TempDir()
-	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, inside)
-	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0"}}
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ownTart(t, home)
+	source := fake.Configuration{Variables: map[string]string{"PATH": "/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0", "SPWN_MACHINES_HYPERVISOR": "tart"}}
 	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: seededProject(t), Computer: core.NoMac, ProvedSSH: true}, app.Extensions...)
 	if err != nil {
 		t.Fatal(err)
@@ -158,6 +202,11 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	}
 	defer closed()
 	program := command.Program{Name: "spwn", Calls: calls}
+	for _, made := range [][]string{{"machines", "create", "dev", "--image", "base"}, {"machines", "create", "lab", "--image", "base"}, {"machines", "start", "dev"}} {
+		if exit, _, refused := program.Told(context.Background(), made); exit != 0 {
+			t.Fatalf("%s: exit %d\n%s", strings.Join(made, " "), exit, refused)
+		}
+	}
 	for _, beat := range beats {
 		if exit, _, refused := program.Told(context.Background(), []string{"engine", "beat", "dev"}); exit != 0 {
 			t.Fatalf("%s: exit %d\n%s", beat, exit, refused)
