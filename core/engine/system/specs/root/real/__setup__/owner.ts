@@ -15,8 +15,8 @@ export const declaredOwner = {
 
 // value: the account a plan runs as, and a folder every account reads holding the programs it runs, the program sudo
 // asks through, which answers the password and notes each question, and the guard `make door` built. On Linux the
-// box runs the test as root and the plan as the declared owner; on the macOS VM the suite's own user runs it, whose
-// sudo asks nothing, so the owner is asked no question there.
+// box runs the test as root and the plan as the declared owner; on the macOS VM the suite's own user runs the test
+// and its sudo runs the plan as root, since that user's `sudo -v` asks a password it was never given.
 export class Owner {
     readonly asked: string;
     readonly askpass: string;
@@ -65,9 +65,9 @@ export class Owner {
         return program;
     }
 
-    // value: the words that run a program as the plan's account: by root's sudo on Linux, as the suite's user on macOS.
+    // value: the words that run a program as the plan's account: by sudo as the declared owner on Linux, as root on macOS.
     as(...argv: readonly string[]): readonly string[] {
-        return mac ? argv : ['/usr/bin/sudo', '-n', '-u', this.name, '--', ...argv];
+        return ['/usr/bin/sudo', '-n', ...(mac ? [] : ['-u', this.name]), '--', ...argv];
     }
 
     // value: how many times the owner was asked.
