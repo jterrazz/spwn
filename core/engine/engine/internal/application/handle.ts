@@ -1,10 +1,11 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Machine, Ran } from '../../../../extension/machine.ts';
+import type { Home, Machine, Ran } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { entries, homeless, noMachine, refused } from '../../../host/host.ts';
+import { entries, homeless, keeps, noMachine } from '../../../host/host.ts';
 import { noDoor, rootRefused } from '../../../system/contract/errors.ts';
+import type { Histories } from './gateway/histories.ts';
 import type { Switches } from './switches.ts';
 
 // value: the machines as a part of the program meets them: whether one is there, and a command run on one, each
@@ -15,12 +16,15 @@ export type Fleet = {
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
-// ship, whether it is on there, the process the engine runs as when it runs on that machine, and the values of the one
-// section of the configuration that part declared. The histories, the files of a home and the one port of root are
-// handed by the engine that holds them; this engine holds none yet, so the handle refuses each in the words of what it
-// lacks.
+// ship, whether it is on there, the process the engine runs as when it runs on that machine, the values of the one
+// section of the configuration that part declared, the histories of the memory, and the home of This Mac, as the
+// engine opened it once, none when the engine was handed no home. The files of a machine's disk and the one port of
+// root are handed by the engine that holds them; this engine holds none yet, so the handle refuses each in the words
+// of what it lacks.
 export type Handed = {
     readonly fleet: Fleet;
+    readonly histories: Histories;
+    readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
     readonly of: Extension;
     readonly process: number;
@@ -28,12 +32,23 @@ export type Handed = {
     readonly values: Values;
 };
 
+// invariant: the home is This Mac's alone: every other machine answers that it has no home to hand, so a machine the
+// engine reaches by its commands is never reached through the files of this one; a home the engine cannot open is
+// refused in the same words, with why.
+async function homeOf(given: Handed): Promise<Home> {
+    if (given.machine !== thisMac || given.homed === undefined) {
+        throw homeless.of(given.machine);
+    }
+    try {
+        return await given.homed();
+    } catch (error) {
+        throw homeless.because(given.machine, error);
+    }
+}
+
 export function handle(given: Handed): Machine {
     const { fleet, machine, of } = given;
-    const unkept = async (name: string): Promise<never> =>
-        await Promise.reject(
-            refused.of(`${of.name}: the history ${name}: this engine keeps no history`),
-        );
+    const kept = (history: string): string => `${of.name}.${history}`;
     return {
         configuration: () => given.values,
         engine: () => (machine === thisMac ? given.process : 0),
@@ -42,13 +57,17 @@ export function handle(given: Handed): Machine {
             return declared === undefined ? [] : await entries(context, declared, undefined);
         },
         guest: () => machine !== thisMac,
-        history: async (_context, name) => await unkept(name),
-        home: async () => await Promise.reject(homeless.of(machine)),
+        history: async (context, history) => {
+            keeps(of, history);
+            return await given.histories.read(context, kept(history), machine);
+        },
+        home: async () => await homeOf(given),
         installed: async () => await Promise.reject(noDoor.of(machine)),
         name: () => machine,
         read: async () => await Promise.reject(noDoor.of(machine)),
-        remember: async (_context, name) => {
-            await unkept(name);
+        remember: async (context, history, document) => {
+            const most = keeps(of, history);
+            await given.histories.append(context, kept(history), machine, document, most);
         },
         remove: async () => {
             await Promise.reject(noDoor.of(machine));

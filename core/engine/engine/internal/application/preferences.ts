@@ -19,7 +19,7 @@ const unknownKey =
     'nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads';
 
 // value: whether a home is a whole path: absolute, and written clean.
-function whole(path: string): boolean {
+export function whole(path: string): boolean {
     const names = path.slice(1).split('/');
     return path.startsWith('/') && names.every((one) => !['', '.', '..'].includes(one));
 }

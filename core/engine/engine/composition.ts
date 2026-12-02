@@ -1,5 +1,5 @@
 import type { Extension } from '../../extension/extension.ts';
-import { bind, brick, Router } from '../../kernel/call/call.ts';
+import { ask, bind, bindWatch, brick, Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
 import type { Build, Description } from '../../kernel/channel/channel.ts';
@@ -20,7 +20,9 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import type { Findings } from '../findings/composition.ts';
-import { refused, unanswered } from '../host/host.ts';
+import { list } from '../findings/contract/findings.ts';
+import { home as hostHome, refused, unanswered } from '../host/host.ts';
+import type { Held as Home } from '../host/host.ts';
 import { compose as composeLink } from '../link/composition.ts';
 import type { Link } from '../link/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
@@ -37,17 +39,26 @@ import {
 } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
 import { configurationOf } from './contract/configuration.ts';
+import { judgeOf } from './contract/judge.ts';
+import { noticesOf } from './contract/notices.ts';
 import { preferencesOf } from './contract/preferences.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
 import { shown } from './internal/application/configuration.ts';
 import type { Resolved } from './internal/application/configuration.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
+import type { Histories } from './internal/application/gateway/histories.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
-import { composeParts } from './internal/application/parts.ts';
+import { judge } from './internal/application/judge.ts';
+import { Notices } from './internal/application/notices.ts';
+import { composeParts, historiesOf } from './internal/application/parts.ts';
 import type { Spaces } from './internal/application/parts.ts';
-import { homed, showPreferences } from './internal/application/preferences.ts';
+import { homed, showPreferences, whole } from './internal/application/preferences.ts';
 import { store as switchesStore } from './internal/application/switches.ts';
+import {
+    openHistories,
+    store as historyStore,
+} from './internal/infrastructure/books/histories.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
@@ -117,6 +128,10 @@ export type World = {
 export type Core = {
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
+    // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
+    // it ran in milliseconds, and what it ended on, none when it answered; the engine judges which one to tell the
+    // owner of, through `engine.notices`.
+    readonly ended: (name: string, took: number, error: unknown) => void;
     readonly link: (
         build: Build,
         channels: readonly Description[],
@@ -190,16 +205,32 @@ export function over(
     ...extensions: readonly Extension[]
 ): Core {
     const clock = world.clock ?? processClock;
-    const remembered = composeMemory({ driver: disk, stores });
+    const peers = new Router();
+    const memory: { histories?: Histories; remembered?: Memory } = {};
+    const opened = (): Memory => {
+        if (memory.remembered === undefined) {
+            throw new TypeError('the memory is read before the engine composed it');
+        }
+        return memory.remembered;
+    };
     const held = composeParts({
         extensions,
         faces: world.faces ?? [],
         file: world.configuration,
+        histories: () => memory.histories ?? openHistories([], opened().shelf),
+        homed: homedOf(world.home),
+        peers,
         process: world.started.pid,
-        shelf: () => remembered.shelf,
+        shelf: () => opened().shelf,
         spaces,
     });
-    const peers = new Router();
+    const kept = historiesOf(
+        held.parts,
+        stores.map((one) => one.name),
+    ).map((one) => historyStore(one.name, one.says));
+    const remembered = composeMemory({ driver: disk, stores: [...stores, ...kept] });
+    memory.remembered = remembered;
+    memory.histories = openHistories(kept, remembered.shelf);
     let families: readonly string[] = [];
     const devices = composeDevice({
         clock,
@@ -215,12 +246,20 @@ export function over(
         ...(world.presence === undefined ? {} : { presence: world.presence }),
     });
     const needs = composeFindings({
+        checks: held.checks,
         machines: held.machines,
         peers,
         shelf: () => remembered.shelf,
     });
+    const notices = new Notices({
+        needs: async (context) => (await ask(context, peers, list, {})).needs,
+    });
     const program: readonly Handler[] = [
         ...own(world, spaces, held.configuration),
+        bind(judgeOf, async (_context, input) => await Promise.resolve(judge(input))),
+        bindWatch(noticesOf, async (context, _input, each) => {
+            await notices.watch(context, each);
+        }),
         ...composePermissions(world.programs),
         ...held.calls,
         ...needs.calls,
@@ -236,7 +275,23 @@ export function over(
     return {
         ...linked(devices, needs),
         calls: program,
+        ended: (name, took, error) => {
+            notices.ended(name, took, error);
+        },
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
+    };
+}
+
+// invariant: the home of This Mac is opened once, through the door on the home the engine is handed, when a part
+// first asks it; with no home, or a home that is no whole path, no part is handed one.
+function homedOf(home: World['home']): (() => Promise<Home>) | undefined {
+    if (home === undefined || !whole(home.path)) {
+        return undefined;
+    }
+    let door: Promise<Home> | undefined;
+    return async () => {
+        door ??= home.files().then((files) => hostHome(home.path, files));
+        return await door;
     };
 }
 

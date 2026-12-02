@@ -1,0 +1,223 @@
+import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { refused } from '../../../../kernel/failure/failure.ts';
+import { from } from '../../../../kernel/failure/mode.ts';
+import { kept } from '../../../../kernel/secret/screen.ts';
+import type { Need } from '../../../findings/contract/findings.ts';
+import { actEnded, newNeed } from '../../contract/notices.ts';
+import type { Notice } from '../../contract/notices.ts';
+
+// value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
+// still looks.
+export const long = 30_000;
+
+// value: how often, in milliseconds, a watch of the notices reads the needs again, beside the reading after each act
+// that ended.
+export const every = 30_000;
+
+// value: the most bytes of a need's words a notice carries.
+const said = 240;
+
+// value: how many notices a watch holds before it reads them; past that, neither an act that ends nor a reading of
+// the needs ever waits on a watch.
+const held = 16;
+
+function lasted(took: number): string {
+    return took < 60_000
+        ? `${String(Math.trunc(took / 1000))} s`
+        : `${String(Math.trunc(took / 60_000))} min`;
+}
+
+// invariant: an act that ended is told when it ran `long` or longer, in declared words alone: the name of its call,
+// how it ended and the code of its failure, never its input, its answer or the sentence of its failure, so nothing it
+// was handed reaches a notification. A shorter act is not told.
+export function told(name: string, took: number, error: unknown): Notice | undefined {
+    if (took < long) {
+        return undefined;
+    }
+    let ended = 'is done';
+    if (error !== undefined) {
+        const known = from(error);
+        ended =
+            known.mode.type === refused
+                ? `was refused: ${known.mode.code}`
+                : `failed: ${known.mode.code}`;
+    }
+    return { body: `${name} ${ended}, after ${lasted(took)}`, kind: actEnded, title: 'A long act ended' };
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+// invariant: a need's words pass the screen of secrets and are cut to `said` bytes, on a whole character, before a
+// notice carries them.
+function toldNeed(need: Need): Notice {
+    let body = kept(`${need.machine}: ${need.says}`);
+    const bytes = encoder.encode(body);
+    if (bytes.length > said) {
+        let cut = said;
+        while (cut > 0 && ((bytes[cut] ?? 0) & 0xc0) === 0x80) {
+            cut -= 1;
+        }
+        body = `${decoder.decode(bytes.slice(0, cut))}…`;
+    }
+    return { body, kind: newNeed, title: 'Spwn needs you' };
+}
+
+// value: one watch of the notices: what it holds unread, what wakes it, and the ids of the needs at the last reading
+// it took part in, none before its first.
+type Watch = { known?: ReadonlySet<string>; told: Notice[]; wake?: () => void };
+
+function tell(watch: Watch, notice: Notice): void {
+    if (watch.told.length < held) {
+        watch.told.push(notice);
+        watch.wake?.();
+    }
+}
+
+// value: the one reader of the needs while a watch is open: whether it was asked to read again, what wakes it, and
+// whether it was stopped.
+type Reader = { again: boolean; stopped: boolean; wake?: () => void };
+
+// value: what the engine tells the owner, to every watch of `engine.notices`: the acts that ran long as they end, and
+// the needs that were not there when the last reading was made.
+export class Notices {
+    readonly #needs: ((context: Context) => Promise<readonly Need[]>) | undefined;
+    readonly #every: number;
+    readonly #watching = new Set<Watch>();
+    #reader: Reader | undefined;
+
+    constructor(given: {
+        readonly every?: number;
+        readonly needs?: (context: Context) => Promise<readonly Need[]>;
+    }) {
+        this.#needs = given.needs;
+        this.#every = given.every ?? every;
+    }
+
+    // value: what the engine hands the notices of every act that ended: the name of its call, how long it ran in
+    // milliseconds, and what it ended on, none when it answered. It never waits on a watch: a watch that holds `held`
+    // notices unread loses the next.
+    ended(name: string, took: number, error: unknown): void {
+        const notice = told(name, took, error);
+        if (notice !== undefined) {
+            this.tell(notice);
+        }
+        this.#again();
+    }
+
+    // value: what a part of the engine tells the owner, to every watch, as it is handed. It never waits on a watch.
+    tell(notice: Notice): void {
+        for (const watch of this.#watching) {
+            tell(watch, notice);
+        }
+    }
+
+    // invariant: a watch answers until it is ended, and never fails: a reading of the needs that fails tells nothing
+    // and keeps the ids each watch knew, so a need is never told twice for a reading that failed between.
+    async watch(context: Context, each: (notice: Notice) => void): Promise<void> {
+        const watch = this.#open();
+        const stop = (): void => watch.wake?.();
+        context.signal.addEventListener('abort', stop, { once: true });
+        try {
+            while (!context.signal.aborted) {
+                const next = watch.told.shift();
+                if (next === undefined) {
+                    await new Promise<void>((resolve) => {
+                        watch.wake = resolve;
+                    });
+                    watch.wake = undefined;
+                } else {
+                    each(next);
+                }
+            }
+        } finally {
+            context.signal.removeEventListener('abort', stop);
+            this.#close(watch);
+        }
+    }
+
+    #again(): void {
+        if (this.#reader !== undefined) {
+            this.#reader.again = true;
+            this.#reader.wake?.();
+        }
+    }
+
+    // invariant: the needs are read by one reader for every watch, so as many windows as watch cost one reading per
+    // tick and per act that ended. It runs while one watch at least is open, and reads at once as it starts and as a
+    // watch opens, which is that watch's first reading.
+    #open(): Watch {
+        const opened: Watch = { told: [] };
+        this.#watching.add(opened);
+        if (this.#needs === undefined) {
+            return opened;
+        }
+        if (this.#reader === undefined) {
+            const reader: Reader = { again: false, stopped: false };
+            this.#reader = reader;
+            void this.#read(reader, this.#needs);
+        } else {
+            this.#again();
+        }
+        return opened;
+    }
+
+    #close(closed: Watch): void {
+        this.#watching.delete(closed);
+        if (this.#watching.size === 0 && this.#reader !== undefined) {
+            this.#reader.stopped = true;
+            this.#reader.wake?.();
+            this.#reader = undefined;
+        }
+    }
+
+    async #read(
+        reader: Reader,
+        needs: (context: Context) => Promise<readonly Need[]>,
+    ): Promise<void> {
+        const [context, cancel] = withReading();
+        while (!reader.stopped) {
+            reader.again = false;
+            await this.#reading(context, needs);
+            if (!reader.again && !reader.stopped) {
+                await new Promise<void>((resolve) => {
+                    const timer = setTimeout(resolve, this.#every);
+                    reader.wake = () => {
+                        clearTimeout(timer);
+                        resolve();
+                    };
+                });
+                reader.wake = undefined;
+            }
+        }
+        cancel();
+    }
+
+    async #reading(
+        context: Context,
+        needs: (context: Context) => Promise<readonly Need[]>,
+    ): Promise<void> {
+        let listed: readonly Need[];
+        try {
+            listed = await needs(context);
+        } catch {
+            return;
+        }
+        const ids = new Set(listed.map((need) => need.id));
+        for (const watch of this.#watching) {
+            const { known } = watch;
+            if (known !== undefined) {
+                for (const need of listed.filter((one) => !known.has(one.id))) {
+                    tell(watch, toldNeed(need));
+                }
+            }
+            watch.known = ids;
+        }
+    }
+}
+
+// value: the context the one reader reads the needs in, which no watch's end cancels.
+function withReading(): readonly [Context, () => void] {
+    return withCancel(background());
+}
