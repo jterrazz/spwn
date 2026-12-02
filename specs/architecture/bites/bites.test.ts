@@ -191,6 +191,7 @@ describe('bites', () => {
         const files = {
             ...sound(),
             'core/os/zone.yaml': zone('core/os', osZone.replace('space: os\n', '')),
+            '__drafts__/outline/core/os/zone.yaml': zone('core/os', osZone),
             'product.yaml': `${product}parts:\n    - {name: Workflows, space: os, state: drafted, home: [__drafts__/outline/core/os]}\n`,
         };
 
