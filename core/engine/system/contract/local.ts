@@ -1,9 +1,9 @@
 import type { Context } from '../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../kernel/secret/value.ts';
 import type { Files } from './files.ts';
-import type { Connection, Hold, Listener } from './kernel.ts';
+import type { Connection, Hold, Listener, Stat } from './kernel.ts';
 
-export type { Connection, Hold, Listener };
+export type { Connection, Hold, Listener, Stat };
 
 // value: what a file is, whatever its name: the device it is on and its number there.
 export type Identity = { readonly dev: bigint; readonly ino: bigint };
@@ -26,14 +26,21 @@ export type Locked =
 // value: the folder the engine works in, held by its descriptor from the moment it was judged: a socket listened on
 // under a bare name in it, the lock taken on a file of its own under a bare name, what lies in it under a bare name,
 // read with no link followed, and what a path leads to, each told by its identity. What it listens on and the lock it
-// takes are let go by the process's end as well, if it comes first.
+// takes are let go by the process's end as well, if it comes first. A file of it is made at 0600 under a bare name
+// through its descriptor and never through a link, `link` when one stands there, and what a bare name holds is read
+// with no link followed; `here` says whether its path still leads to the folder held. A refusal of the system other
+// than a name with nothing at it is thrown as `system.failed`.
 export type Held = {
     readonly at: (path: string) => Promise<Identity | undefined>;
     readonly close: () => Promise<void>;
+    readonly here: () => Promise<boolean>;
     readonly listen: (name: string) => Promise<Listener | string>;
     readonly lock: (name: string) => Promise<Locked>;
+    readonly made: (name: string) => Promise<'link' | Stat>;
+    readonly path: string;
     readonly remove: (name: string) => Promise<void>;
     readonly socket: (name: string) => Promise<Identity | undefined>;
+    readonly stat: (name: string) => Promise<Stat | undefined>;
 };
 
 // value: the system as the engine needs it, once its door is open: the peer of a connection, the folder of its state
