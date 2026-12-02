@@ -7,8 +7,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./cases": "./src/cases.ts",
-        "./kit": "./src/kit.ts",
-        "./shim": "./src/world.ts"
+        "./shim": "./src/face.ts"
     },
     "devDependencies": {
         "@types/bun": "1.4.5",

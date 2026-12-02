@@ -347,14 +347,14 @@ describe('api', () => {
         // Given - a listener curl's cases start, served on a machine
         const machine = createMachine(ubuntu, { data });
         machine.serve({
-            env: { ADDRESS: '127.0.0.1', PORT: '8080' },
+            env: { ADDRESS: '127.0.0.1', PORT: '8080', STATUS: '200' },
             process: 'listening',
             program: 'curl',
         });
 
         // Then - the network slice holds it
         expect(machine.read(slices.network).listening).toStrictEqual([
-            { address: '127.0.0.1', http: 0, port: 8080 },
+            { address: '127.0.0.1', http: 200, port: 8080 },
         ]);
     });
 
