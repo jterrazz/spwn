@@ -1,0 +1,10 @@
+description: on Darwin a file or a link removed as a folder is no folder before leave to write its folder is asked, and on Linux after it (fuzz seed 102169)
+given:
+    tree:
+        h: { folder: { kept: { file: kept }, linked: { link: kept } }, mode: 320 }
+calls:
+    - { verb: openat, name: h, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: unlinkat, dir: h, name: kept, flags: [AT_REMOVEDIR], answer: { linux: { errno: EACCES }, darwin: { errno: ENOTDIR } } }
+    - { verb: unlinkat, dir: h, name: linked, flags: [AT_REMOVEDIR], answer: { linux: { errno: EACCES }, darwin: { errno: ENOTDIR } } }
+then:
+    texts: { h/kept: kept }

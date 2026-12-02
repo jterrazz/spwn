@@ -14,6 +14,7 @@ export const fileVerbs = [
     'renameat',
     'stat',
     'symlinkat',
+    'unlinkat',
     'write',
 ] as const satisfies readonly string[];
 
