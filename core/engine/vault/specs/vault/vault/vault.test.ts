@@ -216,6 +216,26 @@ describe('vault', () => {
         ]);
     });
 
+    test('testForgettingTheItemsOfSpwnIsRefusedWhenAskedThroughTheLink', async () => {
+        // Given - a Mac that keeps a secret in its keychain
+        const mac = newMac();
+        await must(mac, 'vault.add', { name: 'deploy-token' });
+        const before = mac.keychain.items();
+
+        // When - every item is forgotten through the link, then by this Mac's own engine
+        const far = await thrown(
+            async () =>
+                await mac.vault.forget(
+                    presenting(context, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIStandInOfAPhoneKey'),
+                ),
+        );
+        const kept = mac.keychain.items();
+        const went = await mac.vault.forget(context);
+
+        // Then - the link was refused and the keychain kept its items, and the engine's own forgetting took them
+        expect([far, kept, went]).toStrictEqual(['vault.far', before, before.length]);
+    });
+
     test('testARemovalEndsEveryGrantAndLeavesTheVaultWhenTheKeychainRefuses', async () => {
         // Given - a Mac that granted a secret to two machines, and whose keychain refuses at first
         const mac = newMac();
