@@ -1,3 +1,5 @@
+import { Program } from '../../../../../kernel/command/command.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { unpinned, unreached } from '../../../contract/modes.ts';
@@ -159,5 +161,29 @@ describe('machines', () => {
         // Then - the streams are exact, and every call proves its success, its question and each mode it declares
         expect(got).toStrictEqual(want);
         expect(unproved(outcomes, calls.onHost)).toStrictEqual([]);
+    });
+
+    test('no machine is made or renamed under the name of the computer itself', async () => {
+        // Given - a host held in memory with one machine stopped
+        const program = new Program({
+            calls: over(new Host({ name: 'dev', state: 'stopped' }), pages).calls,
+            name: 'spwn',
+        });
+
+        // When - a machine is made, then renamed, under `This Mac`
+        const made = await program.told(background(), ['machines', 'create', 'This Mac']);
+        const renamed = await program.told(background(), [
+            'machines',
+            'edit',
+            'dev',
+            '--name',
+            'This Mac',
+        ]);
+
+        // Then - each is refused by its name, and the machine keeps its own
+        expect([made, renamed]).toStrictEqual([
+            [2, '', 'machine.bad-name: This Mac'],
+            [2, '', 'machine.bad-name: This Mac'],
+        ]);
     });
 });
