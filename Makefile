@@ -45,7 +45,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./emulate ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -73,16 +73,18 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 
 # invariant: the proofs that hand a world of fake programs to a built engine run in a marked throwaway guest alone
 # (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
-# world shadows. Every other target leaves them by their path above.
-GUEST_TESTS := ./emulate/specs/oracle/engine
+# world shadows; so do the device's fingerprints held to the real ssh-keygen, which only such a guest may run. Every
+# other target leaves them by their path above.
+GUEST_TESTS := ./emulate/specs/oracle/engine ./specs/adapters/ssh-keygen
 PORT_GUEST  := ./specs/port/differential
 
 # invariant: the kernel cases are tier C: each behaviour of a verb of the kernel, run on the real kernel in a temporary
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
 # target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; their tests are
 # `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
-# the same cases on the emulated kernels of both systems.
-KERNEL_CASES := ./specs/port/kernel
+# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too: those on the real
+# kernel are skipped outside a marked guest, so this run is the one that holds them.
+KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 
 # value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
 # agent's client: the one place its folder is named.
@@ -184,10 +186,10 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
 	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
-oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs
+oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)
 
-kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case on the real kernel, the door built here
+kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case and the system brick's tests on the real kernel, the door built here
 	bun test $(KERNEL_CASES)
 
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)

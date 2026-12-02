@@ -56,7 +56,7 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
 }
 
 // invariant: a folder is listed through a file opened anew from the descriptor, so it is searched and read with leave
-// to, and its names are said without `.` and `..`.
+// to, and its names are said without `.` and `..`; a folder taken away while held is listed, as holding nothing.
 export function readdir(way: Doorway, fd: number): readonly string[] {
     const folder = searched(way, fd);
     if (!way.files.may(folder, way.actor, 4)) {
@@ -64,7 +64,7 @@ export function readdir(way: Doorway, fd: number): readonly string[] {
     }
     const node = way.files.inode(folder);
     if (node.removed) {
-        refuse('ENOENT');
+        took(way, 'removed');
     }
     return Object.keys(node.entries);
 }
