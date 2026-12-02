@@ -65,6 +65,30 @@ export function argv(command: Command, ...options: readonly string[]): readonly 
     return [...options, '--', named, ...(command.args ?? [])];
 }
 
+// value: the guard every confirmed step runs under as root, by its name in the folder of the program that runs the
+// child of a plan: the one place of the program that names it.
+const guardName = 'spwn-supervise';
+
+// value: the guard's path in the folder given, which the child resolves from its own program, never from the engine.
+export function guardIn(folder: string): string {
+    return `${folder.replace(/\/+$/u, '')}/${guardName}`;
+}
+
+// value: the folders a step named by a bare name is found in, as root: the system's own, never a PATH the engine or
+// the owner hands.
+export const rootPath = 'PATH=/usr/sbin:/usr/bin:/sbin:/bin';
+
+// invariant: a confirmed step runs under its guard: sudo's options, `--`, the guard, `--`, then the program the child
+// resolved, named from the root, and the step's own words; the guard runs that program by `execv` alone.
+export function supervised(
+    guard: string,
+    program: string,
+    command: Command,
+    ...options: readonly string[]
+): readonly string[] {
+    return [...options, '--', guard, '--', program, ...(command.args ?? [])];
+}
+
 // invariant: every admin step of a plan is a sound name before any is asked for: one that is not refuses the plan.
 export function sound(steps: readonly Admin[]): void {
     for (const step of steps) {
@@ -146,11 +170,16 @@ function shown(command: Command): string {
         .join(' ');
 }
 
-// value: the question the owner answers: every admin step of the plan, its words and its exact command, with sudo's
-// own escapes taken as words.
-export function question(steps: readonly Admin[]): string {
+// value: the question the owner answers: every admin step of the plan, its words and its exact command, then, asked by
+// the child that runs them, the guard each runs under, by its absolute path, once; with sudo's own escapes taken as
+// words.
+export function question(steps: readonly Admin[], guard?: string): string {
     const said = steps.map((step) => `${step.does} (${shown(step.command)})`);
-    return `Spwn asks the rights of an administrator for this plan alone, to run ${said.join('; ')}. Password: `.replaceAll(
+    const guarded =
+        guard === undefined
+            ? ''
+            : ` Each step runs under Spwn's guard ${guard}, which ends the processes a step started and left, at its end or when the plan is interrupted; a service handed to the system is not ended.`;
+    return `Spwn asks the rights of an administrator for this plan alone, to run ${said.join('; ')}.${guarded} Password: `.replaceAll(
         '%',
         '%%',
     );

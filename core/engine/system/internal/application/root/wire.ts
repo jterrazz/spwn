@@ -19,6 +19,7 @@ export type Answer = {
     readonly exit?: number;
     readonly output?: string;
     readonly refused?: boolean;
+    readonly unsupervised?: boolean;
 };
 
 // value: the admin steps of a plan as the engine writes them to the child, and back as the child reads them.
@@ -62,6 +63,7 @@ export async function answered(to: Writer, line: Answer): Promise<void> {
         ...(line.output === undefined || line.output === '' ? {} : { output: line.output }),
         ...(line.errors === undefined || line.errors === '' ? {} : { errors: line.errors }),
         ...(line.exit === undefined || line.exit === 0 ? {} : { exit: line.exit }),
+        ...(line.unsupervised === true ? { unsupervised: true } : {}),
     });
 }
 
@@ -161,12 +163,17 @@ export function request(value: unknown): Request {
 
 export function answer(value: unknown): Answer {
     const read = record(value);
-    const { exit, refused } = read;
+    const { exit, refused, unsupervised } = read;
     if (exit !== undefined && exit !== null && !Number.isInteger(exit)) {
         throw new TypeError('exit is no whole number');
     }
-    if (refused !== undefined && refused !== null && typeof refused !== 'boolean') {
-        throw new TypeError('refused is no yes or no');
+    for (const [field, value] of [
+        ['refused', refused],
+        ['unsupervised', unsupervised],
+    ] as const) {
+        if (value !== undefined && value !== null && typeof value !== 'boolean') {
+            throw new TypeError(`${field} is no yes or no`);
+        }
     }
     return {
         error: text(read.error, 'error') ?? '',
@@ -174,5 +181,6 @@ export function answer(value: unknown): Answer {
         exit: typeof exit === 'number' ? exit : 0,
         output: text(read.output, 'output') ?? '',
         refused: refused === true,
+        unsupervised: unsupervised === true,
     };
 }

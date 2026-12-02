@@ -169,6 +169,13 @@ export const rootKept = new Mode({
     when: 'the rights of an administrator given for the plan could not be given back at its end',
 });
 
+export const rootUnsupervised = new Mode({
+    code: 'system.root-unsupervised',
+    repair: 'look for what the step started with `ps -U 0` in a terminal, and end it with `sudo kill`',
+    type: failedType,
+    when: 'the guard of a step run as root was killed before it ended what the step started, so some of it may still run as root',
+});
+
 export const failed = new Mode({
     code: 'system.failed',
     repair: 'run it again, and report the message above if it fails the same way',
