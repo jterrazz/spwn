@@ -76,7 +76,9 @@ describe('parsing', () => {
         ['two documents', 'greeting: hello\n---\ngreeting: there\n', 'second document'],
         ['a list', '- greeting\n', 'no document of keys'],
         ['a text', 'greeting\n', 'no document of keys'],
-        ['a NUL', 'greeting: "he\0llo"\n', ''],
+        ['a NUL', 'greeting: "he\0llo"\n', 'control characters are not allowed'],
+        ['a key that is null', 'null: 1\ngreeting: hello\n', 'a key that is nothing'],
+        ['a key that is a tilde', '~: 1\ngreeting: hello\n', 'a key that is nothing'],
         [
             'a nesting past 256 levels',
             `tools: ${'['.repeat(300)}${']'.repeat(300)}\n`,

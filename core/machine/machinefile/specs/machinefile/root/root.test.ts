@@ -118,6 +118,38 @@ describe('root', () => {
         ]);
     });
 
+    test('an admin step whose guard was killed is said as unsupervised even when the record of the file cannot be read', async () => {
+        // Given - the plan of the killed guard, and a record of what was applied that is no record
+        const project = await projectOf({ Machinefile: 'admin: loose\nwords: [hi]\n' });
+        const root = new Held();
+        root.unsupervised = 'apt-get install loose';
+        const dev = machineOf('dev', compose(project.files, [admin, words], root.port));
+        const shown = refusedOf(
+            await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes'),
+        );
+        await dev.remember(background(), applies, '"garbage"');
+
+        // When - the plan is applied
+        const told = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+            '--seen',
+            shownDigest(shown),
+        );
+
+        // Then - the guard is what it says, not the record, and nothing ran after it
+        expect([told, root.ran, dev.ran, root.ended]).toStrictEqual([
+            [1, '', 'machinefile.root-unsupervised: dev: system.root-unsupervised: apt-get'],
+            ['apt-get install loose'],
+            [],
+            1,
+        ]);
+    });
+
     test('a carried key whose admin step had its guard killed stops the whole plan as unsupervised too', async () => {
         // Given - a key that carries its own steps, whose admin step's guard is killed, before a key of the user
         const project = await projectOf({ Machinefile: 'carried: [lift]\nwords: [hi]\n' });
