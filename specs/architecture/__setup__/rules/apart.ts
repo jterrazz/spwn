@@ -17,11 +17,13 @@ import type { Tree } from '../tree.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
-// through Tauri's API.
+// through Tauri's API; the kernel's schema reads a document through the YAML parser (`PLAN-TS-2026-12-01.md` section 10,
+// amendment 14).
 const libraries: Readonly<Record<string, readonly string[]>> = {
     '@tauri-apps/api': ['app/desktop'],
     react: ['app/desktop', 'ui'],
     'react-dom': ['app/desktop'],
+    yaml: ['core/kernel/schema'],
 };
 
 const replaces = 'the workspace requires the listed libraries alone, and replaces none';

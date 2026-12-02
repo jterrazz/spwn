@@ -1,6 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { Reading } from '../reading.ts';
 import type { Node } from '../schema.ts';
@@ -8,17 +8,7 @@ import { tree } from '../tree.ts';
 import { recipes } from './__setup__/recipes.ts';
 
 // value: the Go driver of the fuzz, in the port's folder: it writes seeded documents and the oracle's reading of each.
-const driver = join(
-    import.meta.dir,
-    '..',
-    '..',
-    '..',
-    '..',
-    'specs',
-    'port',
-    'schema-fuzz',
-    'driver',
-);
+const driver = resolve(import.meta.dir, '../../../../specs/port/schema-fuzz/driver');
 
 type Tree = {
     readonly column: number;
