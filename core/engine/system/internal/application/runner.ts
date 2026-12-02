@@ -2,7 +2,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { failed, interrupted, noProgram, tooLoud } from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
 import type { Command, Ran, Runner as Runs } from '../../contract/local.ts';
-import { Said, text } from './said.ts';
+import { Said } from './said.ts';
 
 // value: the most a program says when its command names no bound, a mebibyte.
 export const defaultMost = 1_048_576;
@@ -113,7 +113,7 @@ export class Runner implements Runs {
                 ? interrupted.of(command.program)
                 : failed.because(command.program, exit.signal);
         }
-        return { errors: text(said.errors), exit: exit.code, output: text(said.output) };
+        return { errors: said.text('errors'), exit: exit.code, output: said.text('output') };
     }
 
     // invariant: the group the child leads is ended with SIGKILL: once its context ends, once it says past its bound,
@@ -132,8 +132,8 @@ export class Runner implements Runs {
         };
         const said = new Said(most);
         const reading = Promise.all([
-            said.drain(child.output, said.output, end),
-            said.drain(child.errors, said.errors, end),
+            said.drain(child.output, 'output', end),
+            said.drain(child.errors, 'errors', end),
         ]);
         const fed = this.#fed(child, command);
         const stopped = abortion(context.signal);

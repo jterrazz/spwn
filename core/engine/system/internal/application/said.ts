@@ -1,19 +1,22 @@
-// value: what a stream said, its chunks read as one text, so a letter cut between two chunks is read whole.
-export function text(chunks: readonly Uint8Array[]): string {
-    const whole = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
-    let at = 0;
-    for (const chunk of chunks) {
-        whole.set(chunk, at);
-        at += chunk.length;
-    }
-    return new TextDecoder().decode(whole);
+// value: one stream of a program read as text as it comes: each chunk decoded on arrival, a letter cut between two
+// chunks held until its end comes, so no chunk is kept once read and what is held stays near what was said.
+type Text = { readonly add: (chunk: Uint8Array) => void; readonly text: () => string };
+
+function texted(): Text {
+    const decoder = new TextDecoder();
+    let said = '';
+    return {
+        add: (chunk) => {
+            said += decoder.decode(chunk, { stream: true });
+        },
+        text: () => said + decoder.decode(),
+    };
 }
 
 // value: what a program says, kept to its bound in all, its two streams together; past it, `over` is said once, and
 // what follows is read and dropped. Once the streams are let go, what still comes is dropped too.
 export class Said {
-    readonly output: Uint8Array[] = [];
-    readonly errors: Uint8Array[] = [];
+    readonly #streams = { errors: texted(), output: texted() };
     over = false;
     closed = false;
     #kept = 0;
@@ -23,11 +26,15 @@ export class Said {
         this.#most = most;
     }
 
+    text(stream: 'errors' | 'output'): string {
+        return this.#streams[stream].text();
+    }
+
     // invariant: a chunk is kept whole or not at all, so what is kept never passes the bound; the first chunk past it
     // ends the group before the next is read, and every stream is read to its end, so no pipe is left full.
     async drain(
         next: () => Promise<Uint8Array | undefined>,
-        into: Uint8Array[],
+        into: 'errors' | 'output',
         end: () => Promise<void>,
     ): Promise<void> {
         for (let chunk = await next(); chunk !== undefined; chunk = await next()) {
@@ -40,7 +47,7 @@ export class Said {
                 continue;
             }
             this.#kept += chunk.length;
-            into.push(chunk);
+            this.#streams[into].add(chunk);
         }
     }
 }
