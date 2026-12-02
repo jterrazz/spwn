@@ -1,21 +1,10 @@
-import {
-    chmodSync,
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    statSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
-import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Installs, Local } from '../../../../../engine/system/contract/local.ts';
 import { realSystem } from '../../../../../engine/system/specs/__setup__/installed.ts';
+import { Disk } from './disk.ts';
 
 let opening: Promise<Local> | undefined;
 const made: string[] = [];
@@ -44,59 +33,12 @@ process.once('exit', () => {
     }
 });
 
-// value: what a name below the root holds, as a proof reads it back: its bytes, its nine bits of mode, and whether it
-// is there.
-export type Holds = { readonly bytes: Uint8Array; readonly mode: number; readonly there: boolean };
-
-// value: a folder of the proof's own under the system's temporary folder, written by the proof as a fake of files is
-// laid, and reached by the engine through its own door: what the engine reads and writes is the real door's.
-export class Disk {
-    readonly files: Files;
-    readonly root: string;
-
-    constructor(root: string, files: Files) {
-        this.root = root;
-        this.files = files;
-    }
-
-    folder(name: string): this {
-        mkdirSync(join(this.root, name), { mode: 0o755, recursive: true });
-        return this;
-    }
-
-    lay(name: string, bytes: string | Uint8Array, mode: number): this {
-        mkdirSync(dirname(join(this.root, name)), { mode: 0o755, recursive: true });
-        writeFileSync(join(this.root, name), bytes, { mode });
-        chmodSync(join(this.root, name), mode);
-        return this;
-    }
-
-    // value: a link at the name, to the target as it is written.
-    link(name: string, target: string): this {
-        mkdirSync(dirname(join(this.root, name)), { mode: 0o755, recursive: true });
-        symlinkSync(target, join(this.root, name));
-        return this;
-    }
-
-    holds(name: string): Holds {
-        const at = join(this.root, name);
-        if (!existsSync(at)) {
-            return { bytes: new Uint8Array(), mode: 0, there: false };
-        }
-        return {
-            bytes: new Uint8Array(readFileSync(at)),
-            mode: statSync(at).mode % 0o1000,
-            there: true,
-        };
-    }
-}
-
 // value: the door of installs of this computer, as the shipped engine reads a program before it runs it.
 export function realInstalls(): Installs {
     return realSystem().installs;
 }
 
-// value: a fresh disk, its root a folder nothing else holds.
+// value: a fresh disk under the system's temporary folder, its root a folder nothing else holds.
 export async function disk(): Promise<Disk> {
     opening ??= opened();
     const local = await opening;

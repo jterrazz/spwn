@@ -4,7 +4,7 @@ import type { Command, Installed, Ran } from '../../../../../engine/system/contr
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Hosting } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
-import type { Disk } from './disk.adapter.ts';
+import type { Disk } from './disk.ts';
 import { binary, data } from './places.ts';
 import { Runner } from './runner.adapter.ts';
 

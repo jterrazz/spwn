@@ -28,6 +28,6 @@ export async function tart(context: Context, given: Given): Promise<Contract> {
             throw error;
         }
     }
-    await install(context, given.runner, given.files, pinned);
+    await install(context, given, pinned);
     return over(await own(context, given));
 }

@@ -1,6 +1,7 @@
-import type { Bounds, Files } from '../../../../../engine/system/contract/files.ts';
+import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { unplaced } from '../../../contract/modes.ts';
 import { programs } from './home.ts';
 import { programBound, programName, summed, sumName } from './installed.ts';
@@ -15,17 +16,41 @@ export const pinned: Release = {
     url: 'https://github.com/cirruslabs/tart/releases/download/2.42.0/tart.tar.gz',
 };
 
-// value: the program that fetches the release, by its absolute path, and how much of it is taken: the archive of
-// 2.42.0 is 22,983,178 bytes, and what it unpacks to is held to the bounds below.
-const fetcher = '/usr/bin/curl';
+// value: what a release is placed with: the engine's folder of data by its absolute path, the door of that folder, and
+// the runner its two programs are run by.
+export type Placing = { readonly data: string; readonly files: Files; readonly runner: Runner };
+
+// value: the programs that fetch the release and unpack it, by their absolute paths, and how much is fetched: the
+// archive of 2.42.0 is 22,983,178 bytes.
+export const fetcher = '/usr/bin/curl';
+export const unpacker = '/usr/bin/tar';
 const fetchBound = 32 * 1024 * 1024;
 
-const unpacked: Bounds = { entries: 512, most: 256 * 1024 * 1024, mostEach: 128 * 1024 * 1024 };
+// value: the folder the release is placed in, and the name its archive is fetched to inside it, from the engine's
+// folder of data.
+export const placeName = 'tart';
+export const archiveName = `${placeName}/tart.tar.gz`;
 
-async function fetched(runner: Runner, context: Context, release: Release): Promise<Uint8Array> {
-    let ran;
-    try {
-        ran = await runner.run(context, {
+// value: a program of the system run on the release with the PATH of the system's folders alone; one that fails is
+// `unplaced`, with what it said.
+async function ran(
+    context: Context,
+    runner: Runner,
+    command: { readonly args: readonly string[]; readonly program: string },
+    url: string,
+): Promise<void> {
+    const told = await runner.run(context, { ...command, env: [`PATH=${programs}`] });
+    if (told.exit !== 0) {
+        throw unplaced.because(url, new Error(told.errors));
+    }
+}
+
+async function placed(context: Context, placing: Placing, release: Release): Promise<void> {
+    const { data, files, runner } = placing;
+    await ran(
+        context,
+        runner,
+        {
             args: [
                 '--fail',
                 '--silent',
@@ -35,48 +60,62 @@ async function fetched(runner: Runner, context: Context, release: Release): Prom
                 '=https',
                 '--proto-redir',
                 '=https',
+                '--max-filesize',
+                String(fetchBound),
+                '--output',
+                `${data}/${archiveName}`,
                 release.url,
             ],
-            env: [`PATH=${programs}`],
-            most: fetchBound,
             program: fetcher,
-        });
-    } catch (error) {
-        throw unplaced.because(release.url, error);
-    }
-    if (ran.exit !== 0) {
-        throw unplaced.because(release.url, new Error(ran.errors));
-    }
-    return new TextEncoder().encode(ran.output);
-}
-
-// invariant: the engine's own `tart` is placed only where nothing is. The pinned archive is fetched by the system's own
-// `curl`, over https alone and handed no variable but the PATH of the system's folders, its sum is held to the one this
-// build pins, and it is unpacked whole into the folder `tart` of the engine's folder of data, through the door of that
-// folder, or nothing lands, and the sum of the program placed is recorded beside it, which every run is held to. A
-// fetch that fails, or bytes of another sum, are `unplaced`, and nothing is written. The runner hands what a program
-// says as text, so the archive is the bytes of that text: an archive that is no text is of another sum, and places
-// nothing.
-export async function install(
-    context: Context,
-    runner: Runner,
-    files: Files,
-    release: Release,
-): Promise<void> {
-    const archive = await fetched(runner, context, release);
-    const got = summed(archive);
+        },
+        release.url,
+    );
+    const archive = await files.read(context, archiveName, fetchBound);
+    const got = summed(archive.bytes);
     if (got !== release.sum) {
         throw unplaced.of(`${release.url}: its sum is ${got}, and this build pins ${release.sum}`);
     }
+    await ran(
+        context,
+        runner,
+        {
+            args: ['-xzf', `${data}/${archiveName}`, '-C', `${data}/${placeName}`],
+            program: unpacker,
+        },
+        release.url,
+    );
+    await files.remove(context, archiveName, archive.seen);
+    const program = await files.read(context, programName, programBound);
+    await files.write(context, sumName, {
+        data: new TextEncoder().encode(summed(program.bytes)),
+        mode: 0o600,
+        seen: { sum: '', there: false },
+    });
+}
+
+// invariant: the engine's own `tart` is placed only where nothing is: a folder `tart` of the engine's folder of data
+// that holds anything already is `unplaced` and left as it is. The folder is made closed to everyone but the engine's
+// account; the pinned archive is fetched into it as a file by the system's own `curl`, over https alone and handed no
+// variable but the PATH of the system's folders; its bytes, read back through the door of the folder, are held to the
+// sum this build pins; and that same file is unpacked into the folder by the system's own `tar`, so no byte of the
+// release ever passes through what a program says. The archive is then taken away, and the sum of the program placed is
+// recorded beside it, which every run is held to. A fetch that fails, bytes of another sum, an unpack that fails, or any
+// step after the folder was made, is `unplaced`, and the folder is discarded whole, so nothing lands.
+export async function install(context: Context, placing: Placing, release: Release): Promise<void> {
+    const { files } = placing;
+    const there = await files.list(context, '.');
+    if (there.includes(placeName)) {
+        throw unplaced.of(
+            `${release.url}: ${placeName} already holds something, and it is never replaced`,
+        );
+    }
+    await files.private(context, placeName);
     try {
-        await files.unpack(context, archive, 'tart', unpacked);
-        const placed = await files.read(context, programName, programBound);
-        await files.write(context, sumName, {
-            data: new TextEncoder().encode(summed(placed.bytes)),
-            mode: 0o600,
-            seen: { sum: '', there: false },
-        });
+        await placed(context, placing, release);
     } catch (error) {
-        throw unplaced.because(release.url, error);
+        await files.discard(context, placeName);
+        throw held(error)?.mode.code === unplaced.code
+            ? error
+            : unplaced.because(release.url, error);
     }
 }
