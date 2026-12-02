@@ -13,7 +13,7 @@ import { refusal } from '../__setup__/proof.ts';
 import { bell } from './__fixtures__/bells/specs/__setup__/programs/bell/program.ts';
 import { rung } from './__fixtures__/bells/specs/__setup__/programs/rung.ts';
 
-const folder = join(import.meta.dir, '__fixtures__', 'bells', 'specs', 'programs');
+const stale = join(import.meta.dir, '__fixtures__/stale/specs/programs');
 
 describe('extension', () => {
     afterEach(settled);
@@ -47,16 +47,11 @@ describe('extension', () => {
         const read = ledger([bell]);
 
         // Then - every case agrees, every case waits in its pending list, and every answer is a line of its own list
-        expect([
-            read.findings,
-            read.pending,
-            read.waiting,
-            read.unattested.every((line) => read.listed.includes(line)),
-        ]).toStrictEqual([
+        expect([read.findings, read.pending, read.waiting, read.unattested]).toStrictEqual([
             [],
             ['bell/cases/rings.spec.yaml', 'bell/cases/rung.spec.yaml'],
             ['bell/cases/rings.spec.yaml', 'bell/cases/rung.spec.yaml'],
-            true,
+            read.listed,
         ]);
     });
 
@@ -70,19 +65,18 @@ describe('extension', () => {
         );
     });
 
-    test('an answer its own unattested list does not wait for is refused, naming that list', () => {
-        // Given - a program of the same folder whose claim no case runs and no line of its list names
-        const knell = defineProgram({
-            claims: [{ answer: () => ({ stdout: 'toll\n' }), shape: 'toll' }],
-            ledgers: folder,
-            path: { 'ubuntu-24.04': '/usr/local/bin/knell' },
-            program: 'knell',
+    test('ledgers that say a line no case stands behind hold no program', () => {
+        // Given - a program held to a folder whose unattested.txt lists its claim, and which holds no case of it
+        const knock = defineProgram({
+            claims: [{ answer: () => ({ stdout: 'anything\n' }), shape: '' }],
+            ledgers: stale,
+            path: { 'ubuntu-24.04': '/usr/local/bin/knock' },
+            program: 'knock',
         });
-        const machine = createMachine(ubuntu, { programs: [knell] });
 
-        // Then - the answer is refused, and the refusal names the extension's own list
-        expect(refusal(() => machine.run(['knell', 'toll']))).toBe(
-            `nobody attested what \`knell toll\` answers on ubuntu-24.04, and no line of ${folder}/unattested.txt waits for it: attest it on ubuntu-24.04, or list it there`,
+        // Then - no machine takes it, and the refusal says what the ledgers and the cases each say
+        expect(refusal(() => createMachine(ubuntu, { programs: [knock] }))).toBe(
+            `the ledgers of ${stale} are not what its cases say: a claim nobody proved: \`knock\`: add a case that runs it; its unattested.txt says [ubuntu-24.04: knock], and its cases leave [] unattested`,
         );
     });
 

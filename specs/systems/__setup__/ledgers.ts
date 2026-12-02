@@ -68,8 +68,38 @@ export function ledger(programs: readonly Program[]): Ledgers {
     };
 }
 
-// value: the ledger a machine holds a set of an extension's programs to, its list named by its path for a refusal.
+function said(lines: readonly string[]): string {
+    return `[${lines.join(', ')}]`;
+}
+
+function same(a: readonly string[], b: readonly string[]): boolean {
+    return said(a.toSorted()) === said(b.toSorted());
+}
+
+// invariant: a machine holds an extension's programs to its ledgers only when they are what its cases say: no case
+// disagrees and every claim is run, its `unattested.txt` is the answers its cases leave unattested, and its
+// `pending.txt` the cases no real run attested; a line no case stands behind answers nothing.
 
 export function heldBy(programs: readonly Program[]): Ledger {
-    return { held: ledger(programs), list: join(folderOf(programs), 'unattested.txt') };
+    const folder = folderOf(programs);
+    const read = ledger(programs);
+    const wrong = [
+        ...read.findings,
+        ...(same(read.listed, read.unattested)
+            ? []
+            : [
+                  `its unattested.txt says ${said(read.listed)}, and its cases leave ${said(read.unattested)} unattested`,
+              ]),
+        ...(same(read.waiting, read.pending)
+            ? []
+            : [
+                  `its pending.txt says ${said(read.waiting)}, and the cases pending are ${said(read.pending)}`,
+              ]),
+    ];
+    if (wrong.length > 0) {
+        throw new RefusedError(
+            `the ledgers of ${folder} are not what its cases say: ${wrong.join('; ')}`,
+        );
+    }
+    return { held: read, list: join(folder, 'unattested.txt') };
 }
