@@ -1,0 +1,10 @@
+description: a folder that still holds a name is not taken away, and what it holds stays (ENOTEMPTY)
+given:
+    tree:
+        a: { folder: { b: { file: kept } } }
+calls:
+    - { verb: unlinkat, name: a, flags: [AT_REMOVEDIR], answer: { errno: ENOTEMPTY } }
+then:
+    names: [a]
+    texts: { a/b: kept }
+branches: [unlinkat/ENOTEMPTY]

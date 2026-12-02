@@ -9,3 +9,5 @@ calls:
     - { verb: close, fd: held, answer: { value: null } }
 then:
     names: []
+branches:
+    [boot.openFolder/done, close/done, mkdirat/done, readdir/done, readdir/removed, unlinkat/folder]

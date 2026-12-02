@@ -22,3 +22,13 @@ calls:
 then:
     names: [lock]
     texts: { lock: new }
+branches:
+    [
+        boot.fstat/done,
+        boot.read/done,
+        boot.write/done,
+        flock/done,
+        fstatat/done,
+        openat/opened,
+        renameat/replaced,
+    ]
