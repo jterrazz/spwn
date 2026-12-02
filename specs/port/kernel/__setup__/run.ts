@@ -1,12 +1,11 @@
-import { realKernel } from '@spwn/core/engine/system';
 import type { Call, KernelCase, KernelSystem } from '@spwn/specs/systems/kernel';
 import { answerFor, isRecord, matches, refusedName } from '@spwn/specs/systems/kernel';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { apart, listed } from './apart.ts';
-import { lay, loaded } from './ground.ts';
 import type { Door, Kernel } from './ground.ts';
+
+// invariant: this runner holds a case to any kernel it is handed and reaches no real one: the real kernel's runner is
+// `real.ts`, so a run on the emulated kernel loads nothing of the system brick's real adapter, its door's file above all.
 
 type Child = Extract<Awaited<ReturnType<Kernel['spawn']>>, { value: unknown }>['value'];
 
@@ -26,10 +25,6 @@ export type Grounded = {
 
 // value: what a run of one case holds: its kernel, and what each call kept under its name.
 type Run = Grounded & { readonly kept: Map<string, unknown> };
-
-const ending = (code: number): never => {
-    throw new Error(`a kernel case asked the process to end with ${String(code)}`);
-};
 
 // value: the system this process runs on, as a case says it.
 export const hostSystem: KernelSystem = process.platform === 'darwin' ? 'darwin' : 'linux';
@@ -302,35 +297,4 @@ export async function runOn(grounded: Grounded, laid: KernelCase): Promise<reado
     } finally {
         await ended(run);
     }
-}
-
-// value: a case run in this process on the real kernel, in a temporary folder of its own, short as a socket's path
-// must be: every disagreement between the case and the real answer, the first first; none when the kernel answered as
-// the case says.
-export async function runKernelCaseHere(laid: KernelCase): Promise<readonly string[]> {
-    const root = realpathSync(mkdtempSync('/tmp/spwn-c-'));
-    const beside = realpathSync(mkdtempSync('/tmp/spwn-d-'));
-    const kernel = realKernel(ending);
-    try {
-        lay(root, laid.tree);
-        const door = await loaded(kernel, beside);
-        const held = await kernel.boot.openFolder(root);
-        const words = { $root: root, ...listed() };
-        return await runOn(
-            { door, held: 'value' in held ? held.value : -1, kernel, root, system: hostSystem, words },
-            laid,
-        );
-    } finally {
-        Bun.spawnSync(['chmod', '-R', 'u+rwx', root]);
-        rmSync(root, { force: true, recursive: true });
-        rmSync(beside, { force: true, recursive: true });
-    }
-}
-
-// value: a case run on the real kernel, in a process of its own, the program `alone` names, when the case says the
-// environment it runs in.
-export async function runKernelCase(laid: KernelCase, alone: string): Promise<readonly string[]> {
-    return laid.environment === undefined
-        ? await runKernelCaseHere(laid)
-        : await apart(laid, laid.environment, alone);
 }
