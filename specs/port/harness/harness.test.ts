@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { compare, frozen, normalized, ownHome, recorded } from '../__setup__/differential.ts';
-import type { Side } from '../__setup__/differential.ts';
+import type { Side, Told } from '../__setup__/differential.ts';
 
 const folders: string[] = [];
 
@@ -30,7 +30,7 @@ function scripted(told: Readonly<Record<string, string>>, left: readonly string[
     };
 }
 
-const none = { left: new Set<string>(), lines: new Set<string>() };
+const none = { left: new Set<string>(), lines: new Map<string, Told>() };
 const status = '{"call":"engine.status","input":{}}';
 const unknown = '{"call":"no.such","input":{}}';
 const refusal = '{"failure":{"code":"call.unknown"}}\n';
@@ -60,7 +60,15 @@ describe('harness', () => {
         const found = await compare([unknown], oracle, port, none);
         const listed = await compare([unknown], oracle, port, {
             left: new Set(),
-            lines: new Set([unknown]),
+            lines: new Map([
+                [
+                    unknown,
+                    {
+                        now: '{"failure":{"code":"call.other"}}',
+                        oracle: '{"failure":{"code":"call.unknown"}}',
+                    },
+                ],
+            ]),
         });
 
         // Then - named by its call with both answers, and let through by its row alone
@@ -72,6 +80,36 @@ describe('harness', () => {
         ]);
     });
 
+    test('a row lets through only the answers it writes, and fails once both engines agree or its line goes unasked', async () => {
+        // Given - a row for the status whose cells are no answer, a port that breaks the status, and a row of a line
+        // both engines tell alike
+        const oracle = scripted({ [status]: '{"answer":{"open":true}}\n', [unknown]: refusal });
+        const broken = scripted({ [status]: '{"answer":{"open":false}}\n', [unknown]: refusal });
+        const loose = await compare([status], oracle, broken, {
+            left: new Set(),
+            lines: new Map([[status, { now: 'y', oracle: 'x' }]]),
+        });
+        const agreed = await compare([unknown], oracle, oracle, {
+            left: new Set(),
+            lines: new Map([[unknown, { now: 'call.other', oracle: 'call.unknown' }]]),
+        });
+        const unasked = await compare([], oracle, oracle, {
+            left: new Set(),
+            lines: new Map([[unknown, { now: 'call.other', oracle: 'call.unknown' }]]),
+        });
+
+        // Then - the broken status fails though a row names its line, and both rows are stale
+        expect([loose.differences, agreed.differences, unasked.differences]).toStrictEqual([
+            [
+                'engine.status: the oracle told {"answer":{"open":true}}, the port told {"answer":{"open":false}}, where its row writes the oracle telling x and the port y',
+            ],
+            [
+                'no.such: a row lets it differ, and both engines told {"failure":{"code":"call.unknown"}}: the row is stale',
+            ],
+            [`a row lets ${unknown} differ, a line the differential never asked`],
+        ]);
+    });
+
     test('a file one engine left and the other did not fails, unless the port owes it', async () => {
         // Given - the oracle leaving its memory, the port a lock of its own
         const oracle = scripted({}, ['memory.db file 600']);
@@ -79,7 +117,7 @@ describe('harness', () => {
         const found = await compare([], oracle, port, none);
         const owed = await compare([], oracle, port, {
             left: new Set(['memory.db', 'engine.lock']),
-            lines: new Set(),
+            lines: new Map(),
         });
 
         // Then - each side's file is named, and an owed file is let through

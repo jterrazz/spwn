@@ -14,8 +14,8 @@ import {
     recorded,
     started,
 } from '../__setup__/differential.ts';
-import type { Side } from '../__setup__/differential.ts';
-import { divergences, leftBy, untranslated } from '../__setup__/ledger.ts';
+import type { Allowed, Side } from '../__setup__/differential.ts';
+import { divergences, engines, leftBy, untranslated } from '../__setup__/ledger.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -70,9 +70,9 @@ function line(call: string): string {
     return JSON.stringify({ call, input: {} });
 }
 
-// value: what the differential lets differ: the lines a row of the wire writes, the paths a row of the files left
-// writes, and the files the port owes, each a line `differential::<path>` of `untranslated.txt`.
-function allowed(): { readonly left: ReadonlySet<string>; readonly lines: ReadonlySet<string> } {
+// value: what the differential lets differ: the lines a row of the two engines writes with both answers, the paths a
+// row of the files left writes, and the files the port owes, each a line `differential::<path>` of `untranslated.txt`.
+function allowed(): Allowed {
     const { rows } = divergences(readFileSync(join(port, 'divergences.md'), 'utf8'));
     const owed = untranslated(readFileSync(join(port, 'untranslated.txt'), 'utf8')).lines;
     return {
@@ -80,7 +80,11 @@ function allowed(): { readonly left: ReadonlySet<string>; readonly lines: Readon
             ...rows.flatMap((one) => (one.left === '' ? [] : [one.left])),
             ...owed.filter((one) => one.path === leftBy).map((one) => one.name),
         ]),
-        lines: new Set(rows.flatMap((one) => (one.asked === '' ? [] : [one.asked]))),
+        lines: new Map(
+            rows.flatMap((one) =>
+                one.section === engines ? [[one.asked, { now: one.now, oracle: one.oracle }]] : [],
+            ),
+        ),
     };
 }
 
@@ -118,8 +122,9 @@ describe('differential', () => {
                 : await started([oracle, 'internal', 'engine'], theirs);
         const oracleSide = mode === 'record' ? recorded(live, fixture) : live;
         const lets = allowed();
+        const asked = [opening, ...refusals, ...known.map(line)];
         const found = await compare(
-            [opening, ...refusals, ...known.map(line)],
+            [...asked, ...[...lets.lines.keys()].filter((one) => !asked.includes(one))],
             oracleSide,
             portSide,
             lets,

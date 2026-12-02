@@ -4,18 +4,27 @@ import { join } from 'node:path';
 // value: a test a ledger names: the file of the repository that holds it, and its name as that file writes it.
 export type Named = { readonly name: string; readonly path: string };
 
-// value: one row of `divergences.md`: its section, what differs, the line asked when the section is the wire's and the
-// row writes one, the path from the home when it is the files left's, what asked for it, the tests red on the
-// oracle's answer, and the line of the file it stands on.
+// value: one row of `divergences.md`: its section, what differs, and for a row of the two engines the line asked with
+// the oracle's exact answer and the port's; the path from the home for a row of the files left; what asked for it, the
+// tests red on the oracle's answer, and the line of the file it stands on.
 export type Divergence = {
     readonly asked: string;
     readonly by: string;
     readonly left: string;
     readonly line: number;
+    readonly now: string;
+    readonly oracle: string;
     readonly section: string;
     readonly subject: string;
     readonly tests: readonly Named[];
 };
+
+// value: the section whose rows the differential reads as answers: each writes the line asked, then the oracle's answer
+// and the port's, each exactly as told, the end of its line left out.
+export const engines = 'The two engines';
+
+// value: the section whose rows the differential reads as paths: each writes the path from the home it lets differ.
+export const filesLeft = 'The files left';
 
 // value: one line of `untranslated.txt`: the Go test with no twin, the lot of the plan that owes it, and why.
 export type Untranslated = Named & {
@@ -28,13 +37,19 @@ const cells = 5;
 const named = /^`(?<path>[^`]+)` › (?<name>.+)$/u;
 const owedLine = /^(?<path>\S+)::(?<name>\S+) owed by (?<owner>[A-Z0-9-]+): (?<reason>.+)$/u;
 
+// invariant: a cell ends at a bar no backslash escapes, and `\|` inside a cell is a bar of its text.
 function split(text: string): string[] {
     return text
         .trim()
         .replace(/^\|/u, '')
-        .replace(/\|$/u, '')
-        .split('|')
-        .map((cell) => cell.trim());
+        .replace(/(?<!\\)\|$/u, '')
+        .split(/(?<!\\)\|/u)
+        .map((cell) => cell.trim().replaceAll('\\|', '|'));
+}
+
+// value: the text of a cell that is one span in backticks and nothing else, or nothing.
+function exact(cell: string): string | undefined {
+    return /^`(?<text>[^`]+)`$/u.exec(cell)?.groups?.text;
 }
 
 function tests(cell: string): readonly Named[] | undefined {
@@ -45,13 +60,22 @@ function tests(cell: string): readonly Named[] | undefined {
     return found.map((one) => ({ name: one?.groups?.name ?? '', path: one?.groups?.path ?? '' }));
 }
 
-// value: the line a row of the wire asks: the first text in backticks of its first cell that is a line with a call.
-function asked(section: string, subject: string): string {
-    if (section !== 'The wire') {
-        return '';
+// invariant: a row of the two engines is three exact cells, the line asked, a line with a call, then the oracle's
+// answer and the port's; anything else in one of them refuses the row, so no row lets an answer through unread.
+function answered(
+    said: readonly string[],
+    where: string,
+): { readonly asked: string; readonly now: string; readonly oracle: string } | string {
+    const asked = exact(said[0] ?? '');
+    const oracle = exact(said[1] ?? '');
+    const now = exact(said[2] ?? '');
+    if (asked === undefined || !asked.startsWith('{"call":')) {
+        return `${where}: a row of ${engines} writes the line asked in backticks, alone in its cell`;
     }
-    const line = /`(?<line>\{"call":[^`]*\})`/u.exec(subject);
-    return line?.groups?.line ?? '';
+    if (oracle === undefined || now === undefined) {
+        return `${where}: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`;
+    }
+    return { asked, now, oracle };
 }
 
 function divergence(section: string, text: string, line: number): Divergence | string {
@@ -70,9 +94,17 @@ function divergence(section: string, text: string, line: number): Divergence | s
     if (by === '') {
         return `${where}: the row says nothing of what asked for it`;
     }
-    const left =
-        section === 'The files left' ? (/`(?<path>[^`]+)`/u.exec(subject)?.groups?.path ?? '') : '';
-    return { asked: asked(section, subject), by, left, line, section, subject, tests: found };
+    const left = section === filesLeft ? (exact(subject) ?? '') : '';
+    if (section === filesLeft && left === '') {
+        return `${where}: a row of ${filesLeft} writes the path from the home in backticks, alone in its cell`;
+    }
+    if (section !== engines) {
+        return { asked: '', by, left, line, now: '', oracle: '', section, subject, tests: found };
+    }
+    const told = answered(said, where);
+    return typeof told === 'string'
+        ? told
+        : { ...told, by, left, line, section, subject, tests: found };
 }
 
 // invariant: a row is a line of a table under a `##` heading, past its head and its rule; every other line is prose.
@@ -141,14 +173,45 @@ function holds(root: string, path: string): string | undefined {
     return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 }
 
-// invariant: a test is held when its file exists in the repository and writes its name as the ledger gives it.
+function escaped(name: string): string {
+    return name.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+}
+
+// value: how a test file of each language declares a test of a name: `test('<name>'` (or `it`, `test.each(...)`) in
+// TypeScript, `func Test<Name>(` in Go, `#[test] fn <name>(` in Rust, and a fixture of the rules' bites by the rule
+// it `breaks`.
+function declares(path: string, name: string): RegExp | undefined {
+    const quoted = String.raw`(['"\x60])${escaped(name)}\1`;
+    if (/\.test\.tsx?$/u.test(path)) {
+        return new RegExp(String.raw`\b(?:test|it)(?:\.each[\s\S]*?\))?\(\s*${quoted}`, 'u');
+    }
+    if (path.startsWith('specs/architecture/bites/__fixtures__/') && path.endsWith('.ts')) {
+        return new RegExp(String.raw`\bbreaks:\s*${quoted}`, 'u');
+    }
+    if (path.endsWith('_test.go') && name.startsWith('Test')) {
+        return new RegExp(String.raw`^func ${escaped(name)}\(`, 'mu');
+    }
+    if (path.endsWith('_test.rs') || path.includes('/tests/')) {
+        return new RegExp(String.raw`#\[test\]\s*\n\s*fn ${escaped(name)}\(`, 'u');
+    }
+    return undefined;
+}
+
+// value: the folder of the ledgers, whose files never stand for a test.
+const ledgers = 'specs/port/';
+
+// invariant: a test is held when a test file of the repository, never a ledger, declares a test of its very name.
 export function held(root: string, given: readonly Named[]): readonly string[] {
     return given.flatMap((one) => {
         const text = holds(root, one.path);
         if (text === undefined) {
             return [`${one.path} is no file of the repository`];
         }
-        return text.includes(one.name) ? [] : [`${one.path} holds no test named \`${one.name}\``];
+        const declared = declares(one.path, one.name);
+        if (one.path.startsWith(ledgers) || declared === undefined) {
+            return [`${one.path} is no test file a ledger may name`];
+        }
+        return declared.test(text) ? [] : [`${one.path} declares no test named \`${one.name}\``];
     });
 }
 

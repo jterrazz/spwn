@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, held, lots, owed, untranslated } from '../__setup__/ledger.ts';
+import { divergences, engines, held, lots, owed, untranslated } from '../__setup__/ledger.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -60,7 +60,7 @@ describe('ledger', () => {
             'divergences.md:7: the row says nothing of what asked for it',
         ]);
         expect(rows.rows.flatMap((row) => held(root, row.tests))).toStrictEqual([
-            'specs/port/divergences.md holds no test named `a test written nowhere`',
+            'specs/port/divergences.md is no test file a ledger may name',
         ]);
         expect(lines.refused).toStrictEqual([
             'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`',
@@ -72,17 +72,33 @@ describe('ledger', () => {
         ]);
     });
 
-    test('the lines of the wire name the line asked, which the differential reads', () => {
-        // Given - the divergences of the section "The wire"
-        const wire = divergences(read('divergences.md')).rows.filter(
-            (row) => row.section === 'The wire',
+    test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
+        // Given - the reader's attack: the status let through by cells that are no answer and a test that is the
+        // ledger itself; then a test named by its words alone, in a file that declares no test of that name
+        const rows = divergences(
+            [
+                `## ${engines}`,
+                '',
+                '| Line | The oracle | Now | Asked by | Red |',
+                '| --- | --- | --- | --- | --- |',
+                '| `{"call":"engine.status","input":{}}` | x | y | z | `specs/port/divergences.md` › the oracle |',
+                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{"a":"b\\|c"}}` | z | `specs/port/divergences.md` › the oracle |',
+                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `specs/port/ledger/ledger.test.ts` › every divergence row is five cells |',
+                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/types.ts` › is a yes or no written |',
+                '| `{"call":"engine.status","input":{}}` | `{"answer":{}}` | `{"answer":{}}` | z | `core/kernel/schema/__tests__/composer.test.ts` › a yes or no the port refuses |',
+            ].join('\n'),
         );
 
-        // Then - four write a line asked, each whole, the call first
-        const asked = wire.flatMap((row) => (row.asked === '' ? [] : [row.asked]));
-        expect([asked.length, asked.every((line) => line.startsWith('{"call":'))]).toStrictEqual([
-            4,
-            true,
+        // Then - the first row is refused, the second reads its bar, and none of the four tests is held
+        expect(rows.refused).toStrictEqual([
+            `divergences.md:5: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`,
+        ]);
+        expect(rows.rows[0]?.now).toBe('{"answer":{"a":"b|c"}}');
+        expect(rows.rows.flatMap((row) => held(root, row.tests))).toStrictEqual([
+            'specs/port/divergences.md is no test file a ledger may name',
+            'specs/port/ledger/ledger.test.ts is no test file a ledger may name',
+            'core/kernel/schema/types.ts is no test file a ledger may name',
+            'core/kernel/schema/__tests__/composer.test.ts declares no test named `a yes or no the port refuses`',
         ]);
     });
 });

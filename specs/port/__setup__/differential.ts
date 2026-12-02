@@ -85,14 +85,58 @@ export function pathOf(entry: string): string {
     return entry.split(' ')[0] ?? '';
 }
 
+// value: the two answers a row of the divergences writes for a line: the oracle's and the port's, each exactly as told,
+// the end of its line left out.
+export type Told = { readonly now: string; readonly oracle: string };
+
+// value: what the differential lets differ: the lines a row writes with their two answers, and the paths the port owes.
+export type Allowed = {
+    readonly left: ReadonlySet<string>;
+    readonly lines: ReadonlyMap<string, Told>;
+};
+
+// invariant: a line told alike by both engines passes, and a row that writes it is stale; a line told otherwise passes
+// only by a row whose two answers are exactly those told; a row whose line was never asked is stale.
+function judged(
+    told: readonly { readonly line: string; readonly oracle: string; readonly port: string }[],
+    allowed: ReadonlyMap<string, Told>,
+): readonly string[] {
+    const asked = new Set(told.map((one) => one.line));
+    const unasked = [...allowed.keys()]
+        .filter((line) => !asked.has(line))
+        .map((line) => `a row lets ${line} differ, a line the differential never asked`);
+    return [
+        ...told.flatMap((one) => {
+            const row = allowed.get(one.line);
+            const name = called(one.line) || one.line;
+            const oracle = one.oracle.trim();
+            const port = one.port.trim();
+            if (one.oracle === one.port) {
+                return row === undefined
+                    ? []
+                    : [`${name}: a row lets it differ, and both engines told ${port}: the row is stale`];
+            }
+            if (row !== undefined && row.oracle === oracle && row.now === port) {
+                return [];
+            }
+            const written =
+                row === undefined
+                    ? ''
+                    : `, where its row writes the oracle telling ${row.oracle} and the port ${row.now}`;
+            return [`${name}: the oracle told ${oracle}, the port told ${port}${written}`];
+        }),
+        ...unasked,
+    ];
+}
+
 // invariant: every line is asked of both engines in the same order, then both end and their homes are read; a line
-// told otherwise is a difference unless a row of the divergences writes that very line, and the files left differ
-// only where the port owes them, as `left` names.
+// told otherwise is a difference unless a row of the divergences writes that very line with both answers as told,
+// and the files left differ only where the port owes them, as `left` names.
 export async function compare(
     lines: readonly string[],
     oracle: Side,
     port: Side,
-    allowed: { readonly lines: ReadonlySet<string>; readonly left: ReadonlySet<string> },
+    allowed: Allowed,
 ): Promise<Compared> {
     const told: { line: string; oracle: string; port: string }[] = [];
     for (const line of lines) {
@@ -100,13 +144,7 @@ export async function compare(
     }
     await oracle.end();
     await port.end();
-    const answers = told.flatMap((one) =>
-        one.oracle === one.port || allowed.lines.has(one.line)
-            ? []
-            : [
-                  `${called(one.line) || one.line}: the oracle told ${one.oracle.trim()}, the port told ${one.port.trim()}`,
-              ],
-    );
+    const answers = judged(told, allowed.lines);
     const theirs = oracle.left();
     const ours = port.left();
     const owed = (one: string): boolean => allowed.left.has(pathOf(one));
