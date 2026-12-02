@@ -15,4 +15,4 @@ calls:
     - { verb: flock, fd: c, flags: [LOCK_SH, LOCK_NB], answer: { value: null } }
     - { verb: flock, fd: c, flags: [LOCK_EX, LOCK_NB], answer: { errno: EAGAIN } }
     - { verb: flock, fd: c, flags: [LOCK_EX], answer: { errno: EINVAL } }
-    - { verb: flock, fd: a, flags: [LOCK_UN], answer: { errno: EBADF } }
+    - { verb: flock, fd: c, flags: [LOCK_SH], answer: { errno: EINVAL } }
