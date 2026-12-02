@@ -1,0 +1,223 @@
+import { judged, made as madeBy } from '../../../internal/infrastructure/local/held.ts';
+import { held, homed, modeOf, trusted } from './__setup__/held.ts';
+import { kernels, open } from '../__setup__/kernels.ts';
+import { integration } from '../files.specification.ts';
+
+describe('held', () => {
+    test.each(kernels())(
+        '%s: the folder of the state is made closed to others, under a home whose folders are its user alone',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a home with no folder of state yet
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                const refused = await trusted(ground, state, home);
+                return {
+                    evidence: [
+                        refused,
+                        await modeOf(ground, `${home}/.local`),
+                        await modeOf(ground, `${home}/.local/state`),
+                        await modeOf(ground, state),
+                        await ground.uid(state),
+                    ],
+                    ground,
+                };
+            });
+
+            // Then - nothing refuses it, and each folder made on the way is its user's alone
+            const { ground } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                undefined,
+                '700',
+                '700',
+                '700',
+                ground.user,
+            ]);
+        },
+    );
+
+    test.each(kernels())(
+        '%s: a folder above the state that others may write refuses the start, and nothing is made below it',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a home whose `.local` the group may write
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await ground.mkdir(`${home}/.local`, 0o700);
+                await ground.chmod(`${home}/.local`, 0o770);
+                const refused = await trusted(ground, state, home);
+                return { evidence: [refused, await ground.stat(`${home}/.local/state`)], home };
+            });
+
+            // Then - the start is refused by that folder, named, and no folder of state is made
+            const { home } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770`,
+                undefined,
+            ]);
+        },
+    );
+
+    test.each(kernels())(
+        '%s: a home that others may write refuses the start',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a home every user may write
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await ground.chmod(home, 0o777);
+                const refused = await trusted(ground, state, home);
+                return { evidence: refused, home };
+            });
+
+            // Then - the home itself is named
+            const { home } = result.value;
+            expect(result.value.evidence).toBe(
+                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home} may be written by others, mode 0777`,
+            );
+        },
+    );
+
+    test.each(kernels())(
+        '%s: a folder above the state that is a link refuses the start',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a home whose `.local` is a link to a folder elsewhere
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                const elsewhere = `${home}/elsewhere`;
+                await ground.mkdir(elsewhere, 0o700);
+                await ground.symlink(elsewhere, `${home}/.local`);
+                const refused = await trusted(ground, state, home);
+                return { evidence: [refused, await ground.stat(`${elsewhere}/state`)], home };
+            });
+
+            // Then - the link is named, and nothing is made where it leads
+            const { home } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local is a link`,
+                undefined,
+            ]);
+        },
+    );
+
+    test.each(kernels())(
+        '%s: a folder on the way that a start beside has just made is read and judged, never refused for being there',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a folder another start made between this one's read and make, and a folder whose parent is gone
+                const ground = await open(kernelName, machines);
+                const { home } = await homed(ground);
+                await ground.mkdir(`${home}/.local`, 0o700);
+                const told = await madeBy(ground.kernel, `${home}/.local`);
+                const orphan = await madeBy(ground.kernel, `${home}/gone/state`);
+                return {
+                    evidence: [typeof told === 'string' ? told : [told.kind, told.uid], orphan],
+                    ground,
+                    home,
+                };
+            });
+
+            // Then - the folder made beside is read as a folder of this user's, and a make that cannot be is still said
+            const { ground, home } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                ['folder', ground.user],
+                `refused: ${home}/gone/state could not be made: ENOENT`,
+            ]);
+        },
+    );
+
+    test.each(kernels())(
+        "%s: a folder on the way owned by another user refuses the start, and root's is accepted",
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - one folder of this user's, read as owned by user 4242, then as owned by root
+                const ground = await open(kernelName, machines);
+                const { home } = await homed(ground);
+                const stat = await madeBy(ground.kernel, home);
+                const as = (uid: number): string | undefined =>
+                    typeof stat === 'string' ? stat : judged(ground.user, home, { ...stat, uid });
+                return { evidence: [as(4242), as(0)], home };
+            });
+
+            // Then - another user's folder is refused by its owner, named; root's is judged like the user's own
+            const { home } = result.value;
+            expect(result.value.evidence).toStrictEqual([
+                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home} is owned by user 4242`,
+                undefined,
+            ]);
+        },
+    );
+
+    test.each(kernels())(
+        '%s: a folder of state that is not under its home refuses the start',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a state folder placed beside the home, not in it
+                const ground = await open(kernelName, machines);
+                const { home } = await homed(ground);
+                const refused = await trusted(ground, '/tmp/spwn-next', home);
+                return { evidence: refused, home };
+            });
+
+            // Then - it is refused as no folder of that home
+            const { home } = result.value;
+            expect(result.value.evidence).toBe(
+                `refused: the engine's state is held in its home, and /tmp/spwn-next is not under ${home}`,
+            );
+        },
+    );
+
+    test.each(kernels())(
+        '%s: the folder of the state is held by its descriptor, and a socket in it read by its identity',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a folder of state made, held, and a socket name that holds no socket
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                const folder = await held(ground, state);
+                const told =
+                    typeof folder === 'string'
+                        ? [folder]
+                        : [
+                              await folder.socket('engine.sock'),
+                              await folder.at(`${state}/engine.sock`),
+                          ];
+                if (typeof folder !== 'string') {
+                    await folder.close();
+                }
+                return told;
+            });
+
+            // Then - it is held, and no socket is told where there is none
+            expect(result.value).toStrictEqual([undefined, undefined]);
+        },
+    );
+
+    test.each(kernels())(
+        '%s: a socket that cannot be bound is refused in the system brick sentence, naming the system number',
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a held folder whose socket name a file already holds
+                const ground = await open(kernelName, machines);
+                const { home, state } = await homed(ground);
+                await trusted(ground, state, home);
+                await ground.write(`${state}/engine.sock`, '');
+                const folder = await held(ground, state);
+                const told =
+                    typeof folder === 'string' ? folder : await folder.listen('engine.sock');
+                if (typeof folder !== 'string') {
+                    await folder.close();
+                }
+                return { evidence: told, state };
+            });
+
+            // Then - refused, the place and the system's word named
+            const { state } = result.value;
+            expect(result.value.evidence).toBe(
+                `refused: ${state}/engine.sock could not be listened on: EADDRINUSE`,
+            );
+        },
+    );
+});
