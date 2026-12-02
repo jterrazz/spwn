@@ -75,6 +75,13 @@ export function described(
     };
 }
 
+// invariant: a path a file is opened, stated or resolved by is read from the root, never from the folder this process
+// stands in, which another verb may have moved: one that does not start at `/` is refused as an argument the system
+// refuses.
+function rooted(path: string): Answer<never> | undefined {
+    return path.startsWith('/') ? undefined : { errno: system.errno.EINVAL };
+}
+
 // value: the verbs of the system's files on a path, which need no door, each run at once and answered as a promise
 // settled with it, a refusal numbered by `numbered`; a descriptor closed through them is told to `closed` first, so
 // that the process does not let it go again at its end.
@@ -108,20 +115,23 @@ export function filed(
                 ),
             ),
         openFile: async (path) =>
-            await settled(numbered, () =>
+            rooted(path) ??
+            (await settled(numbered, () =>
                 openSync(path, files.O_RDONLY + files.O_NOFOLLOW + files.O_NONBLOCK),
-            ),
+            )),
         openFolder: async (path) =>
             await settled(numbered, () =>
                 openSync(path, files.O_RDONLY + files.O_DIRECTORY + files.O_NOFOLLOW),
             ),
         readdir: async (path) => await settled(numbered, () => readdirSync(path)),
-        realpath: async (path) => await settled(numbered, () => realpathSync.native(path)),
+        realpath: async (path) =>
+            rooted(path) ?? (await settled(numbered, () => realpathSync.native(path))),
         rm: async (path) =>
             await done(numbered, () => {
                 rmSync(path, { force: true });
             }),
         stat: async (path) =>
-            await settled(numbered, () => stated(statSync(path, { bigint: true }))),
+            rooted(path) ??
+            (await settled(numbered, () => stated(statSync(path, { bigint: true })))),
     };
 }

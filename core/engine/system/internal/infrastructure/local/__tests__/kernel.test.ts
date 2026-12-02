@@ -412,4 +412,21 @@ describe('kernel', () => {
         }
         await kernel.boot.close(fd);
     });
+
+    test('a path is taken from the root alone by every verb that opens, states or resolves one', async () => {
+        // Given - the folder this process stands in, named without the root
+        const kernel = realKernel(ending);
+        const told = await Promise.all([
+            kernel.boot.openFile('.'),
+            kernel.boot.stat('.'),
+            kernel.boot.realpath('.'),
+        ]);
+
+        // Then - each is refused as an argument the system refuses, never read from the process's folder
+        expect(told.map((each) => ('errno' in each ? kernel.named(each.errno) : each))).toStrictEqual([
+            'EINVAL',
+            'EINVAL',
+            'EINVAL',
+        ]);
+    });
 });
