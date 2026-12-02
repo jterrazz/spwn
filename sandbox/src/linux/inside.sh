@@ -31,7 +31,7 @@ root=$layer/root
 mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
 mount --bind "$root/proc/sys" "$root/proc/sys"
 mount -o remount,bind,ro "$root/proc/sys"
-mount -t tmpfs -o size=16m,mode=0755,nosuid,nodev spwn-run "$root/run"
+mount -t tmpfs -o size=16m,mode=0755,nosuid,nodev,noexec spwn-run "$root/run"
 mkdir -m 0755 "$root/run/spwn-box" "$root/run/sshd" "$root/run/user"
 mount --bind "$box/meta" "$root/run/spwn-box"
 mount --bind "$box/tmp" "$root/tmp"
@@ -46,7 +46,7 @@ for device in null zero full random urandom; do
 done
 mkdir -m 0755 "$root/dev/pts"
 mkdir -m 1777 "$root/dev/shm"
-mount -t devpts -o newinstance,ptmxmode=0666,mode=0620,gid=5 spwn-pts "$root/dev/pts"
+mount -t devpts -o newinstance,ptmxmode=0666,mode=0620,gid=5,nosuid,noexec spwn-pts "$root/dev/pts"
 mount -t tmpfs -o size=16m,mode=1777,nosuid,nodev spwn-shm "$root/dev/shm"
 ln -s pts/ptmx "$root/dev/ptmx"
 ln -s /proc/self/fd "$root/dev/fd"

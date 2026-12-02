@@ -21,7 +21,8 @@ for key in SigIgn SigBlk CapBnd CapEff NoNewPrivs; do
 done
 echo "terminal: $(yes_no test -t 0)"
 for place in / /tmp /proc /proc/sys /run /dev /dev/shm /dev/pts /etc/sudoers.d /sys; do
-	echo "file system of $place: $(findmnt -no FSTYPE -T "$place" | head -1) $(findmnt -no OPTIONS -T "$place" | head -1 | cut -d, -f1)"
+	options=$(findmnt -no OPTIONS -T "$place" | head -1 | tr ',' '\n' | grep -xE 'ro|rw|nosuid|nodev|noexec' | paste -sd' ')
+	echo "file system of $place: $(findmnt -no FSTYPE -T "$place" | head -1) $options"
 done
 echo "hostname: $(hostname)"
 echo "loopback up: $(yes_no ip -o link show up dev lo)"
