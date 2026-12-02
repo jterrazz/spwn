@@ -69,6 +69,18 @@ describe('tree', () => {
         expect(took).toBeLessThan(1500);
     });
 
+    test('100,000 directives of tags, 1.5 MB, are read far under the bound of a shape', () => {
+        // Given - a size at which a scan of the handles for each new one takes over ten times the bound
+        const raw = `${numbered(100_000, (i) => `%TAG !${i.toString(36)}! x`, '\n')}\n---\n${head}${steps}`;
+        timed(raw);
+        const [took, said] = timed(raw);
+
+        // Then - the document is read whole, under the bound of a shape
+        expect(raw.length).toBeGreaterThan(1_300_000);
+        expect(said).toStrictEqual([]);
+        expect(took).toBeLessThan(1500);
+    });
+
     test('4 MB of one key written again and again are refused in the time their bytes cost', () => {
         // Given - 800,000 lines that write the same key
         const raw = `${head}${steps}${'a: 1\n'.repeat(800_000)}`;
