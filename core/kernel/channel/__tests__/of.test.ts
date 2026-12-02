@@ -206,6 +206,33 @@ describe('of', () => {
         });
     });
 
+    test('two documents of one name are refused, since a document is its name', () => {
+        // Given - build A, and a call that answers a second document named as the greeting
+        const other = wire.document('greeting', { hello: wire.text() });
+        const calls = [...buildA(), meta('lamps.read', 'Read a lamp.', other)];
+
+        // When - the channels are taken from them
+        const taken = (): readonly Description[] => of(calls, []);
+
+        // Then - the program does not compose
+        expect(taken).toThrow(
+            "the wire holds two documents named `greeting`: a document's name is its identity, so declare it once and hold that one value",
+        );
+    });
+
+    test('one document held by several calls is one document', () => {
+        // Given - build A, whose calls hold the greeting several times
+        const calls = buildA();
+
+        // Then - the channels are taken
+        expect(of(calls, []).map((d) => d.channel)).toStrictEqual([
+            'example',
+            'notes',
+            'shelves',
+            'vault',
+        ]);
+    });
+
     test('a channel is described from its family alone, whatever channel sits beside it', () => {
         // Given - build A described with no guard
         const descriptions = of(buildA(), []);

@@ -31,7 +31,7 @@ export type Carried<W> = W extends Wired<infer T> ? T : never;
 function holding(given: Partial<Holding>): Holding {
     return Object.freeze({
         held: Object.freeze([...(given.held ?? [])]),
-        named: given.named === undefined ? undefined : Object.freeze({ ...given.named }),
+        named: given.named,
         opens: given.opens,
     });
 }
@@ -117,7 +117,7 @@ function documentOf<F extends Keyed>(named: Named | undefined, fields: F): Wired
 }
 
 function nameOf(name: string, kernel: boolean): Named | undefined {
-    return name === '' ? undefined : { kernel, name };
+    return name === '' ? undefined : Object.freeze({ kernel, name });
 }
 
 // value: the forms a document of the wire is declared with, each described as the oracle's describer reads the Go

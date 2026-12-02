@@ -50,6 +50,38 @@ function holds(document: Wired<unknown>, held: Set<string>): void {
     }
 }
 
+// invariant: a document's name is its identity, declared once: two documents of one name are two declarations, and
+// the program that holds both does not compose, where the oracle told two Go types of one name apart by their package.
+function identities(calls: readonly Meta[]): void {
+    const declared = new Map<string, object>();
+    const walk = (document: Wired<unknown>): void => {
+        const holding = document.holds();
+        const { named, opens } = holding;
+        if (named !== undefined) {
+            const first = declared.get(named.name);
+            if (first === named) {
+                return;
+            }
+            if (first !== undefined) {
+                throw new Error(
+                    `channel: the wire holds two documents named \`${named.name}\`: a document's name is its identity, so declare it once and hold that one value`,
+                );
+            }
+            declared.set(named.name, named);
+        }
+        if (opens !== undefined) {
+            walk(opens);
+        }
+        for (const inner of holding.held) {
+            walk(inner);
+        }
+    };
+    for (const meta of calls) {
+        walk(meta.reads);
+        walk(meta.answers);
+    }
+}
+
 function sorted(names: Iterable<string>): string[] {
     return [...names].toSorted(byBytes);
 }
@@ -60,6 +92,7 @@ function sorted(names: Iterable<string>): string[] {
 // document several families answer is a word they share, owned by none, and a document of the kernel is owned by no
 // channel. A closed list lives inside the document that carries it, so every word of the wire is described.
 export function of(calls: readonly Meta[], guards: readonly string[]): readonly Description[] {
+    identities(calls);
     const families = new Map<string, Meta[]>();
     for (const meta of calls) {
         families.set(brick(meta), [...(families.get(brick(meta)) ?? []), meta]);
