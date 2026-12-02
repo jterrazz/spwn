@@ -12,13 +12,15 @@ const service = (label: string): number =>
         stderr: 'ignore',
     }).exitCode;
 
-// value: a launchd job that only waits, under the label given.
+// value: a launchd job that only waits, under the label given, loadable in a login session and in the background one
+// an ssh session is, whose user domain refuses any other job with an I/O error.
 const job = (label: string): string =>
     [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
         '<plist version="1.0"><dict>',
         `<key>Label</key><string>${label}</string>`,
+        '<key>LimitLoadToSessionType</key><array><string>Aqua</string><string>Background</string></array>',
         '<key>ProgramArguments</key><array><string>/bin/sleep</string><string>600</string></array>',
         '</dict></plist>',
         '',
