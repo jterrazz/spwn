@@ -184,7 +184,7 @@ describe('kernel', () => {
         expect([process.cwd(), after]).toStrictEqual([came, mask]);
         expect(readdirSync(path)).toStrictEqual(['s.sock']);
         expect(lstatSync(join(path, 's.sock')).mode % 0o1000).toBe(0o600);
-        expect(readdirSync(came)).not.toContain('s.sock');
+        expect(readdirSync('.')).toStrictEqual(['held']);
         if ('value' in listened) {
             listened.value.stop();
         }
