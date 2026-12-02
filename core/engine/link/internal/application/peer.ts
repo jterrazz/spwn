@@ -11,7 +11,7 @@ import {
 } from '../../../../kernel/channel/channel.ts';
 import type { Description } from '../../../../kernel/channel/channel.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { from, unexpected } from '../../../../kernel/failure/mode.ts';
+import { from } from '../../../../kernel/failure/mode.ts';
 import { describe } from '../../../../kernel/schema/schema.ts';
 import type { Wired } from '../../../../kernel/schema/schema.ts';
 import type { Row } from '../../../device/contract/device.ts';
@@ -64,6 +64,7 @@ export function readable(verdict: Verdict): boolean {
 export type Held = {
     readonly challenge: Uint8Array;
     count: number;
+    readonly device: Row;
     readonly line: string;
     there: Hello;
     theirs: ReadonlyMap<string, Description>;
@@ -71,28 +72,20 @@ export type Held = {
     verdict: Verdict;
 };
 
-const held = new WeakMap<Peer, Held>();
-
-export function heldOf(peer: Peer): Held {
-    const found = held.get(peer);
-    if (found === undefined) {
-        throw unexpected.of('a peer this link did not dial');
-    }
-    return found;
-}
-
 // value: a far Mac this Mac dialed: the device by the name this Mac's book gave it, and the verdict of the two hellos.
-// What else it holds is the link's alone, so nothing that holds a peer sends a frame past the link's checks.
+// What else it holds is the link's alone, in the `Peers` it dialed them into, so nothing that holds a peer sends a
+// frame past the link's checks.
 export class Peer {
     readonly device: Row;
+    readonly #verdict: () => Verdict;
 
-    constructor(device: Row, holding: Held) {
+    constructor(device: Row, verdict: () => Verdict) {
         this.device = device;
-        held.set(this, holding);
+        this.#verdict = verdict;
     }
 
     verdict(): Verdict {
-        return heldOf(this).verdict;
+        return this.#verdict();
     }
 }
 
@@ -100,11 +93,10 @@ export class Peer {
 // them in the order they were counted.
 export async function send(
     context: Context,
-    peer: Peer,
+    holding: Held,
     name: string,
     input: string,
 ): Promise<Uint8Array> {
-    const holding = heldOf(peer);
     holding.count += 1;
     const frame = new Frame({
         call: name,
@@ -117,11 +109,11 @@ export async function send(
 
 async function description(
     context: Context,
-    peer: Peer,
+    holding: Held,
     channel: string,
 ): Promise<Description | undefined> {
     try {
-        const raw = await send(context, peer, describing, marshal({ channel }));
+        const raw = await send(context, holding, describing, marshal({ channel }));
         const answer = readAnswer(decoder.decode(raw));
         if (answer.failure !== undefined) {
             return undefined;
@@ -138,7 +130,7 @@ async function description(
 // changes no verdict, since the marks alone decide.
 export async function described(
     context: Context,
-    peer: Peer,
+    holding: Held,
     verdict: Verdict,
 ): Promise<ReadonlyMap<string, Description>> {
     const theirs = new Map<string, Description>();
@@ -147,7 +139,9 @@ export async function described(
     }
     for (const status of verdict.channels) {
         const given =
-            status.state === differs ? await description(context, peer, status.channel) : undefined;
+            status.state === differs
+                ? await description(context, holding, status.channel)
+                : undefined;
         if (given !== undefined) {
             theirs.set(status.channel, given);
         }
@@ -163,8 +157,8 @@ function promised<Out>(_read: unknown, _answers: Wired<Out>): _read is Out {
 // invariant: what comes back is read strictly as the document the channel's mark promised; one that does not read so
 // trips the channel off, with every channel that needs it, until the next hello, and a refusal the far Mac said is
 // answered as its words.
-export function read<Out>(peer: Peer, family: string, raw: string, answers: Wired<Out>): Out {
-    const holding = heldOf(peer);
+export function read<Out>(holding: Held, family: string, raw: string, answers: Wired<Out>): Out {
+    const far = holding.device.name;
     let answer: Answer;
     try {
         answer = readAnswer(raw);
@@ -173,14 +167,14 @@ export function read<Out>(peer: Peer, family: string, raw: string, answers: Wire
         }
     } catch (error) {
         holding.verdict = holding.verdict.trip(family);
-        throw badFrame.because(peer.device.name, error);
+        throw badFrame.because(far, error);
     }
     if (answer.failure !== undefined) {
-        throw answered.of(`${peer.device.name}: ${answer.failure.says}`);
+        throw answered.of(`${far}: ${answer.failure.says}`);
     }
     const document: unknown = JSON.parse(answer.document);
     if (!promised(document, answers)) {
-        throw badFrame.of(peer.device.name);
+        throw badFrame.of(far);
     }
     return document;
 }

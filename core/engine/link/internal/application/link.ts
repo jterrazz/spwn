@@ -20,7 +20,6 @@ import {
     decoder,
     described,
     encoder,
-    heldOf,
     keyOf,
     nothing,
     Peer,
@@ -77,22 +76,23 @@ export class Link {
         const holding: Held = {
             challenge,
             count: 0,
+            device,
             line,
             there: nothing,
             theirs: new Map(),
             transport,
             verdict: refusedWhole('spwn'),
         };
-        const peer = new Peer(device, holding);
+        const peer = new Peer(device, () => holding.verdict);
         try {
             holding.there = readHello(decoder.decode(raw));
         } catch (error) {
-            this.#peers.add(peer);
+            this.#peers.add(peer, holding);
             return { peer, refused: refused.because(device.name, error) };
         }
         holding.verdict = compare(this.#composed.hello, holding.there);
-        holding.theirs = await described(context, peer, holding.verdict);
-        this.#peers.add(peer);
+        holding.theirs = await described(context, holding, holding.verdict);
+        this.#peers.add(peer, holding);
         if (!holding.verdict.open()) {
             return { peer, refused: refused.of(this.#said(peer)) };
         }
@@ -133,7 +133,7 @@ export class Link {
     }
 
     #said(peer: Peer): string {
-        const { there, theirs, verdict } = heldOf(peer);
+        const { there, theirs, verdict } = this.#peers.heldOf(peer);
         return said(this.#composed, peer.device.name, { there, verdict }, theirs);
     }
 
@@ -149,7 +149,7 @@ export class Link {
         call: Asked<Out>,
         input: unknown,
     ): Promise<Out> => {
-        const holding = heldOf(peer);
+        const holding = this.#peers.heldOf(peer);
         try {
             await this.#composed.recognize(context, holding.line);
         } catch (error) {
@@ -169,10 +169,10 @@ export class Link {
         }
         let raw: Uint8Array;
         try {
-            raw = await send(context, peer, name, written);
+            raw = await send(context, holding, name, written);
         } catch (error) {
             throw refused.because(peer.device.name, error);
         }
-        return read(peer, family, decoder.decode(raw), answers);
+        return read(holding, family, decoder.decode(raw), answers);
     };
 }
