@@ -146,6 +146,9 @@ export function sequenceOf(seed: number, length: number): readonly Step[] {
 // value: what a run of a sequence says: each verb's answer, made comparable across kernels, then the tree after it.
 export type Told = { readonly answers: readonly string[]; readonly tree: readonly string[] };
 
+// value: the verbs that may free a file: a name taken away, replaced, or the last descriptor of a file no name holds.
+const freeing = new Set<Step['verb']>(['boot.rm', 'close', 'renameat', 'unlinkat']);
+
 // value: a descriptor number no process of a run holds, which every kernel refuses as no descriptor (EBADF).
 const unopened = 999_999;
 
@@ -173,6 +176,13 @@ class Said {
 
     closed(at: number): void {
         this.#closed.add(at);
+    }
+
+    // invariant: a file is one file while it lives, and its number is the file system's to give again once it is
+    // freed (ext4 gives the last one freed, APFS never does): after a step that may free a file, files are told apart
+    // afresh, so identity is compared between steps where no number can have been given again.
+    forget(): void {
+        this.#files.clear();
     }
 
     opened(fd: number): string {
@@ -350,7 +360,11 @@ export async function replayed(
             said.closed(step.fd);
         }
         answers.push(told(kernel, said, step, answer));
+        if (freeing.has(step.verb) && isRecord(answer) && 'value' in answer) {
+            said.forget();
+        }
     }
+    said.forget();
     const tree = await treeOf(kernel, root, said);
     for (const [at, fd] of [opened.value, ...handles].entries()) {
         if (said.handleOf(at, opened.value) !== unopened) {
