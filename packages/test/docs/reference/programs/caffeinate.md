@@ -1,10 +1,10 @@
 # caffeinate
 
-`caffeinate -i -t`, on the Mac alone: the Mac kept from sleeping when idle for that many seconds, which the real program holds while it runs and lets go when it exits; with `-w`, it exits too once the process of that number has ended, however it ended, so a hold never outlives the process it watches. It prints nothing. A term or a process that is no whole number above zero is unproven. It reads nothing of a machine.
+`caffeinate -i -t`, on the Mac alone: the Mac kept from sleeping when idle for that many seconds, which the real program holds while it runs and lets go when it exits; with `-w`, it exits too once the process of that number has ended, however it ended, so a hold never outlives the process it watches. It prints nothing. A term or a process that is no whole number above zero is refused. It reads nothing of a machine.
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `caffeinate -i -t <seconds>`: attested on macos
 - `caffeinate -i -w <process> -t <seconds>`: attested on macos

@@ -1,11 +1,11 @@
 import { defineModel } from '../../define.ts';
-import { said, unproven } from '../../program.ts';
+import { refused, said } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
 const battery: Respond = (state) => {
     const { power } = state;
     if (power.onBattery && !power.battery) {
-        return [unproven, state];
+        return [refused, state];
     }
     const [source, charge] = power.onBattery
         ? ['Battery Power', 'discharging']
@@ -17,7 +17,7 @@ const battery: Respond = (state) => {
 };
 
 export const program = defineModel({
-    claims: [{ respond: battery, shape: '-g batt' }],
+    scenarios: [{ respond: battery, shape: '-g batt' }],
     description:
         "`pmset -g batt`, on the Mac alone: where the Mac draws its power from, and, for a Mac with a battery, the battery's charge on a line of its own. What it reads of a machine is its power.",
     observe: ({ power }) => [

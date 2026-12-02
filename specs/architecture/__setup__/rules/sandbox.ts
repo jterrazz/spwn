@@ -21,7 +21,7 @@ import type { Tree } from '../tree.ts';
 // and the folder of the rules, which name what they refuse.
 export const sandboxFolders = [
     'packages/test/cell',
-    'packages/test/specs/box',
+    'packages/test/specs/cell',
     'packages/test/specs/contract',
 ] as const;
 const sandboxSource = 'packages/test/cell';

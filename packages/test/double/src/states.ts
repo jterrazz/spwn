@@ -1,6 +1,6 @@
 import type { Fields } from './program.ts';
-import { sliceOf } from './slice.ts';
-import type { Slice } from './slice.ts';
+import { stateOf } from './state.ts';
+import type { State } from './state.ts';
 
 const any = '*';
 
@@ -43,7 +43,7 @@ function conforms<T>(example: T): (given: unknown) => T | undefined {
     return (given) => (shaped(given) ? given : undefined);
 }
 
-// value: a slice of the package, a view of the fields of the flat state its own programs still read, checked against
+// value: a state of the package, a view of the fields of the flat state its own programs still read, checked against
 // an example of its shape.
 
 function view<K extends keyof Fields>(
@@ -51,8 +51,8 @@ function view<K extends keyof Fields>(
     fields: readonly K[],
     example: Pick<Fields, K>,
     ground: () => Pick<Fields, K>,
-): Slice<Pick<Fields, K>> {
-    return sliceOf({ ...named, initial: ground, validate: conforms(example) }, fields);
+): State<Pick<Fields, K>> {
+    return stateOf({ ...named, initial: ground, validate: conforms(example) }, fields);
 }
 
 const disk = { size: 0, used: 0 };
@@ -113,7 +113,7 @@ export const network = view(
     () => ({ listening: [], node: '', shares: {} }),
 );
 
-export const random = sliceOf({
+export const random = stateOf({
     description:
         'The seed every random draw of the machine starts from, the same on every fresh machine.',
     initial: () => ({ seed: 1 }),
@@ -123,7 +123,7 @@ export const random = sliceOf({
 
 const volume = { device: '', free: 0 };
 
-export const volumes = sliceOf({
+export const volumes = stateOf({
     description:
         "The devices a Mac's disks are on and what each volume has left, in bytes, 0 for the size less what is used: its root and its data volume, which share one container.",
     initial: () => ({
@@ -134,7 +134,7 @@ export const volumes = sliceOf({
     validate: conforms({ data: volume, root: volume }),
 });
 
-export const session = sliceOf({
+export const session = stateOf({
     description:
         'Whether a user is logged in at the machine itself, which gives its user a graphical domain of its job manager: false for a session that came in over ssh.',
     initial: () => ({ gui: true }),
@@ -156,7 +156,7 @@ export const services = view(
     () => ({ jobs: {}, services: {} }),
 );
 
-// value: what each slice of the package holds, by the name a proof types it with.
+// value: what each state of the package holds, by the name a proof types it with.
 
 export type Accounts = Pick<Fields, 'home' | 'uid' | 'users'>;
 export type Clock = Pick<Fields, 'moment'>;
@@ -174,9 +174,9 @@ export interface Volumes {
     readonly root: { readonly device: string; readonly free: number };
 }
 
-// value: the package's slices under one name, so a slice never meets another object of the package by its name.
+// value: the package's states under one name, so a state never meets another object of the package by its name.
 
-export const slices = Object.freeze({
+export const states = Object.freeze({
     accounts,
     clock,
     hardware,
@@ -187,7 +187,7 @@ export const slices = Object.freeze({
     volumes,
 });
 
-export const packageSlices: readonly Slice<unknown>[] = [
+export const packageStates: readonly State<unknown>[] = [
     accounts,
     clock,
     hardware,

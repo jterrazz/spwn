@@ -2,15 +2,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { packageData } from '../../../../case/own.ts';
-import { macOS } from '../../../../double/src/kit.ts';
+import { bin } from '../../../../double/src/bin.ts';
+import type { Bin } from '../../../../double/src/bin.ts';
+import { macOS } from '../../../../double/src/held-systems.ts';
 import { RefusedError } from '../../../../double/src/refused.ts';
-import { world } from '../../../../double/src/world.ts';
-import type { World } from '../../../../double/src/world.ts';
 import { mirrored } from './mirror.ts';
 
 const standIn = join(import.meta.dir, 'own-tart.ts');
 
-// value: the image a fleet a story owns is made from: one machine of the kit's `tart`, stopped, under the name
+// value: the image a fleet a story owns is made from: one machine of the system's `tart`, stopped, under the name
 // `base`, with a configuration as tart 2.42.0 writes one for Linux.
 
 export const image = 'base';
@@ -50,13 +50,13 @@ function laid(home: string, file: string, content: string | Uint8Array, mode: nu
     writeFileSync(at, content, { mode });
 }
 
-// invariant: a fleet a story owns is a world of a Mac whose engine runs machines of its own: the home holds its
-// owner's marker, the engine's own `tart` is the kit's (a program of the system it runs on, owned by the account,
-// closed to others, with the sum recorded at its place), and the kit's `tart` holds one stopped image. Every run of
-// that `tart` is the kit's, so a run no case proved fails the story at `close`, as any run of a world does.
+// invariant: a fleet a story owns is a bin of a Mac whose engine runs machines of its own: the home holds its
+// owner's marker, the engine's own `tart` is the system's (a program of the system it runs on, owned by the account,
+// closed to others, with the sum recorded at its place), and the system's `tart` holds one stopped image. Every run of
+// that `tart` is the system's, so a run no case proved fails the story at `close`, as any run of a bin does.
 
-export async function fleet(): Promise<World> {
-    const owned = await world(macOS(packageData()), {
+export async function fleet(): Promise<Bin> {
+    const owned = await bin(macOS(packageData()), {
         ground: { [`.tart/vms/${image}/config.json`]: configuration },
     });
     const built = join(owned.folder, 'own-tart');
@@ -66,7 +66,7 @@ export async function fleet(): Promise<World> {
     );
     if (build.exitCode !== 0) {
         throw new RefusedError(
-            `the engine's tart of a world was not built: ${build.stderr.toString()}`,
+            `the engine's tart of a bin was not built: ${build.stderr.toString()}`,
         );
     }
     const bytes = readFileSync(built);

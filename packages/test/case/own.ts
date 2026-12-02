@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { loadPackageData } from '../double/src/data.ts';
+import { readPackageData } from '../double/src/data.ts';
 import type { Folder } from '../double/src/data.ts';
 
 let read: Folder | undefined;
@@ -11,6 +11,6 @@ let read: Folder | undefined;
 // folder for the package's, and a copy of this one is not it.
 
 export function packageData(): Folder {
-    read ??= loadPackageData(join(import.meta.dir, '..', 'systems'), 'packages/test/systems');
+    read ??= readPackageData(join(import.meta.dir, '..', 'systems'), 'packages/test/systems');
     return read;
 }

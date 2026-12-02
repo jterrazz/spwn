@@ -4,12 +4,12 @@ import { packageData } from '../../../case/own.ts';
 import { attestation } from '../../../double/src/attested.ts';
 import { mapTree } from '../../../double/src/case.ts';
 import { memoryPackageData } from '../../../double/src/data.ts';
-import { macOS, ubuntu } from '../../../double/src/kit.ts';
+import { macOS, ubuntu } from '../../../double/src/held-systems.ts';
 import { refusal } from '../../../double/src/proof.ts';
-import { unseen } from '../../../double/src/refused.ts';
+import { unread } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
 
-const kit = mapTree(packageData().files);
+const system = mapTree(packageData().files);
 
 const answers =
     'description: true answers\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n';
@@ -25,11 +25,11 @@ describe('strict', () => {
     afterEach(settled);
 
     test('the attested files are read unchanged: each row its case, host, runner and moment', () => {
-        // Given - the kit's attested rows and pending list, read as they are, and the rows counted in their own files
-        const read = attestation(kit);
-        const files = kit.files.filter((path) => path.startsWith('attested/'));
+        // Given - the system's attested rows and pending list, read as they are, and the rows counted in their own files
+        const read = attestation(system);
+        const files = system.files.filter((path) => path.startsWith('attested/'));
         const written = files.flatMap((path) =>
-            (kit.read(path) ?? '').split('\n').filter((line) => line.startsWith('- case: ')),
+            (system.read(path) ?? '').split('\n').filter((line) => line.startsWith('- case: ')),
         );
         const systems = new Set(
             files.map((path) => path.slice('attested/'.length, -'.yaml'.length)),
@@ -61,7 +61,7 @@ describe('strict', () => {
         ]).toStrictEqual([true, [], false, ['netstat -ib']]);
     });
 
-    test('a claim is attested on a system only when every case that runs it there is', () => {
+    test('a scenario is attested on a system only when every case that runs it there is', () => {
         // Given - curl on Ubuntu, whose unresolved host a real run attested and whose healthy server none did
         const linux = ubuntu(packageData()).boot({});
         const unresolved = linux.run([
@@ -85,7 +85,7 @@ describe('strict', () => {
 
     test('every answer no real run attested is a line of unattested.txt, and an attested one is none', () => {
         // Given - what the files attest
-        const read = attestation(kit);
+        const read = attestation(system);
 
         // Then - the list is exactly the answers no real run attested
         expect(read.listed).toStrictEqual(read.unattested);
@@ -204,7 +204,7 @@ describe('strict', () => {
             }),
         ]).toStrictEqual([
             'nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case',
-            'a fake system refused 1 run: nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case',
+            'an emulated system refused 1 run: nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case',
         ]);
     });
 
@@ -219,7 +219,7 @@ describe('strict', () => {
         }
 
         // Then - it is among the refusals no proof read
-        expect([swallowed, unseen()]).toStrictEqual([
+        expect([swallowed, unread()]).toStrictEqual([
             1,
             ['nobody has proven what `frobnicate` answers on ubuntu-24.04: add a case'],
         ]);

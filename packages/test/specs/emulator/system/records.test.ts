@@ -1,6 +1,6 @@
 import { packageData } from '../../../case/own.ts';
-import { ubuntu } from '../../../double/src/kit.ts';
-import { State } from '../../../double/src/program.ts';
+import { ubuntu } from '../../../double/src/held-systems.ts';
+import { Condition } from '../../../double/src/program.ts';
 import type { Fields } from '../../../double/src/program.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
@@ -19,7 +19,7 @@ const records = [
     'signed',
 ] as const;
 
-function held(state: State): string[] {
+function held(state: Condition): string[] {
     return records.flatMap((field) =>
         hostile.filter((word) => word in state[field]).map((word) => `${field}.${word}`),
     );
@@ -27,7 +27,7 @@ function held(state: State): string[] {
 
 const proto = ['__', 'proto', '__'].join('');
 
-function builtIn(state: State): string[] {
+function builtIn(state: Condition): string[] {
     return held(state).filter((name) => name !== `files.${proto}`);
 }
 
@@ -40,13 +40,13 @@ function fieldsOf(said: unknown): Partial<Fields> {
 describe('records', () => {
     afterEach(settled);
 
-    test('a record of the state holds only what was laid in it, before and after the round trip a world makes', () => {
-        // Given - a fresh state, its clone, and its JSON read back as a world reads it, one file laid under the name __proto__
+    test('a record of the state holds only what was laid in it, before and after the round trip a bin makes', () => {
+        // Given - a fresh state, its clone, and its JSON read back as a bin reads it, one file laid under the name __proto__
         const { state } = ubuntu(packageData()).boot({});
         state.files[proto] = 'laid\n';
         const written = JSON.stringify(state);
         const read: unknown = JSON.parse(written);
-        const back = new State(fieldsOf(read));
+        const back = new Condition(fieldsOf(read));
 
         // Then - no record answers a built-in name, and the laid file is a file
         expect([

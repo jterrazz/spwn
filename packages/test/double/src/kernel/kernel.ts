@@ -12,7 +12,7 @@ import { bootOf } from './boots.ts';
 import { proven } from './branches.ts';
 import type { Branching } from './branches.ts';
 import { doorOf } from './doors.ts';
-import type { World } from './doors.ts';
+import type { Bin } from './doors.ts';
 import { namedBy, numbersOf } from './numbers.ts';
 import { Descriptors } from './opened.ts';
 import { actorOf, selfOf } from './process.ts';
@@ -53,7 +53,7 @@ function calledBy(answers: Answers, processes: Processes): Answers {
 // value: the emulated kernel of one process of the machine: every verb of the contract the system brick stands on,
 // over the machine's files and processes, each answered as a promise; a refusal is the number its system gives it,
 // and a code no system numbers, as the runtime throws one, is numbered below zero as the real kernel numbers it.
-export function emulatedKernel(files: Files, given: ProcessOptions, world: World) {
+export function emulatedKernel(files: Files, given: ProcessOptions, bin: Bin) {
     const numbers = numbersOf(files.state.system);
     const thrown: string[] = [];
     const actor = actorOf(given);
@@ -61,7 +61,7 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     const branching: Branching = { kernel: files.state.system, tag: undefined, taken: [] };
     const way: Doorway = { actor, branching, descriptors, files, numbers };
     const releasing: Releasable[] = [];
-    const { processes, sockets } = world;
+    const { processes, sockets } = bin;
     const answers = calledBy(answersOf(numbers, thrown, branching), processes);
     const { carried } = answers;
     const pid = processes.kernel(given.pid ?? 4242);
@@ -76,7 +76,7 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     }
 
     return {
-        boot: bootOf(way, answers, closed, doorOf(way, answers, { ...world, own }, closed)),
+        boot: bootOf(way, answers, closed, doorOf(way, answers, { ...bin, own }, closed)),
         branches: { proven, taken: branching.taken },
         clock: {
             monotonic: () => files.state.clock,
@@ -98,7 +98,7 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
         listen: async (dir: number, name: string, mode: number) =>
             await carried(() => listened(way, sockets, processes, { dir, mode, name })),
         named: namedBy(files.state.system, thrown),
-        random: drawn(world.seed),
+        random: drawn(bin.seed),
         self: selfOf(actor, pid, { descriptors, releasing }),
         spawn: async (spawn: Spawn) =>
             await carried(() => {

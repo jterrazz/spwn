@@ -1,4 +1,4 @@
-import { markerForm, openBox } from '../linux/box.ts';
+import { markerForm, openCell } from '../linux/cell.ts';
 import { mounted } from '../linux/folder.ts';
 import { collected, failure, pattern, real } from '../real.ts';
 
@@ -16,7 +16,7 @@ const report = (last: string): string =>
         '</testsuite>',
     ].join('\n');
 
-// invariant: what decides a tier is pure and holds on any host: the marker's words, the name a box is asked to run,
+// invariant: what decides a tier is pure and holds on any host: the marker's words, the name a cell is asked to run,
 // the names a file declares, and the mount that holds a folder.
 describe('tiers', () => {
     test('the marker of R takes the guests the owner named and the runner of real.yaml, and no other words', () => {
@@ -94,12 +94,12 @@ describe('tiers', () => {
         }).toThrow('refused: nowhere is declared on no system');
     });
 
-    test('a box declared past the ceiling of its root or its memory is refused before it opens', async () => {
-        // Given - a root of 513 MiB, a memory of 3 GiB, and a memory of 2048 MiB, each asked of openBox
+    test('a cell declared past the ceiling of its root or its memory is refused before it opens', async () => {
+        // Given - a root of 513 MiB, a memory of 3 GiB, and a memory of 2048 MiB, each asked of openCell
         const told = await Promise.all(
             [{ size: '513m' }, { memory: '3g' }, { memory: '2048m' }].map(
                 async (declared) =>
-                    await openBox(['true'], declared).then(
+                    await openCell(['true'], declared).then(
                         () => 'opened',
                         (error: unknown) =>
                             error instanceof Error ? error.message : String(error),
@@ -109,14 +109,14 @@ describe('tiers', () => {
 
         // Then - the first two are refused with their ceiling; the third is under it, and wants only a run
         expect(told).toStrictEqual([
-            'refused: a box is declared with the size 513m, at most 512m, which enter.sh cannot take',
-            'refused: a box is declared with the memory 3g, at most 2g, which enter.sh cannot take',
-            'refused: a box opens inside a run that make real began, and none is going on',
+            'refused: a cell is declared with the size 513m, at most 512m, which enter.sh cannot take',
+            'refused: a cell is declared with the memory 3g, at most 2g, which enter.sh cannot take',
+            'refused: a cell opens inside a run that make real began, and none is going on',
         ]);
     });
 
-    test('a box that failed on a full disk says the run shares one image, and a box that failed otherwise does not', () => {
-        // Given - a box whose output says its disk was full, and one that failed an assertion
+    test('a cell that failed on a full disk says the run shares one image, and a cell that failed otherwise does not', () => {
+        // Given - a cell whose output says its disk was full, and one that failed an assertion
         const full = failure(
             'floods',
             { code: 1, stderr: 'ENOSPC: no space left on device, write', stdout: '' },
@@ -140,7 +140,7 @@ describe('tiers', () => {
         const table = [
             '22 1 0:20 / / rw - overlay spwn-root rw',
             '23 22 0:21 / /tmp rw - tmpfs spwn-box rw',
-            '24 22 7:0 /boxes/box-1/tmp /tmp rw - ext4 /dev/loop0 rw',
+            '24 22 7:0 /cells/cell-1/tmp /tmp rw - ext4 /dev/loop0 rw',
             '25 22 0:22 / /run rw - tmpfs spwn-run rw',
             String.raw`26 22 0:23 / /my\040folder rw - ext4 /dev/vda1 rw`,
         ].join('\n');

@@ -5,9 +5,9 @@ import { placeOf } from '../kernel/boot.ts';
 import { childOf } from './child.ts';
 import type { Child, Streams } from './child.ts';
 import { Pipe } from './pipe.ts';
-import { modelled } from './programs.ts';
-import type { Handed, Modelled, Running } from './programs.ts';
-import { unproven } from './table.ts';
+import { doubled } from './programs.ts';
+import type { Doubled, Handed, Running } from './programs.ts';
+import { refused } from './table.ts';
 import type { Ending, Proc, Processes } from './table.ts';
 
 // value: a program to start, as the kernel's contract says it.
@@ -62,10 +62,10 @@ function folderOf(starter: Starter, folder: string | undefined): string | undefi
             throw error;
         }
     }
-    return unproven(`a start in ${folder}, which is no folder its user may enter and search`);
+    return refused(`a start in ${folder}, which is no folder its user may enter and search`);
 }
 
-// invariant: a program the machine has no model of is absent only when nothing holds its path under a folder the
+// invariant: a program the machine has no double of is absent only when nothing holds its path under a folder the
 // machine holds: one its account laid or made, never root's; anything else is refused, a file laid there above all:
 // the emulated kernel runs no shell and no script (PLAN-TS amendment 63).
 function absent(starter: Starter, program: string): 'absent' {
@@ -79,7 +79,7 @@ function absent(starter: Starter, program: string): 'absent' {
             return 'absent';
         }
     }
-    return unproven(`a start of ${program}, which the machine has no model of`);
+    return refused(`a start of ${program}, which the machine has no double of`);
 }
 
 // value: whether the folder a path names its last name in is one the machine holds: its account's, never root's.
@@ -107,17 +107,17 @@ interface Given {
     readonly streams: Streams;
 }
 
-// invariant: a model's end is its process's, by its exit code; a model that throws, a refusal above all, ends it with
+// invariant: a double's end is its process's, by its exit code; a double that throws, a refusal above all, ends it with
 // that failure, which whoever reads its end is thrown, so the refusal reaches the proof.
-async function lived(proc: Proc, model: Modelled, running: Running): Promise<void> {
+async function lived(proc: Proc, double: Doubled, running: Running): Promise<void> {
     try {
-        proc.end({ code: await model.run(running) });
+        proc.end({ code: await double.run(running) });
     } catch (error) {
         proc.fail(error);
     }
 }
 
-// value: what a model running in a process is handed: every step it takes parked for ever once the process ended.
+// value: what a double running in a process is handed: every step it takes parked for ever once the process ended.
 function runningOf(starter: Starter, proc: Proc, given: Given): Running {
     const { processes } = starter;
     const { input, output } = given.streams;
@@ -153,11 +153,11 @@ function sameEnvironment(
     );
 }
 
-// invariant: a modelled program starts only on a start a kernel case hands it exactly: its words one for one, its
+// invariant: a doubled program starts only on a start a kernel case hands it exactly: its words one for one, its
 // environment whole, a folder when the case gives one, a session of its own when the case says so; any other word,
 // variable or size is refused, never guessed.
-function handedOf(model: Modelled, spawn: Spawn): Handed {
-    const found = model.handed.find(
+function handedOf(double: Doubled, spawn: Spawn): Handed {
+    const found = double.handed.find(
         (each) =>
             each.args.length === spawn.args.length &&
             each.args.every((word, at) => spawn.args[at] === word) &&
@@ -167,7 +167,7 @@ function handedOf(model: Modelled, spawn: Spawn): Handed {
     );
     return (
         found ??
-        unproven(
+        refused(
             `a start of ${spawn.program} with words, an environment, a folder or a session no kernel case hands it`,
         )
     );
@@ -183,13 +183,13 @@ export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
         throw new RefusalError('EINVAL');
     }
     if (spawn.streams !== 'piped') {
-        unproven('a start at the terminal');
+        refused('a start at the terminal');
     }
-    const model = modelled.get(spawn.program);
-    if (model === undefined) {
+    const double = doubled.get(spawn.program);
+    if (double === undefined) {
         return absent(starter, spawn.program);
     }
-    const handed = handedOf(model, spawn);
+    const handed = handedOf(double, spawn);
     const folder = folderOf(starter, spawn.folder);
     const streams = { errors: new Pipe(1), input: new Pipe(1), output: new Pipe(1) };
     const pid = starter.processes.number();
@@ -213,11 +213,11 @@ export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
         uid: starter.actor.uid,
         writes: [streams.output, streams.errors],
     });
-    void lived(proc, model, runningOf(starter, proc, given));
+    void lived(proc, double, runningOf(starter, proc, given));
     return childOf(starter.processes, proc, streams, handed.inputs);
 }
 
-// invariant: a signal a kernel case proves ends every program the machine models it reaches.
+// invariant: a signal a kernel case proves ends every program the machine doubles it reaches.
 export function signalled(proc: Proc, signal: Ending): void {
     proc.end({ signal });
 }

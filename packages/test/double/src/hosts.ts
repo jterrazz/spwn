@@ -2,8 +2,8 @@ import { readdirSync } from 'node:fs';
 
 import type { Folder } from './data.ts';
 
-// value: the folders a host keeps its programs in, every name of which a world shadows, so a program run by its name
-// finds the world's fake or its refusal, never the host's own.
+// value: the folders a host keeps its programs in, every name of which a bin shadows, so a program run by its name
+// finds the bin's emulated or its refusal, never the host's own.
 
 const hostFolders = [
     '/usr/local/sbin',

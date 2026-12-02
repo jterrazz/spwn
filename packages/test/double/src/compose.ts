@@ -1,4 +1,4 @@
-import { kitOf } from './attested.ts';
+import { holdingOf } from './attested.ts';
 import type { Folder } from './data.ts';
 import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
 import { Files } from './fs/files.ts';
@@ -7,27 +7,27 @@ import { emulatedKernel } from './kernel/kernel.ts';
 import type { EmulatedKernel } from './kernel/kernel.ts';
 import type { KernelName } from './kernel/numbers.ts';
 import type { ProcessOptions } from './kernel/process.ts';
-import { Fake } from './machine.ts';
+import { Computer } from './machine.ts';
 import type { Given } from './machine.ts';
 import { Sockets } from './processes/sockets.ts';
 import { Processes } from './processes/table.ts';
-import { clean, State } from './program.ts';
-import type { Fields, Slice } from './program.ts';
-import { admitted, ledgersOf, slicesOf, standIns } from './programs.ts';
+import { clean, Condition } from './program.ts';
+import type { Fields, State } from './program.ts';
+import { admitted, ledgersOf, standIns, statesOf } from './programs.ts';
 import { RefusedError } from './refused.ts';
-import { random } from './slices.ts';
+import { random } from './states.ts';
 import { systemOf } from './systems.ts';
 import type { System } from './systems.ts';
 
 const formatVersion = 2;
 
-// value: a machine as JSON alone, which a restore reads back: its format, its system, each slice by its name, its
-// files, and the fields no slice owns yet, each owed by the lot that makes it one (TEST-SYSTEM 2.3).
+// value: a machine as JSON alone, which a restore reads back: its format, its system, each state by its name, its
+// files, and the fields no state owns yet, each owed by the lot that makes it one (TEST-SYSTEM 2.3).
 
 export interface Snapshot {
     readonly formatVersion: number;
     readonly fs: Pick<Fields, 'files' | 'folders' | 'modes' | 'owners'>;
-    readonly slices: Readonly<Record<string, unknown>>;
+    readonly states: Readonly<Record<string, unknown>>;
     readonly system: string;
     readonly unsliced: Pick<
         Fields,
@@ -44,7 +44,7 @@ export interface Run {
     readonly stdin?: string;
 }
 
-// value: a process a program of the machine starts and keeps alive, by the program, the process's name in its model,
+// value: a process a program of the machine starts and keeps alive, by the program, the process's name in its double,
 // and its variables.
 
 export interface Serve {
@@ -68,28 +68,28 @@ export interface MachineOptions {
 // attested, and is taken as a snapshot, restored from one, and reset to its system and its seeds.
 
 export class Machine {
-    readonly #machine: Fake;
+    readonly #machine: Computer;
     readonly #seeds: readonly Seed[];
-    readonly #slices: readonly Slice<unknown>[];
+    readonly #states: readonly State<unknown>[];
     readonly #system: System;
 
     #files: Files;
     #processes: Processes | undefined;
     #sockets = new Sockets();
 
-    constructor(system: System, seeds: readonly Seed[], slices: readonly Slice<unknown>[]) {
+    constructor(system: System, seeds: readonly Seed[], states: readonly State<unknown>[]) {
         this.#system = system;
         this.#seeds = seeds;
-        this.#slices = slices;
+        this.#states = states;
         this.#files = Files.fresh(this.kernelName);
-        for (const name of seeds.flatMap((seed) => Object.keys(seed.slices))) {
-            if (!slices.some((slice) => slice.name === name)) {
+        for (const name of seeds.flatMap((seed) => Object.keys(seed.states))) {
+            if (!states.some((state) => state.name === name)) {
                 throw new RefusedError(
-                    `a seed lays the slice ${name}, which no program of the machine declares`,
+                    `a seed lays the state ${name}, which no program of the machine declares`,
                 );
             }
         }
-        this.#machine = new Fake(system, this.laid(), true);
+        this.#machine = new Computer(system, this.laid(), true);
     }
 
     get declared(): readonly string[] {
@@ -113,8 +113,8 @@ export class Machine {
         this.#machine.settle();
     }
 
-    read<T>(slice: Slice<T>): T {
-        return this.#machine.state.read(slice);
+    read<T>(state: State<T>): T {
+        return this.#machine.state.read(state);
     }
 
     snapshot(): Snapshot {
@@ -124,9 +124,7 @@ export class Machine {
         return structuredClone({
             formatVersion,
             fs: { files, folders, modes, owners },
-            slices: Object.fromEntries(
-                this.#slices.map((slice) => [slice.name, state.read(slice)]),
-            ),
+            states: Object.fromEntries(this.#states.map((each) => [each.name, state.read(each)])),
             system: this.#system.name,
             unsliced: {
                 casks,
@@ -140,7 +138,7 @@ export class Machine {
         });
     }
 
-    // invariant: a restore takes a snapshot of this format and this system alone, every slice checked as a write is.
+    // invariant: a restore takes a snapshot of this format and this system alone, every state checked as a write is.
 
     restore(snapshot: Snapshot): void {
         const taken = structuredClone(snapshot);
@@ -154,17 +152,17 @@ export class Machine {
                 `a snapshot of ${taken.system} restores a machine of ${taken.system}, and this one is ${this.#system.name}`,
             );
         }
-        const unknown = Object.keys(taken.slices).find(
-            (name) => !this.#slices.some((slice) => slice.name === name),
+        const unknown = Object.keys(taken.states).find(
+            (name) => !this.#states.some((state) => state.name === name),
         );
         if (unknown !== undefined) {
             throw new RefusedError(
-                `a snapshot holds the slice ${unknown}, which this machine has not`,
+                `a snapshot holds the state ${unknown}, which this machine has not`,
             );
         }
-        const state = new State({ ...taken.fs, ...taken.unsliced });
-        for (const slice of this.#slices) {
-            state.write(slice, taken.slices[slice.name] ?? slice.initial());
+        const state = new Condition({ ...taken.fs, ...taken.unsliced });
+        for (const each of this.#states) {
+            state.write(each, taken.states[each.name] ?? each.initial());
         }
         this.#machine.state = state;
     }
@@ -235,7 +233,7 @@ export class Machine {
 
     // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.
 
-    private laid(): State {
+    private laid(): Condition {
         const laid = this.#seeds.flatMap((seed) => Object.entries(seed.files));
         const state = this.#system.laid({});
         for (const [file, given] of laid) {
@@ -249,8 +247,8 @@ export class Machine {
             }
         }
         for (const seed of this.#seeds) {
-            for (const slice of this.#slices.filter((each) => each.name in seed.slices)) {
-                state.write(slice, seed.slices[slice.name]);
+            for (const kept of this.#states.filter((each) => each.name in seed.states)) {
+                state.write(kept, seed.states[kept.name]);
             }
         }
         return state;
@@ -260,7 +258,7 @@ export class Machine {
 // invariant: a machine is composed in code by its proof, from a system's definition, the programs of extensions it
 // has, and its seeds; no file, variable or flag chooses it. Every machine is its own: two share nothing.
 
-export function createMachine(definition: SystemDefinition, options: MachineOptions): Machine {
+export function composeMachine(definition: SystemDefinition, options: MachineOptions): Machine {
     const extensions = options.extensions ?? [];
     const held = extensions.flatMap((extension) => extension.programs);
     for (const program of held) {
@@ -268,7 +266,7 @@ export function createMachine(definition: SystemDefinition, options: MachineOpti
     }
     const programs = [...held, ...standIns(options.programs ?? [])];
     const system = systemOf(definition)
-        .heldTo(kitOf(options.data))
+        .heldTo(holdingOf(options.data))
         .extended(
             programs,
             programs
@@ -276,5 +274,5 @@ export function createMachine(definition: SystemDefinition, options: MachineOpti
                 .map((each) => each.program),
             ledgersOf(extensions),
         );
-    return new Machine(system, options.seeds ?? [], slicesOf(programs));
+    return new Machine(system, options.seeds ?? [], statesOf(programs));
 }

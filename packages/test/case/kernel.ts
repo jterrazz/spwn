@@ -87,7 +87,7 @@ export function answerFor(said: unknown, system: KernelSystem): unknown {
 }
 
 // invariant: a name a case hands to the real kernel is one below the case's own folder: one from the root, or one
-// that climbs with `..`, is refused before any kernel sees it, so a temporary folder is the whole world of a run.
+// that climbs with `..`, is refused before any kernel sees it, so a temporary folder is the whole bin of a run.
 export function refusedName(name: string): string | undefined {
     if (name.startsWith('/')) {
         return `${name}: a name from the root, refused before the kernel`;

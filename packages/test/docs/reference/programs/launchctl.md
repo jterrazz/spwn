@@ -4,7 +4,7 @@
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `launchctl list`: unattested on macos
 - `launchctl bootout <target>`: attested on macos
@@ -40,8 +40,8 @@ Case file: `programs/launchctl/emulated/bootout-in-an-ssh-session-on-darwin.spec
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
-- Starts from the slices `session` as `{"gui":false}`.
+- Starts from the states `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
+- Starts from the states `session` as `{"gui":false}`.
 
 Run 1: `launchctl bootout gui/502/sh.spwn.proof.none`, which answers exit 125.
 
@@ -63,7 +63,7 @@ Case file: `programs/launchctl/emulated/bootout-of-another-user-on-darwin.spec.y
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
+- Starts from the states `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
 
 Run 1: `launchctl bootout gui/501/sh.spwn.proof.none`, which answers exit 1.
 
@@ -85,7 +85,7 @@ Case file: `programs/launchctl/emulated/bootout-of-none-in-the-user-domain-on-da
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
+- Starts from the states `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
 
 Run 1: `launchctl bootout user/502/sh.spwn.proof.none`, which answers exit 3.
 

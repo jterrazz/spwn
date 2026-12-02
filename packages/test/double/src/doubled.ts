@@ -33,9 +33,9 @@ import { program as tart } from './programs/tart/program.ts';
 import { program as truth } from './programs/true/program.ts';
 import { program as uname } from './programs/uname/program.ts';
 
-// value: the models of the programs spwn runs on a machine, one line each; a model never names another.
+// value: the doubles of the programs spwn runs on a machine, one line each; a double never names another.
 
-export const modelled: readonly Program[] = [
+export const doubled: readonly Program[] = [
     aptGet,
     brew,
     caffeinate,

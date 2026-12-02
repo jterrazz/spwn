@@ -1,7 +1,7 @@
 import type { Waiter } from './clock.ts';
 
 // invariant: a pipe hands its bytes to its reader in the order they were written, and its end once every writer let
-// it go and every byte was read; what a modelled program says is bounded by the input a case hands it, so a writer
+// it go and every byte was read; what a doubled program says is bounded by the input a case hands it, so a writer
 // never waits. Who waits on a pipe is parked while it waits and woken the moment it is handed what it waits for.
 export class Pipe {
     readonly #chunks: Uint8Array[] = [];

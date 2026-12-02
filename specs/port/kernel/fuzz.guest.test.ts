@@ -1,6 +1,6 @@
 import { realKernel } from '@spwn/core/engine/system';
+import { guest, guestMarker } from '@spwn/test/bin';
 import { settled } from '@spwn/test/double';
-import { guest, guestMarker } from '@spwn/test/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# invariant: the users a box declares are made once per run and per set, as root, under the lock `enter.sh` holds:
+# invariant: the users a cell declares are made once per run and per set, as root, under the lock `enter.sh` holds:
 # in a private mount namespace, an overlay over the guest's root whose upper folder is the layer, where `useradd` and
-# `chpasswd` write the accounts; each sudoers file is checked by visudo and kept beside it. The boxes that declare the
+# `chpasswd` write the accounts; each sudoers file is checked by visudo and kept beside it. The cells that declare the
 # same set stack the layer under their own root, read-only, so no account is made twice and none reaches the guest.
 set -euo pipefail
 

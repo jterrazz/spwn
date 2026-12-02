@@ -1,25 +1,25 @@
 import { defineModel } from '../../define.ts';
-import { quote, said, unproven } from '../../program.ts';
-import type { Process, Respond, State } from '../../program.ts';
+import { quote, refused, said } from '../../program.ts';
+import type { Condition, Process, Respond } from '../../program.ts';
 import { readdressed, redrawn, sha } from './config.ts';
 import {
     config,
     folderOf,
     held,
+    isAnswer,
     local,
     machines,
     missing,
     moved,
     names,
     notRunning,
-    refused,
     there,
 } from './machines.ts';
 
 const version = '2.42.0';
 const usage = "Usage: tart <subcommand>\n  See 'tart --help' for more information.\n";
 
-// value: the moment the fake says a machine was last read, one the real disk could hold, since it reads no clock.
+// value: the moment the emulated system says a machine was last read, one the real disk could hold, since it reads no clock.
 
 const accessed = '2026-01-01T00:00:00Z';
 
@@ -36,7 +36,7 @@ const hold: Process = (state, env) => {
     return [next, true];
 };
 
-function object(state: State, name: string): string {
+function object(state: Condition, name: string): string {
     const on = held(state, name);
     const members = [
         `"Accessed" : ${quote(accessed)}`,
@@ -59,7 +59,7 @@ const listed: Respond = (state) => {
         (files) => (files['disk.img'] ?? '') !== '' || (files['nvram.bin'] ?? '') !== '',
     );
     if (found === undefined || full) {
-        return [unproven, state];
+        return [refused, state];
     }
     const objects = names(found).map((name) => object(state, name));
     return [
@@ -72,7 +72,7 @@ const list: Respond = (state) => {
     const found = machines(state);
     return [
         found === undefined
-            ? unproven
+            ? refused
             : said({
                   stdout: names(found)
                       .map((name) => `${name}\n`)
@@ -82,11 +82,11 @@ const list: Respond = (state) => {
     ];
 };
 
-// value: the pair of a clone or a rename, once the machines are read: unproven when they cannot be, when a name is an
+// value: the pair of a clone or a rename, once the machines are read: refused when they cannot be, when a name is an
 // image of a registry, when both names are one, or when the source is missing and the target taken.
 
 function pair(
-    state: State,
+    state: Condition,
     words: Readonly<Record<string, string>>,
 ): undefined | { found: Map<string, Record<string, string>>; from: string; to: string } {
     const from = words.from ?? '';
@@ -110,7 +110,7 @@ const clone: Respond = (state, words) => {
     const named = pair(state, words);
     const source = named?.found.get(named.from);
     if (named === undefined || source === undefined) {
-        return [named === undefined ? unproven : missing(named.from), state];
+        return [named === undefined ? refused : missing(named.from), state];
     }
     if (named.found.has(named.to)) {
         return [
@@ -123,7 +123,7 @@ const clone: Respond = (state, words) => {
     }
     const drawn = redrawn(source[config] ?? '', named.to);
     if (drawn === undefined) {
-        return [unproven, state];
+        return [refused, state];
     }
     return [said({}), moved(state, named.to, named.to, { ...source, [config]: drawn })];
 };
@@ -134,7 +134,7 @@ const rename: Respond = (state, words) => {
     if (named === undefined || source === undefined) {
         return [
             named === undefined
-                ? unproven
+                ? refused
                 : said({
                       exit: 64,
                       stderr: `Error: failed to rename a non-existent local VM: ${named.from}\n${usage}`,
@@ -145,7 +145,7 @@ const rename: Respond = (state, words) => {
     const taken = named.found.has(named.to);
     if (held(state, named.from)) {
         return [
-            taken ? unproven : said({ exit: 1, stderr: `VM ${quote(named.from)} is running\n` }),
+            taken ? refused : said({ exit: 1, stderr: `VM ${quote(named.from)} is running\n` }),
             state,
         ];
     }
@@ -164,7 +164,7 @@ const rename: Respond = (state, words) => {
 const remove: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if (refused(found)) {
+    if (isAnswer(found)) {
         return [found, state];
     }
     return held(state, name)
@@ -179,9 +179,9 @@ const readdress: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
     const drawn =
-        refused(found) || held(state, name) ? undefined : readdressed(found[config] ?? '');
+        isAnswer(found) || held(state, name) ? undefined : readdressed(found[config] ?? '');
     if (drawn === undefined) {
-        return [unproven, state];
+        return [refused, state];
     }
     const next = state.clone();
     next.files[`${folderOf(state, name)}${config}`] = drawn;
@@ -193,8 +193,8 @@ const readdress: Respond = (state, words) => {
 const run: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if (!refused(found) || found.unproven) {
-        return [unproven, state];
+    if (!isAnswer(found) || found.refused) {
+        return [refused, state];
     }
     return [
         said({ exit: 1, stderr: `Error: the specified VM ${quote(name)} does not exist\n` }),
@@ -208,7 +208,7 @@ function address(resolver: string): Respond {
     return (state, words) => {
         const name = words.name ?? '';
         const found = there(state, name);
-        if (refused(found)) {
+        if (isAnswer(found)) {
             return [found, state];
         }
         const found1 = held(state, name)
@@ -223,11 +223,11 @@ function stop(timed: boolean): Respond {
         const name = words.name ?? '';
         const found = there(state, name);
         const on = held(state, name);
-        if ((refused(found) && found.unproven) || (on && !timed)) {
-            return [unproven, state];
+        if ((isAnswer(found) && found.refused) || (on && !timed)) {
+            return [refused, state];
         }
-        if (refused(found) || !on) {
-            return [refused(found) ? found : notRunning(name), state];
+        if (isAnswer(found) || !on) {
+            return [isAnswer(found) ? found : notRunning(name), state];
         }
         const next = state.clone();
         next.held = next.held.filter((path) => path !== `${folderOf(state, name)}${config}`);
@@ -241,13 +241,13 @@ const agentless =
 const execute: Respond = (state, words) => {
     const name = words.name ?? '';
     const found = there(state, name);
-    if (refused(found)) {
+    if (isAnswer(found)) {
         return [found, state];
     }
     return [held(state, name) ? said({ exit: 1, stderr: agentless }) : notRunning(name), state];
 };
 
-function observe(state: State): string[] {
+function observe(state: Condition): string[] {
     const found = machines(state);
     if (found === undefined) {
         return ['a folder of machines no case laid'];
@@ -259,7 +259,7 @@ function observe(state: State): string[] {
 }
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         { respond: (state) => [said({ stdout: `${version}\n` }), state], shape: '--version' },
         { respond: list, shape: 'list --quiet' },
         { respond: listed, keyed: true, shape: 'list --format json' },
@@ -278,7 +278,7 @@ export const program = defineModel({
         { respond: execute, shape: 'exec <name> <command>' },
     ],
     description:
-        '`tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is unproven.',
+        '`tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is refused.',
     env: ['TART_HOME=$WORKDIR/.tart'],
     observe,
     program: 'tart',

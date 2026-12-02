@@ -1,15 +1,15 @@
-import { createMachine, defineSeed, settled, slices, ubuntu } from '@spwn/test/double';
+import { composeMachine, defineSeed, settled, states, ubuntu } from '@spwn/test/double';
 import type { Accounts, Clock } from '@spwn/test/double';
 
 import { packageData } from '../../../case/own.ts';
-import { modelled } from '../../../double/src/modelled.ts';
+import { doubled } from '../../../double/src/doubled.ts';
 import { refusal } from '../../../double/src/proof.ts';
 
 const data = packageData();
 
 function named(program: string): string[] {
     return (
-        modelled.find((found) => found.program === program)?.slices.map((slice) => slice.name) ?? []
+        doubled.find((found) => found.program === program)?.states.map((state) => state.name) ?? []
     );
 }
 
@@ -18,7 +18,7 @@ describe('shapes', () => {
 
     test('a run is its argv, its input and its caller, root running it behind sudo -n', () => {
         // Given - a machine, `true` run as its user, and run as root, which no case has run behind sudo
-        const machine = createMachine(ubuntu, { data });
+        const machine = composeMachine(ubuntu, { data });
         const user = machine.run({ argv: ['true'], caller: 'user', stdin: '' }).exit;
 
         // Then - the user's run is answered, and the root run is refused as the run behind sudo it is
@@ -33,22 +33,22 @@ describe('shapes', () => {
 
     test('a process is served by its program, its name and its variables', () => {
         // Given - a listener curl's cases start, served on a machine
-        const machine = createMachine(ubuntu, { data });
+        const machine = composeMachine(ubuntu, { data });
         machine.serve({
             env: { ADDRESS: '127.0.0.1', PORT: '8080', STATUS: '200' },
             process: 'listening',
             program: 'curl',
         });
 
-        // Then - the network slice holds it
-        expect(machine.read(slices.network).listening).toStrictEqual([
+        // Then - the network state holds it
+        expect(machine.read(states.network).listening).toStrictEqual([
             { address: '127.0.0.1', http: 200, port: 8080 },
         ]);
     });
 
     test('a seed lays a file as text, or with its mode and its owner at its clean path', () => {
         // Given - a seed of one file as text and one with its mode and owner, named with a slash too many
-        const machine = createMachine(ubuntu, {
+        const machine = composeMachine(ubuntu, {
             data,
             seeds: [
                 defineSeed({
@@ -70,13 +70,13 @@ describe('shapes', () => {
         ]).toStrictEqual(['kept\n', 'secret\n', 0o600, 'root']);
     });
 
-    test("the package's slices are typed by their names, and date and systemctl answer through them", () => {
+    test("the package's states are typed by their names, and date and systemctl answer through them", () => {
         // Given - the clock and the accounts of a fresh machine, read as the types the package names
-        const machine = createMachine(ubuntu, { data });
-        const clock: Clock = machine.read(slices.clock);
-        const accounts: Accounts = machine.read(slices.accounts);
+        const machine = composeMachine(ubuntu, { data });
+        const clock: Clock = machine.read(states.clock);
+        const accounts: Accounts = machine.read(states.accounts);
 
-        // Then - they read as the system lays them, and date and systemctl declare the slices they answer through
+        // Then - they read as the system lays them, and date and systemctl declare the states they answer through
         expect([clock.moment, accounts.home, named('date'), named('systemctl')]).toStrictEqual([
             '2026-11-30T14:02:00Z',
             '/home/admin',
@@ -85,17 +85,17 @@ describe('shapes', () => {
         ]);
     });
 
-    test('the PATH face is curated: a world of a system, the guest it opens in, and what it leaves', async () => {
+    test('the PATH face is curated: a bin of a system, the guest it opens in, and what it leaves', async () => {
         // Given - every value the PATH face exports
-        const face = await import('@spwn/test/shim');
+        const face = await import('@spwn/test/bin');
 
         // Then - they are these
         expect(Object.keys(face).toSorted()).toStrictEqual([
+            'bin',
             'guest',
             'guestMarker',
             'pinned',
             'unclosed',
-            'world',
         ]);
     });
 });

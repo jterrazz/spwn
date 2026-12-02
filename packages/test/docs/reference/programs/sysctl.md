@@ -1,10 +1,10 @@
 # sysctl
 
-`sysctl -n` of what a meter of a Mac reads, as far as a case has said what it holds: the count of its processors; its load, its three averages between braces; and its memory, one value a line: all of it in bytes, the size of a page, then the pages free, speculative, backed by a file and purgeable. The state's available memory is its free pages, every other count zero. A kernel that is not a Mac's is unproven. It reads nothing of a machine.
+`sysctl -n` of what a meter of a Mac reads, as far as a case has said what it holds: the count of its processors; its load, its three averages between braces; and its memory, one value a line: all of it in bytes, the size of a page, then the pages free, speculative, backed by a file and purgeable. The state's available memory is its free pages, every other count zero. A kernel that is not a Mac's is refused. It reads nothing of a machine.
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `sysctl -n hw.ncpu`: attested on macos
 - `sysctl -n vm.loadavg`: attested on macos
@@ -20,7 +20,7 @@ Case file: `programs/sysctl/emulated/hardware-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `hardware` as `{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613629952,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}`.
+- Starts from the states `hardware` as `{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613629952,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}`.
 
 Run 1: `sysctl -n hw.ncpu`, which answers exit 0.
 

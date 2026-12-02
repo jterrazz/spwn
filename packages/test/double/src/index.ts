@@ -1,6 +1,6 @@
-export { createMachine } from './create.ts';
-export type { Machine, MachineOptions, Run, Serve, Snapshot } from './create.ts';
-export { loadExtensionFolder } from './data.ts';
+export { composeMachine } from './compose.ts';
+export type { Machine, MachineOptions, Run, Serve, Snapshot } from './compose.ts';
+export { readExtensionFolder } from './data.ts';
 export type { Folder } from './data.ts';
 export type { Laid } from './fs/inodes.ts';
 export type { Account } from './kernel/doors.ts';
@@ -16,21 +16,21 @@ export type {
     Services,
     Session,
     Volumes,
-} from './slices.ts';
+} from './states.ts';
 export { defineExtension, defineProgram, defineSeed, defineState, defineSystem } from './define.ts';
 export type {
     Declared,
     Extension,
     Invocation,
     Program,
-    ProgramClaim,
     ProgramDefinition,
+    ProgramScenario,
     Seed,
     SeedFile,
-    SliceHandle,
+    StateHandle,
     SystemDefinition,
 } from './define.ts';
-export type { Answer, Slice } from './program.ts';
+export type { Answer, State } from './program.ts';
 export { settled } from './settle.ts';
-export { slices } from './slices.ts';
+export { states } from './states.ts';
 export { macosSystem as macos, ubuntuSystem as ubuntu } from './definitions.ts';

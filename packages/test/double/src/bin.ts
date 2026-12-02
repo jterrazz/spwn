@@ -10,16 +10,16 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { doubled } from './doubled.ts';
 import { hostNames } from './hosts.ts';
-import { modelled } from './modelled.ts';
-import type { Model } from './program.ts';
+import type { Double } from './program.ts';
 import { RefusedError } from './refused.ts';
 import type { System } from './systems.ts';
 
-const shim = join(import.meta.dir, 'shim.ts');
-export const saved = 'world.json';
+const forwarder = join(import.meta.dir, 'forward.ts');
+export const saved = 'bin.json';
 
-// value: the mark a throwaway guest carries, which the real runner writes and no machine of the owner holds; a world
+// value: the mark a throwaway guest carries, which the real runner writes and no machine of the owner holds; a bin
 // handed to a built engine runs only where it is.
 
 export const guestMarker = '/var/tmp/spwn-proof-guest';
@@ -34,15 +34,15 @@ export function guest(marker: string): boolean {
     return existsSync(marker) && marked.test(readFileSync(marker, 'utf8'));
 }
 
-// value: where a world's folder is made: a short folder, since a Mac's own temporary folder is so long that the socket
+// value: where a bin's folder is made: a short folder, since a Mac's own temporary folder is so long that the socket
 // an engine opens under a home there passes the 104 bytes a Unix socket's path may hold.
 
 const shortTemporary = '/tmp';
 
-// value: the programs the Go oracle runs by a path of its own, which never meet a world's PATH, read from its code:
+// value: the programs the Go oracle runs by a path of its own, which never meet a bin's PATH, read from its code:
 // `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
-// keychain), `/usr/bin/sudo` and `/bin/sh` (the root plan seam), `/usr/bin/sandbox-exec` (sandboxes), `/usr/bin/codesign`
-// and `/usr/bin/open` (the app and its upgrade). A proof of a built engine on a world says nothing of their runs.
+// keychain), `/usr/bin/sudo` and `/bin/sh` (the root plan seam), `/usr/bin/sandbox-exec` (cells), `/usr/bin/codesign`
+// and `/usr/bin/open` (the app and its upgrade). A proof of a built engine on a bin says nothing of their runs.
 
 export const pinned = [
     '/usr/bin/ssh',
@@ -60,10 +60,10 @@ export interface Settled {
     readonly unattested: string[];
 }
 
-// value: one world of fake programs on the PATH, a folder of its own: `path` is the only PATH an engine under proof is
+// value: one bin of emulated programs on the PATH, a folder of its own: `path` is the only PATH an engine under proof is
 // handed, `home` the folder it runs from and is handed as its home, and `close` settles it.
 
-export interface World {
+export interface Bin {
     readonly close: () => Settled;
     readonly folder: string;
     readonly home: string;
@@ -72,7 +72,7 @@ export interface World {
 
 const open = new Set<string>();
 
-// value: the worlds a proof opened and never closed, each taken away as it is read.
+// value: the bins a proof opened and never closed, each taken away as it is read.
 
 export function unclosed(): string[] {
     const left = [...open];
@@ -93,20 +93,23 @@ function lines(folder: string, log: string): string[] {
     }
 }
 
-// value: the models a module of stand-ins declares, as its `models` export.
+// value: the doubles a module of stand-ins declares, as its `doubles` export.
 
-export async function declaredBy(module: string): Promise<readonly Model[]> {
+export async function declaredBy(module: string): Promise<readonly Double[]> {
     const loaded: unknown = await import(module);
     const said: unknown =
         typeof loaded === 'object' && loaded !== null
-            ? Object.getOwnPropertyDescriptor(loaded, 'models')?.value
+            ? Object.getOwnPropertyDescriptor(loaded, 'doubles')?.value
             : undefined;
     if (!Array.isArray(said)) {
-        throw new RefusedError(`${module} declares no models`);
+        throw new RefusedError(`${module} declares no doubles`);
     }
     return said.filter(
-        (model): model is Model =>
-            typeof model === 'object' && model !== null && 'program' in model && 'claims' in model,
+        (double): double is Double =>
+            typeof double === 'object' &&
+            double !== null &&
+            'program' in double &&
+            'scenarios' in double,
     );
 }
 
@@ -122,71 +125,71 @@ function settle(folder: string): Settled {
     if (refused.length > 0) {
         const runs = refused.length === 1 ? 'run' : 'runs';
         throw new RefusedError(
-            `a fake system refused ${refused.length} ${runs}: ${refused.join('; ')}`,
+            `an emulated system refused ${refused.length} ${runs}: ${refused.join('; ')}`,
         );
     }
     return settled;
 }
 
-// value: the variables a model finds its files by, each named once: the script of a world hands each to the shim.
+// value: the variables a double finds its files by, each named once: the script of a bin hands each to the bin.
 
 const variables = [
     ...new Set(
-        modelled.flatMap((model) => (model.env ?? []).map((pair) => pair.split('=')[0] ?? '')),
+        doubled.flatMap((double) => (double.env ?? []).map((pair) => pair.split('=')[0] ?? '')),
     ),
 ];
 
 function script(folder: string): string {
     const handed = ['HOME', ...variables].map((name) => `"${name}=\${${name}-}"`).join(' ');
-    return `#!/bin/sh\nexec '${process.execPath}' '${shim}' '${folder}' "\${0##*/}" "$PWD" ${handed} -- "$@"\n`;
+    return `#!/bin/sh\nexec '${process.execPath}' '${forwarder}' '${folder}' "\${0##*/}" "$PWD" ${handed} -- "$@"\n`;
 }
 
-// invariant: a world is one implementation of the fake programs, whatever engine runs them: each name a host keeps,
-// each program modelled for any system, and each stand-in the proof declares, is one script that hands the run, its
-// folder, its stdin and its model's variables to the kit's machine, from the state the run before it left; a run no
-// model answers fails the proof at `close`, or at the end of its test if it is never closed. A program the engine runs
-// by a pinned path (`pinned`) never meets it, so a world opens only in a marked throwaway guest, but for a proof that
-// says it hands the world to scripts of its own alone (`scripted`).
+// invariant: a bin is one implementation of the emulated programs, whatever engine runs them: each name a host keeps,
+// each program doubled for any system, and each stand-in the proof declares, is one script that hands the run, its
+// folder, its stdin and its double's variables to the system's machine, from the state the run before it left; a run no
+// double answers fails the proof at `close`, or at the end of its test if it is never closed. A program the engine runs
+// by a pinned path (`pinned`) never meets it, so a bin opens only in a marked throwaway guest, but for a proof that
+// says it hands the bin to scripts of its own alone (`scripted`).
 
-export async function world(
+export async function bin(
     system: System,
     options: {
         readonly declared?: string;
         readonly ground?: Readonly<Record<string, string>>;
         readonly scripted?: boolean;
     } = {},
-): Promise<World> {
+): Promise<Bin> {
     if (options.scripted !== true && !guest(guestMarker)) {
         throw new RefusedError(
-            `a world handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench3 or tmp-desktop1-build, by make oracle-world`,
+            `a bin handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench3 or tmp-desktop1-build, by make oracle-world`,
         );
     }
     const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
     const machine = system.with(...declared).boot(options.ground ?? {});
-    const folder = realpathSync(mkdtempSync(join(shortTemporary, 'spwn-world-')));
+    const folder = realpathSync(mkdtempSync(join(shortTemporary, 'spwn-bin-')));
     open.add(folder);
-    const bin = join(folder, 'bin');
+    const executables = join(folder, 'bin');
     const home = join(folder, 'home');
-    mkdirSync(bin);
+    mkdirSync(executables);
     mkdirSync(home);
     const kept = {
         capabilities: system.capabilities,
         declared: options.declared ?? '',
         home,
-        kit: { declared: system.declared, ledger: system.attestation },
+        holding: { declared: system.declared, ledger: system.attestation },
         state: machine.state,
         system: system.name,
     };
     writeFileSync(join(folder, saved), JSON.stringify(kept));
-    writeFileSync(join(bin, '.shim'), script(folder), { mode: 0o755 });
+    writeFileSync(join(executables, '.bin'), script(folder), { mode: 0o755 });
     const names = [
         ...hostNames(),
-        ...modelled.map((model) => model.program),
+        ...doubled.map((double) => double.program),
         'sudo',
-        ...declared.map((model) => model.program),
+        ...declared.map((double) => double.program),
     ];
     for (const name of new Set(names)) {
-        symlinkSync('.shim', join(bin, name));
+        symlinkSync('.bin', join(executables, name));
     }
-    return { close: () => settle(folder), folder, home, path: bin };
+    return { close: () => settle(folder), folder, home, path: executables };
 }

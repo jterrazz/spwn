@@ -1,10 +1,10 @@
 # id
 
-`id -u`, on both systems: the number of the machine's user. A state that names none is unproven. It reads nothing of a machine.
+`id -u`, on both systems: the number of the machine's user. A state that names none is refused. It reads nothing of a machine.
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `id -u`: attested on macos
 
@@ -18,7 +18,7 @@ Case file: `programs/id/emulated/user-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
+- Starts from the states `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
 
 Run 1: `id -u`, which answers exit 0.
 

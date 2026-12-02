@@ -20,8 +20,8 @@ export interface Account {
     readonly name: string;
 }
 
-// value: what the machine tells the kernel of the world: the account of a user, and the seed of its draws.
-export interface World {
+// value: what the machine tells the kernel of the bin: the account of a user, and the seed of its draws.
+export interface Bin {
     readonly account: (uid: number) => Account | undefined;
     readonly processes: Processes;
     readonly seed: number;
@@ -72,7 +72,7 @@ function namesOf(way: Doorway, { answered, done }: Answers) {
 export function doorOf(
     way: Doorway,
     answers: Answers,
-    world: World & { readonly own: Own },
+    bin: Bin & { readonly own: Own },
     closed: (fd: number) => void,
 ) {
     const { answered, carried, done } = answers;
@@ -90,17 +90,17 @@ export function doorOf(
                 descriptors.flock(fd, operation);
             }),
         getpgid: async (pid: number) =>
-            await carried(() => groupOf(world.processes, world.own, pid, 'pgid')),
+            await carried(() => groupOf(bin.processes, bin.own, pid, 'pgid')),
         getpwuid: async () =>
             await answered('getpwuid', () => {
-                const account = world.account(actor.uid);
+                const account = bin.account(actor.uid);
                 if (account === undefined) {
                     throw new RefusalError('ENOENT');
                 }
                 return account;
             }),
         getsid: async (pid: number) =>
-            await carried(() => groupOf(world.processes, world.own, pid, 'sid')),
+            await carried(() => groupOf(bin.processes, bin.own, pid, 'sid')),
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered('openat', () => openat(way, dir, name, { flags, mode })),
         peercred: async (_connection: object) => await Promise.resolve(unheld('peercred')),

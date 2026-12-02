@@ -1,17 +1,17 @@
-import type { Kit } from './attested.ts';
+import type { Holding } from './attested.ts';
 import type { Folder } from './data.ts';
 import type { Program, SystemDefinition } from './define.ts';
 import { macosSystem, ubuntuSystem } from './definitions.ts';
+import { doubled } from './doubled.ts';
 import { hostNames, undeclaring } from './hosts.ts';
 import type { Declaring } from './hosts.ts';
-import { Fake } from './machine.ts';
+import { Computer } from './machine.ts';
 import type { Found, Ledger } from './machine.ts';
-import { modelled } from './modelled.ts';
-import { State } from './program.ts';
-import type { Model } from './program.ts';
+import { Condition } from './program.ts';
+import type { Double } from './program.ts';
 import { RefusedError } from './refused.ts';
-import type { Slice } from './slice.ts';
-import { packageSlices } from './slices.ts';
+import type { State } from './state.ts';
+import { packageStates } from './states.ts';
 
 // invariant: a stand-in a proof declares is a line of the package's `declared.txt`, and never a program the host keeps.
 
@@ -29,31 +29,31 @@ function standIn(program: string, declared: Declaring): void {
 }
 
 // value: one system a machine runs, as a proof sees it: its name, its programs, the state a fresh machine of it starts
-// from, the programs a proof made up for it and the slices they declare, the attestation its answers are held to, and
+// from, the programs a proof made up for it and the states they declare, the attestation its answers are held to, and
 // the stand-ins a proof may declare on it.
 
 export class System {
     attestation: Ledger | undefined;
     capabilities: string[];
     declared: Declaring = undeclaring;
-    ground: State;
+    ground: Condition;
     ledgers: ReadonlyMap<string, Ledger> = new Map();
     readonly name: string;
-    own: Model[] = [];
-    slices: readonly Slice<unknown>[] = packageSlices;
+    own: Double[] = [];
+    states: readonly State<unknown>[] = packageStates;
 
-    constructor(named: string, capabilities: string[], ground: State) {
+    constructor(named: string, capabilities: string[], ground: Condition) {
         this.name = named;
         this.capabilities = capabilities;
         this.ground = ground;
     }
 
-    // invariant: a program a proof makes up is a model it declares in its own folder, listed in `declared.txt`; the
-    // system has it beside its own, it never stands for a program modelled here, and never for a program the host keeps.
+    // invariant: a program a proof makes up is a double it declares in its own folder, listed in `declared.txt`; the
+    // system has it beside its own, it never stands for a program doubled here, and never for a program the host keeps.
 
-    with(...own: Model[]): System {
+    with(...own: Double[]): System {
         for (const { program } of own.filter(
-            (made) => !modelled.some((kit) => kit.program === made.program),
+            (made) => !doubled.some((system) => system.program === made.program),
         )) {
             standIn(program, this.declared);
         }
@@ -63,16 +63,16 @@ export class System {
         return next;
     }
 
-    heldTo(kit: Kit): System {
+    heldTo(system: Holding): System {
         const next = this.copy();
-        next.attestation = kit.ledger;
-        next.declared = kit.declared;
+        next.attestation = system.ledger;
+        next.declared = system.declared;
         return next;
     }
 
     // invariant: an extension's program is the system's beside its own, on the systems its definition names alone: it
     // is held to the ledgers of its own folder, or declared and listed in `declared.txt`, the list T0-RATCHET caps; it
-    // never stands for a program the package models, nor for a program the host keeps when it is declared.
+    // never stands for a program the package doubles, nor for a program the host keeps when it is declared.
 
     extended(
         programs: readonly Program[],
@@ -80,9 +80,9 @@ export class System {
         ledgers: ReadonlyMap<string, Ledger>,
     ): System {
         for (const { program } of programs) {
-            if (modelled.some((kit) => kit.program === program)) {
+            if (doubled.some((system) => system.program === program)) {
                 throw new RefusedError(
-                    `\`${program}\` is a program the emulator models: an extension defines only a program of its own`,
+                    `\`${program}\` is a program the emulator doubles: an extension defines only a program of its own`,
                 );
             }
             if (!ledgers.has(program)) {
@@ -93,29 +93,29 @@ export class System {
         next.own = [...this.own, ...programs];
         next.capabilities = [...this.capabilities, ...on];
         next.ledgers = new Map([...this.ledgers, ...ledgers]);
-        next.slices = [...this.slices, ...programs.flatMap((each) => each.slices)];
+        next.states = [...this.states, ...programs.flatMap((each) => each.states)];
         return next;
     }
 
-    model(program: string): Found | undefined {
-        const kit = modelled.find((found) => found.program === program);
+    double(program: string): Found | undefined {
+        const system = doubled.find((found) => found.program === program);
         const made = this.own.find((found) => found.program === program);
-        if (made !== undefined && kit !== undefined) {
+        if (made !== undefined && system !== undefined) {
             throw new RefusedError(
-                `\`${program}\` is modelled by packages/test/systems: a proof models only a program it makes up`,
+                `\`${program}\` is doubled by packages/test/systems: a proof doubles only a program it makes up`,
             );
         }
         const ledger = this.ledgers.get(program);
         if (made !== undefined) {
             return ledger === undefined
-                ? { made: true, model: made }
-                : { ledger, made: false, model: made };
+                ? { made: true, double: made }
+                : { ledger, made: false, double: made };
         }
-        return kit === undefined ? undefined : { made: false, model: kit };
+        return system === undefined ? undefined : { made: false, double: system };
     }
 
-    models(): readonly Model[] {
-        return [...modelled, ...this.own];
+    doubles(): readonly Double[] {
+        return [...doubled, ...this.own];
     }
 
     has(needs: readonly string[]): boolean {
@@ -129,11 +129,11 @@ export class System {
         );
     }
 
-    boot(ground: Readonly<Record<string, string>> = {}): Fake {
-        return new Fake(this, this.laid(ground), true);
+    boot(ground: Readonly<Record<string, string>> = {}): Computer {
+        return new Computer(this, this.laid(ground), true);
     }
 
-    laid(ground: Readonly<Record<string, string>>): State {
+    laid(ground: Readonly<Record<string, string>>): Condition {
         const state = this.ground.clone();
         for (const [file, content] of Object.entries(ground)) {
             state.files[`${this.ground.home}/${file}`] = content;
@@ -145,7 +145,7 @@ export class System {
         const next = new System(this.name, [...this.capabilities], this.ground.clone());
         next.own = [...this.own];
         next.ledgers = this.ledgers;
-        next.slices = this.slices;
+        next.states = this.states;
         next.attestation = this.attestation;
         next.declared = this.declared;
         return next;
@@ -159,7 +159,7 @@ export function systemOf(definition: SystemDefinition): System {
     return new System(
         definition.name,
         [...definition.programs, ...(definition.sudo ? ['sudo'] : [])],
-        new State(definition.ground),
+        new Condition(definition.ground),
     );
 }
 
@@ -175,8 +175,8 @@ export function all(): System[] {
     return [ubuntu(), macOS()];
 }
 
-export function models(): Model[] {
-    return [...modelled];
+export function doubles(): Double[] {
+    return [...doubled];
 }
 
 const laidGround =

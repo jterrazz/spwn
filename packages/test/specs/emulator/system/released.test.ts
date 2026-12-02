@@ -1,5 +1,5 @@
 import { packageData } from '../../../case/own.ts';
-import { macOS } from '../../../double/src/kit.ts';
+import { macOS } from '../../../double/src/held-systems.ts';
 import { settled } from '../../../double/src/settle.ts';
 
 // value: the name the released Spwn keeps its files under in each root the system gives it, and the name of its
@@ -10,7 +10,7 @@ const program = 'station';
 
 // value: the released Spwn's tree in a home whose roots are the system's defaults, rows 1 to 10 of ENGINE-BESIDE's
 // table: its state, its stores, its keys, its logs, its machines, its settings, the owner's files it writes, its
-// binary, and the shim of `tart` it lays beside it.
+// binary, and the bin of `tart` it lays beside it.
 
 const tree: Readonly<Record<string, string>> = {
     [`.local/state/${leaf}/agent.sock`]: '',
@@ -44,7 +44,7 @@ const tree: Readonly<Record<string, string>> = {
 describe('released', () => {
     afterEach(settled);
 
-    test('the released tree is a ground a Mac of the kit lays, whose tart lists its one machine', () => {
+    test('the released tree is a ground a Mac of the system lays, whose tart lists its one machine', () => {
         // Given - a Mac whose home holds the released Spwn's whole tree
         const machine = macOS(packageData()).boot(tree);
 

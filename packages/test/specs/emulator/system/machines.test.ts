@@ -1,12 +1,12 @@
 import { packageData } from '../../../case/own.ts';
-import { macOS, ubuntu } from '../../../double/src/kit.ts';
+import { macOS, ubuntu } from '../../../double/src/held-systems.ts';
 import { account, enabled, inactive, machineUser } from '../../../double/src/program.ts';
-import type { Answer, Model } from '../../../double/src/program.ts';
-import { refusal, unproven, words } from '../../../double/src/proof.ts';
+import type { Answer, Double } from '../../../double/src/program.ts';
+import { refusal, refused, words } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 
-const okay: Model['claims'][number]['respond'] = (state) => [
-    { exit: 0, stderr: '', stdout: 'ok\n', unproven: false },
+const okay: Double['scenarios'][number]['respond'] = (state) => [
+    { exit: 0, stderr: '', stdout: 'ok\n', refused: false },
     state,
 ];
 
@@ -14,15 +14,15 @@ function streams(answer: Answer): Pick<Answer, 'exit' | 'stderr' | 'stdout'> {
     return { exit: answer.exit, stderr: answer.stderr, stdout: answer.stdout };
 }
 
-const chime: Model = {
-    claims: [
+const chime: Double = {
+    scenarios: [
         {
             respond: (state, given) => {
                 const next = state.clone();
                 const at = `${state.home}/.chimed`;
                 next.files[at] = `${next.files[at] ?? ''}${given.word ?? ''}\n`;
                 return [
-                    { exit: 0, stderr: '', stdout: next.files[at] ?? '', unproven: false },
+                    { exit: 0, stderr: '', stdout: next.files[at] ?? '', refused: false },
                     next,
                 ];
             },
@@ -58,7 +58,7 @@ describe('machines', () => {
             state.owner('/etc/passwd'),
         ]).toStrictEqual([machineUser, ['', false], account('root')]);
         expect(refusal(() => ubuntu(packageData()).boot({ laid: '' }).run(words(argv)))).toBe(
-            unproven(argv, 'ubuntu-24.04'),
+            refused(argv, 'ubuntu-24.04'),
         );
     });
 
@@ -68,10 +68,8 @@ describe('machines', () => {
         system.ground.services = { cron: { activity: inactive, startup: enabled } };
         const argv = 'systemctl is-active cron';
 
-        // Then - its activity is unproven, and it is read as it is
-        expect(refusal(() => system.boot({}).run(words(argv)))).toBe(
-            unproven(argv, 'ubuntu-24.04'),
-        );
+        // Then - its activity is refused, and it is read as it is
+        expect(refusal(() => system.boot({}).run(words(argv)))).toBe(refused(argv, 'ubuntu-24.04'));
         expect(system.boot({}).observe().systemctl).toStrictEqual(['cron inactive enabled']);
     });
 
@@ -81,8 +79,8 @@ describe('machines', () => {
         mac.ground.shares = { 443: { funnel: false, plain: false, port: 5173 } };
         const argv = 'tailscale serve status --json';
 
-        // Then - its status is unproven, and the share is read by its port and target
-        expect(refusal(() => mac.boot({}).run(words(argv)))).toBe(unproven(argv, 'macos'));
+        // Then - its status is refused, and the share is read by its port and target
+        expect(refusal(() => mac.boot({}).run(words(argv)))).toBe(refused(argv, 'macos'));
         expect(mac.boot({}).observe().tailscale).toStrictEqual(['443 http://127.0.0.1:5173']);
     });
 
@@ -106,9 +104,9 @@ describe('machines', () => {
             'nc -z -w 5 web.example 50432',
         ];
 
-        // Then - each check no case can say is unproven, and every interface of IPv4 is reached at its loopback
+        // Then - each check no case can say is refused, and every interface of IPv4 is reached at its loopback
         expect(runs.map((argv) => refusal(() => system.boot({}).run(words(argv))))).toStrictEqual(
-            runs.map((argv) => unproven(argv, 'ubuntu-24.04')),
+            runs.map((argv) => refused(argv, 'ubuntu-24.04')),
         );
         expect(system.boot({}).run(words('nc -z -w 5 127.0.0.1 50432')).exit).toBe(0);
     });
@@ -133,7 +131,7 @@ describe('machines', () => {
             ['443 http://127.0.0.1:8080 funnel'],
         ]);
         expect(runs.map((argv) => refusal(() => machine.run(words(argv))))).toStrictEqual(
-            runs.map((argv) => unproven(argv, 'ubuntu-24.04')),
+            runs.map((argv) => refused(argv, 'ubuntu-24.04')),
         );
         expect(
             refusal(() => {
@@ -153,13 +151,13 @@ describe('machines', () => {
             'sudo -n',
         ];
 
-        // Then - it is silent and named behind sudo; other runs as root are unproven, the user is refused the lock, and a Mac has no sudo
+        // Then - it is silent and named behind sudo; other runs as root are refused, the user is refused the lock, and a Mac has no sudo
         expect([installed, machine.ran]).toStrictEqual([
             { exit: 0, stderr: '', stdout: '' },
             ['sudo -n apt-get install -y -qq <name>'],
         ]);
         expect(runs.map((argv) => refusal(() => machine.run(words(argv))))).toStrictEqual(
-            runs.map((argv) => unproven(argv, 'ubuntu-24.04')),
+            runs.map((argv) => refused(argv, 'ubuntu-24.04')),
         );
         expect(machine.run(words('apt-get install -y -qq git')).exit).toBe(100);
         expect(
@@ -179,7 +177,7 @@ describe('machines', () => {
             ];
         });
 
-        // Then - its model answers from the state its runs left, and no system answers it unhanded
+        // Then - its double answers from the state its runs left, and no system answers it unhanded
         expect(answered).toStrictEqual(
             [0, 1].map(() => ['ding\ndong\n', ['chime <word>', 'chime <word>'], false]),
         );
@@ -187,11 +185,11 @@ describe('machines', () => {
 
     test('testAProgramAProofMakesUpNeverStandsForOneModelledHere', () => {
         // Given - a made-up git
-        const git: Model = {
-            claims: [
+        const git: Double = {
+            scenarios: [
                 {
                     respond: (state) => [
-                        { exit: 0, stderr: '', stdout: 'made up\n', unproven: false },
+                        { exit: 0, stderr: '', stdout: 'made up\n', refused: false },
                         state,
                     ],
                     shape: '<word>',
@@ -200,18 +198,18 @@ describe('machines', () => {
             program: 'git',
         };
 
-        // Then - it is refused for standing for the kit's own
+        // Then - it is refused for standing for the system's own
         expect(
             refusal(() => ubuntu(packageData()).with(git).boot({}).run(words('git status'))),
         ).toBe(
-            '`git` is modelled by packages/test/systems: a proof models only a program it makes up',
+            '`git` is doubled by packages/test/systems: a proof doubles only a program it makes up',
         );
     });
 
     test('a stand-in never takes the name of a program the host keeps, and is a line of declared.txt', () => {
         // Given - a made-up sh, which every host keeps, and a made-up gong, which no line lists
-        const sh: Model = { claims: [{ respond: okay, shape: '<word>' }], program: 'sh' };
-        const gong: Model = { claims: [{ respond: okay, shape: '<word>' }], program: 'gong' };
+        const sh: Double = { scenarios: [{ respond: okay, shape: '<word>' }], program: 'sh' };
+        const gong: Double = { scenarios: [{ respond: okay, shape: '<word>' }], program: 'gong' };
 
         // Then - both are refused before any run
         expect([

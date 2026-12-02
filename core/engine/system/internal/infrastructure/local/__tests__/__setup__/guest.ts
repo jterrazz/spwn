@@ -1,5 +1,5 @@
-import { settled as kit } from '@spwn/test/double';
-import { guest, guestMarker } from '@spwn/test/shim';
+import { guest, guestMarker } from '@spwn/test/bin';
+import { settled as released } from '@spwn/test/double';
 
 // value: the folder the run stood in when the first suite of the guest was loaded.
 const came = process.cwd();
@@ -8,7 +8,7 @@ const came = process.cwd();
 // later suite runs, nor is reported, from a folder a test made and took away.
 export function settled(): void {
     process.chdir(came);
-    kit();
+    released();
 }
 
 // value: the way a proof of the real kernel is declared: it runs where the host says it is a marked throwaway guest,

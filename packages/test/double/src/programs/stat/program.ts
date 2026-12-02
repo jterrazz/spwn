@@ -1,8 +1,8 @@
 import { defineModel } from '../../define.ts';
-import { clean, compare, octal, said, unproven } from '../../program.ts';
-import type { Respond, State } from '../../program.ts';
+import { clean, compare, octal, refused, said } from '../../program.ts';
+import type { Condition, Respond } from '../../program.ts';
 
-function where(state: State, named: string): string {
+function where(state: Condition, named: string): string {
     return named.startsWith('/') ? clean(named) : clean(`${state.home}/${named}`);
 }
 
@@ -26,10 +26,10 @@ const owned: Respond = (state, words) => {
         return [missing(named), state];
     }
     const [account, other] = state.owner(at).account();
-    return [other ? said({ stdout: `${account}:${octal(state.mode(at))}\n` }) : unproven, state];
+    return [other ? said({ stdout: `${account}:${octal(state.mode(at))}\n` }) : refused, state];
 };
 
-function observe(state: State): string[] {
+function observe(state: Condition): string[] {
     const named = [
         ...new Set([...Object.keys(state.modes), ...Object.keys(state.owners)]),
     ].toSorted(compare);
@@ -37,7 +37,7 @@ function observe(state: State): string[] {
 }
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         { respond: mode, shape: '-c %a <path>' },
         { respond: owned, shape: '-c %U:%a <path>' },
     ],

@@ -2,7 +2,7 @@ import { RefusalError, refuse } from '../fs/refusal.ts';
 import { placeOf } from '../kernel/boot.ts';
 import { entry } from '../kernel/checks.ts';
 import type { Doorway } from '../kernel/way.ts';
-import { unproven } from './table.ts';
+import { refused } from './table.ts';
 import type { Processes } from './table.ts';
 
 // value: one connection accepted, as the kernel's contract says it: nothing is read from a dialler that sends
@@ -71,11 +71,11 @@ function connected(uid: number): { readonly connection: Connection; readonly han
             },
             write: (bytes: Uint8Array): void => {
                 if (ended) {
-                    unproven('a write to a connection its dialler hung up');
+                    refused('a write to a connection its dialler hung up');
                 }
                 sent.push(bytes);
                 if (sent.reduce((all, each) => all + each.length, 0) > unreadMost) {
-                    unproven('a write past 64 KiB to a dialler that reads nothing');
+                    refused('a write past 64 KiB to a dialler that reads nothing');
                 }
             },
         },
@@ -90,18 +90,18 @@ function listenable(way: Doorway, processes: Processes, folder: number, at: List
     const { actor, files } = way;
     const name = entry(at.name);
     if (!files.may(folder, actor, 1) || !files.may(folder, actor, 2)) {
-        unproven('a listen in a folder its user may not search and write');
+        refused('a listen in a folder its user may not search and write');
     }
     if (!Number.isInteger(at.mode) || at.mode < 0 || at.mode >= 0o1000) {
-        unproven(`a listen at the mode ${String(at.mode)}`);
+        refused(`a listen at the mode ${String(at.mode)}`);
     }
     if (files.inode(folder).removed || `${placeOf(files, folder)}/${name}`.length > socketPath) {
-        unproven('a listen in a folder taken away, or at a path past 100 bytes');
+        refused('a listen in a folder taken away, or at a path past 100 bytes');
     }
     const taken = files.entry(folder, name);
     if (taken !== undefined) {
         if (files.inode(taken).kind !== 'socket' && files.inode(taken).kind !== 'file') {
-            unproven('a listen at a name a folder, a link or a pipe holds');
+            refused('a listen at a name a folder, a link or a pipe holds');
         }
         processes.took('listen/EADDRINUSE');
         refuse('EADDRINUSE');
@@ -174,14 +174,14 @@ export function listened(
 function letGo(way: Doorway, folder: number, name: string): void {
     const { actor, files } = way;
     if (!files.may(folder, actor, 1) || !files.may(folder, actor, 2)) {
-        unproven('a listener let go in a folder its user may no longer search and write');
+        refused('a listener let go in a folder its user may no longer search and write');
     }
     const held = files.entry(folder, name);
     if (held === undefined) {
         return;
     }
     if (files.inode(held).kind === 'folder') {
-        unproven('a listener let go whose name a folder holds');
+        refused('a listener let go whose name a folder holds');
     }
     files.drop(folder, name);
     files.unnamed(held);
@@ -201,7 +201,7 @@ function heldAbove(way: Doorway, path: string): void {
             throw error;
         }
     }
-    unproven(`a dial of ${path}, under a folder whose files the machine does not hold`);
+    refused(`a dial of ${path}, under a folder whose files the machine does not hold`);
 }
 
 // invariant: a path from the root is dialled: nothing at it under a folder the machine holds is absent, a socket listened on is connected and its
@@ -213,7 +213,7 @@ export function dialled(
     path: string,
 ): { readonly end: () => void } {
     if (!path.startsWith('/')) {
-        unproven('a dial of a path not from the root');
+        refused('a dial of a path not from the root');
     }
     const { actor, files } = way;
     let inode: number;
@@ -225,11 +225,11 @@ export function dialled(
             processes.took('dial/ENOENT');
             throw error;
         }
-        throw error instanceof RefusalError ? unproven(`a dial refused ${error.errno}`) : error;
+        throw error instanceof RefusalError ? refused(`a dial refused ${error.errno}`) : error;
     }
     const take = sockets.taker(inode);
     if (files.inode(inode).kind !== 'socket' || take === undefined || !files.may(inode, actor, 2)) {
-        unproven('a dial of a file that is no socket listened on, or one its user may not write');
+        refused('a dial of a file that is no socket listened on, or one its user may not write');
     }
     const { connection, hangup } = connected(actor.uid);
     take(connection);

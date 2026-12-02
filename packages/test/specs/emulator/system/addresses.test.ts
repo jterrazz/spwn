@@ -1,5 +1,5 @@
 import { packageData } from '../../../case/own.ts';
-import { ubuntu } from '../../../double/src/kit.ts';
+import { ubuntu } from '../../../double/src/held-systems.ts';
 import { listen } from '../../../double/src/program.ts';
 import { settled } from '../../../double/src/settle.ts';
 

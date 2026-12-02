@@ -4,7 +4,7 @@
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `pmset -g batt`: attested on macos
 

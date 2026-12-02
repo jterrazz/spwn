@@ -1,22 +1,22 @@
-import { compare, quote, said, unproven, without } from '../../program.ts';
-import type { Answer, State } from '../../program.ts';
+import { compare, quote, refused, said, without } from '../../program.ts';
+import type { Answer, Condition } from '../../program.ts';
 
 // value: where `tart` keeps its machines under the folder its own variable names, one folder per machine.
 
 export const root = '.tart/vms/';
 export const config = 'config.json';
-export function folderOf(state: State, name: string): string {
+export function folderOf(state: Condition, name: string): string {
     return `${state.home}/${root}${name}/`;
 }
 
-export function held(state: State, name: string): boolean {
+export function held(state: Condition, name: string): boolean {
     return state.held.includes(`${folderOf(state, name)}${config}`);
 }
 
 // value: the machines of the state by name, each the files of its folder; a folder with no configuration is none a
 // case laid, so the whole state is then unknown.
 
-export function machines(state: State): Map<string, Record<string, string>> | undefined {
+export function machines(state: Condition): Map<string, Record<string, string>> | undefined {
     const found = new Map<string, Record<string, string>>();
     const prefix = `${state.home}/${root}`;
     for (const [path, content] of Object.entries(state.files).filter(([file]) =>
@@ -55,11 +55,11 @@ export function notRunning(name: string): Answer {
 }
 
 export function moved(
-    state: State,
+    state: Condition,
     from: string,
     to: string | undefined,
     files: Readonly<Record<string, string>>,
-): State {
+): Condition {
     const next = state.clone();
     const gone = new Set(Object.keys(files).map((file) => `${folderOf(state, from)}${file}`));
     next.files = Object.fromEntries(Object.entries(next.files).filter(([path]) => !gone.has(path)));
@@ -69,17 +69,17 @@ export function moved(
     return next;
 }
 
-// value: a machine a run names, once the machines are read and the name is local: unproven when they cannot be, the
+// value: a machine a run names, once the machines are read and the name is local: refused when they cannot be, the
 // refusal of a machine not there, or its files.
 
-export function there(state: State, name: string): Answer | Record<string, string> {
+export function there(state: Condition, name: string): Answer | Record<string, string> {
     const found = machines(state);
     if (found === undefined || !local(name)) {
-        return unproven;
+        return refused;
     }
     return found.get(name) ?? missing(name);
 }
 
-export function refused(found: Answer | Record<string, string>): found is Answer {
-    return 'exit' in found && 'unproven' in found && typeof found.exit === 'number';
+export function isAnswer(found: Answer | Record<string, string>): found is Answer {
+    return 'exit' in found && 'refused' in found && typeof found.exit === 'number';
 }

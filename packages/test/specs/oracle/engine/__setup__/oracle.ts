@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { World } from '../../../../double/src/world.ts';
+import type { Bin } from '../../../../double/src/bin.ts';
 
 const tree = join(import.meta.dir, '..', '..', '..', '..', '..', '..');
 
@@ -22,14 +22,14 @@ export interface Told {
     readonly stdout: string;
 }
 
-// value: what the oracle's command line is handed in a world: the world's home and PATH alone, and what a proof adds.
+// value: what the oracle's command line is handed in a bin: the bin's home and PATH alone, and what a proof adds.
 
-function environment(on: World, adds: Readonly<Record<string, string>>): Record<string, string> {
+function environment(on: Bin, adds: Readonly<Record<string, string>>): Record<string, string> {
     return { ...adds, HOME: on.home, PATH: on.path };
 }
 
 export function told(
-    on: World,
+    on: Bin,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
 ): Told {
@@ -37,11 +37,11 @@ export function told(
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
-// invariant: an engine of the oracle opened in a world runs from its home with its stdin held, and answers once its
+// invariant: an engine of the oracle opened in a bin runs from its home with its stdin held, and answers once its
 // status does; it ends when that stdin closes, and `ended` answers its exit.
 
 export async function opened(
-    on: World,
+    on: Bin,
     adds: Readonly<Record<string, string>> = {},
 ): Promise<{ readonly answered: boolean; readonly ended: () => Promise<number> }> {
     const engine = Bun.spawn([oracle, 'internal', 'engine'], {

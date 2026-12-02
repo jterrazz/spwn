@@ -2,11 +2,11 @@ import { posix } from 'node:path';
 
 import { cases, fixture, programOf, read } from './case.ts';
 import type { Case, Run, Tree } from './case.ts';
-import { Fake } from './machine.ts';
-import { name as claimName, quote } from './program.ts';
-import type { Model } from './program.ts';
+import { Computer } from './machine.ts';
+import { quote, name as scenarioName } from './program.ts';
+import type { Double } from './program.ts';
 import { messageOf, RefusedError } from './refused.ts';
-import { all, models } from './systems.ts';
+import { all, doubles } from './systems.ts';
 import type { System } from './systems.ts';
 
 const home = 'HOME=$WORKDIR';
@@ -14,18 +14,18 @@ const home = 'HOME=$WORKDIR';
 // value: a machine held to no attestation, which only the checks of the cases boot, since what is attested is read
 // from them.
 
-function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Fake {
-    return new Fake(system, system.laid(ground), false);
+function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Computer {
+    return new Computer(system, system.laid(ground), false);
 }
 
 function envOf(program: string, systems: readonly System[]): string[] {
-    const model = systems
-        .flatMap((system) => system.models())
+    const double = systems
+        .flatMap((system) => system.doubles())
         .find((found) => found.program === program);
-    return [home, ...(model?.env ?? [])];
+    return [home, ...(double?.env ?? [])];
 }
 
-// value: what the checks of the cases found, the claims their runs answered by, and those claims case by case and
+// value: what the checks of the cases found, the scenarios their runs answered by, and those scenarios case by case and
 // system by system, which is what a real run's row attests.
 
 export interface Verified {
@@ -34,7 +34,7 @@ export interface Verified {
     readonly ran: string[];
 }
 
-// value: the word a stream of a case says the home by, which a fake system reads as the home of its user.
+// value: the word a stream of a case says the home by, which an emulated system reads as the home of its user.
 
 export const workdir = '$WORKDIR';
 
@@ -119,18 +119,18 @@ function differences(where: string, run: Run, answer: Run, system: System): stri
     ].filter((finding) => finding !== '');
 }
 
-// value: the word of `serve:` whose variables are slices a case starts from, each named by the slice and valued in
+// value: the word of `serve:` whose variables are states a case starts from, each named by the state and valued in
 // JSON: the grammar of a case is the shared test framework's, closed, and `serve:` is where a case lays a state.
 
 const givenWord = 'given';
 
-// invariant: a slice a case gives is one the machine holds, its value JSON that a write of the slice takes.
+// invariant: a state a case gives is one the machine holds, its value JSON that a write of the state takes.
 
-function given(machine: Fake, system: System, slices: Readonly<Record<string, string>>): void {
-    for (const [name, written] of Object.entries(slices)) {
-        const slice = system.slices.find((each) => each.name === name);
-        if (slice === undefined) {
-            throw new RefusedError(`given ${name}: no slice of the machine is named so`);
+function given(machine: Computer, system: System, states: Readonly<Record<string, string>>): void {
+    for (const [name, written] of Object.entries(states)) {
+        const state = system.states.find((each) => each.name === name);
+        if (state === undefined) {
+            throw new RefusedError(`given ${name}: no state of the machine is named so`);
         }
         let value: unknown;
         try {
@@ -139,14 +139,14 @@ function given(machine: Fake, system: System, slices: Readonly<Record<string, st
             throw new RefusedError(`given ${name}: its value is no JSON`);
         }
         try {
-            machine.state.write(slice, value);
+            machine.state.write(state, value);
         } catch (error) {
             throw new RefusedError(`given ${name}: ${messageOf(error)}`);
         }
     }
 }
 
-function started(machine: Fake, system: System, path: string, c: Case): string | undefined {
+function started(machine: Computer, system: System, path: string, c: Case): string | undefined {
     const program = programOf(path);
     const where = `${path} on ${system.name}`;
     try {
@@ -169,7 +169,7 @@ function started(machine: Fake, system: System, path: string, c: Case): string |
     return undefined;
 }
 
-function runsOf(machine: Fake, system: System, path: string, c: Case): string[] {
+function runsOf(machine: Computer, system: System, path: string, c: Case): string[] {
     const program = programOf(path);
     const refused = started(machine, system, path, c);
     if (refused !== undefined) {
@@ -259,25 +259,27 @@ export function verify(tree: Tree, systems: readonly System[] = all(), pattern =
 
 export function unexercised(
     ran: readonly string[],
-    programs: readonly Model[] = models(),
+    programs: readonly Double[] = doubles(),
 ): string[] {
     return programs
-        .flatMap((found) => found.claims.map((claim) => claimName(claim, found.program)))
-        .filter((claim) => !ran.includes(claim))
-        .map((claim) => `a claim nobody proved: \`${claim}\`: add a case that runs it`)
+        .flatMap((found) =>
+            found.scenarios.map((scenario) => scenarioName(scenario, found.program)),
+        )
+        .filter((scenario) => !ran.includes(scenario))
+        .map((scenario) => `a scenario nobody proved: \`${scenario}\`: add a case that runs it`)
         .toSorted();
 }
 
-const modelFiles = /^programs\/(?<own>[^/]+)\/[^/]+\.ts$/u;
+const doubleFiles = /^programs\/(?<own>[^/]+)\/[^/]+\.ts$/u;
 const reaching = /^programs\/(?<other>[^/]+)/u;
 const importing = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"](?<path>\.[^'"]+)['"]/gu;
 
-// invariant: a model imports no other model: two programs meet in the state alone.
+// invariant: a double imports no other double: two programs meet in the state alone.
 
 export function apart(tree: Tree): string[] {
     return tree.files
         .flatMap((path) => {
-            const own = modelFiles.exec(path)?.groups?.own;
+            const own = doubleFiles.exec(path)?.groups?.own;
             if (own === undefined) {
                 return [];
             }
@@ -288,7 +290,7 @@ export function apart(tree: Tree): string[] {
                 .filter((other) => other !== undefined && other !== own)
                 .map(
                     (other) =>
-                        `${path}: imports packages/test/systems/programs/${other ?? ''}: a model imports no other model; two programs meet in the state`,
+                        `${path}: imports packages/test/systems/programs/${other ?? ''}: a double imports no other double; two programs meet in the state`,
                 );
         })
         .toSorted();

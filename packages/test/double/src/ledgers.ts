@@ -17,7 +17,7 @@ export const extensionCases = '*/cases/*.spec.yaml';
 // nothing, since what is attested is read from the cases.
 
 export function verifying(programs: readonly Program[]): System[] {
-    const unheld: Ledger = { held: { claims: {}, listed: [] }, list: '' };
+    const unheld: Ledger = { held: { scenarios: {}, listed: [] }, list: '' };
     const ledgers = new Map(programs.map((each) => [each.program, unheld]));
     return all().map((system) =>
         system.extended(
@@ -39,7 +39,7 @@ export interface Ledgers extends Attestation {
 }
 
 // invariant: an extension is held as the package is, in its own folder: each of its programs answers each of its
-// cases on every system that has it, each claim is run by a case, and what no real run attested waits on a line of its
+// cases on every system that has it, each scenario is run by a case, and what no real run attested waits on a line of its
 // own `unattested.txt`.
 
 export function ledger(extension: Extension): Ledgers {
@@ -58,7 +58,7 @@ export function ledger(extension: Extension): Ledgers {
 const held = new WeakMap<Extension, Ledger>();
 
 // invariant: a machine holds an extension's programs to its ledgers only when they are what its cases say: no case
-// disagrees and every claim is run, its `unattested.txt` is the answers its cases leave unattested, and its
+// disagrees and every scenario is run, its `unattested.txt` is the answers its cases leave unattested, and its
 // `pending.txt` the cases no real run attested; a line no case stands behind answers nothing. One extension is read
 // once, however many machines it extends.
 
@@ -77,7 +77,7 @@ export function heldBy(extension: Extension): Ledger {
         );
     }
     const made: Ledger = {
-        held: { claims: read.claims, listed: read.listed },
+        held: { scenarios: read.scenarios, listed: read.listed },
         list: `${path}/unattested.txt`,
     };
     held.set(extension, made);

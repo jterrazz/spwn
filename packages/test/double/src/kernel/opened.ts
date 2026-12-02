@@ -1,7 +1,7 @@
 import type { Files } from '../fs/files.ts';
 import type { Actor, Description } from '../fs/inodes.ts';
 import { has } from '../fs/modes.ts';
-import { refuse, unproven } from '../fs/refusal.ts';
+import { refuse, refused } from '../fs/refusal.ts';
 import type { Numbers } from './numbers.ts';
 
 // value: what an open asks: to read, to write, or both, by the two low bits every system keeps them in.
@@ -58,7 +58,7 @@ function piped(files: Files, numbers: Numbers, inode: number, flags: number): vo
         return;
     }
     if (!has(flags, numbers.O_NONBLOCK)) {
-        unproven('an open of a pipe that waits for its other end');
+        refused('an open of a pipe that waits for its other end');
     }
     const reader = Object.values(files.state.descriptions).some(
         (each) => each.inode === inode && each.readable,
@@ -160,7 +160,7 @@ export class Descriptors {
             this.#files.state.system === 'darwin' &&
             this.#files.inode(description.inode).kind === 'fifo';
         if (darwinPipe && operation === numbers.LOCK_UN) {
-            unproven('a pipe let go of a lock on Darwin');
+            refused('a pipe let go of a lock on Darwin');
         }
         if (darwinPipe) {
             refuse('ENOTSUP');

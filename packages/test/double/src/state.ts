@@ -1,300 +1,103 @@
-import { posix } from 'node:path';
+import type { Fields } from './condition.ts';
+import { RefusedError } from './refused.ts';
 
-import { account, machineUser } from './owner.ts';
-import type { Owner } from './owner.ts';
-import { copied } from './records.ts';
-import { fieldsOf, readOf, takenBy } from './slice.ts';
-import type { Slice } from './slice.ts';
+// value: one state of a machine's state, as `defineState` makes it: its name, what it holds in a sentence, the state it
+// starts from, and the check that takes a given value as the state's or refuses it.
 
-type Port = number;
-
-// value: a TCP port a program of the machine listens on, the address it listens at (`0.0.0.0` or `::` for every
-// interface of its family), and the status it answers HTTP with, 0 for a program that speaks no HTTP.
-
-interface Listener {
-    readonly address: string;
-    readonly http: number;
-    readonly port: Port;
-}
-
-interface Memory {
-    readonly available: number;
-    readonly total: number;
-}
-
-export interface Disk {
-    readonly size: number;
-    readonly used: number;
-}
-
-// value: the machine at work as its kernel reports it, every size in bytes; a data volume of size 0 is none.
-
-export interface Hardware {
-    readonly data: Disk;
-    readonly kernel: string;
-    readonly load: readonly [number, number, number];
-    readonly memory: Memory;
-    readonly processors: number;
-    readonly received: number;
-    readonly root: Disk;
-    readonly written: number;
-}
-
-interface Power {
-    readonly battery: boolean;
-    readonly onBattery: boolean;
-    readonly percent: number;
-}
-
-interface Job {
-    readonly exit: number;
-    readonly pid: number;
-}
-
-type Activity = 'active' | 'inactive';
-export const active: Activity = 'active';
-export const inactive: Activity = 'inactive';
-
-type Startup = 'disabled' | 'enabled';
-export const enabled: Startup = 'enabled';
-export const disabled: Startup = 'disabled';
-
-interface Service {
-    readonly activity: Activity;
-    readonly startup: Startup;
-}
-
-// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, by Funnel from the
-// internet too or from the tailnet alone, over plain http or https.
-
-interface Target {
-    readonly funnel: boolean;
-    readonly plain: boolean;
-    readonly port: Port;
-}
-
-export function targetString(target: Pick<Target, 'port'>): string {
-    return `http://127.0.0.1:${target.port}`;
-}
-
-interface User {
-    readonly home: string;
+export interface State<T> {
+    readonly description: string;
+    readonly initial: () => T;
     readonly name: string;
-    readonly shell: string;
-    readonly uid: number;
+    readonly validate: (given: unknown) => T | undefined;
 }
 
-// value: two words in the order of their bytes, as Go's `strings.Compare` orders them.
+// value: every state the package's primitives made, by its identity, with the fields of the flat state it is a view
+// of for a state of the package, none for an extension's, which holds its own value.
 
-export function compare(a: string, b: string): number {
-    if (a === b) {
-        return 0;
+const made = new WeakMap<State<unknown>, readonly (keyof Fields)[] | undefined>();
+
+function plain(value: object): boolean {
+    const prototype: unknown = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+// invariant: a state holds JSON alone, what a snapshot carries and a restore reads back the same: text, a finite
+// number, a boolean, null, and lists and plain records of them.
+
+export function json(value: unknown): boolean {
+    if (value === null || typeof value === 'string' || typeof value === 'boolean') {
+        return true;
     }
-    return a < b ? -1 : 1;
-}
-
-// value: a path made clean as Go's `path.Clean` makes it: no trailing slash but the root's, `.` for nothing.
-
-export function clean(at: string): string {
-    const cleaned = posix.normalize(at === '' ? '.' : at);
-    return cleaned.length > 1 && cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
-}
-
-// value: a decimal number from 0 to 65535, as Go's `strconv.ParseUint(word, 10, 16)` reads it; none for another word.
-
-export function uint16(word: string): number | undefined {
-    if (!/^\d+$/u.test(word)) {
-        return undefined;
+    if (typeof value === 'number') {
+        return Number.isFinite(value);
     }
-    const number = Number(word);
-    return number <= 65_535 ? number : undefined;
-}
-
-// value: whether a mode lets that class of user read: its bit of 0o400 for the owner, of 0o004 for everyone.
-
-export function reads(mode: number, everyone: boolean): boolean {
-    return Math.floor(mode / (everyone ? 4 : 256)) % 2 === 1;
-}
-
-// value: the permission bits of a mode, written in octal as `%o` writes them.
-
-export function octal(mode: number): string {
-    return (mode % 512).toString(8);
-}
-
-// value: the fields of a state, as a proof lays them and a world on the PATH keeps them between two runs; the modes
-// are permission bits, and the moment is UTC to the second, none for a clock that says none.
-
-export interface Fields {
-    casks: string[];
-    files: Record<string, string>;
-    folders: Record<string, boolean>;
-    hardware: Hardware;
-    held: string[];
-    home: string;
-    jobs: Record<string, Job>;
-    listening: Listener[];
-    loginUser: string;
-    modes: Record<string, number>;
-    moment: string;
-    node: string;
-    owners: Record<string, string>;
-    packages: Record<string, string>;
-    power: Power;
-    services: Record<string, Service>;
-    shares: Record<string, Target>;
-    signed: Record<string, string>;
-    uid: number;
-    upgradable: string[];
-    users: User[];
-    workdir: string;
-}
-
-const nothing: Disk = { size: 0, used: 0 };
-
-const unreported: Hardware = {
-    data: nothing,
-    kernel: '',
-    load: [0, 0, 0],
-    memory: { available: 0, total: 0 },
-    processors: 0,
-    received: 0,
-    root: nothing,
-    written: 0,
-};
-
-function fields(state: Fields): Fields {
-    return {
-        casks: [...state.casks],
-        files: copied(state.files),
-        folders: copied(state.folders),
-        hardware: state.hardware,
-        held: [...state.held],
-        home: state.home,
-        jobs: copied(state.jobs),
-        listening: [...state.listening],
-        loginUser: state.loginUser,
-        modes: copied(state.modes),
-        moment: state.moment,
-        node: state.node,
-        owners: copied(state.owners),
-        packages: copied(state.packages),
-        power: state.power,
-        services: copied(state.services),
-        shares: copied(state.shares),
-        signed: copied(state.signed),
-        uid: state.uid,
-        upgradable: [...state.upgradable],
-        users: [...state.users],
-        workdir: state.workdir,
-    };
-}
-
-// value: what a system holds that a program reads and writes, each file by its absolute path. Two programs meet here
-// and nowhere else.
-
-export class State implements Fields {
-    casks: string[] = [];
-    files: Record<string, string> = {};
-    folders: Record<string, boolean> = {};
-    hardware: Hardware = unreported;
-    held: string[] = [];
-    home = '';
-    jobs: Record<string, Job> = {};
-    listening: Listener[] = [];
-    loginUser = '';
-    modes: Record<string, number> = {};
-    moment = '';
-    node = '';
-    owners: Record<string, string> = {};
-    packages: Record<string, string> = {};
-    power: Power = { battery: false, onBattery: false, percent: 0 };
-    services: Record<string, Service> = {};
-    shares: Record<string, Target> = {};
-    signed: Record<string, string> = {};
-    slices: Record<string, unknown> = {};
-    uid = 0;
-    upgradable: string[] = [];
-    users: User[] = [];
-    workdir = '';
-
-    constructor(given: Partial<Fields> = {}) {
-        Object.assign(this, given);
-        Object.assign(this, fields(this));
+    if (Array.isArray(value)) {
+        return value.every(json);
     }
+    return typeof value === 'object' && plain(value) && Object.values(value).every(json);
+}
 
-    clone(): State {
-        const next = new State(fields(this));
-        next.slices = copied(this.slices);
-        return next;
-    }
+// invariant: a definition says what it is in a sentence of its own, which the reference of the package is generated
+// from: a description that is no text, or only blanks, is none.
 
-    read<T>(slice: Slice<T>): T {
-        const viewed = fieldsOf(slice);
-        return readOf(
-            slice,
-            viewed
-                ? Object.fromEntries(viewed.map((field) => [field, this[field]]))
-                : (this.slices[slice.name] ?? slice.initial()),
+export function described(description: unknown, what: string): string {
+    if (typeof description !== 'string' || description.trim() === '') {
+        throw new RefusedError(
+            `${what} has no description: a definition says what it is in a sentence, which its reference is made of`,
         );
     }
+    return description;
+}
 
-    write<T>(slice: Slice<T>, value: T): void {
-        const taken = takenBy(slice, value);
-        if (fieldsOf(slice)) {
-            Object.assign(this, taken);
-        } else {
-            this.slices[slice.name] = taken;
-        }
-    }
+// invariant: a state starts from a state that JSON can carry, and is known by its identity once made: a copy or a
+// literal of the same shape is no state.
 
-    // invariant: a path the state names no owner of is the machine's user's, whose name no case says.
-
-    owner(at: string): Owner {
-        const name = this.owners[clean(at)];
-        return name === undefined ? machineUser : account(name);
-    }
-
-    // invariant: a path the state names no mode of has the one the user's umask 0002 lays: 0664 a file, 0775 a folder.
-
-    mode(at: string): number {
-        const path = clean(at);
-        return this.modes[path] ?? (path in this.files ? 0o664 : 0o775);
-    }
-
-    exists(at: string): boolean {
-        const path = clean(at);
-        return path in this.files || path in this.owners || this.holds(path);
-    }
-
-    // invariant: a folder is there when it is the home or holds it, when it was made, or when a file is under it.
-
-    holds(at: string): boolean {
-        const folder = clean(at);
-        if (folder === this.home || `${this.home}/`.startsWith(`${folder}/`) || folder === '/') {
-            return true;
-        }
-        return (
-            this.folders[folder] === true ||
-            Object.keys(this.files).some((file) => file.startsWith(`${folder}/`))
+export function stateOf<T>(definition: State<T>, fields?: readonly (keyof Fields)[]): State<T> {
+    const description = described(definition.description, `the state ${definition.name}`);
+    if (!json(definition.initial())) {
+        throw new RefusedError(
+            `the first state of ${definition.name} is not JSON alone: a state holds what a snapshot can carry`,
         );
     }
+    const { initial, name, validate } = definition;
+    const state = Object.freeze({ description, initial, name, validate });
+    made.set(state, fields);
+    return state;
+}
 
-    // value: the listener the loopback of IPv4 reaches at that port: one at `127.0.0.1`, or at `0.0.0.0`.
+export function known(state: State<unknown>): boolean {
+    return made.has(state);
+}
 
-    loopback(port: Port): Listener | undefined {
-        return this.listening.find(
-            (l) => l.port === port && (l.address === '127.0.0.1' || l.address === '0.0.0.0'),
+// invariant: a machine reads and writes the states the package's primitives made, and no other.
+
+export function fieldsOf(state: State<unknown>): readonly (keyof Fields)[] | undefined {
+    if (!made.has(state)) {
+        throw new RefusedError(
+            `the state ${state.name} was not made by defineState: a machine holds the states the package's primitive made`,
         );
     }
+    return made.get(state);
+}
 
-    listeners(): Listener[] {
-        return this.listening.toSorted((a, b) =>
-            a.port === b.port ? compare(a.address, b.address) : a.port - b.port,
+// invariant: a state reads a copy of what the state holds, checked by the state, never the value itself.
+
+export function readOf<T>(state: State<T>, held: unknown): T {
+    const read = state.validate(structuredClone(held));
+    if (read === undefined) {
+        throw new RefusedError(`the state holds a value of ${state.name} the state refuses`);
+    }
+    return read;
+}
+
+// invariant: a state is written with a value its check takes and JSON can carry, copied in, never held by reference.
+
+export function takenBy<T>(state: State<T>, value: T): T {
+    const taken = json(value) ? state.validate(structuredClone(value)) : undefined;
+    if (taken === undefined) {
+        throw new RefusedError(
+            `a value of ${state.name} is refused: a state takes what its check takes, JSON alone`,
         );
     }
-
-    toJSON(): Fields {
-        return fields(this);
-    }
+    return taken;
 }

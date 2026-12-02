@@ -1,6 +1,6 @@
 import type { Files } from '../fs/files.ts';
 import { lowBits, without } from '../fs/modes.ts';
-import { RefusalError, refuse, unproven } from '../fs/refusal.ts';
+import { RefusalError, refuse, refused } from '../fs/refusal.ts';
 import { chmodded } from './chmod.ts';
 import { unfollowed } from './open.ts';
 import { stated } from './stated.ts';
@@ -218,7 +218,7 @@ const farthest = 1_048_576;
 export function write(way: Doorway, fd: number, bytes: Uint8Array, at: number): number {
     const place = whole(at, Number.MAX_SAFE_INTEGER);
     if (place > farthest) {
-        unproven('a write past the farthest place a case writes at (a mebibyte)');
+        refused('a write past the farthest place a case writes at (a mebibyte)');
     }
     if (way.descriptors.has(fd) && way.descriptors.description(fd).append) {
         refuse('EINVAL');

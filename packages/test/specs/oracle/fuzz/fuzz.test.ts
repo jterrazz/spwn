@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { packageData } from '../../../case/own.ts';
-import { Fake } from '../../../double/src/machine.ts';
+import { Computer } from '../../../double/src/machine.ts';
 import { messageOf } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { grounds, macOS, ubuntu } from '../../../double/src/systems.ts';
 
 // value: the Go driver of the fuzz, in the port's folder of the oracle under `__legacy__/go`, which writes seeded
-// sequences and the Go kit's answers; the kit it embeds is the root's, copied there by `make oracle-shared`.
+// sequences and the Go kit's answers; the system it embeds is the root's, copied there by `make oracle-shared`.
 
 const root = join(import.meta.dir, '..', '..', '..', '..', '..');
 const driver = join(root, '__legacy__', 'go', 'specs', 'port', 'kit-fuzz', 'driver');
@@ -33,7 +33,7 @@ interface Sequence {
     readonly system: string;
 }
 
-function asked(machine: Fake, step: Step): Pick<Step, 'error' | 'exit' | 'stderr' | 'stdout'> {
+function asked(machine: Computer, step: Step): Pick<Step, 'error' | 'exit' | 'stderr' | 'stdout'> {
     try {
         if (step.serve !== undefined) {
             machine.serve(step.serve[0] ?? '', step.serve[1] ?? '', step.env ?? {});
@@ -69,9 +69,9 @@ function parsed(line: string): Sequence {
     return written(read) ? read : { ground: '', observe: null, seed: -1, steps: [], system: '' };
 }
 
-// value: the steps whose answer the TypeScript kit gives otherwise than the Go kit on purpose, each a row of
-// `specs/port/divergences.md` under "The emulator's macOS model" (plan amendment 42): what a Mac answers is what a real
-// Mac answered, and the Go kit's model is not.
+// value: the steps whose answer the TypeScript system gives otherwise than the Go kit on purpose, each a row of
+// `specs/port/divergences.md` under "The emulator's macOS double" (plan amendment 42): what a Mac answers is what a real
+// Mac answered, and the Go kit's double is not.
 
 const goHead = 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n';
 
@@ -101,7 +101,7 @@ function excusedBy(
     return divergent.find((each) => each.applies(system, step))?.row;
 }
 
-// invariant: every sequence the Go kit answered is asked again of the TypeScript kit, from the same system and
+// invariant: every sequence the Go kit answered is asked again of the TypeScript system, from the same system and
 // ground, held to no attestation as the Go kit is; each step's exit, streams and refusal, and what the machine reads
 // at the end, are the Go's, byte for byte, but for the steps a row of divergences.md names, which are counted by row.
 // A difference is said with its seed and its step.
@@ -120,7 +120,7 @@ function replay(file: string): {
         .map(parsed);
     for (const said of read) {
         const system = said.system === 'macos' ? macOS() : ubuntu();
-        const machine = new Fake(system, system.laid(all[said.ground] ?? {}), false);
+        const machine = new Computer(system, system.laid(all[said.ground] ?? {}), false);
         for (const [at, step] of said.steps.entries()) {
             const got = JSON.stringify(asked(machine, step));
             const want = JSON.stringify({
@@ -154,7 +154,7 @@ const long = join(root, '.artifacts', 'kit-fuzz');
 describe('fuzz', () => {
     afterEach(settled);
 
-    test('the TypeScript kit answers every sequence a long run left, exactly as the Go kit did', () => {
+    test('the TypeScript system answers every sequence a long run left, exactly as the Go kit did', () => {
         // Given - the sequences make kit-fuzz-long wrote, none in the default run
         const files = existsSync(long)
             ? readdirSync(long).filter((name) => name.endsWith('.jsonl'))
@@ -163,7 +163,7 @@ describe('fuzz', () => {
         const differences = replayed.flatMap((each) => each.differences);
         const sequences = replayed.reduce((sum, each) => sum + each.sequences, 0);
 
-        // Then - a long run replayed at least one file of at least one sequence, and the TypeScript kit says the same, step by step
+        // Then - a long run replayed at least one file of at least one sequence, and the TypeScript system says the same, step by step
         expect(existsSync(long) ? [files.length > 0, sequences > 0] : [true, true]).toStrictEqual([
             true,
             true,
@@ -171,7 +171,7 @@ describe('fuzz', () => {
         expect(differences.slice(0, 10)).toStrictEqual([]);
     }, 3_600_000);
 
-    test('only a Mac df the Go kit printed in its GNU head, and a bootout it left unproven, are excused', () => {
+    test('only a Mac df the Go kit printed in its GNU head, and a bootout it left refused, are excused', () => {
         // Given - a Mac df the Go kit printed otherwise, one it printed in its head, and a bootout it answered
         const gnu = {
             argv: ['df', '-Pk', '/'],
@@ -180,7 +180,7 @@ describe('fuzz', () => {
         };
         const other = { argv: ['df', '-Pk', '/'], error: '', stdout: 'Filesystem Size\n' };
         const answered = { argv: ['launchctl', 'bootout', 'gui/501/x'], error: '', stdout: '' };
-        const refused = { ...answered, error: 'unproven' };
+        const refused = { ...answered, error: 'refused' };
 
         // Then - only the GNU head on a Mac, and the refused bootout, are rows
         expect([
@@ -198,7 +198,7 @@ describe('fuzz', () => {
         ]);
     });
 
-    test('the TypeScript kit answers 2,000 seeded sequences exactly as the Go kit does', () => {
+    test('the TypeScript system answers 2,000 seeded sequences exactly as the Go kit does', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
         const folder = mkdtempSync(join(tmpdir(), 'kit-fuzz-'));
         const out = join(folder, 'sequences.jsonl');
@@ -231,7 +231,7 @@ describe('fuzz', () => {
                   };
         rmSync(folder, { force: true, recursive: true });
 
-        // Then - the TypeScript kit says the same, step by step, and differs by the rows of divergences.md alone
+        // Then - the TypeScript system says the same, step by step, and differs by the rows of divergences.md alone
         expect(replayed.differences.slice(0, 10)).toStrictEqual([]);
         expect(replayed.divergences).toStrictEqual({ 'df on a Mac': 55 });
     }, 300_000);

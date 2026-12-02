@@ -35,12 +35,12 @@ make skeleton                  # the TypeScript: its toolchain's gates, the prog
 make test                      # the door built and its cargo test, bun test of the members on Bun, then each member vitest runs
 make sshd-story                # the sshd story, in a throwaway container: a Linux bench with docker
 make -k mac                    # what only a Mac runs: on the throwaway macOS build VM
-make oracle-world              # the Go oracle's engine on a world of fake programs: on tmp-bench3 or tmp-desktop1-build alone
+make oracle-world              # the Go oracle's engine on a bin of emulated programs: on tmp-bench3 or tmp-desktop1-build alone
 make port-ssh                  # ssh2 on Bun against the Go link's door, dial and agent and a real sshd: on tmp-bench3, tmp-bench4 or tmp-desktop1-build alone
 make kit-fuzz-long SEED=100001 # on demand: the TypeScript fake systems against the Go ones, 300,000 seeded sequences
 ```
 
-`make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`packages/test/double/src/world.ts`): a world handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no world shadows. Every other target leaves its tests out.
+`make oracle-world` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`packages/test/double/src/bin.ts`): a bin handed to a built engine refuses to open anywhere else, since the Go oracle runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no bin shadows. Every other target leaves its tests out.
 
 `make port-ssh` runs in the same guests, for the same reason (it opens a real sshd, a container on Linux, and the owner's `/usr/bin/ssh`): `specs/port/ssh-settle/run.sh` makes throwaway keys, the Go door and the sshd, writes the world the `*.guest.test.ts` files read, and removes it however the run ends. It proves the link's ssh transport, `ssh2` on Bun ([ADR-028](../decisions/028-the-link-rides-ssh2-pinned-and-patched-with-its-own-agent-wire.md)), against the Go link's own door, dial and agent; `chacha20-poly1305` missing and ssh2's own agent failing `session-bind` are findings it asserts, not skips. Only `capabilities.test.ts` of that folder runs in `make test`.
 

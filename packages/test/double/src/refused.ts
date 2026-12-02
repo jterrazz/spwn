@@ -2,7 +2,7 @@
 
 const unobserved = new Set<Error>();
 
-// value: a run a fake system refused: no model answers it, no claim covers it, or no real run attested it and no line
+// value: a run an emulated system refused: no double answers it, no scenario covers it, or no real run attested it and no line
 // declares it. It fails the proof that made it, even when the code under proof caught it.
 
 export class RefusedError extends Error {
@@ -23,16 +23,16 @@ export function messageOf(error: unknown): string {
     return 'a refusal with no message';
 }
 
-export function unseen(): string[] {
+export function unread(): string[] {
     const left = [...unobserved].map((error) => error.message);
     unobserved.clear();
     return left;
 }
 
-// value: the attestation a system's answers are held to: the claims each system's attested cases ran, and the lines
+// value: the attestation a system's answers are held to: the scenarios each system's attested cases ran, and the lines
 // of `unattested.txt`.
 
 export interface Held {
-    readonly claims: Readonly<Record<string, readonly string[]>>;
+    readonly scenarios: Readonly<Record<string, readonly string[]>>;
     readonly listed: readonly string[];
 }

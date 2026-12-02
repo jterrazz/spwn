@@ -16,7 +16,7 @@ const env = {
 const loop = 'while IFS= read -r line || [ -n "$line" ]; do printf \'%s\' "$line"; done\n';
 
 // invariant: the emulated kernel runs no shell and no script (PLAN-TS amendment 63): a shell, a file laid in the
-// machine and a modelled program started on words, an environment or an input no kernel case hands it exactly are
+// machine and a doubled program started on words, an environment or an input no kernel case hands it exactly are
 // refused with a sentence, whatever the size; each probe of the read that refused `b46ee3c1f` is one test here.
 describe('shell', () => {
     afterEach(settled);

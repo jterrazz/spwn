@@ -19,7 +19,7 @@ const version: Respond = (state, words) => {
 };
 
 export const program = defineModel({
-    claims: [{ respond: version, shape: `--show ${format} <name>` }],
+    scenarios: [{ respond: version, shape: `--show ${format} <name>` }],
     description:
         '`dpkg-query --show`, the version of a package the state holds, or that none was found, exit 1; it reads every package and its version.',
     observe: (state) =>

@@ -29,7 +29,7 @@ export interface Row {
     readonly version: string;
 }
 
-// value: what the real runs attested of the kit, read from its files as they are: the rows, the claims each system's
+// value: what the real runs attested of the system, read from its files as they are: the rows, the scenarios each system's
 // attested cases ran, the cases still pending and the lines of `pending.txt`, and the answers no real run attested
 // and the lines of `unattested.txt`.
 
@@ -77,9 +77,9 @@ export function hash(bytes: string): string {
 }
 
 // invariant: a case is attested on a system when a row of that system's file names its path and the hash of its
-// bytes: a row attests its own system alone, and a case edited since its run is attested no more. A claim is attested
+// bytes: a row attests its own system alone, and a case edited since its run is attested no more. A scenario is attested
 // on a system when every case that runs it there is attested; one a case runs there that is not is a line of
-// `unattested.txt`, a claim shape per system, and a claim no case runs on a system is neither, and refused there.
+// `unattested.txt`, a scenario shape per system, and a scenario no case runs on a system is neither, and refused there.
 
 export function attestation(
     tree: Tree,
@@ -110,12 +110,12 @@ export function attestation(
         }
         for (const system of runnable) {
             const into = attestedOn(system.name, file) ? held : doubted;
-            for (const claim of byCase[file]?.[system.name] ?? []) {
-                into.add(`${system.name}: ${claim}`);
+            for (const scenario of byCase[file]?.[system.name] ?? []) {
+                into.add(`${system.name}: ${scenario}`);
             }
         }
     }
-    const claims = Object.fromEntries(
+    const scenarios = Object.fromEntries(
         systems.map((system) => [
             system.name,
             [...held]
@@ -124,7 +124,7 @@ export function attestation(
         ]),
     );
     return {
-        claims,
+        scenarios,
         listed: lines(tree, 'unattested.txt'),
         pending: pending.toSorted(),
         rows,
@@ -137,12 +137,12 @@ export function attestation(
 // attestation and its list, and the stand-ins its `declared.txt` lists. One value is read once, however many machines
 // it makes.
 
-export interface Kit {
+export interface Holding {
     readonly declared: Declaring;
     readonly ledger: Ledger;
 }
 
-const kits = new WeakMap<Folder, Kit>();
+const holdings = new WeakMap<Folder, Holding>();
 
 function listing(items: readonly string[]): string {
     return `[${items.join(', ')}]`;
@@ -171,8 +171,8 @@ export function disagreements(held: Attestation): string[] {
     ];
 }
 
-export function kitOf(data: Folder): Kit {
-    const found = kits.get(data);
+export function holdingOf(data: Folder): Holding {
+    const found = holdings.get(data);
     if (found !== undefined) {
         return found;
     }
@@ -188,11 +188,11 @@ export function kitOf(data: Folder): Kit {
             `the ledgers of ${data.path} are not what its cases say: ${wrong.join('; ')}`,
         );
     }
-    const { claims, listed } = attested;
-    const made: Kit = {
+    const { scenarios, listed } = attested;
+    const made: Holding = {
         declared: declaring(data),
-        ledger: { held: { claims, listed }, list: `${data.path}/unattested.txt` },
+        ledger: { held: { scenarios, listed }, list: `${data.path}/unattested.txt` },
     };
-    kits.set(data, made);
+    holdings.set(data, made);
     return made;
 }

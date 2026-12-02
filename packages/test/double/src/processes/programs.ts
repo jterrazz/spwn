@@ -1,4 +1,4 @@
-// value: what a modelled program is handed for one run: its words, its environment, the folder it runs in from the
+// value: what a doubled program is handed for one run: its words, its environment, the folder it runs in from the
 // root; its input, read to its end; its output; and a sleep on the machine's clock.
 export interface Running {
     readonly args: readonly string[];
@@ -21,7 +21,7 @@ export interface Handed {
 
 // value: a program the machine has at a path from the root: how it runs and answers its exit code, and the starts the
 // kernel cases hand it.
-export interface Modelled {
+export interface Doubled {
     readonly handed: readonly Handed[];
     readonly run: (running: Running) => Promise<number>;
 }
@@ -56,12 +56,12 @@ async function env(running: Running): Promise<number> {
     return 0;
 }
 
-// invariant: the emulated kernel runs no shell (PLAN-TS amendment 63): a program is modelled only on the starts the
+// invariant: the emulated kernel runs no shell (PLAN-TS amendment 63): a program is doubled only on the starts the
 // kernel cases hand it, each taken from `packages/test/systems/kernel/cases` word for word (spawn/a-program-copies-what-reaches-
 // its-input-to-its-output, kill/a-terminate-ends-*, getpgid/*, kill/*, spawn/a-program-runs-in-the-folder-it-is-given,
 // spawn/a-program-is-given-its-environment-whole), in the session the case says, outside one when it says none; anything
 // else is refused.
-export const modelled: ReadonlyMap<string, Modelled> = new Map([
+export const doubled: ReadonlyMap<string, Doubled> = new Map([
     [
         '/bin/cat',
         {

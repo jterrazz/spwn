@@ -1,10 +1,10 @@
 # curl
 
-`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is unproven.
+`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is refused.
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `curl -fsS -o /dev/null --max-time 5 -- <url>`: unattested on ubuntu-24.04, unattested on macos
 

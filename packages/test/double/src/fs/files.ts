@@ -3,7 +3,7 @@ import type { Actor, FileKind, Found, FsState, Inode, Laid } from './inodes.ts';
 import { treeLaid } from './lay.ts';
 import { has } from './modes.ts';
 import { nameKnown, pathKnown } from './names.ts';
-import { refuse, unproven } from './refusal.ts';
+import { refuse, refused } from './refusal.ts';
 import { walked } from './walk.ts';
 
 const epoch = 1_764_633_600_000;
@@ -173,7 +173,7 @@ export class Files {
     // away, renamed, replaced or followed as a link.
     unsticky(folder: number, what: string): void {
         if (has(this.inode(folder).perm, 0o1000)) {
-            unproven(`${what} in a sticky folder`);
+            refused(`${what} in a sticky folder`);
         }
     }
 
@@ -181,7 +181,7 @@ export class Files {
     // other account, as an owner or a process would meet another's files, by rules no kernel case shows yet.
     owned(uid: number): void {
         if (uid === 0 || (this.#account !== undefined && uid !== this.#account)) {
-            unproven(`the account ${String(uid)} beside the machine's one account`);
+            refused(`the account ${String(uid)} beside the machine's one account`);
         }
         this.#account = uid;
     }

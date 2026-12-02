@@ -6,8 +6,8 @@ import { casesOf, givenBy, row, runnable } from './corpus.ts';
 import type { Corpus } from './corpus.ts';
 import type { Program } from './define.ts';
 import { bullets, code, heading, stream } from './markdown.ts';
-import { name as claimName } from './program.ts';
-import type { Slice } from './slice.ts';
+import { name as scenarioName } from './program.ts';
+import type { State } from './state.ts';
 import type { System } from './systems.ts';
 
 function stem(path: string): string {
@@ -28,10 +28,10 @@ function statusOf(corpus: Corpus, path: string): string {
 
 function started(word: string, variables: Readonly<Record<string, string>>): string {
     if (word === 'given') {
-        const slices = Object.entries(variables).map(
-            ([slice, value]) => `${code(slice)} as ${code(value)}`,
+        const states = Object.entries(variables).map(
+            ([state, value]) => `${code(state)} as ${code(value)}`,
         );
-        return `Starts from the slices ${slices.join(', ')}.`;
+        return `Starts from the states ${states.join(', ')}.`;
     }
     const set = Object.entries(variables).map(([key, value]) => code(`${key}=${value}`));
     return `Starts ${code(word)}${set.length === 0 ? '' : ` with ${set.join(', ')}`}.`;
@@ -80,15 +80,15 @@ function caseBlocks(corpus: Corpus, path: string, level: number): string[] {
     ];
 }
 
-function claimLine(
+function scenarioLine(
     corpus: Corpus,
     program: Program,
-    claim: Program['claims'][number],
+    scenario: Program['scenarios'][number],
     on: readonly System[],
 ): string {
-    const named = claimName(claim, program.program);
+    const named = scenarioName(scenario, program.program);
     const states = on.map((system) => {
-        if (corpus.attested.claims[system.name]?.includes(named) === true) {
+        if (corpus.attested.scenarios[system.name]?.includes(named) === true) {
             return `attested on ${system.name}`;
         }
         if (corpus.attested.unattested.includes(`${system.name}: ${named}`)) {
@@ -96,7 +96,8 @@ function claimLine(
         }
         return `run by no case on ${system.name}`;
     });
-    const keyed = claim.keyed === true ? ', its output JSON whose members come in any order' : '';
+    const keyed =
+        scenario.keyed === true ? ', its output JSON whose members come in any order' : '';
     return `${code(named)}: ${states.join(', ')}${keyed}`;
 }
 
@@ -109,7 +110,7 @@ function declaredLine(program: Program | undefined): string[] {
           ];
 }
 
-// value: how a program's page points at a slice, which is a page of its own for the package and a heading of the same
+// value: how a program's page points at a state, which is a page of its own for the package and a heading of the same
 // page for an extension.
 
 export type Pointing = (name: string) => string;
@@ -118,27 +119,31 @@ export function programBlocks(
     corpus: Corpus,
     program: string,
     level: number,
-    slice: Pointing,
+    state: Pointing,
 ): string[] {
-    const model = corpus.programs.find((each) => each.program === program);
+    const double = corpus.programs.find((each) => each.program === program);
     const on = corpus.systems.filter((system) => system.capabilities.includes(program));
     const found = casesOf(corpus, program);
-    const slices = model?.slices ?? [];
+    const states = double?.states ?? [];
     return [
         heading(level, program),
-        model?.description ?? `${code(program)} has cases and no definition of its own.`,
+        double?.description ?? `${code(program)} has cases and no definition of its own.`,
         `Runs on ${on.length === 0 ? 'no system' : on.map((system) => system.name).join(' and ')}.`,
-        ...(slices.length === 0
+        ...(states.length === 0
             ? []
             : [
-                  `Slices of the state it declares: ${slices.map((each) => `[${each.name}](${slice(each.name)})`).join(', ')}.`,
+                  `States of the state it declares: ${states.map((each) => `[${each.name}](${state(each.name)})`).join(', ')}.`,
               ]),
-        ...declaredLine(model),
-        ...(model === undefined
+        ...declaredLine(double),
+        ...(double === undefined
             ? []
             : [
-                  heading(level + 1, 'Claims'),
-                  bullets(model.claims.map((claim) => claimLine(corpus, model, claim, on))),
+                  heading(level + 1, 'Scenarios'),
+                  bullets(
+                      double.scenarios.map((scenario) =>
+                          scenarioLine(corpus, double, scenario, on),
+                      ),
+                  ),
               ]),
         heading(level + 1, 'Cases'),
         ...(found.length === 0
@@ -147,19 +152,19 @@ export function programBlocks(
     ];
 }
 
-export function sliceBlocks(
+export function stateBlocks(
     corpus: Corpus,
-    slice: Slice<unknown>,
+    state: State<unknown>,
     link: (program: string) => string,
 ): string[] {
     const touching = corpus.programs
-        .filter((each) => each.slices.includes(slice))
+        .filter((each) => each.states.includes(state))
         .map((each) => each.program)
         .toSorted();
-    const given = givenBy(corpus, slice.name);
+    const given = givenBy(corpus, state.name);
     return [
-        slice.description,
-        `It starts as ${code(JSON.stringify(slice.initial()))}.`,
+        state.description,
+        `It starts as ${code(JSON.stringify(state.initial()))}.`,
         touching.length === 0
             ? 'No program declares it.'
             : `Programs that declare it: ${touching.map((each) => `[${each}](${link(each)})`).join(', ')}.`,

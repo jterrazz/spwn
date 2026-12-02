@@ -15,6 +15,6 @@ export function words(run: string): string[] {
     return run.split(/\s+/u).filter((word) => word !== '');
 }
 
-export function unproven(argv: string, system: string): string {
+export function refused(argv: string, system: string): string {
     return `nobody has proven what \`${argv}\` answers on ${system}: add a case`;
 }

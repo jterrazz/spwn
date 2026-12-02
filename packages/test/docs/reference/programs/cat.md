@@ -1,10 +1,10 @@
 # cat
 
-`cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its partition with what the state wrote, and the loopback and one interface with what it received; every other count a constant. A kernel that is not Linux has no such file, which no case has said, so it is unproven.
+`cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its partition with what the state wrote, and the loopback and one interface with what it received; every other count a constant. A kernel that is not Linux has no such file, which no case has said, so it is refused.
 
 Runs on ubuntu-24.04.
 
-## Claims
+## Scenarios
 
 - `cat /proc/loadavg`: unattested on ubuntu-24.04
 - `cat /proc/meminfo`: unattested on ubuntu-24.04

@@ -1,5 +1,5 @@
 import { has, without } from '../fs/modes.ts';
-import { refuse, unproven } from '../fs/refusal.ts';
+import { refuse, refused } from '../fs/refusal.ts';
 import { below, bits, entry, step } from './checks.ts';
 import { stated } from './stated.ts';
 import type { Stat } from './stated.ts';
@@ -26,11 +26,11 @@ const namedFlags = [
 ] as const;
 
 // invariant: an open asks one of the three accesses with flags of the named set alone, and never makes a folder nor
-// asks O_EXCL without making: any other bit, O_TRUNC by its number among them, is unproven, never answered by guess.
+// asks O_EXCL without making: any other bit, O_TRUNC by its number among them, is refused, never answered by guess.
 function flagsKnown(way: Doorway, flags: number): void {
     const { numbers } = way;
     let rest =
-        Number.isInteger(flags) && flags >= 0 ? flags : unproven(`the open flags ${String(flags)}`);
+        Number.isInteger(flags) && flags >= 0 ? flags : refused(`the open flags ${String(flags)}`);
     for (const name of namedFlags) {
         if (has(rest, numbers[name])) {
             rest -= numbers[name];
@@ -42,7 +42,7 @@ function flagsKnown(way: Doorway, flags: number): void {
         (making && has(flags, numbers.O_DIRECTORY)) ||
         (!making && has(flags, numbers.O_EXCL))
     ) {
-        unproven(`the open flags ${flags.toString(8)} (octal), outside the named set`);
+        refused(`the open flags ${flags.toString(8)} (octal), outside the named set`);
     }
 }
 

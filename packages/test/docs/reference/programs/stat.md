@@ -4,7 +4,7 @@ GNU `stat -c`, the mode of a path in octal, and its owner beside it when the sta
 
 Runs on ubuntu-24.04.
 
-## Claims
+## Scenarios
 
 - `stat -c %a <path>`: attested on ubuntu-24.04
 - `stat -c %U:%a <path>`: attested on ubuntu-24.04

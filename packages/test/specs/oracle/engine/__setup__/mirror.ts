@@ -1,9 +1,9 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { saved } from '../../../../double/src/bin.ts';
 import { text } from '../../../../double/src/case.ts';
 import { root } from '../../../../double/src/programs/tart/machines.ts';
-import { saved } from '../../../../double/src/world.ts';
 
 // value: the folder an engine keeps its own machines in, under the home it runs in, which it hands its `tart` as
 // TART_HOME, as core/machine/hypervisor/internal/infrastructure/tart/home.go draws it.
@@ -17,7 +17,7 @@ function field(read: unknown, key: string): unknown {
 }
 
 // invariant: the engine reads a guest's files in its own folder of machines itself, as the real `tart` leaves them on
-// the disk; so after each run of the kit's `tart` in a world the guests of the world's state are written there, each
+// the disk; so after each run of the system's `tart` in a bin the guests of the bin's state are written there, each
 // at 0700 with its files at 0600, and a guest the state no longer holds is removed. The state stays the one truth: the
 // disk is only what the engine reads of it.
 

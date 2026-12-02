@@ -4,7 +4,7 @@ Npm, as far as a case has said what it answers: `whoami --logs-max=0`, the accou
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `npm whoami --logs-max=0`: unattested on ubuntu-24.04, unattested on macos
 - `npm config get cache`: unattested on ubuntu-24.04, unattested on macos

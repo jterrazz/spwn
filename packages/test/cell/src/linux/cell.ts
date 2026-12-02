@@ -45,16 +45,16 @@ export type Opened = {
     readonly stderr: string;
     readonly ms: number;
     readonly junit: string;
-    readonly box: string;
+    readonly cell: string;
 };
 
-// value: where `make real` says the run it began stands: the image every box of the run is a folder of.
+// value: where `make real` says the run it began stands: the image every cell of the run is a folder of.
 export const runFile = join(repository, '.artifacts', 'real', 'run');
 
 export function currentRun(): string {
     if (!existsSync(runFile)) {
         throw new Error(
-            'refused: a box opens inside a run that make real began, and none is going on',
+            'refused: a cell opens inside a run that make real began, and none is going on',
         );
     }
     return readFileSync(runFile, 'utf8').trim();
@@ -73,7 +73,7 @@ const kib = (given: string): number =>
 const within = (given: string, form: RegExp, ceiling: string): boolean =>
     form.test(given) && kib(given) <= kib(ceiling);
 
-// value: the default and the ceiling of a box's root or memory, in `bounds`, which `real.sh` reads too to size its
+// value: the default and the ceiling of a cell's root or memory, in `bounds`, which `real.sh` reads too to size its
 // workers: `<bound> <default> <ceiling>` per line.
 function bound(name: 'memory' | 'size'): { readonly given: string; readonly ceiling: string } {
     const line = readFileSync(join(import.meta.dir, 'bounds'), 'utf8')
@@ -116,7 +116,7 @@ function checked(
     ];
     if (wrong.length > 0) {
         throw new Error(
-            `refused: a box is declared with ${wrong.join(', ')}, which enter.sh cannot take`,
+            `refused: a cell is declared with ${wrong.join(', ')}, which enter.sh cannot take`,
         );
     }
     return settings;
@@ -131,19 +131,19 @@ export const listingFolder = 'spwn-sandbox-listing';
 // invariant: by realpath, since Bun keeps process.cwd() once read, stale for a test that later fchdirs.
 export const listingRun = (): boolean => basename(realpathSync('.')) === listingFolder;
 
-// invariant: a box is opened for one subject: a folder of the run's image holds what the subject is started with
+// invariant: a cell is opened for one subject: a folder of the run's image holds what the subject is started with
 // (its words, the opener's environment, mask and limits, the declared users), `enter.sh` enters it by sudo and
 // removes all of it but `meta`, and the opener removes `meta` once it has read what the subject left there.
-export async function openBox(argv: readonly string[], declared: Declared = {}): Promise<Opened> {
+export async function openCell(argv: readonly string[], declared: Declared = {}): Promise<Opened> {
     if (listingRun()) {
-        throw new Error('refused: a listing run lists names and opens no box');
+        throw new Error('refused: a listing run lists names and opens no cell');
     }
     const settings = checked(declared);
     const run = currentRun();
-    const box = mkdtempSync(join(run, 'boxes', 'box-'));
-    const meta = join(box, 'meta');
+    const cell = mkdtempSync(join(run, 'cells', 'cell-'));
+    const meta = join(cell, 'meta');
     mkdirSync(meta);
-    mkdirSync(join(box, 'layer'));
+    mkdirSync(join(cell, 'layer'));
     writeFileSync(
         join(meta, 'settings'),
         [
@@ -176,7 +176,7 @@ export async function openBox(argv: readonly string[], declared: Declared = {}):
         }
     }
     const started = performance.now();
-    const entered = Bun.spawn(['sudo', '-n', enter, box], {
+    const entered = Bun.spawn(['sudo', '-n', enter, cell], {
         stderr: 'pipe',
         stdin: 'ignore',
         stdout: 'pipe',
@@ -189,14 +189,14 @@ export async function openBox(argv: readonly string[], declared: Declared = {}):
     const ms = performance.now() - started;
     const junitFile = join(meta, 'junit.xml');
     const junit = existsSync(junitFile) ? readFileSync(junitFile, 'utf8') : '';
-    rmSync(box, { force: true, recursive: true });
-    return { box, code, junit, ms, stderr, stdout };
+    rmSync(cell, { force: true, recursive: true });
+    return { cell, code, junit, ms, stderr, stdout };
 }
 
-// value: inside a box, what the opener wrote for it, which only this member reads: its presence says the process is
-// in a box.
+// value: inside a cell, what the opener wrote for it, which only this member reads: its presence says the process is
+// in a cell.
 const inside = '/run/spwn-box/box.json';
 
-export function inBox(): boolean {
+export function inCell(): boolean {
     return existsSync(inside);
 }

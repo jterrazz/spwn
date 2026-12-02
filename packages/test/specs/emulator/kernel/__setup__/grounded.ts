@@ -1,4 +1,4 @@
-import { createMachine, macos, ubuntu } from '@spwn/test/double';
+import { composeMachine, macos, ubuntu } from '@spwn/test/double';
 
 import { packageData } from '../../../../case/own.ts';
 import { messageOf, RefusedError } from '../../../../double/src/refused.ts';
@@ -23,7 +23,7 @@ export type System = (typeof systems)[number];
 // value: a machine of a system laid for one account, a file and a pipe in its folder, a process of that account with
 // the emulated door loaded, and its folder and the sticky temporary folder held.
 export async function grounded(at: System) {
-    const machine = createMachine(at.system, { data: packageData() });
+    const machine = composeMachine(at.system, { data: packageData() });
     machine.lay(at.root, { file: { file: 'held' }, pipe: { fifo: true } }, owner);
     machine.lay(`${at.root}-door`, {}, owner);
     const kernel = machine.process(owner);
@@ -42,7 +42,7 @@ export async function grounded(at: System) {
     return { door: told.door, held: held.value, kernel, machine, sticky: sticky.value };
 }
 
-// value: how a call ended: `unproven` when refused as no case proves it, `refused: <words>` for another refusal of the
+// value: how a call ended: `refused` when refused as no case proves it, `refused: <words>` for another refusal of the
 // emulator, `thrown: <words>` for any other error, or `answered`.
 export async function ending(call: () => unknown): Promise<string> {
     try {
@@ -54,7 +54,7 @@ export async function ending(call: () => unknown): Promise<string> {
             return `thrown: ${words}`;
         }
         return words.startsWith('nobody has proven what a kernel answers to ')
-            ? 'unproven'
+            ? 'refused'
             : `refused: ${words}`;
     }
 }

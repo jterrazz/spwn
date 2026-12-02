@@ -4,7 +4,7 @@ GitHub's own program, `gh`, as far as a case has said what it answers: `api user
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `gh api user --jq .login`: unattested on ubuntu-24.04, unattested on macos
 

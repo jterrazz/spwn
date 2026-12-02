@@ -2,7 +2,7 @@ import { defineExtension } from '@spwn/test/double';
 import type { Folder } from '@spwn/test/double';
 
 import { packageData } from '../../../case/own.ts';
-import { ubuntu } from '../../../double/src/kit.ts';
+import { ubuntu } from '../../../double/src/held-systems.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 

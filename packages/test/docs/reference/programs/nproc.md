@@ -1,10 +1,10 @@
 # nproc
 
-`nproc`, the count of processors the state reports. A state that reports none is unproven. It reads nothing of a machine.
+`nproc`, the count of processors the state reports. A state that reports none is refused. It reads nothing of a machine.
 
 Runs on ubuntu-24.04.
 
-## Claims
+## Scenarios
 
 - `nproc`: unattested on ubuntu-24.04
 

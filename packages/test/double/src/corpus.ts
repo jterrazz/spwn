@@ -4,17 +4,17 @@ import { programOf, read, treeOf } from './case.ts';
 import type { Case, Tree } from './case.ts';
 import type { Folder } from './data.ts';
 import type { Program } from './define.ts';
-import type { Slice } from './slice.ts';
+import type { State } from './state.ts';
 import type { System } from './systems.ts';
 
 // value: the cases of one folder of data read together with what its real runs attested, the programs it holds its
-// cases to, the slices they declare and the systems they run on: what a page of the reference is written from.
+// cases to, the states they declare and the systems they run on: what a page of the reference is written from.
 
 export interface Corpus {
     readonly attested: Attestation;
     readonly found: Readonly<Record<string, Case>>;
     readonly programs: readonly Program[];
-    readonly slices: readonly Slice<unknown>[];
+    readonly states: readonly State<unknown>[];
     readonly systems: readonly System[];
     readonly tree: Tree;
 }
@@ -23,7 +23,7 @@ export interface Held {
     readonly folder: Folder;
     readonly pattern: string;
     readonly programs: readonly Program[];
-    readonly slices: readonly Slice<unknown>[];
+    readonly states: readonly State<unknown>[];
     readonly systems: readonly System[];
 }
 
@@ -33,7 +33,7 @@ export function corpusOf(held: Held): Corpus {
         attested: attestation(tree, held.systems, held.pattern),
         found: read(tree, held.pattern),
         programs: held.programs,
-        slices: held.slices,
+        states: held.states,
         systems: held.systems,
         tree,
     };
@@ -67,12 +67,12 @@ export function runnable(corpus: Corpus, path: string): System[] {
     );
 }
 
-export function sliceNames(corpus: Corpus): string[] {
-    return [...new Set(corpus.slices.map((each) => each.name))].toSorted();
+export function stateNames(corpus: Corpus): string[] {
+    return [...new Set(corpus.states.map((each) => each.name))].toSorted();
 }
 
-export function sliceNamed(corpus: Corpus, name: string): Slice<unknown>[] {
-    return corpus.slices.filter((each) => each.name === name).slice(0, 1);
+export function stateNamed(corpus: Corpus, name: string): State<unknown>[] {
+    return corpus.states.filter((each) => each.name === name).slice(0, 1);
 }
 
 export function givenBy(corpus: Corpus, name: string): string[] {

@@ -4,7 +4,7 @@
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `mkdir -p <path>`: attested on ubuntu-24.04, attested on macos
 

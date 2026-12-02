@@ -48,13 +48,13 @@ describe('docs', () => {
         ]);
     });
 
-    test('a page no case, program or slice makes is stale', () => {
+    test('a page no case, program or state makes is stale', () => {
         // Given - the pages the repository holds, and a page more under the same folder
         const kept = { ...held(), [`${folder}/programs/gone.md`]: '# gone\n' };
 
         // Then - it is named
         expect(stale(generated(), kept)).toStrictEqual([
-            `${folder}/programs/gone.md: no case, program or slice makes it`,
+            `${folder}/programs/gone.md: no case, program or state makes it`,
         ]);
     });
 
@@ -65,14 +65,14 @@ describe('docs', () => {
         expect(reference(documented())).toStrictEqual(reference(documented()));
     });
 
-    test('one page for each program, one for each slice, an index, and an extension page', () => {
+    test('one page for each program, one for each state, an index, and an extension page', () => {
         // Given - the pages the generator writes
         const paths = Object.keys(generated());
 
-        // Then - 34 programs (33 models and the sudo of a run as root), the 6 slices, the index and the bells' page
+        // Then - 34 programs (33 doubles and the sudo of a run as root), the 6 states, the index and the bells' page
         expect([
             paths.filter((path) => path.startsWith(`${folder}/programs/`)).length,
-            paths.filter((path) => path.startsWith(`${folder}/slices/`)).length,
+            paths.filter((path) => path.startsWith(`${folder}/states/`)).length,
             paths.includes(index),
             paths.includes(bellsPage),
             paths.length,
@@ -83,7 +83,7 @@ describe('docs', () => {
         // Given - the page of apt-get, one of whose cases a real run attested on Ubuntu
         const text = page(`${folder}/programs/apt-get.md`);
 
-        // Then - it says the claim, the command and its answer, and the row that attested it
+        // Then - it says the scenario, the command and its answer, and the row that attested it
         expect([
             text.includes('# apt-get\n'),
             text.includes('Run 1: `apt-get install'),
@@ -98,19 +98,19 @@ describe('docs', () => {
         // Given - the page of the bells extension, whose cases no real run attested
         const text = page(bellsPage);
 
-        // Then - its program, its cases, its slice and their status are there
+        // Then - its program, its cases, its state and their status are there
         expect([
             text.includes('## bell\n'),
             text.includes('#### rung\n'),
-            text.includes('Starts from the slices `bells/rung` as `{"bells":["door","hall"]}`.'),
+            text.includes('Starts from the states `bells/rung` as `{"bells":["door","hall"]}`.'),
             text.includes('- ubuntu-24.04: pending, no real run attested it'),
             text.includes('### bells/rung\n'),
         ]).toStrictEqual([true, true, true, true, true]);
     });
 
-    test('a slice page says which programs declare it', () => {
+    test('a state page says which programs declare it', () => {
         // Given - the page of the clock, which date declares
-        const text = page(`${folder}/slices/clock.md`);
+        const text = page(`${folder}/states/clock.md`);
 
         // Then - it names date and starts from the first moment
         expect([
@@ -143,7 +143,7 @@ describe('docs', () => {
     test('a stand-in declared is named in the index, by whom and when', () => {
         // Given - a stand-in a proof declared
         const probe = defineProgram({
-            claims: [{ answer: () => ({}), shape: '' }],
+            scenarios: [{ answer: () => ({}), shape: '' }],
             declared: { at: '2026-12-02', by: 'EMULATE-DOCS', why: 'a stand-in no system has' },
             description: 'A probe no system has.',
             path: { 'ubuntu-24.04': '/usr/local/bin/probe' },

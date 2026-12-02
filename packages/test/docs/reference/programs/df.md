@@ -1,10 +1,10 @@
 # df
 
-`df -Pk` of a folder a disk is mounted on, in the portable form: its head, then one line of the disk in kibibytes, its size, what is used, what is left and the share used, as the state reports it: `/`, the disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. On Ubuntu the line is the GNU one and the share is the used part of the size, rounded up; on a Mac the columns are its own, each as wide as its heading, the device the state names for the volume, what is left the volume container's and the share the used part of what is used and left, rounded up. A state that reports no such disk is unproven. It reads nothing of a machine.
+`df -Pk` of a folder a disk is mounted on, in the portable form: its head, then one line of the disk in kibibytes, its size, what is used, what is left and the share used, as the state reports it: `/`, the disk the root folder is on, and `/System/Volumes/Data`, the volume a Mac keeps its data on. On Ubuntu the line is the GNU one and the share is the used part of the size, rounded up; on a Mac the columns are its own, each as wide as its heading, the device the state names for the volume, what is left the volume container's and the share the used part of what is used and left, rounded up. A state that reports no such disk is refused. It reads nothing of a machine.
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `df -Pk /`: unattested on ubuntu-24.04, attested on macos
 - `df -Pk /System/Volumes/Data`: run by no case on ubuntu-24.04, attested on macos
@@ -19,8 +19,8 @@ Case file: `programs/df/emulated/data-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `hardware` as `{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613654528,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}`.
-- Starts from the slices `volumes` as `{"data":{"device":"/dev/disk2s5","free":15568523264},"root":{"device":"/dev/disk2s1s1","free":15568523264}}`.
+- Starts from the states `hardware` as `{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613654528,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}`.
+- Starts from the states `volumes` as `{"data":{"device":"/dev/disk2s5","free":15568523264},"root":{"device":"/dev/disk2s1s1","free":15568523264}}`.
 
 Run 1: `df -Pk /System/Volumes/Data`, which answers exit 0.
 
@@ -65,8 +65,8 @@ Case file: `programs/df/emulated/root-seeded-on-darwin.spec.yaml`
 
 - Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
-- Starts from the slices `hardware` as `{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613654528,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}`.
-- Starts from the slices `volumes` as `{"data":{"device":"/dev/disk2s5","free":15568523264},"root":{"device":"/dev/disk2s1s1","free":15568523264}}`.
+- Starts from the states `hardware` as `{"hardware":{"data":{"size":79475671040,"used":40476139520},"kernel":"Darwin","load":[0.34,0.61,0.65],"memory":{"available":613654528,"total":8589934592},"processors":6,"received":19880624792,"root":{"size":79475671040,"used":12639047680},"written":648314198016},"power":{"battery":false,"onBattery":false,"percent":0}}`.
+- Starts from the states `volumes` as `{"data":{"device":"/dev/disk2s5","free":15568523264},"root":{"device":"/dev/disk2s1s1","free":15568523264}}`.
 
 Run 1: `df -Pk /`, which answers exit 0.
 

@@ -4,7 +4,7 @@
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `tailscale status`: unattested on ubuntu-24.04, unattested on macos
 - `tailscale serve status --json`: unattested on ubuntu-24.04, unattested on macos

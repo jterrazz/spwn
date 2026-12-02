@@ -1,10 +1,10 @@
 # tart
 
-`tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is unproven.
+`tart`, as far as a case has said: machines listed, cloned, renamed, deleted and stopped, and what it says to one stopped, held by `serve: [- held: { MACHINE: <name> }]`, or not there; booting one is refused.
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `tart --version`: unattested on macos
 - `tart list --quiet`: unattested on macos

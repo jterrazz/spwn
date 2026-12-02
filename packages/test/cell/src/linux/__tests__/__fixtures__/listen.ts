@@ -1,5 +1,5 @@
 // value: a subject that listens on the loopback's port 2222, dials itself there, says what it heard, and keeps the
-// port long enough for a second box and the guest to ask for the same one.
+// port long enough for a second cell and the guest to ask for the same one.
 const heard = Promise.withResolvers<string>();
 const listener = Bun.listen({
     hostname: '127.0.0.1',

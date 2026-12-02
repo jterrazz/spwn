@@ -1,12 +1,12 @@
 # date
 
-`date`, on both systems: `-u` in ISO 8601 to the second, the moment the machine's clock says, in UTC; and `+%z`, the offset of its time zone from UTC, which every ground holds at UTC, so `+0000`. A state whose clock says no moment is unproven. It reads nothing of a machine.
+`date`, on both systems: `-u` in ISO 8601 to the second, the moment the machine's clock says, in UTC; and `+%z`, the offset of its time zone from UTC, which every ground holds at UTC, so `+0000`. A state whose clock says no moment is refused. It reads nothing of a machine.
 
 Runs on ubuntu-24.04 and macos.
 
-Slices of the state it declares: [clock](../slices/clock.md).
+States of the state it declares: [clock](../states/clock.md).
 
-## Claims
+## Scenarios
 
 - `date -u +%Y-%m-%dT%H:%M:%SZ`: attested on ubuntu-24.04, attested on macos
 - `date +%z`: attested on ubuntu-24.04, attested on macos
