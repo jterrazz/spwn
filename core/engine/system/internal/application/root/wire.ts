@@ -21,14 +21,15 @@ export type Answer = {
     readonly refused?: boolean;
 };
 
-export function wire(steps: readonly Admin[]): readonly Step[] {
+// value: the admin steps of a plan as the engine writes them to the child, and back as the child reads them.
+export function toWire(steps: readonly Admin[]): readonly Step[] {
     return steps.map((admin) => ({
         does: admin.does,
         run: [admin.command.program, ...(admin.command.args ?? [])],
     }));
 }
 
-export function unwire(read: readonly Step[]): readonly Admin[] {
+export function fromWire(read: readonly Step[]): readonly Admin[] {
     return read.map((one) => {
         const [program, ...args] = one.run;
         return program === undefined

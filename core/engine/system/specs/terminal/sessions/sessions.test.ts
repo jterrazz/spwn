@@ -5,11 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { realKernel, sessions } from '../../../composition.ts';
 import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { Places } from '../../__setup__/installed.ts';
 
 const fixture = fileURLToPath(new URL('__fixtures__/here.ts', import.meta.url));
 const places = new Places();
+
+afterEach(settled);
 
 afterEach(() => {
     places.end();

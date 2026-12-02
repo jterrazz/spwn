@@ -4,7 +4,10 @@ import { dirname, join } from 'node:path';
 import { createSystem, git, realKernel } from '../../../composition.ts';
 import type { Runner } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
@@ -13,6 +16,8 @@ import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
 const found = '/usr/local/bin:/usr/bin:/bin';
 
 const places = new Places();
+
+afterEach(settled);
 
 afterEach(() => {
     places.end();

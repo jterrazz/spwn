@@ -2,10 +2,15 @@ import { account, realKernel } from '../../../composition.ts';
 import type { Account, Answer, Door } from '../../../contract/kernel.ts';
 import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { Places } from '../../__setup__/installed.ts';
 
 const places = new Places();
+
+afterEach(settled);
 
 afterEach(() => {
     places.end();

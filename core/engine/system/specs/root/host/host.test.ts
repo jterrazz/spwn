@@ -142,12 +142,14 @@ describe('host', () => {
         const first = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
 
         // When - roots composed apart are asked for a plan while the first holds root
-        const apart = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
-        await apart.end(context);
+        const apart = await code(async () => {
+            const given = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+            await given.end(context);
+        });
         await first.end(context);
 
-        // Then - it held root at once, since no module holds a hold of its own
-        expect(apart).toBeDefined();
+        // Then - it held root at once and gave it back, since no module holds a hold of its own
+        expect(apart).toBe('');
     });
 
     test('testAHostRunsOnlyTheStepsOfItsPlan', async () => {

@@ -4,7 +4,7 @@ import type { Admin, Authorized, Child, RootPort, Start } from '../../../contrac
 import type { Held } from './held.ts';
 import { HostRoot } from './hosted.ts';
 import { question, sound } from './steps.ts';
-import { wire } from './wire.ts';
+import { toWire } from './wire.ts';
 
 // value: root on a host, the owner's Mac or one he added: one authorization per plan, asked of the owner through the
 // program that draws the question, held by a child started for that plan alone, and given back at the plan's end.
@@ -46,7 +46,7 @@ export class Host implements RootPort {
         }
         const given = new HostRoot(child, this.#held, steps);
         try {
-            const told = await given.ask({ askpass: this.#askpass, steps: wire(steps) });
+            const told = await given.ask({ askpass: this.#askpass, steps: toWire(steps) });
             if (told.refused === true) {
                 throw new Error('the owner did not give the rights');
             }

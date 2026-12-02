@@ -6,13 +6,18 @@ import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { realKernel, terminal } from '../../../composition.ts';
 import { interrupted, noProgram } from '../../../contract/errors.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { install, Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { code } from '../../__setup__/runner.adapter.ts';
 
 const fixture = fileURLToPath(new URL('__fixtures__/attend.ts', import.meta.url));
 const places = new Places();
+
+afterEach(settled);
 
 afterEach(() => {
     places.end();

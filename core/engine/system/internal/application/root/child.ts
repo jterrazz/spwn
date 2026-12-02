@@ -7,7 +7,7 @@ import type { Runner } from '../../../contract/local.ts';
 import type { Admin, Pipes, Reader, Writer } from '../../../contract/root.ts';
 import { Runner as Programs } from '../runner.ts';
 import { argv, authorized, program, question, sound } from './steps.ts';
-import { answered, Lines, request, unwire } from './wire.ts';
+import { answered, fromWire, Lines, request } from './wire.ts';
 import type { Answer } from './wire.ts';
 
 // value: a signal as Go names it in what it says.
@@ -86,7 +86,7 @@ async function served(
         throw new Error('EOF');
     }
     const asked = request(first);
-    const steps = unwire(asked.steps ?? []);
+    const steps = fromWire(asked.steps ?? []);
     const askpass = asked.askpass ?? '';
     if (!soundly(steps) || askpass === '' || steps.length === 0) {
         await answered(output, { refused: true });

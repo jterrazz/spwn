@@ -1,11 +1,16 @@
 import { confined, createSystem, escalates, realKernel } from '../../../composition.ts';
 import type { Ran } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { context } from '../../__setup__/plan.ts';
 
 // value: a proof of macOS's own sandbox, which only a Mac has: run on the marked macOS guest alone.
 const onAMac = process.platform === 'darwin' ? onGuest : describe.skip;
+
+afterEach(settled);
 
 describe('confined', () => {
     test('a program reaches root by itself when its last name says so, by whatever path', () => {

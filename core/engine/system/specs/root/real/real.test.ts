@@ -5,13 +5,18 @@ import { fileURLToPath } from 'node:url';
 import { createRoot, realKernel, startOf } from '../../../composition.ts';
 import { rootRefused } from '../../../contract/errors.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { onGuest } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import {
+    onGuest,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
 import { Places } from '../../__setup__/installed.ts';
 import { admin, command, context } from '../../__setup__/plan.ts';
 import { code } from '../../__setup__/runner.adapter.ts';
 
 const fixture = fileURLToPath(new URL('__fixtures__/plan.ts', import.meta.url));
 const places = new Places();
+
+afterEach(settled);
 
 afterEach(() => {
     places.end();
