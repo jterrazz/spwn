@@ -1,16 +1,7 @@
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { document } from '../../../../../kernel/page/page.ts';
 import { compose } from '../../../composition.ts';
-import {
-    asked,
-    asleep,
-    fleet,
-    given,
-    spaces,
-    these,
-    two,
-    unlisted,
-} from '../__setup__/given.ts';
+import { asked, asleep, fleet, given, spaces, these, two, unlisted } from '../__setup__/given.ts';
 
 const dev = '{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}';
 const lab =
@@ -43,7 +34,9 @@ describe('read', () => {
 
         const untitled = compose({
             machines: these('dev'),
-            pages: [{ icon: 'shapes', id: 'ghost', order: 1, outline: true, space: 'os', title: '' }],
+            pages: [
+                { icon: 'shapes', id: 'ghost', order: 1, outline: true, space: 'os', title: '' },
+            ],
         });
 
         // When - the tree is read, then a tree of a page that has no title

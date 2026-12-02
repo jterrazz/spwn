@@ -38,7 +38,16 @@ describe('rank', () => {
         const studio = need({ from: 'Mac studio', machine: 'Mac studio', tone: warn });
         const foundLab = need({ check: 'disk', from: here, machine: 'lab', tone: warn });
         const miniDevBad = need({ from: 'Mac mini', machine: 'mini-dev', tone: bad });
-        const given = [found, notRead, miniWarn, miniDevWarn, refused, studio, foundLab, miniDevBad];
+        const given = [
+            found,
+            notRead,
+            miniWarn,
+            miniDevWarn,
+            refused,
+            studio,
+            foundLab,
+            miniDevBad,
+        ];
 
         // When - they are ranked
         const got = ranked(given);

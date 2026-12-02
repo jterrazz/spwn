@@ -158,7 +158,10 @@ const tableBlock = table({
     rows: [row],
 });
 
-const cardsBlock = cards({ cards: [dev, lab, box, ports, tokens, marks, boards], title: 'Machines' });
+const cardsBlock = cards({
+    cards: [dev, lab, box, ports, tokens, marks, boards],
+    title: 'Machines',
+});
 
 const listBlock = list({
     aside: badge({ text: '1 failing', tone: 'bad' }),
@@ -168,7 +171,10 @@ const listBlock = list({
 
 const holdsBlock = whatHolds({
     rows: [
-        held({ label: 'apps', parts: [chip({ label: 'bat', mark: 'app' }), word({ text: 'and' })] }),
+        held({
+            label: 'apps',
+            parts: [chip({ label: 'bat', mark: 'app' }), word({ text: 'and' })],
+        }),
     ],
     title: 'Holds',
 });

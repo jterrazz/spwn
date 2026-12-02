@@ -24,10 +24,19 @@ describe('wire', () => {
         const blocks = fieldOf(shape, 'blocks').of;
         const actions = fieldOf(shape, 'actions').of;
         const cards = blocks === null ? undefined : fieldOf(fieldOf(blocks, 'cards'), 'cards').of;
-        const preview = cards === null || cards === undefined ? undefined : fieldOf(cards, 'preview');
+        const preview =
+            cards === null || cards === undefined ? undefined : fieldOf(cards, 'preview');
 
         // Then - every kind is a variant of its list, each written with its kind, and a document keeps its keys
-        expect(keysOf(shape)).toStrictEqual(['actions', 'blocks', 'none', 'says', 'scope', 'span', 'tabs']);
+        expect(keysOf(shape)).toStrictEqual([
+            'actions',
+            'blocks',
+            'none',
+            'says',
+            'scope',
+            'span',
+            'tabs',
+        ]);
         expect(blocks === null ? [] : keysOf(blocks)).toStrictEqual([...kinds].toSorted());
         expect(actions === null ? [] : keysOf(actions)).toStrictEqual(['call', 'open']);
         expect(preview === undefined ? [] : keysOf(preview)).toStrictEqual([
@@ -52,6 +61,8 @@ describe('wire', () => {
 
         // Then - the second split is no description but a mark that says it is the first again
         expect(again?.fields).toStrictEqual([]);
-        expect(again?.limits.map((one) => [one.rule, one.pattern])).toStrictEqual([['again', 'Split']]);
+        expect(again?.limits.map((one) => [one.rule, one.pattern])).toStrictEqual([
+            ['again', 'Split'],
+        ]);
     });
 });

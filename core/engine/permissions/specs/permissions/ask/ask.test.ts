@@ -120,12 +120,7 @@ describe('ask', () => {
             'Open at login',
         );
 
-        const noDoor = await run(
-            over(undefined, told()),
-            'permissions',
-            'ask',
-            'Open at login',
-        );
+        const noDoor = await run(over(undefined, told()), 'permissions', 'ask', 'Open at login');
 
         // Then - it is a failure to open, never a permission asked
         expect(exit).toBe(1);

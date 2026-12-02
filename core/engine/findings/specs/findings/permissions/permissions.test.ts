@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../../extension/machine.ts';
-import { checks, fleet, listed, router, states, stopped } from '../__setup__/mac.ts';
 import type { Needs } from '../../../contract/findings.ts';
+import { checks, fleet, listed, router, states, stopped } from '../__setup__/mac.ts';
 
 function raisedBy(needs: Needs): string {
     return needs.needs
@@ -47,7 +47,11 @@ describe('permissions', () => {
         const ranked: (readonly [string | undefined, number | undefined])[] = [];
         for (const one of cases) {
             const peers = router({ asked, fails: one.fails, listed: states(one.local, one.login) });
-            const needs = await listed({ checks: checks(), machines: fleet(thisMac, 'dev'), peers });
+            const needs = await listed({
+                checks: checks(),
+                machines: fleet(thisMac, 'dev'),
+                peers,
+            });
             raised.push(raisedBy(needs));
             if (one.local === 'missing') {
                 ranked.push([needs.needs[0]?.check, needs.counts[0]?.needs]);

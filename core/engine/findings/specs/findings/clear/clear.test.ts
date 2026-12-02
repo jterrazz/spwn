@@ -63,7 +63,9 @@ describe('clear', () => {
         const cleared = await clearing.invoke(context, id(full));
         const after = await needsOf(composed.calls, '{}');
         const all = await needsOf(composed.calls, '{"all":"true"}');
-        const none = await refusedBy(async () => await clearing.invoke(context, '{"id":"00000000"}'));
+        const none = await refusedBy(
+            async () => await clearing.invoke(context, '{"id":"00000000"}'),
+        );
         const countAfter = await composed.count(context, 'dev');
         const ofDev = await composed.of(context, 'dev');
         const meta = clearing.meta();
