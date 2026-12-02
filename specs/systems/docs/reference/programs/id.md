@@ -6,27 +6,28 @@ Runs on macos.
 
 ## Claims
 
-- `id -u`: unattested on macos
+- `id -u`: attested on macos
 
 ## Cases
 
-### user
+### user-seeded-on-darwin
 
-the number of the Mac's first user
+the number of the Mac's user is the one its account has, 502 on the guest of a real run
 
-Case file: `programs/id/cases/user.spec.yaml`
+Case file: `programs/id/emulated/user-seeded-on-darwin.spec.yaml`
 
-- Runs on macos.
+- Runs on macos, as a case of the Darwin kernel alone.
 - Environment: `HOME=$WORKDIR`.
+- Starts from the slices `accounts` as `{"home":"/Users/admin","uid":502,"users":[]}`.
 
 Run 1: `id -u`, which answers exit 0.
 
 Standard output:
 
 ```text
-501
+502
 ```
 
 Status:
 
-- macos: pending, no real run attested it
+- macos: attested by runner `ab743d81` on macOS 26.6.2, at 2026-12-02T13:20:00Z
