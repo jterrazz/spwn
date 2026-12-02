@@ -1,4 +1,4 @@
-import { fold, keys, twice } from '../json.ts';
+import { fold, items, keys, twice } from '../json.ts';
 
 const kelvin = String.fromCodePoint(0x21_2a);
 const longS = String.fromCodePoint(0x01_7f);
@@ -25,6 +25,19 @@ describe('json', () => {
         expect(documents.map((raw) => twice(keys(raw) ?? []))).toStrictEqual([
             `${kelvin}ind`,
             `${longS}ort`,
+            undefined,
+        ]);
+    });
+
+    test('the entries of a list are its own bytes, in their order, and a text that is no list has none', () => {
+        // Given - a list of a text, an integer past what a float holds, a list and a document, and texts that are no list
+        const raw = ' [ "a,]" , 12345678901234567890, [1, [2]], {"b": [3]} ] ';
+
+        // Then - each entry is read as it is written, never read and written again
+        expect([items(raw), items('[]'), items('{"a":1}'), items('nothing')]).toStrictEqual([
+            ['"a,]"', '12345678901234567890', '[1, [2]]', '{"b": [3]}'],
+            [],
+            undefined,
             undefined,
         ]);
     });

@@ -1,3 +1,5 @@
+import type { Plain } from '../schema/schema.ts';
+
 // value: a document already written as JSON, which `marshal` writes as it is, compacted, as Go writes a
 // `json.RawMessage`.
 export class Raw {
@@ -154,6 +156,29 @@ export function marshalMap(entries: Iterable<readonly [string, string]>): string
     return `{${written.join(',')}}`;
 }
 
+// value: a plain value as Go's `json.Marshal` writes what go-yaml decoded: a map's keys sorted by their bytes, a text
+// quoted with HTML escaped, an integer whole, and a float as Go writes it; a float that is no number is an error.
+export function marshalPlain(value: Plain): string {
+    if (value === null || typeof value === 'boolean' || typeof value === 'bigint') {
+        return String(value);
+    }
+    if (typeof value === 'string') {
+        return quote(value);
+    }
+    if (typeof value === 'number') {
+        if (!Number.isFinite(value)) {
+            const said = Number.isNaN(value) ? 'NaN' : value > 0 ? '+Inf' : '-Inf';
+            throw new Error(`json: unsupported value: ${said}`);
+        }
+        return Object.is(value, -0) ? '-0' : String(value);
+    }
+    if (value instanceof Map) {
+        const keys = [...value.keys()].toSorted(byBytes);
+        return `{${keys.map((key) => `${quote(key)}:${marshalPlain(value.get(key) ?? null)}`).join(',')}}`;
+    }
+    return `[${value.map((one) => marshalPlain(one)).join(',')}]`;
+}
+
 // value: one key of a document as it is written, and its value as it is written.
 export type Written = { readonly key: string; readonly raw: string };
 
@@ -236,6 +261,26 @@ export function keys(raw: string): readonly Written[] | undefined {
         at = past(raw, past(raw, end) + 1);
         const closed = valueEnd(raw, at);
         read.push({ key: typeof key === 'string' ? key : '', raw: raw.slice(at, closed) });
+        at = past(raw, closed);
+        if (raw.charAt(at) === ',') {
+            at = past(raw, at + 1);
+        }
+    }
+    return read;
+}
+
+// invariant: the entries of a list are read as they are written, in their order, each by the text it is written with:
+// what a reader is handed of an entry is the entry's own bytes, never a value read and written again. A text that is no
+// JSON list has none.
+export function items(raw: string): readonly string[] | undefined {
+    if (!Array.isArray(parses(raw))) {
+        return undefined;
+    }
+    const read: string[] = [];
+    let at = past(raw, past(raw, 0) + 1);
+    while (at < raw.length && raw.charAt(at) !== ']') {
+        const closed = valueEnd(raw, at);
+        read.push(raw.slice(at, closed));
         at = past(raw, closed);
         if (raw.charAt(at) === ',') {
             at = past(raw, at + 1);
