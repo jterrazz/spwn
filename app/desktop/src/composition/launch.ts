@@ -83,7 +83,7 @@ export function chosen(
     }
     return launch.source === 'engine'
         ? nextEngine(tauriTransport(work), windowTimer)
-        : replacedEngine();
+        : replacedEngine(work);
 }
 
 function read(text: string | undefined): Record<string, unknown> {

@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Call, Engine, EngineLine } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
+import { working } from '../../../../application/gateway/work.ts';
 import {
     AROUND,
     opened,
@@ -16,6 +17,11 @@ import {
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
 import { keyed } from '../moves.ts';
+
+// value: the work the proofs begin in: a work that fails fails the proof that began it.
+const work = working((error) => {
+    throw error;
+});
 
 const NAVIGATION: Navigation = {
     agent: [
@@ -141,7 +147,7 @@ describe('desktop', () => {
     test('starts where the shell kept it, and hands the shell what to keep at each move', async () => {
         // Given - a desk over a shell that kept nothing
         const { kept, shell } = shelled();
-        const held = desk(spoken().engine, shell);
+        const held = desk(spoken().engine, shell, work);
 
         // When - Agent is switched to, then a move goes nowhere
         held.act((state) => switched(state, 'agent'));
@@ -156,7 +162,7 @@ describe('desktop', () => {
     test('tells who watches at each line and each move, and nobody for a move that goes nowhere', async () => {
         // Given - a watched desk
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         let told = 0;
         held.watch(() => {
             told += 1;
@@ -177,7 +183,7 @@ describe('desktop', () => {
     test('stops following the engine when it is closed', async () => {
         // Given - a desk that follows the line and the navigation of its engine, and reads its open page
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         const before = said.following();
 
         // When - it is closed
@@ -191,7 +197,7 @@ describe('desktop', () => {
     test('reads the open page and no other, and holds what the engine answers for it', async () => {
         // Given - a watched desk on the first page, which the engine has not read yet
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         let told = 0;
         held.watch(() => {
             told += 1;
@@ -211,7 +217,7 @@ describe('desktop', () => {
     test('a page that is left is read no more, and the next one is held as the engine first answers it', async () => {
         // Given - a desk whose first page was read
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         said.page('machine/overview', DOCUMENT);
 
         // When - a page the engine gives no document for is opened
@@ -225,7 +231,7 @@ describe('desktop', () => {
     test('a page drawn over another keeps that one read beneath it, and leaving it reads the one beneath no more', async () => {
         // Given - a desk whose first page was read
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         said.page('machine/overview', DOCUMENT);
 
         // When - the Guide is opened over it, the engine answers again for the page beneath, and the Guide is left
@@ -245,7 +251,7 @@ describe('desktop', () => {
     test('a call is pending from its press to the answer of the engine, then holds what it became', async () => {
         // Given - a desk, and a call pressed that the engine has not answered yet
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         held.make({
             asks: { kind: 'none' },
             call: 'machines.stop',
@@ -269,7 +275,7 @@ describe('desktop', () => {
     test('a call the engine refuses holds its sentence, and one that asks is held as a question until it is answered', async () => {
         // Given - a desk, a call the engine refuses, then the same call asking for the name of its target
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
         const refused = {
             asks: { kind: 'none' },
             call: 'machines.delete',
@@ -305,7 +311,7 @@ describe('desktop', () => {
     test('a name asked by a call made on nothing named is the value of its input, which the call carries', async () => {
         // Given - a desk, and a call made on no target that asks the name of its input `to`
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
 
         // When - it is pressed, and its sheet is answered with a name
         held.make({
@@ -327,7 +333,7 @@ describe('desktop', () => {
     test('a button that opens a page moves the desktop there, and makes no call', async () => {
         // Given - a desk on the first page
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
 
         // When - a button that opens the first page of Agent is pressed
         held.make({ kind: 'open', label: 'Open Agent', page: 'agent/overview', weight: 'plain' });
@@ -340,7 +346,7 @@ describe('desktop', () => {
     test('a span or a scope picked reads the page again under it, and is left with its page', async () => {
         // Given - a desk on the first page
         const said = spoken();
-        const held = desk(said.engine, shelled().shell);
+        const held = desk(said.engine, shelled().shell, work);
 
         // When - a span then a scope are picked, the page is read again, and another page is opened
         held.pick('span', '1h');
@@ -362,7 +368,7 @@ describe('desktop', () => {
         // Given - a desk on Agent, the engine stopped
         const said = spoken();
         const { shell } = shelled();
-        const held = desk(said.engine, shell);
+        const held = desk(said.engine, shell, work);
         said.navigation(NAVIGATION);
         said.line({ state: 'stopped' });
         held.act((state) => switched(state, 'agent'));

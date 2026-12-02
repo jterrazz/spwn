@@ -2,8 +2,7 @@ import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/extensi
 
 import type { Confirmed, Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
-import { working } from '../../../application/gateway/work.ts';
-import type { Begin } from '../../../application/gateway/work.ts';
+import type { Begin, Work } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { called, given } from './formed.ts';
@@ -240,9 +239,9 @@ function started(shell: Shell): Held {
  * navigation of the engine, reads the open page, under the span and the scope picked on it, and with it the one
  * beneath when the open page is drawn over another, and hands the shell what to keep at each move. A move that goes
  * nowhere tells nobody, an answer for a page that was left is never held, and what was picked on a page is left
- * with it.
+ * with it. What it begins with no code to await it is begun in the `work` the composition holds.
  */
-export function desk(engine: Engine, shell: Shell): Desk {
+export function desk(engine: Engine, shell: Shell, work: Work): Desk {
     const watching = new Set<() => void>();
     let held = started(shell);
     const hold = (next: Held): void => {
@@ -251,7 +250,7 @@ export function desk(engine: Engine, shell: Shell): Desk {
             told();
         }
     };
-    const holding = { begin: working().begin, hold, now: () => held };
+    const holding = { begin: work.begin, hold, now: () => held };
     const { below, reading } = readers(engine, holding);
     held = { ...held, beneath: under(held.state, below) };
     held = { ...held, read: reading.turn(held.state.page, held.asked) };

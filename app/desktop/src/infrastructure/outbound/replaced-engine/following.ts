@@ -9,7 +9,7 @@ import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/deskt
 import type { Unfit } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
-import { working } from '../../../application/gateway/work.ts';
+import type { Work } from '../../../application/gateway/work.ts';
 import { field } from './fields.ts';
 import { navigationOf } from './navigation.ts';
 
@@ -109,9 +109,10 @@ function listed(mirror: StateMirror): Navigation {
 
 /**
  * The engine followed over one transport of the replaced desktop's link: a shape changed, never a judgement. It gives
- * the line and the tree of the machines, and no page: every page is the engine of this tree's.
+ * the line and the tree of the machines, and no page: every page is the engine of this tree's. Each line it reads again
+ * is begun in the `work` the composition holds.
  */
-export function following(transport: Transport): Engine {
+export function following(transport: Transport, work: Work): Engine {
     const client = new Client(transport);
     const mirror = new StateMirror(client);
     return {
@@ -146,7 +147,6 @@ export function following(transport: Transport): Engine {
                     heard(line);
                 }
             };
-            const work = working();
             const unjudge = mirror.subscribeFit(() => {
                 work.begin(say);
             });
