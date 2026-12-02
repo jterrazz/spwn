@@ -59,6 +59,33 @@ describe('refused', () => {
         },
     );
 
+    test.each(systems)(
+        '$name: a write past the farthest place a case proves is refused, nothing filled',
+        async (at) => {
+            // Given - a machine of the system, its file opened to write
+            const { door, held, kernel } = await grounded(at);
+            const { O_NOFOLLOW, O_RDWR } = door.constants;
+            const opened = await door.openat(held, 'file', O_RDWR + O_NOFOLLOW, 0);
+            const fd = 'value' in opened ? opened.value : -1;
+
+            // When - a byte is written one past a mebibyte, then far past it
+            const told = [
+                await ending(
+                    async () =>
+                        await kernel.boot.write(fd, new TextEncoder().encode('x'), 1_048_577),
+                ),
+                await ending(
+                    async () => await kernel.boot.write(fd, new TextEncoder().encode('x'), 2 ** 40),
+                ),
+            ];
+
+            // Then - each is refused as unproven, and the file is as it was
+            expect(told).toStrictEqual(unproven(2));
+            const stat = await kernel.boot.fstat(fd);
+            expect('value' in stat ? stat.value.size : -1).toBe(4);
+        },
+    );
+
     test.each(systems)('$name: a trailing slash is refused, never taken away', async (at) => {
         // Given - a machine of the system, its door loaded
         const { door, held, kernel } = await grounded(at);

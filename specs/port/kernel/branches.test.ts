@@ -47,6 +47,20 @@ describe('branches', () => {
         expect([...named()].filter((each) => !held.has(each))).toStrictEqual([]);
     });
 
+    test('the proven branches a kernel hands out cannot be added to or widened at run time', () => {
+        // Given - the table of proven branches an emulated process hands out
+        const { branches } = processOf(machineOf('linux'));
+
+        // Then - a branch added, or a system added to a proven one, throws
+        expect(() =>
+            Object.defineProperty(branches.proven, 'unlinkat/guessed', { value: ['linux'] }),
+        ).toThrow(TypeError);
+        expect(() =>
+            Reflect.apply(Array.prototype.push, branches.proven['flock/done'], ['linux']),
+        ).toThrow(TypeError);
+        expect(branches.proven['unlinkat/guessed']).toBeUndefined();
+    });
+
     test('every case of the files names the branches its calls go through', () => {
         // Given - the kernel cases of the files
         const unnamed = kernelCases(fileVerbs)
