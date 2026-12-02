@@ -1,4 +1,4 @@
-import { ubuntu } from '@spwn/test/double';
+import { settled, ubuntu } from '@spwn/test/double';
 import { chmodSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,7 +27,9 @@ function attempt<T>(act: () => T): string | T {
 }
 
 describe('laid', () => {
-    afterEach(() => {
+    afterEach(settled);
+
+    afterAll(() => {
         for (const root of folders.splice(0)) {
             rmSync(root, { force: true, recursive: true });
         }

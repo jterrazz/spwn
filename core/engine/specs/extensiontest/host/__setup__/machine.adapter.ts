@@ -1,5 +1,3 @@
-import type { SeedFile } from '@spwn/test/double';
-
 import type { Extension } from '../../../../../extension/extension.ts';
 import type {
     Entry,
@@ -17,6 +15,7 @@ import type { Exit } from '../../../../../kernel/failure/failure.ts';
 import { calls, entries, homeless, noMachine, scoped, section } from '../../../../host/host.ts';
 import type { RootPort } from '../../../../system/contract/root.ts';
 import { doorOf, heldAt, laid } from './home.ts';
+import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
@@ -29,7 +28,7 @@ export interface Answered {
 // value: a home a machine boots with: the folder its user has as home and runs in, and the files laid there, each by
 // its path below it, with the mode and the owner the disk gave it.
 export interface Ground {
-    readonly files: Readonly<Record<string, SeedFile>>;
+    readonly files: Readonly<Record<string, Laid>>;
     readonly home: string;
     readonly workdir: string;
 }

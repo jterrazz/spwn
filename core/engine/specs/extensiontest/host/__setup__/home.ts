@@ -1,4 +1,3 @@
-import type { SeedFile } from '@spwn/test/double';
 import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -9,6 +8,13 @@ import type { Held } from '../../../../host/host.ts';
 import { createSystem, realKernel } from '../../../../system/composition.ts';
 import type { Files } from '../../../../system/contract/files.ts';
 import type { Local } from '../../../../system/contract/local.ts';
+
+// value: a file laid under a home: its text, and the mode and the owner the disk gave it.
+export interface Laid {
+    readonly content: string;
+    readonly mode: number;
+    readonly owner?: string;
+}
 
 // value: a reach to files that only a home holds the door to.
 export function unheld(name: string): never {
@@ -53,11 +59,8 @@ export function ownerOf(at: string, uid: number, self: number): string | undefin
 // invariant: the files of a folder of the proof, each regular file by its path below it, as a ground lays them, with
 // the mode and the owner the disk gives it. What no model of a machine reads is refused, never dropped: a link, and a
 // mode with a bit above the nine of permission.
-export function laid(
-    root: string,
-    self: number = process.getuid?.() ?? 0,
-): Record<string, SeedFile> {
-    const files: Record<string, SeedFile> = {};
+export function laid(root: string, self: number = process.getuid?.() ?? 0): Record<string, Laid> {
+    const files: Record<string, Laid> = {};
     for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
         const at = join(entry.parentPath, entry.name);
         const below = relative(root, at);
