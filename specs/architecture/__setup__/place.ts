@@ -3,14 +3,15 @@ import type { Tree } from './tree.ts';
 
 // value: the zone of the vocabulary and the machinery, whose bricks are flat; the API of extensions; the suite every
 // extension runs; the zone under the three spaces; the one file outside the spaces that names their bricks; the one
-// folder name that marks test-only code in a unit and at the root; the fake systems the root shares.
+// folder name that marks test-only code in a unit and at the root; the emulator, the member of its own every proof
+// composes its machines from.
 export const kernel = 'core/kernel';
 export const api = 'core/extension';
 export const conformance = 'core/engine/specs/extensiontest';
 export const engineZone = 'core/engine';
 export const coreFile = 'core/core.ts';
 export const marker = 'specs';
-export const fakeSystems = 'specs/systems';
+export const emulatorFolder = 'emulate';
 
 // value: the folders a TypeScript member keeps its tests in, beside the module they test.
 const testFolders = new Set(['__expected__', '__fixtures__', '__tests__']);

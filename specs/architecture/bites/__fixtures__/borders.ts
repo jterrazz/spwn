@@ -161,9 +161,9 @@ export const fixturesI09: readonly Fixture[] = [
     },
     {
         rule: 'I-09',
-        breaks: 'code of an extension that is no proof and imports the fake systems',
-        patch: { 'extensions/accounts/extension.ts': "import '../../specs/systems/program.ts';\n" },
-        says: [`extensions/accounts/extension.ts: imports ../../specs/systems/program.ts: ${theApi}`],
+        breaks: 'code of an extension that is no proof and imports the emulator',
+        patch: { 'extensions/accounts/extension.ts': "import '@spwn/emulate';\n" },
+        says: [`extensions/accounts/extension.ts: imports @spwn/emulate: ${theApi}`],
     },
     {
         rule: 'I-09',
@@ -330,12 +330,14 @@ const realAlone = "a shipped program composes the real system, and a proof's fil
 export const fixturesI18: readonly Fixture[] = [
     {
         rule: 'I-18',
-        breaks: 'an entry that composes the fake systems kit',
+        breaks: 'an entry that composes the emulator',
         patch: {
-            'app/engine/engine.bin.ts': "import { world } from '../../specs/systems/__setup__/world.ts';\nexport const opened = world;\n",
-            'specs/systems/__setup__/world.ts': 'export const world = 0;\n',
+            'app/engine/engine.bin.ts': "import { State } from '@spwn/emulate';\nexport const opened = State;\n",
         },
-        says: [`app/engine/engine.bin.ts: reaches specs/systems/__setup__/world.ts, by app/engine/engine.bin.ts: ${realAlone}`],
+        says: [
+            `app/engine/engine.bin.ts: reaches emulate/src/index.ts, by app/engine/engine.bin.ts: ${realAlone}`,
+            `app/engine/engine.bin.ts: reaches emulate/src/state.ts, by emulate/src/index.ts: ${realAlone}`,
+        ],
     },
     {
         rule: 'I-18',

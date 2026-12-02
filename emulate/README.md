@@ -1,0 +1,42 @@
+# emulate
+
+The emulator: the systems a machine runs, in memory and on a PATH, every answer held to what a real run attested, imported by proofs alone as `@spwn/emulate`.
+
+## Owns
+
+- The machine and its slices, the systems (`ubuntu`, `macos`), the strictness and the ledgers, the two faces, and the 33 programs every system has.
+- Its public API, which its member exports: `.` (the primitives and the types of its slices), `./cases` (an extension's ledgers read and checked), `./data` (`packageData()`, the one loader of the package's data), `loadExtensionFolder` of `.`, which reads an extension's folder at a path and `./shim`, the shim face of `src/face.ts` (the PATH face: `world(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
+- Imports nothing of the product and no extension: the runtime's own modules alone.
+
+## Never
+
+- Is imported by a product file, nor reached from a shipped program: a program composes the real system.
+- Answers a run nobody attested or declared: the run is refused, and the proof that made it fails at `settled`, even when the code under proof caught it.
+- Names an extension: an extension extends it by handing it programs.
+
+## What is here
+
+```text
+emulate/
+  src/                         the package: index.ts, cases.ts and face.ts its public faces; programs/<program>/
+                               program.ts one program each; ubuntu and macos in definitions.ts; world.ts and
+                               shim.ts put its programs on a PATH for an engine built to ship
+  specs/__setup__/             data.ts, which reads a folder of data for its tests and hands it in as a value
+  specs/emulator/              its tests in memory and on a PATH; extension/ holds a fixture extension, bells
+  specs/oracle/                its tests against the Go: fuzz/, the kit fuzz against the Go kit, and engine/,
+                               the Go oracle built as it ships on a world, which `make oracle-world` alone runs
+```
+
+Its data stays where the Go oracle reads it too: the cases, the attested rows and the ledgers of the package's programs are [`specs/systems/`](../specs/systems/README.md), which says what each program answers. The package names no file of the repository: it reads the files at a path its caller names, and nothing it exports seals a value handed in. Its one loader of that data, `packageData()` of `specs/__setup__/data.ts`, has the package read that folder (`loadPackageData`) and a proof hands the value in, a frozen `Folder` (its path and its files) the package knows. A machine, a world and each face take that folder alone and refuse a copy, a spread, an assigned copy, a literal or an extension's folder; `defineExtension` takes alone a folder `loadExtensionFolder(path, label)` read, and refuses a literal or the package's data. A forged folder must then be written on disk, where a diff shows it, and a proof names neither `loadPackageData` nor the function the package's own tests write data in memory with (I-28, the second line). The package also refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
+
+## The API, and what an extension adds to it
+
+A proof composes its machine from the emulator's primitives: `defineState` (a slice of state, JSON alone), `defineProgram`, each refused without a `description`, the sentence its reference is generated from, `defineSystem`, `defineSeed`, `defineExtension({ folder, programs })`, and `createMachine(system, { data, extensions, programs, seeds })`, a machine of the package's data, its extensions' programs and the stand-ins a proof declared, that runs argv and is taken as a `snapshot`, `restore`d from one and `reset` to its system and seeds; `ubuntu` and `macos` are its systems, `accounts`, `clock`, `hardware`, `network` and `random` its slices so far, typed `Accounts`, `Clock`, `Hardware`, `Network`, `Random` and `Services`. A machine runs `run({ argv, stdin, caller })`, `caller` being `user` or `root` (the run behind `sudo -n`), and starts a process by `serve({ program, process, env })`; a seed lays a file as its text, or as `{ content, mode, owner }` at its clean path.
+
+### What an answer may do
+
+A claim's `answer` is synchronous and handed one run: the words its shape named, the run's input, and a handle on each slice its program declares. One run is one atomic step: the answer reads and writes through those handles a copy of the machine's state, which becomes the machine's only when the answer returns; a run refused, or an answer that throws, leaves the state as it was. An answer reaches no clock, file, network or randomness but the slices it declares, and says `unproven` for a run of its shape no case has said.
+
+- **The package's**: the machine and its slices, the systems, the strictness and the ledgers of `specs/systems/`, the two faces, and the 33 programs. Its own programs answer the flat state; each of its fields becomes a slice as its lot comes (`fs` is EMULATE-KERNEL's).
+- **An extension's**, in its own folder, never in this one: its programs, defined with `defineProgram`, which answer through handles on the slices they declare and never the state itself; its own slices, named `<extension>/<name>`; its seeds; and its ledgers, beside its cases in `extensions/<extension>/specs/programs/`, the folder its definitions name: `<program>/cases/*.spec.yaml`, `attested/<system>.yaml`, `pending.txt` and `unattested.txt`, which its own setup reads and hands to `defineExtension` as its `folder`. Its code sits in `extensions/<extension>/specs/__setup__/programs/`, as the toolchain puts a module of a specs tree. A program of its own is held to those ledgers, or is a stand-in declared (`declared: { by, at, why }`), its name a line of the `declared.txt` that the package's loader reads (`specs/systems/declared.txt`, a list T0-RATCHET caps), and handed to a machine's `programs`; either is refused when it names a program the package models.
+- The rules I-18 (a shipped program composes the real system), I-19 (the emulator is a proof's), I-20 (reached through its public API) I-21 (it imports no extension) and I-28 (the package's data has one loader) hold that border, in `specs/architecture`.

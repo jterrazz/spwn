@@ -5,8 +5,8 @@ import {
     brickOf,
     conformance,
     coreFile,
+    emulatorFolder,
     extensions,
-    fakeSystems,
     isScript,
     proof,
     proves,
@@ -30,12 +30,12 @@ function allowed(tree: Tree, file: string, brick: string, edge: Edge): boolean {
     return (
         within(inside, api) ||
         within(inside, brick) ||
-        (proved && (within(inside, conformance) || within(inside, fakeSystems)))
+        (proved && (within(inside, conformance) || within(inside, emulatorFolder)))
     );
 }
 
 // invariant: what an extension's product code may import is closed: the API, the runtime's modules and itself; its
-// proofs add the suite of extensions, the fake systems of the root, and the libraries a test is written with.
+// proofs add the suite of extensions, the emulator, and the libraries a test is written with.
 export const extensionImports: Rule = {
     check(tree) {
         return extensions(tree).flatMap((brick) =>
@@ -54,7 +54,7 @@ export const extensionImports: Rule = {
     id: 'I-09',
     name: 'an extension imports the API, the standard library and itself',
     protects:
-        'an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension; its proofs may also import the kit of extensions and the fake systems the root shares',
+        'an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension; its proofs may also import the kit of extensions and the emulator',
 };
 
 // value: the folder of the command line's presenters, which read the documents of a contract and ask nothing.
