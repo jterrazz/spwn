@@ -7,6 +7,7 @@ import {
     realpathSync,
     rmSync,
     statSync,
+    symlinkSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +77,37 @@ async function endedWithin(engine: Bun.Subprocess): Promise<'hung' | number> {
     const ended = await Promise.race([engine.exited, Bun.sleep(5000).then(() => 'hung' as const)]);
     engine.kill();
     return ended;
+}
+
+// value: whether a socket at that path takes a connection, which is closed at once.
+async function answers(path: string): Promise<boolean> {
+    try {
+        const connected = await Bun.connect({ socket: { data: () => undefined }, unix: path });
+        connected.end();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// value: whether the condition holds within ten seconds, asked again every 50 milliseconds.
+async function soon(holds: () => Promise<boolean>): Promise<boolean> {
+    for (let tries = 0; tries < 200; tries += 1) {
+        if (await holds()) {
+            return true;
+        }
+        await Bun.sleep(50);
+    }
+    return false;
+}
+
+function dataOf(home: string): string {
+    return join(home, '.local', 'share', 'spwn-next');
+}
+
+function modeOf(path: string): number | undefined {
+    const stat = statSync(path, { throwIfNoEntry: false });
+    return stat === undefined ? undefined : stat.mode % 0o1000;
 }
 
 function fields(line: string): readonly unknown[] {
@@ -252,6 +284,80 @@ describe('engine.bin', () => {
             0,
         ]);
     }, 20_000);
+
+    test('testTheSocketIsTheOwnersAlone', async () => {
+        // Given - the engine started in a home until its agent answers and its folder of machines is made (amendment 55)
+        const home = homed();
+        const opened = startedIn(home, home);
+        const agent = join(stateOf(home), 'agent.sock');
+        const machines = join(dataOf(home), 'vms');
+        const ready = await soon(async () => (await answers(agent)) && existsSync(machines));
+        const modes = [
+            stateOf(home),
+            join(stateOf(home), 'engine.sock'),
+            agent,
+            join(stateOf(home), 'engine.lock'),
+            dataOf(home),
+            machines,
+        ].map(modeOf);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - both sockets and the lock its user's alone, the folders of its state, its data and its machines too
+        expect([ready, modes, ended, existsSync(agent)]).toStrictEqual([
+            true,
+            [0o700, 0o600, 0o600, 0o600, 0o700, 0o700],
+            0,
+            false,
+        ]);
+    }, 20_000);
+
+    test('a folder of machines that is a link refuses the start before anything is made, said with its repair', () => {
+        // Given - a home whose folder of data holds, at the name of the machines, a link to a folder of the proof
+        const home = homed();
+        const data = dataOf(home);
+        mkdirSync(data, { mode: 0o700, recursive: true });
+        mkdirSync(join(home, 'elsewhere'), { mode: 0o700 });
+        symlinkSync(join(home, 'elsewhere'), join(data, 'vms'));
+        const run = Bun.spawnSync([process.execPath, entry], {
+            env: { HOME: home },
+            stdin: 'ignore',
+            timeout: 10_000,
+        });
+
+        // Then - it is refused as foreign, the link named, and no folder of state was made
+        expect([
+            run.exitCode,
+            run.stdout.toString(),
+            run.stderr.toString(),
+            existsSync(join(home, '.local', 'state')),
+        ]).toStrictEqual([
+            2,
+            '',
+            `a folder the engine works in is not spwn-next's own: ${data}: vms is a link, or no folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            false,
+        ]);
+    });
+
+    test('a folder of machines open to others refuses the start, and the folder is left as it was', () => {
+        // Given - a home whose folder of machines is made already, at mode 0755
+        const home = homed();
+        const machines = join(dataOf(home), 'vms');
+        mkdirSync(machines, { mode: 0o700, recursive: true });
+        chmodSync(machines, 0o755);
+        const run = Bun.spawnSync([process.execPath, entry], {
+            env: { HOME: home },
+            stdin: 'ignore',
+            timeout: 10_000,
+        });
+
+        // Then - it is refused as foreign, and the folder keeps its mode
+        expect([run.exitCode, run.stderr.toString().split('\n')[0], modeOf(machines)]).toStrictEqual([
+            2,
+            `a folder the engine works in is not spwn-next's own: ${dataOf(home)}: vms is not yours alone with mode 0700`,
+            0o755,
+        ]);
+    });
 
     test('two engines started at once in one home: one answers, the other is refused as held and ends', async () => {
         // Given - two engines' entries started together in one fresh home, their stdins held

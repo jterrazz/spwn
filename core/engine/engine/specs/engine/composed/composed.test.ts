@@ -1,5 +1,6 @@
 import { of } from '../../../../../kernel/channel/channel.ts';
-import { calls, guards } from '../../../composition.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { calls, channels, compose, guards } from '../../../composition.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 
@@ -42,6 +43,31 @@ describe('composed', () => {
 
         // Then - no two bricks declare a document of one name: the program composes
         expect(described(crossing)).toBeGreaterThan(0);
+    });
+
+    test('the engine serves the agent of the link over a connection it is handed, and answers what the agent does not know as its failure', async () => {
+        // Given - the engine composed, its agent handed one connection that asks one request of an unknown type, then ends
+        const core = compose({ started });
+        const asked = [Uint8Array.of(0, 0, 0, 1, 99)];
+        const written: number[] = [];
+        await core.agent(background(), {
+            read: async () => await Promise.resolve(asked.shift()),
+            write: (bytes) => {
+                written.push(...bytes);
+            },
+        });
+
+        // Then - the agent's failure, one byte long, and the agent ended with the connection
+        expect(written).toStrictEqual([0, 0, 0, 1, 5]);
+    });
+
+    test('the link the engine composes is joined on the program it is handed, and holds no peer before it dials one', () => {
+        // Given - the engine composed, then its link joined on its own calls and their channels
+        const core = compose({ started });
+        const linked = core.link({ commit: 'c', version: 'v' }, channels(core.calls), core.calls);
+
+        // Then - no Mac is reached yet
+        expect(linked.peers()).toStrictEqual([]);
     });
 
     test('the channels of security are the four the link guards', () => {
