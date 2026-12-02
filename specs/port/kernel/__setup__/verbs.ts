@@ -1,10 +1,13 @@
-// value: the folders of cases on files and descriptors, the `Hazards` of the Go's files door among them: they run on
-// both kernels, the emulated one in every gate and the real one on a marked guest.
+// value: the folders of cases on files, descriptors and the account, the `Hazards` of the Go's files door among them:
+// they run on both kernels, the emulated one in every gate and the real one on a marked guest.
 export const fileVerbs = [
+    'boot',
+    'door',
     'dup',
     'fchmod',
     'flock',
     'fsync',
+    'getpwuid',
     'hazards',
     'isatty',
     'linkat',
@@ -23,7 +26,6 @@ export const fileVerbs = [
 export const processVerbs = [
     'dial',
     'getpgid',
-    'getpwuid',
     'getsid',
     'kill',
     'listen',

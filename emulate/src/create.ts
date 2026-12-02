@@ -194,22 +194,38 @@ export class Machine {
             uid: owner.uid,
             umask: owner.umask ?? 0o022,
         };
+        this.#files.owned(owner.uid);
         this.#files.lay(this.#files.folderAt(at, actor, 0o700), tree, actor);
     }
 
     // value: one process of the machine, as the kernel the system brick stands on: its files are the machine's, its
     // descriptors its own, its account the one the machine's list of users holds for its user.
     process(options: ProcessOptions): EmulatedKernel {
-        this.#processes ??= new Processes(this.read(random).seed);
+        this.#files.owned(options.uid);
         return emulatedKernel(this.#files, options, {
             account: (uid) => {
                 const user = this.#machine.state.users.find((each) => each.uid === uid);
                 return user === undefined ? undefined : { home: user.home, name: user.name };
             },
-            processes: this.#processes,
+            processes: this.#running(),
             seed: this.read(random).seed,
             sockets: this.#sockets,
         });
+    }
+
+    // value: host I/O a run hands the machine, counted while in flight: the machine's time refuses to jump meanwhile.
+    async hosted<Value>(work: Promise<Value>): Promise<Value> {
+        return await this.#running().scheduler.hosted(work);
+    }
+
+    #running(): Processes {
+        this.#processes ??= new Processes(this.read(random).seed, {
+            move: (at) => {
+                this.#files.state.clock = Math.max(this.#files.state.clock, at);
+            },
+            now: () => this.#files.state.clock,
+        });
+        return this.#processes;
     }
 
     // value: the branches the machine's process verbs answered by, since it was made or last reset.

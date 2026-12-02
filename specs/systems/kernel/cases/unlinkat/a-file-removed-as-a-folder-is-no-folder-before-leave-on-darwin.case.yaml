@@ -20,3 +20,6 @@ calls:
       }
 then:
     texts: { h/kept: kept }
+branches:
+    linux: [openat/opened, unlinkat/EACCES]
+    darwin: [openat/opened, unlinkat/ENOTDIR]

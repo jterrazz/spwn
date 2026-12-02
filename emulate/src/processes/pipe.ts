@@ -1,10 +1,13 @@
+import type { Waiter } from './clock.ts';
+
 // value: how many bytes a pipe holds before its writer waits for its reader, as Linux's default pipe holds.
 const capacity = 65_536;
 
 // invariant: a pipe hands its bytes to its reader in the order they were written, and its end once every writer let
 // it go and every byte was read; a writer that may wait waits while the pipe holds more than it can, until the reader
 // reads, so a program that says more than is read stops saying; the runtime's own writer, the input it buffers, never
-// waits. A reader gone takes every byte that waits away, and a writer never waits for it again.
+// waits. A reader gone takes every byte that waits away, and a writer never waits for it again. Who waits on a pipe
+// is parked while it waits and woken the moment it is handed what it waits for.
 export class Pipe {
     readonly #chunks: Uint8Array[] = [];
     #held = 0;
@@ -47,16 +50,20 @@ export class Pipe {
         }
     }
 
-    async write(bytes: Uint8Array): Promise<void> {
+    async write(bytes: Uint8Array, waiter: Waiter): Promise<void> {
         this.put(bytes);
         while (this.#held > capacity && !this.#unread) {
             await new Promise<void>((resolve) => {
-                this.#waiting.push(resolve);
+                this.#waiting.push(() => {
+                    waiter.woken();
+                    resolve();
+                });
+                waiter.parked();
             });
         }
     }
 
-    async read(): Promise<Uint8Array | undefined> {
+    async read(waiter: Waiter): Promise<Uint8Array | undefined> {
         const chunk = this.#chunks.shift();
         if (chunk !== undefined) {
             this.#held -= chunk.length;
@@ -67,7 +74,11 @@ export class Pipe {
             return undefined;
         }
         return await new Promise((resolve) => {
-            this.#reading = resolve;
+            this.#reading = (handed) => {
+                waiter.woken();
+                resolve(handed);
+            };
+            waiter.parked();
         });
     }
 

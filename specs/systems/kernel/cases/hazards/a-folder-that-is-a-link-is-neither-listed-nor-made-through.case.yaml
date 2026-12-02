@@ -21,3 +21,4 @@ calls:
 then:
     folders: { home/.spwn: [settings], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [mkdirat/EEXIST, openat/ENOTDIR, openat/opened]

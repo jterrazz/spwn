@@ -18,3 +18,4 @@ calls:
     - { verb: stop, listener: owned }
     - { verb: stop, listener: open }
 then: { names: [] }
+branches: [fstatat/done]

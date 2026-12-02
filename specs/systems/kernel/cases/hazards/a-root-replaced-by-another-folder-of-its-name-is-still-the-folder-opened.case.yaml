@@ -21,3 +21,5 @@ calls:
 then:
     names: [home, home.moved]
     texts: { home/config: "another's", home.moved/config: mine }
+branches:
+    [boot.read/done, boot.write/done, mkdirat/done, openat/created, openat/opened, renameat/moved]

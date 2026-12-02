@@ -7,6 +7,8 @@ import { spawned } from '../processes/spawn.ts';
 import type { Spawn } from '../processes/spawn.ts';
 import { answersOf } from './answers.ts';
 import { bootOf } from './boots.ts';
+import { proven } from './branches.ts';
+import type { Branching } from './branches.ts';
 import { doorOf } from './doors.ts';
 import type { World } from './doors.ts';
 import { namedBy, numbersOf } from './numbers.ts';
@@ -33,10 +35,11 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     const thrown: string[] = [];
     const actor = actorOf(given);
     const descriptors = new Descriptors(files, numbers);
-    const way: Doorway = { actor, descriptors, files, numbers };
+    const branching: Branching = { kernel: files.state.system, tag: undefined, taken: [] };
+    const way: Doorway = { actor, branching, descriptors, files, numbers };
     const releasing: Releasable[] = [];
-    const answers = answersOf(numbers, thrown);
-    const { answered, done } = answers;
+    const answers = answersOf(numbers, thrown, branching);
+    const { carried } = answers;
     const { processes, sockets } = world;
     const pid = processes.number(given.pid ?? 4242);
     const own: Own = { pgid: pid, pid, sid: pid };
@@ -51,28 +54,30 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
 
     return {
         boot: bootOf(way, answers, closed, doorOf(way, answers, { ...world, own }, closed)),
+        branches: { proven, taken: branching.taken },
         clock: {
             monotonic: () => files.state.clock,
             now: () => files.state.clock,
-            timer: async (at: number, _cancelled?: AbortSignal) => {
-                files.state.clock = Math.max(files.state.clock, at);
-                processes.reached(files.state.clock);
-                await Promise.resolve();
+            timer: async (at: number, cancelled?: AbortSignal) => {
+                const { scheduler } = processes;
+                await scheduler.timer(at, scheduler.driver(), undefined, cancelled);
             },
         },
-        dial: async (path: string) => await answered(() => dialled(way, sockets, processes, path)),
-        isatty: async (_fd: number) => await Promise.resolve({ value: false }),
-        kill: async (target: number, signal: Sent) =>
-            await done(() => {
+        dial: async (path: string) => await carried(() => dialled(way, sockets, processes, path)),
+        isatty: async (_fd: number) => await answers.answered('isatty', () => false),
+        kill: async (target: number, signal: Sent) => {
+            const told = await carried(() => {
                 kill(processes, { actor, own }, target, signal);
-            }),
+            });
+            return 'errno' in told ? told : { value: undefined };
+        },
         listen: async (dir: number, name: string, mode: number) =>
-            await answered(() => listened(way, sockets, processes, { dir, mode, name })),
+            await carried(() => listened(way, sockets, processes, { dir, mode, name })),
         named: namedBy(files.state.system, thrown),
         random: drawn(world.seed),
         self: selfOf(actor, pid, { descriptors, releasing }),
         spawn: async (spawn: Spawn) =>
-            await answered(() => {
+            await carried(() => {
                 const child = spawned({ actor, files, processes, self: own }, spawn);
                 if (child === 'absent') {
                     processes.took('spawn/ENOENT');

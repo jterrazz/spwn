@@ -15,3 +15,6 @@ calls:
     - { verb: readdir, fd: h, answer: { value: [B, a] } }
 then:
     folders: { h: [B, a] }
+branches:
+    linux: [openat/opened, readdir/done, renameat/ENOENT, renameat/moved]
+    darwin: [openat/opened, readdir/done, renameat/recased, renameat/same]

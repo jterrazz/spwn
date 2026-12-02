@@ -26,6 +26,15 @@ async function started(kernel: Kernel, program: string, args: readonly string[])
     return told.value;
 }
 
+function refusalOf(check: () => void): string {
+    try {
+        check();
+    } catch (error) {
+        return error instanceof Error ? error.message : 'no error';
+    }
+    return 'nothing refused';
+}
+
 // invariant: amendment 50: the emulated clock moves only when the machine is quiescent (no emulated process runnable,
 // no pipe holding bytes a live reader waits for, no kernel answer pending), then jumps to the earliest timer; the
 // quiescence is read from the machine's own state, so a run answers the same on every host.
@@ -89,6 +98,37 @@ describe('clock', () => {
 
             // Then - the short one woke first, each at its own time
             expect(woke).toStrictEqual(['short at 2000', 'long at 5000']);
+        },
+    );
+
+    // invariant: amendment 53: the one host signal the clock reads is the end of the job queue; host I/O in flight
+    // when the machine would jump its time is refused with a sentence, so a proof that mixes real I/O with virtual time
+    // fails loudly instead of racing.
+    test.each(['linux', 'darwin'] as const)(
+        '%s: the time refuses to jump while host I/O the machine was handed is in flight',
+        async (system) => {
+            // Given - a machine whose one program sleeps, and a host read it was handed, still in flight
+            const machine = machineOf(system);
+            const kernel = processOf(machine);
+            const before = kernel.clock.now();
+            const read = Promise.withResolvers<string>();
+            const hosted = machine.hosted(read.promise);
+            const child = await started(kernel, '/bin/sleep', ['30']);
+
+            // When - the program's end is raced against the read, the read ending once the machine was quiescent
+            const raced = Promise.race([child.exited, hosted]);
+            await new Promise<void>((resolve) => {
+                setImmediate(resolve);
+            });
+            read.resolve('read');
+            const first = await raced;
+
+            // Then - the read won, no time passed, and the jump was refused with its sentence
+            expect([first, kernel.clock.now() - before, refusalOf(settled)]).toStrictEqual([
+                'read',
+                0,
+                "a proof ended with 0 world(s) never closed and 1 refusal(s) it never read: the machine's time may not jump while host I/O it was handed is in flight (1): a run mixes real I/O with virtual time",
+            ]);
         },
     );
 });

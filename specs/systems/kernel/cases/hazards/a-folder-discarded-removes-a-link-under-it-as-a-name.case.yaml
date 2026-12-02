@@ -46,3 +46,4 @@ calls:
 then:
     folders: { home: [], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/opened, readdir/done, unlinkat/file, unlinkat/folder]
