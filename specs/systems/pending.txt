@@ -6,13 +6,10 @@ programs/cat/cases/network.spec.yaml
 programs/curl/cases/failing-status.spec.yaml
 programs/curl/cases/healthy.spec.yaml
 programs/defaults/cases/login-user.spec.yaml
-programs/df/cases/data-on-darwin.spec.yaml
-programs/df/cases/root.spec.yaml
+programs/df/emulated/root-on-linux.spec.yaml
 programs/gh/cases/refused.spec.yaml
 programs/gh/cases/signed-out.spec.yaml
-programs/id/cases/user.spec.yaml
 programs/ioreg/cases/statistics.spec.yaml
-programs/launchctl/cases/bootout-of-none.spec.yaml
 programs/launchctl/cases/list-of-none.spec.yaml
 programs/lsof/cases/listening.spec.yaml
 programs/nc/cases/listened.spec.yaml
@@ -24,7 +21,6 @@ programs/npm/cases/refused.spec.yaml
 programs/npm/cases/signed-out.spec.yaml
 programs/nproc/cases/processors.spec.yaml
 programs/ss/cases/listening.spec.yaml
-programs/sysctl/cases/hardware.spec.yaml
 programs/tailscale/cases/logged-out.spec.yaml
 programs/tailscale/cases/nothing-served.spec.yaml
 programs/tailscale/cases/signed-in-funnel.spec.yaml

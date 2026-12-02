@@ -164,7 +164,13 @@ export function loosened(
 // value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in
 // wherever they are (the proofs' fixtures, the leaving tree, what an install puts down); and the folders a build or a
 // fuzz writes, skipped at their own place alone.
-const lists = new Set(['declared.txt', 'pending.txt', 'typed.txt', 'unattested.txt']);
+const lists = new Set([
+    'declared.txt',
+    'dropped.txt',
+    'pending.txt',
+    'typed.txt',
+    'unattested.txt',
+]);
 const debts = 'baseline.txt';
 const unread = new Set(['.artifacts', '.git', '__fixtures__', '__legacy__', 'node_modules']);
 const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);

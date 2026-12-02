@@ -38,26 +38,72 @@ export interface Verified {
 
 export const workdir = '$WORKDIR';
 
-const moment = '{{iso8601}}';
+// value: what a placeholder of a case stands for, one value on one line and never nothing: a moment in UTC, a whole
+// number (`integer`, and `bytes`, a count of bytes), a device of `/dev/` and a share from 0 to 100 and `%`.
 
-const momentWritten = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/u;
+const shapes: Readonly<Record<string, { aligned: 'left' | 'none' | 'right'; source: string }>> = {
+    bytes: { aligned: 'right', source: String.raw`\d+` },
+    device: { aligned: 'left', source: String.raw`/dev/[A-Za-z0-9]+` },
+    decimal: { aligned: 'right', source: String.raw`\d+\.\d+` },
+    integer: { aligned: 'right', source: String.raw`\d+` },
+    iso8601: { aligned: 'none', source: String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z` },
+    percent: { aligned: 'right', source: String.raw`(?:100|[1-9]?\d)%` },
+};
 
-// invariant: a stream is what the case says, byte for byte, but where it says `{{iso8601}}`, one moment in UTC.
+function fieldOf(name: string, width: string): undefined | { check: RegExp; take: string } {
+    const shape = shapes[name];
+    if (shape === undefined) {
+        return undefined;
+    }
+    const pad = shape.aligned === 'right' ? ' *' : '';
+    const tail = shape.aligned === 'left' ? ' *' : '';
+    return {
+        check: new RegExp(`^${pad}${shape.source}${tail}$`, 'u'),
+        take: width === '' ? `(${shape.source})` : `(.{${width.replace('-', ',')}})`,
+    };
+}
+
+const placeholder = /\{\{(?<name>[a-z0-9]+)(?::(?<width>\d+(?:-\d+)?))?\}\}/gu;
+
+function escaped(text: string): string {
+    return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+}
+
+interface Pattern {
+    readonly checks: readonly RegExp[];
+    readonly expression: RegExp;
+}
+
+// invariant: a stream is what the case says, byte for byte, but where it says a placeholder: `{{iso8601}}`, one moment
+// in UTC; `{{integer}}`, `{{bytes}}`, `{{device}}` or `{{percent}}`, one value of that shape on its line. A placeholder
+// written `{{name:N}}` holds exactly N characters, or `{{name:N-M}}` from N to M, its column's padding included: spaces
+// before a number, after a device; the toolchain's own lint refuses a widthless `{{name}}` it does not know. Nothing outside a placeholder is free, and no placeholder matches nothing or a line break.
+
+function patternOf(said: string): Pattern {
+    let source = '';
+    let at = 0;
+    const checks: RegExp[] = [];
+    for (const found of said.matchAll(placeholder)) {
+        const field = fieldOf(found.groups?.name ?? '', found.groups?.width ?? '');
+        if (field === undefined) {
+            continue;
+        }
+        source += `${escaped(said.slice(at, found.index))}${field.take}`;
+        checks.push(field.check);
+        at = found.index + found[0].length;
+    }
+    return {
+        checks,
+        expression: new RegExp(`^${source}${escaped(said.slice(at))}$`, 'u'),
+    };
+}
 
 export function same(said: string, printed: string): boolean {
-    const [first = '', ...rest] = said.split(moment);
-    if (!printed.startsWith(first)) {
-        return false;
-    }
-    let left = printed.slice(first.length);
-    for (const part of rest) {
-        const at = momentWritten.exec(left);
-        if (at === null || !left.slice(at[0].length).startsWith(part)) {
-            return false;
-        }
-        left = left.slice(at[0].length + part.length);
-    }
-    return left === '';
+    const pattern = patternOf(said);
+    const matched = pattern.expression.exec(printed);
+    return (
+        matched !== null && pattern.checks.every((check, at) => check.test(matched[at + 1] ?? ''))
+    );
 }
 
 function differences(where: string, run: Run, answer: Run, system: System): string[] {

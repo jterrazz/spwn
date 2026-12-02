@@ -1,0 +1,10 @@
+description: a job the user's own domain does not hold is no process to boot out, and the run exits 3
+env:
+    - HOME=$WORKDIR
+serve:
+    - given: { accounts: '{"home":"/Users/admin","uid":502,"users":[]}' }
+runs:
+    - command: bootout user/502/sh.spwn.proof.none
+      exit: 3
+      stderr: |
+          Boot-out failed: 3: No such process
