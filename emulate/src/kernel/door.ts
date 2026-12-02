@@ -121,8 +121,8 @@ export function mkdirat(way: Doorway, dir: number, written: string, mode: number
 }
 
 // invariant: a name is taken away with leave to write its folder, a folder only as a folder and only once empty, any
-// other kind never as one; Darwin refuses a folder taken as a file (EPERM) before it asks for leave, Linux after
-// (EISDIR).
+// other kind never as one; Darwin refuses a folder taken as a file (EPERM) and any other kind taken as a folder
+// (ENOTDIR) before it asks for leave, Linux after (EISDIR, ENOTDIR).
 export function unlinkat(way: Doorway, dir: number, written: string, flags: number): void {
     const name = entry(written);
     const { files, numbers } = way;
@@ -134,6 +134,9 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
     const kind = files.inode(inode).kind;
     if (flags === 0 && kind === 'folder' && files.caseless) {
         refuse('EPERM');
+    }
+    if (flags !== 0 && kind !== 'folder' && files.caseless) {
+        refuse('ENOTDIR');
     }
     if (!files.may(folder, way.actor, 2)) {
         refuse('EACCES');
@@ -180,7 +183,8 @@ function replaceable(way: Doorway, moved: number, replaced: number): void {
 
 // invariant: on Darwin a rename onto the file the name already leads to needs leave to write its folder; a swap given
 // one text twice changes nothing, and two cases of one name is ENOENT; otherwise it needs leave to write a folder it
-// names, and changes nothing but, when not exclusive, the case of that name.
+// names, and changes nothing but the case of that name, exclusive or not, to the one asked unless one text was given
+// twice.
 function renamedOnDarwin(
     way: Doorway,
     rename: {
@@ -210,7 +214,7 @@ function renamedOnDarwin(
     if (files.inode(moved).kind === 'folder' && !files.may(moved, way.actor, 2)) {
         refuse('EACCES');
     }
-    if (to === fromName || flags === way.numbers.RENAME_EXCLUSIVE) {
+    if (to === rename.from) {
         return;
     }
     files.drop(folder, fromName);
