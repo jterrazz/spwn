@@ -156,10 +156,14 @@ skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's ga
 	pnpm run lint
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
 
+# invariant: no native module of npm is built into a program: ssh2 asks for `cpu-features` inside a try, only to order
+# its ciphers, which the link fixes itself, so the bundler leaves it out and the program runs as ssh2 does without it.
+UNBUNDLED = --external cpu-features
+
 # value: one program built for a target and checked at the line after, given the target, the folder and `<name>:<entry>`.
 define shipped
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
+bun build --compile $(UNBUNDLED) --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
@@ -222,7 +226,7 @@ kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuz
 port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build alone: the port's engine and the oracle's asked the same lines, ORACLE=built|record|frozen
 	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
 	mkdir -p .artifacts/port
-	bun build --compile --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	bun build --compile $(UNBUNDLED) --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
 
