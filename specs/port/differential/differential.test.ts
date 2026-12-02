@@ -5,6 +5,7 @@ import { world } from '@spwn/test/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { divergences, engines, untranslated } from '../../__setup__/ledger.ts';
 import {
     compare,
     listed,
@@ -16,7 +17,6 @@ import {
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
-import { divergences, engines, untranslated } from '../__setup__/ledger.ts';
 import {
     acceptedFile,
     askings,

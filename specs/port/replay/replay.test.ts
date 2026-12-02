@@ -2,9 +2,9 @@ import { calls } from '@spwn/core/engine/engine';
 import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { divergences, recordedRows, untranslated } from '../../__setup__/ledger.ts';
 import { called, document, field, shapes, unshared } from '../__setup__/differential.ts';
 import type { Told } from '../__setup__/differential.ts';
-import { divergences, recordedRows, untranslated } from '../__setup__/ledger.ts';
 import { callBy } from '../__setup__/owing.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';

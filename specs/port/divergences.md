@@ -2,7 +2,7 @@
 
 Every deliberate difference between the port and its oracle, the Go frozen at `c4ea7bd6c`, which stands in `__legacy__/go` with the paths it had at the root: one row each, with the plan row that asked for it and the test that is red on the oracle's answer.
 
-The file is read by a machine, `specs/port/__setup__/ledger.ts`, and held by `specs/port/ledger/ledger.test.ts`:
+The file is read by a machine, `specs/__setup__/ledger.ts`, and held by `specs/port/ledger/ledger.test.ts`:
 
 - a section is a `##` heading and one table of five columns: what differs, the oracle at `c4ea7bd6c`, now, asked by, red on the oracle's answer;
 - the last cell names each test as `` `<path>` › <name> ``, several joined by `<br>`: the path is the file of the repository that holds the test, and the name is written in that file as it is, so a test renamed or moved turns the ledger red;

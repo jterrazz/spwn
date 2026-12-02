@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { divergences, untranslated } from './ledger.ts';
-import type { Named, Untranslated } from './ledger.ts';
+import { divergences, untranslated } from '../../__setup__/ledger.ts';
+import type { Named, Untranslated } from '../../__setup__/ledger.ts';
 import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
 import { brickOf, oracle } from './oracle.ts';

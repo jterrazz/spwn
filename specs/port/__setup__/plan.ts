@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
-import { lotsFile } from './lots.ts';
+import { lotsFile } from '../../__setup__/lots.ts';
 
 // invariant: `make port-lots PLAN=<plan> MERGED=<merges>` writes `lots.txt` from the two files alone, so the lots a
 // ledger may name are the plan's, never a hand-written list.

@@ -1,10 +1,15 @@
 import type { Files } from '../../../__setup__/files.ts';
+import { lots } from '../../../__setup__/ledger.ts';
 import type { Rule } from '../rule.ts';
 
 // value: the one file that lists what still names the old program, one line `<path> <lot>` each; the file names the
 // value: words itself, as the list of what it counts, and the name of the file, wherever a page writes it, is not a naming of them.
 export const listFile = 'specs/port/station-words.txt';
 const listName = listFile.slice(listFile.lastIndexOf('/') + 1);
+
+// value: the file of the lots the plan holds, whose ids are the only lots a line of the list may name; it is written by
+// value: `make port-lots`, never by hand, and one of those ids is the residue's own, so it is read as the list is.
+export const lotsFile = 'specs/port/lots.txt';
 
 // value: the words of the old program, written in pieces so that this file, which a rule reads, never carries them: its
 // value: name at the head of a word, so that it is caught run into an identifier or a plural and spared inside another
@@ -32,7 +37,7 @@ const unreadAt = new Set([
 ]);
 const unread = new Set(['.artifacts', '.cache', '.git', 'node_modules']);
 
-const lot = /^[A-Z][A-Z0-9-]*(?: [A-Z][A-Z0-9-]*)*$/u;
+const lot = /^[A-Z][A-Z0-9-]*$/u;
 
 function filesOf(files: Files, folder: string): readonly string[] {
     return files.list(folder).flatMap((entry) => {
@@ -62,6 +67,7 @@ function listed(files: Files): {
 } {
     const kept: Listed[] = [];
     const refused: string[] = [];
+    const known = lots(files.read(lotsFile) ?? '');
     for (const [index, line] of (files.read(listFile) ?? '').split('\n').entries()) {
         if (line.trim() === '') {
             continue;
@@ -76,6 +82,11 @@ function listed(files: Files): {
         } else if (kept.some((one) => one.path === path)) {
             refused.push(`${listFile}:${String(index + 1)}: ${path} is listed twice`);
         } else {
+            if (!known.has(owner)) {
+                refused.push(
+                    `${listFile}:${String(index + 1)}: ${path} names the lot ${owner}, which ${lotsFile} does not hold`,
+                );
+            }
             kept.push({ lot: owner, path });
         }
     }
@@ -91,7 +102,7 @@ export const unnamed: Rule = {
         const { files } = tree;
         const { kept, refused } = listed(files);
         const paths = new Set(kept.map((one) => one.path));
-        const allowed = new Set([listFile, ...standing]);
+        const allowed = new Set([listFile, lotsFile, ...standing]);
         const named = filesOf(files, '').filter(
             (path) => !allowed.has(path) && naming(files, path),
         );
