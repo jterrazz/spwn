@@ -117,7 +117,9 @@ export class Runner implements Runs {
     }
 
     // invariant: the group the child leads is ended with SIGKILL: once its context ends, once it says past its bound,
-    // and once its leader exited and its streams ended or were waited for; a group already gone is no failure.
+    // and once its leader exited and its streams ended or were waited for; a group already gone is no failure. Then this
+    // process's ends of the two streams are let go, as Go closes its pipes after its wait, so a child that left the
+    // group and holds them costs the engine no descriptor.
     async #ended(
         context: Context,
         child: Child,
@@ -149,6 +151,8 @@ export class Runner implements Runs {
             waited.abort();
             said.closed = true;
             await end();
+            await child.close();
+            await reading;
             await fed;
             return { exit, said };
         } finally {
