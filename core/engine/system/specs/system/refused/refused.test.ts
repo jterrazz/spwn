@@ -31,7 +31,7 @@ describe('refused', () => {
     });
 
     test('a name that climbs, a path that is not from the root, and a folder are no program', async () => {
-        // Given - the suite's programs, a folder on the path, and names that climb out of it
+        // Given - the suite's programs, a folder on the path, names that climb out of it, and a path not from the root
         const place = installed(places);
         const env = [`PATH=${place}/first`];
         const commands: readonly Command[] = [
@@ -41,6 +41,7 @@ describe('refused', () => {
             { env, program: '../first/greets' },
             { env, program: `${place}/first` },
             { env: [`PATH=${place}`], program: 'first' },
+            { env: [`PATH=${place.slice(1)}/first`], program: 'greets' },
         ];
 
         // When - each is run
