@@ -1,0 +1,52 @@
+use std::{env, fs};
+
+// value: the calls of Node-API the door makes, which the program that loads it answers; `src/napi.rs` declares the
+// same list.
+const HOST: [&str; 11] = [
+    "napi_create_array_with_length",
+    "napi_create_bigint_uint64",
+    "napi_create_double",
+    "napi_create_function",
+    "napi_create_object",
+    "napi_create_string_utf8",
+    "napi_get_cb_info",
+    "napi_get_value_double",
+    "napi_get_value_string_utf16",
+    "napi_set_element",
+    "napi_set_named_property",
+];
+
+// invariant: the addon for macOS leaves undefined the calls of Node-API named here and nothing else, so a call of the
+// system it makes is bound to the system's own library when it is linked. Linked by `rust-lld`, on a host with no SDK
+// of macOS, that library is `darwin/libSystem.tbd`: a call it does not name fails the build.
+fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=darwin/libSystem.tbd");
+    println!("cargo:rerun-if-env-changed=RUSTC_LINKER");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        return;
+    }
+    let direct = env::var("RUSTC_LINKER").is_ok_and(|linker| linker.ends_with("rust-lld"));
+    for name in HOST {
+        if direct {
+            println!("cargo:rustc-cdylib-link-arg=-U");
+            println!("cargo:rustc-cdylib-link-arg=_{name}");
+        } else {
+            println!("cargo:rustc-cdylib-link-arg=-Wl,-U,_{name}");
+        }
+    }
+    if direct {
+        stand_in();
+    }
+}
+
+// value: the four names the standard library asks the linker for on macOS, each one the system's one library there.
+const ASKED: [&str; 4] = ["System", "c", "m", "iconv"];
+
+fn stand_in() {
+    let out = env::var("OUT_DIR").expect("cargo names the folder a build script writes in");
+    for name in ASKED {
+        fs::copy("darwin/libSystem.tbd", format!("{out}/lib{name}.tbd")).expect("the list of the system's calls is copied");
+    }
+    println!("cargo:rustc-link-search=native={out}");
+}

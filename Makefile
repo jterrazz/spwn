@@ -26,9 +26,32 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='specs/systems/oracle/**'
 
-.PHONY: help install bun build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go
+# invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
+# Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
+# and the one for macOS, linked by the `rust-lld` rustup ships against the list of the system's calls the door may
+# make, `native/door/darwin/libSystem.tbd`, with no SDK of macOS. A Mac builds its own with the system's linker.
+#
+# invariant: the door that ships is the one a Linux bench linked, so a Mac must load that one and not only its own.
+# No Mac can link it and no VM reaches a bench: `make door` on the bench leaves it in `.artifacts/door/shipped/`
+# beside `tree`, the name git gives `native/door` at the commit it was built from, and that folder is copied to the
+# same path of the clone in the macOS VM, by scp, as the bundle of the tree is. `make mac-door` refuses a folder
+# that is missing, a door that is the Mac's own, and one built from another `native/door` than the clone holds.
+DOOR        := native/door
+DOOR_BUILT  := .artifacts/door
+DOOR_SHIPPED := $(DOOR_BUILT)/shipped
+DOOR_CARGO  := CARGO_TARGET_DIR=$(CURDIR)/$(DOOR_BUILT)/target cargo
+DOOR_LINUX  := aarch64-unknown-linux-gnu
+DOOR_DARWIN := aarch64-apple-darwin
+DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS="-C linker-flavor=ld64.lld"
+
+# invariant: the proofs that hand a world of fake programs to a built engine run in a marked throwaway guest alone
+# (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
+# world shadows. Every other target leaves them by their path above.
+GUEST_TESTS := ./specs/systems/oracle
+
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -39,13 +62,34 @@ install: ## Install the dependencies of the workspace's members
 bun: ## Refuse any Bun but the one .bun-version pins
 	@test "$$(bun --version 2>/dev/null)" = "$(BUN_VERSION)" || { echo "refused: this host runs bun $$(bun --version 2>/dev/null || echo none), and .bun-version pins $(BUN_VERSION)" >&2; exit 2; }
 
+door: ## Build the door, the engine's one native addon: for Linux and for macOS on a Linux bench, for macOS on a Mac
+	mkdir -p $(DOOR_BUILT)
+	@case "$$(uname -s)" in \
+	Linux) \
+		echo "cargo build --release --locked --target $(DOOR_LINUX), then $(DOOR_DARWIN) by rust-lld"; \
+		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_LINUX)) || exit 1; \
+		(cd $(DOOR) && $(DOOR_CROSS) $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1; \
+		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/libdoor.so $(DOOR_BUILT)/linux-arm64.door || exit 1; \
+		mkdir -p $(DOOR_SHIPPED) || exit 1; \
+		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_SHIPPED)/darwin-arm64.door || exit 1; \
+		git rev-parse HEAD:$(DOOR) > $(DOOR_SHIPPED)/tree || exit 1;; \
+	Darwin) \
+		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
+		(cd $(DOOR) && $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1;; \
+	*) echo "refused: the door is built on Linux or on macOS, and this host is $$(uname -s)" >&2; exit 2;; \
+	esac
+	cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door
+
+door-test: ## cargo test of the door, on the system that runs it: its verbs on real sockets and real folders of a temporary one
+	cd $(DOOR) && $(DOOR_CARGO) test --locked
+
 fix: ## Repair what a fixer can: every fixer of the TypeScript toolchain
 	pnpm run lint:fix
 
 lint: bun darwin ## Every gate of the TypeScript toolchain, and the programs built for macOS
 	pnpm run lint
 
-test: bun ## Every test: bun test of the members on Bun, then each member vitest runs
+test: bun door door-test ## Every test: cargo test of the door, bun test of the members on Bun, then each member vitest runs
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
 	pnpm -r run test
 
@@ -54,7 +98,7 @@ stories: ## The desktop as a visitor meets it, in a real browser: its stories, a
 
 check: lint test stories ## Everything of the TypeScript
 
-skeleton: bun darwin ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the rules with their fixtures, every bun test
+skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the door's cargo test, the rules with their fixtures, every bun test
 	pnpm run lint
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
 
@@ -66,29 +110,46 @@ $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).jso
 
 endef
 
-darwin: bun ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
+darwin: bun door ## Build each program for macOS on arm64 from whatever host runs it, and check what each was built from
 	mkdir -p .artifacts/bun/darwin-arm64
 	$(foreach program,$(PROGRAMS),$(call shipped,bun-darwin-arm64,.artifacts/bun/darwin-arm64,$(program)))
 
 # invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
-# (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the desktop's
-# native part and the stories of its menu bar. Each suite is its own target, so `make -k mac` runs all five and fails
-# when one is red; what a run builds goes under .artifacts. It runs in a virtual Mac alone, which the kernel says by
-# `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's test and the system's own programs
-# would reach.
-mac: mac-test oracle-mac-go mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the oracle's darwin Go tests, the CLI stories, cargo test of the native part, the menu bar's stories
+# (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and
+# of the desktop's native part, the stories of its menu bar, and the system brick's tests through the door that ships.
+# Each suite is its own target, so `make -k mac` runs all six and fails when one is red; what a run builds goes under
+# .artifacts. It runs in a virtual Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person
+# uses, whose account the keychain's test and the system's own programs would reach. The six run one after the other:
+# `mac-door` puts the shipped door where `mac-test` reads the Mac's own.
+.NOTPARALLEL: mac
+mac: mac-test oracle-mac-go mac-door mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the oracle's darwin Go tests, the door that ships, the CLI stories, cargo test of the door and of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
-mac-test: mac-host bun ## On a Mac: bun test of the members on Bun
+mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through the door built there
 	bun test $(VITEST_ONLY) $(BUN_TESTS)
+
+mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped
+	@test -f $(DOOR_SHIPPED)/darwin-arm64.door && test -f $(DOOR_SHIPPED)/tree || { echo "refused: $(DOOR_SHIPPED)/ holds no door: copy that folder from the Linux bench where make door ran, at this commit" >&2; exit 2; }
+	@test "$$(cat $(DOOR_SHIPPED)/tree)" = "$$(git rev-parse HEAD:$(DOOR))" || { echo "refused: the door in $(DOOR_SHIPPED)/ was built from $(DOOR) at $$(cat $(DOOR_SHIPPED)/tree), and this clone holds $$(git rev-parse HEAD:$(DOOR))" >&2; exit 2; }
+	@! cmp -s $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib || { echo "refused: the door in $(DOOR_SHIPPED)/ is the one this Mac linked, not the one a Linux bench did" >&2; exit 2; }
+	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_BUILT)/darwin-arm64.door
+	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; exit $$ran
+
+oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs
+	bun test $(GUEST_TESTS)
+
+kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
+	mkdir -p .artifacts/kit-fuzz
+	cd specs/port/kit-fuzz/driver && go run -mod=mod . -seed $(or $(SEED),100001) -n 300000 -kit ../../../systems -out ../../../../.artifacts/kit-fuzz/long.jsonl
+	bun test ./specs/systems/fuzz; status=$$?; rm -rf .artifacts/kit-fuzz; exit $$status
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	pnpm --filter @spwn/cli run test
 
-mac-native: mac-host ## On a Mac: cargo test of the desktop's native part, the menu bar's Swift built with it
+mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
 	pnpm --filter @spwn/desktop run build:next
 	cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
 
