@@ -79,6 +79,7 @@ const documents: readonly Case[] = [
     written('key-in-list', 'kind: probe\nl: [{2: x}]\n'),
     written('key-twice-as-number', 'kind: probe\nm: {16: a, 0x10: b}\n'),
     written('key-top-null-only', 'kind: probe\n~: a\nnull: b\n'),
+    written('nested-deep', `kind: probe\na: ${'['.repeat(300)}${']'.repeat(300)}\n`),
     written(
         'timestamp-two-spaces',
         'kind: probe\na: 2001-12-14  21:59:43\nb: 2001-12-14   21:59:43.5\n',
@@ -135,6 +136,7 @@ const diverging = new Set([
     'tag-float-big',
     'tag-key-nested',
     'tag-key-top',
+    'nested-deep',
 ]);
 
 // value: the refusals whose words are the host's own, said alike by both.
