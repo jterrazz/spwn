@@ -34,7 +34,9 @@ function homed(e: Extension, folder: string, name: string): FailureError | undef
         ((e.home ?? []).includes(folder)
             ? undefined
             : notGranted.of(`${e.name}: the folder of the home ${folder}`)) ??
-        (plain ? undefined : notGranted.of(`${e.name}: the name ${JSON.stringify(name)}, which is no plain name`))
+        (plain
+            ? undefined
+            : notGranted.of(`${e.name}: the name ${JSON.stringify(name)}, which is no plain name`))
     );
 }
 
@@ -43,7 +45,9 @@ function homed(e: Extension, folder: string, name: string): FailureError | undef
 function rootRefusal(e: Extension, name: string): FailureError | undefined {
     return (
         granted(e, runAsRoot) ??
-        (plan(e, name) === undefined ? notGranted.of(`${e.name}: the admin plan ${name}`) : undefined)
+        (plan(e, name) === undefined
+            ? notGranted.of(`${e.name}: the admin plan ${name}`)
+            : undefined)
     );
 }
 
@@ -68,11 +72,15 @@ export function scoped(e: Extension, machine: Machine): Machine {
             keeps(e, history);
             return await machine.history(context, history);
         },
-        home: async (context) => await after(granted(e, hostFiles), async () => await machine.home(context)),
+        home: async (context) =>
+            await after(granted(e, hostFiles), async () => await machine.home(context)),
         installed: async (context, path) =>
             await after(granted(e, homeFiles), async () => await machine.installed(context, path)),
         read: async (context, folder, name) =>
-            await after(homed(e, folder, name), async () => await machine.read(context, folder, name)),
+            await after(
+                homed(e, folder, name),
+                async () => await machine.read(context, folder, name),
+            ),
         remember: async (context, history, document) => {
             keeps(e, history);
             await machine.remember(context, history, document);
@@ -85,6 +93,9 @@ export function scoped(e: Extension, machine: Machine): Machine {
         root: async (context, name) =>
             await after(rootRefusal(e, name), async () => await machine.root(context, name)),
         run: async (context, ...command) =>
-            await after(granted(e, runOnMachine), async () => await machine.run(context, ...command)),
+            await after(
+                granted(e, runOnMachine),
+                async () => await machine.run(context, ...command),
+            ),
     };
 }

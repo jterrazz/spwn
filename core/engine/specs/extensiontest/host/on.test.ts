@@ -1,7 +1,7 @@
-import { extension as example } from '../../../../extensions/example/extension.ts';
-import { bind } from '../../../extension/bind.ts';
-import { wire } from '../../../kernel/schema/schema.ts';
-import { validate } from '../../host/host.ts';
+import { bind } from '../../../../extension/bind.ts';
+import { wire } from '../../../../kernel/schema/schema.ts';
+import { validate } from '../../../host/host.ts';
+import { example } from '../__fixtures__/example.ts';
 
 const aimed = {
     answers: wire.document('', {}),
@@ -13,11 +13,14 @@ const aimed = {
     summary: 'Aim.',
 } as const;
 
-describe('extensiontest', () => {
+describe('on', () => {
     test('testAnExtensionDeclaresNoMachineItActsOn: the machine a call of an extension acts on is the host own to read, from `--on`, before the call runs: a call that declares one itself is refused when the program is composed', () => {
         // Given - the example with a call that declares the machine it acts on
         const e = example();
-        const aiming = { ...e, calls: [...(e.calls ?? []), bind(aimed, async () => await Promise.resolve({}))] };
+        const aiming = {
+            ...e,
+            calls: [...(e.calls ?? []), bind(aimed, async () => await Promise.resolve({}))],
+        };
 
         // When - it is held
         const refused = validate(aiming);

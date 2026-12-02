@@ -1,7 +1,7 @@
-import { extension as example } from '../../../../extensions/example/extension.ts';
-import { bind } from '../../../extension/bind.ts';
-import { wire } from '../../../kernel/schema/schema.ts';
-import { calls } from '../../host/host.ts';
+import { bind } from '../../../../extension/bind.ts';
+import { wire } from '../../../../kernel/schema/schema.ts';
+import { calls } from '../../../host/host.ts';
+import { example } from '../__fixtures__/example.ts';
 
 const fetched = {
     answers: wire.document('', {}),
@@ -21,11 +21,14 @@ const fetched = {
     summary: 'Fetch a file.',
 } as const;
 
-describe('extensiontest', () => {
+describe('here', () => {
     test('testAnExtensionSaysWhichOfItsInputsIsAPathOfTheMacThatAnswers: the machine the host adds is taken out first, so a far call is refused for the path it names and never for the machine it acts on', () => {
         // Given - the example with a far call whose input may name a path of the Mac that answers
         const e = example();
-        const fetching = { ...e, calls: [...(e.calls ?? []), bind(fetched, async () => await Promise.resolve({}))] };
+        const fetching = {
+            ...e,
+            calls: [...(e.calls ?? []), bind(fetched, async () => await Promise.resolve({}))],
+        };
         const meta = calls(fetching, undefined, undefined)
             .map((handler) => handler.meta())
             .find((one) => one.name === 'example.fetch');

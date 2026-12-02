@@ -1,4 +1,4 @@
-import { failed, notFound, refused as refusedType } from '../../kernel/failure/failure.ts';
+import { failed, notFound } from '../../kernel/failure/failure.ts';
 import { Mode } from '../../kernel/failure/mode.ts';
 
 export const refused = new Mode({
@@ -27,11 +27,4 @@ export const unreachable = new Mode({
     repair: 'check that `machines list` shows it running, then run it again',
     type: failed,
     when: 'the machine could not be reached, so nothing was asked of it',
-});
-
-export const released = new Mode({
-    code: 'extension.released',
-    repair: 'do it from the released Spwn; --plan still says what it would do',
-    type: refusedType,
-    when: 'the machine is still run by the released Spwn, so nothing acts on it before the swap',
 });

@@ -41,7 +41,11 @@ function planRefusal(plans: readonly AdminPlan[], at: number): string {
     if (one.does.length === 0) {
         return `the admin plan ${one.name} does nothing`;
     }
-    return [...one.does, ...(one.undo ?? [])].map((step) => stepRefusal(one.name, step)).find((said) => said !== '') ?? '';
+    return (
+        [...one.does, ...(one.undo ?? [])]
+            .map((step) => stepRefusal(one.name, step))
+            .find((said) => said !== '') ?? ''
+    );
 }
 
 // value: what is wrong with the plans an extension declares it needs root for: a plan that is no noun, named twice,
@@ -63,9 +67,7 @@ function owned(held: AdminPlan): AdminPlan {
     return { does: [...held.does], name: held.name, undo: [...(held.undo ?? [])] };
 }
 
-// invariant: the engine checks and runs its own copy of the plans each extension declares in `admin`, taken once as
-// the program is composed, before any check: what the extension still holds of them, changed after, never reaches
-// the port of root.
+// invariant: the engine holds its own copy of each plan of `admin`: a plan changed after never reaches root.
 export function hold(...extensions: readonly Extension[]): readonly Extension[] {
     return extensions.map((e) => (e.admin === undefined ? e : { ...e, admin: e.admin.map(owned) }));
 }
@@ -99,7 +101,9 @@ export function homeFolders(e: Extension): string {
     if (!granted && folders.length > 0) {
         return `the folders of \`Home\` need the grant ${homeFiles}: their files are removed`;
     }
-    const wrong = folders.find((folder, at) => !clean(folder) || folders.slice(0, at).includes(folder));
+    const wrong = folders.find(
+        (folder, at) => !clean(folder) || folders.slice(0, at).includes(folder),
+    );
     return wrong === undefined
         ? ''
         : `the folder of the home ${JSON.stringify(wrong)} is no clean path below it, or is named twice`;
@@ -111,7 +115,11 @@ function command(step: Step): Command {
 }
 
 // invariant: the steps run in order, and the first that could not run, or answered a status other than 0, stops them.
-async function run(context: Context, authorized: Authorized, steps: readonly Step[]): Promise<void> {
+async function stepped(
+    context: Context,
+    authorized: Authorized,
+    steps: readonly Step[],
+): Promise<void> {
     for (const step of steps) {
         const ran = await authorized.run(context, command(step));
         if (ran.exit !== 0) {
@@ -131,29 +139,71 @@ export async function root(context: Context, port: RootPort, held: AdminPlan): P
     );
     let ran = false;
     let ended = false;
+    let turn: Promise<void> = Promise.resolve();
+    // invariant: the run and the end of a plan hold it one at a time, as Go's lock holds them: an end asked while the
+    // steps run waits for them, so nothing is taken back before it was set.
+    const alone = async (act: () => Promise<void>): Promise<void> => {
+        const before = turn;
+        let release: () => void = nothing;
+        turn = new Promise((resolve) => {
+            release = resolve;
+        });
+        await before;
+        try {
+            await act();
+        } finally {
+            release();
+        }
+    };
     return {
         end: async (ending) => {
-            if (ended) {
-                return;
-            }
-            ended = true;
-            const undone = ran
-                ? await run(ending, authorized, held.undo ?? []).then(
-                      () => undefined,
-                      (error: unknown) => error,
-                  )
-                : undefined;
-            await authorized.end(ending);
-            if (undone !== undefined) {
-                throw undone;
-            }
+            await alone(async () => {
+                if (ended) {
+                    return;
+                }
+                ended = true;
+                const undone = ran
+                    ? await failureOf(stepped(ending, authorized, held.undo ?? []))
+                    : undefined;
+                const given = await failureOf(authorized.end(ending));
+                joined(undone, given);
+            });
         },
         run: async (running) => {
-            if (ended || ran) {
-                throw new Error(`the admin plan ${held.name} ran or ended already`);
-            }
-            ran = true;
-            await run(running, authorized, held.does);
+            await alone(async () => {
+                if (ended || ran) {
+                    throw new Error(`the admin plan ${held.name} ran or ended already`);
+                }
+                ran = true;
+                await stepped(running, authorized, held.does);
+            });
         },
     };
+}
+
+async function failureOf(done: Promise<void>): Promise<Error | undefined> {
+    try {
+        await done;
+        return undefined;
+    } catch (error) {
+        return error instanceof Error
+            ? error
+            : new Error(JSON.stringify(error) ?? 'failed with nothing said');
+    }
+}
+
+// invariant: what the undo and the end of a plan answered reach the caller both, as Go joins them: one alone as it
+// is, two as one error that says each on its line.
+function joined(undone: Error | undefined, given: Error | undefined): void {
+    if (undone !== undefined && given !== undefined) {
+        throw new AggregateError([undone, given], `${undone.message}\n${given.message}`);
+    }
+    const one = undone ?? given;
+    if (one !== undefined) {
+        throw one;
+    }
+}
+
+function nothing(): void {
+    return undefined;
 }

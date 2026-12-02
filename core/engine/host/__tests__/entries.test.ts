@@ -1,0 +1,249 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+import type { Kind } from '../../../extension/concepts.ts';
+import { background } from '../../../kernel/confirmation/context.ts';
+import { entries } from '../host.ts';
+
+const root = resolve(import.meta.dir, '../../../..');
+
+// value: the oracle's module, the Go of the rework under `__legacy__/go`.
+const oracle = join(root, '__legacy__/go');
+
+// value: the test the differential lays over the oracle's host, which reads each entry by `Entries` itself.
+const laid = join(oracle, 'specs/port/entries/testdata/entries_test.go');
+
+type Case = { readonly bytes: Uint8Array; readonly kind: string; readonly name: string };
+
+type Answer = { readonly error: string; readonly written: string };
+
+const encoder = new TextEncoder();
+
+// value: a document written for the proof, of the kind `probe`, named for what it holds.
+function written(name: string, text: string): Case {
+    return { bytes: encoder.encode(text), kind: 'probe', name };
+}
+
+// value: the documents that say each value go-yaml reads, and each refusal of an entry.
+const documents: readonly Case[] = [
+    written('hex', 'kind: probe\nn: 0x1F\n'),
+    written('octal-leading-zero', 'kind: probe\nn: 017\n'),
+    written('not-octal', 'kind: probe\nn: 08\n'),
+    written('octal-signed', 'kind: probe\nn: -0o17\n'),
+    written('binary', 'kind: probe\nn: 0b101\n'),
+    written('binary-signed', 'kind: probe\nn: -0b101\n'),
+    written('underscored', 'kind: probe\nn: 1_000\n'),
+    written('int64-high', 'kind: probe\nn: 9223372036854775807\n'),
+    written('uint64', 'kind: probe\nn: 9223372036854775808\n'),
+    written('past-uint64', 'kind: probe\nn: 18446744073709551616\n'),
+    written('past-int64-low', 'kind: probe\nn: -9223372036854775809\n'),
+    written('plus', 'kind: probe\nn: +12\n'),
+    written('float', 'kind: probe\nn: 1.5\n'),
+    written('float-whole', 'kind: probe\nn: 2.0\n'),
+    written('negative-zero', 'kind: probe\nn: -0.0\n'),
+    written('int-negative-zero', 'kind: probe\nn: -0\n'),
+    written('dot-float', 'kind: probe\nn: .5\n'),
+    written('large-float', 'kind: probe\nn: 1e21\n'),
+    written('small-float', 'kind: probe\nn: 1.0e-7\n'),
+    written('float-range', 'kind: probe\nn: 1e400\n'),
+    written('infinite', 'kind: probe\nn: .inf\n'),
+    written('negative-infinite', 'kind: probe\nn: -.Inf\n'),
+    written('not-a-number', 'kind: probe\nn: .nan\n'),
+    written('yes-no', 'kind: probe\na: true\nb: False\nc: TRUE\n'),
+    written('words-of-yaml-1-1', 'kind: probe\na: yes\nb: on\nc: n\nd: Off\n'),
+    written('nothing', 'kind: probe\na: ~\nb: null\nc:\nd: NULL\n'),
+    written('timestamp', 'kind: probe\nat: 2001-12-14\nwhen: 2001-12-14t21:59:43.10-05:00\n'),
+    written(
+        'timestamps',
+        'kind: probe\na: 2001-1-2T3:4:5Z\nb: 2001-12-14 21:59:43.123456789012\nc: 2001-12-14T21:59:43,5+00:00\nd: 2004-02-29\ne: "2001-12-14"\nf: 2001-12-14T21:59:43\ng: 2001-12-14 21:59:43 Z\n',
+    ),
+    written(
+        'not-timestamps',
+        'kind: probe\na: 2001-02-29\nb: 2001-13-01\nc: 2001-12-14T24:00:00Z\nd: 201-12-14\ne: 2001-12-14T21:59:60Z\n',
+    ),
+    written('timestamp-zone-24', 'kind: probe\na: 2001-12-14T21:59:43+24:00\n'),
+    written(
+        'timestamp-zone-minutes',
+        'kind: probe\na: 2001-12-14T21:59:43-05:30\nb: 2001-12-14T21:59:43+05:60\n',
+    ),
+    written('timestamp-tagged', 'kind: probe\na: !!timestamp 2001-12-14\nb: !!str 2001-12-14\n'),
+    written('key-kinds', 'kind: probe\n~: a\n1.50: b\n0x10: c\n'),
+    written('key-nested-null', 'kind: probe\nm: {null: d}\n'),
+    written('key-nested-false', 'kind: probe\nm: {false: e}\n'),
+    written('key-nested-float', 'kind: probe\nm: {1.50: b, 1e3: c}\n'),
+    written('key-nested-hex', 'kind: probe\nm: {0x10: c, a: 1}\n'),
+    written('key-nested-quoted', "kind: probe\nm: {'0x10': c, 16: d}\n"),
+    written('key-in-list', 'kind: probe\nl: [{2: x}]\n'),
+    written('key-twice-as-number', 'kind: probe\nm: {16: a, 0x10: b}\n'),
+    written('key-top-null-only', 'kind: probe\n~: a\nnull: b\n'),
+    written('quoted', 'kind: probe\na: "1"\nb: \'true\'\nc: "a\\tb"\n'),
+    written('escaped', 'kind: probe\nsays: "<&> \\u2028 \\u00e9"\n'),
+    written('tagged', 'kind: probe\na: !!str 12\nb: !!float 1\n'),
+    written('lists', 'kind: probe\nl: [1, a, true, null, 1.5]\nm:\n  - x: 1\n  - []\n'),
+    written('maps', 'kind: probe\nm: {b: 1, a: {c: [x]}}\nz: {}\n'),
+    written('block', 'kind: probe\nsays: |\n  two\n  lines\nfolded: >\n  one\n  line\n'),
+    written('unicode-keys', 'kind: probe\né: 1\nZ: 2\na: 3\n'),
+    written('key-number', 'kind: probe\n1: x\n'),
+    written('key-yes-no', 'kind: probe\ntrue: x\n'),
+    written('key-nested-number', 'kind: probe\nm: {1: x}\n'),
+    written('named', 'kind: probe\nname: other\n'),
+    written('no-kind', 'says: hello\n'),
+    written('other-kind', 'kind: other\n'),
+    written('kind-number', 'kind: 1\n'),
+    written('empty', ''),
+    written('only-nothing', '~\n'),
+    written('top-list', '- kind\n'),
+    written('top-text', 'kind\n'),
+    written('twice', 'kind: probe\na: 1\na: 2\n'),
+    written('unreadable', 'kind: probe\na: [\n'),
+    written('quoted-key-number', "kind: probe\n'1': x\n"),
+    written('anchor', 'kind: probe\na: &x 1\nb: *x\n'),
+    written('merge', 'kind: probe\nbase: &b {x: 1}\nm:\n  <<: *b\n'),
+    written('second-document', 'kind: probe\n---\nkind: probe\n'),
+];
+
+// value: what the port refuses and the oracle reads, each a row of `specs/port/divergences.md`, "The host's entries":
+// an anchor, an alias, a merge key and a second document, which the strict tree refuses in every file.
+const diverging = new Set(['anchor', 'merge', 'second-document']);
+
+// value: the refusals whose words are the host's own, said alike by both.
+const owned = [
+    'it does not declare its own kind',
+    '`name` is no key of an entry: it is named by its file, so remove the line',
+];
+
+// value: every entry of the repository's stores, under `store/` and each extension's, read as the kind it declares.
+function stores(): readonly Case[] {
+    const found: Case[] = [];
+    const shelves = [
+        join(root, 'store'),
+        ...readdirSync(join(root, 'extensions'), { withFileTypes: true })
+            .filter((one) => one.isDirectory())
+            .map((one) => join(root, 'extensions', one.name, 'store'))
+            .filter((shelf) => existsSync(shelf)),
+    ];
+    for (const shelf of shelves) {
+        const files = readdirSync(shelf, { recursive: true, withFileTypes: true }).filter(
+            (one) => one.isFile() && one.name.endsWith('.yaml') && one.name !== 'zone.yaml',
+        );
+        for (const file of files) {
+            const bytes = readFileSync(join(file.parentPath, file.name));
+            const kind = /^kind: (?<kind>\S+)$/mu.exec(bytes.toString())?.groups?.kind ?? 'none';
+            found.push({ bytes, kind, name: file.name.slice(0, -'.yaml'.length) });
+        }
+    }
+    return found;
+}
+
+// value: what the oracle answered for each case, by `Entries` laid over its host.
+function oracleOf(cases: readonly Case[]): readonly [readonly Answer[], string] {
+    const folder = mkdtempSync(join(tmpdir(), 'host-entries-'));
+    const given = join(folder, 'given.jsonl');
+    const out = join(folder, 'answered.jsonl');
+    const overlay = join(folder, 'overlay.json');
+    writeFileSync(
+        given,
+        cases
+            .map((one) =>
+                JSON.stringify({
+                    base64: Buffer.from(one.bytes).toString('base64'),
+                    kind: one.kind,
+                    name: one.name,
+                }),
+            )
+            .join('\n'),
+    );
+    writeFileSync(
+        overlay,
+        JSON.stringify({
+            Replace: { [join(oracle, 'core/engine/host/port_entries_test.go')]: laid },
+        }),
+    );
+    const ran = Bun.spawnSync(
+        [
+            'env',
+            'GOWORK=off',
+            'go',
+            'test',
+            '-count=1',
+            '-overlay',
+            overlay,
+            '-run',
+            '^TestPortEntries$',
+            './core/engine/host',
+            '-args',
+            `-port.given=${given}`,
+            `-port.out=${out}`,
+        ],
+        { cwd: oracle },
+    );
+    const answers =
+        ran.exitCode === 0
+            ? readFileSync(out, 'utf8')
+                  .split('\n')
+                  .filter((line) => line !== '')
+                  .map((line): Answer => {
+                      const parsed: unknown = JSON.parse(line);
+                      return typeof parsed === 'object' &&
+                          parsed !== null &&
+                          'written' in parsed &&
+                          'error' in parsed
+                          ? { error: String(parsed.error), written: String(parsed.written) }
+                          : { error: 'no answer', written: '' };
+                  })
+            : [];
+    rmSync(folder, { force: true, recursive: true });
+    return [answers, ran.exitCode === 0 ? '' : ran.stdout.toString() + ran.stderr.toString()];
+}
+
+async function portOf(one: Case): Promise<Answer> {
+    const kind: Kind = {
+        accepts: () => undefined,
+        name: one.kind,
+        shipped: new Map([[`${one.name}.yaml`, one.bytes]]),
+    };
+    try {
+        const read = await entries(background(), kind, undefined);
+        return { error: '', written: read.map((found) => found.document).join('') };
+    } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error), written: '' };
+    }
+}
+
+// value: how the port's answer differs from the oracle's, or nothing: the same document, or a refusal by both, in the
+// same words when they are the host's own; a refusal of the port alone where a row of the divergences says so.
+function differs(one: Case, go: Answer, port: Answer): string {
+    if (diverging.has(one.name)) {
+        return go.error === '' && port.error !== ''
+            ? ''
+            : `${one.name}: the divergence no longer holds: Go ${JSON.stringify(go)}, TypeScript ${JSON.stringify(port)}`;
+    }
+    const words = owned.find((said) => go.error.endsWith(said));
+    const alike =
+        go.error === ''
+            ? port.error === '' && port.written === go.written
+            : port.error !== '' && (words === undefined || port.error.endsWith(words));
+    return alike ? '' : `${one.name}: Go ${JSON.stringify(go)}, TypeScript ${JSON.stringify(port)}`;
+}
+
+describe('entries', () => {
+    test('the port reads every entry of the stores, and each document of the proof, as go-yaml and Go read them', async () => {
+        // Given - the stores' entries and the documents of the proof, each read by the oracle's `Entries`
+        const cases = [...stores(), ...documents];
+        const [answers, broke] = oracleOf(cases);
+
+        // When - the port reads each
+        const ported = await Promise.all(cases.map(async (one) => await portOf(one)));
+
+        // Then - each is read alike
+        expect(broke).toBe('');
+        expect(answers).toHaveLength(cases.length);
+        const none = { error: 'none', written: '' };
+        expect(
+            cases
+                .map((one, at) => differs(one, answers[at] ?? none, ported[at] ?? none))
+                .filter((said) => said !== ''),
+        ).toStrictEqual([]);
+    }, 300_000);
+});

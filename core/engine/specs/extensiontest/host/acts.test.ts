@@ -1,12 +1,12 @@
-import { bind } from '../../../extension/bind.ts';
-import type { Extension } from '../../../extension/extension.ts';
-import type { Machine } from '../../../extension/machine.ts';
-import { background } from '../../../kernel/confirmation/context.ts';
-import { ask, asks } from '../../../kernel/page/button.ts';
-import { document } from '../../../kernel/page/document.ts';
-import { wire } from '../../../kernel/schema/schema.ts';
-import { reads, validate } from '../../host/host.ts';
-import { Probe } from './__setup__/conforms.ts';
+import { bind } from '../../../../extension/bind.ts';
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import { ask, asks } from '../../../../kernel/page/button.ts';
+import * as page from '../../../../kernel/page/document.ts';
+import { wire } from '../../../../kernel/schema/schema.ts';
+import { reads, validate } from '../../../host/host.ts';
+import { Probe } from '../__setup__/conforms.ts';
 
 const shelf = wire.document('', { machine: wire.text() });
 
@@ -20,14 +20,20 @@ const shelved = {
     summary: 'Read the shelf.',
 } as const;
 
-const emptied = { ...shelved, example: 'shelf empty dev', name: 'shelf.empty', summary: 'Empty the shelf.' };
+const emptied = {
+    ...shelved,
+    example: 'shelf empty dev',
+    name: 'shelf.empty',
+    summary: 'Empty the shelf.',
+};
 
-const read = async (): Promise<{ readonly machine: string }> => await Promise.resolve({ machine: 'dev' });
+const read = async (): Promise<{ readonly machine: string }> =>
+    await Promise.resolve({ machine: 'dev' });
 
 // value: an extension of one page whose head offers the call `pressed`, and that declares `declared` as its acts.
 function offering(pressed: string, ...declared: readonly string[]): Extension {
-    const drawn = (): ReturnType<typeof document> =>
-        document({
+    const drawn = (): page.Document =>
+        page.document({
             actions: [
                 ask({
                     asks: asks({ kind: 'none' }),
@@ -77,11 +83,11 @@ async function refusalOf(promise: Promise<unknown>): Promise<string> {
 }
 
 function first(e: Extension): NonNullable<Extension['pages']>[number] {
-    const [page] = e.pages ?? [];
-    if (page === undefined) {
+    const [one] = e.pages ?? [];
+    if (one === undefined) {
         throw new Error('the extension of the proof has no page');
     }
-    return page;
+    return one;
 }
 
 // value: a part of the core of one page whose head offers the call `pressed`, which it declares as its one act.
@@ -101,7 +107,7 @@ function core(pressed: string): Extension {
     };
 }
 
-describe('extensiontest', () => {
+describe('acts', () => {
     test('testAPageOffersOnlyTheActsItDeclares: the core holds no page that offers what is no call of its extension, and a document whose button makes a call its page did not declare never reaches a face', async () => {
         // Given - a page that declares its one act, one that declares an act that is no call, and one that declares none
         const declared = offering(emptied.name, emptied.name);
@@ -109,9 +115,15 @@ describe('extensiontest', () => {
 
         // When - each is held and read
         const held = validate(declared)?.message ?? '';
-        const drawn = await refusalOf(reads(declared, first(declared), unopened)?.(background(), 'dev', '') ?? Promise.resolve());
+        const drawn = await refusalOf(
+            reads(declared, first(declared), unopened)?.(background(), 'dev', '') ??
+                Promise.resolve(),
+        );
         const burnt = validate(offering(emptied.name, emptied.name, 'shelf.burn'))?.message ?? '';
-        const refused = await refusalOf(reads(undeclared, first(undeclared), unopened)?.(background(), 'dev', '') ?? Promise.resolve());
+        const refused = await refusalOf(
+            reads(undeclared, first(undeclared), unopened)?.(background(), 'dev', '') ??
+                Promise.resolve(),
+        );
 
         // Then - the first is held and drawn, the second refused when composed, the third never reaches a face
         expect([held, drawn]).toStrictEqual(['', '']);
@@ -122,7 +134,7 @@ describe('extensiontest', () => {
     });
 
     test('testAPartOfTheCoreDeclaresTheCallsOfTheCoreAlone: a part of the core may declare the call of another brick of the core, never the call of an extension, nor a name that is no call', () => {
-        // When - a part of the core declares a call of the core, of an extension, and a name that is no call
+        // Given - a part of the core that declares a call of the core, of an extension, and a name that is no call
         const ofTheCore = validate(core('needs.fix'), offering(emptied.name, emptied.name));
         const ofAnExtension = validate(core(emptied.name), offering(emptied.name, emptied.name));
         const noCall = validate(core('burn'));

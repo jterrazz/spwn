@@ -186,3 +186,4 @@ call::vault.remove owed by T1-ENGINE-1: the oracle composes it and the port's en
 call::vault.revoke owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-VAULT
 call::workflows.list owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
 call::workflows.run owed by T3-OS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T3-OS
+__legacy__/go/core/engine/specs/extensiontest/released_test.go::TestACallThatActsOnAMachineTheReleasedSpwnHoldsIsRefused dropped by DECISIONS "no backward compatibility before a real V1": nothing coexists with the released Spwn (plan amendment 70), so the refusal of an act on a machine it holds (host.go Beside, refused, held, Released) is not ported

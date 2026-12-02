@@ -18,7 +18,7 @@ specs/port/divergences.md:go-tests ceiling 28
 specs/port/divergences.md:lines ceiling 0
 specs/port/stories-passing.txt floor 0
 specs/port/untranslated.txt:calls ceiling 143
-specs/port/untranslated.txt:dropped ceiling 0
+specs/port/untranslated.txt:dropped ceiling 1
 specs/port/untranslated.txt:tests ceiling 45
 specs/systems/declared.txt ceiling 1
 specs/systems/dropped.txt ceiling 5
