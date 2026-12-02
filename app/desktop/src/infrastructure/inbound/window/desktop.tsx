@@ -1,4 +1,4 @@
-import type { Question } from '@spwn/extension';
+import type { Question } from '@spwn/core/extension/display';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';

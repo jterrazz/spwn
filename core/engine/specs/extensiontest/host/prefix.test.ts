@@ -1,5 +1,6 @@
+import { example } from '@spwn/extensions/example';
+
 import { validate } from '../../../host/host.ts';
-import { example } from '../__fixtures__/example.ts';
 
 describe('prefix', () => {
     test('testAnExtensionCommandsItsOwnNounAlone: a command of a call under another noun, or of a word with no verb, is refused when the program is composed, written or owed alike, and its own noun is held', () => {

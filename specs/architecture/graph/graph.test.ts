@@ -100,11 +100,12 @@ describe('graph', () => {
     });
 
     test("a member's files end where a nested member begins", () => {
-        // Given - the zone of the core and the API's package nested in it
+        // Given - the zone of the primitives and a primitive's package nested in it
         const read = tree({});
 
         // Then - each file belongs to the deepest member that holds it
-        expect(memberOf(read, 'core/extension/package/src/index.ts')?.name).toBe('@spwn/extension');
+        expect(memberOf(read, 'primitives/spec/package/src/index.ts')?.name).toBe('@spwn/spec');
+        expect(memberOf(read, 'primitives/board/composition.ts')?.name).toBe('@spwn/primitives');
         expect(memberOf(read, 'core/extension/extension.ts')?.name).toBe('@spwn/core');
         expect(memberOf(read, 'store/plugins/timezone.yaml')).toBeUndefined();
     });

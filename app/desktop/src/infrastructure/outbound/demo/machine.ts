@@ -1,4 +1,4 @@
-import type { Asked, Block, Cell, PageDocument, Tile } from '@spwn/extension';
+import type { Asked, Block, Cell, PageDocument, Tile } from '@spwn/core/extension/display';
 
 import {
     amount,

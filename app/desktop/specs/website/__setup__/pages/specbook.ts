@@ -1,4 +1,4 @@
-import type { Asked, PageDocument, Twig } from '@spwn/extension';
+import type { Asked, PageDocument, Twig } from '@spwn/core/extension/display';
 
 import { badge, count, dotted, quiet } from '../../../../src/infrastructure/outbound/demo/cells.ts';
 

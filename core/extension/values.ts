@@ -39,9 +39,6 @@ export type Icon =
     | 'shapes'
     | 'sun';
 
-/** The three spaces of the program. */
-export type Space = 'agent' | 'machine' | 'os';
-
 /** A number as the engine gives it, never as a sentence. */
 export type Quantity = {
     readonly note?: string;

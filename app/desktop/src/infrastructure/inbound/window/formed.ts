@@ -7,7 +7,7 @@ import type {
     Series,
     Unit,
     Written,
-} from '@spwn/extension';
+} from '@spwn/core/extension/display';
 
 import type { Confirmed } from '../../../application/gateway/engine.ts';
 

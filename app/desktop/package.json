@@ -19,7 +19,7 @@
         "measure:record": "vitest --run --project website specs/website/measure/record.spec.ts"
     },
     "dependencies": {
-        "@spwn/extension": "workspace:*",
+        "@spwn/core": "workspace:*",
         "@tauri-apps/api": "^2.9.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1"

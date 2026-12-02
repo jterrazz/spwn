@@ -1,4 +1,6 @@
-import type { Navigation, NavigationEntry, NavigationPlace, Space } from '@spwn/extension';
+import type { Navigation, NavigationEntry, NavigationPlace } from '@spwn/core/extension/display';
+
+import type { Space } from '../gateway/engine.ts';
 
 /** The three spaces, in the order of the switch. */
 export const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
@@ -170,7 +172,7 @@ export const FOOT: readonly NavigationEntry[] = [
 const GUIDE: NavigationEntry = { label: 'Guide', mark: 'book', nested: false, page: AROUND.guide };
 
 /** The place a page is in, when it is the first page of one or a page under it. */
-export function placed(navigation: Navigation, page: string): NavigationPlace | undefined {
+export function placed(navigation: Navigation<Space>, page: string): NavigationPlace | undefined {
     return (navigation.places ?? []).find(
         (place) => page === place.entry.page || page.startsWith(`${place.entry.page}/`),
     );
@@ -180,7 +182,7 @@ export function placed(navigation: Navigation, page: string): NavigationPlace | 
 // invariant: place; a page no entry names is under the entry of the nearest page above it, so a file of a tree of
 // invariant: files is under the entry that opens that tree.
 /** The entry a page is opened by or is under, in the foot or in a navigation; none when nothing opens it. */
-export function entered(navigation: Navigation, page: string): NavigationEntry | undefined {
+export function entered(navigation: Navigation<Space>, page: string): NavigationEntry | undefined {
     const entries = [
         ...FOOT,
         GUIDE,
@@ -211,7 +213,7 @@ const SOUGHT = 8;
 // invariant: the foot, each once, in that order, whose name holds what is typed whatever its case; nothing typed
 // invariant: lists the first of them.
 /** What Find lists for what is typed. */
-export function sought(navigation: Navigation, typed: string): Sought[] {
+export function sought(navigation: Navigation<Space>, typed: string): Sought[] {
     const asked = typed.trim().toLowerCase();
     const every: Sought[] = [
         ...SPACES.flatMap((space) =>

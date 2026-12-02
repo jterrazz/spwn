@@ -1,4 +1,13 @@
-import type { Action, Asks, Cell, Quantity, Series, Tile, Tone, Written } from '@spwn/extension';
+import type {
+    Action,
+    Asks,
+    Cell,
+    Quantity,
+    Series,
+    Tile,
+    Tone,
+    Written,
+} from '@spwn/core/extension/display';
 
 // value: how the reference draws a series it has no reading for: a number walked from a seed, each point between 16
 // value: and 96 out of a hundred of its ceiling. The demo holds the same seeds, so its bars are the

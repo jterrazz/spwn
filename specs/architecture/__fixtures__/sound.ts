@@ -6,8 +6,8 @@ export function zone(name: string, ...more: readonly string[]): string {
     return `zone: ${name}\npurpose: 'It is ${name}.'\n${more.join('')}`;
 }
 
-function manifest(name: string): string {
-    return `extension: ${name}\nsummary: 'It is ${name}.'\napi: 0\nstatus: living\nspace: machine\n`;
+export function manifest(name: string, ...more: readonly string[]): string {
+    return `extension: ${name}\nsummary: 'It is ${name}.'\napi: 0\nstatus: living\nspace: machine\n${more.join('')}`;
 }
 
 function members(...folders: readonly string[]): string {
@@ -24,7 +24,6 @@ export const product =
 
 export const workspace = members(
     'core',
-    'core/extension/package',
     'extensions',
     'primitives',
     'primitives/*/package',
@@ -80,7 +79,8 @@ export const coreExports: Readonly<Record<string, string>> = {
     '.': './core.ts',
     './agent/agent/contract': './agent/agent/contract/place.ts',
     './engine/specs/extensiontest': './engine/specs/extensiontest/suite.ts',
-    './extension': './extension/extension.ts',
+    './extension': './extension/index.ts',
+    './extension/display': './extension/display.ts',
     './kernel/call': './kernel/call/call.ts',
     './kernel/command': './kernel/command/command.ts',
     './machine/machine': './machine/machine/composition.ts',
@@ -122,10 +122,11 @@ const kernel = {
 };
 
 const apis = {
-    'core/extension/zone.yaml': zone('core/extension', 'imports: [core/kernel]\n', 'api: true\n', 'holds:\n    - package\n'),
+    'core/extension/zone.yaml': zone('core/extension', 'imports: [core/kernel]\n', 'api: true\n'),
     'core/extension/extension.ts': "import type { Call } from '../kernel/call/call.ts';\n",
-    'core/extension/package/package.json': member('@spwn/extension', { exports: { '.': './src/index.ts' } }),
-    'core/extension/package/src/index.ts': 'export const api = 0;\n',
+    'core/extension/index.ts': "export type { Call } from './extension.ts';\n",
+    'core/extension/display.ts': 'export const api = 0;\n',
+    'core/extension/strict.ts': 'export const strict = 0;\n',
     'core/plugin/zone.yaml': zone('core/plugin', 'imports: [core/kernel]\n', 'api: true\n'),
     'core/plugin/plugin.ts': "import type { Call } from '../kernel/call/call.ts';\n",
 };
@@ -230,7 +231,7 @@ const extensions = {
     'extensions/example/extension.yaml': manifest('example'),
     'extensions/example/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
     'extensions/accounts/README.md': '# accounts\n',
-    'extensions/accounts/extension.yaml': manifest('accounts'),
+    'extensions/accounts/extension.yaml': manifest('accounts', 'grants:\n    - host-files\n'),
     'extensions/accounts/extension.ts':
         "import type { Api } from '@spwn/core/extension';\nimport { signins } from './internal/application/signins.ts';\nimport { local } from './internal/infrastructure/local/local.ts';\n",
     'extensions/accounts/contract/list.ts': "import type { Api } from '@spwn/core/extension';\n",
@@ -243,7 +244,7 @@ const extensions = {
         "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport { State } from '@spwn/test/double';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
     'extensions/accounts/display/contract.ts': 'export interface SignIns {}\n',
     'extensions/accounts/display/signins.ts':
-        "import { api } from '@spwn/extension';\nimport type { SignIns } from './contract.ts';\n",
+        "import { api } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n",
     'extensions/storage/extension.yaml': manifest('storage'),
     'extensions/storage/extension.ts': "import type { Api } from '@spwn/core/extension';\n",
 };

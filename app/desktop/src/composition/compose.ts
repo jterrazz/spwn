@@ -1,4 +1,4 @@
-import type { Ask } from '@spwn/extension';
+import type { Ask } from '@spwn/core/extension/display';
 
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';

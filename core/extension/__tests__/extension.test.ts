@@ -17,9 +17,93 @@ const zone = join(import.meta.dir, '..');
 const files = readdirSync(zone)
     .filter((file) => file.endsWith('.ts'))
     .toSorted();
-const sources = files.map((file) => readFileSync(join(zone, file), 'utf8'));
-const go = declarations(readFileSync(join(zone, 'api.txt'), 'utf8'));
-const port = sources.flatMap((source) => ported(source));
+
+// value: the files that are no port of the Go's `core/extension`: the face that gives the others again, and the display
+// face with its three files, the TypeScript package the Go held beside it (PLAN-TS 2.5).
+const beside = new Set(['blocks.ts', 'display.ts', 'index.ts', 'navigation.ts', 'values.ts']);
+
+// value: the names of api.txt that left the API with the Agent and OS spaces (divergences.md, "The two APIs", dropped by
+// beta 1.0), and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
+// literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
+// document by its declared value (design/API.md changes 1 and 3).
+const dropped = new Set(['AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
+const beyond = new Set([
+    'amount',
+    'ask',
+    'asks',
+    'badge',
+    'brief',
+    'briefs',
+    'browser',
+    'card',
+    'cards',
+    'chip',
+    'choice',
+    'choosing',
+    'code',
+    'document',
+    'duration',
+    'fact',
+    'facts',
+    'field',
+    'figure',
+    'form',
+    'glyphs',
+    'held',
+    'instant',
+    'item',
+    'list',
+    'measured',
+    'meter',
+    'named',
+    'notice',
+    'open',
+    'option',
+    'panel',
+    'pick',
+    'pressed',
+    'quantity',
+    'rest',
+    'said',
+    'screen',
+    'series',
+    'setting',
+    'share',
+    'shares',
+    'sketch',
+    'sought',
+    'spark',
+    'split',
+    'stage',
+    'stamp',
+    'stepped',
+    'steps',
+    'swatches',
+    'switcher',
+    'table',
+    'text',
+    'tile',
+    'tiles',
+    'trend',
+    'twig',
+    'waits',
+    'word',
+    'words',
+    'written',
+    'wire',
+    'Mode',
+    'strict',
+]);
+const sources = files
+    .filter((file) => !beside.has(file))
+    .map((file) => readFileSync(join(zone, file), 'utf8'));
+// value: `Mode` is the Go's type alias, given by the face as the class it is in the kernel, so among the values.
+const go = declarations(readFileSync(join(zone, 'api.txt'), 'utf8')).filter(
+    (one) => !dropped.has(one.name) && !(one.kind === 'type' && one.name === 'Mode'),
+);
+// value: the type the face names beyond the Go's: `Context`, which every function of a concept is handed, and which Go
+// took from its standard library.
+const port = sources.flatMap((source) => ported(source)).filter((one) => one.name !== 'Context');
 
 // value: the modules of the API, each loaded whole, so that every value it exports is read; `strict.ts` aside, the
 // reader `bind.go` keeps to itself, which no extension is handed.
@@ -63,14 +147,19 @@ describe('extension', () => {
         ]);
         expect(files).toStrictEqual([
             'bind.ts',
+            'blocks.ts',
             'command.ts',
             'concepts.ts',
+            'display.ts',
             'extension.ts',
+            'index.ts',
             'key.ts',
             'machine.ts',
+            'navigation.ts',
             'page.ts',
             'scoped.ts',
             'strict.ts',
+            'values.ts',
             'vocabulary.ts',
         ]);
     });
@@ -89,10 +178,12 @@ describe('extension', () => {
             wanted.flatMap((one) => (one.literal === undefined ? [] : [given[camel(one.name)]])),
         ).toStrictEqual(wanted.flatMap((one) => (one.literal === undefined ? [] : [one.literal])));
 
-        // Then - the port exports no other value, a type api.txt lists that the port writes as a class aside
+        // Then - the port exports no other value, the classes of api.txt and the values given beyond the Go's aside
         const listed = new Set(wanted.map((one) => camel(one.name)));
         expect(
-            Object.keys(given).filter((name) => !listed.has(name) && !classes.has(name)),
+            Object.keys(given).filter(
+                (name) => !listed.has(name) && !classes.has(name) && !beyond.has(name),
+            ),
         ).toStrictEqual([]);
     });
 
@@ -171,5 +262,15 @@ describe('extension', () => {
             ['a script', true],
             'This Mac',
         ]);
+    });
+
+    test('no file of the two faces names the Agent or the OS space, which beta 1.0 leaves out', () => {
+        // Given - every file of the zone, each read whole
+        const named = files.flatMap((file) =>
+            /\b(?:agents?|os)\b/iu.test(readFileSync(join(zone, file), 'utf8')) ? [file] : [],
+        );
+
+        // Then - none says either word
+        expect(named).toStrictEqual([]);
     });
 });

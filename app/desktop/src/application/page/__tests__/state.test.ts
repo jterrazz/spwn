@@ -1,4 +1,4 @@
-import type { PageDocument, PageRead } from '@spwn/extension';
+import type { PageDocument, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../gateway/engine.ts';
