@@ -1,8 +1,12 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import type { Reaching } from '../../../composition.ts';
 import { unreached } from '../../../contract/modes.ts';
+import { Machines } from '../../../internal/application/machines.ts';
+import { exec, ssh } from '../../../internal/application/reach.ts';
+import { unshared } from '../../../internal/domain/machine.ts';
 import { programPath } from '../../../internal/domain/program.ts';
 import { built, Guest } from '../__setup__/guest.ts';
 import { Guests } from '../__setup__/guests.ts';
@@ -169,6 +173,39 @@ describe('reach', () => {
                 [2, 'machine.bad-command'],
             ],
             [],
+        ]);
+    });
+
+    test("ssh and exec write Spwn's own ssh files again before they answer, and an empty command reaches nothing", async () => {
+        // Given - a running machine of a fleet the engine reaches
+        const asked: string[] = [];
+        const machines = new Machines({
+            host: new Host({ name: 'box', state: 'running' }),
+            pages: [],
+            reaching: reaching(asked),
+            unshared,
+        });
+
+        // When - ssh and exec are asked of it, then exec with no command
+        const answers = [
+            await ssh(machines, context, { machine: 'box' }),
+            await exec(machines, context, { command: ['uname'], machine: 'box' }),
+        ];
+        let empty = 'none';
+        try {
+            await exec(machines, context, { command: [], machine: 'box' });
+        } catch (error) {
+            empty = held(error)?.mode.code ?? String(error);
+        }
+
+        // Then - each answered after a spell, at the address the host says; the empty command is refused unread
+        expect([answers, asked, empty]).toStrictEqual([
+            [
+                { address: '192.168.64.9', config: '/state/ssh/config', machine: 'box' },
+                { address: '192.168.64.9', config: '/state/ssh/config', machine: 'box' },
+            ],
+            ['pinned box', 'spell', 'pinned box', 'spell'],
+            'machine.bad-command',
         ]);
     });
 });
