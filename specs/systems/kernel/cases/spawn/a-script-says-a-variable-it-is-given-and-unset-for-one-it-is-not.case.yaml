@@ -1,0 +1,15 @@
+description: a script that says a variable says the value it is handed, an empty one included, and its word for one it is not handed
+given:
+    tree:
+        given: { file: "#!/bin/sh\nprintf '%s' \"${GIVEN-unset}\"\nexit 0\n", mode: 493 }
+calls:
+    - { verb: spawn, under: given, environment: { GIVEN: it }, as: it }
+    - { verb: wait, child: it, answer: { value: { output: it, errors: '', exit: { code: 0 } } } }
+    - { verb: spawn, under: given, environment: { GIVEN: '' }, as: empty }
+    - { verb: wait, child: empty, answer: { value: { output: '', errors: '', exit: { code: 0 } } } }
+    - { verb: spawn, under: given, environment: { OTHER: it }, as: unset }
+    - {
+          verb: wait,
+          child: unset,
+          answer: { value: { output: unset, errors: '', exit: { code: 0 } } },
+      }

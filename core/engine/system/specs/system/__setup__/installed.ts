@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem, realKernel } from '../../../composition.ts';
-import type { System } from '../../../contract/local.ts';
+import type { Runner, System } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 
 // value: a program of the suite as a stand-in of the shell, written for the run: it says what it is told with the
@@ -19,6 +19,16 @@ export type Program = {
     readonly reads?: boolean;
     readonly says?: string;
 };
+
+// value: a computer a runner stands for, given the suite's programs: the runner, and the folder from the root the
+// programs were installed under, each at its folder and name below it.
+export interface Computer {
+    readonly place: string;
+    readonly runner: Runner;
+}
+
+// value: the way a test has a computer install the programs it is handed, as the Go's contract suite is handed one.
+export type Installs = (installed: Readonly<Record<string, Program>>) => Computer;
 
 export function script(program: Program): string {
     return `${[
@@ -100,7 +110,7 @@ export function pipes(...paths: readonly string[]): void {
 
 // value: the programs the contract suite installs, by the folder and the name they are found at, under a place of its
 // own.
-const suite: Readonly<Record<string, Program>> = {
+export const suite: Readonly<Record<string, Program>> = {
     'first/echoes': { echoes: 'HOME' },
     'first/fails': { exits: 3, fails: 'no\n', says: 'up\n' },
     'first/floods': { floods: true },
@@ -112,9 +122,12 @@ const suite: Readonly<Record<string, Program>> = {
     'second/greets': { says: 'the second\n' },
 };
 
-export function installed(places: Places): string {
+export function installed(
+    places: Places,
+    programs: Readonly<Record<string, Program>> = suite,
+): string {
     const place = places.place();
-    for (const [at, program] of Object.entries(suite)) {
+    for (const [at, program] of Object.entries(programs)) {
         install(join(place, at), script(program));
     }
     return place;

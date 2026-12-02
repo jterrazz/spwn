@@ -5,6 +5,7 @@ import { placeOf } from '../kernel/boot.ts';
 import { Pipe } from './pipe.ts';
 import { modelled } from './programs.ts';
 import type { Modelled, Running } from './programs.ts';
+import { scripted } from './scripts.ts';
 import { unproven } from './table.ts';
 import type { Ending, Exit, Proc, Processes } from './table.ts';
 
@@ -70,22 +71,33 @@ function folderOf(starter: Starter, folder: string | undefined): string | undefi
     return unproven(`a start in ${folder}, which is no folder its user may enter`);
 }
 
-// invariant: a program the machine has no model of is absent when nothing holds its path, and refused otherwise: a
+// invariant: a program the machine has no model of is absent when nothing holds its path; a file laid there that its
+// user may run, and whose text is a script a kernel case proves, runs as that script; anything else is refused: a
 // file at that path runs as nobody has proven.
 function modelOf(starter: Starter, program: string): 'absent' | Modelled {
     const model = modelled.get(program);
     if (model !== undefined) {
         return model;
     }
+    let found: number;
     try {
-        starter.files.walk(starter.files.state.root, program, true, starter.actor);
+        found = starter.files.walk(starter.files.state.root, program, true, starter.actor).inode;
     } catch (error) {
         if (error instanceof RefusalError && error.errno === 'ENOENT') {
             return 'absent';
         }
         throw error;
     }
-    return unproven(`a start of ${program}, which the machine has no model of`);
+    const file = starter.files.inode(found);
+    const script =
+        file.kind === 'file' && starter.files.may(found, starter.actor, 1)
+            ? scripted(file.bytes)
+            : undefined;
+    if (script === undefined) {
+        return unproven(`a start of ${program}, which the machine has no model of`);
+    }
+    starter.processes.took('spawn/laid');
+    return script;
 }
 
 interface Streams {
@@ -148,6 +160,10 @@ function runningOf(starter: Starter, proc: Proc, given: Given): Running {
         folder: given.folder,
         pgid: proc.pgid,
         pid,
+        raise: async (signal) => {
+            proc.end({ signal });
+            return await Promise.withResolvers<never>().promise;
+        },
         read: async () => await parked(proc, async () => await input.read(waiter)),
         say: async (bytes) => {
             await parked(proc, async () => {

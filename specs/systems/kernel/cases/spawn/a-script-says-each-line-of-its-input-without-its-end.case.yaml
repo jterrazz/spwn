@@ -1,0 +1,19 @@
+description: a script that reads its input line by line says each line without its end, the last one too when no end closes it, and nothing when its input is empty
+given:
+    tree:
+        reads:
+            {
+                file: "#!/bin/sh\nwhile IFS= read -r line || [ -n \"$line\" ]; do printf '%s' \"$line\"; done\nexit 0\n",
+                mode: 493,
+            }
+calls:
+    - { verb: spawn, under: reads, as: told }
+    - { verb: input, child: told, text: "a value\n  told \\n\nlast", answer: { value: 22 } }
+    - {
+          verb: wait,
+          child: told,
+          answer: { value: { output: "a value  told \\nlast", errors: '', exit: { code: 0 } } },
+      }
+    - { verb: spawn, under: reads, as: none }
+    - { verb: input, child: none, text: '', answer: { value: 0 } }
+    - { verb: wait, child: none, answer: { value: { output: '', errors: '', exit: { code: 0 } } } }

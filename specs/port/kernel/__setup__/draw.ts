@@ -1,17 +1,27 @@
-import { refusedName } from '@spwn/specs/systems/kernel';
-
-import { opens } from './steps.ts';
+import {
+    checked,
+    closable,
+    drawingOf,
+    handleOf,
+    modes,
+    names,
+    pathOf,
+    targets,
+    texts,
+} from './drawing.ts';
+import type { Drawing, Make, Seen } from './drawing.ts';
+import { laid, scene } from './scenes.ts';
 import type { Step } from './steps.ts';
 
-// invariant: the fuzz draws from a domain fixed before any run: names of one step, some case-twins and one that holds
-// a separator; paths of up to three of them; link texts among the same, relative, so nothing is ever named from the
-// root or climbs out of the run's folder; modes of the nine bits and one past the twelve; flags every system names; an
-// open always asks not to wait, as a pipe opened otherwise would wait forever on the real kernel, and never asks to
-// make a folder, which no verb of the door does.
-const names = ['a', 'b', 'c', 'A', 'x', 'a/b'];
-const pathSteps = ['a', 'b', 'c', 'A', 'x', '.'];
-const targets = ['a', 'b', 'c', 'x', 'a/b', 'missing', '.'];
-const modes = [0, 0o100, 0o200, 0o300, 0o400, 0o500, 0o600, 0o644, 0o700, 0o755, 0o777, 0o1_0000];
+export type { Seen } from './drawing.ts';
+
+// value: the gate's seeds, the same on every run, and the length of each seed's sequence, its laid tree included.
+export const gateSeeds = { count: 400, first: 1 };
+export const longest = 40;
+
+// value: how often a drawn turn plays a scene rather than one verb.
+const sceneOdds = 0.35;
+
 const accesses = [['O_RDONLY'], ['O_WRONLY'], ['O_RDWR']];
 const extras = [
     [],
@@ -24,59 +34,12 @@ const extras = [
     ['O_CREAT'],
 ];
 const locks = [['LOCK_EX', 'LOCK_NB'], ['LOCK_SH', 'LOCK_NB'], ['LOCK_UN'], ['LOCK_EX']];
-const texts = ['', 'x', 'hello'];
-
-const modulus = 2_147_483_647;
-
-// value: a seeded draw, the same numbers for the same seed on every host: a Lehmer generator, its first draws let go so
-// that seeds next to each other part at once.
-function prng(seed: number): () => number {
-    let state = seed % modulus || 1;
-    const next = (): number => {
-        state = (state * 48_271) % modulus;
-        return state;
-    };
-    for (let burned = 0; burned < 8; burned += 1) {
-        next();
-    }
-    return () => next() / modulus;
-}
-
-type Draw = <T>(among: readonly T[]) => T;
-
-interface Drawing {
-    readonly draw: Draw;
-    readonly random: () => number;
-}
 
 interface Place {
     readonly dir: number;
     readonly fd: number;
     readonly name: string;
-}
-
-function pathOf({ draw, random }: Drawing): string {
-    const length = 1 + Math.floor(random() * 3);
-    return Array.from({ length }, () => draw(pathSteps)).join('/');
-}
-
-// value: a handle the sequence names: 0, the folder held, or one of the descriptors it may have opened by now.
-function handle(random: () => number, opened: number): number {
-    return Math.floor(random() * (opened + 1));
-}
-
-// invariant: a name a sequence would hand a kernel from the root, or one that climbs, is refused as it is drawn: the
-// draw fails, and nothing reaches any kernel with it.
-function checked<S extends Step>(step: S): S {
-    for (const [key, value] of Object.entries(step)) {
-        if (typeof value === 'string' && key !== 'verb' && key !== 'text') {
-            const refused = refusedName(value);
-            if (refused !== undefined) {
-                throw new Error(`a drawn step names ${refused}`);
-            }
-        }
-    }
-    return step;
+    readonly shut: number;
 }
 
 function inFolders(drawing: Drawing, { dir, name }: Place): readonly (() => Step)[] {
@@ -117,9 +80,9 @@ function inFolders(drawing: Drawing, { dir, name }: Place): readonly (() => Step
     ];
 }
 
-function onDescriptors({ draw }: Drawing, { fd }: Place): readonly (() => Step)[] {
+function onDescriptors({ draw }: Drawing, { fd, shut }: Place): readonly (() => Step)[] {
     return [
-        () => ({ fd, verb: 'close' }),
+        () => ({ fd: shut, verb: 'close' }),
         () => ({ fd, verb: 'dup' }),
         () => ({ fd, verb: 'readdir' }),
         () => ({ fd, flags: draw(locks), verb: 'flock' }),
@@ -148,39 +111,42 @@ function onPaths(drawing: Drawing): readonly (() => Step)[] {
     ];
 }
 
-function drawn(drawing: Drawing, opened: number): Step {
-    const { draw, random } = drawing;
+// invariant: a verb drawn alone names its folder by the run's own most of the time, and its descriptor among those the
+// run holds open, as `handleOf` says.
+function single(drawing: Drawing, seen: Seen): Step {
+    const { chance, draw } = drawing;
     const place: Place = {
-        dir: handle(random, opened),
-        fd: handle(random, opened),
+        dir: chance(0.7) ? 0 : handleOf(drawing, seen),
+        fd: handleOf(drawing, seen),
         name: draw(names),
+        shut: closable(drawing, seen),
     };
-    const verbs = [
+    return draw([
         ...inFolders(drawing, place),
         ...onDescriptors(drawing, place),
         ...onPaths(drawing),
-    ];
-    return checked(draw(verbs)());
+    ])();
 }
 
-// value: the sequence a seed draws, of `length` verbs, the same on every host.
-export function sequenceOf(seed: number, length: number): readonly Step[] {
-    const random = prng(seed);
-    const draw: Draw = (among) => {
-        const picked = among[Math.floor(random() * among.length)];
-        if (picked === undefined) {
-            throw new Error('nothing to draw among');
+// value: what a seed draws, one step at a time from what the run has seen: first its laid tree, then turns that are a
+// scene or a verb alone; the same steps for the same seed and the same answers, on every host.
+export type Drawer = (seen: Seen) => Step;
+
+export function drawerOf(seed: number): Drawer {
+    const drawing = drawingOf(seed);
+    const queue: Make[] = [...laid(drawing)];
+    return (seen) => {
+        if (queue.length === 0) {
+            queue.push(
+                ...(drawing.chance(sceneOdds)
+                    ? scene(drawing)
+                    : [(now: Seen) => single(drawing, now)]),
+            );
         }
-        return picked;
+        const make = queue.shift();
+        if (make === undefined) {
+            throw new Error('a scene of no step');
+        }
+        return checked(make(seen));
     };
-    const steps: Step[] = [];
-    let opened = 0;
-    for (let at = 0; at < length; at += 1) {
-        const step = drawn({ draw, random }, opened);
-        if (opens(step)) {
-            opened += 1;
-        }
-        steps.push(step);
-    }
-    return steps;
 }
