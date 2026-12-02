@@ -230,10 +230,19 @@ const emptySum = sha('');
 
 // value: the sha256 of a file's bytes as an engine would read them in the recording's home: its home written as
 // `ownHome`, so a file that names where it lives does not differ from one engine to the other; a lock that holds a
-// process number alone is written `<pid>`, whichever engine's, and a lock that holds nothing stays empty.
+// process number alone is written `<pid>`, whichever engine's, and a lock that holds nothing stays empty; an engine's
+// log is read with each line's leading time written `<time>` and each process number `<pid>`, since neither is
+// the engine's to repeat.
 function content(path: string, home: string): string {
     const bytes = readFileSync(path);
     const text = bytes.toString('latin1').replaceAll(home, ownHome);
+    if (path.endsWith('engine.log')) {
+        return sha(
+            text
+                .replace(/^\d{4}-\d\d-\d\dT[\d:]+Z/gmu, '<time>')
+                .replaceAll(/pid \d+/gu, 'pid <pid>'),
+        );
+    }
     return sha(path.endsWith('.lock') && /^\d+\n?$/u.test(text) ? '<pid>' : text);
 }
 
