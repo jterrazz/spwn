@@ -1,0 +1,33 @@
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { example } from '../../../../specs/extensiontest/__fixtures__/example.ts';
+import { composeParts } from '../parts.ts';
+
+// value: whether each page the parts give says when its part is on, by the page's id.
+function switchedPages(composed: ReturnType<typeof composeParts>): readonly [string, boolean][] {
+    return (composed.pages ?? []).map((page) => [page.id, page.on !== undefined]);
+}
+
+describe('parts', () => {
+    test('a page of a part of a space is on everywhere, and a page of an extension the program listed follows its switch', () => {
+        // Given - the specimen handed once as a part of a space, once as an extension the program listed
+        const shelf = inProcess();
+        const ofSpace = composeParts({
+            extensions: [],
+            process: 0,
+            shelf: () => shelf,
+            spaces: { parts: () => [example()] },
+        });
+        const listed = composeParts({
+            extensions: [example()],
+            process: 0,
+            shelf: () => shelf,
+            spaces: {},
+        });
+
+        // When - their pages are read
+        const pages = [switchedPages(ofSpace), switchedPages(listed)];
+
+        // Then - no switch turns the page of the space's part; the extension's page reads its switch
+        expect(pages).toStrictEqual([[['example', false]], [['example', true]]]);
+    });
+});

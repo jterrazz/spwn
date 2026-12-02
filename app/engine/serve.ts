@@ -15,7 +15,7 @@ import { stamped } from './stamped.ts';
 export type Log = { readonly write: (line: string) => void };
 
 // value: the line the engine's log says for a connection it closed unanswered.
-const unanswered =
+export const unanswered =
     "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered";
 
 // value: one line of the log: the time it is written at, to the second, the part of the program it is about, and what

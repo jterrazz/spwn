@@ -6,6 +6,7 @@ import { bind } from '../../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Key } from '../../../../../../extension/key.ts';
+import type { Handler } from '../../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../../kernel/command/command.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../../kernel/schema/schema.ts';
@@ -169,6 +170,7 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
 // invariant: the engine is composed over the specimen, the probe and the chosen probe, its memory opened in a folder
 // of the proof's own, and asked as the command line asks it.
 export async function composed(on: Ground): Promise<{
+    readonly calls: readonly Handler[];
     readonly key: () => Key;
     readonly run: Run;
 }> {
@@ -199,6 +201,7 @@ export async function composed(on: Ground): Promise<{
     const program = new Program({ calls: core.calls, name: 'spwn' });
     const context = background();
     return {
+        calls: core.calls,
         key: () => {
             const found = keys.find((one) => one.name === 'extensions');
             if (found === undefined) {

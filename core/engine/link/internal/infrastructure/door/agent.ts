@@ -5,8 +5,8 @@ import { next } from './bytes.ts';
 import type { Bytes } from './bytes.ts';
 import { signer, sshSignature } from './key.ts';
 import type { Key } from './key.ts';
+import { refused, Requests } from './requests.ts';
 import { lineOf, marshal, Reader, text, typeOf, uint32 } from './ssh.ts';
-import { most } from './wire.ts';
 
 // value: the agent's messages (draft-miller-ssh-agent), by their bytes.
 const message = {
@@ -271,24 +271,18 @@ export async function agent(
     if (context.signal.aborted) {
         cut();
     }
-    let held = Buffer.alloc(0);
+    const held = new Requests();
     try {
         for (
             let bytes = await next(connection, ended);
             bytes !== undefined;
             bytes = await next(connection, ended)
         ) {
-            held = Buffer.concat([held, bytes]);
-            while (held.length >= 4) {
-                const size = held.readUInt32BE(0);
-                if (size > most || size === 0) {
+            held.add(bytes);
+            for (let request = held.next(); request !== undefined; request = held.next()) {
+                if (request === refused) {
                     return;
                 }
-                if (held.length < 4 + size) {
-                    break;
-                }
-                const request = held.subarray(4, 4 + size);
-                held = held.subarray(4 + size);
                 const reply = await keyring.answer(request).catch(() => failed);
                 connection.write(marshal(reply));
             }

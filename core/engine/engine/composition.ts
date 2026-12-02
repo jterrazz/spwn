@@ -9,7 +9,12 @@ import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
-import type { Device } from '../device/composition.ts';
+import type {
+    Device,
+    Anchor as DeviceAnchor,
+    Key as DeviceKey,
+    Presence as DevicePresence,
+} from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
@@ -78,15 +83,25 @@ export function sheetOf(programs: Runner): Presence {
     return sheet(programs);
 }
 
+// value: the doors of this Mac the devices are handed: its device key, the sheet that asks its owner to let a device
+// in, and the keychain item that keeps the head of the book.
+export type Doors = {
+    readonly anchor: DeviceAnchor;
+    readonly key: DeviceKey;
+    readonly presence: DevicePresence;
+};
+
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
-// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in and the sheet that asks its
-// owner; none of them for a program composed for its declarations alone.
+// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
+// and the doors of the devices; none of them for a program composed for its declarations alone, whose devices hold no
+// key and let no device in.
 // The sections of the file of the configuration, as the composition root read them, and the sections the faces of the
 // program declare, resolved beside the engine's; none of them is read from the environment. The home of the account,
 // by its path and the door opened on it when it is first asked, which the owner's preferences file is read through.
 export type World = {
     readonly clock?: { readonly now: () => Date };
     readonly configuration?: Sections;
+    readonly devices?: Doors;
     readonly faces?: readonly Section[];
     readonly home?: { readonly files: () => Promise<Files>; readonly path: string };
     readonly keychain?: Keychain;
@@ -114,6 +129,14 @@ export type Core = {
 // value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
 async function unpinned(): Promise<boolean> {
     return await Promise.resolve(false);
+}
+
+// invariant: the devices are handed the three doors by name and nothing else of the object that holds them, so no
+// wider object replaces the engine's clock, its families or its shelf.
+function doorsOf(doors: Doors | undefined): Partial<Doors> {
+    return doors === undefined
+        ? {}
+        : { anchor: doors.anchor, key: doors.key, presence: doors.presence };
 }
 
 // value: the stores of the memory the engine's own bricks keep.
@@ -160,8 +183,8 @@ export function compose(world: World): Core {
 
 // invariant: the engine holds whatever parts it is handed, none by name, over the spaces that give the machines. The
 // tree and its pages are composed over a space, so a program handed none declares no tree: its tree waits for the
-// Machine composition that gives it its lists (PLAN-TS amendment 76), and is never answered empty. An act a part of
-// the core offers is a call of the program, held once every call is composed.
+// Machine composition that gives it its lists (PLAN-TS amendment 76), and is never answered empty. The program is
+// judged once every call is composed.
 export function over(
     world: World,
     spaces: Spaces | undefined,
@@ -172,7 +195,12 @@ export function over(
     const [held, settled] = partsOf(world, spaces, extensions, () => remembered.shelf);
     const peers = new Router();
     let families: readonly string[] = [];
-    const devices = composeDevice({ clock, families: () => families, shelf: remembered.shelf });
+    const devices = composeDevice({
+        clock,
+        families: () => families,
+        shelf: remembered.shelf,
+        ...doorsOf(world.devices),
+    });
     const secrets = composeVault({
         clock,
         machines: held.machines,
@@ -197,16 +225,7 @@ export function over(
         ...devices.calls,
         ...secrets.calls,
     ];
-    const acted = unanswered(held.parts, program);
-    if (acted !== '') {
-        throw refused.of(acted);
-    }
-    families = [
-        ...new Set(
-            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
-        ),
-    ];
-    channels(program);
+    families = judged(held.parts, program);
     peers.list(...program);
     return {
         ...linked(devices, needs),
@@ -271,6 +290,21 @@ function own(world: World, spaces: Spaces | undefined, settled: Resolved): reado
             ? []
             : [bind(configurationOf, async () => await Promise.resolve(shown(settled)))]),
         bind(preferencesOf, showPreferences(`~/${preferences()}`, namesOf(world.home))),
+    ];
+}
+
+// invariant: an act a part of the core offers is a call of the program, and the program's wire names no document
+// twice; then its far calls give the families of its channels, each once.
+function judged(parts: readonly Extension[], program: readonly Handler[]): readonly string[] {
+    const acted = unanswered(parts, program);
+    if (acted !== '') {
+        throw refused.of(acted);
+    }
+    channels(program);
+    return [
+        ...new Set(
+            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
+        ),
     ];
 }
 

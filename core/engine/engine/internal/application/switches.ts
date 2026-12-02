@@ -55,6 +55,11 @@ export class Switches {
         this.#given = given;
     }
 
+    // value: whether a switch turns the part of that name: an extension the program listed, never a part of a space.
+    holds(name: string): boolean {
+        return this.#given.names.includes(name);
+    }
+
     // invariant: what the key `extensions` holds is a document of names, each one of this build, each `on` or `off`;
     // anything else is refused whole, by the first name that is wrong.
     read(wanted: string): ReadonlyMap<string, boolean> {

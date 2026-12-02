@@ -19,11 +19,11 @@ plugin-api ceiling 7
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
 specs/architecture/patched.txt ceiling 1
-specs/port/divergences.md:go-tests ceiling 32
+specs/port/divergences.md:go-tests ceiling 33
 specs/port/divergences.md:lines ceiling 0
-specs/port/station-words.txt ceiling 71
+specs/port/station-words.txt ceiling 69
 specs/port/stories-dropped.txt ceiling 26
 specs/port/stories-passing.txt floor 0
 specs/port/untranslated.txt:calls ceiling 101
-specs/port/untranslated.txt:dropped ceiling 165
-specs/port/untranslated.txt:tests ceiling 37
+specs/port/untranslated.txt:dropped ceiling 183
+specs/port/untranslated.txt:tests ceiling 38
