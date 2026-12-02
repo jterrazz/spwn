@@ -248,8 +248,28 @@ unsafe extern "C" fn getsid(env: Env, info: Info) -> Value {
     call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from))
 }
 
+unsafe extern "C" fn getpgid(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from))
+}
+
+unsafe extern "C" fn dup(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from))
+}
+
+unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
+}
+
+unsafe extern "C" fn linkat(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
+}
+
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 12] = [
+const VERBS: [(&CStr, Verb); 16] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -262,6 +282,10 @@ const VERBS: [(&CStr, Verb); 12] = [
     (c"flock", flock),
     (c"fchdir", fchdir),
     (c"getsid", getsid),
+    (c"getpgid", getpgid),
+    (c"dup", dup),
+    (c"symlinkat", symlinkat),
+    (c"linkat", linkat),
 ];
 
 // value: every number the program names a flag, a kind of file or a refusal by, as this system numbers it.

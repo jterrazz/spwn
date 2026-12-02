@@ -65,19 +65,24 @@ export type Stat = {
     readonly uid: number;
 };
 
-// value: a file described before the door: what a stat says, and when its bytes last changed, in milliseconds since
-// the epoch.
-export type Described = Stat & { readonly mtime: number };
+// value: a file described with no door: what a stat says, when its bytes last changed, in milliseconds since the epoch,
+// and the device it stands for, when it is one (a terminal's, which a session is known by).
+export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
 
 // value: the verbs of the door once it is loaded, each relative to a folder held by its descriptor, none following a
-// link it is not asked to, and the numbers of the system they speak in.
+// link it is not asked to, and the numbers of the system they speak in. A copy of a descriptor shares its place in
+// the file and is closed to a program started; a link made names the text it is given; a second name is given to a
+// link itself, never to what it points to.
 export type Door = {
     readonly close: (fd: number) => Promise<Answer<undefined>>;
     readonly constants: Numbers;
+    readonly dup: (fd: number) => Promise<Answer<number>>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;
+    readonly getpgid: (pid: number) => Promise<Answer<number>>;
     readonly getsid: (pid: number) => Promise<Answer<number>>;
+    readonly linkat: (dir: number, from: string, to: string) => Promise<Answer<undefined>>;
     readonly mkdirat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly openat: (
         dir: number,
@@ -94,6 +99,7 @@ export type Door = {
         to: string,
         flags: number,
     ) => Promise<Answer<undefined>>;
+    readonly symlinkat: (dir: number, name: string, target: string) => Promise<Answer<undefined>>;
     readonly unlinkat: (dir: number, name: string, flags: number) => Promise<Answer<undefined>>;
 };
 
@@ -109,21 +115,62 @@ export type Load =
 // value: the door this program carries, its bytes and the digest its build fixed.
 export type Carried = { readonly bytes: Uint8Array; readonly digest: string };
 
-// value: the verbs a program has before its door is loaded, each on a path or a descriptor it was answered.
+// value: the verbs a program has with no door, before it is loaded and after, each on a path or a descriptor it was
+// answered: a descriptor of the door's is read, written, flushed, changed and closed through them as well. A read
+// answers what follows the place the last one left, nothing at the end; a write puts its bytes at the place it is
+// given; `stat` and `realpath` follow every link, `lstat` and `openFile` none at the end of the path.
 export type Boot = {
     readonly carried: () => Promise<Answer<Carried>>;
     readonly chmod: (path: string, mode: number) => Promise<Answer<undefined>>;
     readonly close: (fd: number) => Promise<Answer<undefined>>;
+    readonly fchmod: (fd: number, mode: number) => Promise<Answer<undefined>>;
     readonly fstat: (fd: number) => Promise<Answer<Described>>;
+    readonly fsync: (fd: number) => Promise<Answer<undefined>>;
     readonly load: (fd: number, path: string) => Promise<Load>;
     readonly lstat: (path: string) => Promise<Answer<Described>>;
     readonly mkdir: (path: string, mode: number) => Promise<Answer<undefined>>;
     readonly openExclusive: (path: string, mode: number) => Promise<Answer<number>>;
+    readonly openFile: (path: string) => Promise<Answer<number>>;
     readonly openFolder: (path: string) => Promise<Answer<number>>;
+    readonly read: (fd: number, count: number) => Promise<Answer<Uint8Array>>;
     readonly readdir: (path: string) => Promise<Answer<readonly string[]>>;
+    readonly realpath: (path: string) => Promise<Answer<string>>;
     readonly rm: (path: string) => Promise<Answer<undefined>>;
+    readonly stat: (path: string) => Promise<Answer<Described>>;
     readonly write: (fd: number, bytes: Uint8Array, at: number) => Promise<Answer<number>>;
 };
+
+// value: a program to start: named from the root, its arguments, its environment whole, the folder it runs in, whether
+// it leads a session of its own (so a group, and no terminal to ask through), and whether it is handed pipes or the
+// three streams of this process, its terminal.
+export type Spawn = {
+    readonly args: readonly string[];
+    readonly environment: Readonly<Record<string, string>>;
+    readonly folder?: string;
+    readonly program: string;
+    readonly session: boolean;
+    readonly streams: 'attended' | 'piped';
+};
+
+// value: how a program ended: its exit code, or the signal that ended it.
+export type Exit = { readonly code: number } | { readonly signal: string };
+
+// value: a program started: its process, its input written and ended, the next bytes of each of its two streams,
+// nothing once one ended or when it was handed this process's own, and its end.
+export type Child = {
+    readonly end: () => void;
+    readonly errors: () => Promise<Uint8Array | undefined>;
+    readonly exited: Promise<Exit>;
+    readonly output: () => Promise<Uint8Array | undefined>;
+    readonly pid: number;
+    readonly write: (bytes: Uint8Array) => Promise<Answer<number>>;
+};
+
+// value: the signal a process or a group is sent; none asks whether it is there.
+export type Sent = 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM';
+
+// value: the account this process runs as, as the system's list of users holds it, whatever the environment says.
+export type Account = { readonly home: string; readonly name: string };
 
 // value: one connection accepted on a socket: its bytes read, nothing once it ended; bytes written in order; its
 // closing once what waits is written; and the runtime's own socket, whose peer the door is asked.
@@ -162,13 +209,14 @@ export type Signal = 'SIGINT' | 'SIGTERM';
 // value: what is let go when the process ends: the descriptor of a lock, or a listener.
 export type Releasable = { readonly fd: number } | { readonly listener: Listener };
 
-// value: the process the kernel runs as: its numbers, the stream it is held by, the signals it is sent, and its end.
+// value: the process the kernel runs as: its numbers, the program it runs from, the stream it is held by, the signals it is sent, and its end.
 // What is handed to `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the process
 // ends; a descriptor its owner closes through the kernel, or a listener the kernel answered that its owner lets go,
 // leaves the list at that moment, so the number, given to another file, is never closed again, and no listener is let
 // go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the process;
 // `signalled` answers the handler's removal.
 export type KernelSelf = {
+    readonly executable: string;
     readonly exit: (code: number) => never;
     readonly gid: number;
     readonly held: () => Hold;
@@ -184,13 +232,18 @@ export type KernelSelf = {
 // act and sets it back with nothing between: `listen`, which binds a bare name in the held folder under the socket's
 // mask, and the letting go of a listener it answered, which takes that name away from inside the held folder. A
 // folder the process stood in that it cannot open (one it may enter but not list) is not set back: the process is set
-// at `/` instead.
+// at `/` instead. Every other verb is one call of the system, made whole before its promise settles, so verbs that
+// interleave interleave whole calls: a program is started in its own folder and environment, never the process's.
 export type Kernel = {
+    readonly account: () => Promise<Answer<Account>>;
     readonly boot: Boot;
     readonly clock: KernelClock;
     readonly dial: (path: string) => Promise<Answer<Dialled>>;
+    readonly isatty: (fd: number) => Promise<Answer<boolean>>;
+    readonly kill: (pid: number, signal: Sent) => Promise<Answer<undefined>>;
     readonly listen: (dir: number, name: string, mode: number) => Promise<Answer<Listener>>;
     readonly named: (errno: number) => string;
     readonly random: (count: number) => Uint8Array;
     readonly self: KernelSelf;
+    readonly spawn: (spawn: Spawn) => Promise<Answer<Child>>;
 };

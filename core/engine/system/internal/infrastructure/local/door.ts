@@ -24,6 +24,10 @@ const verbs = [
     'flock',
     'fchdir',
     'getsid',
+    'getpgid',
+    'dup',
+    'symlinkat',
+    'linkat',
 ] as const;
 
 const numbers = [
@@ -117,17 +121,21 @@ function isStat(told: unknown): told is Stat {
 // or the system's refusal. The kernel hands it to the brick as promises.
 export type Door = {
     readonly constants: Numbers;
+    readonly dup: (fd: number) => Answer<number>;
     readonly fchdir: (fd: number) => Answer<undefined>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
     readonly fstatat: (dir: number, path: string, flags: number) => Answer<Stat>;
+    readonly getpgid: (pid: number) => Answer<number>;
     readonly getsid: (pid: number) => Answer<number>;
+    readonly linkat: (dir: number, from: string, to: string) => Answer<undefined>;
     readonly mkdirat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly openat: (dir: number, name: string, flags: number, mode: number) => Answer<number>;
     readonly peercred: (socket: number) => Answer<number>;
     readonly readdir: (fd: number) => Answer<readonly string[]>;
     readonly readlinkat: (dir: number, name: string) => Answer<string>;
     readonly renameat: (dir: number, from: string, to: string, flags: number) => Answer<undefined>;
+    readonly symlinkat: (dir: number, name: string, target: string) => Answer<undefined>;
     readonly unlinkat: (dir: number, name: string, flags: number) => Answer<undefined>;
 };
 
@@ -181,6 +189,7 @@ function faced(native: Native, constants: Numbers): Door {
         told === 0 ? { value: undefined } : failed(told);
     return {
         constants,
+        dup: (fd) => counted(native.dup(fd)),
         fchdir: (fd) => done(native.fchdir(fd)),
         fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
         flock: (fd, operation) => done(native.flock(fd, operation)),
@@ -188,7 +197,9 @@ function faced(native: Native, constants: Numbers): Door {
             const told = native.fstatat(dir, path, flags);
             return isStat(told) ? { value: told } : failed(told);
         },
+        getpgid: (pid) => counted(native.getpgid(pid)),
         getsid: (pid) => counted(native.getsid(pid)),
+        linkat: (dir, from, to) => done(native.linkat(dir, from, to)),
         mkdirat: (dir, name, mode) => done(native.mkdirat(dir, name, mode)),
         openat: (dir, name, flags, mode) => counted(native.openat(dir, name, flags, mode)),
         peercred: (socket) => counted(native.peercred(socket)),
@@ -203,6 +214,7 @@ function faced(native: Native, constants: Numbers): Door {
             return typeof told === 'string' ? { value: told } : failed(told);
         },
         renameat: (dir, from, to, flags) => done(native.renameat(dir, from, to, flags)),
+        symlinkat: (dir, name, target) => done(native.symlinkat(dir, name, target)),
         unlinkat: (dir, name, flags) => done(native.unlinkat(dir, name, flags)),
     };
 }

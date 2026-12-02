@@ -21,6 +21,7 @@ export function promised(
             });
         },
         constants,
+        dup: async (fd) => await Promise.resolve(native.dup(fd)),
         fchmodat: async (dir, name, mode) =>
             await Promise.resolve(native.fchmodat(dir, name, mode)),
         flock: async (fd, operation) => await Promise.resolve(native.flock(fd, operation)),
@@ -34,7 +35,9 @@ export function promised(
                       },
             );
         },
+        getpgid: async (pid) => await Promise.resolve(native.getpgid(pid)),
         getsid: async (pid) => await Promise.resolve(native.getsid(pid)),
+        linkat: async (dir, from, to) => await Promise.resolve(native.linkat(dir, from, to)),
         mkdirat: async (dir, name, mode) => await Promise.resolve(native.mkdirat(dir, name, mode)),
         openat: async (dir, name, flags, mode) =>
             await Promise.resolve(native.openat(dir, name, flags, mode)),
@@ -50,6 +53,8 @@ export function promised(
         readlinkat: async (dir, name) => await Promise.resolve(native.readlinkat(dir, name)),
         renameat: async (dir, from, to, flags) =>
             await Promise.resolve(native.renameat(dir, from, to, flags)),
+        symlinkat: async (dir, name, target) =>
+            await Promise.resolve(native.symlinkat(dir, name, target)),
         unlinkat: async (dir, name, flags) =>
             await Promise.resolve(native.unlinkat(dir, name, flags)),
     };

@@ -18,6 +18,7 @@ import { filed } from './filed.ts';
 import { holding } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
+import { account, killed, spawned, terminal } from './spawned.ts';
 
 // invariant: the real kernel: the verbs before the door over `node:fs`, the door this program carries loaded through
 // `door.ts`, the sockets over Bun, the clock, randomness and the process. Every verb runs its system call at once and
@@ -85,6 +86,7 @@ function booted(loading: Loading, closed: (fd: number) => void): Boot {
 function processed(releasing: Releasable[], ending: Ending): KernelSelf {
     const signals: readonly Signal[] = ['SIGTERM', 'SIGINT'];
     return {
+        executable: process.execPath,
         exit: (code) => {
             for (const handle of releasing.splice(0).toReversed()) {
                 release(handle);
@@ -119,11 +121,14 @@ export function realKernel(ending: Ending): Kernel {
     const { named, numbered } = numbering();
     const loading: Loading = { native: undefined, numbered };
     return {
+        account: async () => await account(numbered),
         boot: booted(loading, (fd) => {
             dropped(releasing, (each) => 'fd' in each && each.fd === fd);
         }),
         clock,
         dial: async (path) => await dialled(numbered, path),
+        isatty: async (fd) => await terminal(fd),
+        kill: async (pid, signal) => await killed(numbered, pid, signal),
         listen: async (dir, name, mode) => {
             const told = await listening(loading.native, numbered, { dir, mode, name });
             return 'errno' in told ? told : { value: forgotten(releasing, told.value) };
@@ -131,5 +136,6 @@ export function realKernel(ending: Ending): Kernel {
         named,
         random: (count) => new Uint8Array(randomBytes(count)),
         self: processed(releasing, ending),
+        spawn: spawned(numbered),
     };
 }

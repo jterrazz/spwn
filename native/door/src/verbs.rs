@@ -295,3 +295,28 @@ pub fn fchdir(fd: c_int) -> Answer<()> {
 pub fn getsid(pid: c_int) -> Answer<c_int> {
     ran(unsafe { libc::getsid(pid) })
 }
+
+pub fn getpgid(pid: c_int) -> Answer<c_int> {
+    ran(unsafe { libc::getpgid(pid) })
+}
+
+// invariant: a copy of a descriptor is closed to a program this process starts, as every descriptor the door opens.
+pub fn dup(fd: c_int) -> Answer<c_int> {
+    ran(unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) })
+}
+
+// invariant: a link is made right under the folder held open, and names the text it is given as it is: the door reads
+// nothing at what it names.
+pub fn symlinkat(dir: c_int, written: &str, target: &str) -> Answer<()> {
+    let name = entry(written)?;
+    let target = path(target)?;
+    done(unsafe { libc::symlinkat(target.as_ptr(), dir, name.as_ptr()) })
+}
+
+// invariant: a second name is given between two names of the one folder held open, and to a link itself, never to
+// what it points to: no link is followed.
+pub fn linkat(dir: c_int, from: &str, to: &str) -> Answer<()> {
+    let from = entry(from)?;
+    let to = entry(to)?;
+    done(unsafe { libc::linkat(dir, from.as_ptr(), dir, to.as_ptr(), 0) })
+}

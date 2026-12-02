@@ -28,8 +28,12 @@ It is a Rust library built into an addon of Node-API, one per system, which a pr
 | `flock`      | nothing: a lock on a descriptor is taken or let go                                                                                         | `flock`                                                                            |
 | `fchdir`     | nothing: the process works in a folder held open                                                                                           | `fchdir`                                                                           |
 | `getsid`     | the session of a process                                                                                                                   | `getsid`                                                                           |
+| `getpgid`    | the process group of a process                                                                                                             | `getpgid`                                                                          |
+| `dup`        | a copy of a descriptor, sharing its place in the file, closed to a program started                                                         | `fcntl`, `F_DUPFD_CLOEXEC`                                                         |
+| `symlinkat`  | nothing: a link is made right under a folder held open, naming the text it is given                                                       | `symlinkat`                                                                        |
+| `linkat`     | nothing: one name of a folder held open is given a second one there, a link itself and never what it points to                           | `linkat`, no link followed                                                         |
 
-Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes or closes goes through `node:fs`, which takes a descriptor as it is.
+Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes, has its mode set or closes goes through `node:fs`, which takes a descriptor as it is; a program is started, a signal sent, a terminal recognised and the account read through Bun and `node:*`, which do it on both systems (the kernel's `Kernel`, in `core/engine/system/contract/kernel.ts`, names which verb comes from where).
 
 A path is opened, and a descriptor described, by `node:fs` too: the door holds no `open` and no `fstat`, since Bun's `openSync` with flags given as a number passes `O_NOFOLLOW` and `O_DIRECTORY` as they are and closes the descriptor to a program started, and its `fstatSync` with `bigint` hands the device and the number of a file whole, on both systems.
 
@@ -38,7 +42,7 @@ A path is opened, and a descriptor described, by `node:fs` too: the door holds n
 - **No descriptor it opens is left to a program this process starts**: `openat` adds `O_CLOEXEC`.
 - **A name is one step from the folder held open.** `openat` takes a name with no separator, so that folder, the one above it, or something right under it. What makes, renames, changes, unlinks or reads a link takes a name right under it alone, never `.` or `..`. `fstatat` alone takes a path, never one from the root.
 - **A file is made through no link.** The system makes a file where a link at its name points, outside the folder held open if the link says so; `openat` asked to make one without `O_NOFOLLOW` answers `EINVAL` before the system is asked.
-- **A rename never leaves its folder**: `renameat` takes one folder and two names of it.
+- **A rename never leaves its folder**: `renameat` takes one folder and two names of it, and so does `linkat`.
 - **The door never waits**: `flock` takes a lock that answers at once, or lets one go.
 - **The peer is asked of a local socket that has one**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user. A socket that listens has none: Linux would answer the user who listens, and the door answers `ENOTCONN` on both systems.
 - **A number is taken only whole**: an argument that is no number, has a fraction, or does not fit is refused, never rounded to a descriptor or a flag nobody gave.

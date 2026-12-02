@@ -1,19 +1,46 @@
 import {
     chmodSync,
     closeSync,
+    fchmodSync,
     constants as files,
     fstatSync,
+    fsyncSync,
     lstatSync,
     mkdirSync,
     openSync,
     readdirSync,
+    readSync,
+    realpathSync,
     rmSync,
+    statSync,
     writeSync,
 } from 'node:fs';
+import { constants as system } from 'node:os';
 
-import type { Boot } from '../../../contract/kernel.ts';
+import type { Answer, Boot } from '../../../contract/kernel.ts';
 import { described, done, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
+
+// value: the nine bits of permission and the three above them: every bit a mode may hold.
+const modeBits = 0o7777;
+
+// value: the most bytes one read is asked for.
+const mostRead = 1 << 24;
+
+// invariant: a mode is set only as it is given, and a read asks for a whole count: a mode with a bit past the twelve a
+// mode holds, or a count that is no whole number or past the most, is refused as the system refuses an argument,
+// never cut or rounded to what fits.
+function refused(given: number, most: number): Answer<never> | undefined {
+    return Number.isInteger(given) && given >= 0 && given <= most
+        ? undefined
+        : { errno: system.errno.EINVAL };
+}
+
+// value: the bytes that follow the place the last read left, as many as there were up to the count, none at the end.
+function read(fd: number, count: number): Uint8Array {
+    const bytes = new Uint8Array(count);
+    return bytes.subarray(0, readSync(fd, bytes, 0, count, null));
+}
 
 // value: the verbs of the system's files that need no door, each run at once and answered as a promise settled with
 // it, a refusal numbered by `numbered`; a descriptor closed through them is told to `closed` first, so that the
@@ -33,8 +60,17 @@ export function filed(
                 closeSync(fd);
             });
         },
+        fchmod: async (fd, mode) =>
+            refused(mode, modeBits) ??
+            (await done(numbered, () => {
+                fchmodSync(fd, mode);
+            })),
         fstat: async (fd) =>
             await settled(numbered, () => described(fstatSync(fd, { bigint: true }))),
+        fsync: async (fd) =>
+            await done(numbered, () => {
+                fsyncSync(fd);
+            }),
         lstat: async (path) =>
             await settled(numbered, () => described(lstatSync(path, { bigint: true }))),
         mkdir: async (path, mode) =>
@@ -49,15 +85,24 @@ export function filed(
                     mode,
                 ),
             ),
+        openFile: async (path) =>
+            await settled(numbered, () =>
+                openSync(path, files.O_RDONLY + files.O_NOFOLLOW + files.O_NONBLOCK),
+            ),
         openFolder: async (path) =>
             await settled(numbered, () =>
                 openSync(path, files.O_RDONLY + files.O_DIRECTORY + files.O_NOFOLLOW),
             ),
+        read: async (fd, count) =>
+            refused(count, mostRead) ?? (await settled(numbered, () => read(fd, count))),
         readdir: async (path) => await settled(numbered, () => readdirSync(path)),
+        realpath: async (path) => await settled(numbered, () => realpathSync.native(path)),
         rm: async (path) =>
             await done(numbered, () => {
                 rmSync(path, { force: true });
             }),
+        stat: async (path) =>
+            await settled(numbered, () => described(statSync(path, { bigint: true }))),
         write: async (fd, bytes, at) => await settled(numbered, () => writeSync(fd, bytes, at)),
     };
 }
