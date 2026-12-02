@@ -1,10 +1,21 @@
 import ts from 'typescript';
 
+import { formOf, inType } from '../globals.ts';
 import { factsOf } from '../graph.ts';
 import type { Facts } from '../graph.ts';
+import { literal } from '../member.ts';
 import { isScript, within } from '../place.ts';
 import type { Rule } from '../rule.ts';
-import { lineOf, loading, nodesOf, productFiles, sourceOf } from '../syntax.ts';
+import {
+    importsOf,
+    lineOf,
+    loading,
+    nodesOf,
+    productFiles,
+    shadowed,
+    sourceOf,
+    systemModule,
+} from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { doorFace } from './doors.ts';
 
@@ -102,8 +113,12 @@ export const unscheduled: Rule = {
         'a load, a stream or a collection settles in an order no seed chooses, so the product has none outside the real kernel, and a simulated world replays the same from its seed',
 };
 
-const worldModules =
-    /^(?:node:)?(?:child_process|dgram|fs|fs\/promises|http|http2|https|net|os|perf_hooks|process|timers|timers\/promises|tls|worker_threads)$|^bun(?::ffi|:sqlite)?$/u;
+// value: the modules of the runtime's own a simulated world may import, none of which reaches time or the system;
+// `node:crypto` draws no chance but by the members `chance` names.
+const pureModules = new Set(['node:crypto', 'node:path']);
+
+// value: the forms of `import.meta` that name the module itself and read nothing of the world.
+const metaNames = new Set(['dir', 'dirname', 'file', 'filename', 'path', 'url']);
 
 const chance = new Set([
     'generateKey',
@@ -141,32 +156,109 @@ const kernelled =
     'what a simulated world composes reaches time, chance, the process and the system through the kernel it is handed alone';
 
 function worldly(global: string): boolean {
-    return timed.has(global) || /^(?:Bun|process|globalThis|module)\b/u.test(global);
+    return timed.has(global) || /^(?:Bun|process|global|globalThis|module|self)\b/u.test(global);
 }
 
-function real(file: string, facts: Facts): readonly string[] {
+// value: whether an identifier names a value where it stands, neither a name it gives nor a type.
+function referred(node: ts.Identifier): boolean {
+    const named =
+        !ts.isShorthandPropertyAssignment(node.parent) && Reflect.get(node.parent, 'name') === node;
+    return !named && !inType(node) && !shadowed(node);
+}
+
+// value: the names a file holds `node:crypto` whole by, its namespace or its default.
+function wholeCrypto(source: ts.SourceFile): ReadonlySet<string> {
+    return new Set(
+        source.statements.filter(ts.isImportDeclaration).flatMap((statement) => {
+            const clause = statement.importClause;
+            if (literal(statement.moduleSpecifier) !== 'node:crypto' || clause === undefined) {
+                return [];
+            }
+            const space = clause.namedBindings;
+            return [
+                ...(clause.name === undefined ? [] : [clause.name.text]),
+                ...(space !== undefined && ts.isNamespaceImport(space) ? [space.name.text] : []),
+            ];
+        }),
+    );
+}
+
+// value: what a node reaches of the world that the graph's facts do not say: `import.meta` read but for a name of the
+// module itself, `AbortSignal.timeout` and `AbortSignal` held whole, and `node:crypto` held whole and read but by a
+// dotted name.
+function meta(node: ts.MetaProperty): string {
+    const up = node.parent;
+    const name = ts.isPropertyAccessExpression(up) ? up.name.text : '';
+    if (metaNames.has(name)) {
+        return '';
+    }
+    return `says import.meta${name === '' ? formOf(node) : `.${name}`}`;
+}
+
+function signal(node: ts.Identifier, form: string): string {
+    if (form.startsWith('.') && form !== '.timeout') {
+        return '';
+    }
+    const checked =
+        ts.isBinaryExpression(node.parent) &&
+        node.parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword;
+    return checked ? '' : `says AbortSignal${form}`;
+}
+
+function escaped(node: ts.Node, crypto: ReadonlySet<string>, own: ReadonlySet<string>): string {
+    if (ts.isMetaProperty(node)) {
+        return node.keywordToken === ts.SyntaxKind.ImportKeyword ? meta(node) : '';
+    }
+    if (!ts.isIdentifier(node) || !referred(node) || own.has(node.text)) {
+        return '';
+    }
+    const form = formOf(node);
+    if (crypto.has(node.text)) {
+        return form.startsWith('.') ? '' : `reaches node:crypto${form}`;
+    }
+    return node.text === 'AbortSignal' ? signal(node, form) : '';
+}
+
+function real(tree: Tree, file: string): readonly string[] {
+    const facts = factsOf(tree, file);
+    const source = sourceOf(tree, file);
+    const crypto = wholeCrypto(source);
+    const own = new Set([...importsOf(source).keys()].filter((name) => !crypto.has(name)));
     const imported = facts.edges
-        .filter((edge) => edge.kind !== 'type' && worldModules.test(edge.specifier))
+        .filter(
+            (edge) =>
+                edge.kind !== 'type' &&
+                systemModule(edge.specifier) &&
+                !pureModules.has(edge.specifier),
+        )
         .map((edge) => `${file}: imports ${edge.specifier}: ${kernelled}`);
+    const formed = nodesOf(source).flatMap((node) => {
+        const said = escaped(node, crypto, own);
+        return said === '' ? [] : [`${file}: ${said}: ${kernelled}`];
+    });
     const drawn = [...facts.calls, ...facts.held, ...facts.members]
         .filter((used) => /^(?:node:)?crypto$/u.test(used.module) && chance.has(used.name))
         .map((used) => `${file}: says ${used.name} of ${used.module}: ${kernelled}`);
     const said = facts.globals
         .filter(worldly)
         .map((global) => `${file}: says ${global}: ${kernelled}`);
-    return [...new Set([...imported, ...drawn]), ...said];
+    return [...new Set([...imported, ...drawn]), ...said, ...new Set(formed)];
 }
 
 // invariant: every file a simulated test composes, the system over a kernel and the engine over a system, at any
 // depth, reaches no real timer, clock, chance, process, socket, file or program but through the kernel: the system
-// brick's real adapter, the real kernel's own files, is the one place that does (TEST-SYSTEM 3.5).
+// brick's real adapter, the real kernel's own files, is the one place that does (TEST-SYSTEM 3.5). Of the runtime's
+// own modules it imports `node:path` and `node:crypto` alone, the second never held whole but by a dotted name; it
+// says no global of time or the world, nor reaches one through `globalThis`, `global` or `self`; and it says neither
+// `AbortSignal.timeout` nor `import.meta` but for a name of the module itself. The exemption is by file: a file of
+// the adapter imported by a file it does not own is exempt all the same.
 export const kernelOnly: Rule = {
     check(tree) {
         const own = adapter(tree);
         const product = new Set(productFiles(tree));
         return [...reach(tree, simulated)]
             .filter((file) => product.has(file) && !own.has(file))
-            .flatMap((file) => real(file, factsOf(tree, file)));
+            .flatMap((file) => real(tree, file));
     },
     id: 'I-26',
     name: 'a simulated world reaches the system through its kernel',

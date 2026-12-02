@@ -28,9 +28,9 @@ const worldly = new Set([
 const objects = new Set(['Bun', 'Math', 'module', 'process']);
 
 // value: the globals the doors judge by name, which may be reached by nothing but a dotted name.
-const guarded = new Set(['Bun', 'globalThis', 'module', 'process']);
+const guarded = new Set(['Bun', 'global', 'globalThis', 'module', 'process', 'self']);
 
-function inType(node: ts.Node): boolean {
+export function inType(node: ts.Node): boolean {
     for (let up: ts.Node | undefined = node.parent; up !== undefined; up = up.parent) {
         if (ts.isTypeNode(up)) {
             return true;
@@ -40,7 +40,7 @@ function inType(node: ts.Node): boolean {
 }
 
 // value: how an expression is reached from where it stands: by a dotted name, by a key, destructured, or as a value.
-function formOf(holder: ts.Expression): string {
+export function formOf(holder: ts.Expression): string {
     const up = holder.parent;
     if (ts.isPropertyAccessExpression(up) && up.expression === holder) {
         return `.${up.name.text}`;

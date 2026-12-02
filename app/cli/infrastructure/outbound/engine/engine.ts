@@ -70,6 +70,9 @@ export const dialBound = 1000;
 
 type Dial = (path: string) => Promise<{ readonly close: () => void }>;
 
+// value: the wait of the dial's bound, handed by the composition root, which ends at once when its signal is aborted.
+export type Bound = (cancelled: AbortSignal) => Promise<void>;
+
 async function opened(path: string, dial: Dial): Promise<boolean> {
     try {
         const connection = await dial(path);
@@ -80,36 +83,39 @@ async function opened(path: string, dial: Dial): Promise<boolean> {
     }
 }
 
+async function late(bound: Bound, cancelled: AbortSignal): Promise<boolean> {
+    await bound(cancelled);
+    return false;
+}
+
 // invariant: the engine is open when a dial to its socket opens within the bound; a dial that fails, or does not end
-// within it, finds Spwn closed. A connection that opens late is still closed.
-export async function reached(
-    path: string,
-    dial: Dial = dialled,
-    bound: number = dialBound,
-): Promise<boolean> {
+// within it, finds Spwn closed. A connection that opens late is still closed. The bound's wait is let go once the
+// answer is known, so no timer outlives the question.
+export async function reached(path: string, bound: Bound, dial: Dial = dialled): Promise<boolean> {
     if (path === '') {
         return false;
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<boolean>((resolve) => {
-        timer = setTimeout(() => {
-            resolve(false);
-        }, bound);
-    });
+    const answered = new AbortController();
     try {
-        return await Promise.race([opened(path, dial), late]);
+        return await Promise.race([opened(path, dial), late(bound, answered.signal)]);
     } finally {
-        clearTimeout(timer);
+        answered.abort();
     }
 }
 
 // value: the engine as the command line reaches it: the program it composed, for the declaration of each call, and
 // the socket the engine answers on.
 export class Socket implements Engine {
+    readonly bound: Bound;
     readonly path: string;
     readonly program: Program;
 
-    constructor(socket: { readonly path: string; readonly program: Program }) {
+    constructor(socket: {
+        readonly bound: Bound;
+        readonly path: string;
+        readonly program: Program;
+    }) {
+        this.bound = socket.bound;
         this.path = socket.path;
         this.program = socket.program;
     }
@@ -127,7 +133,7 @@ export class Socket implements Engine {
             words.length > 0 &&
             !words.includes('--help') &&
             this.names(words) &&
-            !(await reached(this.path))
+            !(await reached(this.path, this.bound))
         ) {
             throw closed;
         }

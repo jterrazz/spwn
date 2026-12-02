@@ -225,4 +225,81 @@ export const fixturesI26: readonly Fixture[] = [
         },
         says: [`${engine}: imports bun: ${kernelled}`],
     },
+    {
+        rule: 'I-26',
+        breaks: 'a module of node no list allows',
+        patch: {
+            [engine]:
+                "import { inspect } from 'node:util';\nexport function shown(value: unknown): string {\n    return inspect(value);\n}\n",
+        },
+        says: [`${engine}: imports node:util: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'a module of node named with no prefix',
+        patch: {
+            [engine]:
+                "import { readFileSync } from 'fs';\nexport function read(): string {\n    return readFileSync('x', 'utf8');\n}\n",
+        },
+        says: [`${engine}: imports fs: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'a timer reached through self',
+        patch: {
+            [engine]: 'export function later(): void {\n    self.setTimeout(() => undefined, 1);\n}\n',
+        },
+        says: [`${engine}: says self.setTimeout: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'chance reached through global',
+        patch: {
+            [engine]: 'export function chance(): number {\n    return global.Math.random();\n}\n',
+        },
+        says: [`${engine}: says global.Math: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'a signal the wall clock aborts',
+        patch: {
+            [engine]: 'export function bound(): AbortSignal {\n    return AbortSignal.timeout(5);\n}\n',
+        },
+        says: [`${engine}: says AbortSignal.timeout: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'a module loaded through import.meta',
+        patch: {
+            [engine]: "export function load(): unknown {\n    return import.meta.require('x');\n}\n",
+        },
+        says: [`${engine}: says import.meta.require: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'the environment read through import.meta',
+        patch: {
+            [engine]:
+                'export function home(): string | undefined {\n    return import.meta.env.HOME;\n}\n',
+        },
+        says: [`${engine}: says import.meta.env: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'chance drawn from node:crypto by a key of its namespace',
+        patch: {
+            [engine]:
+                "import * as crypto from 'node:crypto';\nexport function chance(): Uint8Array {\n    return crypto['randomBytes'](4);\n}\n",
+        },
+        says: [`${engine}: reaches node:crypto by a key: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'chance drawn from node:crypto destructured from its default',
+        patch: {
+            [engine]:
+                "import crypto from 'node:crypto';\nconst { randomBytes } = crypto;\nexport function chance(): Uint8Array {\n    return randomBytes(4);\n}\n",
+        },
+        says: [`${engine}: reaches node:crypto destructured: ${kernelled}`],
+    },
 ];
