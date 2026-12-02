@@ -27,7 +27,7 @@ export const kernelFace = `${adapterFolder}/kernel.ts`;
 export const simulated = ['core/engine/system/composition.ts', 'app/engine/engine.ts'];
 
 // value: every file a file reaches by a value it imports, itself included; a type is erased and reaches nothing.
-function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {
+export function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {
     const seen = new Set(from.filter((file) => tree.files.read(file) !== undefined));
     const next = [...seen];
     for (let file = next.pop(); file !== undefined; file = next.pop()) {
