@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Declared } from './linux/box.ts';
+import type { Declared, Opened } from './linux/box.ts';
 import {
     currentRun,
     inBox,
@@ -150,6 +150,19 @@ function listed(file: string, described: string): readonly string[] {
     return names;
 }
 
+// value: what a box that did not run exactly one test says: its code, its count and its output, and when the output
+// says a disk was full, that the run's one image is shared by every box of the run.
+export function failure(
+    title: string,
+    opened: Pick<Opened, 'code' | 'stderr' | 'stdout'>,
+    ran: number,
+): string {
+    const full = /ENOSPC|no space left on device/iu.test(`${opened.stdout}${opened.stderr}`)
+        ? ": a disk was full, and the box's /tmp is a folder of the run's one image, shared by every box of the run, so a neighbour may have filled it"
+        : '';
+    return `the box of "${title}" ended ${String(opened.code)} with ${String(ran)} test run, never exactly one${full}:\n${opened.stdout}${opened.stderr}`;
+}
+
 function boxed(
     file: string,
     described: string,
@@ -173,9 +186,7 @@ function boxed(
         const ran = opened.junit.match(/<testcase /gu)?.length ?? 0;
         const skipped = opened.junit.match(/<skipped/gu)?.length ?? 0;
         if (opened.code !== 0 || ran - skipped !== 1) {
-            throw new Error(
-                `the box of "${title}" ended ${opened.code} with ${ran - skipped} test run, never exactly one:\n${opened.stdout}${opened.stderr}`,
-            );
+            throw new Error(failure(title, opened, ran - skipped));
         }
     };
 }

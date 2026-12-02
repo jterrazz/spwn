@@ -1,6 +1,6 @@
 import { markerForm, openBox } from '../linux/box.ts';
 import { mounted } from '../linux/folder.ts';
-import { collected, pattern, real } from '../real.ts';
+import { collected, failure, pattern, real } from '../real.ts';
 
 // value: the JUnit report of a listing run of a describe `runner`, an inner describe in it, its last test named as given.
 const report = (last: string): string =>
@@ -94,6 +94,26 @@ describe('tiers', () => {
             'refused: a box is declared with the memory 3g, at most 2g, which enter.sh cannot take',
             'refused: a box opens inside a run that make real began, and none is going on',
         ]);
+    });
+
+    test('a box that failed on a full disk says the run shares one image, and a box that failed otherwise does not', () => {
+        // Given - a box whose output says its disk was full, and one that failed an assertion
+        const full = failure(
+            'floods',
+            { code: 1, stderr: 'ENOSPC: no space left on device, write', stdout: '' },
+            0,
+        );
+        const plain = failure(
+            'asserts',
+            { code: 1, stderr: 'expect(received).toBe(expected)', stdout: '' },
+            0,
+        );
+
+        // Then - only the first names the neighbour that may have filled the image
+        expect([
+            full.includes('a neighbour may have filled it'),
+            plain.includes('neighbour'),
+        ]).toStrictEqual([true, false]);
     });
 
     test('the mount that holds a folder is the longest that leads to it, the last mounted when two stand at one place', () => {
