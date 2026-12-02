@@ -21,7 +21,7 @@ import { dialled, listening } from './sockets.ts';
 // `door.ts`, the sockets over Bun, the clock, randomness and the process. Every verb runs its system call at once and
 // answers a promise settled with it. A change of the process's mask or folder happens only inside `listen` and inside
 // a listener's letting go, set and set back with no `await` between, so no other code of the process ever runs while
-// it is changed.
+// it is changed; a folder it cannot open to come back to leaves it at `/` (`sockets.ts`).
 
 // value: how the process ends with its code: the composition root of a program gives it, as it is the one place that
 // may end a process.

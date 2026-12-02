@@ -173,9 +173,12 @@ export type KernelSelf = {
 };
 
 // value: the port the system brick's adapters stand on: the verbs before the door, the door loaded by them, the
-// sockets, the clock, randomness, the system's word for a refusal's number, and the process. Every
-// verb answers a promise. A change of the
-// process's mask or folder exists only inside `listen`, which sets it, binds and sets it back with nothing between.
+// sockets, the clock, randomness, the system's word for a refusal's number, and the process. Every verb answers a
+// promise. A change of the process's mask or folder exists only inside a compound verb, which sets it, does its one
+// act and sets it back with nothing between: `listen`, which binds a bare name in the held folder under the socket's
+// mask, and the letting go of a listener it answered, which takes that name away from inside the held folder. A
+// folder the process stood in that it cannot open (one it may enter but not list) is not set back: the process is set
+// at `/` instead.
 export type Kernel = {
     readonly boot: Boot;
     readonly clock: KernelClock;
