@@ -1,5 +1,4 @@
 import type { Extension } from '../../../../../extension/extension.ts';
-import { Released } from '../../../../../extension/machine.ts';
 import type {
     Entry,
     Machine as Handle,
@@ -91,8 +90,6 @@ export class Machine implements Handle {
     readonly engine = (): number => this.#engine;
 
     readonly guest = (): boolean => this.#guest;
-
-    readonly released = (): Released => new Released();
 
     readonly home = async (): Promise<Home> => await Promise.reject(homeless.of(this.#name));
 
@@ -193,7 +190,6 @@ export class Machine implements Handle {
             installed: async () => await Promise.resolve(unheld(name)),
             name: this.name,
             read: async () => await Promise.resolve(unheld(name)),
-            released: this.released,
             remember: this.remember,
             remove: async () => {
                 await Promise.resolve(unheld(name));
