@@ -20,6 +20,7 @@ import {
     fixturesI14,
 } from './__fixtures__/declarations.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
+import { fixturesI19, fixturesI20, fixturesI21 } from './__fixtures__/emulator.ts';
 
 const fixtures: readonly Fixture[] = [
     ...fixturesI01,
@@ -36,6 +37,9 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI15,
     ...fixturesI16,
     ...fixturesI17,
+    ...fixturesI19,
+    ...fixturesI20,
+    ...fixturesI21,
     ...fixturesV01,
 ];
 
