@@ -19,7 +19,7 @@ const places = new Places();
 
 afterEach(settled);
 
-afterEach(() => {
+afterAll(() => {
     places.end();
 });
 
