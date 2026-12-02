@@ -86,7 +86,12 @@ describe('child', () => {
 
         // When - the child reads them
         const told = await thrown(async () => {
-            await serveRoot(context, mac, { input: text(written), output: answered.writer }, undefined);
+            await serveRoot(
+                context,
+                mac,
+                { input: text(written), output: answered.writer },
+                undefined,
+            );
         });
 
         // Then - it failed on the line, answered nothing, and only gave the rights back

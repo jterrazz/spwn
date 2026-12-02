@@ -83,7 +83,11 @@ onGuest('real', () => {
         await child.in.close();
         const decoder = new TextDecoder();
         let said = '';
-        for (let bytes = await child.out.read(); bytes !== undefined; bytes = await child.out.read()) {
+        for (
+            let bytes = await child.out.read();
+            bytes !== undefined;
+            bytes = await child.out.read()
+        ) {
             said += decoder.decode(bytes, { stream: true });
         }
         await child.wait();
