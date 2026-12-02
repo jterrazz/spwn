@@ -6,8 +6,22 @@ calls:
     - { verb: openat, name: h, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: linkat, dir: h, from: a, to: b, answer: { value: null } }
     - { verb: renameat, dir: h, from: a, to: b, answer: { value: null } }
-    - { verb: renameat, dir: h, from: A, to: b, flags: [RENAME_EXCLUSIVE], answer: { linux: { errno: ENOENT }, darwin: { errno: EEXIST } } }
-    - { verb: renameat, dir: h, from: b, to: A, flags: [RENAME_SWAP], answer: { linux: { errno: ENOENT }, darwin: { value: null } } }
+    - {
+          verb: renameat,
+          dir: h,
+          from: A,
+          to: b,
+          flags: [RENAME_EXCLUSIVE],
+          answer: { linux: { errno: ENOENT }, darwin: { errno: EEXIST } },
+      }
+    - {
+          verb: renameat,
+          dir: h,
+          from: b,
+          to: A,
+          flags: [RENAME_SWAP],
+          answer: { linux: { errno: ENOENT }, darwin: { value: null } },
+      }
     - { verb: readdir, fd: h, answer: { value: [a, b] } }
 then:
     folders: { h: [a, b] }

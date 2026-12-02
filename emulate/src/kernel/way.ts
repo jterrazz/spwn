@@ -1,5 +1,5 @@
-import { refuse } from '../fs/refusal.ts';
 import type { Files } from '../fs/files.ts';
+import { refuse } from '../fs/refusal.ts';
 import type { Actor } from '../fs/types.ts';
 import type { Numbers } from './numbers.ts';
 import type { Descriptors } from './opened.ts';

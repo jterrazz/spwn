@@ -13,7 +13,9 @@ export interface ProcessOptions {
 }
 
 // value: what a handed process lets go at its end: a descriptor, or a listener.
-export type Releasable = { readonly fd: number } | { readonly listener: { readonly stop: () => void } };
+export type Releasable =
+    | { readonly fd: number }
+    | { readonly listener: { readonly stop: () => void } };
 
 export function actorOf(given: ProcessOptions): Actor {
     const gid = given.gid ?? given.uid;

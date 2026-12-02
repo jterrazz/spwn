@@ -1,8 +1,8 @@
 import { settled } from '@spwn/emulate';
 import { refusedName } from '@spwn/specs/systems/kernel';
 
-import { caseRoot, machineOf, processOf } from './__setup__/emulated.ts';
 import { sequenceOf } from './__setup__/draw.ts';
+import { caseRoot, machineOf, processOf } from './__setup__/emulated.ts';
 import { loaded } from './__setup__/ground.ts';
 import type { Door } from './__setup__/ground.ts';
 import { parted, replayed } from './__setup__/replay.ts';

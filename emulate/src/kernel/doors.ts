@@ -63,12 +63,7 @@ function namesOf(way: Doorway, { answered, done }: Answers) {
 }
 
 // value: the verbs of the emulated door, each answered as a promise over the process's files and descriptors.
-export function doorOf(
-    way: Doorway,
-    answers: Answers,
-    world: World,
-    closed: (fd: number) => void,
-) {
+export function doorOf(way: Doorway, answers: Answers, world: World, closed: (fd: number) => void) {
     const { answered, done } = answers;
     const { actor, descriptors } = way;
     return {

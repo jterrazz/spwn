@@ -80,7 +80,8 @@ export function bootOf<Door>(
     const { answered, done } = answers;
     return {
         ...pathsOf(way, answers),
-        carried: async () => await answered(() => ({ bytes: doorBytes.slice(), digest: doorDigest })),
+        carried: async () =>
+            await answered(() => ({ bytes: doorBytes.slice(), digest: doorDigest })),
         close: async (fd: number) =>
             await done(() => {
                 closed(fd);

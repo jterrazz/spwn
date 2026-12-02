@@ -102,7 +102,9 @@ function isEnvironment(value: unknown): value is Readonly<Record<string, string>
 }
 
 function malformed(path: string): Error {
-    return new Error(`${path}: a kernel case says what it proves, the tree it is given and its calls`);
+    return new Error(
+        `${path}: a kernel case says what it proves, the tree it is given and its calls`,
+    );
 }
 
 function givenOf(given: unknown, path: string) {
@@ -115,7 +117,10 @@ function givenOf(given: unknown, path: string) {
 
 function thenOf(then: unknown, path: string) {
     const { folders, names, texts } = isRecord(then) ? then : {};
-    if ((folders !== undefined && !isFolders(folders)) || (texts !== undefined && !isTexts(texts))) {
+    if (
+        (folders !== undefined && !isFolders(folders)) ||
+        (texts !== undefined && !isTexts(texts))
+    ) {
         throw malformed(path);
     }
     return {

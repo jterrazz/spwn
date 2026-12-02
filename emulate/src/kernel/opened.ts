@@ -40,7 +40,10 @@ function permitted(files: Files, inode: number, asking: Asking): void {
     if (node.kind === 'folder' && asked.write) {
         refuse('EISDIR');
     }
-    if ((asked.read && !files.may(inode, actor, 4)) || (asked.write && !files.may(inode, actor, 2))) {
+    if (
+        (asked.read && !files.may(inode, actor, 4)) ||
+        (asked.write && !files.may(inode, actor, 2))
+    ) {
         refuse('EACCES');
     }
 }

@@ -1,15 +1,30 @@
+import { realKernel } from '@spwn/core/engine/system';
 import { settled } from '@spwn/emulate';
 import { guest, guestMarker } from '@spwn/emulate/shim';
-import { existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { differs, longest, realOnce, seedsOf, shrunk } from './__setup__/differential.ts';
 import { sequenceOf } from './__setup__/draw.ts';
+import { machineOf } from './__setup__/emulated.ts';
+import { loaded } from './__setup__/ground.ts';
+import type { Door, Kernel } from './__setup__/ground.ts';
+import { parted, replayed } from './__setup__/replay.ts';
 import { hostSystem } from './__setup__/run.ts';
+import type { Told } from './__setup__/said.ts';
+import type { Step } from './__setup__/steps.ts';
 
 // value: the gate's seeds: a fixed list per system, so the gate is the same on every run; a long run asks for more by
 // the file `make kernel-fuzz-long` writes, which holds the count and the first seed.
 const gate = { count: 400, first: 1 };
+
+// value: the longest sequence one seed draws in the gate.
+const longest = 32;
+
+type Real = { readonly door: Door; readonly kernel: Kernel };
+
+const ending = (code: number): never => {
+    throw new Error(`the kernel fuzz asked the process to end with ${String(code)}`);
+};
 
 function asked(): { readonly count: number; readonly first: number } {
     const file = join(import.meta.dir, '../../../.artifacts/kernel-fuzz/long');
@@ -18,6 +33,73 @@ function asked(): { readonly count: number; readonly first: number } {
     }
     const [count, first] = readFileSync(file, 'utf8').trim().split(' ').map(Number);
     return { count: count ?? gate.count, first: first ?? gate.first };
+}
+
+// value: the real kernel of this process, its door loaded once from a folder of its own.
+async function realOnce(): Promise<Real> {
+    const kernel = realKernel(ending);
+    const beside = realpathSync(mkdtempSync('/tmp/spwn-d-'));
+    try {
+        return { door: await loaded(kernel, beside), kernel };
+    } finally {
+        rmSync(beside, { force: true, recursive: true });
+    }
+}
+
+// value: who this process is: its user, group, groups and mask, which the emulated process is made as.
+function self(): { gid: number; groups: number[]; uid: number; umask: number } {
+    const umask = process.umask(0o022);
+    process.umask(umask);
+    return {
+        gid: process.getgid?.() ?? 0,
+        groups: process.getgroups?.() ?? [],
+        uid: process.getuid?.() ?? 0,
+        umask,
+    };
+}
+
+async function onReal(real: Real, steps: readonly Step[]): Promise<Told> {
+    const root = realpathSync(mkdtempSync('/tmp/spwn-f-'));
+    try {
+        return await replayed(real.kernel, real.door, root, steps);
+    } finally {
+        Bun.spawnSync(['chmod', '-R', 'u+rwx', root]);
+        chmodSync(root, 0o700);
+        rmSync(root, { force: true, recursive: true });
+    }
+}
+
+// value: the same sequence on the emulated kernel of this host's system, at a folder of the same path, made as this
+// process is, so that every answer a path or a user is said in is the same.
+async function onEmulated(steps: readonly Step[], root: string): Promise<Told> {
+    const machine = machineOf(hostSystem);
+    const owner = self();
+    machine.lay(root, {}, owner);
+    machine.lay(`${root}-door`, {}, owner);
+    const kernel: Kernel = machine.process(owner);
+    const door = await loaded(kernel, `${root}-door`);
+    return await replayed(kernel, door, root, steps);
+}
+
+// value: where a sequence parts between the two kernels, run each at a fresh folder; nothing when they agree.
+async function differs(real: Real, steps: readonly Step[]): Promise<string | undefined> {
+    const told = await onReal(real, steps);
+    const root = realpathSync('/tmp');
+    const emulated = await onEmulated(steps, `${root}/spwn-f-emulated`);
+    return parted(told, emulated, steps);
+}
+
+// invariant: a parting sequence is shrunk before it is said, within a bound: each step, from the last, is dropped when
+// the two kernels still part without it, so what is printed is the few steps that make the difference.
+async function shrunk(real: Real, steps: readonly Step[]): Promise<readonly Step[]> {
+    let kept = [...steps];
+    for (let at = kept.length - 1; at >= 0; at -= 1) {
+        const without = kept.filter((_step, index) => index !== at);
+        if ((await differs(real, without)) !== undefined) {
+            kept = without;
+        }
+    }
+    return kept;
 }
 
 // invariant: the differential kernel fuzz is tier C: each seeded sequence of verbs runs on the real kernel, in a
@@ -35,7 +117,7 @@ describe('fuzz.guest', () => {
         const parts: string[] = [];
 
         // When - each seed's sequence runs on both kernels
-        for (const seed of seedsOf(first, count)) {
+        for (let seed = first; seed < first + count && parts.length < 3; seed += 1) {
             const steps = sequenceOf(seed, longest);
             const part = await differs(real, steps);
             if (part !== undefined) {
@@ -43,9 +125,6 @@ describe('fuzz.guest', () => {
                 parts.push(
                     `seed ${String(seed)}: ${part}\nshrunk to ${String(kept.length)} steps: ${JSON.stringify(kept)}\nthere: ${String(await differs(real, kept))}`,
                 );
-            }
-            if (parts.length >= 3) {
-                break;
             }
         }
 
