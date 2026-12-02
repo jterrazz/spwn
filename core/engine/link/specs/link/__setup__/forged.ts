@@ -61,6 +61,7 @@ export type Said = {
     readonly hello: string;
     readonly key: Key;
     readonly line: string;
+    readonly names?: string | undefined;
 };
 
 function keyOf(line: string): string {
@@ -80,5 +81,6 @@ export async function greeting(said: Said): Promise<Uint8Array> {
             hello: encoder.encode(said.hello),
         }),
     );
-    return encoder.encode(new Greeting({ hello: said.hello, key: said.line, proof }).written());
+    const key = said.names ?? said.line;
+    return encoder.encode(new Greeting({ hello: said.hello, key, proof }).written());
 }

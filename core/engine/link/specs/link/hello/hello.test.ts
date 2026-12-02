@@ -22,10 +22,11 @@ type Made = {
     readonly format?: number;
     readonly key?: Key;
     readonly line?: string;
+    readonly names?: string;
 };
 
 // value: the hello of a, signed for the door of b and the challenge given, unless the departures say otherwise: a line
-// of another key, another key to sign, another door, another format.
+// of another key, another key to sign, another door, another format, or a key named that is not the one that signed.
 async function helloOf(a: Mac, b: Mac, made: Made): Promise<Uint8Array> {
     return await greeting({
         challenge: made.challenge,
@@ -34,12 +35,13 @@ async function helloOf(a: Mac, b: Mac, made: Made): Promise<Uint8Array> {
         hello: a.hello,
         key: made.key ?? a.key,
         line: made.line ?? a.line,
+        names: made.names,
     });
 }
 
-// value: five hellos a forges at the door of b, each drawing a fresh challenge: one naming c's key, one signed by c's
-// key, one signed for another challenge, one signed for c's door, one signed for the format before; for each, the code
-// it was refused by and whether b's door answered nothing.
+// value: six hellos a forges at the door of b, each drawing a fresh challenge: one signed for c's key, one signed by
+// c's key, one signed for another challenge, one signed for c's door, one signed for the format before, one signed by
+// a that names c's key; for each, the code it was refused by and whether b's door answered nothing.
 async function forgedHellos(
     a: Mac,
     b: Mac,
@@ -51,6 +53,7 @@ async function forgedHellos(
         async () => await helloOf(a, b, { challenge: new Uint8Array(challengeSize) }),
         async (challenge) => await helloOf(a, b, { challenge, door: c }),
         async (challenge) => await helloOf(a, b, { challenge, format: format - 1 }),
+        async (challenge) => await helloOf(a, b, { challenge, names: c.line }),
     ];
     const out: (readonly [string, boolean])[] = [];
     for (const made of variants) {
@@ -137,7 +140,7 @@ describe('hello', () => {
         await pairOf(b, c);
         const stranger = await newMacOf('stranger', '0.42.0');
 
-        // When - a stranger asks a challenge, a hello comes with none, five hellos come forged, then one proved twice
+        // When - a stranger asks a challenge, a hello comes with none, six hellos come forged, then one proved twice
         const strangerDrawn = await outcome(b.link.challenge(background(), stranger.line));
         const none = await helloOf(a, b, { challenge: new Uint8Array() });
         const undrawn = await b.link.greet(background(), a.line, none);
@@ -152,7 +155,7 @@ describe('hello', () => {
             unpaired.code,
             unproved.code,
         ]);
-        expect(forged).toStrictEqual(Array.from({ length: 5 }, () => [unproved.code, true]));
+        expect(forged).toStrictEqual(Array.from({ length: 6 }, () => [unproved.code, true]));
         expect([proved.refused, code(twice.refused)]).toStrictEqual([undefined, unproved.code]);
         expect(after.failure?.code).toBe(unopened.code);
         expect(b.ran.names()).toStrictEqual([]);
