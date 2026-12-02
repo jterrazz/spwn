@@ -6,7 +6,7 @@ import { realKernel } from '../../../composition.ts';
 import { interrupted, tooLoud } from '../../../contract/errors.ts';
 import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { code, context, install, pipes, Places, realSystem } from '../__setup__/installed.ts';
+import { code, context, install, pipes, Places, realSystem } from '../../__setup__/installed.ts';
 
 // value: a child a program starts, and the pipes the test reads it by: `life` is held open by the child alone, so its
 // reader ends when everything the child started is gone; `ready` orders the program after the child, and `armed`

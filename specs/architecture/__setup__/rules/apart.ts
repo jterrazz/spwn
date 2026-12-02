@@ -20,11 +20,12 @@ import { sandboxFolder } from './sandbox.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
-// through Tauri's API.
+// through Tauri's API. The link rides ssh2 in the one folder of its transport (ADR-028, plan amendment 57).
 const libraries: Readonly<Record<string, readonly string[]>> = {
     '@tauri-apps/api': ['app/desktop'],
     react: ['app/desktop', 'ui'],
     'react-dom': ['app/desktop'],
+    ssh2: ['core/engine/link/internal/infrastructure/door'],
 };
 
 const replaces = 'the workspace requires the listed libraries alone, and replaces none';

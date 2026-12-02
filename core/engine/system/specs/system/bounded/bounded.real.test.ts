@@ -1,7 +1,7 @@
 import { real } from '@spwn/sandbox';
 import { join } from 'node:path';
 
-import { context, install, Places, realSystem } from '../__setup__/installed.ts';
+import { context, install, Places, realSystem } from '../../__setup__/installed.ts';
 
 const mebibyte = 1_048_576;
 

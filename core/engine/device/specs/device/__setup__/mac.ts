@@ -29,13 +29,16 @@ export type Mac = {
     readonly shelf: Process;
 };
 
-function composedOn(mac: Omit<Mac, 'brick'>): Mac {
+function composedOn(
+    mac: Omit<Mac, 'brick'>,
+    answered: () => readonly string[] = () => families,
+): Mac {
     return {
         ...mac,
         brick: compose({
             anchor: mac.anchor,
             clock,
-            families: () => families,
+            families: answered,
             key: mac.key,
             presence: mac.presence,
             shelf: mac.shelf,
@@ -43,13 +46,17 @@ function composedOn(mac: Omit<Mac, 'brick'>): Mac {
     };
 }
 
-export function newMac(): Mac {
-    return composedOn({
-        anchor: new Anchor(),
-        key: new Key(),
-        presence: new Presence(),
-        shelf: inProcess(),
-    });
+// value: a Mac of the proofs, whose program answers the families given, the book's own proofs' when none.
+export function newMac(answered?: () => readonly string[]): Mac {
+    return composedOn(
+        {
+            anchor: new Anchor(),
+            key: new Key(),
+            presence: new Presence(),
+            shelf: inProcess(),
+        },
+        answered,
+    );
 }
 
 // value: the same Mac with its engine quit and opened again, a brick composed anew that remembers nothing.

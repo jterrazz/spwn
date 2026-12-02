@@ -9,9 +9,14 @@
         "./engine/device": "./engine/device/composition.ts",
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/link": "./engine/link/composition.ts",
+        "./engine/link/contract": "./engine/link/contract/link.ts",
         "./engine/system": "./engine/system/composition.ts",
         "./engine/system/contract": "./engine/system/contract/local.ts",
         "./engine/vault": "./engine/vault/composition.ts"
+    },
+    "dependencies": {
+        "ssh2": "1.17.0"
     },
     "devDependencies": {
         "@spwn/emulate": "workspace:*",

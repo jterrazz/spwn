@@ -114,6 +114,7 @@ const engine = {
     'core/engine/specs/extensiontest/suite.ts': "import type { Api } from '../../../extension/extension.ts';\n",
     'core/engine/link/README.md': '# link\n',
     'core/engine/link/brick.yaml': brick('link', 'outline'),
+    'core/engine/link/internal/infrastructure/door/door.ts': "import { Server } from 'ssh2';\n",
     'core/engine/engine/brick.yaml': brick('engine', 'living', 'composes: true\nneeds: [core/kernel/call]\n'),
     'core/engine/engine/contract/extensions.ts': 'export type Extensions = readonly string[];\n',
     'core/engine/engine/composition.ts': engineComposition,

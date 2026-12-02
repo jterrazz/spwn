@@ -8,10 +8,7 @@ import type { Asking } from './lines.ts';
 import { brickOf, oracle } from './oracle.ts';
 import { callBy } from './owing.ts';
 import { recordings } from './recordings.ts';
-
-// value: one test of a `bun test` run that passed, as bun's JUnit report writes it: the file that holds it from the
-// root of the repository, its name, and the assertions it made.
-export type Case = { readonly assertions: number; readonly file: string; readonly name: string };
+import type { Case } from './report.ts';
 
 // value: what the repository holds of one zone: its Go tests, the tests of its TypeScript that ran and passed, its lines
 // of `untranslated.txt`, the calls its Go declares, the calls the port declares and the calls `untranslated.txt` owes
@@ -26,10 +23,15 @@ export type Facts = {
     readonly owedCalls: ReadonlySet<string>;
     readonly owed: readonly Untranslated[];
     readonly passed: readonly Case[];
+    readonly passedOnMac: readonly Case[] | undefined;
     readonly recorded: readonly string[];
     readonly refused: readonly string[];
+    readonly systems: ReadonlyMap<string, System>;
     readonly zone: string;
 };
+
+// value: the system a Go test file runs on: macOS alone, Linux alone, or any, by its name's suffix or its build line.
+export type System = 'any' | 'darwin' | 'linux';
 
 // value: what the runs of a zone ended with: `bun test` of the zone, and the differential and the replay of the
 // recordings against the port's engine when the zone has a call it compares, each the empty answer for a zone with none.
@@ -53,48 +55,17 @@ export type Judged = { readonly lines: readonly string[]; readonly missing: read
 const skipped = new Set(['.artifacts', '.git', 'node_modules']);
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 const testOf = /^func (?<name>Test\w+)\(/gmu;
-const caseOf = /<testcase\b(?<attributes>[^>]*?)(?:\/>|>(?<body>[\s\S]*?)<\/testcase>)/gu;
-const attributeOf = /(?<name>\w+)="(?<value>[^"]*)"/gu;
-const childOf = /<(?:error|failure|skipped)\b/u;
-const entities: Readonly<Record<string, string>> = {
-    '&amp;': '&',
-    '&apos;': "'",
-    '&gt;': '>',
-    '&lt;': '<',
-    '&quot;': '"',
-};
+const buildOf = /^\/\/go:build (?<system>darwin|linux)\s*$/mu;
 
-function unescaped(value: string): string {
-    return value.replaceAll(/&(?:amp|apos|gt|lt|quot);/gu, (one) => entities[one] ?? one);
-}
-
-function attributes(source: string): ReadonlyMap<string, string> {
-    return new Map(
-        [...source.matchAll(attributeOf)].map((one): [string, string] => [
-            one.groups?.name ?? '',
-            unescaped(one.groups?.value ?? ''),
-        ]),
-    );
-}
-
-// invariant: a twin is a test that RAN AND PASSED, read from the JUnit report of `bun test` of the zone, never from the
-// text of a test file: a case with a child (a failure, an error, a skip, which is what a todo is) is not kept, and a file
-// outside the repository is written from its root. The report is bun's, the cases are in the order it ran them.
-export function passed(report: string, root: string): readonly Case[] {
-    return [...report.matchAll(caseOf)].flatMap((one) => {
-        if (childOf.test(one.groups?.body ?? '')) {
-            return [];
-        }
-        const read = attributes(one.groups?.attributes ?? '');
-        const file = read.get('file') ?? '';
-        return [
-            {
-                assertions: Number(read.get('assertions') ?? 0),
-                file: file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file,
-                name: read.get('name') ?? '',
-            },
-        ];
-    });
+function systemOf(path: string, source: string): System {
+    if (path.endsWith('_darwin_test.go')) {
+        return 'darwin';
+    }
+    if (path.endsWith('_linux_test.go')) {
+        return 'linux';
+    }
+    const built = buildOf.exec(source)?.groups?.system;
+    return built === 'darwin' || built === 'linux' ? built : 'any';
 }
 
 function files(root: string, folder: string): readonly string[] {
@@ -177,10 +148,21 @@ export function facts(
                 .map((one) => one.name),
         ),
         passed: ran.filter((one) => one.file.startsWith(`${zone}/`)),
+        passedOnMac: undefined,
         recorded: kept.lines.map((one) => one.call),
         refused: [...own.refused, ...kept.refused],
+        systems: new Map(
+            found
+                .filter((one) => one.endsWith('_test.go'))
+                .map((one): [string, System] => [one, systemOf(one, text(root, one))]),
+        ),
         zone,
     };
+}
+
+// value: the facts of a zone with the tests that passed on macOS, read from the report of the same run in the macOS VM.
+export function withMac(found: Facts, onMac: readonly Case[]): Facts {
+    return { ...found, passedOnMac: onMac.filter((one) => one.file.startsWith(`${found.zone}/`)) };
 }
 
 // value: the title a Go test is given as a TypeScript test: its name with `test` for `Test`.
@@ -198,24 +180,35 @@ export function compares(found: Facts): readonly string[] {
 }
 
 // invariant: a Go test has a twin when a test of its brick ran, passed and asserted, named `test<Name>` alone or
-// followed by a colon and what it does; a twin that asserted nothing is named as that, never counted.
+// followed by a colon and what it does, on the system the Go test runs on: a Go test of macOS alone in the macOS VM's
+// report, every other in this machine's; a twin that asserted nothing is named as that, never counted.
 function twinless(found: Facts): readonly string[] {
     const owes = new Set(found.owed.map((one) => `${one.path}::${one.name}`));
     return found.goTests.flatMap((one) => {
         const key = `${one.path}::${one.name}`;
         const brick = brickOf(found.zone, one.path);
         const title = twin(one.name);
-        const twins = found.passed.filter(
+        const onMac = found.systems.get(one.path) === 'darwin';
+        const report = onMac ? found.passedOnMac : found.passed;
+        if (owes.has(key) || found.dropped.has(key)) {
+            return [];
+        }
+        if (report === undefined) {
+            return [
+                `${key} runs on macOS alone, and no report of the macOS VM was given (make port-layer MACOS=<report>)`,
+            ];
+        }
+        const twins = report.filter(
             (ran) =>
                 ran.file.startsWith(`${brick}/`) &&
                 (ran.name === title || ran.name.startsWith(`${title}:`)),
         );
-        if (owes.has(key) || found.dropped.has(key) || twins.some((ran) => ran.assertions > 0)) {
+        if (twins.some((passing) => passing.assertions > 0)) {
             return [];
         }
         return [
             twins.length === 0
-                ? `${key} has no twin \`${title}\` that ran and passed in ${brick}, and no line of untranslated.txt`
+                ? `${key} has no twin \`${title}\` that ran and passed in ${brick}${onMac ? ' on macOS' : ''}, and no line of untranslated.txt`
                 : `${key} has a twin \`${title}\` that asserts nothing`,
         ];
     });

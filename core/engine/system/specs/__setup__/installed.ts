@@ -1,11 +1,11 @@
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../../kernel/failure/failure.ts';
-import { createSystem, realKernel } from '../../../composition.ts';
-import type { Runner, System } from '../../../contract/local.ts';
-import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import { createSystem, realKernel } from '../../composition.ts';
+import type { Runner, System } from '../../contract/local.ts';
+import { ending } from '../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 
 // value: a program of the suite as a stand-in of the shell, written for the run: it says what it is told with the
 // shell's own words, and runs nothing of the computer but the shell.

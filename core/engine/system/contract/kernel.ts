@@ -213,8 +213,17 @@ export type KernelClock = {
 // ends it.
 export type Hold = { readonly ended: Promise<void>; readonly release: () => Promise<void> };
 
-// value: a signal that ends the process, as its consumer is told it.
-export type Signal = 'SIGINT' | 'SIGTERM';
+// value: a signal that ends the process, as its consumer is told it: an interrupt, a termination, and the hang-up of
+// the terminal or the parent it was started from.
+export type Signal = 'SIGHUP' | 'SIGINT' | 'SIGTERM';
+
+// value: this process's own two standard streams, as a program another started reads and answers them: the next bytes
+// of its input, nothing once it ended, and bytes written whole to its output, or the system's number for why not. A
+// process takes them once.
+export type Standard = {
+    readonly read: () => Promise<Uint8Array | undefined>;
+    readonly write: (bytes: Uint8Array) => Promise<Answer<undefined>>;
+};
 
 // value: what is let go when the process ends: the descriptor of a lock, or a listener.
 export type Releasable = { readonly fd: number } | { readonly listener: Listener };
@@ -224,7 +233,8 @@ export type Releasable = { readonly fd: number } | { readonly listener: Listener
 // ends; a descriptor its owner closes through the kernel, or a listener the kernel answered that its owner lets go,
 // leaves the list at that moment, so the number, given to another file, is never closed again, and no listener is let
 // go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the process;
-// `signalled` answers the handler's removal.
+// `signalled` is handed the signals its handler is told, every other left to the system's own way, and answers the
+// handler's removal.
 export type KernelSelf = {
     readonly executable: string;
     readonly exit: (code: number) => never;
@@ -232,7 +242,11 @@ export type KernelSelf = {
     readonly held: () => Hold;
     readonly pid: number;
     readonly releaseAtExit: (handle: Releasable) => void;
-    readonly signalled: (handler: (signal: Signal) => void) => () => void;
+    readonly signalled: <Told extends Signal>(
+        among: readonly Told[],
+        handler: (signal: Told) => void,
+    ) => () => void;
+    readonly standard: () => Standard;
     readonly uid: number;
 };
 
