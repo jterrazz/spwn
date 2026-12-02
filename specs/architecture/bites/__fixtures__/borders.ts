@@ -1,5 +1,27 @@
+import { createHash } from 'node:crypto';
+
 import { brick, coreExports, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
+
+const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
+
+const patchText = 'a patch of ssh2\n';
+
+const patchSum = createHash('sha256').update(patchText).digest('hex');
+
+const patchedFile = 'specs/architecture/patched.txt';
+
+const replaced = 'the workspace requires the listed libraries alone, and replaces none';
+
+// value: a workspace that patches a dependency, with the patch's file; the file that names the patched dependencies.
+function patching(key: string): Readonly<Record<string, string>> {
+    return {
+        'pnpm-workspace.yaml': `${workspace}\npatchedDependencies:\n    ${key}: ${patchFile}\n`,
+        [patchFile]: patchText,
+    };
+}
+
+export const namedPatch = { ...patching('ssh2@1.17.0'), [patchedFile]: `ssh2 1.17.0 ${patchSum} ADR-028 12\n` };
 
 const contractAlone = 'a brick reaches another through its contract alone';
 
@@ -211,6 +233,36 @@ export const fixturesI10: readonly Fixture[] = [
         breaks: 'a module that replaces a path',
         patch: { 'pnpm-workspace.yaml': `${workspace}\noverrides:\n    yaml: 2.0.0\n` },
         says: ['pnpm-workspace.yaml: overrides yaml: the workspace requires the listed libraries alone, and replaces none'],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a patched dependency that no line of patched.txt names',
+        patch: patching('ssh2@1.17.0'),
+        says: [`pnpm-workspace.yaml: patchedDependencies ssh2@1.17.0: ${patchedFile} names no ssh2 at 1.17.0: ${replaced}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a patched dependency named with the sha of another patch',
+        patch: { ...patching('ssh2@1.17.0'), [patchedFile]: `ssh2 1.17.0 ${'0'.repeat(64)} ADR-028 12\n` },
+        says: [`pnpm-workspace.yaml: patchedDependencies ssh2@1.17.0: the patch ${patchFile} has sha256 ${patchSum}, and ${patchedFile} names ${'0'.repeat(64)}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a patched dependency whose version moved past its line',
+        patch: { ...patching('ssh2@1.17.1'), [patchedFile]: `ssh2 1.17.0 ${patchSum} ADR-028 12\n` },
+        says: [
+            `pnpm-workspace.yaml: patchedDependencies ssh2@1.17.1: ${patchedFile} names no ssh2 at 1.17.1: ${replaced}`,
+            `${patchedFile}:1: names ssh2 at 1.17.0, which pnpm-workspace.yaml does not patch`,
+        ],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a line of patched.txt that carries no record and no amendment',
+        patch: { ...patching('ssh2@1.17.0'), [patchedFile]: `ssh2 1.17.0 ${patchSum}\n` },
+        says: [
+            `${patchedFile}:1: \`ssh2 1.17.0 ${patchSum}\` is no \`<name> <version> <sha256> <ADR-NNN> <amendment>\``,
+            `pnpm-workspace.yaml: patchedDependencies ssh2@1.17.0: ${patchedFile} names no ssh2 at 1.17.0: ${replaced}`,
+        ],
     },
     {
         rule: 'I-10',

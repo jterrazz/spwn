@@ -12,6 +12,7 @@ import {
     fixturesI10,
     fixturesI15,
     fixturesI18,
+    namedPatch,
 } from './__fixtures__/borders.ts';
 import {
     fixturesI01,
@@ -82,6 +83,16 @@ describe('bites', () => {
             expect(said(rules, sound(), fixture)).toStrictEqual(fixture.says);
         },
     );
+
+    test('a patched dependency named with its version and the sha of its patch is refused by no rule', () => {
+        // Given - the sound tree with a patched dependency and the line of patched.txt that names it
+        const files = { ...sound(), ...namedPatch };
+
+        // Then - the rule that refuses a patched dependency says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-10', says: [] })).toStrictEqual(
+            [],
+        );
+    });
 
     test('a brick of the kernel declares a document of the kernel', () => {
         // Given - the sound tree with a file of the kernel that declares one

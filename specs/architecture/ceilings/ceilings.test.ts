@@ -147,6 +147,31 @@ describe('ceilings', () => {
         expect(() => measure(gone)).toThrow('core/plugin/api.txt is not in the tree');
     });
 
+    test('the patched dependencies stand outside the sum, rise by a line alone, and are held to their lines', () => {
+        // Given - patched.txt with one line kept; then the same file with two lines; then a debt raised beside it
+        const kept = `${written}specs/architecture/patched.txt ceiling 1\n`;
+        const base = countsOf(kept).counts;
+        const risen = countsOf(
+            `${written}specs/architecture/patched.txt ceiling 2\n`,
+        ).counts;
+        const raised = countsOf(
+            `${written.replace('pending.txt ceiling 2', 'pending.txt ceiling 3')}specs/architecture/patched.txt ceiling 1\n`,
+        ).counts;
+        const counted = new Set(['specs/architecture/patched.txt']);
+        const measured = measure(filesOf(tree({ 'specs/architecture/patched.txt': 'a\nb\n' })));
+
+        // Then - the rise is no loosening, a debt raised beside it still is, and the count is held to its lines
+        expect(loosened(base, risen, counted)).toStrictEqual([]);
+        expect(loosened(base, raised, counted)).toStrictEqual([
+            'the ceiling of specs/systems/pending.txt rose from 2 to 3',
+            'the ceilings sum to 17, above the 16 of the base branch: no list, renamed or new, grows the debt',
+        ]);
+        expect(held(risen, measured)).toStrictEqual([]);
+        expect(held(base, measured)).toStrictEqual([
+            'specs/architecture/patched.txt counts 2, above its ceiling of 1',
+        ]);
+    });
+
     test('the floor of compared calls cannot leave while the port lives', () => {
         // Given - the port's compared calls gone, its untranslated tests still there; then both gone
         const alone = filesOf(without('specs/port/compared.txt'));
