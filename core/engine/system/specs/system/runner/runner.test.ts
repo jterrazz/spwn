@@ -4,8 +4,8 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import { hold } from '../../../../../kernel/secret/value.ts';
 import { interrupted, noProgram, tooLoud } from '../../../contract/errors.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
-import { code, context, installed, Places, realSystem, suite } from '../__setup__/installed.ts';
-import type { Installs } from '../__setup__/installed.ts';
+import { code, context, installed, Places, realSystem, suite } from '../../__setup__/installed.ts';
+import type { Installs } from '../../__setup__/installed.ts';
 
 const places = new Places();
 

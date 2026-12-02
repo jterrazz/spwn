@@ -5,7 +5,7 @@ import { realKernel } from '../../../composition.ts';
 import { interrupted, tooLoud } from '../../../contract/errors.ts';
 import { kernelDoor } from '../../../internal/infrastructure/local/__tests__/__setup__/door.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import { code, context, install, pipes, Places, realSystem } from '../__setup__/installed.ts';
+import { code, context, install, pipes, Places, realSystem } from '../../__setup__/installed.ts';
 
 const places = new Places();
 

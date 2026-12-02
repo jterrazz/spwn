@@ -1,14 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { closeSync } from 'node:fs';
 
-import type {
-    Boot,
-    Kernel,
-    KernelSelf,
-    Listener,
-    Releasable,
-    Signal,
-} from '../../../contract/kernel.ts';
+import type { Boot, Kernel, KernelSelf, Listener, Releasable } from '../../../contract/kernel.ts';
 import { numbering, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
 import { clock } from './clock.ts';
@@ -19,6 +12,7 @@ import { holding } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
 import { killed, spawned, terminal } from './spawned.ts';
+import { signalled, standard } from './standard.ts';
 
 // invariant: the real kernel: the verbs before the door over `node:fs`, the door this program carries loaded through
 // `door.ts`, the sockets over Bun, the clock, randomness and the process. Every verb runs its system call at once and
@@ -91,8 +85,11 @@ function booted(loading: Loading, closed: (fd: number) => void): Boot {
     };
 }
 
-function processed(releasing: Releasable[], ending: Ending): KernelSelf {
-    const signals: readonly Signal[] = ['SIGTERM', 'SIGINT'];
+function processed(
+    releasing: Releasable[],
+    ending: Ending,
+    numbered: Numbering['numbered'],
+): KernelSelf {
     return {
         executable: process.execPath,
         exit: (code) => {
@@ -107,19 +104,8 @@ function processed(releasing: Releasable[], ending: Ending): KernelSelf {
         releaseAtExit: (handle) => {
             releasing.push(handle);
         },
-        signalled: (handler) => {
-            const told = (signal: Signal): void => {
-                handler(signal);
-            };
-            for (const signal of signals) {
-                process.on(signal, told);
-            }
-            return () => {
-                for (const signal of signals) {
-                    process.off(signal, told);
-                }
-            };
-        },
+        signalled,
+        standard: () => standard(numbered),
         uid: process.getuid?.() ?? -1,
     };
 }
@@ -143,7 +129,7 @@ export function realKernel(ending: Ending): Kernel {
         },
         named,
         random: (count) => new Uint8Array(randomBytes(count)),
-        self: processed(releasing, ending),
+        self: processed(releasing, ending, numbered),
         spawn: async (spawn) => await spawned(numbered, spawn),
     };
 }
