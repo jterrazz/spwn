@@ -10,8 +10,7 @@ function entries(tree: Tree): readonly string[] {
     );
 }
 
-// value: whether a file is a proof's: under a folder `specs` at any depth, the fake systems kit among them, or a file
-// of tests.
+// value: a proof's file: under any `specs` folder, the kit among them, or a test.
 function proofs(path: string): boolean {
     return underSpecs(path) || /\.(?:test|spec)\.[cm]?tsx?$/u.test(path);
 }
