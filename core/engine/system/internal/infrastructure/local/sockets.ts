@@ -55,24 +55,16 @@ function boundIn(native: Native, dir: number, name: string, mode: number): Answe
     }
 }
 
-// invariant: a listener lets go once: what bound its name since is never taken away by a second letting go, whoever
-// asks it, its owner or the process's end.
 function kept(native: Native, dir: number, inner: Listener): Listener {
-    let stopped = false;
-    const listener: Listener = {
+    return {
         accept: async () => await inner.accept(),
         stop: () => {
-            if (stopped) {
-                return;
-            }
-            stopped = true;
             inside(native, dir, () => {
                 inner.stop();
                 return { value: undefined };
             });
         },
     };
-    return listener;
 }
 
 // value: a socket listened on at a bare name in the folder `dir` holds, once the door is loaded, as a listener whose

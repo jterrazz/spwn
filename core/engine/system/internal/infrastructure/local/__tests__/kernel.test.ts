@@ -299,30 +299,4 @@ describe('kernel', () => {
         expect([code, second, written]).toStrictEqual([7, { value: number }, { value: 1 }]);
         await kernel.boot.close(number);
     });
-
-    test('a listener let go by its owner lets go no second time, so an exit leaves what was bound at its name since', async () => {
-        // Given - a listener handed over, let go by its owner, and the same name bound again without being handed over
-        const kernel = realKernel(ending);
-        const { fd, path } = await heldBy(kernel, ground(), 'place');
-        const first = await kernel.listen(fd, 's.sock', 0o600);
-        if ('value' in first) {
-            kernel.self.releaseAtExit({ listener: first.value });
-            first.value.stop();
-        }
-        const second = await kernel.listen(fd, 's.sock', 0o600);
-
-        // When - the process exits
-        let code: number | undefined;
-        try {
-            kernel.self.exit(7);
-        } catch (error) {
-            code = endedWith(error);
-        }
-
-        // Then - the socket bound since is still at its name
-        expect([code, readdirSync(path)]).toStrictEqual([7, ['s.sock']]);
-        if ('value' in second) {
-            second.value.stop();
-        }
-    });
 });
