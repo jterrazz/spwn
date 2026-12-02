@@ -10,12 +10,13 @@ import {
     onGuest,
     settled,
 } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { install, Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { code } from '../../__setup__/runner.adapter.ts';
 
 const fixture = fileURLToPath(new URL('__fixtures__/attend.ts', import.meta.url));
-const places = new Places();
+const places = new Places(temporaryFolder);
 
 afterEach(settled);
 

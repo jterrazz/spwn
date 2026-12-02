@@ -107,6 +107,9 @@ importers:
       '@spwn/emulate':
         specifier: workspace:*
         version: link:../emulate
+      '@spwn/sandbox':
+        specifier: workspace:*
+        version: link:../sandbox
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
@@ -141,7 +144,7 @@ importers:
         specifier: 1.4.5
         version: 1.4.5
 
-  primitives:
+  sandbox:
     devDependencies:
       '@types/bun':
         specifier: 1.4.5
@@ -149,12 +152,9 @@ importers:
       bun-types:
         specifier: 1.4.5
         version: 1.4.5
-
-  primitives/spec/package:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.5
-        version: 26.6.5
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
   specs:
     devDependencies:

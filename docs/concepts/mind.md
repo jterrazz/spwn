@@ -2,7 +2,7 @@
 
 An agent is three layers, identity, skills and memory, and the line between them is how each behaves over time.
 
-The brick that holds an agent is [`core/agent/agent`](../../core/agent/agent/README.md), and it holds an agent as the Library lays one: its file `agents/<name>.yaml`, and beside it the folder of its `SOUL.md` and its layers, made, edited, forked, exported, imported and deleted, with no run yet. This page is the design the brick grows into, so nothing below the folder is proved by code until a lot says so.
+The brick that holds an agent is `core/agent/agent`, a draft since beta 1.0 is the Machine domain alone ([its outline](../../__drafts__/outline/core/agent/agent/README.md)), and it holds an agent as the Library lays one: its file `agents/<name>.yaml`, and beside it the folder of its `SOUL.md` and its layers, made, edited, forked, exported, imported and deleted, with no run yet. This page is the design the brick grows into, so nothing below the folder is proved by code until a lot says so.
 
 ## The three layers
 

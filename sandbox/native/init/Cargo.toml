@@ -1,0 +1,17 @@
+[package]
+name = "init"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# value: the one crate the init is built from, the door's own at the door's exact version: the names and numbers of the
+# system's calls.
+[dependencies]
+libc = { version = "=0.2.191", default-features = false }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

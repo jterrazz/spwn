@@ -6,9 +6,10 @@ import {
     onGuest,
     settled,
 } from '../../../internal/infrastructure/local/__tests__/__setup__/guest.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
 import { Places } from '../../__setup__/installed.ts';
 
-const places = new Places();
+const places = new Places(temporaryFolder);
 
 afterEach(settled);
 
@@ -24,7 +25,7 @@ function answering(door: Door, told: Answer<Account>): Door {
 onGuest('account', () => {
     test("the home of the account is its user's in the system's list, whole and clean, or none", async () => {
         // Given - the real door, and doors whose list says a home that is not whole, not clean, or says nothing
-        const { door, state } = await kernelDoor(realKernel(ending));
+        const { door, state } = await kernelDoor(realKernel(ending), temporaryFolder);
         places.adopt(state);
         const listed = await door.getpwuid();
         const homes = ['users/neo', '/home/neo/', '/home/../neo', ''];

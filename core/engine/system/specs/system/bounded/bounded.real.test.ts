@@ -1,16 +1,17 @@
+import { real } from '@spwn/sandbox';
 import { join } from 'node:path';
 
 import { context, install, Places, realSystem } from '../../__setup__/installed.ts';
 
-const places = new Places();
-
-afterEach(() => {
-    places.end();
-});
-
 const mebibyte = 1_048_576;
 
-describe('bounded', () => {
+real.describe('bounded', { on: ['linux', 'macos'] }, (box) => {
+    const places = new Places(box.folder);
+
+    afterEach(() => {
+        places.end();
+    });
+
     test('what a program says is held near its size, never several copies of it', async () => {
         // Given - a program that says 60 MiB under a bound of 64 MiB, and the memory the engine holds before
         const place = places.place();

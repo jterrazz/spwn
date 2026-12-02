@@ -1,4 +1,13 @@
-import { differs, lines, listed, passingFiles, read, tells } from '../__setup__/stories.ts';
+import {
+    apart,
+    differs,
+    droppedFiles,
+    lines,
+    listed,
+    passingFiles,
+    read,
+    tells,
+} from '../__setup__/stories.ts';
 
 const root = '/work/spwn';
 
@@ -133,5 +142,30 @@ describe('stories', () => {
         ]);
         expect(differs(list, list)).toStrictEqual([]);
         expect(listed('')).toStrictEqual([]);
+    });
+
+    test('a story file dropped by a decision is told dropped, never passing nor failing, and a dropped file the run did not report is named', () => {
+        // Given - the report, with its failing story file dropped by a decision, and a dropped file the run never reported
+        const told = read(report(), root);
+        const dropped = droppedFiles(
+            [
+                'app/cli/specs/stories/bare/configuration.spec.yaml dropped by DECISIONS "beta 1.0 is the Machine domain alone": a story of a dropped family',
+                '',
+                'app/cli/specs/stories/agents/gone.spec.yaml dropped by DECISIONS "beta 1.0 is the Machine domain alone": a file moved away',
+            ].join('\n'),
+        );
+        const split = typeof told === 'string' ? undefined : apart(told, dropped);
+
+        // Then - the dropped file is told apart and counts neither way, the other file is kept, and the unreported one is named
+        expect(split?.told).toStrictEqual([
+            'dropped app/cli/specs/stories/bare/configuration.spec.yaml',
+        ]);
+        expect(split === undefined ? [] : lines(split.kept)).toStrictEqual([
+            'fail extensions/notes/specs/stories/list.spec.yaml: Error: spawn bun ENOENT',
+        ]);
+        expect(split?.kept.passing).toBe(0);
+        expect(split?.stale).toStrictEqual([
+            'app/cli/specs/stories/agents/gone.spec.yaml is listed dropped and the run reported no such story file',
+        ]);
     });
 });
