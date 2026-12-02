@@ -1,0 +1,156 @@
+import { closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { failed, noProgram } from '../../../contract/errors.ts';
+import type { Command } from '../../../contract/local.ts';
+import { code, context, install, installed, Places, realSystem } from '../__setup__/installed.ts';
+
+const places = new Places();
+
+afterEach(() => {
+    places.end();
+});
+
+async function codes(commands: readonly Command[]): Promise<readonly string[]> {
+    return await Promise.all(
+        commands.map(
+            async (command) =>
+                await code(async () => await realSystem().programs.run(context, command)),
+        ),
+    );
+}
+
+describe('refused', () => {
+    test('a program is found on the path it is given and never on the engine’s, even one the engine has', async () => {
+        // Given - `sh`, which the engine's own path holds
+        // When - it is run by its bare name with no path, then with a path of nothing
+        const told = await codes([{ program: 'sh' }, { env: ['PATH=/nowhere'], program: 'sh' }]);
+
+        // Then - it is no program
+        expect(told).toStrictEqual([noProgram.code, noProgram.code]);
+    });
+
+    test('a name that climbs, a path that is not from the root, and a folder are no program', async () => {
+        // Given - the suite's programs, a folder on the path, and names that climb out of it
+        const place = installed(places);
+        const env = [`PATH=${place}/first`];
+        const commands: readonly Command[] = [
+            { env, program: '..' },
+            { env, program: '.' },
+            { env, program: '' },
+            { env, program: '../first/greets' },
+            { env, program: `${place}/first` },
+            { env: [`PATH=${place}`], program: 'first' },
+        ];
+
+        // When - each is run
+        const told = await codes(commands);
+
+        // Then - none is a program
+        expect(told).toStrictEqual(commands.map(() => noProgram.code));
+    });
+
+    test('a file that cannot be run is no program, though the path holds it', async () => {
+        // Given - a plain file with no bit to run it, on the path
+        const place = places.place();
+        writeFileSync(join(place, 'plain'), '#!/bin/sh\nexit 0\n', { mode: 0o644 });
+
+        // When - it is run by name and by path
+        const told = await codes([
+            { env: [`PATH=${place}`], program: 'plain' },
+            { program: join(place, 'plain') },
+        ]);
+
+        // Then - it is no program
+        expect(told).toStrictEqual([noProgram.code, noProgram.code]);
+    });
+
+    test('the words of a command reach the program as they are written, through no shell', async () => {
+        // Given - a program that says each word it is handed on a line of its own, and words a shell would read
+        const place = places.place();
+        install(
+            join(place, 'words'),
+            '#!/bin/sh\nfor word in "$@"; do printf \'%s\\n\' "$word"; done\n',
+        );
+        const words = [
+            '$(touch made)',
+            '`touch made`',
+            '; touch made',
+            '$HOME',
+            "'",
+            '"',
+            '*',
+            '',
+            'a b',
+        ];
+
+        // When - it is run with them, in its folder
+        const ran = await realSystem().programs.run(context, {
+            args: words,
+            dir: place,
+            program: join(place, 'words'),
+        });
+
+        // Then - each word came as written, and nothing was made
+        expect([ran.output, existsSync(join(place, 'made'))]).toStrictEqual([
+            words.map((word) => `${word}\n`).join(''),
+            false,
+        ]);
+    });
+
+    test('a program runs in the folder it is given', async () => {
+        // Given - a folder, and the system's own `pwd`
+        const place = places.place();
+
+        // When - it is run there
+        const ran = await realSystem().programs.run(context, {
+            args: ['-P'],
+            dir: place,
+            program: '/bin/pwd',
+        });
+
+        // Then - it said that folder
+        expect(ran.output).toBe(`${place}\n`);
+    });
+
+    test('a program is handed no descriptor the engine holds', async () => {
+        // Given - a file the engine holds open, and a program that reads that descriptor's number
+        const place = places.place();
+        writeFileSync(join(place, 'held'), 'held by the engine');
+        const fd = openSync(join(place, 'held'), 'r');
+        install(
+            join(place, 'reads'),
+            `#!/bin/sh\nif (cat <&${String(fd)}) 2>/dev/null; then :; fi\nprintf done\n`,
+        );
+
+        // When - it runs
+        const ran = await realSystem().programs.run(context, { program: join(place, 'reads') });
+        closeSync(fd);
+
+        // Then - it read nothing the engine holds
+        expect(ran.output).toBe('done');
+    });
+
+    test('a variable written twice is the child’s last, and a line that is no variable is refused before anything runs', async () => {
+        // Given - a program that says a variable, and one that marks a file if it runs
+        const place = installed(places);
+        install(join(place, 'marks'), `#!/bin/sh\n: > '${join(place, 'ran')}'\n`);
+
+        // When - it is given the variable twice, then the other a line that is no variable
+        const twice = await realSystem().programs.run(context, {
+            env: ['GIVEN=first', 'GIVEN=last'],
+            program: `${place}/first/given`,
+        });
+        const told = await codes([
+            { env: ['GIVEN'], program: join(place, 'marks') },
+            { env: ['=value'], program: join(place, 'marks') },
+        ]);
+
+        // Then - it said the last, the lines were refused, and nothing ran
+        expect([twice.output, told, existsSync(join(place, 'ran'))]).toStrictEqual([
+            'last',
+            [failed.code, failed.code],
+            false,
+        ]);
+    });
+});
