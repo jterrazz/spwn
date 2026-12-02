@@ -20,7 +20,7 @@ import type { Rule } from '../rule.ts';
 import { lineOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { patchedRefusals } from './patched.ts';
-import { withinSandbox } from './sandbox.ts';
+import { portOrBuilder, withinSandbox } from './sandbox.ts';
 
 // value: the libraries the workspace may depend on, and the places that import each; the folder of these laws may
 // import each of them too. The window and its components are drawn with React, and the window reaches its shell
@@ -139,9 +139,12 @@ function placed(tree: Tree, file: string, name: string): boolean {
     );
 }
 
-// value: the root's proofs, the emulator and tier R's harness, which a proof imports from outside the skeleton.
+// value: the root's proofs, the emulator, the cell's harness, and the builder of the specifications with the port its
+// services implement, which a proof imports from outside the skeleton.
 function forProofs(path: string): boolean {
-    return within(path, marker) || withinEmulator(path) || withinSandbox(path);
+    return (
+        within(path, marker) || withinEmulator(path) || withinSandbox(path) || portOrBuilder(path)
+    );
 }
 
 function judgedEdge(tree: Tree, file: string, edge: Edge): string | undefined {

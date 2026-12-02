@@ -41,6 +41,7 @@ import {
     fixturesR06,
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
+import { fixturesI37 } from './__fixtures__/specifications.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
 
 const fixtures: readonly Fixture[] = [
@@ -77,6 +78,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI34,
     ...fixturesI35,
     ...fixturesI36,
+    ...fixturesI37,
     ...fixturesV01,
     ...fixturesR01,
     ...fixturesR02,

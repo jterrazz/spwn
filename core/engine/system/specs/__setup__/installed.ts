@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { createSystem, realKernel } from '../../composition.ts';
-import type { Runner, System } from '../../contract/local.ts';
+import type { System } from '../../contract/local.ts';
 import { ending } from '../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 
 // value: a program of the suite as a stand-in of the shell, written for the run: it says what it is told with the
@@ -18,16 +18,6 @@ export type Program = {
     readonly reads?: boolean;
     readonly says?: string;
 };
-
-// value: a computer a runner stands for, given the suite's programs: the runner, and the folder from the root the
-// programs were installed under, each at its folder and name below it.
-export interface Computer {
-    readonly place: string;
-    readonly runner: Runner;
-}
-
-// value: the way a test has a computer install the programs it is handed, as the Go's contract suite is handed one.
-export type Installs = (installed: Readonly<Record<string, Program>>) => Computer;
 
 function script(program: Program): string {
     return `${[
@@ -62,7 +52,7 @@ export async function code(act: () => Promise<unknown>): Promise<string> {
 }
 
 // value: folders of the test's own, taken from what the test hands it: the system's temporary one for a bare test, its
-// box for a test of tier R; and the readers of their pipes, each taken away when the test ends, so a test that fails
+// cell or its contract for a test of the real system; and the readers of their pipes, each taken away when the test ends, so a test that fails
 // leaves no reader waiting on a pipe nobody opens.
 export class Places {
     readonly #folder: (name: string) => string;
@@ -96,6 +86,25 @@ export class Places {
         for (const made of this.#made.splice(0)) {
             rmSync(made, { force: true, recursive: true });
         }
+    }
+}
+
+// value: what a chain of a cell or a contract hands a test of the real system: folders of its own on a real file system.
+export interface Folders {
+    readonly folder: (name: string) => string;
+}
+
+// invariant: the places an act took and the readers of their pipes are taken away when the act ends, however it ends,
+// so a chain that failed leaves no reader waiting on a pipe nobody opens.
+export async function inPlaces<Value>(
+    folders: Folders,
+    act: (places: Places) => Promise<Value>,
+): Promise<Value> {
+    const places = new Places(folders.folder);
+    try {
+        return await act(places);
+    } finally {
+        places.end();
     }
 }
 
