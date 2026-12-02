@@ -5,10 +5,12 @@ import { join } from 'node:path';
 export type Named = { readonly name: string; readonly path: string };
 
 // value: one row of `divergences.md`: its section, what differs, the line asked when the section is the wire's and the
-// row writes one, what asked for it, the tests red on the oracle's answer, and the line of the file it stands on.
+// row writes one, the path from the home when it is the files left's, what asked for it, the tests red on the
+// oracle's answer, and the line of the file it stands on.
 export type Divergence = {
     readonly asked: string;
     readonly by: string;
+    readonly left: string;
     readonly line: number;
     readonly section: string;
     readonly subject: string;
@@ -23,11 +25,11 @@ export type Untranslated = Named & {
 };
 
 const cells = 5;
-const named = /^`([^`]+)` › (.+)$/u;
-const owedLine = /^(\S+)::(\S+) owed by ([A-Z0-9-]+): (.+)$/u;
+const named = /^`(?<path>[^`]+)` › (?<name>.+)$/u;
+const owedLine = /^(?<path>\S+)::(?<name>\S+) owed by (?<owner>[A-Z0-9-]+): (?<reason>.+)$/u;
 
-function split(row: string): string[] {
-    return row
+function split(text: string): string[] {
+    return text
         .trim()
         .replace(/^\|/u, '')
         .replace(/\|$/u, '')
@@ -40,7 +42,7 @@ function tests(cell: string): readonly Named[] | undefined {
     if (found.length === 0 || found.some((one) => one === null)) {
         return undefined;
     }
-    return found.map((one) => ({ name: one?.[2] ?? '', path: one?.[1] ?? '' }));
+    return found.map((one) => ({ name: one?.groups?.name ?? '', path: one?.groups?.path ?? '' }));
 }
 
 // value: the line a row of the wire asks: the first text in backticks of its first cell that is a line with a call.
@@ -48,17 +50,19 @@ function asked(section: string, subject: string): string {
     if (section !== 'The wire') {
         return '';
     }
-    const line = /`(\{"call":[^`]*\})`/u.exec(subject);
-    return line?.[1] ?? '';
+    const line = /`(?<line>\{"call":[^`]*\})`/u.exec(subject);
+    return line?.groups?.line ?? '';
 }
 
-function row(section: string, text: string, line: number): Divergence | string {
+function divergence(section: string, text: string, line: number): Divergence | string {
     const said = split(text);
     const where = `divergences.md:${String(line)}`;
     if (said.length !== cells) {
         return `${where}: a row of ${String(said.length)} cells, where a section holds ${String(cells)}`;
     }
-    const [subject = '', , , by = '', red = ''] = said;
+    const subject = said[0] ?? '';
+    const by = said[3] ?? '';
+    const red = said[4] ?? '';
     const found = tests(red);
     if (found === undefined) {
         return `${where}: \`${red}\` names no test as \`<path>\` › <name>`;
@@ -66,7 +70,9 @@ function row(section: string, text: string, line: number): Divergence | string {
     if (by === '') {
         return `${where}: the row says nothing of what asked for it`;
     }
-    return { asked: asked(section, subject), by, line, section, subject, tests: found };
+    const left =
+        section === 'The files left' ? (/`(?<path>[^`]+)`/u.exec(subject)?.groups?.path ?? '') : '';
+    return { asked: asked(section, subject), by, left, line, section, subject, tests: found };
 }
 
 // invariant: a row is a line of a table under a `##` heading, past its head and its rule; every other line is prose.
@@ -85,7 +91,7 @@ export function divergences(text: string): {
         } else if (line.startsWith('|')) {
             seen += 1;
             if (seen > 2) {
-                const read = row(section, line, index + 1);
+                const read = divergence(section, line, index + 1);
                 if (typeof read === 'string') {
                     refused.push(read);
                 } else {
@@ -113,7 +119,7 @@ export function untranslated(text: string): {
                 `untranslated.txt:${String(index + 1)}: \`${line}\` is no \`<path>::<name> owed by <lot>: <reason>\``,
             );
         } else {
-            const [, path = '', name = '', owner = '', reason = ''] = read;
+            const { name = '', owner = '', path = '', reason = '' } = read.groups ?? {};
             lines.push({ line: index + 1, name, owner, path, reason });
         }
     }
@@ -146,8 +152,13 @@ export function held(root: string, given: readonly Named[]): readonly string[] {
     });
 }
 
+// value: the path a line of `untranslated.txt` names for a file the oracle's engine leaves in its home and the port's
+// does not yet: `differential::<path from the home>`, which the differential holds, never a file of the repository.
+export const leftBy = 'differential';
+
 // invariant: a line is owed when its file holds the Go test it names (`func <name>(`) or, for a file that is no Go,
-// the name it gives in quotes, and the lot that owes it is a lot of the plan.
+// the name it gives in quotes, and the lot that owes it is a lot of the plan; a file left is the differential's to
+// hold, which fails on one no engine leaves any more.
 export function owed(
     root: string,
     lines: readonly Untranslated[],
@@ -156,9 +167,12 @@ export function owed(
     return lines.flatMap((one) => {
         const text = holds(root, one.path) ?? '';
         const written = one.path.endsWith('.go') ? `func ${one.name}(` : `"${one.name}"`;
-        const missing = text.includes(written)
-            ? []
-            : [`${one.path} holds no ${one.path.endsWith('.go') ? 'Go test' : 'line'} ${one.name}`];
+        const missing =
+            one.path === leftBy || text.includes(written)
+                ? []
+                : [
+                      `${one.path} holds no ${one.path.endsWith('.go') ? 'Go test' : 'line'} ${one.name}`,
+                  ];
         const unplanned = plan.has(one.owner)
             ? []
             : [

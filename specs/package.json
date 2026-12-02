@@ -4,6 +4,11 @@
     "private": true,
     "description": "The proofs of the whole repository that no zone owns, on Bun: the check of what a shipped program was built from, and the rules, the systems, the adapters and the acceptance to come.",
     "type": "module",
+    "exports": {
+        "./systems/kit": "./systems/__setup__/kit.ts",
+        "./systems/oracle": "./systems/oracle/__setup__/oracle.ts",
+        "./systems/world": "./systems/__setup__/world.ts"
+    },
     "devDependencies": {
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5",

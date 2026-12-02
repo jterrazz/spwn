@@ -1,0 +1,21 @@
+{
+    "left": [
+        ".local folder 700",
+        ".local/share folder 700",
+        ".local/share/spwn-next folder 700",
+        ".local/share/spwn-next/vms folder 700",
+        ".local/state folder 700",
+        ".local/state/spwn-next folder 700",
+        ".local/state/spwn-next/engine.lock file 600",
+        ".local/state/spwn-next/logs folder 700",
+        ".local/state/spwn-next/logs/engine.log file 600",
+        ".local/state/spwn-next/memory.db file 600"
+    ],
+    "told": {
+        "{\"call\":\"engine.status\",\"input\":{}}": "{\"answer\":{\"open\":true,\"pid\":0,\"since\":\"0001-01-01T00:00:00Z\",\"socket\":\"<home of the proof>/.local/state/spwn-next/engine.sock\"}}\n",
+        "{\"call\":\"no.such\",\"input\":{}}": "{\"failure\":{\"code\":\"call.unknown\",\"type\":\"not-found\",\"when\":\"the program lists no brick that answers this call\",\"repair\":\"list the brick that owns the call in the program's composition\",\"subject\":\"no.such\"}}\n",
+        "not a line of JSON": "",
+        "{\"input\":{}}": "{\"failure\":{\"code\":\"call.unknown\",\"type\":\"not-found\",\"when\":\"the program lists no brick that answers this call\",\"repair\":\"list the brick that owns the call in the program's composition\"}}\n",
+        "{\"call\":\"engine.status\",\"input\":{\"extra\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.status\",\"said\":\"json: unknown field \\\"extra\\\"\"}}\n"
+    }
+}
