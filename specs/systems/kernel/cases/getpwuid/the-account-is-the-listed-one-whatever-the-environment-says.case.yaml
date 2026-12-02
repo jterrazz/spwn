@@ -2,3 +2,4 @@ description: the account this process runs as, its real user, is the name and th
 given: { tree: {}, environment: { HOME: /nowhere, USER: evil, LOGNAME: evil } }
 calls:
     - { verb: getpwuid, answer: { value: { home: $home, name: $name } } }
+branches: [getpwuid/done]

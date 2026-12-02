@@ -27,36 +27,36 @@ export const doorBytes = new TextEncoder().encode('the emulated door of @spwn/em
 
 export const doorDigest = createHash('sha256').update(doorBytes).digest('hex');
 
-// value: the door's verbs that name files in a folder, each answered as a promise.
+// value: the door's verbs that name files in a folder, each answered as a promise through a branch named by its verb.
 function namesOf(way: Doorway, { answered, done }: Answers) {
     return {
         fchmodat: async (dir: number, name: string, mode: number) =>
-            await done(() => {
+            await done('fchmodat', () => {
                 fchmodat(way, dir, name, mode);
             }),
         fstatat: async (dir: number, path: string, flags: number) =>
-            await answered(() => fstatat(way, dir, path, flags)),
+            await answered('fstatat', () => fstatat(way, dir, path, flags)),
         linkat: async (dir: number, from: string, to: string) =>
-            await done(() => {
+            await done('linkat', () => {
                 linkat(way, dir, [from, to]);
             }),
         mkdirat: async (dir: number, name: string, mode: number) =>
-            await done(() => {
+            await done('mkdirat', () => {
                 mkdirat(way, dir, name, mode);
             }),
-        readdir: async (fd: number) => await answered(() => readdir(way, fd)),
+        readdir: async (fd: number) => await answered('readdir', () => readdir(way, fd)),
         readlinkat: async (dir: number, name: string) =>
-            await answered(() => readlinkat(way, dir, name)),
+            await answered('readlinkat', () => readlinkat(way, dir, name)),
         renameat: async (dir: number, from: string, to: string, flags: number) =>
-            await done(() => {
+            await done('renameat', () => {
                 renameat(way, dir, [from, to], flags);
             }),
         symlinkat: async (dir: number, name: string, target: string) =>
-            await done(() => {
+            await done('symlinkat', () => {
                 symlinkat(way, dir, name, target);
             }),
         unlinkat: async (dir: number, name: string, flags: number) =>
-            await done(() => {
+            await done('unlinkat', () => {
                 unlinkat(way, dir, name, flags);
             }),
     };
@@ -69,18 +69,18 @@ export function doorOf(way: Doorway, answers: Answers, world: World, closed: (fd
     return {
         ...namesOf(way, answers),
         close: async (fd: number) =>
-            await done(() => {
+            await done('close', () => {
                 closed(fd);
             }),
         constants: way.numbers,
-        dup: async (fd: number) => await answered(() => descriptors.dup(fd)),
+        dup: async (fd: number) => await answered('dup', () => descriptors.dup(fd)),
         flock: async (fd: number, operation: number) =>
-            await done(() => {
+            await done('flock', () => {
                 descriptors.flock(fd, operation);
             }),
         getpgid: async (_pid: number) => await Promise.resolve(unheld('getpgid')),
         getpwuid: async () =>
-            await answered(() => {
+            await answered('getpwuid', () => {
                 const account = world.account(actor.uid);
                 if (account === undefined) {
                     throw new RefusalError('ENOENT');
@@ -89,7 +89,7 @@ export function doorOf(way: Doorway, answers: Answers, world: World, closed: (fd
             }),
         getsid: async (_pid: number) => await Promise.resolve(unheld('getsid')),
         openat: async (dir: number, name: string, flags: number, mode: number) =>
-            await answered(() => openat(way, dir, name, { flags, mode })),
+            await answered('openat', () => openat(way, dir, name, { flags, mode })),
         peercred: async (_connection: object) => await Promise.resolve(unheld('peercred')),
     };
 }

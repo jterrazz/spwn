@@ -16,3 +16,4 @@ calls:
     - { verb: flock, fd: c, flags: [LOCK_EX, LOCK_NB], answer: { errno: EAGAIN } }
     - { verb: flock, fd: c, flags: [LOCK_EX], answer: { errno: EINVAL } }
     - { verb: flock, fd: c, flags: [LOCK_SH], answer: { errno: EINVAL } }
+branches: [close/done, dup/done, flock/EINVAL, flock/EWOULDBLOCK, flock/done, openat/opened]

@@ -25,3 +25,4 @@ calls:
       }
 then:
     texts: { home/shared/neo/agent.yaml: x }
+branches: [boot.fstat/done, fstatat/done, openat/opened]

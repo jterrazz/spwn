@@ -1,7 +1,7 @@
 import { without } from '../fs/modes.ts';
 import { refuse } from '../fs/refusal.ts';
 import { bits, entry } from './checks.ts';
-import { absent, searched } from './way.ts';
+import { absent, searched, took } from './way.ts';
 import type { Doorway } from './way.ts';
 
 export function mkdirat(way: Doorway, dir: number, written: string, mode: number): void {
@@ -34,6 +34,7 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
         refuse('EINVAL');
     }
     const folder = searched(way, dir);
+    files.unsticky(folder, 'a name taken away');
     const inode = files.entry(folder, name) ?? refuse('ENOENT');
     const isFolder = files.inode(inode).kind === 'folder';
     const wrong = kindRefused(isFolder, flags !== 0, files.caseless);
@@ -49,6 +50,7 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
     if (isFolder && Object.keys(files.inode(inode).entries).length > 0) {
         refuse('ENOTEMPTY');
     }
+    took(way, isFolder ? 'folder' : 'file');
     files.drop(folder, name);
     files.unnamed(inode);
 }

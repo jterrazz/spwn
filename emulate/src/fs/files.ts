@@ -1,7 +1,8 @@
 import type { KernelName } from '../kernel/numbers.ts';
 import { treeLaid } from './lay.ts';
 import { has } from './modes.ts';
-import { refuse } from './refusal.ts';
+import { nameKnown, pathKnown } from './names.ts';
+import { refuse, unproven } from './refusal.ts';
 import type { Actor, FileKind, Found, FsState, Inode, Laid } from './types.ts';
 import { walked } from './walk.ts';
 
@@ -13,6 +14,7 @@ const rootActor: Actor = { gid: 0, groups: [0], uid: 0, umask: 0 };
 // Darwin while its case is kept, and a path walks folder by folder, each searched with leave to enter it, following a
 // link on its way and, when asked, at its end, at most as many links as the system follows.
 export class Files {
+    #account: number | undefined;
     readonly state: FsState;
 
     constructor(state: FsState) {
@@ -69,6 +71,7 @@ export class Files {
 
     // value: the name a folder holds that a name given leads to, case-blind on Darwin; nothing when it holds none.
     held(folder: Inode, name: string): string | undefined {
+        nameKnown(name, this.caseless);
         if (name in folder.entries) {
             return name;
         }
@@ -118,10 +121,10 @@ export class Files {
 
     // value: the folder a name of a path is in and that name, the folder walked to with every link followed.
     parentOf(start: number, path: string, actor: Actor): { folder: number; name: string } {
-        const cut = path.replace(/\/+$/u, '');
-        const at = cut.lastIndexOf('/');
-        const name = at === -1 ? cut : cut.slice(at + 1);
-        const above = at === -1 ? '.' : cut.slice(0, at) === '' ? '/' : cut.slice(0, at);
+        pathKnown(path);
+        const at = path.lastIndexOf('/');
+        const name = at === -1 ? path : path.slice(at + 1);
+        const above = at === -1 ? '.' : path.slice(0, at) === '' ? '/' : path.slice(0, at);
         const folder = this.walk(start, above, true, actor).inode;
         if (this.inode(folder).kind !== 'folder') {
             refuse('ENOTDIR');
@@ -163,6 +166,24 @@ export class Files {
     // value: a file given a name by its making or its rename: the name Darwin calls it by, whatever case its folder kept.
     calledBy(inode: number, name: string): void {
         this.inode(inode).called = name;
+    }
+
+    // invariant: a sticky folder lets only some take or follow its names, by rules no kernel case shows yet (Linux
+    // refuses with EPERM, Darwin with EACCES, and Linux follows no other's link there): a name of one is never taken
+    // away, renamed, replaced or followed as a link.
+    unsticky(folder: number, what: string): void {
+        if (has(this.inode(folder).perm, 0o1000)) {
+            unproven(`${what} in a sticky folder`);
+        }
+    }
+
+    // invariant: the machine's files are one account's, laid for it and walked by its processes alone: root, or any
+    // other account, as an owner or a process would meet another's files, by rules no kernel case shows yet.
+    owned(uid: number): void {
+        if (uid === 0 || (this.#account !== undefined && uid !== this.#account)) {
+            unproven(`the account ${String(uid)} beside the machine's one account`);
+        }
+        this.#account = uid;
     }
 
     // invariant: a name is added to a folder taken away by nobody, with leave to write and enter it.

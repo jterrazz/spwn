@@ -1,6 +1,6 @@
 import type { Files } from '../fs/files.ts';
 import { has } from '../fs/modes.ts';
-import { refuse } from '../fs/refusal.ts';
+import { refuse, unproven } from '../fs/refusal.ts';
 import type { Actor, Description } from '../fs/types.ts';
 import type { Numbers } from './numbers.ts';
 
@@ -55,9 +55,7 @@ function piped(files: Files, numbers: Numbers, inode: number, flags: number): vo
         return;
     }
     if (!has(flags, numbers.O_NONBLOCK)) {
-        throw new Error(
-            'nobody has proven what an open of a pipe that waits answers here: add a case',
-        );
+        unproven('an open of a pipe that waits for its other end');
     }
     const reader = Object.values(files.state.descriptions).some(
         (each) => each.inode === inode && each.readable,

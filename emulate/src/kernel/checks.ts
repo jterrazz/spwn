@@ -1,3 +1,4 @@
+import { lowBits } from '../fs/modes.ts';
 import { refuse } from '../fs/refusal.ts';
 
 // invariant: the door's own checks, before the system is asked, as `native/door/src/verbs.rs` makes them: a path is
@@ -21,5 +22,5 @@ export function entry(written: string): string {
 }
 
 export function bits(mode: number): number {
-    return Number.isInteger(mode) && mode >= 0 && mode <= 0o7777 ? mode : refuse('EINVAL');
+    return Number.isInteger(mode) && mode >= 0 && mode <= 0o7777 ? lowBits(mode) : refuse('EINVAL');
 }
