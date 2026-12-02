@@ -10,7 +10,8 @@
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
         "./engine/system": "./engine/system/composition.ts",
-        "./engine/system/contract": "./engine/system/contract/local.ts"
+        "./engine/system/contract": "./engine/system/contract/local.ts",
+        "./engine/vault": "./engine/vault/composition.ts"
     },
     "devDependencies": {
         "@types/bun": "1.4.5",
