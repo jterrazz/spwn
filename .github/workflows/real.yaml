@@ -1,0 +1,27 @@
+name: Real
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [main]
+
+# invariant: tier R on a throwaway GitHub runner: the runner is marked as one in the words of `sandbox/src/linux/marker.regex`, which this file alone writes (rule R-07), then the tests of tier S run, then every test of tier R in a box of its own by `make real`; the runner is gone after the job, with its mark
+jobs:
+    real:
+        name: Real
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.work
+                  cache-dependency-path: apps/cli/go.sum
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: 'pnpm'
+            - run: pnpm install --frozen-lockfile
+            - run: echo "github-actions throwaway runner, marked for TIER-R by amendment 61, $(date -u +%F)" | sudo tee /var/tmp/spwn-proof-guest
+            - run: make test
+            - run: make real
