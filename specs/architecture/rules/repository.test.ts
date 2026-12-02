@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 
 import core from '../../../core/studio.config.ts';
 import extensions from '../../../extensions/studio.config.ts';
-import primitives from '../../../primitives/studio.config.ts';
 import { filesOnDisk } from '../../__setup__/files.ts';
 import { debtsOf, judged, owed } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
@@ -61,19 +60,31 @@ describe('repository', () => {
         ]);
     });
 
-    test('each zone on Bun that holds TypeScript hands the toolchain the layers of its bricks, and one that holds none hands no map', () => {
-        // Given - the layer maps the three zones declare, and whether the primitives hold a file of TypeScript, which since the Machine cut they do not until a lot of T3-PRIM ports one
-        const maps = [declared(core), declared(extensions), declared(primitives)];
-        const typed = walk(tree, 'primitives', isScript).some(
-            (file) => !file.endsWith('studio.config.ts'),
-        );
+    test('each zone on Bun that holds TypeScript hands the toolchain the layers of its bricks', () => {
+        // Given - the layer maps the two member zones declare
+        const maps = [declared(core), declared(extensions)];
 
-        // Then - each is the layers of a brick at its depth, and the primitives' map stands exactly while they hold TypeScript, the toolchain refusing a map with nothing to cruise
-        expect(maps).toStrictEqual([
-            brickLayers('[^/]+/[^/]+'),
-            brickLayers('[^/]+'),
-            typed ? brickLayers('[^/]+') : undefined,
-        ]);
+        // Then - each is the layers of a brick at its depth
+        expect(maps).toStrictEqual([brickLayers('[^/]+/[^/]+'), brickLayers('[^/]+')]);
+    });
+
+    test('a zone with no TypeScript is no member of the workspace and has no toolchain file, as ui has none', () => {
+        // Given - the zones whose bricks are not ported yet, and the files that make a member
+        const zones = ['primitives'];
+        const members = ['package.json', 'studio.config.ts', 'tsconfig.json'];
+
+        // Then - the primitives hold no script, so none of the three files stands, and the workspace does not list them
+        expect(
+            zones.flatMap((zone) => [
+                ...walk(tree, zone, isScript),
+                ...members
+                    .map((file) => `${zone}/${file}`)
+                    .filter((file) => tree.files.read(file) !== undefined),
+                ...(tree.files.read('pnpm-workspace.yaml')?.includes(`'${zone}'`) === true
+                    ? [zone]
+                    : []),
+            ]),
+        ).toStrictEqual([]);
     });
 
     test('the graph reads the files of the zones and the imports between them', () => {
