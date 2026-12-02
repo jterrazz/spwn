@@ -2,11 +2,10 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { readOnly } from '../../../composition.ts';
 import { bytes, code, context, fresh, kernels, settled, text } from '../__setup__/disk.ts';
 
-describe('a private folder, and the files of a machine only read', () => {
+describe('private', () => {
     afterEach(settled);
-    const each = test.each(kernels());
 
-    each(
+    test.each(kernels())(
         'testTheDoorMakesAPrivateFolderForTheOwnerAlone: a private folder is made at mode 0700 with each folder on its way that was not there, one there keeps its mode, and Make still makes 0755 (%s)',
         async (_name, open) => {
             // Given - a folder there already, at 0755
@@ -23,13 +22,13 @@ describe('a private folder, and the files of a machine only read', () => {
             // Then - each new private folder at 0700, the way folders too, the plain one at 0755, the one kept as it was
             const modes = [];
             for (const name of ['kept/own', 'a/b/own', 'plain', 'kept', 'a']) {
-                modes.push((await disk.holds(name)).mode);
+                modes.push(await disk.modeOf(name));
             }
             expect(modes).toStrictEqual([0o700, 0o700, 0o755, 0o755, 0o700]);
         },
     );
 
-    each(
+    test.each(kernels())(
         'testTheFilesOfAMachineOnlyReadRefuseEveryWrite: they are read and listed as the files under them, and every write is refused naming the machine (%s)',
         async (_name, open) => {
             // Given - the files of a machine laid, and only read
@@ -42,7 +41,11 @@ describe('a private folder, and the files of a machine only read', () => {
             const refused = [];
             for (const act of [
                 async () => {
-                    await files.write(context, '.gitconfig', bytes('x'), 0o644, read.seen);
+                    await files.write(context, '.gitconfig', {
+                        data: bytes('x'),
+                        mode: 0o644,
+                        seen: read.seen,
+                    });
                 },
                 async () => {
                     await files.remove(context, '.gitconfig', read.seen);
@@ -59,16 +62,17 @@ describe('a private folder, and the files of a machine only read', () => {
             ]) {
                 refused.push(await code(act));
             }
-            const subject = await files
-                .erase(context, 'skills')
-                .then(() => 'none', (error: unknown) => held(error)?.subject ?? 'none');
+            const subject = await files.erase(context, 'skills').then(
+                () => 'none',
+                (error: unknown) => held(error)?.subject ?? 'none',
+            );
 
             // Then - the read, every write refused as read only, the machine named, and nothing changed under it
             expect([
                 text(read.bytes),
                 refused,
                 subject,
-                (await disk.holds('.gitconfig')).data,
+                await disk.dataOf('.gitconfig'),
                 await files.list(context, '.'),
             ]).toStrictEqual([
                 '[user]\n',

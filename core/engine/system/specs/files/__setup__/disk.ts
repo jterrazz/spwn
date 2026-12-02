@@ -2,11 +2,13 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem } from '../../../composition.ts';
 import type { Files } from '../../../contract/files.ts';
-import { kernels, settled } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
 import type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
 
-export { kernels, settled };
-export type { Ground };
+export {
+    kernels,
+    settled,
+} from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
+export type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
 
 export const context = background();
 
@@ -64,8 +66,28 @@ export class Disk {
             data: file ? new TextDecoder().decode(await this.ground.read(this.at(name))) : '',
             file,
             folder: stat.kind === 'folder',
-            mode: stat.mode % 0o10000,
+            mode: stat.mode % 0o1_0000,
         };
+    }
+
+    async dataOf(name: string): Promise<string> {
+        const now = await this.holds(name);
+        return now.data;
+    }
+
+    async fileAt(name: string): Promise<boolean> {
+        const now = await this.holds(name);
+        return now.file;
+    }
+
+    async folderAt(name: string): Promise<boolean> {
+        const now = await this.holds(name);
+        return now.folder;
+    }
+
+    async modeOf(name: string): Promise<number> {
+        const now = await this.holds(name);
+        return now.mode;
     }
 
     async names(folder: string): Promise<readonly string[]> {
@@ -102,10 +124,16 @@ export async function code(act: () => Promise<unknown>): Promise<string> {
     return 'none';
 }
 
-export function bytes(text: string): Uint8Array {
-    return new TextEncoder().encode(text);
+export function bytes(words: string): Uint8Array {
+    return new TextEncoder().encode(words);
 }
 
 export function text(read: Uint8Array): string {
     return new TextDecoder().decode(read);
+}
+
+// value: what a file reads as, as text, at most so many bytes of it.
+export async function textOf(files: Files, name: string, most: number): Promise<string> {
+    const read = await files.read(context, name, most);
+    return text(read.bytes);
 }

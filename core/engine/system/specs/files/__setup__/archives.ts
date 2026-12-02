@@ -19,12 +19,12 @@ const encoder = new TextEncoder();
 function modeOf(entry: Entry): number {
     const raised = entry.setuid === true ? 0o6000 : 0;
     if (entry.name.endsWith('/')) {
-        return 0o40755 + raised;
+        return 0o4_0755 + raised;
     }
     if (entry.link !== undefined) {
-        return 0o120777 + raised;
+        return 0o12_0777 + raised;
     }
-    return (entry.runs === true ? 0o100755 : 0o100644) + raised;
+    return (entry.runs === true ? 0o10_0755 : 0o10_0644) + raised;
 }
 
 class Written {
@@ -35,12 +35,12 @@ class Written {
     }
 
     u16(value: number): this {
-        this.#parts.push(value % 0x100, Math.floor(value / 0x100) % 0x100);
+        this.#parts.push(value % 0x1_00, Math.floor(value / 0x1_00) % 0x1_00);
         return this;
     }
 
     u32(value: number): this {
-        return this.u16(value % 0x10000).u16(Math.floor(value / 0x10000) % 0x10000);
+        return this.u16(value % 0x1_00_00).u16(Math.floor(value / 0x1_00_00) % 0x1_00_00);
     }
 
     bytes(given: Uint8Array): this {
@@ -64,19 +64,19 @@ export function zip(...entries: readonly Entry[]): Uint8Array {
         const packed = deflateRawSync(body);
         const sum = crc32(body);
         const at = out.length;
-        out.u32(0x04034b50).u16(20).u16(0).u16(8).u16(0).u16(0x21);
+        out.u32(0x04_03_4b_50).u16(20).u16(0).u16(8).u16(0).u16(0x21);
         out.u32(sum).u32(packed.length).u32(body.length).u16(name.length).u16(0);
         out.bytes(name).bytes(packed);
-        central.u32(0x02014b50).u16(0x0314).u16(20).u16(0).u16(8).u16(0).u16(0x21);
+        central.u32(0x02_01_4b_50).u16(0x03_14).u16(20).u16(0).u16(8).u16(0).u16(0x21);
         central.u32(sum).u32(packed.length).u32(body.length).u16(name.length);
         central.u16(0).u16(0).u16(0).u16(0);
-        central.u32(modeOf(entry) * 0x10000 + (entry.name.endsWith('/') ? 0x10 : 0)).u32(at);
+        central.u32(modeOf(entry) * 0x1_00_00 + (entry.name.endsWith('/') ? 0x10 : 0)).u32(at);
         central.bytes(name);
     }
     const directory = central.done();
     const start = out.length;
     out.bytes(directory);
-    out.u32(0x06054b50).u16(0).u16(0).u16(entries.length).u16(entries.length);
+    out.u32(0x06_05_4b_50).u16(0).u16(0).u16(entries.length).u16(entries.length);
     out.u32(directory.length).u32(start).u16(0);
     return out.done();
 }
@@ -110,7 +110,15 @@ function header(entry: Entry, size: number): Uint8Array {
     field(block, 156, 1, flag);
     field(block, 157, 100, entry.link ?? entry.hard ?? '');
     field(block, 257, 8, 'ustar\u000000');
-    field(block, 148, 8, octal(block.reduce((sum, one) => sum + one, 0), 7));
+    field(
+        block,
+        148,
+        8,
+        octal(
+            block.reduce((sum, one) => sum + one, 0),
+            7,
+        ),
+    );
     return block;
 }
 
@@ -122,7 +130,11 @@ export function tarGz(...entries: readonly Entry[]): Uint8Array {
             entry.name.endsWith('/') || entry.link !== undefined || entry.hard !== undefined
                 ? new Uint8Array()
                 : encoder.encode(entry.body ?? '');
-        blocks.push(header(entry, body.length), body, new Uint8Array((512 - (body.length % 512)) % 512));
+        blocks.push(
+            header(entry, body.length),
+            body,
+            new Uint8Array((512 - (body.length % 512)) % 512),
+        );
     }
     blocks.push(new Uint8Array(1024));
     const whole = new Uint8Array(blocks.reduce((sum, one) => sum + one.length, 0));
