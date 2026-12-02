@@ -1,0 +1,198 @@
+import { background } from '../../confirmation/context.ts';
+import { held } from '../../failure/failure.ts';
+import {
+    Document,
+    fallback,
+    label,
+    nonEmpty,
+    object,
+    required,
+    string,
+} from '../../schema/schema.ts';
+import type { Bound } from '../../schema/types.ts';
+import { inProcess } from '../process.ts';
+import type { Process } from '../process.ts';
+import { damaged, declare, open, refillable, unfit } from '../record.ts';
+import type { Book } from '../record.ts';
+
+const says = required(string(nonEmpty()), 'what it says', label);
+
+const described = new Document({
+    address: 'docs/reference/probe.md',
+    kind: 'probe',
+    root: object('a probe', 'one thing it says', { says }),
+});
+
+type Probe = { readonly says: string };
+
+const store = declare('probe.says', refillable, described);
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function bytes(written: string): Uint8Array {
+    return encoder.encode(written);
+}
+
+function book(): readonly [Book<Probe>, Process] {
+    const shelf = inProcess();
+    return [open(store, described, shelf), shelf];
+}
+
+// value: the code of the failure an act threw, empty when it threw none.
+async function code(act: () => Promise<unknown>): Promise<string> {
+    try {
+        await act();
+    } catch (error) {
+        return held(error)?.mode.code ?? `not a failure: ${String(error)}`;
+    }
+    return '';
+}
+
+function thrown(act: () => unknown): boolean {
+    try {
+        act();
+    } catch {
+        return true;
+    }
+    return false;
+}
+
+async function kept(shelf: Process, key: string): Promise<string> {
+    const [written] = await shelf.get(background(), store.name, key);
+    return decoder.decode(written);
+}
+
+describe('record', () => {
+    test('testADocumentThatDoesNotFitItsDescriptionIsRefusedAndNothingIsWritten', async () => {
+        // Given - documents that do not fit the description of their store, put one after another
+        const context = background();
+        const [b, shelf] = book();
+        const unfits = [
+            'kind: probe\n',
+            'kind: probe\nsays: hi\nsecret: x\n',
+            'kind: other\nsays: hi\n',
+            '{',
+        ];
+        const codes: string[] = [];
+        for (const one of unfits) {
+            codes.push(
+                await code(async () => {
+                    await b.put(context, 'a', bytes(one));
+                }),
+            );
+        }
+
+        const left = await shelf.list(context, store.name);
+        await b.put(context, 'a', bytes('kind: probe\nsays: hi\n'));
+        const read = await b.get(context, 'a');
+
+        // Then - each is refused as unfit, nothing is written, and a document that fits is read back
+        expect(codes).toStrictEqual(unfits.map(() => unfit.code));
+        expect(left).toStrictEqual([]);
+        expect(read).toStrictEqual([{ says: 'hi' }, true]);
+    });
+
+    test('testADamagedDocumentIsSkippedByAListingAndNamed', async () => {
+        // Given - three documents planted, the second written by a newer build
+        const context = background();
+        const [b, shelf] = book();
+        shelf.plant(store.name, 'a', bytes('kind: probe\nsays: one\n'));
+        shelf.plant(store.name, 'b', bytes('kind: probe\nsays: two\nwritten-by: a newer build\n'));
+        shelf.plant(store.name, 'c', bytes('kind: probe\nsays: three\n'));
+        const listed = await b.list(context);
+        const answered = await code(async () => await b.get(context, 'b'));
+
+        // Then - a listing reads the two others and names the damaged one, which a get refuses as damaged
+        expect(listed).toStrictEqual([
+            [
+                { document: { says: 'one' }, key: 'a' },
+                { document: { says: 'three' }, key: 'c' },
+            ],
+            ['b'],
+        ]);
+        expect(answered).toBe(damaged.code);
+    });
+
+    test('testADamagedDocumentIsNeverWrittenOver', async () => {
+        // Given - a damaged document, and an amend over it
+        const context = background();
+        const [b, shelf] = book();
+        const newer = 'kind: probe\nsays: two\nwritten-by: a newer build\n';
+        shelf.plant(store.name, 'b', bytes(newer));
+        const answered = await code(async () => {
+            await b.amend(context, 'b', () => bytes('kind: probe\nsays: over\n'));
+        });
+        const after = await kept(shelf, 'b');
+
+        // Then - the amend is refused as damaged, and the document is kept as it was
+        expect(answered).toBe(damaged.code);
+        expect(after).toBe(newer);
+    });
+
+    test('testAnAmendThatAnswersAnUnfitDocumentWritesNothing', async () => {
+        // Given - a document, and an amend that answers one that does not fit
+        const context = background();
+        const [b, shelf] = book();
+        await b.put(context, 'a', bytes('kind: probe\nsays: before\n'));
+        const handed: unknown[] = [];
+        const answered = await code(async () => {
+            await b.amend(context, 'a', (current, found) => {
+                handed.push(current, found);
+                return bytes("kind: probe\nsays: ''\n");
+            });
+        });
+        const after = await kept(shelf, 'a');
+
+        // Then - the amend was handed the document as read, is refused as unfit, and nothing is written
+        expect(handed).toStrictEqual([{ says: 'before' }, true]);
+        expect(answered).toBe(unfit.code);
+        expect(after).toBe('kind: probe\nsays: before\n');
+    });
+
+    test('aDocumentReadToNoValueIsDamagedAndNeverHandedAsRead', async () => {
+        // Given - a lamp whose key falls back to nothing, and a lamp kept that leaves the key out
+        const context = background();
+        const mute: Bound<string, typeof fallback> = {
+            of: string(),
+            presence: fallback,
+            role: label,
+            says: 'The word.',
+        };
+        const lamp = new Document({
+            kind: 'lamp',
+            root: object('a lamp', 'A lamp.', { says: mute }),
+        });
+        const shelf = inProcess();
+        const lamps = open(declare('probe.lamps', refillable, lamp), lamp, shelf);
+        shelf.plant('probe.lamps', 'a', bytes('kind: lamp\n'));
+        const answered = await code(async () => await lamps.get(context, 'a'));
+        const listed = await lamps.list(context);
+
+        // Then - the reading refuses nothing, and still the book hands no lamp: the document is damaged
+        expect([answered, listed]).toStrictEqual([damaged.code, [[], ['a']]]);
+    });
+
+    test('testAStoreThatCannotBeJudgedIsRefusedWhenItIsDeclared', () => {
+        // Given - a name of no noun, a keeping of no kind, and a book opened with another description
+        const declarations: readonly (readonly [string, () => unknown])[] = [
+            ['a name of no noun', () => declare('says', 'kept', described)],
+            [
+                'a keeping of no kind',
+                () => {
+                    Reflect.apply(declare, undefined, ['probe.says', 'forever', described]);
+                },
+            ],
+            [
+                'a book of another',
+                () =>
+                    open(store, new Document({ kind: 'other', root: described.root }), inProcess()),
+            ],
+        ];
+
+        // Then - each is refused when it is declared
+        expect(
+            declarations.filter(([, declaring]) => !thrown(declaring)).map(([name]) => name),
+        ).toStrictEqual([]);
+    });
+});

@@ -1,0 +1,150 @@
+import { declare, read, resolve } from '../configuration.ts';
+
+const declared = declare('depot', 'How depot runs.', {
+    images: {
+        default: '.spwn/images',
+        help: 'where images are kept',
+        json: 'images',
+        kind: 'text',
+    },
+    full: { default: '10', help: 'the free tenth', json: 'nearly-full', kind: 'number' },
+    loud: { default: 'false', help: 'whether it says more', json: 'loud', kind: 'yes-or-no' },
+    token: { help: 'what signs it in', json: 'token', kind: 'text', secret: true },
+});
+
+function variables(set: Readonly<Record<string, string>>): (name: string) => string | undefined {
+    return (name) => (Object.hasOwn(set, name) ? set[name] : undefined);
+}
+
+function file(
+    sections: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): ReadonlyMap<string, ReadonlyMap<string, string>> {
+    return new Map(
+        Object.entries(sections).map(([name, keys]) => [name, new Map(Object.entries(keys))]),
+    );
+}
+
+function refusal(act: () => unknown): string {
+    try {
+        act();
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+    return 'nothing refused';
+}
+
+describe('configuration', () => {
+    test('testAValueIsItsDefaultThenTheFileThenTheEnvironment', () => {
+        // Given - a section whose keys are set by its defaults, by the file and by the environment
+        declared.sound();
+        const resolved = resolve([declared], {
+            file: file({ depot: { images: '/file', 'nearly-full': '20' } }),
+            variable: variables({ SPWN_DEPOT_NEARLY_FULL: '30', SPWN_DEPOT_TOKEN: 's3cret' }),
+        });
+        const values = resolved.get('depot') ?? new Map<string, string>();
+
+        // Then - each key is the last that set it, read in its shape, and a secret is shown set, never what it is
+        expect(read(declared, values)).toStrictEqual({
+            full: 30,
+            images: '/file',
+            loud: false,
+            token: 's3cret',
+        });
+        const shown = declared.shown(values);
+        expect([shown.get('token'), shown.get('images')]).toStrictEqual(['(set)', '/file']);
+    });
+
+    test('testAConfigurationThatIsWrongIsRefusedInASentenceThatNamesTheKey', () => {
+        // Given - a number that is none, a key of the file nothing declares, a section of the file nothing declares
+        const refused = [
+            { variable: variables({ SPWN_DEPOT_NEARLY_FULL: 'lots' }) },
+            { file: file({ depot: { colour: 'red' } }) },
+            { file: file({ moon: {} }) },
+        ];
+
+        // Then - each is refused in a sentence that names the key and where its value came from
+        expect(refused.map((source) => refusal(() => resolve([declared], source)))).toStrictEqual([
+            'configuration.refused: depot.nearly-full, from the variable SPWN_DEPOT_NEARLY_FULL: "lots" is not a number',
+            'configuration.refused: the file sets `depot.colour`, a key its section does not declare',
+            'configuration.refused: the file has a section `moon`, which no unit of this build declares',
+        ]);
+    });
+
+    test('testADeclarationIsWholeOrRefused', () => {
+        // Given - a secret with a default, and a key with no sentence
+        const leaking = declare('x', 'X.', {
+            token: {
+                default: 'hunter2',
+                help: 'what signs it in',
+                json: 'token',
+                kind: 'text',
+                secret: true,
+            },
+        });
+        const silent = declare('x', 'X.', { images: { json: 'images', kind: 'text' } });
+
+        // Then - each declaration is refused
+        expect(
+            refusal(() => {
+                leaking.sound();
+            }),
+        ).toBe('x.token is a secret, and a secret has no default');
+        expect(
+            refusal(() => {
+                silent.sound();
+            }),
+        ).not.toBe('nothing refused');
+    });
+
+    test('aNameAnObjectAlreadyHoldsIsNoKeyAndAValueIsQuotedAsGoQuotesIt', () => {
+        // Given - a file that names what every object of JavaScript holds, and values Go's %q escapes
+        const named = [
+            { file: file({ constructor: {} }) },
+            { file: file({ depot: { toString: 'x' } }) },
+            { variable: variables({ constructor: '1' }) },
+        ];
+        const escaped = [
+            'a\nb',
+            'tab\there',
+            'q"\\',
+            '\u0007\u007F',
+            '1e3',
+            ' 7',
+            '9223372036854775808',
+        ];
+
+        // Then - each name is refused or ignored as any other, and each value is refused quoted as the oracle quotes it
+        expect(named.map((source) => refusal(() => resolve([declared], source)))).toStrictEqual([
+            'configuration.refused: the file has a section `constructor`, which no unit of this build declares',
+            'configuration.refused: the file sets `depot.toString`, a key its section does not declare',
+            'nothing refused',
+        ]);
+        expect(
+            escaped.map((value) =>
+                refusal(() =>
+                    resolve([declared], { variable: variables({ SPWN_DEPOT_NEARLY_FULL: value }) }),
+                ).replace(
+                    'configuration.refused: depot.nearly-full, from the variable SPWN_DEPOT_NEARLY_FULL: ',
+                    '',
+                ),
+            ),
+        ).toStrictEqual([
+            String.raw`"a\nb" is not a number`,
+            String.raw`"tab\there" is not a number`,
+            String.raw`"q\"\\" is not a number`,
+            String.raw`"\a\x7f" is not a number`,
+            '"1e3" is not a number',
+            '" 7" is not a number',
+            '"9223372036854775808" is not a number',
+        ]);
+        expect(
+            read(
+                declared,
+                new Map([
+                    ['nearly-full', '-0042'],
+                    ['loud', 'T'],
+                ]),
+            ),
+        ).toStrictEqual({ full: -42, images: '', loud: true, token: '' });
+    });
+});
