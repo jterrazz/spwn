@@ -22,11 +22,3 @@ kinds:
       purpose: 'A whole machine to start from: an image and plugin packs.'
       owner: core/machine/machinefile
       status: outline
-    - kind: agents
-      purpose: 'An agent to start from: its role, its skills, what it may reach.'
-      owner: core/agent/agent
-      status: outline
-    - kind: teams
-      purpose: 'A team to start from: its agents, and how they work together.'
-      owner: core/agent/team
-      status: outline

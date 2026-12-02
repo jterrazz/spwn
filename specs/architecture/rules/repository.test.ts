@@ -10,6 +10,7 @@ import { rules } from '../__setup__/catalogue.ts';
 import { fieldOf } from '../__setup__/fields.ts';
 import { measured } from '../__setup__/graph.ts';
 import { brickLayers } from '../__setup__/layers.ts';
+import { isScript, walk } from '../__setup__/place.ts';
 import { doorFace } from '../__setup__/rules/doors.ts';
 import { adapter, kernelFace, reach, simulated } from '../__setup__/rules/schedule.ts';
 import { load } from '../__setup__/tree.ts';
@@ -60,15 +61,18 @@ describe('repository', () => {
         ]);
     });
 
-    test('each zone on Bun hands the toolchain the layers of its bricks', () => {
-        // Given - the layer maps the three zones declare
+    test('each zone on Bun that holds TypeScript hands the toolchain the layers of its bricks, and one that holds none hands no map', () => {
+        // Given - the layer maps the three zones declare, and whether the primitives hold a file of TypeScript, which since the Machine cut they do not until a lot of T3-PRIM ports one
         const maps = [declared(core), declared(extensions), declared(primitives)];
+        const typed = walk(tree, 'primitives', isScript).some(
+            (file) => !file.endsWith('studio.config.ts'),
+        );
 
-        // Then - each is the layers of a brick at its depth
+        // Then - each is the layers of a brick at its depth, and the primitives' map stands exactly while they hold TypeScript, the toolchain refusing a map with nothing to cruise
         expect(maps).toStrictEqual([
             brickLayers('[^/]+/[^/]+'),
             brickLayers('[^/]+'),
-            brickLayers('[^/]+'),
+            typed ? brickLayers('[^/]+') : undefined,
         ]);
     });
 

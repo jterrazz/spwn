@@ -146,12 +146,6 @@ importers:
         specifier: 1.4.5
         version: 1.4.5
 
-  primitives/spec/package:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.5
-        version: 26.6.5
-
   specs:
     devDependencies:
       '@spwn/core':

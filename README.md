@@ -16,7 +16,7 @@ A strong core, extended through one API.
 | `scripts/`    | what is shipped beside the program and is no part of it: the script that installs it             |
 | `docs/`       | the manual: [the architecture](docs/concepts/architecture.md)                                    |
 
-The core is the kernel, the two API surfaces (`core/extension`, `core/plugin`), the engine (`core/engine`), which runs under the spaces and names none of their bricks, and the three spaces of the product: `core/machine`, `core/agent` and `core/os`.
+The core is the kernel, the two API surfaces (`core/extension`, `core/plugin`), the engine (`core/engine`), which runs under the spaces and names none of their bricks, and the spaces of the product: `core/machine`, the one of beta 1.0; the Agent and OS spaces are drafts, kept in [`__drafts__/`](__drafts__/README.md) to migrate later.
 
 Spwn is one program, hence one `app/`: its command line, its engine and its desktop app are three faces of it, each a folder inside; the window, the Guide of the first launch and the menu bar are parts of the desktop.
 The one thing shipped beside it is the script that installs it, in `scripts/install/`.
