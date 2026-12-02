@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+import { unvarying } from './unvarying.ts';
+
 // value: one engine a differential asks: the line it answers, what it left in its home once ended, and its end.
 export interface Side {
     readonly ask: (line: string) => Promise<string>;
@@ -228,22 +230,9 @@ function sha(text: string): string {
 const pidSum = sha('<pid>');
 const emptySum = sha('');
 
-// value: the sha256 of a file's bytes as an engine would read them in the recording's home: its home written as
-// `ownHome`, so a file that names where it lives does not differ from one engine to the other; a lock that holds a
-// process number alone is written `<pid>`, whichever engine's, and a lock that holds nothing stays empty; an engine's
-// log is read with each line's leading time written `<time>` and each process number `<pid>`, since neither is
-// the engine's to repeat.
+// value: the sha256 of a file's text with its home written `ownHome`, then what no engine repeats written `unvarying`.
 function content(path: string, home: string): string {
-    const bytes = readFileSync(path);
-    const text = bytes.toString('latin1').replaceAll(home, ownHome);
-    if (path.endsWith('engine.log')) {
-        return sha(
-            text
-                .replace(/^\d{4}-\d\d-\d\dT[\d:]+Z/gmu, '<time>')
-                .replaceAll(/pid \d+/gu, 'pid <pid>'),
-        );
-    }
-    return sha(path.endsWith('.lock') && /^\d+\n?$/u.test(text) ? '<pid>' : text);
+    return sha(unvarying(path, readFileSync(path).toString('latin1').replaceAll(home, ownHome)));
 }
 
 // value: every entry under a home once its engine ended: its path from the home, its kind and its mode, and for a file
