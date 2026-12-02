@@ -43,13 +43,7 @@ describe('box', () => {
         // Given - a listing folder of the run, and two programs started in it, each bounded in time
         const folder = join(currentRun(), 'ran', 'probe', listingFolder);
         mkdirSync(folder, { recursive: true });
-        const declared = join(
-            import.meta.dir,
-            '..',
-            '..',
-            '..',
-            'specs/box/declared/declared.real.test.ts',
-        );
+        const declared = join(import.meta.dir, '../../../specs/box/declared/declared.real.test.ts');
         const listed = Bun.spawnSync(
             [process.execPath, 'test', declared, '-t', '^spwn-sandbox-listing$'],
             { cwd: folder, timeout: 30_000 },
