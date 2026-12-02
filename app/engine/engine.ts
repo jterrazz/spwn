@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { agent } from './agent.ts';
 import type { Agent } from './agent.ts';
+import { answers } from './answers.ts';
 import { holding } from './holding.ts';
 import { listened } from './listened.ts';
 import type { Listening } from './listened.ts';
@@ -87,16 +88,6 @@ export function unbound(
         folder.remove(socketName);
     }
     listener.stop();
-}
-
-async function answers(path: string): Promise<boolean> {
-    try {
-        const connection = await Bun.connect({ socket: { data: () => undefined }, unix: path });
-        connection.end();
-        return true;
-    } catch {
-        return false;
-    }
 }
 
 export class Process {
@@ -225,9 +216,9 @@ export class Process {
         return undefined;
     }
 
-    // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers is another
-    // engine's; on no answer, a socket there is removed through the held folder, and anything else is refused and
-    // left as it is.
+    // invariant: nothing is left at the socket's place once this answers nothing: a socket that answers, or does not
+    // within the dial's bound, is another engine's; on no answer, a socket there is removed through the held folder,
+    // and anything else is refused and left as it is.
     private async stale(folder: Held): Promise<FailureError | undefined> {
         if (await answers(this.socket())) {
             return held.of(this.socket());
