@@ -1,13 +1,11 @@
-import { Refusal } from '../fs/files.ts';
 import type { Files } from '../fs/files.ts';
-import { chmodded, unfollowed } from './door.ts';
-import type { Doorway } from './door.ts';
+import { without } from '../fs/modes.ts';
+import { RefusalError, refuse } from '../fs/refusal.ts';
+import { chmodded } from './chmod.ts';
+import { unfollowed } from './open.ts';
 import { stated } from './stated.ts';
 import type { Described } from './stated.ts';
-
-function refuse(errno: string): never {
-    throw new Refusal(errno);
-}
+import type { Doorway } from './way.ts';
 
 // value: the most bytes one read is asked for, 16 MiB, as the real kernel bounds it.
 const mostRead = 16_777_216;
@@ -75,7 +73,7 @@ export function mkdir(way: Doorway, path: string, mode: number): void {
     const perm = mode % 0o1_0000;
     const made = files.made(
         'folder',
-        (perm - (perm & actor.umask)) % 0o1000,
+        without(perm, actor.umask) % 0o1000,
         descriptors.owner(folder, actor),
         folder,
     );
@@ -89,8 +87,8 @@ export function openExclusive(way: Doorway, path: string, mode: number): number 
         refuse('EEXIST');
     }
     files.addable(folder, actor);
-    const perm = mode % 0o1_0000;
-    return descriptors.created(folder, name, perm - (perm & actor.umask), numbers.O_WRONLY, actor);
+    const perm = without(mode % 0o1_0000, actor.umask);
+    return descriptors.created({ actor, flags: numbers.O_WRONLY, folder, name, perm });
 }
 
 export function openFile(way: Doorway, path: string): number {
@@ -133,10 +131,10 @@ export function removed(way: Doorway, path: string): void {
     try {
         ({ folder, name } = files.parentOf(files.state.root, path, actor));
     } catch (error) {
-        if (error instanceof Refusal && error.errno === 'ENOENT') {
+        if (error instanceof RefusalError && error.errno === 'ENOENT') {
             return;
         }
-        if (error instanceof Refusal && error.errno === 'ENOTDIR') {
+        if (error instanceof RefusalError && error.errno === 'ENOTDIR') {
             refuse('EFAULT');
         }
         throw error;
@@ -146,7 +144,7 @@ export function removed(way: Doorway, path: string): void {
         return;
     }
     if (files.inode(inode).kind === 'folder') {
-        throw new Refusal('ERR_FS_EISDIR');
+        throw new RefusalError('ERR_FS_EISDIR');
     }
     if (!files.may(folder, actor, 2) || !files.may(folder, actor, 1)) {
         refuse('EACCES');

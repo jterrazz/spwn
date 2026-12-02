@@ -1,85 +1,13 @@
 import type { KernelName } from '../kernel/numbers.ts';
-
-// value: the kind of a file the machine holds.
-export type FileKind = 'fifo' | 'file' | 'folder' | 'link';
-
-// value: one file of the machine, whatever names lead to it: its kind, its twelve bits of mode, its owner and group,
-// how many names it has, what it holds (its bytes, its names, or the text a link names), the folder above a folder, when
-// it last changed on the machine's clock, whether a folder was taken away while a descriptor still held it, and the
-// name the kernel last gave it, which Darwin resolves a path to.
-export interface Inode {
-    bytes: number[];
-    called: string;
-    entries: Record<string, number>;
-    gid: number;
-    kind: FileKind;
-    mtime: number;
-    nlink: number;
-    parent: number;
-    perm: number;
-    removed: boolean;
-    target: string;
-    uid: number;
-}
-
-// value: a file opened: the file, where the next read starts, what it was opened for, and the lock it holds, if any.
-export interface Description {
-    append: boolean;
-    inode: number;
-    lock: '' | 'ex' | 'sh';
-    offset: number;
-    readable: boolean;
-    writable: boolean;
-}
-
-// value: the `fs` slice as JSON alone: the system whose rules it keeps, its files by number, the folder at `/`, the
-// files opened by number, and the machine's clock, in milliseconds since the epoch.
-export interface FsState {
-    clock: number;
-    descriptions: Record<string, Description>;
-    inodes: Record<string, Inode>;
-    next: number;
-    nextDescription: number;
-    root: number;
-    system: KernelName;
-}
-
-// value: who asks: a user, its groups and the mask its files are made under.
-export interface Actor {
-    readonly gid: number;
-    readonly groups: readonly number[];
-    readonly uid: number;
-    readonly umask: number;
-}
-
-// value: what a case or a seed lays at a name: a file and its text, a folder and what it holds, a link and the text it
-// names, or a pipe; with its mode when it says one.
-export type Laid =
-    | { readonly fifo: true; readonly mode?: number }
-    | { readonly file: string; readonly mode?: number }
-    | { readonly folder: Readonly<Record<string, Laid>>; readonly mode?: number }
-    | { readonly link: string };
-
-// invariant: a refusal of the file system is the name of the system's error, thrown by the verb and answered by the
-// kernel as that system numbers it.
-export class Refusal extends Error {
-    constructor(readonly errno: string) {
-        super(errno);
-    }
-}
-
-function refuse(errno: string): never {
-    throw new Refusal(errno);
-}
-
-// value: what a name resolves to: the file, and the folder it was found in under the name it is held by there.
-export interface Found {
-    readonly folder: number;
-    readonly inode: number;
-    readonly name: string;
-}
+import { treeLaid } from './lay.ts';
+import { has } from './modes.ts';
+import { refuse } from './refusal.ts';
+import type { Actor, FileKind, Found, FsState, Inode, Laid } from './types.ts';
+import { walked } from './walk.ts';
 
 const epoch = 1_764_633_600_000;
+
+const rootActor: Actor = { gid: 0, groups: [0], uid: 0, umask: 0 };
 
 // invariant: the machine's files as the kernel of its system keeps them: a name is looked up in a folder, case-blind on
 // Darwin while its case is kept, and a path walks folder by folder, each searched with leave to enter it, following a
@@ -101,7 +29,7 @@ export class Files {
             root: 2,
             system,
         });
-        const root = files.made('folder', 0o755, { gid: 0, groups: [0], uid: 0, umask: 0 });
+        const root = files.made('folder', 0o755, rootActor);
         files.inode(root).parent = root;
         return files;
     }
@@ -177,67 +105,15 @@ export class Files {
             return (
                 bit !== 1 ||
                 inode.kind === 'folder' ||
-                [0o100, 0o10, 0o1].some((each) => Math.floor(perm / each) % 2 === 1)
+                [0o100, 0o10, 0o1].some((each) => has(perm, each))
             );
         }
         const shift = inode.uid === actor.uid ? 6 : actor.groups.includes(inode.gid) ? 3 : 0;
         return Math.floor(perm / 2 ** shift / bit) % 2 === 1;
     }
 
-    // invariant: a path walks from a folder, or from `/` when it starts there: an empty step or `.` stays, `..` climbs,
-    // every folder walked through is searched with leave to enter it, and a link is followed on the way, at the end
-    // when asked or when a separator follows it, and refused with ELOOP past the system's count.
     walk(start: number, path: string, follow: boolean, actor: Actor): Found {
-        const most = this.caseless ? 32 : 40;
-        const steps = path.split('/');
-        let folder = path.startsWith('/') ? this.state.root : start;
-        let followed = 0;
-        let found: Found = { folder, inode: folder, name: '.' };
-        if (path.startsWith('/')) {
-            steps.shift();
-        }
-        while (steps.length > 0) {
-            const step = steps.shift() ?? '';
-            const last = steps.length === 0;
-            const at = this.inode(found.inode);
-            if (at.kind !== 'folder') {
-                refuse('ENOTDIR');
-            }
-            if (step === '') {
-                continue;
-            }
-            if (!this.may(found.inode, actor, 1)) {
-                refuse('EACCES');
-            }
-            if (step === '.') {
-                continue;
-            }
-            folder = found.inode;
-            if (step === '..') {
-                found = { folder: at.parent, inode: at.parent, name: '..' };
-                continue;
-            }
-            const name = this.held(at, step) ?? refuse('ENOENT');
-            const inode = at.entries[name] ?? refuse('ENOENT');
-            const child = this.looked(inode, name);
-            if (child.kind === 'link' && (!last || follow)) {
-                followed += 1;
-                if (followed > most) {
-                    refuse('ELOOP');
-                }
-                const target = child.target.split('/');
-                if (child.target.startsWith('/')) {
-                    target.shift();
-                    found = { folder: this.state.root, inode: this.state.root, name: '/' };
-                } else {
-                    found = { folder, inode: folder, name: '.' };
-                }
-                steps.unshift(...target);
-                continue;
-            }
-            found = { folder, inode, name };
-        }
-        return found;
+        return walked(this, start, path, { actor, follow });
     }
 
     // value: the folder a name of a path is in and that name, the folder walked to with every link followed.
@@ -358,7 +234,7 @@ export class Files {
                 const made = this.made(
                     'folder',
                     last ? perm : step === 'tmp' ? 0o1777 : 0o755,
-                    last ? owner : { gid: 0, groups: [0], uid: 0, umask: 0 },
+                    last ? owner : rootActor,
                     at,
                 );
                 this.add(at, step, made);
@@ -370,31 +246,7 @@ export class Files {
         return at;
     }
 
-    // value: a tree laid under a folder, one name at a time, every file made the owner's, at its mode or the default of
-    // the owner's mask.
     lay(folder: number, tree: Readonly<Record<string, Laid>>, owner: Actor): void {
-        for (const [name, laid] of Object.entries(tree)) {
-            if (name.includes('/') || name === '' || name === '.' || name === '..') {
-                refuse('EINVAL');
-            }
-            if ('link' in laid) {
-                const perm = this.caseless ? 0o777 - (0o777 & owner.umask) : 0o777;
-                const made = this.made('link', perm, owner, folder);
-                this.inode(made).target = laid.link;
-                this.add(folder, name, made);
-                continue;
-            }
-            const kind: FileKind = 'folder' in laid ? 'folder' : 'fifo' in laid ? 'fifo' : 'file';
-            const base = kind === 'folder' ? 0o777 : 0o666;
-            const perm = laid.mode ?? base - (base & owner.umask);
-            const made = this.made(kind, perm, owner, folder);
-            this.add(folder, name, made);
-            if ('file' in laid) {
-                this.inode(made).bytes = [...new TextEncoder().encode(laid.file)];
-            }
-            if ('folder' in laid) {
-                this.lay(made, laid.folder, owner);
-            }
-        }
+        treeLaid(this, folder, tree, owner);
     }
 }

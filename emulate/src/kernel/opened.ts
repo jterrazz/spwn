@@ -1,20 +1,76 @@
-import { Refusal } from '../fs/files.ts';
-import type { Actor, Description, Files } from '../fs/files.ts';
+import type { Files } from '../fs/files.ts';
+import { has } from '../fs/modes.ts';
+import { refuse } from '../fs/refusal.ts';
+import type { Actor, Description } from '../fs/types.ts';
 import type { Numbers } from './numbers.ts';
-
-function refuse(errno: string): never {
-    throw new Refusal(errno);
-}
-
-// value: whether a flag, one bit, is among the flags given.
-export function has(flags: number, flag: number): boolean {
-    return flag !== 0 && Math.floor(flags / flag) % 2 === 1;
-}
 
 // value: what an open asks: to read, to write, or both, by the two low bits every system keeps them in.
 function access(flags: number): { readonly read: boolean; readonly write: boolean } {
     const mode = flags % 4;
     return { read: mode === 0 || mode === 2, write: mode === 1 || mode === 2 };
+}
+
+function describing(inode: number, flags: number, numbers: Numbers): Description {
+    const asked = access(flags);
+    return {
+        append: has(flags, numbers.O_APPEND),
+        inode,
+        lock: '',
+        offset: 0,
+        readable: asked.read,
+        writable: asked.write,
+    };
+}
+
+interface Asking {
+    readonly actor: Actor;
+    readonly directory: boolean;
+    readonly flags: number;
+}
+
+// invariant: an existing file is opened as the system opens it: a folder asked as one, never written, every kind
+// read or written only with leave to.
+function permitted(files: Files, inode: number, asking: Asking): void {
+    const { actor, flags } = asking;
+    const node = files.inode(inode);
+    const asked = access(flags);
+    if (asking.directory && node.kind !== 'folder') {
+        refuse('ENOTDIR');
+    }
+    if (node.kind === 'folder' && asked.write) {
+        refuse('EISDIR');
+    }
+    if ((asked.read && !files.may(inode, actor, 4)) || (asked.write && !files.may(inode, actor, 2))) {
+        refuse('EACCES');
+    }
+}
+
+// invariant: a pipe opened to write with no reader is refused at once, and one opened without O_NONBLOCK waits, which
+// no case has proven.
+function piped(files: Files, numbers: Numbers, inode: number, flags: number): void {
+    if (files.inode(inode).kind !== 'fifo') {
+        return;
+    }
+    if (!has(flags, numbers.O_NONBLOCK)) {
+        throw new Error(
+            'nobody has proven what an open of a pipe that waits answers here: add a case',
+        );
+    }
+    const reader = Object.values(files.state.descriptions).some(
+        (each) => each.inode === inode && each.readable,
+    );
+    if (access(flags).write && !reader) {
+        refuse('ENXIO');
+    }
+}
+
+// value: a file made where no name was: where it is, who makes it, at which mode, and how it is opened.
+export interface Making {
+    readonly actor: Actor;
+    readonly flags: number;
+    readonly folder: number;
+    readonly name: string;
+    readonly perm: number;
 }
 
 // invariant: a process's descriptors: each number names a file opened, which copies share with their place and their
@@ -82,7 +138,7 @@ export class Descriptors {
     }
 
     closeAll(): void {
-        for (const fd of [...this.#held.keys()]) {
+        for (const fd of this.#held.keys()) {
             this.close(fd);
         }
     }
@@ -117,60 +173,19 @@ export class Descriptors {
         description.lock = wanted;
     }
 
-    // invariant: an existing file is opened as the system opens it: a folder asked as one, never written, every kind
-    // read or written only with leave to, and a pipe opened to write with no reader refused at once.
     opened(inode: number, flags: number, actor: Actor): number {
-        const numbers = this.#numbers;
-        const node = this.#files.inode(inode);
-        const asked = access(flags);
-        if (has(flags, numbers.O_DIRECTORY) && node.kind !== 'folder') {
-            refuse('ENOTDIR');
-        }
-        if (node.kind === 'folder' && asked.write) {
-            refuse('EISDIR');
-        }
-        if (
-            (asked.read && !this.#files.may(inode, actor, 4)) ||
-            (asked.write && !this.#files.may(inode, actor, 2))
-        ) {
-            refuse('EACCES');
-        }
-        if (node.kind === 'fifo' && !has(flags, numbers.O_NONBLOCK)) {
-            throw new Error(
-                'nobody has proven what an open of a pipe that waits answers here: add a case',
-            );
-        }
-        if (node.kind === 'fifo' && asked.write) {
-            const reader = Object.values(this.#files.state.descriptions).some(
-                (each) => each.inode === inode && each.readable,
-            );
-            if (!reader) {
-                refuse('ENXIO');
-            }
-        }
-        return this.give({
-            append: has(flags, numbers.O_APPEND),
-            inode,
-            lock: '',
-            offset: 0,
-            readable: asked.read,
-            writable: asked.write,
-        });
+        const directory = has(flags, this.#numbers.O_DIRECTORY);
+        permitted(this.#files, inode, { actor, directory, flags });
+        piped(this.#files, this.#numbers, inode, flags);
+        return this.give(describing(inode, flags, this.#numbers));
     }
 
     // value: a file made where no name was, opened as it was asked whatever its mode says, as the one who made it.
-    created(folder: number, name: string, perm: number, flags: number, actor: Actor): number {
+    created(making: Making): number {
+        const { actor, flags, folder, name, perm } = making;
         const made = this.#files.made('file', perm, this.owner(folder, actor), folder);
         this.#files.add(folder, name, made);
-        const asked = access(flags);
-        return this.give({
-            append: has(flags, this.#numbers.O_APPEND),
-            inode: made,
-            lock: '',
-            offset: 0,
-            readable: asked.read,
-            writable: asked.write,
-        });
+        return this.give(describing(made, flags, this.#numbers));
     }
 
     // value: who a file made in a folder belongs to: its maker, in the maker's group on Linux and the folder's on Darwin.
