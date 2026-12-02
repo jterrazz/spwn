@@ -247,6 +247,9 @@ export class Files {
         if (this.inode(folder).kind !== 'folder') {
             refuse('ENOTDIR');
         }
+        if (!this.may(folder, actor, 1)) {
+            refuse('EACCES');
+        }
         return { folder, name };
     }
 

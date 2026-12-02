@@ -83,6 +83,9 @@ export function openat(way: Doorway, dir: number, name: string, flags: number, m
     if (files.inode(existing).kind === 'link') {
         refuse('ELOOP');
     }
+    if (files.inode(existing).kind === 'folder') {
+        refuse('EISDIR');
+    }
     return descriptors.opened(existing, flags, actor);
 }
 
