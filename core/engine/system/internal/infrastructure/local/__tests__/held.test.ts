@@ -181,6 +181,34 @@ describe('held', () => {
         expect(told).toBe(`refused: ${state}/engine.sock could not be listened on: EADDRINUSE`);
     });
 
+    test('a lock whose making the system answers ENOENT a few times, as macOS does to two starts at once, is still taken', async () => {
+        // Given - a held folder whose door answers ENOENT to the first three opens that make the lock
+        const { home, state } = homed();
+        await trusted(state, home);
+        let refusals = 3;
+        const racing = {
+            ...door,
+            openat: async (dir: number, name: string, flags: number, mode: number) => {
+                if (refusals > 0) {
+                    refusals -= 1;
+                    return { errno: door.constants.ENOENT };
+                }
+                return await door.openat(dir, name, flags, mode);
+            },
+        };
+        const folder = await heldBy(kernel, racing, state);
+        const told = typeof folder === 'string' ? folder : await folder.lock('engine.lock');
+        if (typeof told === 'object' && 'release' in told) {
+            await told.release();
+        }
+        if (typeof folder !== 'string') {
+            await folder.close();
+        }
+
+        // Then - the lock is taken, after the three refusals
+        expect([typeof told === 'object' && 'release' in told, refusals]).toStrictEqual([true, 0]);
+    });
+
     test('a lock whose name is swapped while it is taken is refused, and let go', async () => {
         // Given - a held folder whose lock file is moved aside and replaced just before it is locked
         const { home, state } = homed();

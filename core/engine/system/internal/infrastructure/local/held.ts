@@ -128,6 +128,29 @@ async function still(door: Door, folder: number, name: string, stat: Identity): 
     return 'value' in named && named.value.dev === stat.dev && named.value.ino === stat.ino;
 }
 
+const lockTries = 8;
+
+// invariant: an open that makes the lock where no name was may answer ENOENT on macOS while another start makes the
+// same name in the same folder; the folder is held by its descriptor and is still there, so the open is asked again, a
+// bounded number of times, and only the last answer is told.
+async function lockOpened(
+    door: Door,
+    folder: number,
+    name: string,
+): Promise<Awaited<ReturnType<Door['openat']>>> {
+    const { constants: numbers } = door;
+    const flags = numbers.O_RDWR + numbers.O_CREAT + numbers.O_NOFOLLOW;
+    let told = await door.openat(folder, name, flags, 0o600);
+    for (
+        let tries = 1;
+        tries < lockTries && 'errno' in told && told.errno === numbers.ENOENT;
+        tries += 1
+    ) {
+        told = await door.openat(folder, name, flags, 0o600);
+    }
+    return told;
+}
+
 // invariant: the lock is a file of the folder opened through its descriptor, made at 0600 when it is not there and
 // never through a link, and taken only when it is a regular file of its user's with one name; it is taken exclusive
 // without waiting, so a second engine is told `busy` at once, and its descriptor is held until it is let go. Once
@@ -140,12 +163,7 @@ async function locked(
 ): Promise<Locked> {
     const { folder, name, state } = where;
     const { constants: numbers } = door;
-    const told = await door.openat(
-        folder,
-        name,
-        numbers.O_RDWR + numbers.O_CREAT + numbers.O_NOFOLLOW,
-        0o600,
-    );
+    const told = await lockOpened(door, folder, name);
     if ('errno' in told) {
         return {
             refused:
