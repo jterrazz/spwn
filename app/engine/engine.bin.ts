@@ -1,7 +1,5 @@
-import { home } from '@spwn/core/engine/engine';
-import { statusOf } from '@spwn/core/engine/engine/contract';
+import { calls, home } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
-import { bind } from '@spwn/core/kernel/call/call';
 import { socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
@@ -16,18 +14,8 @@ import { stamped } from './stamped.ts';
 const kernel = realKernel((code) => process.exit(code));
 const since = stamped(kernel.clock.now());
 const place = state((name) => (name === 'HOME' ? home() : undefined));
-const status = bind(
-    statusOf,
-    async () =>
-        await Promise.resolve({
-            open: true,
-            pid: kernel.self.pid,
-            since,
-            socket: join(place, socket),
-        }),
-);
 const engine = new Process({
-    calls: [status],
+    calls: calls({ pid: kernel.self.pid, since, socket: join(place, socket) }),
     held: kernel.self.held,
     home: home() ?? '',
     log: {
