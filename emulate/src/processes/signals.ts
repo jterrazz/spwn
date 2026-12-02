@@ -16,9 +16,20 @@ export interface Own {
 
 const sent = new Set<unknown>([0, 'SIGINT', 'SIGKILL', 'SIGTERM']);
 
-// value: the ends kernel cases prove: SIGKILL of anything, SIGTERM of `cat` or `sleep 30` (kill/a-terminate-*).
-function provenEnd(signal: Ending, label: string): boolean {
-    return signal === 'SIGKILL' || label === '/bin/cat' || label === '/bin/sleep 30';
+// value: the ends the emulated kernel cases prove, by signal, by how the program is named, and by the program: a
+// SIGKILL of `sleep 30` named alone (getpgid/a-program-in-a-session-leads-its-group, kill/a-program-outside-a-session-
+// leads-no-group-to-signal), a SIGTERM of `cat` or `sleep 30` named alone (kill/a-terminate-ends-a-program-named-alone,
+// kill/no-signal-asks-whether-a-process-is-there), and a SIGTERM of a group of `cat` (kill/a-terminate-ends-a-group-
+// whole); any other end is refused.
+const provenEnds = new Set([
+    'SIGKILL alone /bin/sleep 30',
+    'SIGTERM alone /bin/cat',
+    'SIGTERM alone /bin/sleep 30',
+    'SIGTERM group /bin/cat',
+]);
+
+function provenEnd(signal: Ending, alone: boolean, label: string): boolean {
+    return provenEnds.has(`${signal} ${alone ? 'alone' : 'group'} ${label}`);
 }
 
 // invariant: as the real kernel's `killed`: 0, -1, what is no whole number, and a signal to 1 are refused before the
@@ -68,10 +79,19 @@ function named(processes: Processes, own: Own, number: number): 'none' | Proc {
     return proc;
 }
 
+// invariant: a signal names a program this process started and waited for (ESRCH, kill/no-signal-asks-whether-a-
+// process-is-there), one alive, or the group of one alive; a number past every system's highest pid is proven by
+// getpgid alone, so a signal to it is refused.
 function targetsOf(processes: Processes, own: Own, pid: number): readonly Proc[] {
     const leader = named(processes, own, Math.abs(pid));
+    if (leader === 'none') {
+        unproven(`a signal to ${String(pid)}, past every system's highest pid`);
+    }
     if (pid > 0) {
-        return leader !== 'none' && leader.alive ? [leader] : [];
+        return leader.alive ? [leader] : [];
+    }
+    if (!leader.alive) {
+        unproven('a signal to the group of a program waited for');
     }
     if (processes.unreaped(-pid).length > 0) {
         unproven('a signal to a group one of which ended before its end was read');
@@ -81,7 +101,7 @@ function targetsOf(processes: Processes, own: Own, pid: number): readonly Proc[]
 
 function ended(processes: Processes, pid: number, targets: readonly Proc[], signal: Ending): void {
     const alone = pid > 0;
-    const unanswered = targets.find((each) => !provenEnd(signal, each.label));
+    const unanswered = targets.find((each) => !provenEnd(signal, alone, each.label));
     if (unanswered !== undefined) {
         unproven(
             alone
@@ -124,14 +144,18 @@ export function kill(
         unproven('a signal to a process of another user');
     }
     if (signal === 0) {
+        if (pid < 0) {
+            unproven('a question to a group whose leader is alive');
+        }
         processes.took('kill/asked');
         return;
     }
     ended(processes, pid, targets, signal);
 }
 
-// invariant: a program this process started and still alive has its group and its session; this process has its own;
-// a number past every system's highest pid names none; any other number no case has proven.
+// invariant: a program this process started in a session of its own and still alive has its group and its session
+// (getpgid/a-program-in-a-session-leads-its-group); this process has its own; a number past every system's highest pid
+// names none (the same case). A program started outside a session, or one that ended, no emulated case asks of.
 export function groupOf(processes: Processes, own: Own, pid: number, of: 'pgid' | 'sid'): number {
     if (!Number.isInteger(pid) || pid <= 1) {
         unproven(`get${of} of ${String(pid)}`);
@@ -141,12 +165,17 @@ export function groupOf(processes: Processes, own: Own, pid: number, of: 'pgid' 
         return own[of];
     }
     const proc = named(processes, own, pid);
-    if (proc === 'none' || !proc.alive) {
+    if (proc === 'none') {
         if (of === 'sid') {
             unproven('getsid of a process not there');
         }
         processes.took('getpgid/ESRCH');
         refuse('ESRCH');
+    }
+    if (!proc.alive || proc.sid !== proc.pid) {
+        unproven(
+            `get${of} of a program that ended, or that was started outside a session of its own`,
+        );
     }
     processes.took(of === 'pgid' ? 'getpgid/group' : 'getsid/session');
     return proc[of];
