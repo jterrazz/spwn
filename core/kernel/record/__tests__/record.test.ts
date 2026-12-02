@@ -168,15 +168,24 @@ describe('record', () => {
     });
 
     test('aDocumentReadToNoValueIsDamagedAndNeverHandedAsRead', async () => {
-        // Given - a lamp kept that leaves out the key that falls back to nothing
+        // Given - a lamp kept that leaves out the key that falls back to nothing, and an amend over it
         const context = background();
         const [lamps, shelf] = lit();
         shelf.plant('probe.lamps', 'a', bytes('kind: lamp\n'));
         const answered = await code(async () => await lamps.get(context, 'a'));
         const listed = await lamps.list(context);
+        const amended = await code(async () => {
+            await lamps.amend(context, 'a', () => bytes('kind: lamp\nsays: on\n'));
+        });
+        const [after] = await shelf.get(context, 'probe.lamps', 'a');
 
-        // Then - the reading refuses nothing, and still the book hands no lamp: the document is damaged
-        expect([answered, listed]).toStrictEqual([damaged.code, [[], ['a']]]);
+        // Then - the reading refuses nothing, and still the book hands no lamp, and never writes over it
+        expect([answered, listed, amended]).toStrictEqual([
+            damaged.code,
+            [[], ['a']],
+            damaged.code,
+        ]);
+        expect(decoder.decode(after)).toBe('kind: lamp\n');
     });
 
     test('aDocumentReadToNoValueIsNeverWritten', async () => {
