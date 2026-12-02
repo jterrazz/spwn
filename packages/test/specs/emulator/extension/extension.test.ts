@@ -14,11 +14,11 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { packageData } from '../../../case/own.ts';
 import { mapTree } from '../../../double/src/case.ts';
 import { verifying } from '../../../double/src/ledgers.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../../systems/own.ts';
 import { bells } from './__fixtures__/bells/specs/__setup__/extension.ts';
 import { bell } from './__fixtures__/bells/specs/__setup__/programs/bell/program.ts';
 import { rung } from './__fixtures__/bells/specs/__setup__/programs/rung.ts';

@@ -12,11 +12,11 @@ export const engineZone = 'core/engine';
 export const coreFile = 'core/core.ts';
 export const marker = 'specs';
 export const emulatorFolders = [
+    'packages/test/case',
     'packages/test/double',
     'packages/test/specs/__setup__',
     'packages/test/specs/emulator',
     'packages/test/specs/oracle',
-    'packages/test/systems',
 ] as const;
 
 // value: the folders a TypeScript member keeps its tests in, beside the module they test.

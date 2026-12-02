@@ -1,8 +1,8 @@
+import { packageData } from '../../../case/own.ts';
 import { ubuntu } from '../../../double/src/kit.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { pinned, world } from '../../../double/src/world.ts';
-import { packageData } from '../../../systems/own.ts';
 import { fleet, image, ownHypervisor } from './__setup__/fleet.ts';
 import { built, opened, told } from './__setup__/oracle.ts';
 

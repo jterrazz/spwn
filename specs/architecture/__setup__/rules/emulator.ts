@@ -91,7 +91,7 @@ export const throughItsApi: Rule = {
 
 // value: the one file that reads the package's data into a folder, beside the data it reads, which the Go oracle reads
 // too through a copy.
-export const dataLoader = 'packages/test/systems/own.ts';
+export const dataLoader = 'packages/test/case/own.ts';
 // value: where the package reads its data (`packages/test/double/src/data.ts`), the two functions that make the package's data and
 // the files that may name each: the loader reads the folder at a path, and the package's own tests of its strictness
 // write one in memory. A machine takes a folder the package made alone, so no other file makes the package's data.
@@ -193,7 +193,7 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
 }
 
 const one =
-    'the package data has one loader, packages/test/systems/own.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
+    'the package data has one loader, packages/test/case/own.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
 
 // invariant: the package's data, the cases, rows and ledgers of `packages/test/systems/`, is read into a folder by one loader
 // alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader

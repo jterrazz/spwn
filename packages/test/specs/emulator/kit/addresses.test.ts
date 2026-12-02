@@ -1,7 +1,7 @@
+import { packageData } from '../../../case/own.ts';
 import { ubuntu } from '../../../double/src/kit.ts';
 import { listen } from '../../../double/src/program.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../../systems/own.ts';
 
 describe('addresses', () => {
     afterEach(settled);

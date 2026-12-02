@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { packageData } from '../../../case/own.ts';
 import { mapTree, read } from '../../../double/src/case.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { apart, unexercised, verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../../systems/own.ts';
 
 const kit = mapTree(packageData().files);
 

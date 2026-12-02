@@ -2,11 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { packageData } from '../../../case/own.ts';
 import { macOS, ubuntu } from '../../../double/src/kit.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { guest, guestMarker, unclosed, world } from '../../../double/src/world.ts';
-import { packageData } from '../../../systems/own.ts';
 
 function ran(
     path: string,

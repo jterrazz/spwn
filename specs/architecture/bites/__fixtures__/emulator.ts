@@ -43,7 +43,7 @@ export const fixturesI20: readonly Fixture[] = [
 ];
 
 const loader =
-    'the package data has one loader, packages/test/systems/own.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
+    'the package data has one loader, packages/test/case/own.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
 
 export const fixturesI28: readonly Fixture[] = [
     {

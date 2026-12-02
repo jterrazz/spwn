@@ -38,7 +38,7 @@ export type KernelCase = {
 export type KernelSystem = 'darwin' | 'linux';
 
 // value: the folder of the kernel cases, one folder per verb, one file per behaviour.
-const casesFolder = join(import.meta.dir, '..', 'cases');
+const casesFolder = join(import.meta.dir, '..', 'systems', 'kernel', 'cases');
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);

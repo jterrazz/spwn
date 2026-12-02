@@ -1,9 +1,9 @@
+import { packageData } from '../../../case/own.ts';
 import { macOS, ubuntu } from '../../../double/src/kit.ts';
 import { account, enabled, inactive, machineUser } from '../../../double/src/program.ts';
 import type { Answer, Model } from '../../../double/src/program.ts';
 import { refusal, unproven, words } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../../systems/own.ts';
 
 const okay: Model['claims'][number]['respond'] = (state) => [
     { exit: 0, stderr: '', stdout: 'ok\n', unproven: false },

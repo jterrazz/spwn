@@ -2,11 +2,11 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { packageData } from '../../../case/own.ts';
 import { Fake } from '../../../double/src/machine.ts';
 import { messageOf } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { grounds, macOS, ubuntu } from '../../../double/src/systems.ts';
-import { packageData } from '../../../systems/own.ts';
 
 // value: the Go driver of the fuzz, in the port's folder of the oracle under `__legacy__/go`, which writes seeded
 // sequences and the Go kit's answers; the kit it embeds is the root's, copied there by `make oracle-shared`.

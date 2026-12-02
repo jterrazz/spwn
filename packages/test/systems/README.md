@@ -18,7 +18,6 @@ The systems a machine runs, as models that answer for their programs in proofs, 
 
 ```text
 packages/test/systems/
-  own.ts                                 the one file that reads this folder, as the package's data
   programs/<program>/cases/*.spec.yaml   one behaviour each, a spec document of the shared test framework:
                                          its fixture laid as the home, runs with their exit and exact streams
   kernel/cases/                          the cases of the emulated kernel, one folder per verb
@@ -45,7 +44,7 @@ The state holds, besides files, folders and locks, the accounts a system knows (
 
 ## The emulator
 
-The TypeScript kit is the emulator, [`packages/test/double/`](../double/README.md), imported as `@spwn/test/double`. This folder is its data, beside its code: the cases of its 33 programs, their attested rows, and its ledgers, `pending.txt`, `unattested.txt`, `declared.txt` and `typed.txt`. The Go oracle reads the same bytes through a copy: what it reads of this folder, `make oracle-shared` copies under `__legacy__/go/specs/systems` (`__legacy__/go/.gitignore`), and `make oracle-back` writes back what a real run changed.
+The TypeScript kit is the emulator, [`packages/test/double/`](../double/README.md), imported as `@spwn/test/double`. This folder is its data, beside its code, and holds no code: [`packages/test/case/own.ts`](../case/own.ts) is the one file that reads it, and [`packages/test/case/kernel.ts`](../case/kernel.ts) reads its kernel cases. It holds the cases of its 33 programs, their attested rows, and its ledgers, `pending.txt`, `unattested.txt`, `declared.txt` and `typed.txt`. The Go oracle reads the same bytes through a copy: what it reads of this folder, `make oracle-shared` copies under `__legacy__/go/specs/systems` (`__legacy__/go/.gitignore`), and `make oracle-back` writes back what a real run changed.
 
 ## What holds in it
 

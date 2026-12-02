@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { packageData } from '../../../case/own.ts';
 import { attestation } from '../../../double/src/attested.ts';
 import { mapTree } from '../../../double/src/case.ts';
 import { memoryPackageData } from '../../../double/src/data.ts';
@@ -7,7 +8,6 @@ import { macOS, ubuntu } from '../../../double/src/kit.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { unseen } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../../systems/own.ts';
 
 const kit = mapTree(packageData().files);
 
