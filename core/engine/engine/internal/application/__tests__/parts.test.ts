@@ -1,5 +1,6 @@
+import { example } from '@spwn/extensions/example';
+
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { example } from '../../../../specs/extensiontest/__fixtures__/example.ts';
 import { composeParts } from '../parts.ts';
 
 // value: whether each page the parts give says when its part is on, by the page's id.

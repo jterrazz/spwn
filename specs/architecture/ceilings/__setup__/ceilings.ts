@@ -14,6 +14,7 @@ import {
     patchedCeilings,
     portCeilings,
     storiesDropped,
+    testLines,
 } from './debts.ts';
 import { lines, portFloors } from './port.ts';
 
@@ -124,7 +125,12 @@ const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramLis
 
 // invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
 // never falls, a count keeps its direction, and a count leaves the file only with what it counted.
-function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
+function moved(
+    was: Count,
+    now: readonly Count[],
+    counted: ReadonlySet<string>,
+    unledgered: number,
+): readonly string[] {
     const is = now.find((one) => one.name === was.name);
     if (is === undefined) {
         return counted.has(was.name)
@@ -134,7 +140,8 @@ function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>):
     if (is.direction !== was.direction) {
         return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
     }
-    if (was.direction === 'ceiling' && is.count > was.count && !mayRise.has(was.name)) {
+    const excused = was.name === testLines ? unledgered : 0;
+    if (was.direction === 'ceiling' && is.count > was.count + excused && !mayRise.has(was.name)) {
         return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
     }
     return was.direction === 'floor' && is.count < was.count
@@ -150,8 +157,12 @@ function debtOf(counts: readonly Count[]): number {
 
 // invariant: the whole debt never grows from the base branch: the ceilings but the API numbers sum to no more than the
 // base's, so a list renamed, moved or new cannot carry more lines than the lists it replaces.
-function grown(base: readonly Count[], now: readonly Count[]): readonly string[] {
-    const was = debtOf(base);
+function grown(
+    base: readonly Count[],
+    now: readonly Count[],
+    unledgered: number,
+): readonly string[] {
+    const was = debtOf(base) + unledgered;
     const is = debtOf(now);
     return is > was
         ? [
@@ -160,13 +171,17 @@ function grown(base: readonly Count[], now: readonly Count[]): readonly string[]
         : [];
 }
 
-// invariant: no count moves the wrong way from the base branch, and the sum of the ceilings never rises.
+// invariant: no count moves the wrong way from the base, but by the test lines of `found.ts` (amendment 80).
 export function loosened(
     base: readonly Count[],
     now: readonly Count[],
     counted: ReadonlySet<string>,
+    unledgered = 0,
 ): readonly string[] {
-    return [...base.flatMap((was) => moved(was, now, counted)), ...grown(base, now)];
+    return [
+        ...base.flatMap((was) => moved(was, now, counted, unledgered)),
+        ...grown(base, now, unledgered),
+    ];
 }
 
 // value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in

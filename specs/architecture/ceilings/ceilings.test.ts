@@ -4,6 +4,8 @@ import { join, resolve } from 'node:path';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
 import { mayRise, unformed } from './__setup__/debts.ts';
+import { foundLines } from './__setup__/found.ts';
+import { untranslated } from './__setup__/port.ts';
 import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -42,7 +44,12 @@ describe('ceilings', () => {
         const base = onBase(ceilingsFile);
         const now = countsOf(readFileSync(join(root, ceilingsFile), 'utf8')).counts;
         const counted = new Set(measure(filesOnDisk(root)).map((one) => one.name));
-        const wrong = base === undefined ? [] : loosened(countsOf(base).counts, now, counted);
+        const found = foundLines(filesOnDisk(root), {
+            divergences: onBase('specs/port/divergences.md') ?? '',
+            untranslated: onBase(untranslated) ?? '',
+        });
+        const wrong =
+            base === undefined ? [] : loosened(countsOf(base).counts, now, counted, found);
 
         // Then - no ceiling rose but by lines carrying their form, no floor fell, none turned or left while it counts, and the debt did not grow
         expect(wrong).toStrictEqual([]);
