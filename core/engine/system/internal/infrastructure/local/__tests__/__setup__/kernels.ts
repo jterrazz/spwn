@@ -96,11 +96,11 @@ export function kernels(): readonly (readonly [Name, Open])[] {
         }
     });
     return makers.map(([name, make]) => [
-            name,
-            async () => {
-                const world = make();
-                worlds.push(world);
-                return await world.open();
-            },
-        ]);
+        name,
+        async () => {
+            const world = make();
+            worlds.push(world);
+            return await world.open();
+        },
+    ]);
 }

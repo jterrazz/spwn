@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 
 import { RefusalError } from '../fs/refusal.ts';
+import { groupOf } from '../processes/signals.ts';
+import type { Own } from '../processes/signals.ts';
+import type { Sockets } from '../processes/sockets.ts';
+import type { Processes } from '../processes/table.ts';
 import { unheld } from './answers.ts';
 import type { Answers } from './answers.ts';
 import { fchmodat } from './chmod.ts';
@@ -8,10 +12,6 @@ import { mkdirat, readdir, unlinkat } from './folders.ts';
 import { linkat, readlinkat, symlinkat } from './links.ts';
 import { fstatat, openat } from './open.ts';
 import { renameat } from './rename.ts';
-import { groupOf } from '../processes/signals.ts';
-import type { Own } from '../processes/signals.ts';
-import type { Sockets } from '../processes/sockets.ts';
-import type { Processes } from '../processes/table.ts';
 import type { Doorway } from './way.ts';
 
 // value: an account the machine's list of users holds: its name and its home.

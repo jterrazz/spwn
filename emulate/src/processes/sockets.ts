@@ -1,4 +1,4 @@
-import { refuse, RefusalError } from '../fs/refusal.ts';
+import { RefusalError, refuse } from '../fs/refusal.ts';
 import { entry } from '../kernel/checks.ts';
 import type { Doorway } from '../kernel/way.ts';
 import { unproven } from './table.ts';

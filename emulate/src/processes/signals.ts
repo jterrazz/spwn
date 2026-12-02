@@ -73,12 +73,7 @@ export function kill(
 
 // invariant: a process alive has its group and its session; this process has its own; a number no process holds
 // names none; any other number no case has proven.
-export function groupOf(
-    processes: Processes,
-    own: Own,
-    pid: number,
-    of: 'pgid' | 'sid',
-): number {
+export function groupOf(processes: Processes, own: Own, pid: number, of: 'pgid' | 'sid'): number {
     if (!Number.isInteger(pid) || pid <= 1) {
         unproven(`get${of} of ${String(pid)}`);
     }

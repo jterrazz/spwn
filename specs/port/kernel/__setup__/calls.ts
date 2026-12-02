@@ -180,7 +180,11 @@ export const verbs: Readonly<Record<string, Verb>> = {
     linkat: async (run, call) =>
         await run.door.linkat(fd(run, call, 'dir'), named(call, 'from'), named(call, 'to')),
     listen: async (run, call) =>
-        await run.kernel.listen(fd(run, call, 'dir'), named(call, 'name'), number(call, 'mode', 0o600)),
+        await run.kernel.listen(
+            fd(run, call, 'dir'),
+            named(call, 'name'),
+            number(call, 'mode', 0o600),
+        ),
     lstat: async (run, call) => await run.kernel.boot.lstat(join(run.root, named(call, 'path'))),
     mkdirat: async (run, call) =>
         await run.door.mkdirat(fd(run, call, 'dir'), named(call, 'name'), number(call, 'mode')),

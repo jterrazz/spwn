@@ -148,5 +148,7 @@ export class Processes {
 
 // invariant: what no case has proven a process verb answers is refused with a sentence, never answered by guess.
 export function unproven(what: string): never {
-    throw new RefusedError(`nobody has proven what ${what} answers on the emulated kernel: add a case`);
+    throw new RefusedError(
+        `nobody has proven what ${what} answers on the emulated kernel: add a case`,
+    );
 }

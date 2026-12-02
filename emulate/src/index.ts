@@ -6,7 +6,8 @@ export type { Laid } from './fs/types.ts';
 export type { Account } from './kernel/doors.ts';
 export type { EmulatedKernel } from './kernel/kernel.ts';
 export type { ProcessOptions } from './kernel/process.ts';
-export type { KernelName } from './kernel/numbers.ts';export type { Accounts, Clock, Hardware, Network, Random, Services } from './slices.ts';
+export type { KernelName } from './kernel/numbers.ts';
+export type { Accounts, Clock, Hardware, Network, Random, Services } from './slices.ts';
 export { defineExtension, defineProgram, defineSeed, defineState, defineSystem } from './define.ts';
 export type {
     Declared,
