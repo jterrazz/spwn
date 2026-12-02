@@ -166,8 +166,9 @@ function replaceable(way: Doorway, moved: number, replaced: number): void {
     }
 }
 
-// invariant: on Darwin a rename onto the file the name already leads to is no swap (ENOENT), needs leave to write a
-// folder it names, and otherwise changes nothing but the case of that name, with leave to write its folder.
+// invariant: on Darwin a rename onto the file the name already leads to needs leave to write its folder; a swap onto
+// the very name changes nothing and onto another case of it is ENOENT; otherwise it needs leave to write a folder it
+// names, and changes nothing but, when not exclusive, the case of that name.
 function renamedOnDarwin(
     way: Doorway,
     rename: {
@@ -188,12 +189,15 @@ function renamedOnDarwin(
         refuse('EACCES');
     }
     if (flags === way.numbers.RENAME_SWAP) {
+        if (to === fromName) {
+            return;
+        }
         refuse('ENOENT');
     }
     if (files.inode(moved).kind === 'folder' && !files.may(moved, way.actor, 2)) {
         refuse('EACCES');
     }
-    if (to === fromName) {
+    if (to === fromName || flags === way.numbers.RENAME_EXCLUSIVE) {
         return;
     }
     files.drop(folder, fromName);
