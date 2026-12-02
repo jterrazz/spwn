@@ -27,7 +27,8 @@ function unawaited(node: ts.Node): string | undefined {
 // invariant: no product file lets a promise float. The toolchain's type-aware `typescript/no-floating-promises`
 // refuses a promise a statement drops; this refuses the two forms it lets pass, `void` and a statement that ends in
 // `.then`, `.catch` or `.finally`, so that every promise of the product settles where some code awaits it and a
-// simulation's schedule sees every one (TEST-SYSTEM 3.5).
+// simulation's schedule sees every one (TEST-SYSTEM 3.5). Neither this nor the toolchain holds a promise bound to a
+// `const` that no code awaits, nor one dropped as the left operand of a comma.
 export const awaited: Rule = {
     check(tree) {
         return productFiles(tree).flatMap((file) =>

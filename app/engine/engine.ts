@@ -15,10 +15,10 @@ import { failed, FailureError, refused } from '@spwn/core/kernel/failure/failure
 import { Mode } from '@spwn/core/kernel/failure/mode';
 import { join } from 'node:path';
 
-import { agent } from './agent.ts';
+import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
-import { serve, write } from './serve.ts';
+import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 
 export const held = new Mode({
@@ -212,23 +212,23 @@ export class Process {
         const unsignalled = local.signalled(() => local.exit(0));
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, end);
-        write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
-        const unagent = await agent(serving, folder, { agent: this.fields.agent, peer, user });
-        if (typeof unagent === 'string') {
-            write(log, now(), {
-                about: 'engine',
-                says: `the agent of ssh has no socket: ${unagent}`,
+        try {
+            write(log, now(), { about: 'engine', says: `opened, pid ${String(local.pid)}` });
+            await besideAgent(serving, folder, bound.listener, {
+                agent: this.fields.agent,
+                calls,
+                log,
+                now,
+                peer,
+                user,
             });
+        } finally {
+            end();
+            await unbound(folder, bound.listener, bound.made);
+            await holder.release();
+            await watching;
+            unsignalled();
         }
-        await serve(serving, bound.listener, { calls, log, now, peer, user });
-        write(log, now(), { about: 'engine', says: 'closed' });
-        if (typeof unagent !== 'string') {
-            await unagent();
-        }
-        await unbound(folder, bound.listener, bound.made);
-        await holder.release();
-        await watching;
-        unsignalled();
         return undefined;
     }
 
