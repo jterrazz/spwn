@@ -3,6 +3,7 @@ import { anatomy } from '../__setup__/anatomy.ts';
 import { judged, said } from '../__setup__/bites.ts';
 import type { Fixture } from '../__setup__/bites.ts';
 import { rules } from '../__setup__/catalogue.ts';
+import { stood } from '../__setup__/rules/oldprogram.ts';
 import { fixturesV01 } from './__fixtures__/anatomy.ts';
 import {
     fixturesI04,
@@ -234,6 +235,23 @@ describe('bites', () => {
 
         // Then - no rule says anything of them
         expect(judged(rules, files)).toStrictEqual({});
+    });
+
+    test('the words of the old program spare the words that only end in them, and the folders of the root the repository leaves be', () => {
+        // Given - the sound tree with a word that ends in the name, one that holds it after a letter, and the files of the oracle's folder, of the drafts and of a build, each at its own root path
+        const files = {
+            ...sound(),
+            'docs/guides/words.md': 'An attestation and a workstation.\n',
+            '__legacy__/go/old.md': `The ${stood} runs it.\n`,
+            '__drafts__/old.md': `The ${stood} runs it.\n`,
+            'app/desktop/dist/old.js': `The ${stood} runs it.\n`,
+            'app/desktop/native/target/old.rs': `The ${stood} runs it.\n`,
+        };
+
+        // Then - the rule of the old program says nothing of them
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-33', says: [] })).toStrictEqual(
+            [],
+        );
     });
 
     test('a file of Go in a brick is no longer left to the oracle by the anatomy', () => {

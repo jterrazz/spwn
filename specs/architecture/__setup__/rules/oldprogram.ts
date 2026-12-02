@@ -7,10 +7,11 @@ export const listFile = 'specs/port/station-words.txt';
 const listName = listFile.slice(listFile.lastIndexOf('/') + 1);
 
 // value: the words of the old program, written in pieces so that this file, which a rule reads, never carries them: its
-// value: name as a whole word, in any case, and the program it was before this one as the owner calls it.
+// value: name at the head of a word, so that it is caught run into an identifier or a plural and spared inside another
+// value: word, and the program it was before this one as the owner calls it; both in any case.
 export const stood = ['sta', 'tion'].join('');
 export const released = ['released', 'Spwn'].join(' ');
-export const words = new RegExp(`\\b${stood}\\b|${released}`, 'iu');
+export const words = new RegExp(`(?<![A-Za-z])${stood}|${released}`, 'iu');
 
 // value: the files the one residue of the cut writes (T5-LIFE, plan amendment 71 (c)): the engine refuses to open while the old program stands, with its
 // value: one test, until both Macs are switched. They are the only files outside the list that may name it.
@@ -19,35 +20,37 @@ export const standing: readonly string[] = [
     'core/engine/engine/internal/application/__tests__/old-install.test.ts',
 ];
 
-// value: the folders the rule never reads: what the port leaves behind, the drafts, and what a run or an install
-// value: writes.
-const unread = new Set([
-    '.artifacts',
-    '.cache',
-    '.git',
+// value: the folders the rule never reads, each at its own place from the root: what the port leaves behind, the
+// value: drafts, and the two builds the desktop and the door write; and the folders a run or an install writes, at any
+// value: depth.
+const unreadAt = new Set([
     '__drafts__',
     '__legacy__',
-    'dist',
-    'node_modules',
-    'target',
+    'app/desktop/dist',
+    'app/desktop/native/target',
+    'native/door/target',
 ]);
+const unread = new Set(['.artifacts', '.cache', '.git', 'node_modules']);
 
 const lot = /^[A-Z][A-Z0-9-]*(?: [A-Z][A-Z0-9-]*)*$/u;
 
 function filesOf(files: Files, folder: string): readonly string[] {
-    return files
-        .list(folder)
-        .filter((entry) => !unread.has(entry.name))
-        .flatMap((entry) => {
-            const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
-            return entry.folder ? filesOf(files, path) : [path];
-        });
+    return files.list(folder).flatMap((entry) => {
+        const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
+        if (unread.has(entry.name) || unreadAt.has(path)) {
+            return [];
+        }
+        return entry.folder ? filesOf(files, path) : [path];
+    });
 }
 
 function naming(files: Files, path: string): boolean {
     const text = files.read(path);
     return (
-        text !== undefined && !text.includes('\u0000') && words.test(text.replaceAll(listName, ''))
+        words.test(path.replaceAll(listName, '')) ||
+        (text !== undefined &&
+            !text.includes('\u0000') &&
+            words.test(text.replaceAll(listName, '')))
     );
 }
 
