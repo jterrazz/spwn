@@ -1,4 +1,5 @@
 import { RefusalError, refuse } from '../fs/refusal.ts';
+import { placeOf } from '../kernel/boot.ts';
 import { entry } from '../kernel/checks.ts';
 import type { Doorway } from '../kernel/way.ts';
 import { unproven } from './table.ts';
@@ -38,6 +39,12 @@ export class Sockets {
 
 const nothing: Uint8Array | undefined = undefined;
 
+// value: the longest path from the root a socket is listened at, below the 104 bytes macOS gives a socket's address.
+const socketPath = 100;
+
+// value: the most a listener writes to a dialler that reads nothing, below a socket's buffer on either system.
+const unreadMost = 65_536;
+
 // value: a connection whose dialler sends nothing: it reads its end once the dialler hangs up, and what is written to
 // it waits for a dialler that reads nothing.
 function connected(uid: number): { readonly connection: Connection; readonly hangup: () => void } {
@@ -63,8 +70,12 @@ function connected(uid: number): { readonly connection: Connection; readonly han
                 return await promise;
             },
             write: (bytes: Uint8Array): void => {
-                if (!ended) {
-                    sent.push(bytes);
+                if (ended) {
+                    unproven('a write to a connection its dialler hung up');
+                }
+                sent.push(bytes);
+                if (sent.reduce((all, each) => all + each.length, 0) > unreadMost) {
+                    unproven('a write past 64 KiB to a dialler that reads nothing');
                 }
             },
         },
@@ -88,12 +99,22 @@ export function listened(
     if (!files.may(folder, actor, 1) || !files.may(folder, actor, 2)) {
         unproven('a listen in a folder its user may not search and write');
     }
-    if (files.entry(folder, name) !== undefined) {
+    if (!Number.isInteger(at.mode) || at.mode < 0 || at.mode >= 0o1000) {
+        unproven(`a listen at the mode ${String(at.mode)}`);
+    }
+    if (files.inode(folder).removed || `${placeOf(files, folder)}/${name}`.length > socketPath) {
+        unproven('a listen in a folder taken away, or at a path past 100 bytes');
+    }
+    const taken = files.entry(folder, name);
+    if (taken !== undefined) {
+        if (files.inode(taken).kind !== 'socket') {
+            unproven('a listen at a name a file other than a socket holds');
+        }
         processes.took('listen/EADDRINUSE');
         refuse('EADDRINUSE');
     }
     const owner = descriptors.owner(folder, actor);
-    const inode = files.made('socket', at.mode % 0o1000, owner, folder);
+    const inode = files.made('socket', at.mode, owner, folder);
     files.add(folder, name, inode);
     processes.took('listen/bound');
     const queue: Connection[] = [];
@@ -135,20 +156,42 @@ export function listened(
     };
 }
 
+// invariant: a listener let go takes away whatever file holds its name then, as the runtime unlinks it; a folder its
+// user can no longer search and write, or a folder at the name, no case proves.
 function letGo(way: Doorway, folder: number, name: string): void {
     const { actor, files } = way;
+    if (!files.may(folder, actor, 1) || !files.may(folder, actor, 2)) {
+        unproven('a listener let go in a folder its user may no longer search and write');
+    }
     const held = files.entry(folder, name);
-    if (held === undefined || !files.may(folder, actor, 1) || !files.may(folder, actor, 2)) {
+    if (held === undefined) {
         return;
     }
     if (files.inode(held).kind === 'folder') {
-        return;
+        unproven('a listener let go whose name a folder holds');
     }
     files.drop(folder, name);
     files.unnamed(held);
 }
 
-// invariant: a path from the root is dialled: nothing at it is absent, a socket listened on is connected and its
+// invariant: nothing is at a path only under a folder whose files the machine holds, its account's; under a folder made
+// for root on the way to a laid one, the real system may hold a socket, so the dial is refused.
+function heldAbove(way: Doorway, path: string): void {
+    const { actor, files } = way;
+    try {
+        const { folder } = files.parentOf(files.state.root, path, actor);
+        if (files.inode(folder).uid !== 0) {
+            return;
+        }
+    } catch (error) {
+        if (!(error instanceof RefusalError)) {
+            throw error;
+        }
+    }
+    unproven(`a dial of ${path}, under a folder whose files the machine does not hold`);
+}
+
+// invariant: a path from the root is dialled: nothing at it under a folder the machine holds is absent, a socket listened on is connected and its
 // listener handed the connection; anything else no case has proven is refused.
 export function dialled(
     way: Doorway,
@@ -165,6 +208,7 @@ export function dialled(
         ({ inode } = files.walk(files.state.root, path, true, actor));
     } catch (error) {
         if (error instanceof RefusalError && error.errno === 'ENOENT') {
+            heldAbove(way, path);
             processes.took('dial/ENOENT');
             throw error;
         }
