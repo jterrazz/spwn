@@ -22,6 +22,7 @@ import {
 } from './__fixtures__/declarations.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI19, fixturesI20, fixturesI21 } from './__fixtures__/emulator.ts';
+import { fixturesI22 } from './__fixtures__/kernel.ts';
 
 const fixtures: readonly Fixture[] = [
     ...fixturesI01,
@@ -42,6 +43,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI19,
     ...fixturesI20,
     ...fixturesI21,
+    ...fixturesI22,
     ...fixturesV01,
 ];
 
@@ -75,6 +77,20 @@ describe('bites', () => {
             expect(said(rules, sound(), fixture)).toStrictEqual(fixture.says);
         },
     );
+
+    test('a brick of the kernel declares a document of the kernel', () => {
+        // Given - the sound tree with a file of the kernel that declares one
+        const files = {
+            ...sound(),
+            'core/kernel/call/limit.ts':
+                "import { wire } from '../schema/schema.ts';\nexport const limit = wire.vocabulary('Limit', {});\n",
+        };
+
+        // Then - the rule that keeps it to the kernel says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-22', says: [] })).toStrictEqual(
+            [],
+        );
+    });
 
     test('a file of Go is the oracle to judge', () => {
         // Given - the sound tree with a Go file where the anatomy knows no folder

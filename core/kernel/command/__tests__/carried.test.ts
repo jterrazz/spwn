@@ -4,8 +4,8 @@ import { background } from '../../confirmation/context.ts';
 import { failed, held, refused } from '../../failure/failure.ts';
 import type { FailureError } from '../../failure/failure.ts';
 import { Mode } from '../../failure/mode.ts';
+import { wire as documents } from '../../schema/schema.ts';
 import { hold, marker } from '../../secret/value.ts';
-import type { Value } from '../../secret/value.ts';
 import type { Dialled } from '../lines.ts';
 import { remote } from '../wire.ts';
 import { pipe, servedOn } from './__setup__/connection.ts';
@@ -90,9 +90,13 @@ function secrets(draw: Draw): readonly Shaped[] {
     ];
 }
 
-const asking = { errors: [leaked], inputs: {}, mark: 'reads', summary: 'Fail.' } as const;
-
-type Noted = { readonly note: string; readonly key: Value };
+const asking = {
+    answers: documents.any(),
+    errors: [leaked],
+    inputs: {},
+    mark: 'reads',
+    summary: 'Fail.',
+} as const;
 
 // value: every place a failure takes words from: its subject, the words of its cause, a declared failure its cause
 // holds, and the failure a watch ends with after a document that holds the secret as a value; each call fails with
@@ -112,7 +116,7 @@ function failing(words: string): readonly Handler[] {
         }),
         bindWatch(
             { ...asking, example: 'specimen progress', name: 'specimen.progress' },
-            async (_context, _input, each: (document: Noted) => void) => {
+            async (_context, _input, each: (document: unknown) => void) => {
                 const key = hold('vault:deploy-token', new TextEncoder().encode(words));
                 each({ note: 'signed in', key });
                 throw leaked.of(words);

@@ -1,6 +1,7 @@
 import { background } from '../../confirmation/context.ts';
 import { refused } from '../../failure/failure.ts';
 import { from, Mode, unexpected } from '../../failure/mode.ts';
+import { wire } from '../../schema/schema.ts';
 import {
     ask,
     badInput,
@@ -21,6 +22,8 @@ const greetInputs = {
     voice: { help: 'how loud', how: 'flag' },
 } as const satisfies Inputs;
 
+const greeting = wire.document('greeting', { text: wire.text() });
+
 type Greeting = { readonly text: string };
 
 const nobody = new Mode({
@@ -31,6 +34,7 @@ const nobody = new Mode({
 });
 
 const greet: Reads<typeof greetInputs, Greeting> = {
+    answers: greeting,
     errors: [nobody],
     example: 'specimen greet ada',
     inputs: greetInputs,
@@ -70,6 +74,7 @@ const confirm = (): { consequence: string } => ({ consequence: 'it' });
 const plan = async (): Promise<Plan> => ({ steps: [], writes: [] });
 
 const base = {
+    answers: greeting,
     errors: [],
     example: 'specimen turn',
     name: 'specimen.turn',

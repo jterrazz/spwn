@@ -1,6 +1,7 @@
 import { bind } from '../../call/call.ts';
 import { refused } from '../../failure/failure.ts';
 import { Mode } from '../../failure/mode.ts';
+import { wire } from '../../schema/schema.ts';
 import { skill } from '../generator.ts';
 
 const nobody = new Mode({
@@ -12,6 +13,7 @@ const nobody = new Mode({
 
 const greet = bind(
     {
+        answers: wire.any(),
         errors: [nobody],
         example: 'specimen greet ada --voice loud',
         inputs: {
