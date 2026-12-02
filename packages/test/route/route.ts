@@ -4,33 +4,37 @@ import { dirname, join, resolve } from 'node:path';
 import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linux/cell.ts';
 import { declarationIn } from '../cell/src/service.ts';
 import type { Tier } from '../service.ts';
-import { specificationsOf, tierOf, tiers } from '../tiers.ts';
+import { specificationsOf, tiers } from '../tiers.ts';
 import { collected, failure, pattern } from './names.ts';
+import { tierRead } from './read.ts';
 
 const testFile = /\.(?:spec|test)\.ts$/u;
 
-// value: the test files git holds under the paths given, each with the tier of the specification it imports; a file
-// that imports none is a module test, run where `make test` runs.
-function routed(
+// value: the test files git holds under the paths given whose tier is kept, each with the tier of the specification
+// it imports; a file that imports none is a module test, run where `make test` runs.
+async function routed(
     paths: readonly string[],
-): readonly { readonly file: string; readonly tier: Tier }[] {
-    return Bun.spawnSync(['git', 'ls-files', '--', ...paths])
+    kept: (tier: Tier) => boolean,
+): Promise<readonly { readonly file: string; readonly tier: Tier }[]> {
+    const files = Bun.spawnSync(['git', 'ls-files', '--', ...paths])
         .stdout.toString()
         .split('\n')
-        .filter((file) => testFile.test(file))
-        .map((file) => {
-            const [specification, ...more] = specificationsOf(readFileSync(file, 'utf8'));
-            if (more.length > 0) {
-                throw new Error(
-                    `refused: ${file} imports ${String(more.length + 1)} specifications, and a test file imports one`,
-                );
-            }
-            if (specification === undefined) {
-                return { file, tier: 'emulated' as const };
-            }
-            const path = join(dirname(file), specification);
-            return { file, tier: tierOf(path, readFileSync(path, 'utf8')) };
-        });
+        .filter((file) => testFile.test(file));
+    const found: { readonly file: string; readonly tier: Tier }[] = [];
+    for (const file of files) {
+        const [specification, ...more] = specificationsOf(readFileSync(file, 'utf8'));
+        if (more.length > 0) {
+            throw new Error(
+                `refused: ${file} imports ${String(more.length + 1)} specifications, and a test file imports one`,
+            );
+        }
+        const path = specification === undefined ? '' : join(dirname(file), specification);
+        const tier = path === '' ? 'emulated' : await tierRead(path);
+        if (kept(tier)) {
+            found.push({ file, tier });
+        }
+    }
+    return found;
 }
 
 const targetOf = (tier: Tier): string => tiers.find((each) => each.tier === tier)?.target ?? '';
@@ -45,7 +49,7 @@ async function ran(argv: readonly string[]): Promise<number> {
 // silently: a chain of theirs started on this host is refused by its service.
 async function test(given: readonly string[]): Promise<number> {
     const paths = given.filter((word) => !word.startsWith('-'));
-    const away = routed(paths).filter((each) => each.tier !== 'emulated');
+    const away = await routed(paths, (tier) => tier !== 'emulated');
     for (const each of away) {
         process.stdout.write(
             `route: ${each.file} is of the ${each.tier} tier, run by ${targetOf(each.tier)}\n`,
@@ -100,9 +104,8 @@ async function real(given: readonly string[]): Promise<number> {
     const workers = Number(
         given.find((word) => word.startsWith('--workers='))?.slice('--workers='.length) ?? '1',
     );
-    const suites = routed(given.filter((word) => !word.startsWith('-'))).filter(
-        (each) => each.tier === 'cell',
-    );
+    const paths = given.filter((word) => !word.startsWith('-'));
+    const suites = await routed(paths, (tier) => tier === 'cell');
     const asked = suites.flatMap(({ file }, index) => {
         const { folder, names } = listed(file, index);
         const declared = declarationIn(folder);
@@ -149,7 +152,7 @@ async function real(given: readonly string[]): Promise<number> {
 
 // invariant: `make mac-real` runs every contract suite under the paths with bun test, in the marked macOS VM.
 async function contract(given: readonly string[]): Promise<number> {
-    const suites = routed(given).filter((each) => each.tier === 'contract');
+    const suites = await routed(given, (tier) => tier === 'contract');
     if (suites.length === 0) {
         process.stderr.write(`refused: no contract suite stands under ${given.join(' ')}\n`);
         return 2;

@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { specificationsOf, tierOf } from '../../tiers.ts';
 import { collected, failure, pattern } from '../names.ts';
+import { tierRead } from '../read.ts';
 
 // value: the JUnit report of a listing run of a suite `runner`, an inner describe in it, its last test named as given.
 const report = (last: string): string =>
@@ -43,6 +47,15 @@ describe('route', () => {
         expect(() => tierOf('d.specification.ts', both)).toThrow(
             'refused: d.specification.ts declares a cell() and a contract()',
         );
+    });
+
+    test("the tier of a specification the router imports is its services' own, where its text alone would misread it", async () => {
+        // Given - a specification that declares a cell under another name
+        const file = join(import.meta.dir, '__fixtures__/renamed.specification.ts');
+        const read = [tierOf(file, readFileSync(file, 'utf8')), await tierRead(file)];
+
+        // Then - its text reads no cell, and its services say cell
+        expect(read).toStrictEqual(['emulated', 'cell']);
     });
 
     test('the specifications a test imports are read by the paths it names them with', () => {

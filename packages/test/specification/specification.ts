@@ -1,5 +1,5 @@
 import { refused } from '../service.ts';
-import type { Handles, Service } from '../service.ts';
+import type { Handles, Service, Tier } from '../service.ts';
 
 type Services = Readonly<Record<string, Service<unknown>>>;
 
@@ -42,7 +42,15 @@ function checked<Declared extends Services>(services: Declared): Declared {
             'a specification declares a cell() and a contract(): no host holds both, so declare each in a specification of its own',
         );
     }
+    declared.push(tiers.has('cell') ? 'cell' : tiers.has('contract') ? 'contract' : 'emulated');
     return services;
+}
+
+// invariant: every specification this process declared leaves the tier its services hold, in the order it was
+// declared, so the router that imports one reads its tier from the services' own `.tier`.
+const declared: Tier[] = [];
+export function declaredTiers(): readonly Tier[] {
+    return [...declared];
 }
 
 function everyStarted<Declared extends Services>(
