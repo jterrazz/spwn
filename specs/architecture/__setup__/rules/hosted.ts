@@ -60,17 +60,25 @@ function specifies(tree: Tree, file: string): boolean {
     });
 }
 
-// value: whether a node stands in the act of a chain: inside a function handed to `<chain>.call(...)`.
+// value: whether a node is handed as an argument to `<chain>.call(...)`.
+function handedToCall(node: ts.Node): boolean {
+    const holder = node.parent;
+    return (
+        ts.isCallExpression(holder) &&
+        holder.arguments.some((argument) => argument === node) &&
+        ts.isPropertyAccessExpression(holder.expression) &&
+        holder.expression.name.text === 'call'
+    );
+}
+
+// value: whether a node stands in the act of a chain: inside a function handed to `<chain>.call(...)`, or a named
+// function handed to it, which the rule then judges by what it waits on.
 function inAct(node: ts.Node): boolean {
+    if (ts.isIdentifier(node) && handedToCall(node)) {
+        return true;
+    }
     for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) {
-        const holder = up.parent;
-        if (
-            (ts.isArrowFunction(up) || ts.isFunctionExpression(up)) &&
-            ts.isCallExpression(holder) &&
-            holder.arguments.includes(up) &&
-            ts.isPropertyAccessExpression(holder.expression) &&
-            holder.expression.name.text === 'call'
-        ) {
+        if ((ts.isArrowFunction(up) || ts.isFunctionExpression(up)) && handedToCall(up)) {
             return true;
         }
     }
