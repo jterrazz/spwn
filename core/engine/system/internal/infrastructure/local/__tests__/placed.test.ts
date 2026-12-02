@@ -296,4 +296,17 @@ describe('placed', () => {
         expect([folder.uid, folder.mode % 0o1000]).toStrictEqual([user, 0o700]);
         expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
     });
+
+    test('a door left in its folder is taken away before the door is loaded, and nothing else is', () => {
+        // Given - a door folder holding a door left by an earlier start and a file of another name
+        const state = ground();
+        mkdirSync(join(state, 'door'), { mode: 0o700 });
+        writeFileSync(join(state, 'door/door-leftover'), planted());
+        writeFileSync(join(state, 'door/other'), 'other');
+        const told = opened(state);
+
+        // Then - the door loads, the leftover is gone, and the other file is left
+        expect('door' in told).toBe(true);
+        expect(readdirSync(join(state, 'door'))).toStrictEqual(['other']);
+    });
 });

@@ -6,6 +6,7 @@ import {
     lstatSync,
     mkdirSync,
     openSync,
+    readdirSync,
     rmSync,
     writeSync,
 } from 'node:fs';
@@ -81,6 +82,33 @@ function made(folder: string): string | undefined {
     return undefined;
 }
 
+function removed(path: string): string | undefined {
+    try {
+        rmSync(path, { force: true });
+    } catch (error) {
+        return `refused: ${path} could not be taken away: ${code(error)}`;
+    }
+    return undefined;
+}
+
+// invariant: a door left in its folder by a start that did not end, or put there by anyone, is taken away before a
+// door is written, so that the folder holds no door but the one being loaded.
+function swept(folder: string): string | undefined {
+    let names: readonly string[] = [];
+    try {
+        names = readdirSync(folder);
+    } catch (error) {
+        return `refused: the door's folder ${folder} cannot be listed: ${code(error)}`;
+    }
+    for (const name of names.filter((each) => each.startsWith(`${held}-`))) {
+        const refused = removed(join(folder, name));
+        if (refused !== undefined) {
+            return refused;
+        }
+    }
+    return undefined;
+}
+
 // value: how bytes are written through a descriptor from where the last write stopped; the system's, unless a test
 // hands one that fails.
 export type Write = (fd: number, bytes: Uint8Array, at: number) => number;
@@ -132,6 +160,10 @@ export function placed(state: string, bytes: Uint8Array, digest: string): Placed
     const folder = join(state, held);
     const path = join(folder, `door-${randomBytes(16).toString('hex')}`);
     const refused =
-        judged(state, unwritable) ?? made(folder) ?? judged(folder, sealed) ?? written(path, bytes);
+        judged(state, unwritable) ??
+        made(folder) ??
+        judged(folder, sealed) ??
+        swept(folder) ??
+        written(path, bytes);
     return refused === undefined ? { path } : { refused };
 }
