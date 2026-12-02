@@ -23,7 +23,7 @@ import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
-import { keptOwed, owedOut } from '../__setup__/stores.ts';
+import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 import { acceptedFile, refusedCalls, refusedFile, writtenInputs } from '../__setup__/written.ts';
 
@@ -283,7 +283,7 @@ describe('differential', () => {
         const owed = owedStores();
         const told = recording ?? live;
         const oracleSide: Side = {
-            ask: async (line) => owedOut(line, await told.ask(line), owed),
+            ask: async (line) => unclocked(line, owedOut(line, await told.ask(line), owed)),
             end: async () => {
                 await told.end();
             },
@@ -301,7 +301,7 @@ describe('differential', () => {
         const found = await compare(
             [...asked, ...[...lets.lines.keys()].filter((one) => !asked.includes(one))],
             oracleSide,
-            portSide,
+            { ...portSide, ask: async (line) => unclocked(line, await portSide.ask(line)) },
             lets,
         );
         const differing = differingOf(readFileSync(join(root, bytesFile), 'utf8'));
