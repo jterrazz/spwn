@@ -3,6 +3,7 @@ import {
     lstatSync,
     mkdirSync,
     mkdtempSync,
+    readdirSync,
     realpathSync,
     renameSync,
     rmSync,
@@ -14,7 +15,7 @@ import { join } from 'node:path';
 import { held as heldBy, judged, made as madeBy, trusted as trustedBy } from '../held.ts';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
-import { ending } from './__setup__/ending.ts';
+import { endedWith, ending } from './__setup__/ending.ts';
 
 const kernel = realKernel(ending);
 const { door, state: doorState } = await kernelDoor(kernel);
@@ -194,6 +195,38 @@ describe('held', () => {
             { refused: `refused: ${lock} was swapped while it was taken` },
             true,
         ]);
+    });
+
+    test('the lock and the socket taken in a held folder are let go by the end of the process, with nothing awaited', async () => {
+        // Given - a kernel of its own, a folder held under it, its lock taken and its socket listened on
+        const own = realKernel(ending);
+        const opened = await kernelDoor(own);
+        const { home, state } = homed();
+        homes.push(opened.state);
+        await trustedBy(own, state, home);
+        const folder = await heldBy(own, opened.door, state);
+        const taken = typeof folder === 'string' ? folder : await folder.lock('engine.lock');
+        const bound = typeof folder === 'string' ? folder : await folder.listen('engine.sock');
+
+        // When - the process ends, with neither let go by their owner
+        let code: number | undefined;
+        try {
+            own.self.exit(0);
+        } catch (error) {
+            code = endedWith(error);
+        }
+
+        // Then - the socket's name is gone, and the lock is free to be taken again
+        const again = typeof folder === 'string' ? folder : await folder.lock('engine.lock');
+        expect([
+            code,
+            [typeof taken, typeof bound].toSorted(),
+            readdirSync(state),
+            typeof again === 'object' && 'release' in again,
+        ]).toStrictEqual([0, ['object', 'object'], ['engine.lock'], true]);
+        if (typeof folder !== 'string') {
+            await folder.close();
+        }
     });
 
     test('a folder of state open to others, or a link, is not held', async () => {
