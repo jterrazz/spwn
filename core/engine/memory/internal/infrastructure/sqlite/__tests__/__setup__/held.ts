@@ -1,4 +1,4 @@
-import { Database, constants } from 'bun:sqlite';
+import { constants, Database } from 'bun:sqlite';
 import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,9 +17,12 @@ afterEach(() => {
     }
 });
 
-// value: a fresh folder of the proof's own, removed after it, read through no link.
+// value: the folder of this system's own for what passes, read through no link.
+const temporary = realpathSync(tmpdir());
+
+// value: a fresh folder of the proof's own, removed after it.
 export function scratch(): string {
-    const folder = mkdtempSync(join(realpathSync(tmpdir()), 'memory-'));
+    const folder = mkdtempSync(join(temporary, 'memory-'));
     made.push(folder);
     return folder;
 }
@@ -36,16 +39,25 @@ export function names(dir: string): string {
     return readdirSync(dir).toSorted().join(' ');
 }
 
-// value: the number of the shape a memory holds, read from outside, immutable, so the read makes nothing.
-export function shapeOf(path: string): number {
+// value: a database read from outside, immutable, so the read makes nothing, handed to what reads it, then closed.
+export function outside<T>(path: string, reads: (database: Database) => T): T {
     const database = new Database(
         `file:${encodeURI(path)}?mode=ro&immutable=1`,
-        constants.SQLITE_OPEN_READONLY | constants.SQLITE_OPEN_URI,
+        constants.SQLITE_OPEN_READONLY + constants.SQLITE_OPEN_URI,
     );
     try {
-        const row = database.query('PRAGMA user_version').get() as { user_version: number };
-        return row.user_version;
+        return reads(database);
     } finally {
         database.close();
     }
+}
+
+// value: the number of the shape a memory holds, read from outside.
+export function shapeOf(path: string): number {
+    return outside(
+        path,
+        (database) =>
+            database.query<{ user_version: number }, []>('PRAGMA user_version').get()
+                ?.user_version ?? -1,
+    );
 }

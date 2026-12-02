@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { closed, foreign, newer } from '../../../../contract/memory.ts';
-import type { Rows, Step } from '../../../../contract/memory.ts';
+import type { Place, Rows, Step } from '../../../../contract/memory.ts';
 import { read } from '../read.ts';
 import { file, open } from '../sqlite.ts';
 import { held, names, placeOf, scratch } from './__setup__/held.ts';
@@ -31,6 +31,12 @@ function renames(rows: Rows): void {
 
 const oneStep: readonly Step[] = [{ change: renames, number: 1, says: 'renames', shapes: {} }];
 
+// value: a memory a build of a chain opened and closed, holding nothing.
+async function closedMemory(place: Place, chain: readonly Step[] = []): Promise<void> {
+    const shelf = await open(place, chain);
+    await shelf.close();
+}
+
 describe('read', () => {
     test('testAReadOfAFolderWithNoMemoryFindsNothingAndMakesNothing', async () => {
         // Given - a folder held with nothing in it
@@ -52,27 +58,29 @@ describe('read', () => {
         const bytes = readFileSync(join(dir, file));
         const listed = names(dir);
 
-        // When - it is read, then written through what the read answered
+        // When - it is read, then written through what the read answered, then opened by the engine
         const [shelf, found] = await read(place, []);
         const rows = (await shelf?.all(context)) ?? [];
-        const written = await code(
-            async () => await shelf?.put(context, 'probe.one', 'b', encoder.encode('written')),
-        );
-        const emptied = await code(async () => await shelf?.empty(context, 'probe.one'));
+        const writes = [
+            await code(
+                async () => await shelf?.put(context, 'probe.one', 'b', encoder.encode('b')),
+            ),
+            await code(async () => await shelf?.empty(context, 'probe.one')),
+        ];
         await shelf?.close();
+        const unchanged = [readFileSync(join(dir, file)).equals(bytes), names(dir) === listed];
+        const again = await open(place, []);
+        const [written, present] = await again.get(context, 'probe.one', 'a');
+        await again.close();
 
-        // Then - the read saw the row, wrote nothing, left the folder as it was, and the engine opens it again
+        // Then - the read saw the row, wrote nothing, left the folder as it was, and the engine reads it again
         expect([found, rows.map((row) => decoder.decode(row.document))]).toStrictEqual([
             true,
             ['kept'],
         ]);
-        expect([written === '', emptied === '']).toStrictEqual([false, false]);
-        expect(readFileSync(join(dir, file)).equals(bytes)).toBe(true);
-        expect(names(dir)).toBe(listed);
-        const again = await open(place, []);
-        const [document, present] = await again.get(context, 'probe.one', 'a');
-        await again.close();
-        expect([decoder.decode(document), present]).toStrictEqual(['kept', true]);
+        expect(writes.map((one) => one === '')).toStrictEqual([false, false]);
+        expect(unchanged).toStrictEqual([true, true]);
+        expect([decoder.decode(written), present]).toStrictEqual(['kept', true]);
     });
 
     test.each([
@@ -101,8 +109,11 @@ describe('read', () => {
         writeFileSync(other, 'theirs', { mode: 0o600 });
         planted(dir, other);
 
+        // When - the memory is read
+        const refused = await code(async () => await read(place, []));
+
         // Then - the read is refused as foreign
-        expect(await code(async () => await read(place, []))).toBe(foreign.code);
+        expect(refused).toBe(foreign.code);
     });
 
     test.each([`${file}-wal`, `${file}-journal`])(
@@ -110,33 +121,39 @@ describe('read', () => {
         async (left) => {
             // Given - a memory, and a log beside it holding writes an engine never folded in
             const { dir, place } = held();
-            await (await open(place, [])).close();
+            await closedMemory(place);
             writeFileSync(join(dir, left), 'unfolded', { mode: 0o600 });
             const listed = names(dir);
 
+            // When - the memory is read
+            const refused = await code(async () => await read(place, []));
+
             // Then - the read is refused as closed, and the folder holds what it held
-            expect(await code(async () => await read(place, []))).toBe(closed.code);
-            expect(names(dir)).toBe(listed);
+            expect([refused, names(dir)]).toStrictEqual([closed.code, listed]);
         },
     );
 
     test('testAReadOfANewerMemoryIsRefused', async () => {
         // Given - a memory a build of one step wrote
         const { place } = held();
-        await (await open(place, oneStep)).close();
+        await closedMemory(place, oneStep);
 
-        // Then - a read by a build of no step refuses it as newer
-        expect(await code(async () => await read(place, []))).toBe(newer.code);
+        // When - a build of no step reads it
+        const refused = await code(async () => await read(place, []));
+
+        // Then - it is refused as newer
+        expect(refused).toBe(newer.code);
     });
 
     test('testAReadOnlyInTheFolderItHolds', async () => {
         // Given - a memory, and a reader whose path leads to another folder
         const { dir, place } = held();
-        await (await open(place, [])).close();
+        await closedMemory(place);
+
+        // When - the memory is read
+        const refused = await code(async () => await read(placeOf(dir, scratch()), []));
 
         // Then - the read is refused as foreign
-        expect(await code(async () => await read(placeOf(dir, scratch()), []))).toBe(
-            foreign.code,
-        );
+        expect(refused).toBe(foreign.code);
     });
 });

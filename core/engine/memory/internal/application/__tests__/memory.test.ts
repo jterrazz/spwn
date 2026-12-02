@@ -1,33 +1,33 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import type { Process } from '../../../../../kernel/record/process.ts';
 import { declare, kept as keeps, refillable } from '../../../../../kernel/record/record.ts';
 import { Document, label, object, required, string } from '../../../../../kernel/schema/schema.ts';
 import { closed, noStore } from '../../../contract/memory.ts';
-import { Held, Memory } from '../memory.ts';
+import { Held } from '../held.ts';
+import { Memory } from '../memory.ts';
 
 const context = background();
 const encoder = new TextEncoder();
 
+const says = required(string(), 'what it says', label);
+
 const described = new Document({
     address: 'docs/reference/probe.md',
     kind: 'probe',
-    root: object('a probe', 'one thing it says', {
-        says: required(string(), 'what it says', label),
-    }),
+    root: object('a probe', 'one thing it says', { says }),
 });
 
 const kept = declare('probe.kept', keeps, described);
 const seen = declare('probe.seen', refillable, described);
 const mirrored = declare('probe.mirror', refillable, described);
 
-function planted(): readonly [Memory, Process] {
+function planted(): Memory {
     const shelf = inProcess();
     for (const store of [kept.name, seen.name, mirrored.name, 'probe.undeclared']) {
         shelf.plant(store, 'a', encoder.encode(store));
     }
-    return [new Memory([kept, seen, mirrored], shelf), shelf];
+    return new Memory([kept, seen, mirrored], shelf);
 }
 
 // value: the code of the failure an act threw, empty when it threw none.
@@ -40,36 +40,44 @@ async function code(act: () => Promise<unknown>): Promise<string> {
     return '';
 }
 
+// value: the rows a dump printed, of one store or, for none named, of every store.
 async function dumped(memory: Memory, store = ''): Promise<unknown> {
-    return (await memory.dump(context, { store })).rows;
+    const dump = await memory.dump(context, { store });
+    return dump.rows;
 }
 
 describe('memory', () => {
     test('testADumpPrintsEveryRowOrTheRowsOfOneDeclaredStore', async () => {
         // Given - a memory holding one row in each of three declared stores and one undeclared
-        const [memory] = planted();
+        const memory = planted();
 
-        // Then - the dump prints every row, or the rows of one declared store, and refuses a store none declares
-        expect(await dumped(memory)).toStrictEqual([
+        // When - it is dumped whole, then one declared store, then one no brick declares
+        const whole = await dumped(memory);
+        const one = await dumped(memory, kept.name);
+        const undeclared = await code(async () => await dumped(memory, 'probe.undeclared'));
+
+        // Then - the dump prints every row, or the rows of one declared store, and refuses the store none declares
+        expect(whole).toStrictEqual([
             { document: 'probe.kept', key: 'a', store: 'probe.kept' },
             { document: 'probe.mirror', key: 'a', store: 'probe.mirror' },
             { document: 'probe.seen', key: 'a', store: 'probe.seen' },
             { document: 'probe.undeclared', key: 'a', store: 'probe.undeclared' },
         ]);
-        expect(await dumped(memory, kept.name)).toStrictEqual([
-            { document: 'probe.kept', key: 'a', store: 'probe.kept' },
-        ]);
-        expect(await code(async () => await dumped(memory, 'probe.undeclared'))).toBe(noStore.code);
+        expect(one).toStrictEqual([{ document: 'probe.kept', key: 'a', store: 'probe.kept' }]);
+        expect(undeclared).toBe(noStore.code);
     });
 
     test('testAResetEmptiesWhatTheProgramFillsAgainAndNothingElse', async () => {
-        // Given - the same memory, reset
-        const [memory] = planted();
+        // Given - the same memory
+        const memory = planted();
+
+        // When - it is reset
         const reset = await memory.reset(context, {});
+        const left = await dumped(memory);
 
         // Then - it emptied the stores the program fills again, by name, and nothing else
         expect(reset.emptied).toStrictEqual(['probe.mirror', 'probe.seen']);
-        expect(await dumped(memory)).toStrictEqual([
+        expect(left).toStrictEqual([
             { document: 'probe.kept', key: 'a', store: 'probe.kept' },
             { document: 'probe.undeclared', key: 'a', store: 'probe.undeclared' },
         ]);

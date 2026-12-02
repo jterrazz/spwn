@@ -3,7 +3,7 @@ import { writeSync } from 'node:fs';
 import { background } from '../../../../../../../kernel/confirmation/context.ts';
 import type { Rows } from '../../../../../contract/memory.ts';
 import { open } from '../../sqlite.ts';
-import { placeOf } from './place.ts';
+import { placeOf } from '../__setup__/place.ts';
 
 // value: the writer the crash proof kills: a program of its own, run on one folder with the moment it waits at as its
 // words, which says the moment on its output once it is reached, then waits to be killed; at `through` it waits for
