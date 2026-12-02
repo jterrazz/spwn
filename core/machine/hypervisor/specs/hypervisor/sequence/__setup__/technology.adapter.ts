@@ -1,0 +1,279 @@
+import type { Context } from '../../../../../../kernel/confirmation/context.ts';
+import { linux } from '../../../../contract/hypervisor.ts';
+import type {
+    Guest,
+    Made,
+    Network,
+    Ran,
+    Share,
+    Size,
+    System,
+} from '../../../../contract/hypervisor.ts';
+import {
+    halted,
+    missing,
+    running,
+    taken,
+    unbooted,
+    unlocked,
+    unpinned,
+    unstopped,
+} from '../../../../contract/modes.ts';
+import type {
+    Bridged,
+    Console,
+    Technology as Port,
+} from '../../../../internal/application/gateway/technology.ts';
+import { pinned } from '../../../../internal/domain/source.ts';
+
+// value: one guest of the fake: whether it runs, where, its system and its size.
+type Held = { onto: string; running: boolean; size: Size; system: System };
+
+// value: the host key every guest of the fake prints, as a guest's sshd made it at its first boot.
+const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z';
+
+function moved<Value>(held: Map<string, Value>, from: string, to: string): void {
+    const kept = held.get(from);
+    held.delete(from);
+    if (kept !== undefined) {
+        held.set(to, kept);
+    }
+}
+
+function sized(disk: number): Size {
+    return { cpus: 0, disk, memory: 0 };
+}
+
+// value: the shares of a boot as the fake says them: ` share <folder> <tag>`, then ` ro` when the guest only reads it.
+function shared(shares: readonly Share[]): string {
+    return shares
+        .map((share) => ` share ${share.folder} ${share.tag}${share.readOnly ? ' ro' : ''}`)
+        .join('');
+}
+
+// value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
+// `address dev behind`, `stop dev`. A guest leases the address it was told on a network once it runs there, and a stop
+// the fake was told to refuse leaves its guest running.
+export class Technology implements Port {
+    readonly #guests = new Map<string, Held>();
+    readonly #leases = new Map<string, Map<Network, string>>();
+    readonly #refuses = new Set<string>();
+    readonly #answers = new Map<string, Ran>([
+        ['/bin/cat', { exit: 0, output: `${hostKey} root@guest\n` }],
+    ]);
+    readonly #asked: string[] = [];
+    readonly #registry = new Map<string, System>();
+    readonly #consoles = new Map<string, Console>();
+    #onto = 'en0';
+
+    constructor(...guests: readonly Partial<Guest>[]) {
+        for (const guest of guests) {
+            const held = {
+                onto: '',
+                running: guest.running === true,
+                size: sized(guest.disk ?? 0),
+            };
+            this.#guests.set(guest.name ?? '', { ...held, system: linux });
+        }
+    }
+
+    leases(name: string, network: Network, address: string): this {
+        const leased = this.#leases.get(name) ?? new Map<Network, string>();
+        leased.set(network, address);
+        this.#leases.set(name, leased);
+        return this;
+    }
+
+    // value: the Mac's default interface; empty is a Mac with none.
+    onto(onto: string): this {
+        this.#onto = onto;
+        return this;
+    }
+
+    // value: a guest whose every stop is asked and leaves it running.
+    unstoppable(name: string): this {
+        this.#refuses.add(name);
+        return this;
+    }
+
+    registry(source: string, system: System): this {
+        this.#registry.set(source, system);
+        return this;
+    }
+
+    wrote(name: string, console: string, said: string): this {
+        this.#consoles.set(name, { console, said });
+        return this;
+    }
+
+    // value: what a command of that first word answers in any running guest.
+    answers(word: string, ran: Ran): this {
+        this.#answers.set(word, ran);
+        return this;
+    }
+
+    asked(): readonly string[] {
+        return [...this.#asked];
+    }
+
+    // value: where a guest runs now: empty when it is stopped, `behind` behind the Mac, else the interface it is bridged
+    // onto.
+    where(name: string): string {
+        const guest = this.#guests.get(name);
+        if (guest === undefined || !guest.running) {
+            return '';
+        }
+        return guest.onto === '' ? 'behind' : guest.onto;
+    }
+
+    async guests(): Promise<readonly Guest[]> {
+        return await Promise.resolve(
+            [...this.#guests.keys()].toSorted().map((name) => {
+                const guest = this.#guests.get(name);
+                return { disk: guest?.size.disk ?? 0, name, running: guest?.running === true };
+            }),
+        );
+    }
+
+    async boot(_context: Context, name: string, shares: readonly Share[]): Promise<void> {
+        this.bootOnto(name, '', `boot ${name}${shared(shares)}`);
+        await Promise.resolve();
+    }
+
+    async bridge(_context: Context, name: string, run: Bridged): Promise<void> {
+        if (run.proof?.names(name) !== true) {
+            throw unlocked.of(`${name}: no proof of its lockdown`);
+        }
+        this.bootOnto(name, run.onto, `onto ${name} ${run.onto}${shared(run.shares)}`);
+        await Promise.resolve();
+    }
+
+    // value: a boot as the fake says it, onto the interface given, behind the Mac when it is empty.
+    bootOnto(name: string, onto: string, said: string): void {
+        this.#asked.push(said);
+        const guest = this.#found(name);
+        if (guest.running) {
+            throw unbooted.of(`${name}: it runs already`);
+        }
+        guest.running = true;
+        guest.onto = onto;
+    }
+
+    #found(name: string): Held {
+        const guest = this.#guests.get(name);
+        if (guest === undefined) {
+            throw missing.of(name);
+        }
+        return guest;
+    }
+
+    async fetch(_context: Context, name: string, source: string): Promise<Made> {
+        const system = this.#registry.get(source);
+        if (!pinned(source)) {
+            throw unpinned.of(source);
+        }
+        if (system === undefined) {
+            throw new Error(`tart clone: ${source} is not in the registry`);
+        }
+        if (this.#guests.has(name)) {
+            throw taken.of(name);
+        }
+        this.#asked.push(`fetch ${name} ${source}`);
+        this.#guests.set(name, { onto: '', running: false, size: sized(50), system });
+        return await Promise.resolve({ system });
+    }
+
+    async console(_context: Context, name: string): Promise<Console> {
+        return await Promise.resolve(this.#consoles.get(name) ?? { console: '', said: '' });
+    }
+
+    async address(_context: Context, name: string, network: Network): Promise<string> {
+        this.#asked.push(`address ${name} ${network}`);
+        const guest = this.#found(name);
+        if (!guest.running || (guest.onto !== '') !== (network === 'bridged')) {
+            return '';
+        }
+        return await Promise.resolve(this.#leases.get(name)?.get(network) ?? '');
+    }
+
+    async stop(_context: Context, name: string): Promise<void> {
+        this.#asked.push(`stop ${name}`);
+        const guest = this.#found(name);
+        if (this.#refuses.has(name)) {
+            throw unstopped.of(name);
+        }
+        guest.running = false;
+        guest.onto = '';
+        await Promise.resolve();
+    }
+
+    async create(_context: Context, name: string, from: string): Promise<Made> {
+        this.#asked.push(`create ${name} ${from}`);
+        const source = this.#found(from);
+        if (this.#guests.has(name)) {
+            throw taken.of(name);
+        }
+        this.#guests.set(name, {
+            onto: '',
+            running: false,
+            size: source.size,
+            system: source.system,
+        });
+        return await Promise.resolve({ system: source.system });
+    }
+
+    async rename(_context: Context, from: string, to: string): Promise<void> {
+        this.#asked.push(`rename ${from} ${to}`);
+        const guest = this.#found(from);
+        if (guest.running) {
+            throw running.of(from);
+        }
+        if (this.#guests.has(to)) {
+            throw taken.of(to);
+        }
+        this.#guests.set(to, guest);
+        this.#guests.delete(from);
+        moved(this.#leases, from, to);
+        moved(this.#consoles, from, to);
+        await Promise.resolve();
+    }
+
+    async delete(_context: Context, name: string): Promise<void> {
+        this.#asked.push(`delete ${name}`);
+        if (this.#found(name).running) {
+            throw running.of(name);
+        }
+        this.#guests.delete(name);
+        await Promise.resolve();
+    }
+
+    async resize(_context: Context, name: string, size: Size): Promise<void> {
+        this.#asked.push(`resize ${name} ${size.cpus} ${size.memory} ${size.disk}`);
+        const guest = this.#found(name);
+        if (guest.running) {
+            throw running.of(name);
+        }
+        guest.size = {
+            cpus: size.cpus === 0 ? guest.size.cpus : size.cpus,
+            disk: size.disk === 0 ? guest.size.disk : size.disk,
+            memory: size.memory === 0 ? guest.size.memory : size.memory,
+        };
+        await Promise.resolve();
+    }
+
+    // value: a command run in a running guest answers what it was told, the answer of the command's first word, else
+    // nothing and a status of zero; in a stopped guest it is refused.
+    async exec(_context: Context, name: string, command: readonly string[]): Promise<Ran> {
+        this.#asked.push(`exec ${name}`);
+        if (!this.#found(name).running) {
+            throw halted.of(name);
+        }
+        return await Promise.resolve(
+            this.#answers.get(command[0] ?? '') ?? { exit: 0, output: '' },
+        );
+    }
+
+    async interface(): Promise<string> {
+        return await Promise.resolve(this.#onto);
+    }
+}
