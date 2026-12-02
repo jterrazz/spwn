@@ -88,7 +88,11 @@ export function openat(way: Doorway, dir: number, name: string, flags: number, m
         refuse('ELOOP');
     }
     if (files.inode(existing).kind === 'folder') {
-        refuse('EISDIR');
+        const mode = flags % 4;
+        const denied =
+            ((mode === 0 || mode === 2) && !files.may(existing, actor, 4)) ||
+            (mode !== 0 && !files.may(existing, actor, 2));
+        refuse(files.caseless && denied ? 'EACCES' : 'EISDIR');
     }
     return descriptors.opened(existing, flags, actor);
 }
@@ -162,6 +166,33 @@ function replaceable(way: Doorway, moved: number, replaced: number): void {
     }
 }
 
+// invariant: on Darwin a folder moved needs leave to write it, whatever its new name, and a rename onto the file the
+// name already leads to, whatever the flags, changes nothing but the case of that name, with leave to write its folder.
+function renamedOnDarwin(
+    way: Doorway,
+    rename: {
+        readonly folder: number;
+        readonly fromName: string;
+        readonly moved: number;
+        readonly replaced: number | undefined;
+        readonly to: string;
+    },
+): void {
+    const { files } = way;
+    const { folder, fromName, moved, replaced, to } = rename;
+    if (files.inode(moved).kind === 'folder' && !files.may(moved, way.actor, 2)) {
+        refuse('EACCES');
+    }
+    if (replaced !== moved || to === fromName) {
+        return;
+    }
+    if (!files.may(folder, way.actor, 2)) {
+        refuse('EACCES');
+    }
+    files.drop(folder, fromName);
+    files.add(folder, to, moved);
+}
+
 // invariant: a rename is between two names of the one folder held: it never replaces when asked to be exclusive, trades
 // the two when asked to swap, and otherwise puts the file at the new name, in place of what was there when the kinds
 // agree; a rename of a file onto a name of its own changes nothing but, on Darwin, the case of that name.
@@ -175,23 +206,22 @@ export function renameat(way: Doorway, dir: number, written: readonly [string, s
     const folder = searched(way, dir);
     const moved = files.entry(folder, from) ?? refuse('ENOENT');
     const replaced = files.entry(folder, to);
+    const held = files.inode(folder);
+    const fromName = files.held(held, from) ?? from;
+    const toName = files.held(held, to);
+    if (files.caseless) {
+        renamedOnDarwin(way, { folder, fromName, moved, replaced, to });
+        if (replaced === moved) {
+            return;
+        }
+    }
     if (flags === numbers.RENAME_EXCLUSIVE && replaced !== undefined) {
         refuse('EEXIST');
     }
     if (flags === numbers.RENAME_SWAP && replaced === undefined) {
         refuse('ENOENT');
     }
-    const held = files.inode(folder);
-    const fromName = files.held(held, from) ?? from;
-    const toName = files.held(held, to);
     if (replaced === moved) {
-        if (toName === fromName && to !== fromName && files.caseless && !files.may(folder, way.actor, 2)) {
-            refuse('EACCES');
-        }
-        if (toName === fromName && to !== fromName && files.caseless) {
-            files.drop(folder, fromName);
-            files.add(folder, to, moved);
-        }
         return;
     }
     if (!files.may(folder, way.actor, 2)) {
