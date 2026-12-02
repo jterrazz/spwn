@@ -3,7 +3,7 @@ import { mapping, sequence } from './node.ts';
 import type { Node } from './node.ts';
 import type { Property } from './properties.ts';
 import { Reading } from './reading.ts';
-import { tree } from './tree.ts';
+import { treeKept } from './tree.ts';
 
 type Swap = (written: string) => string;
 
@@ -67,7 +67,7 @@ function cut(node: Node, keys: readonly string[], other: Swap | undefined): numb
 // with a swap, every value written there swapped; and how many places held it. It is read by the reading every
 // document is read by, and printed again.
 function mutated(document: string, path: string, other?: Swap): readonly [string, number] {
-    const root = tree(document, new Reading({ file: '', head: '', retired: [], see: '' }));
+    const root = treeKept(document, new Reading({ file: '', head: '', retired: [], see: '' }));
     if (root === null) {
         return ['', 0];
     }

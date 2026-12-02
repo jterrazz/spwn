@@ -95,6 +95,19 @@ describe('proof', () => {
             },
         ],
         [
+            'a key written twice, both writings kept as the oracle keeps them',
+            {
+                document:
+                    'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: low\nheat: high\n',
+                path: 'heat',
+                run: (document) => (/heat: "?high/u.test(document) ? '' : 'no high fire'),
+                says: [
+                    'its run stays green without `heat`: claimed, not exercised',
+                    'its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised',
+                ],
+            },
+        ],
+        [
             'a property below a list, taken out of every item',
             {
                 document:

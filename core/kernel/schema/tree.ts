@@ -29,7 +29,14 @@ function keyProblem(key: Yaml): string {
         : '';
 }
 
-function keyed(n: Node, y: Yaml, path: string, reading: Reading): void {
+// value: what is done with a key written twice: it is refused and its second writing is left out, or both writings are
+// kept in the order they are written.
+type Twice = 'keep' | 'refuse';
+
+type Grower = { readonly reading: Reading; readonly twice: Twice };
+
+function keyed(n: Node, y: Yaml, path: string, grower: Grower): void {
+    const { reading, twice } = grower;
     const first = new Map<string, Node>();
     for (let i = 0; i + 1 < y.content.length; i += 2) {
         const [key, held] = [y.content[i], y.content[i + 1]];
@@ -42,10 +49,10 @@ function keyed(n: Node, y: Yaml, path: string, reading: Reading): void {
         const here = joined(path, key.value);
         if (problem !== '') {
             reading.refuse(at, path, 'strict', problem);
-        } else if (written === undefined) {
-            first.set(key.value, at);
+        } else if (written === undefined || twice === 'keep') {
+            first.set(key.value, written ?? at);
             n.keys.push(at);
-            n.items.push(grown(held, here, reading));
+            n.items.push(grown(held, here, grower));
         } else {
             const line = String(written.line);
             const says = `\`${here}\` is written twice, the first time at line ${line}`;
@@ -58,7 +65,8 @@ function scalarOf(y: Yaml): Node {
     return new Node(formOf(y.tag), y.line, y.column, y.value);
 }
 
-function grown(y: Yaml, path: string, reading: Reading): Node {
+function grown(y: Yaml, path: string, grower: Grower): Node {
+    const { reading } = grower;
     const n = y.kind === 'scalar' ? scalarOf(y) : new Node(nothing, y.line, y.column);
     if (y.anchor !== '') {
         const says = `an anchor (\`&${y.anchor}\`) is not read: write the value where it is used`;
@@ -70,11 +78,11 @@ function grown(y: Yaml, path: string, reading: Reading): Node {
     } else if (y.kind === 'sequence') {
         n.form = sequence;
         for (const [i, item] of y.content.entries()) {
-            n.items.push(grown(item, `${path}[${String(i)}]`, reading));
+            n.items.push(grown(item, `${path}[${String(i)}]`, grower));
         }
     } else if (y.kind === 'mapping') {
         n.form = mapping;
-        keyed(n, y, path, reading);
+        keyed(n, y, path, grower);
     }
     return n;
 }
@@ -89,8 +97,10 @@ function unreadable(message: string, reading: Reading): void {
 }
 
 // invariant: a document is read strictly: one document a file, no anchor, no alias, no merge key, no key written
-// twice, every key a plain word. What is refused here is refused before any schema reads the tree.
-export function tree(raw: string | Uint8Array, reading: Reading): Node | null {
+// twice, every key a plain word. What is refused here is refused before any schema reads the tree. The keeping
+// reading, for a caller that rewrites a document as the oracle's yaml.Node holds it, keeps both writings of a key
+// and hands a reading it never lists.
+function read(raw: string | Uint8Array, reading: Reading, twice: Twice): Node | null {
     const bytes = bytesOf(raw);
     if (bytes === undefined) {
         const says = `it is not read: it holds more than ${String(largest)} bytes`;
@@ -114,5 +124,13 @@ export function tree(raw: string | Uint8Array, reading: Reading): Node | null {
         const says = 'it holds a second document: a file is one document';
         reading.refuse(new Node(nothing, at.line, at.column), '', 'strict', says);
     }
-    return grown(root, '', reading);
+    return grown(root, '', { reading, twice });
+}
+
+export function tree(raw: string | Uint8Array, reading: Reading): Node | null {
+    return read(raw, reading, 'refuse');
+}
+
+export function treeKept(raw: string | Uint8Array, reading: Reading): Node | null {
+    return read(raw, reading, 'keep');
 }
