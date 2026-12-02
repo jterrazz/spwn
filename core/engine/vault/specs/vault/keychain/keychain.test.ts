@@ -166,6 +166,13 @@ describe('keychain', () => {
                 }),
             );
         }
+        for (const path of ['Library/login.keychain-db', '/tmp/a"b', String.raw`/tmp/a\b`]) {
+            refused.push(
+                await failure(async () => {
+                    await keychainFile(programs, path).forget(context);
+                }),
+            );
+        }
         const ranBefore = programs.asked.length;
         const kept = await failure(async () => {
             await keychainFile(programs, file).keep(context, 'vault.fits', fits);
@@ -175,6 +182,9 @@ describe('keychain', () => {
         expect(refused).toStrictEqual([
             `the value of vault.long is too long for the keychain: 3200 bytes, past the ${String(room)} that one line of security holds here`,
             'the item "vault.a -w b" is no name of the keychain',
+            'the keychain is no whole path',
+            'the keychain is no whole path',
+            'the keychain is no whole path',
             'the keychain is no whole path',
             'the keychain is no whole path',
             'the keychain is no whole path',
