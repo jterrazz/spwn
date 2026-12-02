@@ -1,6 +1,6 @@
 import { noFolder } from '../../../contract/errors.ts';
 import type { Files as Door } from '../../../contract/files.ts';
-import type { Door as Verbs, Kernel } from '../../../contract/kernel.ts';
+import type { Kernel, Door as Verbs } from '../../../contract/kernel.ts';
 import type { Opened } from '../../../contract/local.ts';
 import { Files } from '../../application/files.ts';
 import { held, trusted } from './held.ts';
@@ -53,11 +53,11 @@ async function folder(kernel: Kernel, door: Verbs, root: string): Promise<Door> 
     if ('errno' in resolved) {
         throw noFolder.because(root, kernel.named(resolved.errno));
     }
-    const opened = await kernel.boot.openFolder(resolved.value);
-    if ('errno' in opened) {
-        throw noFolder.because(root, kernel.named(opened.errno));
+    const fd = await kernel.boot.openFolder(resolved.value);
+    if ('errno' in fd) {
+        throw noFolder.because(root, kernel.named(fd.errno));
     }
-    return new Files(kernel, door, opened.value);
+    return new Files(kernel, door, fd.value);
 }
 
 function described(thrown: unknown): string {

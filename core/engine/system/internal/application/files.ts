@@ -7,10 +7,9 @@ import {
     noFile,
     notAFile,
     notOwner,
-    readOnly,
 } from '../../contract/errors.ts';
-import type { Bounds, Files as Door, Read, Seen } from '../../contract/files.ts';
-import type { Door as Verbs, Kernel } from '../../contract/kernel.ts';
+import type { Bounds, Files as Door, Put, Read, Seen } from '../../contract/files.ts';
+import type { Kernel, Door as Verbs } from '../../contract/kernel.ts';
 import type { Identity } from '../../contract/local.ts';
 import { clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
@@ -33,21 +32,34 @@ export class Files implements Door {
         return await readFile(this.#reach, name, most);
     }
 
-    async write(context: Context, name: string, data: Uint8Array, mode: number, seen: Seen): Promise<void> {
+    async write(context: Context, name: string, put: Put): Promise<void> {
         const reach = this.#reach;
-        await held(reach, context, name, seen, async (dir, base, found) => {
-            const temporary = await land(reach, dir, base, name, data, kept(found.stat?.mode ?? 0, found.there, mode));
+        await held(reach, context, { name, seen: put.seen }, async (spot, found) => {
+            const { base, dir } = spot;
+            const temporary = await land(
+                reach,
+                spot,
+                put.data,
+                kept(found.stat?.mode ?? 0, found.there, put.mode),
+            );
             const numbers = reach.door.constants;
             try {
-                await still(reach, dir, base, name, found);
+                await still(reach, spot, found);
             } catch (error) {
                 await reach.door.unlinkat(dir, temporary, 0);
                 throw error;
             }
-            const renamed = await reach.door.renameat(dir, temporary, base, found.there ? 0 : numbers.RENAME_EXCLUSIVE);
+            const renamed = await reach.door.renameat(
+                dir,
+                temporary,
+                base,
+                found.there ? 0 : numbers.RENAME_EXCLUSIVE,
+            );
             if ('errno' in renamed) {
                 await reach.door.unlinkat(dir, temporary, 0);
-                throw renamed.errno === numbers.EEXIST ? changed.of(name) : reach.failed(name, renamed.errno);
+                throw renamed.errno === numbers.EEXIST
+                    ? changed.of(name)
+                    : reach.failed(name, renamed.errno);
             }
             await reach.kernel.boot.fsync(dir);
         });
@@ -55,12 +67,12 @@ export class Files implements Door {
 
     async remove(context: Context, name: string, seen: Seen): Promise<void> {
         const reach = this.#reach;
-        await held(reach, context, name, seen, async (dir, base, found) => {
+        await held(reach, context, { name, seen }, async (spot, found) => {
             if (!found.there) {
                 throw noFile.of(name);
             }
-            await still(reach, dir, base, name, found);
-            reach.sure(name, await reach.door.unlinkat(dir, base, 0));
+            await still(reach, spot, found);
+            reach.sure(name, await reach.door.unlinkat(spot.dir, spot.base, 0));
         });
     }
 
@@ -93,7 +105,12 @@ export class Files implements Door {
         await this.#made(folder, 0o700);
     }
 
-    async unpack(_context: Context, archive: Uint8Array, into: string, bounds: Bounds): Promise<void> {
+    async unpack(
+        _context: Context,
+        archive: Uint8Array,
+        into: string,
+        bounds: Bounds,
+    ): Promise<void> {
         await unpacked(this.#reach, archive, into, bounds);
     }
 
@@ -118,7 +135,10 @@ export class Files implements Door {
         try {
             const parts = clean(other);
             const ones = clean(one);
-            if (parts.length !== ones.length || parts.slice(0, -1).some((part, at) => part !== ones[at])) {
+            if (
+                parts.length !== ones.length ||
+                parts.slice(0, -1).some((part, at) => part !== ones[at])
+            ) {
                 throw apart.of(`${one} and ${other}`);
             }
             ownFolder(reach, await reach.fstat(dir, one), one);
@@ -129,7 +149,9 @@ export class Files implements Door {
             ] as const) {
                 const stat = await reach.door.fstatat(dir, name, numbers.AT_SYMLINK_NOFOLLOW);
                 if ('errno' in stat) {
-                    throw stat.errno === numbers.ENOENT ? noFile.of(said) : reach.failed(said, stat.errno);
+                    throw stat.errno === numbers.ENOENT
+                        ? noFile.of(said)
+                        : reach.failed(said, stat.errno);
                 }
                 if (stat.value.kind === 'link') {
                     throw link.of(said);
@@ -141,7 +163,10 @@ export class Files implements Door {
                     throw notOwner.of(said);
                 }
             }
-            reach.sure(one, await reach.door.renameat(dir, base, parts.at(-1) ?? '', numbers.RENAME_SWAP));
+            reach.sure(
+                one,
+                await reach.door.renameat(dir, base, parts.at(-1) ?? '', numbers.RENAME_SWAP),
+            );
             await reach.kernel.boot.fsync(dir);
         } finally {
             await reach.close(dir);
@@ -155,7 +180,9 @@ export class Files implements Door {
         try {
             const stat = await reach.door.fstatat(dir, base, numbers.AT_SYMLINK_NOFOLLOW);
             if ('errno' in stat) {
-                throw stat.errno === numbers.ENOENT ? noFile.of(name) : reach.failed(name, stat.errno);
+                throw stat.errno === numbers.ENOENT
+                    ? noFile.of(name)
+                    : reach.failed(name, stat.errno);
             }
             if (stat.value.kind !== 'link') {
                 throw elsewhere.of(name);
@@ -211,7 +238,10 @@ export class Files implements Door {
                 if (is === was) {
                     return false;
                 }
-                const up = reach.sure(name, await reach.door.openat(at, '..', numbers.O_RDONLY + numbers.O_DIRECTORY, 0));
+                const up = reach.sure(
+                    name,
+                    await reach.door.openat(at, '..', numbers.O_RDONLY + numbers.O_DIRECTORY, 0),
+                );
                 await reach.close(at);
                 [at, was] = [up, is];
             }
@@ -235,7 +265,11 @@ export class Files implements Door {
                         ? made
                         : await reach.door.openat(fd, part, reach.folderFlags, 0);
                 if ('errno' in next) {
-                    throw await reach.refusal(fd, part, folder, next.errno, notAFile);
+                    throw await reach.refusal(
+                        { base: part, dir: fd, name: folder },
+                        next.errno,
+                        notAFile,
+                    );
                 }
                 await reach.close(fd);
                 fd = next.value;
@@ -244,26 +278,4 @@ export class Files implements Door {
             await reach.close(fd);
         }
     }
-}
-
-// value: the files of a machine that is only read: they are read as the files under it are, and nothing is ever
-// written, removed or landed there; a refusal names the machine.
-export function readOnlyFiles(files: Door, of: string): Door {
-    const refused = async (): Promise<never> => await Promise.reject(readOnly.of(of));
-    return {
-        discard: refused,
-        erase: refused,
-        exchange: refused,
-        identity: async (context, folder) => await files.identity(context, folder),
-        list: async (context, folder) => await files.list(context, folder),
-        make: refused,
-        move: refused,
-        private: refused,
-        read: async (context, name, most) => await files.read(context, name, most),
-        remove: refused,
-        under: async (context, name, folders) => await files.under(context, name, folders),
-        unlink: refused,
-        unpack: refused,
-        write: refused,
-    };
 }

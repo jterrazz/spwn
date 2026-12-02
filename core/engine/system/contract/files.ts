@@ -8,8 +8,15 @@ export type Seen = { readonly sum: string; readonly there: boolean };
 // value: a file read, its bytes and what was seen of it.
 export type Read = { readonly bytes: Uint8Array; readonly seen: Seen };
 
+// value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
+export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };
+
 // value: how much an archive may hold: in all, in one entry, and in entries; zero or none is the default bound.
-export type Bounds = { readonly entries?: number; readonly most?: number; readonly mostEach?: number };
+export type Bounds = {
+    readonly entries?: number;
+    readonly most?: number;
+    readonly mostEach?: number;
+};
 
 // invariant: the one door the files of a computer are read and written through, below one folder, its root. The root
 // is the folder that was opened, held open and never reached by its path again: a root moved, replaced or swapped for
@@ -49,7 +56,11 @@ export type Files = {
     readonly private: (context: Context, folder: string) => Promise<void>;
     readonly read: (context: Context, name: string, most: number) => Promise<Read>;
     readonly remove: (context: Context, name: string, seen: Seen) => Promise<void>;
-    readonly under: (context: Context, name: string, folders: readonly string[]) => Promise<boolean>;
+    readonly under: (
+        context: Context,
+        name: string,
+        folders: readonly string[],
+    ) => Promise<boolean>;
     readonly unlink: (context: Context, name: string, target: string) => Promise<void>;
     readonly unpack: (
         context: Context,
@@ -57,11 +68,5 @@ export type Files = {
         into: string,
         bounds: Bounds,
     ) => Promise<void>;
-    readonly write: (
-        context: Context,
-        name: string,
-        data: Uint8Array,
-        mode: number,
-        seen: Seen,
-    ) => Promise<void>;
+    readonly write: (context: Context, name: string, put: Put) => Promise<void>;
 };

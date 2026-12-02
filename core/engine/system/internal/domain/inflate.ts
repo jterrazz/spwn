@@ -3,15 +3,19 @@
 // header claims. Every malformed stream throws; nothing is guessed. Bits are read in arithmetic alone.
 
 const lengthBase = [
-    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258,
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
+    163, 195, 227, 258,
 ] as const;
-const lengthExtra = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0] as const;
+const lengthExtra = [
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+] as const;
 const distanceBase = [
-    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145,
-    8193, 12289, 16385, 24577,
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049,
+    3073, 4097, 6145, 8193, 12_289, 16_385, 24_577,
 ] as const;
 const distanceExtra = [
-    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13,
+    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,
+    13,
 ] as const;
 const order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15] as const;
 const window = 32_768;
@@ -30,12 +34,12 @@ function codeOf(lengths: readonly number[]): Code {
         offsets[length + 1] = (offsets[length] ?? 0) + (counts[length] ?? 0);
     }
     const symbols = new Int32Array(lengths.length);
-    lengths.forEach((length, symbol) => {
+    for (const [symbol, length] of lengths.entries()) {
         if (length !== 0) {
             symbols[offsets[length] ?? 0] = symbol;
             offsets[length] = (offsets[length] ?? 0) + 1;
         }
-    });
+    }
     return { counts, symbols };
 }
 
@@ -146,7 +150,7 @@ export class Inflater {
         this.#hold = 0;
         this.#held = 0;
         const length = this.#bits(16);
-        if (this.#bits(16) !== 0xffff - length) {
+        if (this.#bits(16) !== 0xff_ff - length) {
             throw new Error('a stored block whose length does not hold');
         }
         if (this.#at + length > this.#input.length) {
@@ -236,27 +240,31 @@ export class Inflater {
                 this.#put(symbol);
                 continue;
             }
-            const at = symbol - 257;
-            if (at >= 29) {
-                throw new Error('a length no table holds');
-            }
-            const length = (lengthBase[at] ?? 0) + this.#bits(lengthExtra[at] ?? 0);
-            const far = this.#decode(distances);
-            if (far >= 30) {
-                throw new Error('a distance no table holds');
-            }
-            const distance = (distanceBase[far] ?? 0) + this.#bits(distanceExtra[far] ?? 0);
-            if (distance > this.#total || distance > this.#written) {
-                throw new Error('a distance before the stream began');
-            }
-            this.#makeRoom(length);
-            for (let copied = 0; copied < length; copied += 1) {
-                this.#put(this.#out[this.#written - distance] ?? 0);
-            }
+            this.#copy(symbol, distances);
             if (this.#written - this.#emitted >= piece) {
                 return;
             }
         }
         this.#current = undefined;
+    }
+
+    #copy(symbol: number, distances: Code): void {
+        const at = symbol - 257;
+        if (at >= 29) {
+            throw new Error('a length no table holds');
+        }
+        const length = (lengthBase[at] ?? 0) + this.#bits(lengthExtra[at] ?? 0);
+        const far = this.#decode(distances);
+        if (far >= 30) {
+            throw new Error('a distance no table holds');
+        }
+        const distance = (distanceBase[far] ?? 0) + this.#bits(distanceExtra[far] ?? 0);
+        if (distance > this.#total || distance > this.#written) {
+            throw new Error('a distance before the stream began');
+        }
+        this.#makeRoom(length);
+        for (let copied = 0; copied < length; copied += 1) {
+            this.#put(this.#out[this.#written - distance] ?? 0);
+        }
     }
 }

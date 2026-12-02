@@ -27,7 +27,8 @@ export class Counter implements Counting {
         this.into = into;
         this.#most = bounds.most !== undefined && bounds.most > 0 ? bounds.most : defaultArchive;
         this.#mostEach = bounds.mostEach ?? 0;
-        this.#entries = bounds.entries !== undefined && bounds.entries > 0 ? bounds.entries : defaultEntries;
+        this.#entries =
+            bounds.entries !== undefined && bounds.entries > 0 ? bounds.entries : defaultEntries;
     }
 
     hostile(why: string): Error {
@@ -71,11 +72,11 @@ export class Counter implements Counting {
 }
 
 function u16(bytes: Uint8Array, at: number): number {
-    return (bytes[at] ?? 0) + (bytes[at + 1] ?? 0) * 0x100;
+    return (bytes[at] ?? 0) + (bytes[at + 1] ?? 0) * 0x1_00;
 }
 
 function u32(bytes: Uint8Array, at: number): number {
-    return u16(bytes, at) + u16(bytes, at + 2) * 0x10000;
+    return u16(bytes, at) + u16(bytes, at + 2) * 0x1_00_00;
 }
 
 function starts(bytes: Uint8Array, prefix: readonly number[]): boolean {
@@ -109,25 +110,34 @@ export function pulled(next: () => Uint8Array | undefined): Source {
     };
 }
 
-function inflating(inflater: Inflater, hostileOf: (why: string) => Error): () => Uint8Array | undefined {
+function inflating(
+    inflater: Inflater,
+    hostileOf: (why: string) => Error,
+): () => Uint8Array | undefined {
     return () => {
         try {
             return inflater.next();
         } catch (error) {
-            throw hostileOf(error instanceof Error ? error.message : 'a stream that does not inflate');
+            throw hostileOf(
+                error instanceof Error ? error.message : 'a stream that does not inflate',
+            );
         }
     };
 }
 
 // value: the mode a zip entry says, as Go reads it: from its Unix bits when Unix or macOS made it, from its MS-DOS
 // attributes when a FAT or NTFS system did, a folder too when its name ends in a slash.
-function zipMode(made: number, external: number, name: string): { readonly folder: boolean; readonly kind: number; readonly perm: number } {
-    const creator = Math.floor(made / 0x100);
+function zipMode(
+    made: number,
+    external: number,
+    name: string,
+): { readonly folder: boolean; readonly kind: number; readonly perm: number } {
+    const creator = Math.floor(made / 0x1_00);
     let kind = 0;
     let perm = 0;
     if (creator === 3 || creator === 19) {
-        const unix = Math.floor(external / 0x10000);
-        kind = Math.floor(unix / 0o10000) % 0o20;
+        const unix = Math.floor(external / 0x1_00_00);
+        kind = Math.floor(unix / 0o1_0000) % 0o20;
         perm = unix % 0o1000;
     } else if (creator === 0 || creator === 11 || creator === 14) {
         const folder = Math.floor(external / 0x10) % 2 === 1;
@@ -140,8 +150,11 @@ function zipMode(made: number, external: number, name: string): { readonly folde
 
 // value: where the end of a zip's central directory is, searched from its end as Go's reader searches it.
 function endOf(archive: Uint8Array, counter: Counter): number {
-    for (let at = archive.length - 22; at >= Math.max(0, archive.length - 22 - 0xffff); at -= 1) {
-        if (u32(archive, at) === 0x06054b50 && at + 22 + u16(archive, at + 20) <= archive.length) {
+    for (let at = archive.length - 22; at >= Math.max(0, archive.length - 22 - 0xff_ff); at -= 1) {
+        if (
+            u32(archive, at) === 0x06_05_4b_50 &&
+            at + 22 + u16(archive, at + 20) <= archive.length
+        ) {
             return at;
         }
     }
@@ -154,7 +167,7 @@ function zipBody(archive: Uint8Array, record: number, counter: Counter, name: st
     const packed = u32(archive, record + 20);
     const size = u32(archive, record + 24);
     const local = u32(archive, record + 42);
-    if (u32(archive, local) !== 0x04034b50) {
+    if (u32(archive, local) !== 0x04_03_4b_50) {
         throw counter.hostile(`${name}: not a valid zip file`);
     }
     const start = local + 30 + u16(archive, local + 26) + u16(archive, local + 28);
@@ -184,13 +197,11 @@ function zipBody(archive: Uint8Array, record: number, counter: Counter, name: st
 
 // value: bytes handed as one piece, then nothing.
 function once(bytes: Uint8Array): () => Uint8Array | undefined {
-    let given = false;
+    let rest: Uint8Array | undefined = bytes;
     return () => {
-        if (given) {
-            return undefined;
-        }
-        given = true;
-        return bytes;
+        const piece = rest;
+        rest = undefined;
+        return piece;
     };
 }
 
@@ -198,9 +209,9 @@ function zipped(archive: Uint8Array, counter: Counter): readonly Entry[] {
     const end = endOf(archive, counter);
     const count = u16(archive, end + 10);
     let record = u32(archive, end + 16);
-    const entries: Entry[] = [];
+    const found: Entry[] = [];
     for (let index = 0; index < count; index += 1) {
-        if (u32(archive, record) !== 0x02014b50) {
+        if (u32(archive, record) !== 0x02_01_4b_50) {
             throw counter.hostile('not a valid zip file');
         }
         const length = u16(archive, record + 28);
@@ -211,11 +222,13 @@ function zipped(archive: Uint8Array, counter: Counter): readonly Entry[] {
         }
         const name = counter.entry(said);
         const runs = Math.floor(mode.perm / 0o100) % 2 === 1;
-        const bytes = mode.folder ? new Uint8Array() : counter.take(said, zipBody(archive, record, counter, said));
-        entries.push({ bytes, folder: mode.folder, name, runs });
+        const bytes = mode.folder
+            ? new Uint8Array()
+            : counter.take(said, zipBody(archive, record, counter, said));
+        found.push({ bytes, folder: mode.folder, name, runs });
         record += 46 + length + u16(archive, record + 30) + u16(archive, record + 32);
     }
-    return entries;
+    return found;
 }
 
 // invariant: a gzip member's header is read as Go's reader reads it: its magic, deflate alone, no reserved flag, and

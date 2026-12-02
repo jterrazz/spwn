@@ -16,6 +16,9 @@ export type Entered = {
     readonly stat: Stat;
 };
 
+// value: a name at its folder: the folder's descriptor, the name there, and the name as it was said.
+export type Spot = { readonly base: string; readonly dir: number; readonly name: string };
+
 // invariant: every name is reached from the root's descriptor, never from a path: the root is opened again from
 // itself, then each folder of a name one step at a time with no link followed and without waiting on what is no
 // folder, so nothing swapped on the way after it is opened is ever reached.
@@ -73,20 +76,19 @@ export class Reach {
     }
 
     // value: why a name could not be opened, in the words of the door: a link is a link, whatever the system says.
-    async refusal(dir: number, part: string, name: string, errno: number, absent: Mode): Promise<FailureError> {
+    async refusal(spot: Spot, errno: number, absent: Mode): Promise<FailureError> {
         const numbers = this.door.constants;
-        const stat = await this.door.fstatat(dir, part, numbers.AT_SYMLINK_NOFOLLOW);
+        const stat = await this.door.fstatat(spot.dir, spot.base, numbers.AT_SYMLINK_NOFOLLOW);
         if (('value' in stat && stat.value.kind === 'link') || errno === numbers.ELOOP) {
-            return link.of(name);
+            return link.of(spot.name);
         }
         if (errno === numbers.ENOENT || errno === numbers.ENOTDIR) {
-            return absent.of(name);
+            return absent.of(spot.name);
         }
-        return this.failed(name, errno);
+        return this.failed(spot.name, errno);
     }
 
-    // invariant: a name is reached only by the name it has: a folder that holds it under another case, as a file
-    // system that folds case answers, does not hold it, so no spelling reaches a file that is not named so.
+    // invariant: a name is reached only by the name it has, whatever case a folder that folds case would answer to.
     async exact(dir: number, base: string, name: string): Promise<boolean> {
         return this.sure(name, await this.door.readdir(dir)).includes(base);
     }
@@ -103,7 +105,11 @@ export class Reach {
         for (const part of parts.slice(0, -1)) {
             const next = await this.door.openat(fd, part, this.folderFlags, 0);
             if ('errno' in next) {
-                const refused = await this.refusal(fd, part, name, next.errno, noFolder);
+                const refused = await this.refusal(
+                    { base: part, dir: fd, name },
+                    next.errno,
+                    noFolder,
+                );
                 await this.close(fd);
                 throw refused;
             }
@@ -125,12 +131,14 @@ export class Reach {
         try {
             const told = await this.door.openat(dir, base, this.folderFlags, 0);
             if ('errno' in told) {
-                throw await this.refusal(dir, base, name, told.errno, absent);
+                throw await this.refusal({ base, dir, name }, told.errno, absent);
             }
-            if (!(await this.exact(dir, base, name).catch(async (error: unknown) => {
-                await this.close(told.value);
-                throw error;
-            }))) {
+            if (
+                !(await this.exact(dir, base, name).catch(async (error: unknown) => {
+                    await this.close(told.value);
+                    throw error;
+                }))
+            ) {
                 await this.close(told.value);
                 throw absent.of(name);
             }
@@ -161,7 +169,9 @@ export class Reach {
         const numbers = this.door.constants;
         const seen = await this.door.fstatat(dir, base, numbers.AT_SYMLINK_NOFOLLOW);
         if ('errno' in seen) {
-            return await fail(seen.errno === numbers.ENOENT ? noFolder.of(name) : this.failed(name, seen.errno));
+            return await fail(
+                seen.errno === numbers.ENOENT ? noFolder.of(name) : this.failed(name, seen.errno),
+            );
         }
         const stat = seen.value;
         if (stat.kind === 'link') {
@@ -172,11 +182,13 @@ export class Reach {
         }
         const named = await this.door.readdir(dir);
         if ('errno' in named || !named.value.includes(base)) {
-            return await fail('errno' in named ? this.failed(name, named.errno) : noFolder.of(name));
+            return await fail(
+                'errno' in named ? this.failed(name, named.errno) : noFolder.of(name),
+            );
         }
         const opened = await this.door.openat(dir, base, this.folderFlags, 0);
         if ('errno' in opened) {
-            return await fail(await this.refusal(dir, base, name, opened.errno, noFolder));
+            return await fail(await this.refusal({ base, dir, name }, opened.errno, noFolder));
         }
         const now = await this.kernel.boot.fstat(opened.value);
         if ('errno' in now || now.value.dev !== stat.dev || now.value.ino !== stat.ino) {
@@ -206,6 +218,8 @@ export class Reach {
 
     // value: eight random bytes as hex, the mark of a name of the brick's own beside another.
     token(): string {
-        return [...this.kernel.random(8)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        return [...this.kernel.random(8)]
+            .map((byte) => byte.toString(16).padStart(2, '0'))
+            .join('');
     }
 }

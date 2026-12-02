@@ -1,8 +1,8 @@
 import type { Files } from './contract/files.ts';
 import type { Kernel } from './contract/kernel.ts';
 import type { System } from './contract/local.ts';
-import { readOnlyFiles } from './internal/application/files.ts';
 import { Installs } from './internal/application/installs.ts';
+import { readOnlyFiles } from './internal/application/readonly.ts';
 import { Runner } from './internal/application/runner.ts';
 import { opened } from './internal/infrastructure/local/local.ts';
 

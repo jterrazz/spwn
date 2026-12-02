@@ -14,8 +14,7 @@ export function clean(name: string): readonly [string, ...string[]] {
     return parts;
 }
 
-// value: the mode a write leaves: the one the file had, or the one asked for a new file; the bits of permission alone,
-// so a write never makes a file that runs as its owner or a group.
+// value: the mode a write leaves: the one the file had or the one asked, its bits of permission alone.
 export function kept(had: number, there: boolean, asked: number): number {
     return (there ? had : asked) % 0o1000;
 }

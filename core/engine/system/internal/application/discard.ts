@@ -9,7 +9,10 @@ import type { Reach } from './reach.ts';
 async function judged(reach: Reach, fd: number, device: bigint, name: string): Promise<void> {
     for (const each of await reach.entries(fd, name)) {
         const said = `${name}/${each.name}`;
-        const stat = reach.sure(name, await reach.door.fstatat(fd, each.name, reach.door.constants.AT_SYMLINK_NOFOLLOW));
+        const stat = reach.sure(
+            name,
+            await reach.door.fstatat(fd, each.name, reach.door.constants.AT_SYMLINK_NOFOLLOW),
+        );
         if (stat.uid !== reach.kernel.self.uid) {
             throw notOwner.of(said);
         }
@@ -19,7 +22,10 @@ async function judged(reach: Reach, fd: number, device: bigint, name: string): P
         if (!each.folder) {
             continue;
         }
-        const child = reach.sure(said, await reach.door.openat(fd, each.name, reach.folderFlags, 0));
+        const child = reach.sure(
+            said,
+            await reach.door.openat(fd, each.name, reach.folderFlags, 0),
+        );
         try {
             await judged(reach, child, device, said);
         } finally {
@@ -61,18 +67,21 @@ async function emptied(reach: Reach, fd: number, name: string): Promise<Answer<u
 // a name that is not a folder is unlinked, never walked into.
 export async function removeAt(reach: Reach, dir: number, name: string): Promise<void> {
     const numbers = reach.door.constants;
-    const opened = await reach.door.openat(dir, name, numbers.O_RDONLY + numbers.O_DIRECTORY + numbers.O_NOFOLLOW, 0);
+    const opened = await reach.door.openat(
+        dir,
+        name,
+        numbers.O_RDONLY + numbers.O_DIRECTORY + numbers.O_NOFOLLOW,
+        0,
+    );
     if ('errno' in opened) {
         await reach.door.unlinkat(dir, name, 0);
         return;
     }
     try {
         for (const each of await reach.entries(opened.value, name)) {
-            if (each.folder) {
-                await removeAt(reach, opened.value, each.name);
-            } else {
-                await reach.door.unlinkat(opened.value, each.name, 0);
-            }
+            await (each.folder
+                ? removeAt(reach, opened.value, each.name)
+                : reach.door.unlinkat(opened.value, each.name, 0));
         }
     } finally {
         await reach.close(opened.value);
