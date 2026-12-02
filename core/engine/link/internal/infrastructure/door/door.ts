@@ -28,12 +28,14 @@ import type { Message, Reply } from './wire.ts';
 
 // value: the door of this Mac as ssh answers it: its device key, the book's answer to a key, and the link's own door,
 // the challenge, the hello and each frame, each asked under the key ssh proved; who is told what broke while it
-// answered a connection, none for a door that says nothing; and what runs `cut` once `after` is spent, with the stop
+// answered a connection, none for a door that says nothing; who reads the library's own account of each handshake,
+// none outside a proof; and what runs `cut` once `after` is spent, with the stop
 // that disarms it: the system's timer when none, and a proof's own, which no real clock waits on.
 export type Door = {
     readonly after?: ((after: number, cut: () => void) => () => void) | undefined;
     readonly broke?: ((error: Error) => void) | undefined;
     readonly challenge?: ((context: Context, line: string) => Promise<Uint8Array>) | undefined;
+    readonly debug?: ((line: string) => void) | undefined;
     readonly greet?:
         | ((context: Context, line: string, greeting: Uint8Array) => Promise<Uint8Array>)
         | undefined;
@@ -192,8 +194,10 @@ function welcome(answering: Answering, connection: Connection): void {
 
 // value: the ssh server of one connection, which says when both keys are proved.
 function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Listener {
+    const { debug } = answering.door;
     const server = new Server({
         algorithms: algorithms(signing()),
+        ...(debug === undefined ? {} : { debug }),
         hostKeys: [{ key: host }],
         ident: version,
     });
