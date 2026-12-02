@@ -8,6 +8,10 @@ function refused(raw: string, declared: Parameters<typeof strict>[1]): string {
     return refusal(() => strict(raw, declared))?.message ?? '';
 }
 
+function answered(raw: string, declared: Parameters<typeof strict>[1]): string {
+    return refused(raw, declared) || JSON.stringify(strict(raw, declared));
+}
+
 describe('strict', () => {
     test('a key written twice refuses the document, in any case and in a map, the first wrong value first', () => {
         // Given - a document that writes a key twice, once more in another case, one of a map, and a wrong value first
@@ -30,17 +34,15 @@ describe('strict', () => {
             integer: wire.document('', { count: wire.integer() }),
             unsigned: wire.document('', { count: wire.unsigned() }),
         };
-        const answered = (form: keyof typeof forms, count: string): string => {
-            const raw = `{"count":${count}}`;
-            return refused(raw, forms[form]) || JSON.stringify(strict(raw, forms[form]));
-        };
+        const counting = (form: keyof typeof forms, count: string): string =>
+            answered(`{"count":${count}}`, forms[form]);
         const whole = 'json: count holds a number, not a whole number';
 
         // Then - an int refuses a fraction, an exponent and `1.0`, and takes a negative; a uint refuses a negative
         expect(
-            ['1.5', '1e3', '1.0', '-1', '12'].map((one) => answered('integer', one)),
+            ['1.5', '1e3', '1.0', '-1', '12'].map((one) => counting('integer', one)),
         ).toStrictEqual([whole, whole, whole, '{"count":-1}', '{"count":12}']);
-        expect(['-1', '1e2', '1.5', '7'].map((one) => answered('unsigned', one))).toStrictEqual([
+        expect(['-1', '1e2', '1.5', '7'].map((one) => counting('unsigned', one))).toStrictEqual([
             `${whole} from 0`,
             `${whole} from 0`,
             `${whole} from 0`,
@@ -48,7 +50,7 @@ describe('strict', () => {
         ]);
 
         // Then - a float64 takes a fraction, an exponent and a negative, and refuses what no float64 holds
-        expect(['1.5', '1e300', '-1', '1e400'].map((one) => answered('float', one))).toStrictEqual([
+        expect(['1.5', '1e300', '-1', '1e400'].map((one) => counting('float', one))).toStrictEqual([
             '{"count":1.5}',
             '{"count":1e+300}',
             '{"count":-1}',
@@ -59,18 +61,15 @@ describe('strict', () => {
         expect([
             described(forms.integer),
             described(forms.unsigned),
-            answered('integer', '9007199254740993'),
+            counting('integer', '9007199254740993'),
         ]).toStrictEqual([described(forms.float), described(forms.float), whole]);
     });
 
     test('a closed list of words reads one of its words alone', () => {
         // Given - a document whose mark is one of two words, and a union written under the word of its variant
         const marked = wire.document('', { mark: wire.words('confirm', 'warn') });
-        const union = wire.document('', {
-            by: wire.variants('kind', { plain: wire.document('', { size: wire.number() }) }),
-        });
-        const answered = (raw: string, declared: Parameters<typeof strict>[1]): string =>
-            refused(raw, declared) || JSON.stringify(strict(raw, declared));
+        const plain = wire.document('', { size: wire.number() });
+        const union = wire.document('', { by: wire.variants('kind', { plain }) });
 
         // Then - a word of the list is read, any other text is refused in a sentence naming the list, and the union reads
         expect(

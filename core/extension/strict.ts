@@ -68,12 +68,19 @@ function unquoted(value: Value): string {
     return typeof read === 'string' ? read : '';
 }
 
-// value: a text, held to the limit its shape says: bytes are base64, an instant is written as RFC 3339 writes one.
+// value: a text, held to the limit its shape says: a word is one of the closed list, bytes are base64, an instant is
+// written as RFC 3339 writes one.
 function text(value: Value, shape: Shape, path: string): string {
     if (!isText(value)) {
         throw wrong(value, path, 'a text');
     }
     const read = unquoted(value);
+    if (shape.form === 'word' && !shape.words.some((word) => word.value === read)) {
+        const listed = shape.words.map((word) => word.value).join(', ');
+        throw new Error(
+            `json: ${at(path)} holds ${JSON.stringify(read)}, which is none of ${listed}`,
+        );
+    }
     const limits = new Set(shape.limits.map((one) => one.rule));
     if (limits.has('bytes') && !base64.test(read)) {
         throw new Error(`json: ${at(path)} holds a text that is no bytes in base64`);
