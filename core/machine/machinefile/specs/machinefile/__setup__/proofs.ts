@@ -3,12 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { kernel } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { createSystem } from '../../../../../engine/system/composition.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import type { Local } from '../../../../../engine/system/contract/local.ts';
 import { keyOf, removingOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { Key } from '../../../../../extension/key.ts';
@@ -239,23 +237,8 @@ export function shownDigest(refused: string): string {
     return refused.slice(head.length, comma);
 }
 
-let opening: Promise<Local> | undefined;
-
-// invariant: the door to the files of a project of the proofs is the engine's own, opened once for the process over
-// a folder of its own, which goes with the process.
-async function opened(): Promise<Local> {
-    const scratch = mkdtempSync(join(tmpdir(), 'machinefile-project-'));
-    process.once('exit', () => {
-        rmSync(scratch, { force: true, recursive: true });
-    });
-    const told = await createSystem(kernel).opened(join(scratch, 'state'), scratch);
-    if ('refused' in told) {
-        throw new Error(told.refused);
-    }
-    return told.local;
-}
-
-// value: the folder of a project of the proofs, read through the door below it, where a file is laid by its path.
+// value: the folder of a project of the proofs, read through the engine's own door below it, where a file is laid by
+// its path.
 export type Project = {
     readonly files: Files;
     readonly lay: (name: string, content: string | Uint8Array) => void;
@@ -263,8 +246,6 @@ export type Project = {
 };
 
 export async function projectOf(files: Readonly<Record<string, string>> = {}): Promise<Project> {
-    opening ??= opened();
-    const local = await opening;
     const root = mkdtempSync(join(tmpdir(), 'machinefile-files-'));
     process.once('exit', () => {
         rmSync(root, { force: true, recursive: true });
@@ -276,7 +257,7 @@ export async function projectOf(files: Readonly<Record<string, string>> = {}): P
     for (const [name, content] of Object.entries(files)) {
         lay(name, content);
     }
-    return { files: await local.files(root), lay, root };
+    return { files: await filesAt(root), lay, root };
 }
 
 export function fails(error: unknown): string {

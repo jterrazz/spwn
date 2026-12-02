@@ -25,7 +25,7 @@ import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { projectOf, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
-import { plan } from './page/plan.ts';
+import { plan } from './internal/infrastructure/page/plan.ts';
 
 export type { Library } from './internal/infrastructure/files/files.ts';
 export type { Root } from './internal/application/gateway/root.ts';

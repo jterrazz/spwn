@@ -1,13 +1,13 @@
-import { asksYes, plain, warn } from '../../../extension/page.ts';
-import type { Document } from '../../../extension/page.ts';
-import { strict } from '../../../extension/strict.ts';
-import { table } from '../../../kernel/page/blocks.ts';
-import { ask, asks } from '../../../kernel/page/button.ts';
-import { badge, text } from '../../../kernel/page/cells.ts';
-import { document } from '../../../kernel/page/document.ts';
-import { fact, facts } from '../../../kernel/page/facts.ts';
-import { plan as planDocument } from '../contract/documents.ts';
-import { apply } from '../contract/machinefile.ts';
+import { asksYes, plain, warn } from '../../../../../extension/page.ts';
+import type { Document } from '../../../../../extension/page.ts';
+import { strict } from '../../../../../extension/strict.ts';
+import { table } from '../../../../../kernel/page/blocks.ts';
+import { ask, asks } from '../../../../../kernel/page/button.ts';
+import { badge, text } from '../../../../../kernel/page/cells.ts';
+import { document } from '../../../../../kernel/page/document.ts';
+import { fact, facts } from '../../../../../kernel/page/facts.ts';
+import { plan as planDocument } from '../../../contract/documents.ts';
+import { apply } from '../../../contract/machinefile.ts';
 
 function counted(steps: number): string {
     return steps === 1 ? '1 step' : `${String(steps)} steps`;

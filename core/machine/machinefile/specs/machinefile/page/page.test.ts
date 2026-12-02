@@ -1,5 +1,5 @@
 import { marshal } from '../../../../../kernel/call/json.ts';
-import { plan } from '../../../page/plan.ts';
+import { plan } from '../../../internal/infrastructure/page/plan.ts';
 
 describe('page', () => {
     test('testThePageOfAMachinefileAppliesThePlanItShowsAndNoOther: its steps, its digest, and one Apply that hands back that digest', () => {
