@@ -36,5 +36,5 @@ export type Composed = {
     readonly proves?: Proves | undefined;
     readonly recognize: (context: Context, line: string) => Promise<Row>;
     readonly sign?: Sign | undefined;
-    readonly tried?: ((context: Context, device: Row) => void) | undefined;
+    readonly tried?: ((context: Context, device: Row) => Promise<void>) | undefined;
 };

@@ -1,5 +1,6 @@
-// value: the surface of `ssh2` 1.17.0 the harness uses, with the two names `ssh2@1.17.0.patch` adds: a client's
-// `channel(type)` and a connection's `channel` event, which ssh2 as published has neither of.
+// value: the surface of `ssh2` 1.17.0 the link and its harness use, with what `ssh2@1.17.0.patch` adds: a client's
+// `channel(type)`, a connection's `channel` event, and a server host key whose `sign` answers by a Promise (plan
+// amendments 52 and 77).
 declare module 'ssh2' {
     import type { Duplex, Readable } from 'node:stream';
 
@@ -21,7 +22,7 @@ declare module 'ssh2' {
     export interface ParsedKey {
         getPrivatePEM: () => null | string;
         getPublicSSH: () => Buffer;
-        sign: (data: Buffer, algorithm?: string) => Buffer | Error;
+        sign: (data: Buffer, algorithm?: string) => Buffer | Error | Promise<Buffer>;
         type: string;
         verify: (data: Buffer, signature: Buffer, algorithm?: string) => boolean | Error;
     }
@@ -75,6 +76,18 @@ declare module 'ssh2' {
             callback: (error: ChannelError | undefined, channel: Channel) => void,
         ) => Dialer;
         connect: (config: ClientConfig) => Dialer;
+        end: () => Dialer;
+        exec: (
+            command: string,
+            callback: (error: Error | undefined, channel: Channel) => void,
+        ) => Dialer;
+        forwardIn: (
+            ...asked: [
+                address: string,
+                port: number,
+                callback: (error: Error | undefined, port: number) => void,
+            ]
+        ) => Dialer;
         forwardOut: (
             ...asked: [
                 source: string,
@@ -83,11 +96,6 @@ declare module 'ssh2' {
                 destinationPort: number,
                 callback: (error: ChannelError | undefined, channel: Channel) => void,
             ]
-        ) => Dialer;
-        end: () => Dialer;
-        exec: (
-            command: string,
-            callback: (error: Error | undefined, channel: Channel) => void,
         ) => Dialer;
         on: <Event extends keyof ClientEvents>(
             event: Event,
@@ -134,6 +142,7 @@ declare module 'ssh2' {
 
     export interface ServerConfig {
         algorithms: Algorithms;
+        debug?: (line: string) => void;
         hostKeys: { key: ParsedKey }[];
         ident: string;
     }

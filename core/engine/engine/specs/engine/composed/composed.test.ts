@@ -1,7 +1,36 @@
+import { generateKeyPairSync, sign } from 'node:crypto';
+
 import { of } from '../../../../../kernel/channel/channel.ts';
-import { calls, guards } from '../../../composition.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { calls, channels, compose, guards } from '../../../composition.ts';
 
 const started = { pid: 0, since: '', socket: '' };
+
+const sessionBind = 'session-bind@openssh.com';
+
+// value: bytes as the ssh wire writes a string: their length on four bytes, then them.
+function text(bytes: Uint8Array): Buffer {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(bytes.length);
+    return Buffer.concat([length, bytes]);
+}
+
+// value: one request of the agent's wire, its parts written whole behind their length.
+function framed(...parts: readonly Uint8Array[]): Uint8Array {
+    return Uint8Array.from(text(Buffer.concat(parts)));
+}
+
+// value: OpenSSH's binding of a connection to a session: an ed25519 host key, the session, the host key's signature
+// over it, and that it is not forwarded.
+function binding(): Buffer {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const point = Buffer.from(publicKey.export({ format: 'jwk' }).x ?? '', 'base64url');
+    const session = Buffer.from('the session of this login');
+    const type = text(Buffer.from('ssh-ed25519'));
+    const host = Buffer.concat([type, text(point)]);
+    const signature = Buffer.concat([type, text(sign(null, session, privateKey))]);
+    return Buffer.concat([text(host), text(session), text(signature), Buffer.from([0])]);
+}
 
 // value: how many channels the calls describe; a wire that names one document twice throws.
 function described(crossing: Parameters<typeof of>[0]): number {
@@ -42,6 +71,49 @@ describe('composed', () => {
 
         // Then - no two bricks declare a document of one name: the program composes
         expect(described(crossing)).toBeGreaterThan(0);
+    });
+
+    test('the engine serves the agent of the link over a connection it is handed, and answers what the agent does not know as its failure', async () => {
+        // Given - the engine composed, its agent handed one connection that asks one request of an unknown type, then ends
+        const core = compose({ started });
+        const asked = [Uint8Array.of(0, 0, 0, 1, 99)];
+        const written: number[] = [];
+        await core.agent(background(), {
+            read: async () => await Promise.resolve(asked.shift()),
+            write: (bytes) => {
+                written.push(...bytes);
+            },
+        });
+
+        // Then - the agent's failure, one byte long, and the agent ended with the connection
+        expect(written).toStrictEqual([0, 0, 0, 1, 5]);
+    });
+
+    test('the agent the engine serves pins no host key while no machine is known, so it refuses every binding', async () => {
+        // Given - a host key that signs a session, and the binding OpenSSH asks the agent to keep for it, not forwarded
+        const core = compose({ started });
+        const asked = [framed(Buffer.from([27]), text(Buffer.from(sessionBind)), binding())];
+        const written: number[] = [];
+
+        // When - the engine's agent is handed one connection that asks that binding, then ends
+        await core.agent(background(), {
+            read: async () => await Promise.resolve(asked.shift()),
+            write: (bytes) => {
+                written.push(...bytes);
+            },
+        });
+
+        // Then - the binding is refused: no host key is pinned for a machine of this Mac
+        expect(written).toStrictEqual([0, 0, 0, 1, 28]);
+    });
+
+    test('the link the engine composes is joined on the program it is handed, and holds no peer before it dials one', () => {
+        // Given - the engine composed, then its link joined on its own calls and their channels
+        const core = compose({ started });
+        const linked = core.link({ commit: 'c', version: 'v' }, channels(core.calls), core.calls);
+
+        // Then - no Mac is reached yet
+        expect(linked.peers()).toStrictEqual([]);
     });
 
     test('the channels of security are the four the link guards', () => {
