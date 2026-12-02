@@ -1,5 +1,4 @@
-import { settled } from '@spwn/test/double';
-
+import { integration } from '../kernel.specification.ts';
 import { drawn, fuzzedOn, gate } from './__setup__/fuzzed.ts';
 import { policyBranches, short, tally } from './__setup__/reach.ts';
 
@@ -10,20 +9,24 @@ const enough = 10;
 // the gate's seeds run on the emulated kernel, which the guest's gate holds to the real one seed by seed, so what the
 // emulated run reaches the real run reaches too; the guest's gate holds the real run to the same reach.
 describe('reach', () => {
-    afterEach(settled);
-
     test.each(['linux', 'darwin'] as const)(
         "the gate's seeds reach every state the policy depends on, on the emulated %s kernel",
         async (system) => {
             // Given - the gate's seeds, each drawn from what its run answered
             const runs = await Promise.all(
-                gate().map(async (seed) => await fuzzedOn(system, drawn(seed))),
+                gate().map(
+                    async (seed) =>
+                        await integration.call(
+                            async (machines) =>
+                                await fuzzedOn(machines[system], system, drawn(seed)),
+                        ),
+                ),
             );
 
             // When - each run's answers and states are counted
             const counts = new Map<string, number>();
             for (const run of runs) {
-                tally(counts, run);
+                tally(counts, run.value);
             }
 
             // Then - every state of the policy is reached often enough
@@ -36,12 +39,18 @@ describe('reach', () => {
         async (system) => {
             // Given - the gate's seeds, each drawn from what its run answered
             const runs = await Promise.all(
-                gate().map(async (seed) => await fuzzedOn(system, drawn(seed))),
+                gate().map(
+                    async (seed) =>
+                        await integration.call(
+                            async (machines) =>
+                                await fuzzedOn(machines[system], system, drawn(seed)),
+                        ),
+                ),
             );
 
             // When - the branches of the emulated kernel each run went through are counted
             const counts = new Map<string, number>();
-            for (const branch of runs.flatMap((run) => run.branches)) {
+            for (const branch of runs.flatMap((run) => run.value.branches)) {
                 counts.set(branch, (counts.get(branch) ?? 0) + 1);
             }
 
