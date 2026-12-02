@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 
-import { cases, matches, programOf, read, text, treeOf } from './case.ts';
+import { caseFiles, cases, matches, programOf, read, text, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
 import { isPackageData } from './data.ts';
 import type { Folder } from './data.ts';
@@ -101,7 +101,7 @@ export function attestation(
     const held = new Set<string>();
     const doubted = new Set<string>();
     const pending: string[] = [];
-    for (const file of tree.files.filter((path) => matches(path, pattern))) {
+    for (const file of caseFiles(tree, pattern)) {
         const runnable = systems.filter((system) =>
             system.runs(programOf(file), found[file]?.kernel ?? ''),
         );

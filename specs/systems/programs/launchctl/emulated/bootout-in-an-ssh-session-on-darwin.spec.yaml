@@ -1,0 +1,11 @@
+description: a session that came in over ssh has no graphical domain of its own to boot a job out of
+env:
+    - HOME=$WORKDIR
+serve:
+    - given: { accounts: '{"home":"/Users/admin","uid":502,"users":[]}' }
+    - given: { session: '{"gui":false}' }
+runs:
+    - command: bootout gui/502/sh.spwn.proof.none
+      exit: 125
+      stderr: |
+          Boot-out failed: 125: Domain does not support specified action

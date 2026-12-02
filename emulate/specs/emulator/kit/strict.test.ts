@@ -48,7 +48,7 @@ describe('strict', () => {
     });
 
     test('an answer no real run attested is marked so and counted', () => {
-        // Given - `true` on Ubuntu, where a real run attested it, and `id -u` on a Mac, where the real run disagreed
+        // Given - `true` on Ubuntu, where a real run attested it, and `netstat -ib` on a Mac, which no real run has attested
         const linux = ubuntu(packageData()).boot({});
         const mac = macOS(packageData()).boot({});
 
@@ -56,9 +56,9 @@ describe('strict', () => {
         expect([
             linux.run(['true']).attested,
             linux.unattested,
-            mac.run(['id', '-u']).attested,
+            mac.run(['netstat', '-ib']).attested,
             mac.unattested,
-        ]).toStrictEqual([true, [], false, ['id -u']]);
+        ]).toStrictEqual([true, [], false, ['netstat -ib']]);
     });
 
     test('a claim is attested on a system only when every case that runs it there is', () => {
