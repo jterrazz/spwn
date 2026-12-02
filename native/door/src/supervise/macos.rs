@@ -108,9 +108,10 @@ pub fn waited(held: &Held, step: pid_t) -> Result<Told, &'static str> {
 }
 
 // invariant: the step's tree, recomputed at each call: every live process of the helper's audit session, and every
-// live ppid-descendant of one, the helper itself aside. Asked to stop them, each is stopped then read again, and kept
-// only while it is still in the session or still a child of a member: one that no longer is is continued, so a pid
-// given to another process meanwhile is never signalled but SIGSTOP and SIGCONT.
+// live ppid-descendant of one or of the helper itself, which is aside: a step that joins another audit session as it
+// starts (`su -l`, `launchctl asuser`) is still the helper's child. Asked to stop them, each is stopped then read
+// again, and kept only while it is still in the session or still a child of a member or of the helper: one that no
+// longer is is continued, so a pid given to another process meanwhile is never signalled but SIGSTOP and SIGCONT.
 pub fn tree(held: &Held, stop: bool) -> Result<Vec<pid_t>, &'static str> {
     let own = unsafe { libc::getpid() };
     let count = usize::try_from(unsafe { libc::proc_listallpids(ptr::null_mut(), 0) }).map_err(|_| "no pid list")?;
@@ -129,7 +130,7 @@ pub fn tree(held: &Held, stop: bool) -> Result<Vec<pid_t>, &'static str> {
     while grown {
         grown = false;
         for &(pid, parent) in &alive {
-            if members.contains(&parent) && !members.contains(&pid) {
+            if (parent == own || members.contains(&parent)) && !members.contains(&pid) {
                 members.push(pid);
                 grown = true;
             }
@@ -139,7 +140,7 @@ pub fn tree(held: &Held, stop: bool) -> Result<Vec<pid_t>, &'static str> {
         let among = members.clone();
         members.retain(|&pid| {
             unsafe { libc::kill(pid, libc::SIGSTOP) };
-            let still = session_of(pid) == Some(held.asid) || parent_of(pid).is_some_and(|up| among.contains(&up));
+            let still = session_of(pid) == Some(held.asid) || parent_of(pid).is_some_and(|up| up == own || among.contains(&up));
             if !still {
                 unsafe { libc::kill(pid, libc::SIGCONT) };
             }
