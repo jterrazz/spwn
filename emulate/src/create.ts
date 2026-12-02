@@ -1,6 +1,11 @@
 import { kitOf } from './attested.ts';
 import type { Folder } from './data.ts';
 import { definedProgram } from './define.ts';
+import { Files } from './fs/files.ts';
+import type { Laid } from './fs/files.ts';
+import { emulatedKernel } from './kernel/kernel.ts';
+import type { EmulatedKernel, ProcessOptions } from './kernel/kernel.ts';
+import type { KernelName } from './kernel/numbers.ts';
 import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
 import { heldBy } from './ledgers.ts';
 import { Fake } from './machine.ts';
@@ -9,7 +14,7 @@ import { clean, State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
 import { RefusedError } from './refused.ts';
 import { known } from './slice.ts';
-import { packageSlices } from './slices.ts';
+import { packageSlices, random } from './slices.ts';
 import { systemOf } from './systems.ts';
 import type { System } from './systems.ts';
 
@@ -118,10 +123,13 @@ export class Machine {
     readonly #slices: readonly Slice<unknown>[];
     readonly #system: System;
 
+    #files: Files;
+
     constructor(system: System, seeds: readonly Seed[], slices: readonly Slice<unknown>[]) {
         this.#system = system;
         this.#seeds = seeds;
         this.#slices = slices;
+        this.#files = Files.fresh(this.kernelName);
         for (const name of seeds.flatMap((seed) => Object.keys(seed.slices))) {
             if (!slices.some((slice) => slice.name === name)) {
                 throw new RefusedError(
@@ -214,6 +222,32 @@ export class Machine {
 
     reset(): void {
         this.#machine.state = this.laid();
+        this.#files = Files.fresh(this.kernelName);
+    }
+
+    // value: the kernel the machine's system speaks for: Darwin on macOS, Linux otherwise.
+    get kernelName(): KernelName {
+        return this.#system.name === 'macos' ? 'darwin' : 'linux';
+    }
+
+    // invariant: a tree is laid in the machine's files at a folder from the root, every folder on the way made for root
+    // where none is and the last one the owner's at 0700 unless it is there; what it holds is the owner's.
+    lay(at: string, tree: Readonly<Record<string, Laid>>, owner: ProcessOptions): void {
+        const gid = owner.gid ?? owner.uid;
+        const actor = { gid, groups: owner.groups ?? [gid], uid: owner.uid, umask: owner.umask ?? 0o022 };
+        this.#files.lay(this.#files.folderAt(at, actor, 0o700), tree, actor);
+    }
+
+    // value: one process of the machine, as the kernel the system brick stands on: its files are the machine's, its
+    // descriptors its own, its account the one the machine's list of users holds for its user.
+    process(options: ProcessOptions): EmulatedKernel {
+        return emulatedKernel(this.#files, options, {
+            account: (uid) => {
+                const user = this.#machine.state.users.find((each) => each.uid === uid);
+                return user === undefined ? undefined : { home: user.home, name: user.name };
+            },
+            seed: this.read(random).seed,
+        });
     }
 
     // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.

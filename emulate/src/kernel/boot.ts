@@ -1,0 +1,217 @@
+import { Refusal } from '../fs/files.ts';
+import type { Files } from '../fs/files.ts';
+import { chmodded } from './door.ts';
+import type { Doorway } from './door.ts';
+import { stated } from './stated.ts';
+import type { Described } from './stated.ts';
+
+function refuse(errno: string): never {
+    throw new Refusal(errno);
+}
+
+// value: the most bytes one read is asked for, 16 MiB, as the real kernel bounds it.
+const mostRead = 16_777_216;
+
+function whole(given: number, most: number): number {
+    return Number.isInteger(given) && given >= 0 && given <= most ? given : refuse('EINVAL');
+}
+
+function rooted(path: string): string {
+    return path.startsWith('/') ? path : refuse('EINVAL');
+}
+
+// value: the path from the root a folder is at, climbing from it by the names its folders hold it by.
+function placeOf(files: Files, folder: number): string {
+    const names: string[] = [];
+    for (let at = folder; at !== files.state.root; ) {
+        const above = files.inode(at).parent;
+        const name = Object.entries(files.inode(above).entries).find(([, each]) => each === at)?.[0];
+        if (name === undefined) {
+            refuse('ENOENT');
+        }
+        names.unshift(name);
+        at = above;
+    }
+    return `/${names.join('/')}`;
+}
+
+export function lstat(way: Doorway, path: string): Described {
+    const found = way.files.walk(way.files.state.root, path, false, way.actor);
+    return stated(way.files, way.numbers, found.inode);
+}
+
+export function stat(way: Doorway, path: string): Described {
+    const found = way.files.walk(way.files.state.root, rooted(path), true, way.actor);
+    return stated(way.files, way.numbers, found.inode);
+}
+
+export function realpath(way: Doorway, path: string): string {
+    const { files } = way;
+    const found = files.walk(files.state.root, rooted(path), true, way.actor);
+    if (files.inode(found.inode).kind === 'folder') {
+        return placeOf(files, found.inode);
+    }
+    const above = placeOf(files, found.folder);
+    return above === '/' ? `/${found.name}` : `${above}/${found.name}`;
+}
+
+export function mkdir(way: Doorway, path: string, mode: number): void {
+    const { actor, descriptors, files } = way;
+    const { folder, name } = files.parentOf(files.state.root, path, actor);
+    if (!files.may(folder, actor, 1)) {
+        refuse('EACCES');
+    }
+    if (files.entry(folder, name) !== undefined) {
+        refuse('EEXIST');
+    }
+    files.addable(folder, actor);
+    const perm = mode % 0o10000;
+    const made = files.made(
+        'folder',
+        (perm - (perm & actor.umask)) % 0o1000,
+        descriptors.owner(folder, actor),
+        folder,
+    );
+    files.add(folder, name, made);
+}
+
+export function openExclusive(way: Doorway, path: string, mode: number): number {
+    const { actor, descriptors, files, numbers } = way;
+    const { folder, name } = files.parentOf(files.state.root, path, actor);
+    if (files.entry(folder, name) !== undefined) {
+        refuse('EEXIST');
+    }
+    files.addable(folder, actor);
+    const perm = mode % 0o10000;
+    return descriptors.created(folder, name, perm - (perm & actor.umask), numbers.O_WRONLY, actor);
+}
+
+export function openFile(way: Doorway, path: string): number {
+    const { numbers } = way;
+    const found = way.files.walk(way.files.state.root, rooted(path), false, way.actor);
+    if (way.files.inode(found.inode).kind === 'link') {
+        refuse('ELOOP');
+    }
+    return way.descriptors.opened(found.inode, numbers.O_RDONLY + numbers.O_NONBLOCK, way.actor);
+}
+
+export function openFolder(way: Doorway, path: string): number {
+    const { numbers } = way;
+    const found = way.files.walk(way.files.state.root, path, false, way.actor);
+    if (way.files.inode(found.inode).kind === 'link') {
+        refuse('ELOOP');
+    }
+    return way.descriptors.opened(found.inode, numbers.O_RDONLY + numbers.O_DIRECTORY, way.actor);
+}
+
+export function listed(way: Doorway, path: string): readonly string[] {
+    const { files } = way;
+    const found = files.walk(files.state.root, path, true, way.actor);
+    const node = files.inode(found.inode);
+    if (node.kind !== 'folder') {
+        refuse('ENOTDIR');
+    }
+    if (!files.may(found.inode, way.actor, 4)) {
+        refuse('EACCES');
+    }
+    return Object.keys(node.entries);
+}
+
+// invariant: a path is taken away as Bun's `rmSync` with force takes it: nothing there is no refusal, a folder is
+// refused, anything else loses that name.
+export function removed(way: Doorway, path: string): void {
+    const { actor, files } = way;
+    let folder: number;
+    let name: string;
+    try {
+        ({ folder, name } = files.parentOf(files.state.root, path, actor));
+    } catch (error) {
+        if (error instanceof Refusal && error.errno === 'ENOENT') {
+            return;
+        }
+        throw error;
+    }
+    const inode = files.entry(folder, name);
+    if (inode === undefined) {
+        return;
+    }
+    if (files.inode(inode).kind === 'folder') {
+        refuse('EISDIR');
+    }
+    if (!files.may(folder, actor, 2) || !files.may(folder, actor, 1)) {
+        refuse('EACCES');
+    }
+    files.drop(folder, name);
+    files.unnamed(inode);
+}
+
+export function chmod(way: Doorway, path: string, mode: number): void {
+    if (!Number.isInteger(mode) || mode < 0 || mode > 0o7777) {
+        throw new Refusal('ERR_OUT_OF_RANGE');
+    }
+    const found = way.files.walk(way.files.state.root, path, true, way.actor);
+    chmodded(way, found.inode, mode);
+}
+
+export function fchmod(way: Doorway, fd: number, mode: number): void {
+    const perm = whole(mode, 0o7777);
+    chmodded(way, way.descriptors.description(fd).inode, perm);
+}
+
+export function fsync(way: Doorway, fd: number): void {
+    const { inode } = way.descriptors.description(fd);
+    if (way.files.inode(inode).kind === 'fifo') {
+        refuse('EINVAL');
+    }
+}
+
+export function read(way: Doorway, fd: number, count: number): Uint8Array {
+    const asked = whole(count, mostRead);
+    const description = way.descriptors.description(fd);
+    if (!description.readable) {
+        refuse('EBADF');
+    }
+    const node = way.files.inode(description.inode);
+    if (node.kind === 'folder') {
+        refuse('EISDIR');
+    }
+    if (node.kind === 'fifo') {
+        return new Uint8Array();
+    }
+    const bytes = node.bytes.slice(description.offset, description.offset + asked);
+    description.offset += bytes.length;
+    return Uint8Array.from(bytes);
+}
+
+// invariant: a write puts every byte at the place it is given, the gap before it filled with zeros, and moves no read; a
+// file opened to append is never written at a place (EINVAL), as the real kernel refuses it on both systems.
+export function write(way: Doorway, fd: number, bytes: Uint8Array, at: number): number {
+    const place = whole(at, Number.MAX_SAFE_INTEGER);
+    if (way.descriptors.has(fd) && way.descriptors.description(fd).append) {
+        refuse('EINVAL');
+    }
+    const description = way.descriptors.description(fd);
+    if (!description.writable) {
+        refuse('EBADF');
+    }
+    const node = way.files.inode(description.inode);
+    if (node.kind === 'fifo') {
+        refuse('ESPIPE');
+    }
+    while (node.bytes.length < place) {
+        node.bytes.push(0);
+    }
+    node.bytes.splice(place, bytes.length, ...bytes);
+    node.mtime = way.files.tick();
+    return bytes.length;
+}
+
+export function described(way: Doorway, fd: number): Described {
+    return stated(way.files, way.numbers, way.descriptors.description(fd).inode);
+}
+
+// value: whether the file a descriptor holds is still the file at a path, no link followed at its end.
+export function stillAt(way: Doorway, fd: number, path: string): boolean {
+    const found = way.files.walk(way.files.state.root, path, false, way.actor);
+    return found.inode === way.descriptors.description(fd).inode;
+}
