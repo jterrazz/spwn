@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 import { chmodSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { strict } from '../../../../../extension/strict.ts';

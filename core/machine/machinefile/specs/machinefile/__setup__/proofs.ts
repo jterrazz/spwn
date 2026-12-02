@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { kernel } from '../../../../../engine/specs/extensiontest/host/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
-import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import { kernel } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { createSystem } from '../../../../../engine/system/composition.ts';
 import {
     rootKept,

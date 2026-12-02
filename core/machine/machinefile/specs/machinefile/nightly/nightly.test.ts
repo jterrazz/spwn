@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';

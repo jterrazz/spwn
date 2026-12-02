@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { conformances } from '../../../../../engine/specs/extensiontest/host/__setup__/conforms.ts';
-import type { Machine } from '../../../../../engine/specs/extensiontest/host/__setup__/machine.adapter.ts';
+import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { remember } from '../../../../../extension/bind.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
