@@ -41,23 +41,30 @@ function placed(line: string, told: string, home: string): string {
 // invariant: a recorded line of a call the port declares is asked of the port's engine and passes when its answer,
 // placed, is the recording's to the byte, or when a row of "The recordings" writes that very line with the recording's
 // answer and the port's as told; a row whose line now matches, or is no line the engine was asked, is stale. A recorded
-// line of a call the port does not declare passes only when a line of `untranslated.txt` owes its call, and is counted
-// as owed.
+// line of a call the port does not declare passes only when a line of `untranslated.txt` owes its call or drops it by a
+// decision, and is counted as owed or as dropped, apart.
 function replayed(given: {
     readonly answers: ReadonlyMap<string, string>;
     readonly declared: ReadonlySet<string>;
+    readonly dropped?: ReadonlySet<string>;
     readonly lines: readonly Recorded[];
     readonly owed: ReadonlySet<string>;
     readonly rows: ReadonlyMap<string, Told>;
-}): { readonly differences: readonly string[]; readonly owed: number; readonly replayed: number } {
+}): {
+    readonly differences: readonly string[];
+    readonly dropped: number;
+    readonly owed: number;
+    readonly replayed: number;
+} {
+    const dropped = given.dropped ?? new Set<string>();
     const asked = given.lines.filter((one) => given.declared.has(one.call));
     const unasked = given.lines.filter((one) => !given.declared.has(one.call));
     const differences = [
         ...unasked
-            .filter((one) => !given.owed.has(one.call))
+            .filter((one) => !given.owed.has(one.call) && !dropped.has(one.call))
             .map(
                 (one) =>
-                    `the recording asks ${one.asked}, a call the port neither declares nor owes`,
+                    `the recording asks ${one.asked}, a call the port neither declares, owes nor drops`,
             ),
         ...asked.flatMap((one) => {
             const told = given.answers.get(one.asked) ?? '';
@@ -84,6 +91,7 @@ function replayed(given: {
     ];
     return {
         differences,
+        dropped: unasked.filter((one) => dropped.has(one.call)).length,
         owed: unasked.filter((one) => given.owed.has(one.call)).length,
         replayed: asked.length,
     };
@@ -164,11 +172,12 @@ describe('replay', () => {
 
         // Then - the first passes, the second names both answers
         expect([alike, unlike]).toStrictEqual([
-            { differences: [], owed: 0, replayed: 1 },
+            { differences: [], dropped: 0, owed: 0, replayed: 1 },
             {
                 differences: [
                     `${opening}: the recording holds ${status.told}, the port's engine told ${other}`,
                 ],
+                dropped: 0,
                 owed: 0,
                 replayed: 1,
             },
@@ -209,8 +218,8 @@ describe('replay', () => {
         ]);
     });
 
-    test('a recorded line of a call the port does not declare passes only when its call is owed', () => {
-        // Given - a line of machines.stop, owed then not
+    test('a recorded line of a call the port does not declare passes only when its call is owed or dropped, each counted apart', () => {
+        // Given - a line of machines.stop, owed, then dropped by a decision, then neither
         const given = {
             answers: new Map<string, string>(),
             declared: new Set(['engine.status']),
@@ -218,16 +227,19 @@ describe('replay', () => {
             rows: new Map<string, Told>(),
         };
 
-        // Then - owed, it is counted as owed; unowed, it is named
+        // Then - owed, it is counted as owed; dropped, as dropped; neither, it is named
         expect([
             replayed({ ...given, owed: new Set(['machines.stop']) }),
+            replayed({ ...given, dropped: new Set(['machines.stop']), owed: new Set() }),
             replayed({ ...given, owed: new Set() }),
         ]).toStrictEqual([
-            { differences: [], owed: 1, replayed: 0 },
+            { differences: [], dropped: 0, owed: 1, replayed: 0 },
+            { differences: [], dropped: 1, owed: 0, replayed: 0 },
             {
                 differences: [
-                    `the recording asks ${stop.asked}, a call the port neither declares nor owes`,
+                    `the recording asks ${stop.asked}, a call the port neither declares, owes nor drops`,
                 ],
+                dropped: 0,
                 owed: 0,
                 replayed: 0,
             },
@@ -256,10 +268,8 @@ describe('replay', () => {
         const declared = new Set(
             calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name),
         );
-        const owed = new Set(
-            untranslated(ledgerText('untranslated.txt'))
-                .lines.filter((one) => one.path === callBy)
-                .map((one) => one.name),
+        const callLines = untranslated(ledgerText('untranslated.txt')).lines.filter(
+            (one) => one.path === callBy,
         );
         const answers = await engineAnswers(
             kept.lines.filter((one) => declared.has(one.call)).map((one) => one.asked),
@@ -267,14 +277,15 @@ describe('replay', () => {
         const found = replayed({
             answers,
             declared,
+            dropped: new Set(callLines.filter((one) => one.dropped !== '').map((one) => one.name)),
             lines: kept.lines,
-            owed,
+            owed: new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
             rows: rowsOf(ledgerText('divergences.md')),
         });
 
-        // Then - the recording is read whole, every line is replayed or owed, and none differs that no row lets through
+        // Then - the recording is read whole, every line is replayed, owed or dropped, and none differs that no row lets through
         expect([kept.refused, found.differences]).toStrictEqual([[], []]);
-        expect(found.replayed + found.owed).toBe(kept.lines.length);
+        expect(found.replayed + found.owed + found.dropped).toBe(kept.lines.length);
         expect(found.replayed).toBeGreaterThan(0);
     }, 60_000);
 });

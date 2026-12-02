@@ -237,10 +237,18 @@ describe('differential', () => {
         chmodSync(ours.home, 0o700);
         chmodSync(theirs.home, 0o700);
         const portSide = await started([program], ours);
-        const owedCalls = untranslated(readFileSync(join(port, 'untranslated.txt'), 'utf8'))
-            .lines.filter((one) => one.path === callBy)
-            .map((one) => one.name);
-        const lists = listed(composed, declared, new Set(owedCalls));
+        const callLines = untranslated(
+            readFileSync(join(port, 'untranslated.txt'), 'utf8'),
+        ).lines.filter((one) => one.path === callBy);
+        const droppedCalls = new Set(
+            callLines.filter((one) => one.dropped !== '').map((one) => one.name),
+        );
+        const lists = listed(
+            composed,
+            declared,
+            new Set(callLines.filter((one) => one.dropped === '').map((one) => one.name)),
+            droppedCalls,
+        );
         const known = lists.compared;
         const live: Side =
             mode === 'frozen'
@@ -269,7 +277,7 @@ describe('differential', () => {
             .map((call) =>
                 known.includes(call)
                     ? `${call} compared\n${writtenAskings(judged.asked.get(call) ?? [])}`
-                    : `${call} unknown to the port\n`,
+                    : `${call} ${droppedCalls.has(call) ? 'dropped by a decision' : 'unknown to the port'}\n`,
             )
             .join('');
         const theirsSettled = settledWorld(theirs);
