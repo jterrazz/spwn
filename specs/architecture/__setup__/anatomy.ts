@@ -1,5 +1,5 @@
 import type { Entry } from '../../__setup__/files.ts';
-import { brickPaths, coreFile, isScript, kernel, marker, walk, zonePaths } from './place.ts';
+import { brickPaths, coreFile, isScript, kernel, marker, zonePaths } from './place.ts';
 import type { Rule } from './rule.ts';
 import { artefact } from './tree.ts';
 import type { Brick, Tree, Zone } from './tree.ts';
@@ -50,20 +50,8 @@ const zoneFiles = new Set(['README.md', 'zone.yaml']);
 // value: the three files that make a folder a member of the workspace.
 const workspaceFiles = new Set(['package.json', 'studio.config.ts', 'tsconfig.json']);
 
-// invariant: what holds Go and no TypeScript is the oracle's to judge, as the oracle leaves the TypeScript to these
-// rules (`specs/port/divergences.md`): a file of Go, and a folder whose files hold Go and no TypeScript at any depth.
-function theOracles(tree: Tree, folder: string, entry: Entry): boolean {
-    if (!entry.folder) {
-        return entry.name.endsWith('.go');
-    }
-    const files = walk(tree, `${folder}/${entry.name}`, () => true);
-    return files.some((file) => file.endsWith('.go')) && !files.some((file) => isScript(file));
-}
-
 function entriesOf(tree: Tree, folder: string): readonly Entry[] {
-    return tree.files
-        .list(folder)
-        .filter((entry) => !artefact(entry.name) && !theOracles(tree, folder, entry));
+    return tree.files.list(folder).filter((entry) => !artefact(entry.name));
 }
 
 function ofTheWorkspace(tree: Tree, folder: string, name: string): boolean {

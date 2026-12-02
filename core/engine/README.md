@@ -2,7 +2,7 @@
 
 The engine: what runs under the three spaces, holds the parts of the program, and names no brick of a space and no extension.
 
-It is the fourth part of the core, beside the kernel, the two APIs and the three spaces. The spaces stand on it: a space imports the engine, the engine imports none of them, and the one file that hands it their bricks is `core/core.go`.
+It is the fourth part of the core, beside the kernel, the two APIs and the three spaces. The spaces stand on it: a space imports the engine, the engine imports none of them, and the one file that hands it their bricks is `__legacy__/go/core/core.go`.
 
 | Brick         | Status  | Is                                                                                       |
 | ------------- | ------- | ---------------------------------------------------------------------------------------- |
@@ -17,7 +17,7 @@ It is the fourth part of the core, beside the kernel, the two APIs and the three
 | `migrations`  | outline | the numbered steps that bring that memory from one shape to the next, forward only       |
 | `system`      | outline | the one door to the programs and the files of a computer, and the record of each write   |
 
-Ten bricks. Two folders beside them are no brick: `host/`, how the engine holds a part (what it refuses, the handle scoped by grants, the calls with their machine, the entries, the manifest), and `specs/extensiontest/`, the conformance suite every part runs and a machine held in memory.
+Ten bricks. Two folders beside them are no brick: `host/`, how the engine holds a part (what it refuses, the handle scoped by grants, the calls with their machine, the entries, the manifest), and `__legacy__/go/core/engine/specs/extensiontest/`, the conformance suite every part runs and a machine held in memory.
 
 ## Owns
 
@@ -27,8 +27,8 @@ Ten bricks. Two folders beside them are no brick: `host/`, how the engine holds 
 
 ## Never
 
-- The name of a brick of a space: `core/core.go` hands them, and the engine composes whole with none.
-- The name of an extension: `app/extensions.go` lists them.
+- The name of a brick of a space: `__legacy__/go/core/core.go` hands them, and the engine composes whole with none.
+- The name of an extension: `__legacy__/go/app/extensions.go` lists them.
 - A secret, a migration or a pairing kept by an extension: an extension keeps nothing only the owner can redo.
 
 ## The invariants it holds, and where each stands

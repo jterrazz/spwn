@@ -7,9 +7,11 @@ import { messageOf } from '../__setup__/refused.ts';
 import { settled } from '../__setup__/settle.ts';
 import { grounds, macOS, ubuntu } from '../__setup__/systems.ts';
 
-// value: the Go driver of the fuzz, in the port's folder, which writes seeded sequences and the Go kit's answers.
+// value: the Go driver of the fuzz, in the port's folder of the oracle under `__legacy__/go`, which writes seeded
+// sequences and the Go kit's answers; the kit it embeds is the root's, copied there by `make oracle-shared`.
 
-const driver = join(import.meta.dir, '..', '..', 'port', 'kit-fuzz', 'driver');
+const root = join(import.meta.dir, '..', '..', '..');
+const driver = join(root, '__legacy__', 'go', 'specs', 'port', 'kit-fuzz', 'driver');
 const kit = join(import.meta.dir, '..');
 
 interface Step {
@@ -125,11 +127,30 @@ describe('fuzz', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
         const folder = mkdtempSync(join(tmpdir(), 'kit-fuzz-'));
         const out = join(folder, 'sequences.jsonl');
+        const shared = Bun.spawnSync(['make', '-s', 'oracle-shared'], { cwd: root });
         const driven = Bun.spawnSync(
-            ['go', 'run', '-mod=mod', '.', '-seed', '1', '-n', '2000', '-kit', kit, '-out', out],
+            [
+                'env',
+                'GOWORK=off',
+                'go',
+                'run',
+                '-mod=mod',
+                '.',
+                '-seed',
+                '1',
+                '-n',
+                '2000',
+                '-kit',
+                kit,
+                '-out',
+                out,
+            ],
             { cwd: driver },
         );
-        const differences = driven.exitCode === 0 ? replay(out) : [driven.stderr.toString()];
+        const differences =
+            shared.exitCode === 0 && driven.exitCode === 0
+                ? replay(out)
+                : [shared.stderr.toString() + driven.stderr.toString()];
         rmSync(folder, { force: true, recursive: true });
 
         // Then - the TypeScript kit says the same, step by step

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# value: the story of `main.go` against a real sshd of a current OpenSSH, in a throwaway container on a Linux bench:
+# value: the story of `__legacy__/go/specs/adapters/sshd/main.go`, run from the root, against a real sshd of a current OpenSSH, in a throwaway container on a Linux bench:
 # an image of Ubuntu pinned by digest, with openssh-server fetched by apt at the run, an ed25519 host key and a P-256 device key made for the run alone, the user
 # `guest` trusting that key alone, its port on the loopback alone. The container, its image and the keys are removed
 # pass or fail; nothing reaches an ssh agent, a configuration of ssh, or a host of the network.
@@ -45,7 +45,7 @@ done
 docker exec "$name" /usr/sbin/sshd -V 2>&1 || true
 
 status=0
-go run ./specs/adapters/sshd -address "$address" -user guest -pin "$pin" -host "$(cat "$scratch/host.pub")" -key "$scratch/device" || status=$?
+(cd __legacy__/go && GOWORK=off go run ./specs/adapters/sshd -address "$address" -user guest -pin "$pin" -host "$(cat "$scratch/host.pub")" -key "$scratch/device") || status=$?
 echo "--- sshd"
 docker logs "$name" 2>&1 | grep -E "Accepted publickey|Failed|refused|Connection closed|error" | cut -c1-200 | head -20 || true
 exit "$status"

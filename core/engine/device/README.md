@@ -36,4 +36,4 @@ Every call a far device reaches is put behind the door, which asks the book at e
 
 ## On a real Mac
 
-This build reaches no Secure Enclave, no login keychain and no sheet to ask the owner: the program is pure Go, `CGO_ENABLED=0`, and those three doors are Apple's frameworks. So it holds no device key, and pairs nothing (`device.no-key`). The proofs run on fakes behind the three gateways, `specs/fake`, and the keychain's head passes `specs/gatewaytest`; the real adapters are acceptance cases, `specs/acceptance/device/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.
+This build reaches no Secure Enclave, no login keychain and no sheet to ask the owner: the program is pure Go, `CGO_ENABLED=0`, and those three doors are Apple's frameworks. So it holds no device key, and pairs nothing (`device.no-key`). The proofs run on fakes behind the three gateways, `__legacy__/go/core/engine/device/specs/fake`, and the keychain's head passes `__legacy__/go/core/engine/device/specs/gatewaytest`; the real adapters are acceptance cases, `specs/acceptance/device/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.

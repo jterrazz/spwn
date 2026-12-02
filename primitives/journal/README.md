@@ -8,7 +8,7 @@ What happened, one line per act, kept and read back by time and by subject.
 2. `internal/application/line.go`: the rules on the clock it is handed: what a line is made of, the key it is kept under, how far back a read reaches, what is forgotten.
 3. `internal/application/journal.go`: the append, the read and the bound, on the book of its store.
 4. `composition.go`: where the store meets the contract, and all a program knows of the brick.
-5. `specs/journal_test.go`: every declared outcome, once, through the derived command; a line that holds nothing the call was handed; the bound.
+5. `__legacy__/go/primitives/journal/specs/journal_test.go`: every declared outcome, once, through the derived command; a line that holds nothing the call was handed; the bound.
 
 `skill/SKILL.md` is generated from the declarations by `make skeleton-generate`.
 

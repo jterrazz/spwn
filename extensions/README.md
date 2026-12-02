@@ -28,7 +28,7 @@ An outline is its README and an `extension.go` whose value carries an `Outline`:
 
 The three living ones were chosen to differ: `accounts` gives a kind and rows, `storage` reaches the host and destroys, `activity` works on the clock, has the core remember, and speaks in the menu bar. Between them they use every concept of the API, which [the coverage](../docs/reference/api-coverage.md) lists and a test holds.
 
-To write one: copy `accounts/`, change the value in `extension.go`, add its line to `app/extensions.go`, run `make skeleton-generate`. To bring an outline to life: write its layers, replace its `Outline` by what it gives. To delete one: its folder and its line.
+To write one: copy `accounts/`, change the value in `extension.go`, add its line to `__legacy__/go/app/extensions.go`; the Go's generator that followed is retired with its rules (`specs/port/divergences.md`). To bring an outline to life: write its layers, replace its `Outline` by what it gives. To delete one: its folder and its line.
 
 ## Owns
 

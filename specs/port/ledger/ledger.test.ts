@@ -78,9 +78,9 @@ describe('ledger', () => {
         );
         const { lines } = untranslated(
             [
-                'specs/port/calls/driver/main.go::main owed by DOOR-LOAD: no test',
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T0-WIRE: merged',
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T9-MADE-UP: no lot',
+                '__legacy__/go/specs/port/calls/driver/main.go::main owed by DOOR-LOAD: no test',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T0-WIRE: merged',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T9-MADE-UP: no lot',
             ].join('\n'),
         );
 
@@ -102,9 +102,30 @@ describe('ledger', () => {
         expect(
             owed(root, lines, lots(written), mergedBy('merge(lot/t0-wire): the socket\n')),
         ).toStrictEqual([
-            'specs/port/calls/driver/main.go holds no Go test main',
+            '__legacy__/go/specs/port/calls/driver/main.go holds no Go test main',
             'untranslated.txt:2: TestARefusedBindLeavesNoPidInTheLock is owed by T0-WIRE, a lot already merged',
             'untranslated.txt:3: TestARefusedBindLeavesNoPidInTheLock is owed by T9-MADE-UP, which is no lot of the plan',
+        ]);
+    });
+
+    test('a line dropped by a decision is read with its citation and owes no lot, and one dropped by no citation is refused', () => {
+        // Given - a Go test dropped by a section of DECISIONS, one by a section of STATE.md, and one dropped with no section named
+        const { lines, refused } = untranslated(
+            [
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by DECISIONS "the vision wins over the Go": no place in the vision',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by STATE.md "The engine": the lock holds no pid',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named',
+            ].join('\n'),
+        );
+
+        // Then - the first two are read with what they cite, owe no lot of the plan, and the third is refused
+        expect(lines.map((one) => [one.dropped, one.owner])).toStrictEqual([
+            ['DECISIONS "the vision wins over the Go"', ''],
+            ['STATE.md "The engine"', ''],
+        ]);
+        expect(owed(root, lines, new Set())).toStrictEqual([]);
+        expect(refused).toStrictEqual([
+            'untranslated.txt:3: `__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
         ]);
     });
 
@@ -139,7 +160,7 @@ describe('ledger', () => {
             'specs/port/divergences.md is no test file a ledger may name',
         ]);
         expect(lines.refused).toStrictEqual([
-            'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`',
+            'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
         ]);
         const plan = lots(read('lots.txt'));
         expect(owed(root, lines.lines, plan)).toStrictEqual([

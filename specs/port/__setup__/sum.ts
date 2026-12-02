@@ -11,11 +11,18 @@ const each =
     '{{with .Module}}{{if eq .Path "spwn.sh"}}{{$.Dir}}|{{join $.GoFiles ","}}|{{join $.CgoFiles ","}}|{{join $.EmbedFiles ","}}{{end}}{{end}}';
 
 // invariant: the sum of the oracle is the sha256 of every file of git its program is built from, the module's `go.mod`
-// and `go.sum` included, each as its path from the root and its bytes, sorted by path: the same tree gives the same
-// sum wherever it is built, and any change to a tracked file the build reads changes it; a guest program `make guests`
-// built is no file of git and is left out.
-export function sourceSum(root: string): string {
-    const listed = Bun.spawnSync(['go', 'list', '-deps', '-f', each, './app/cli'], { cwd: root });
+// and `go.sum` included, each as its path from the module's root and its bytes, sorted by path: the same tree gives the
+// same sum wherever it is built, and any change to a tracked file the build reads changes it; a guest program `make
+// guests` built is no file of git and is left out. The module is `oracle`, `__legacy__/go` under the root, and a file it
+// embeds from the root's data, copied there by `make oracle-shared`, is the root's file of git at the same path, its
+// bytes read at the root: the move of the Go under `__legacy__/go` leaves the sum as it was.
+export function sourceSum(root: string, oracle: string): string {
+    const listed = Bun.spawnSync(
+        ['env', 'GOWORK=off', 'go', 'list', '-deps', '-f', each, './app/cli'],
+        {
+            cwd: oracle,
+        },
+    );
     if (listed.exitCode !== 0) {
         throw new Error(`the oracle's files were not listed: ${listed.stderr.toString()}`);
     }
@@ -28,18 +35,26 @@ export function sourceSum(root: string): string {
             return lists
                 .flatMap((names) => names.split(','))
                 .filter((name) => name !== '')
-                .map((name) => relative(root, join(folder, name)));
+                .map((name) => relative(oracle, join(folder, name)));
         });
     const tracked = new Set(
         Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: root }).stdout.toString().split('\0'),
     );
+    const moved = relative(root, oracle);
+    const fileOf = (path: string): string | undefined => {
+        if (tracked.has(`${moved}/${path}`)) {
+            return join(oracle, path);
+        }
+        return tracked.has(path) ? join(root, path) : undefined;
+    };
     const hash = createHash('sha256');
-    for (const path of [...new Set([...files, 'go.mod', 'go.sum'])]
-        .filter((one) => tracked.has(one))
-        .toSorted()) {
-        hash.update(`${path}\0`);
-        hash.update(readFileSync(join(root, path)));
-        hash.update('\0');
+    for (const path of [...new Set([...files, 'go.mod', 'go.sum'])].toSorted()) {
+        const file = fileOf(path);
+        if (file !== undefined) {
+            hash.update(`${path}\0`);
+            hash.update(readFileSync(file));
+            hash.update('\0');
+        }
     }
     return hash.digest('hex');
 }

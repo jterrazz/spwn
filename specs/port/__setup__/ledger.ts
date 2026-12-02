@@ -25,8 +25,14 @@ export const engines = 'The two engines';
 // value: the section whose rows the differential reads as paths: each writes the path from the home it lets differ.
 export const filesLeft = 'The files left';
 
-// value: one line of `untranslated.txt`: the Go test with no twin, the lot of the plan that owes it, and why.
+// value: the section whose rows the replay reads as answers: each writes a line of the recording, then the oracle's
+// answer as the recording keeps it and the port's engine's, each exactly as told, the end of its line left out.
+export const recordedRows = 'The recordings';
+
+// value: one line of `untranslated.txt`: the Go test with no twin, and why; for a line owed, the lot of the plan that
+// owes it, for a line dropped (plan amendment 38), the section of DECISIONS or STATE.md it cites, the other one empty.
 export type Untranslated = Named & {
+    readonly dropped: string;
     readonly line: number;
     readonly owner: string;
     readonly reason: string;
@@ -38,6 +44,8 @@ const cells = 5;
 const blank = { asked: '', left: '', now: '', oracle: '' };
 const named = /^`(?<path>[^`]+)` › (?<name>.+)$/u;
 const owedLine = /^(?<path>\S+)::(?<name>\S+) owed by (?<owner>[A-Z0-9-]+): (?<reason>.+)$/u;
+const droppedLine =
+    /^(?<path>\S+)::(?<name>\S+) dropped by (?<dropped>(?:DECISIONS|STATE\.md) "[^"]+"): (?<reason>.+)$/u;
 
 // invariant: a cell ends at a bar no backslash escapes, and `\|` inside a cell is a bar of its text.
 function split(text: string): string[] {
@@ -67,21 +75,22 @@ function tests(cell: string): readonly Named[] | undefined {
 function answered(
     said: readonly string[],
     where: string,
+    section: string,
 ): string | { readonly asked: string; readonly now: string; readonly oracle: string } {
     const asked = exact(said[0] ?? '');
     const oracle = exact(said[1] ?? '');
     const now = exact(said[2] ?? '');
     if (asked === undefined || !asked.startsWith('{"call":')) {
-        return `${where}: a row of ${engines} writes the line asked in backticks, alone in its cell`;
+        return `${where}: a row of ${section} writes the line asked in backticks, alone in its cell`;
     }
     if (oracle === undefined || now === undefined) {
-        return `${where}: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`;
+        return `${where}: a row of ${section} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`;
     }
     return { asked, now, oracle };
 }
 
 function ofEngines(row: Row, said: readonly string[], where: string): Divergence | string {
-    const told = answered(said, where);
+    const told = answered(said, where, row.section);
     return typeof told === 'string' ? told : { ...blank, ...told, ...row };
 }
 
@@ -108,7 +117,7 @@ function divergence(section: string, text: string, line: number): Divergence | s
         return `${where}: the row says nothing of what asked for it`;
     }
     const row = { by, line, section, subject: said[0] ?? '', tests: found };
-    if (section === engines) {
+    if (section === engines || section === recordedRows) {
         return ofEngines(row, said, where);
     }
     return section === filesLeft ? ofFiles(row, where) : { ...blank, ...row };
@@ -152,14 +161,20 @@ export function untranslated(text: string): {
         if (line === '') {
             continue;
         }
-        const read = owedLine.exec(line);
+        const read = owedLine.exec(line) ?? droppedLine.exec(line);
         if (read === null) {
             refused.push(
-                `untranslated.txt:${String(index + 1)}: \`${line}\` is no \`<path>::<name> owed by <lot>: <reason>\``,
+                `untranslated.txt:${String(index + 1)}: \`${line}\` is no \`<path>::<name> owed by <lot>: <reason>\`, nor \`<path>::<name> dropped by DECISIONS "<title>": <reason>\` (or \`STATE.md "<title>"\`)`,
             );
         } else {
-            const { name = '', owner = '', path = '', reason = '' } = read.groups ?? {};
-            lines.push({ line: index + 1, name, owner, path, reason });
+            const {
+                dropped = '',
+                name = '',
+                owner = '',
+                path = '',
+                reason = '',
+            } = read.groups ?? {};
+            lines.push({ dropped, line: index + 1, name, owner, path, reason });
         }
     }
     return { lines, refused };

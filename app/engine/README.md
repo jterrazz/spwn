@@ -22,4 +22,4 @@ The process of the program: it holds the composed core while the program is open
 - A program started by itself: what it runs goes through the core.
 - A start from the terminal: the command line asks it, and says that Spwn is not open when no engine answers; only the calls that read, `logs` and `doctor`, are answered then, in the command line's own process.
 
-It is no brick: what holds the parts of the program is the zone `core/engine`, which this face runs with the spaces `core/core.go` hands it. Its folder and its lock are still written here, until `core/engine/system` is the door they go through.
+It is no brick: what holds the parts of the program is the zone `core/engine`, which this face runs with the spaces `__legacy__/go/core/core.go` hands it. Its folder and its lock are still written here, until `core/engine/system` is the door they go through.

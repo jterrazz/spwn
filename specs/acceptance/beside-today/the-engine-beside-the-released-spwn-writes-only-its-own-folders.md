@@ -4,7 +4,7 @@
 - Given: the program of the tree built for darwin with no seam of a proof, at its place in an app, `Spwn Next.app/Contents/Resources/bin/spwn-next`; a fake home holding `~/.ssh/config`, `~/.zshrc` and, at `~/.local/bin/station`, a released command line that writes its words down outside the home and lists one machine, `dev`, stopped. Stopped, so no login runs: a real `/usr/bin/ssh` reads the account's own `~/.ssh` whatever HOME says.
 - Do: `zsh -l specs/acceptance/beside-today/measure.sh` from a clone of the tree. It lists the fake home, `/private/tmp`, the account's own folders (keychains, the security preferences, `~/.ssh`, `~/.local`, `~/.config`, `~/.cache`, `~/.zshrc`, `~/Library/LaunchAgents`, TCC's folder) and sudo's tickets; starts `measure.d` under dtrace; starts the engine as Spwn Next starts it, `internal engine`, its stdin a pipe the script holds, in `/`, with HOME, LANG and the PATH `/usr/bin:/bin:/usr/sbin:/sbin` alone; then
     1. for 30 minutes asks `engine beat 'This Mac'` and `engine beat dev` every 30 seconds, as the window's timer will;
-    2. for 5 minutes asks every looking call of the Mac story of `app/specs/engine_test.go` (`lookingAtAMac`) once per 30 seconds;
+    2. for 5 minutes asks every looking call of the Mac story of `__legacy__/go/app/specs/engine_test.go` (`lookingAtAMac`) once per 30 seconds;
     3. for 5 minutes asks `pages read machine/overview` every 2 seconds, as a page held open does;
     4. reads the engine's TCP sockets, kills it with `kill -9` while a page read is in flight, starts it again, asks its status and the page, and closes its stdin;
     5. lists everything again; `count.py` writes the summary, `~/beside-today/summary.txt`.
@@ -13,7 +13,7 @@
     2. Every program they run is a read: the released command line, `df`, `du` of one folder, `pmset -g batt`, `date`, `printenv HOME`, `uname -s`, `sysctl -n`, `ioreg`, `netstat -ib`, `launchctl list`, `lsof` of the listeners. Never `sudo`, `security`, `osascript`, `tailscale` or `ssh`.
     3. The released command line runs at most once per beat and once per page read: its list is kept 2 seconds.
     4. The engine binds no TCP socket; it starts again over the socket it left when killed; no child of it outlives it; it ends within 5 seconds of its stdin closing.
-- What it cannot see: a program found by name runs from the fixed PATH, which holds no `tart`, so "no tart" by name rests on the Go stories of `app/specs/engine_test.go`, whose recorders stand first on the PATH; what a daemon writes when the engine asks it over XPC (`cfprefsd`, `securityd`) is that daemon's process, which the trace does not follow; a path dtrace could not copy in is counted, not named.
+- What it cannot see: a program found by name runs from the fixed PATH, which holds no `tart`, so "no tart" by name rests on the Go stories of `__legacy__/go/app/specs/engine_test.go`, whose recorders stand first on the PATH; what a daemon writes when the engine asks it over XPC (`cfprefsd`, `securityd`) is that daemon's process, which the trace does not follow; a path dtrace could not copy in is counted, not named.
 - Attestation: what `summary.txt` counts, with the commit it ran, written below.
 
 ## Attested on 2026-12-01

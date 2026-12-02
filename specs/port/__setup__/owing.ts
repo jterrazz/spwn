@@ -72,7 +72,8 @@ function names(path: string, name: string, text: string): boolean {
 }
 
 // invariant: a line is owed when its file holds the test it names, and the lot that owes it is a lot of the plan
-// not yet merged; a file left and a call are the differential's to hold, which fails on one no longer owed.
+// not yet merged; a line dropped names no lot, its citation the reader's to find; a file left and a call are the
+// differential's to hold, which fails on one no longer owed.
 export function owed(
     root: string,
     lines: readonly Untranslated[],
@@ -88,6 +89,9 @@ export function owed(
             ? []
             : [`${one.path} holds no ${one.path.endsWith('.go') ? 'Go test' : 'line'} ${one.name}`];
         const where = `untranslated.txt:${String(one.line)}: ${one.name} is owed by ${one.owner}`;
+        if (one.dropped !== '') {
+            return missing;
+        }
         const unplanned = merged.has(one.owner)
             ? [`${where}, a lot already merged`]
             : plan.has(one.owner)

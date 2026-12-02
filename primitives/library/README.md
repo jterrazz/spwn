@@ -15,9 +15,9 @@ The Library is everything that sets the program up, as files; `store/` is the so
 1. `contract/library.go`, `sources.go`, `errors.go`: the ten calls, their documents, each way they fail and its repair; beside them, what a program hands it.
 2. `internal/domain/`: the rules, with nothing running: a name and its source (`name.go`), the closed list of kinds (`kind.go`), the one layout of a source (`layout.go`), the address of a shared one (`address.go`).
 3. `internal/application/`: one use case per call, and the three things it needs from outside, `gateway/gateways.go`.
-4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), and their record, kept by the program (`memory/`); `specs/fake/` is the fake of proofs.
+4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), and their record, kept by the program (`memory/`); `__legacy__/go/primitives/library/specs/fake/` is the fake of proofs.
 5. `composition.go`: where the adapters meet the contract, and all a program knows of the brick.
-6. `specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules; `record_test.go`, a record no `sources add` wrote, refused before git runs. The adapters are proved through the program, in `app/specs/library_test.go`, but one rule the copies adapter holds alone, that a copy never leaves its folder, proved beside it in `git/copies_test.go`.
+6. `__legacy__/go/primitives/library/specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules; `record_test.go`, a record no `sources add` wrote, refused before git runs. The adapters are proved through the program, in `__legacy__/go/app/specs/library_test.go`, but one rule the copies adapter holds alone, that a copy never leaves its folder, proved beside it in `git/copies_test.go`.
 
 ## Owns
 

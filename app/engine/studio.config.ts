@@ -16,7 +16,6 @@ export default defineConfig({
         roots: {
             __tests__:
                 'the tests of the entry, beside it at the root of the face, since every folder of the tree keeps the path it has',
-            guests: 'the guest programs `make guests` builds for the Go engine to embed, a build output kept out of git',
         },
     },
 });
