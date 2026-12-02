@@ -81,15 +81,17 @@ describe('contract', () => {
     test('the vault and the device compose in one program, each document of the wire named once', () => {
         // Given - the calls of the vault and the calls of the device
         const vault = compose({ clock, shelf: inProcess() });
-        const device = bind(devices, async () => {
-            return await Promise.resolve({
-                broken: [],
-                changed: false,
-                devices: [],
-                fingerprint: '',
-                unchecked: false,
-            });
-        });
+        const device = bind(
+            devices,
+            async () =>
+                await Promise.resolve({
+                    broken: [],
+                    changed: false,
+                    devices: [],
+                    fingerprint: '',
+                    unchecked: false,
+                }),
+        );
         const calls = [...vault.calls, device].map((handler) => handler.meta());
 
         // When - the program's channels are taken
