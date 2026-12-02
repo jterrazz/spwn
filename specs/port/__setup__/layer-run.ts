@@ -21,6 +21,15 @@ async function run(command: readonly string[]): Promise<number> {
     return await child.exited;
 }
 
+async function baseHeld(): Promise<boolean> {
+    const child = Bun.spawn(['git', 'rev-parse', '--verify', '--quiet', `${base}^{commit}`], {
+        cwd: root,
+        stderr: 'ignore',
+        stdout: 'ignore',
+    });
+    return (await child.exited) === 0;
+}
+
 async function atBase(path: string): Promise<string | undefined> {
     const child = Bun.spawn(['git', 'show', `${base}:${path}`], {
         cwd: root,
@@ -57,6 +66,12 @@ async function answer(): Promise<number> {
     if (zone === undefined || zone === '') {
         process.stderr.write(
             'refused: LAYER is the zone to judge, as `make port-layer LAYER=core/kernel`\n',
+        );
+        return 2;
+    }
+    if (!(await baseHeld())) {
+        process.stderr.write(
+            `refused: ${base} is not in this clone, and the ceilings are read against it: fetch it first\n`,
         );
         return 2;
     }
