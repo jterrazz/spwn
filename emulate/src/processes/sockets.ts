@@ -1,5 +1,4 @@
-import { refuse } from '../fs/refusal.ts';
-import { RefusalError } from '../fs/refusal.ts';
+import { refuse, RefusalError } from '../fs/refusal.ts';
 import { entry } from '../kernel/checks.ts';
 import type { Doorway } from '../kernel/way.ts';
 import { unproven } from './table.ts';
@@ -37,8 +36,10 @@ export class Sockets {
     }
 }
 
-// value: a connection whose dialler sends nothing: it reads its end once the dialler hangs up.
+// value: a connection whose dialler sends nothing: it reads its end once the dialler hangs up, and what is written to
+// it waits for a dialler that reads nothing.
 function connected(uid: number): { readonly connection: Connection; readonly hangup: () => void } {
+    const sent: Uint8Array[] = [];
     let ended = false;
     let waiting: ((chunk: undefined) => void) | undefined;
     const hangup = (): void => {
@@ -51,13 +52,19 @@ function connected(uid: number): { readonly connection: Connection; readonly han
         connection: {
             close: hangup,
             raw: { peer: uid },
-            read: async () =>
-                ended
-                    ? undefined
-                    : await new Promise<undefined>((resolve) => {
-                          waiting = resolve;
-                      }),
-            write: () => undefined,
+            read: async () => {
+                if (ended) {
+                    return undefined;
+                }
+                const { promise, resolve } = Promise.withResolvers<undefined>();
+                waiting = resolve;
+                return await promise;
+            },
+            write: (bytes: Uint8Array): void => {
+                if (!ended) {
+                    sent.push(bytes);
+                }
+            },
         },
         hangup,
     };
@@ -153,7 +160,7 @@ export function dialled(
     const { actor, files } = way;
     let inode: number;
     try {
-        inode = files.walk(files.state.root, path, true, actor).inode;
+        ({ inode } = files.walk(files.state.root, path, true, actor));
     } catch (error) {
         if (error instanceof RefusalError && error.errno === 'ENOENT') {
             processes.took('dial/ENOENT');

@@ -41,9 +41,12 @@ const encoder = new TextEncoder();
 // invariant: a process ended parks every step it would take next for ever, so nothing it would still read, say or
 // start reaches the machine.
 async function parked<Value>(proc: Proc, step: () => Promise<Value>): Promise<Value> {
+    if (!proc.alive) {
+        await Promise.withResolvers<never>().promise;
+    }
     const told = await step();
     if (!proc.alive) {
-        await new Promise<never>(() => undefined);
+        await Promise.withResolvers<never>().promise;
     }
     return told;
 }
@@ -68,7 +71,7 @@ function folderOf(starter: Starter, folder: string | undefined): string | undefi
 
 // invariant: a program the machine has no model of is absent when nothing holds its path, and refused otherwise: a
 // file at that path runs as nobody has proven.
-function modelOf(starter: Starter, program: string): Modelled | 'absent' {
+function modelOf(starter: Starter, program: string): 'absent' | Modelled {
     const model = modelled.get(program);
     if (model !== undefined) {
         return model;
@@ -90,32 +93,49 @@ interface Streams {
     readonly output: Pipe;
 }
 
+// value: what a process is born with: its words, its environment, its folder, its group and session or its own,
+// and its streams.
+interface Given {
+    readonly args: readonly string[];
+    readonly environment: Readonly<Record<string, string>>;
+    readonly folder: string | undefined;
+    readonly pgid: 'own' | number;
+    readonly sid: 'own' | number;
+    readonly streams: Streams;
+}
+
+// invariant: a model's end is its process's, by its exit code; a model refused ends it too, the refusal kept for the
+// proof to fail on.
+async function lived(proc: Proc, model: Modelled, running: Running): Promise<void> {
+    try {
+        proc.end({ code: await model(running) });
+    } catch {
+        proc.end({ code: 255 });
+    }
+}
+
 // value: a process born to run a model, in a group, its streams the ones it is handed; its end comes with the
 // model's, or with a signal.
-function ran(
-    starter: Starter,
-    model: Modelled,
-    given: {
-        readonly args: readonly string[];
-        readonly environment: Readonly<Record<string, string>>;
-        readonly folder: string | undefined;
-        readonly pgid: number | 'own';
-        readonly sid: number | 'own';
-        readonly streams: Streams;
-    },
-): Proc {
-    const { processes } = starter;
-    const pid = processes.number();
-    const { errors, input, output } = given.streams;
-    const proc = processes.born({
+function ran(starter: Starter, model: Modelled, given: Given): Proc {
+    const pid = starter.processes.number();
+    const proc = starter.processes.born({
         gid: starter.actor.gid,
         pgid: given.pgid === 'own' ? pid : given.pgid,
         pid,
         sid: given.sid === 'own' ? pid : given.sid,
         uid: starter.actor.uid,
-        writes: [output, errors],
+        writes: [given.streams.output, given.streams.errors],
     });
-    const running: Running = {
+    void lived(proc, model, runningOf(starter, proc, given));
+    return proc;
+}
+
+// value: what a model running in a process is handed: every step it takes parked for ever once the process ended.
+function runningOf(starter: Starter, proc: Proc, given: Given): Running {
+    const { processes } = starter;
+    const { errors, input, output } = given.streams;
+    const { pid } = proc;
+    return {
         args: given.args,
         complain: async (text) => {
             await parked(proc, async () => {
@@ -151,20 +171,11 @@ function ran(
             return 'code' in exit ? exit.code : 128;
         },
     };
-    void model(running).then(
-        (code) => {
-            proc.end({ code });
-        },
-        () => {
-            proc.end({ code: 255 });
-        },
-    );
-    return proc;
 }
 
 // value: a program started over the machine's processes, by its path from the root, as the real kernel's start
 // answers it.
-export function spawned(starter: Starter, spawn: Spawn): Child | 'absent' {
+export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
     const unwritable = Object.keys(spawn.environment).some(
         (name) => name === '' || name.includes('='),
     );

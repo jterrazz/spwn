@@ -1,5 +1,5 @@
 import { RefusedError } from '../refused.ts';
-import { Pipe } from './pipe.ts';
+import type { Pipe } from './pipe.ts';
 
 // value: how a process ended: its exit code, or the signal that ended it.
 export type Exit = { readonly code: number } | { readonly signal: string };
@@ -124,9 +124,9 @@ export class Processes {
 
     // value: a sleep on the machine's clock: it ends once the clock reaches its time, which a timer moves.
     async sleep(at: number): Promise<void> {
-        await new Promise<void>((wake) => {
-            this.#sleepers.push({ at, wake });
-        });
+        const { promise, resolve } = Promise.withResolvers<undefined>();
+        this.#sleepers.push({ at, wake: () => resolve(undefined) });
+        await promise;
     }
 
     // invariant: the clock moved to a time wakes every sleeper whose time it reached, the earliest first.

@@ -11,7 +11,7 @@ export interface Running {
     readonly pgid: number;
     readonly pid: number;
     readonly read: () => Promise<Uint8Array | undefined>;
-    readonly say: (bytes: Uint8Array | string) => Promise<void>;
+    readonly say: (bytes: string | Uint8Array) => Promise<void>;
     readonly sleep: (seconds: number) => Promise<void>;
     readonly start: (program: string, args: readonly string[]) => Promise<number>;
 }
