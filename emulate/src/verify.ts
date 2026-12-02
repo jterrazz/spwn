@@ -39,7 +39,7 @@ export interface Verified {
 export const workdir = '$WORKDIR';
 
 // value: what a placeholder of a case stands for, one value on one line and never nothing: a moment in UTC, a whole
-// number (`integer`, and `bytes`, a count of bytes), a device of `/dev/` and a share of at most three digits and `%`.
+// number (`integer`, and `bytes`, a count of bytes), a device of `/dev/` and a share from 0 to 100 and `%`.
 
 const shapes: Readonly<Record<string, { aligned: 'left' | 'none' | 'right'; source: string }>> = {
     bytes: { aligned: 'right', source: String.raw`\d+` },
@@ -47,7 +47,7 @@ const shapes: Readonly<Record<string, { aligned: 'left' | 'none' | 'right'; sour
     decimal: { aligned: 'right', source: String.raw`\d+\.\d+` },
     integer: { aligned: 'right', source: String.raw`\d+` },
     iso8601: { aligned: 'none', source: String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z` },
-    percent: { aligned: 'right', source: String.raw`\d{1,3}%` },
+    percent: { aligned: 'right', source: String.raw`(?:100|[1-9]?\d)%` },
 };
 
 function fieldOf(name: string, width: string): undefined | { check: RegExp; take: string } {

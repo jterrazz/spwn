@@ -57,6 +57,16 @@ describe('shapes', () => {
         ]).toStrictEqual([true, false, false]);
     });
 
+    test('a percent is a share from 0 to 100, and nothing past it', () => {
+        // Given - a share in a column of six
+        const share = '{{percent:6}}\n';
+
+        // Then - 0 and 100 are shares, 101 and 999 are not
+        expect(
+            ['    0%', '  100%', '  101%', '  999%'].map((printed) => same(share, `${printed}\n`)),
+        ).toStrictEqual([true, true, false, false]);
+    });
+
     test('a decimal is digits, a point and digits, and a load of a Mac is three of them between braces', () => {
         // Given - the load of a Mac as the case says it
         const load = '{ {{decimal:4-5}} {{decimal:4-5}} {{decimal:4-5}} }\n';
