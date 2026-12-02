@@ -1,0 +1,5 @@
+programs/df/cases/data-on-darwin.spec.yaml: dropped by amendment 42
+programs/df/cases/root.spec.yaml: dropped by amendment 42
+programs/id/cases/user.spec.yaml: dropped by amendment 42
+programs/launchctl/cases/bootout-of-none.spec.yaml: dropped by amendment 42
+programs/sysctl/cases/hardware.spec.yaml: dropped by amendment 42

@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
-import { unformed } from './__setup__/debts.ts';
+import { mayRise, unformed } from './__setup__/debts.ts';
 import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -236,6 +236,30 @@ describe('ceilings', () => {
                 'specs/port/divergences.md: the row `d` excuses a Go test and names no decision or plan row it follows',
                 'specs/port/divergences.md: the row `f` excuses a Go test and names no decision or plan row it follows',
             ],
+        ]);
+    });
+
+    test('a case the emulator drops is DROPPED debt: counted, risen by a line that cites its amendment alone', () => {
+        // Given - the tree as written with a cited line, and the same with a line that cites nothing
+        const cited = 'programs/id/cases/user.spec.yaml: dropped by amendment 42\n';
+        const sound = tree({ 'specs/systems/dropped.txt': cited });
+        const loose = tree({
+            'specs/systems/dropped.txt': `${cited}programs/df/cases/root.spec.yaml: dropped by the vision\n`,
+        });
+
+        // Then - the cited line counts and passes, the other is named, and the list may rise
+        expect([
+            unformed(filesOf(sound)),
+            unformed(filesOf(loose)),
+            measure(filesOf(sound)).find((one) => one.name === 'specs/systems/dropped.txt')?.count,
+            mayRise.has('specs/systems/dropped.txt'),
+        ]).toStrictEqual([
+            [],
+            [
+                'specs/systems/dropped.txt: `programs/df/cases/root.spec.yaml: dropped by the vision` cites no amendment',
+            ],
+            1,
+            true,
         ]);
     });
 

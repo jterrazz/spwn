@@ -59,7 +59,16 @@ describe('api', () => {
                 'slices',
                 'ubuntu',
             ],
-            ['accounts', 'clock', 'hardware', 'network', 'random', 'services'],
+            [
+                'accounts',
+                'clock',
+                'hardware',
+                'network',
+                'random',
+                'services',
+                'session',
+                'volumes',
+            ],
         ]);
     });
 
@@ -103,7 +112,16 @@ describe('api', () => {
         ]).toStrictEqual([
             2,
             'ubuntu-24.04',
-            ['accounts', 'clock', 'hardware', 'network', 'random', 'services'],
+            [
+                'accounts',
+                'clock',
+                'hardware',
+                'network',
+                'random',
+                'services',
+                'session',
+                'volumes',
+            ],
             taken,
         ]);
     });

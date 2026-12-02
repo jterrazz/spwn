@@ -1,0 +1,34 @@
+# du
+
+`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.
+
+Runs on ubuntu-24.04 and macos.
+
+## Claims
+
+- `du -skPx <path>`: attested on ubuntu-24.04, attested on macos
+
+## Cases
+
+### one-block
+
+a file of one byte takes one block of 4 KiB, said in kibibytes before the path as it was given
+
+Case file: `programs/du/cases/one-block.spec.yaml`
+
+- Runs on ubuntu-24.04 and macos.
+- Ground: `./__fixtures__/one-block/`, which lays `blob` as the home.
+- Environment: `HOME=$WORKDIR`.
+
+Run 1: `du -skPx blob`, which answers exit 0.
+
+Standard output:
+
+```text
+4	blob
+```
+
+Status:
+
+- ubuntu-24.04: attested by runner `b11a4a97` on Ubuntu 24.04.5 LTS, du (GNU coreutils) 9.4, at 2026-12-01T01:23:40Z
+- macos: attested by runner `0d777542` on macOS 26.6.2, at 2026-12-02T10:31:09Z
