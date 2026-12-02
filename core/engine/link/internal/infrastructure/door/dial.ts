@@ -1,0 +1,184 @@
+import type { Duplex } from 'node:stream';
+import { Client } from 'ssh2';
+import type { Channel, ChannelError, ClientConfig, Dialer } from 'ssh2';
+
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Transport } from '../../application/gateway/transport.ts';
+import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
+import type { Key } from './key.ts';
+import { fingerprintOf, lineOf, typeOf } from './ssh.ts';
+import { askChallenge, askGreet, askSend, channelType, handshake, read, readReply, write } from './wire.ts';
+import type { Message } from './wire.ts';
+
+// value: what a dial that failed says, worded as x/crypto words it, since the link's sentences and tests read it so.
+export function handshakeFailed(error: unknown): Error {
+    const said = error instanceof Error ? error.message : String(error);
+    const level = error instanceof Error && 'level' in error ? error.level : undefined;
+    return new Error(
+        level === 'client-authentication'
+            ? `ssh: handshake failed: ssh: unable to authenticate: ${said}`
+            : `ssh: handshake failed: ${said}`,
+    );
+}
+
+// invariant: a client of the link is connected within the handshake's limit, both keys proved, on the tuple its lists
+// allow, or refused with what failed; the context ends it at any time.
+export async function connected(
+    context: Context,
+    client: Dialer,
+    config: ClientConfig,
+    serverHostKey: readonly string[],
+    refused: () => Error | undefined,
+): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+        const cut = (): void => {
+            client.end();
+            reject(handshakeFailed(new Error('the context ended')));
+        };
+        context.signal.addEventListener('abort', cut, { once: true });
+        client.on('handshake', (negotiated) => {
+            if (!agreed(negotiated, serverHostKey)) {
+                client.end();
+                reject(new Error(`the link negotiated what its lists do not allow: ${JSON.stringify(negotiated)}`));
+            }
+        });
+        client.on('ready', () => {
+            context.signal.removeEventListener('abort', cut);
+            resolve();
+        });
+        client.on('error', (error) => {
+            context.signal.removeEventListener('abort', cut);
+            reject(refused() ?? handshakeFailed(error));
+        });
+        client.on('close', () => {
+            reject(refused() ?? handshakeFailed(new Error('the connection closed')));
+        });
+        client.connect(config);
+    });
+}
+
+// value: a channel of the type named, opened by the client, or the far end's reason it refused.
+export async function opened(client: Dialer, type: string): Promise<Channel> {
+    return await new Promise((resolve, reject) => {
+        const settle = (error: ChannelError | undefined, channel: Channel): void => {
+            if (error === undefined) {
+                resolve(channel);
+                return;
+            }
+            reject(error);
+        };
+        if (type === 'direct-tcpip') {
+            client.forwardOut('127.0.0.1', 1, '127.0.0.1', 2, settle);
+            return;
+        }
+        client.channel(type, settle);
+    });
+}
+
+// value: the way to one far Mac's door, once both keys are proved: the line of the key that answered, and the one
+// channel every ask of the link takes, one ask at a time; `conn` is the connection under it.
+export class Way implements Transport {
+    readonly conn: Dialer;
+    readonly line: string;
+    readonly #channel: Channel;
+    readonly #replies: AsyncGenerator<Message>;
+    #queue: Promise<unknown> = Promise.resolve();
+
+    constructor(conn: Dialer, line: string, channel: Channel) {
+        this.conn = conn;
+        this.line = line;
+        this.#channel = channel;
+        this.#replies = read(channel);
+    }
+
+    async #ask(context: Context, op: number, body: Uint8Array): Promise<Uint8Array> {
+        const asked = this.#queue.then(async () => {
+            const cut = (): void => {
+                this.conn.end();
+            };
+            context.signal.addEventListener('abort', cut, { once: true });
+            try {
+                this.#channel.write(write(op, body));
+                const next = await this.#replies.next();
+                if (next.done === true) {
+                    throw new Error('the channel ended before a reply');
+                }
+                const reply = readReply(next.value);
+                if ((reply.body === undefined || reply.body.length === 0) && reply.refused !== undefined) {
+                    throw new Error(reply.refused);
+                }
+                return reply.body ?? new Uint8Array();
+            } finally {
+                context.signal.removeEventListener('abort', cut);
+            }
+        });
+        this.#queue = asked.catch(() => undefined);
+        return await asked;
+    }
+
+    async challenge(context: Context): Promise<Uint8Array> {
+        return await this.#ask(context, askChallenge, new Uint8Array());
+    }
+
+    // invariant: the far door answers its own hello even when it refuses the link, and the way carries that hello
+    // alone: each side reaches the verdict by itself.
+    async greet(context: Context, greeting: Uint8Array): Promise<Uint8Array> {
+        return await this.#ask(context, askGreet, greeting);
+    }
+
+    async send(context: Context, frame: Uint8Array): Promise<Uint8Array> {
+        return await this.#ask(context, askSend, frame);
+    }
+
+    close(): void {
+        this.conn.end();
+    }
+}
+
+// invariant: a Mac is dialed only to the key this Mac paired: the key that answers must be a P-256 key with the
+// fingerprint the book holds for the device dialed, or the dial is refused before this Mac's key signs anything; the
+// dialer proves its own device key, as `spwn`, and opens the one channel `link@spwn`. No agent of the owner is asked:
+// the one key offered is the device key handed.
+export async function dial(context: Context, stream: Duplex, key: Key, fingerprint: string): Promise<Way> {
+    let own;
+    try {
+        own = await signer(context, key);
+    } catch (error) {
+        stream.destroy();
+        throw error;
+    }
+    const client = new Client();
+    let answered = '';
+    let other = false;
+    try {
+        await connected(
+            context,
+            client,
+            {
+                algorithms: algorithms(signing()),
+                authHandler: [{ agent: new Enclave(own), type: 'agent', username: 'spwn' }],
+                hostVerifier: (blob) => {
+                    if (typeOf(blob) !== signing()[0] || fingerprintOf(blob) !== fingerprint) {
+                        other = true;
+                        return false;
+                    }
+                    answered = lineOf(blob);
+                    return true;
+                },
+                readyTimeout: handshake,
+                sock: stream,
+                username: 'spwn',
+            },
+            signing(),
+            () =>
+                other
+                    ? new Error('the Mac that answered holds another key than the one this Mac paired')
+                    : undefined,
+        );
+        return new Way(client, answered, await opened(client, channelType));
+    } catch (error) {
+        client.end();
+        stream.destroy();
+        throw error;
+    }
+}
