@@ -10,12 +10,12 @@ import {
     comparedOf,
     judgedAskings,
     writtenAskings,
-    writtenInputs,
 } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
+import { writtenInputs } from '../__setup__/written.ts';
 
 // value: the oracle's test that writes the recording, wherever the Go stands.
 const recordedTest = oracleFile('app/specs/recorded_test.go');
@@ -76,6 +76,10 @@ const stopped: Recorded = {
     call: 'machines.stop',
     told: `{"failure":{"code":"confirmation.needed","says":"a ${lt}word${gt}, ${quote}quoted${quote}"}}`,
 };
+
+// value: the repair the differential and the layer say of a call compared on no line the oracle answered.
+const repair =
+    'write an accepted input in `specs/port/accepted.txt`, or the call in `specs/port/refused.txt` when no empty home accepts it';
 
 // value: what the layer says of `machines.show` compared on the lines given.
 function unanswered(judged: readonly Asking[]): readonly string[] {
@@ -147,12 +151,12 @@ describe('lines', () => {
 
         // Then - the first is a difference and compared on no answered input; the written input carries the call; a refusal answered is named
         expect(refusing.differences).toStrictEqual([
-            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; write an accepted input in \`specs/port/accepted.txt\``,
+            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; ${repair}`,
         ]);
         expect(
             askedUnanswered(['machines.show'], new Map([['machines.show', refusing.asked]])),
         ).toStrictEqual([
-            'the differential compares machines.show on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
+            `the differential compares machines.show on no line the oracle answered: ${repair}`,
         ]);
         expect([
             rescued.differences,
@@ -188,9 +192,7 @@ describe('lines', () => {
         ]).toStrictEqual([
             ['recorded-refusal', 'unaccepted', 'refused'],
             1,
-            [
-                'the differential compares machines.show on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
-            ],
+            [`the differential compares machines.show on no line the oracle answered: ${repair}`],
         ]);
     });
 
@@ -214,7 +216,9 @@ describe('lines', () => {
         ]);
         expect([[...read.lines], read.refused]).toStrictEqual([
             [['machines.show', ['{"call":"machines.show","input":{"machine":"dev"}}']]],
-            ['accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`'],
+            [
+                'accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`, then ` typed=<word>` or ` confirmed`',
+            ],
         ]);
     });
 

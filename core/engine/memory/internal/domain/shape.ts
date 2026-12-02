@@ -9,7 +9,7 @@ import { unshaped } from '../../contract/memory.ts';
 export const shapes: ReadonlyMap<string, string> = new Map([
     ['device.book', 'a4459e1519e5737f'],
     ['extensions.switches', '576b7bc137905e75'],
-    ['findings.cleared', 'a967e38637c2147a'],
+    ['findings.cleared', 'd2df2731e6c292f8'],
     ['findings.tried', '858df6d66f7bb583'],
     ['journal.lines', '2c7cc6bb1f1dffb7'],
     ['machine.images', 'ec72e05e0c26121e'],
