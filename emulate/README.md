@@ -5,7 +5,7 @@ The emulator: the systems a machine runs, in memory and on a PATH, every answer 
 ## Owns
 
 - The machine and its slices, the systems (`ubuntu`, `macos`), the strictness and the ledgers, the two faces, and the 33 programs every system has.
-- Its public API, which its member exports: `.` (the primitives and the types of its slices), `./cases` (an extension's ledgers read and checked), `./data` (`packageData()`, the one loader of the package's data) and `./shim` (the PATH face: `world(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
+- Its public API, which its member exports: `.` (the primitives and the types of its slices), `./cases` (an extension's ledgers read and checked), `./data` (`packageData()`, the one loader of the package's data) and `./shim`, the shim face of `src/face.ts` (the PATH face: `world(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
 - Imports nothing of the product and no extension: the runtime's own modules alone.
 
 ## Never
@@ -18,7 +18,7 @@ The emulator: the systems a machine runs, in memory and on a PATH, every answer 
 
 ```text
 emulate/
-  src/                         the package: index.ts, cases.ts and world.ts its public faces; programs/<program>/
+  src/                         the package: index.ts, cases.ts and face.ts its public faces; programs/<program>/
                                program.ts one program each; ubuntu and macos in definitions.ts; world.ts and
                                shim.ts put its programs on a PATH for an engine built to ship
   specs/__setup__/             data.ts, which reads a folder of data for its tests and hands it in as a value
@@ -38,5 +38,5 @@ A proof composes its machine from the emulator's primitives: `defineState` (a sl
 A claim's `answer` is synchronous and handed one run: the words its shape named, the run's input, and a handle on each slice its program declares. One run is one atomic step: the answer reads and writes through those handles a copy of the machine's state, which becomes the machine's only when the answer returns; a run refused, or an answer that throws, leaves the state as it was. An answer reaches no clock, file, network or randomness but the slices it declares, and says `unproven` for a run of its shape no case has said.
 
 - **The package's**: the machine and its slices, the systems, the strictness and the ledgers of `specs/systems/`, the two faces, and the 33 programs. Its own programs answer the flat state; each of its fields becomes a slice as its lot comes (`fs` is EMULATE-KERNEL's).
-- **An extension's**, in its own folder, never in this one: its programs, defined with `defineProgram`, which answer through handles on the slices they declare and never the state itself; its own slices, named `<extension>/<name>`; its seeds; and its ledgers, beside its cases in `extensions/<extension>/specs/programs/`, the folder its definitions name: `<program>/cases/*.spec.yaml`, `attested/<system>.yaml`, `pending.txt` and `unattested.txt`, which its own setup reads and hands to `defineExtension` as its `folder`. Its code sits in `extensions/<extension>/specs/__setup__/programs/`, as the toolchain puts a module of a specs tree. A program of its own is held to those ledgers, or is a stand-in declared (`declared: { by, at, why }`), its name a line of `specs/systems/declared.txt`, and handed to a machine's `programs`; either is refused when it names a program the package models.
+- **An extension's**, in its own folder, never in this one: its programs, defined with `defineProgram`, which answer through handles on the slices they declare and never the state itself; its own slices, named `<extension>/<name>`; its seeds; and its ledgers, beside its cases in `extensions/<extension>/specs/programs/`, the folder its definitions name: `<program>/cases/*.spec.yaml`, `attested/<system>.yaml`, `pending.txt` and `unattested.txt`, which its own setup reads and hands to `defineExtension` as its `folder`. Its code sits in `extensions/<extension>/specs/__setup__/programs/`, as the toolchain puts a module of a specs tree. A program of its own is held to those ledgers, or is a stand-in declared (`declared: { by, at, why }`), its name a line of the `declared.txt` that the package's loader reads (`specs/systems/declared.txt`, a list T0-RATCHET caps), and handed to a machine's `programs`; either is refused when it names a program the package models.
 - The rules I-18 (a shipped program composes the real system), I-19 (the emulator is a proof's), I-20 (reached through its public API) I-21 (it imports no extension) and I-28 (the package's data has one loader) hold that border, in `specs/architecture`.
