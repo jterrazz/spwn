@@ -7,7 +7,6 @@ export type Kind = 'act-ended' | 'mac-answers' | 'need';
 
 export const actEnded: Kind = 'act-ended';
 export const newNeed: Kind = 'need';
-export const macAnswers: Kind = 'mac-answers';
 
 // value: one thing the engine tells the owner, in the words a notification of the Mac shows: its kind, a title and
 // one line. The engine writes every word; the app that posts it judges none.

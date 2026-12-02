@@ -34,7 +34,7 @@ const read = {
 } as const;
 
 // value: a part of the core of one page that declares `declared` as its act.
-function tally(declared: string): Spaces['parts'] {
+function tally(declared: string): NonNullable<Spaces['parts']> {
     const part: Extension = {
         calls: [bind(read, async () => await Promise.resolve({}))],
         name: 'tally',
@@ -55,21 +55,22 @@ function tally(declared: string): Spaces['parts'] {
     return () => [part];
 }
 
+// value: the document of a list whose one button makes a call.
+function pressed(): ReturnType<typeof document> {
+    return document({
+        actions: [ask({ asks: asks(), call: 'shelf.empty', label: 'Empty', weight: 'plain' })],
+        says: 'the shelf',
+    });
+}
+
+// value: what composing the engine over a part whose page declares `declared` was refused with, empty when it was not.
+async function composed(declared: string): Promise<string> {
+    return await refusedOf(() => over(started, { parts: tally(declared) }, example()));
+}
+
 describe('lists', () => {
     test('testAListWhoseDocumentOffersACallIsRefused', async () => {
         // Given - a list of the Machine space, the one space of beta 1.0, whose document offers a button that makes a call
-        const pressed = (): ReturnType<typeof document> =>
-            document({
-                actions: [
-                    ask({
-                        asks: asks(),
-                        call: 'shelf.empty',
-                        label: 'Empty',
-                        weight: 'plain',
-                    }),
-                ],
-                says: 'the shelf',
-            });
         const core = over(
             started,
             {
@@ -105,8 +106,6 @@ describe('lists', () => {
 
     test('testAPartOfTheCoreDeclaresOnlyACallTheProgramAnswers', async () => {
         // Given - a part of the core whose page declares the call of the needs brick, and one whose page declares none
-        const composed = async (declared: string): Promise<string> =>
-            await refusedOf(() => over(started, { parts: tally(declared) }, example()));
 
         // When - the engine is composed over each
         const told = [await composed('needs.fix'), await composed('needs.burn')];

@@ -10,15 +10,14 @@ export const historyKind = 'history';
 // value: the description a history is read by: its documents, each a text, under the one line its `History` says
 // of what it keeps. What a document holds is the part's, which reads it back.
 export function history(says: string): Document<Kept> {
+    const documents = required(
+        list(string()),
+        'the documents it was told to remember, the oldest first',
+        label,
+    );
     return new Document({
         address: 'core/engine/engine/README.md',
         kind: historyKind,
-        root: object('a history of a machine', says, {
-            documents: required(
-                list(string()),
-                'the documents it was told to remember, the oldest first',
-                label,
-            ),
-        }),
+        root: object('a history of a machine', says, { documents }),
     });
 }

@@ -23,8 +23,9 @@ const strike = {
 function aimed(): Extension {
     return {
         calls: [
-            bind(strike, async (_context, machine) =>
-                await Promise.resolve({ machine: machine.name() }),
+            bind(
+                strike,
+                async (_context, machine) => await Promise.resolve({ machine: machine.name() }),
             ),
         ],
         commands: [
@@ -51,10 +52,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 // value: one connection as the engine serves it: the line asked, and every line written back.
-async function served(
-    asked: string,
-    handlers: Parameters<typeof serve>[2],
-): Promise<string> {
+async function served(asked: string, handlers: Parameters<typeof serve>[2]): Promise<string> {
     let unread: Uint8Array | undefined = encoder.encode(`${asked}\n`);
     let told = '';
     await serve(

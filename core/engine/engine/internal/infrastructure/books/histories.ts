@@ -1,14 +1,33 @@
+import type { Extension } from '../../../../../extension/extension.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { declare, open, refillable } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf, Store } from '../../../../../kernel/record/record.ts';
 import { history, historyKind } from '../../../contract/history.ts';
 import type { Kept } from '../../../contract/history.ts';
 import type { Histories } from '../../application/gateway/histories.ts';
+import { historiesOf } from '../../application/parts.ts';
 
-// invariant: a history is a store the program fills again by itself, so a reset empties it and its shape owes no
-// step: the store is named `<part>.<history>`, keyed by machine, and read by the one line its `History` says.
+// invariant: a history is a refillable store `<part>.<history>`, keyed by machine, read by its `History`'s line.
 export function store(name: string, says: string): Store {
     return declare(name, refillable, history(says));
+}
+
+// value: the store of each history every part declares, beside the stores the memory already keeps.
+export function historyStores(
+    parts: readonly Extension[],
+    taken: readonly Store[],
+): readonly Store[] {
+    const names = taken.map((one) => one.name);
+    return historiesOf(parts, names).map((one) => store(one.name, one.says));
+}
+
+const encoder = new TextEncoder();
+
+// value: a history as the memory writes it: its kind, then the last documents it keeps.
+function written(documents: readonly string[]): Uint8Array {
+    return encoder.encode(
+        `{"kind":${JSON.stringify(historyKind)},"documents":${JSON.stringify(documents)}}`,
+    );
 }
 
 // invariant: one history is opened on the shelf for each store, read by the description it was declared with; the
@@ -25,17 +44,14 @@ export function openHistories(stores: readonly Store[], shelf: Shelf): Histories
         return found;
     };
     return {
-        append: async (context: Context, name, machine, document, keeps) => {
-            await book(name).amend(context, machine, (current) => {
+        append: async (context: Context, at, document, keeps) => {
+            await book(at.history).amend(context, at.machine, (current) => {
                 const documents = [...(current?.documents ?? []), document];
-                const last = documents.slice(Math.max(0, documents.length - keeps));
-                return new TextEncoder().encode(
-                    `{"kind":${JSON.stringify(historyKind)},"documents":${JSON.stringify(last)}}`,
-                );
+                return written(documents.slice(Math.max(0, documents.length - keeps)));
             });
         },
-        read: async (context: Context, name, machine) => {
-            const [kept] = await book(name).get(context, machine);
+        read: async (context: Context, at) => {
+            const [kept] = await book(at.history).get(context, at.machine);
             return kept?.documents ?? [];
         },
     };

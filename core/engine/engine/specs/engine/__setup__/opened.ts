@@ -27,7 +27,8 @@ const kernel = realKernel((code) => {
 
 // value: a folder of the proof's own, removed after it.
 export function scratch(name: string): string {
-    const folder = mkdtempSync(join(realpathSync(tmpdir()), `${name}-`));
+    const temporary = realpathSync(tmpdir());
+    const folder = mkdtempSync(join(temporary, `${name}-`));
     made.push(folder);
     return folder;
 }
@@ -41,7 +42,9 @@ export type Run = (...args: readonly string[]) => Promise<readonly [number, stri
 
 // invariant: the engine's memory is opened in a folder of the proof's own and closed after it, and the engine is asked
 // as the command line asks it.
-export async function opened(core: Core): Promise<{ readonly calls: readonly Handler[]; readonly run: Run }> {
+export async function opened(
+    core: Core,
+): Promise<{ readonly calls: readonly Handler[]; readonly run: Run }> {
     const folder = scratch('engine');
     const state = join(folder, 'state');
     const told = await createSystem(kernel).opened(state, folder);

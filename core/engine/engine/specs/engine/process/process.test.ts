@@ -21,8 +21,10 @@ const engined = {
 function watcher(): Extension {
     return {
         calls: [
-            bind(engined, async (_context, machine) =>
-                await Promise.resolve({ engine: machine.engine(), guest: machine.guest() }),
+            bind(
+                engined,
+                async (_context, machine) =>
+                    await Promise.resolve({ engine: machine.engine(), guest: machine.guest() }),
             ),
         ],
         commands: [{ call: engined.name, on: 'machine', refuses: [] }],

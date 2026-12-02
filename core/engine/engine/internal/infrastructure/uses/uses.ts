@@ -7,8 +7,8 @@ import type { Files, Read } from '../../../../system/contract/files.ts';
 import { renames, useFolder } from '../../../contract/use.ts';
 
 // value: the most bytes one choice is read at, as the command line reads it, and the most the file of renames is.
-const mostChoice = 1 << 12;
-const mostRenames = 1 << 16;
+const mostChoice = 4096;
+const mostRenames = 65_536;
 
 // value: the home as the engine opened it: its whole path, and the door of its files, which follows no link.
 export type Homed = () => Promise<readonly [path: string, files: Files]>;
@@ -115,9 +115,10 @@ async function trailed(
         kept.set(followed.from, followed.to);
     }
     kept.delete(followed.to);
-    const sorted = [...kept].toSorted(([a], [b]) => (a < b ? -1 : 1));
+    const sorted = Object.fromEntries([...kept].toSorted(([a], [b]) => (a < b ? -1 : 1)));
+    const data = encoder.encode(`${JSON.stringify(sorted)}\n`);
     await files.write(context, name, {
-        data: encoder.encode(`${JSON.stringify(Object.fromEntries(sorted))}\n`),
+        data,
         mode: 0o600,
         seen: read?.seen ?? { sum: '', there: false },
     });

@@ -11,8 +11,8 @@ import { Folder } from '../uses.ts';
 const made: string[] = [];
 
 afterEach(() => {
-    for (const folder of made.splice(0)) {
-        rmSync(folder, { force: true, recursive: true });
+    for (const home of made.splice(0)) {
+        rmSync(home, { force: true, recursive: true });
     }
 });
 
@@ -21,9 +21,9 @@ const kernel = realKernel((code) => {
 });
 
 // value: the door of a home that refuses to write the choice of one terminal, as when it is held or changed under it.
-function holding(files: Files, held: string): Files {
+function holding(files: Files, refusing: string): Files {
     const write: Files['write'] = async (context, name, put) => {
-        if (basename(name) === held) {
+        if (basename(name) === refusing) {
             throw new Error('held');
         }
         await files.write(context, name, put);
@@ -34,15 +34,20 @@ function holding(files: Files, held: string): Files {
                 return write;
             }
             const value: unknown = Reflect.get(target, key);
-            return typeof value === 'function' ? value.bind(target) : value;
+            if (typeof value !== 'function') {
+                return value;
+            }
+            const bound: unknown = value.bind(target);
+            return bound;
         },
     });
 }
 
 // value: a home whose four terminals each chose a machine, and the folder of their choices, its door refusing to write
-// the choice `held`.
-function folder(held: string): { readonly chosen: Folder; readonly kept: string } {
-    const home = mkdtempSync(join(realpathSync(tmpdir()), 'uses-'));
+// the choice `refusing`.
+function folder(refusing: string): { readonly chosen: Folder; readonly kept: string } {
+    const temporary = realpathSync(tmpdir());
+    const home = mkdtempSync(join(temporary, 'uses-'));
     made.push(home);
     const state = join(home, '.local/state/spwn-next');
     const kept = join(state, useFolder);
@@ -60,7 +65,8 @@ function folder(held: string): { readonly chosen: Folder; readonly kept: string 
         if ('refused' in told) {
             throw new Error(told.refused);
         }
-        return [home, holding(await told.local.files(home), held)];
+        const files = await told.local.files(home);
+        return [home, holding(files, refusing)];
     };
     return { chosen: new Folder({ home: door, state }), kept };
 }

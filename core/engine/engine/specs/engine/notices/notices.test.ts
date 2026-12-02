@@ -43,14 +43,23 @@ class Arrivals<T> {
 }
 
 // value: a check of the proofs whose words the proof sets, which says each time it was read.
-class Sayer {
-    says: readonly string[] = [];
-    reads = 0;
-    readonly read: Arrivals<true>;
+type Sayer = { readonly read: Arrivals<true>; reads: number; says: readonly string[] };
 
-    constructor(held: number) {
-        this.read = new Arrivals(held);
+function sayer(held: number): Sayer {
+    return { read: new Arrivals(held), reads: 0, says: [] };
+}
+
+function text(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+}
+
+// value: a document the watch hands, read as the notice it is.
+function noticeOf(document: unknown): Notice {
+    if (typeof document !== 'object' || document === null) {
+        throw new TypeError('the watch handed no notice');
     }
+    const { body, kind, title } = { body: '', kind: '', title: '', ...document };
+    return { body: text(body), kind: text(kind), title: text(title) };
 }
 
 const probed = {
@@ -84,12 +93,15 @@ function noticer(s: Sayer): Extension {
     };
 }
 
-// value: every watch a proof opened, ended after it, with what each ended on.
-const watches: (() => Promise<unknown>)[] = [];
+// value: every watch a proof opened, ended after it; a watch that ended on a failure fails the proof.
+const watches: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-    const ended = await Promise.all(watches.splice(0).map(async (stop) => await stop()));
-    expect(ended.filter((one) => one !== undefined)).toStrictEqual([]);
+    await Promise.all(
+        watches.splice(0).map(async (stop) => {
+            await stop();
+        }),
+    );
 });
 
 // value: the engine with the noticer on This Mac alone, its memory open.
@@ -122,16 +134,11 @@ function watch(core: Core): Arrivals<Notice> {
     }
     const [context, stop] = withCancel(background());
     const watching = handler.invoke(context, '{}', (document) => {
-        told.put(document as Notice);
+        told.put(noticeOf(document));
     });
     watches.push(async () => {
         stop();
-        try {
-            await watching;
-            return undefined;
-        } catch (error) {
-            return error;
-        }
+        await watching;
     });
     return told;
 }
@@ -150,8 +157,13 @@ const second = 1000;
 describe('notices', () => {
     test('testALongActIsToldAsItEndsAndAShortOneIsNot', async () => {
         // Given - a watch of the notices, an act that held the engine, one that broke, one refused
-        const [core, told] = await watched(new Sayer(1));
-        const held = new Mode({ code: 'machines.held', repair: 'let it go', type: refused, when: 'it is held' });
+        const [core, told] = await watched(sayer(1));
+        const held = new Mode({
+            code: 'machines.held',
+            repair: 'let it go',
+            type: refused,
+            when: 'it is held',
+        });
         const broke = new Mode({
             code: 'machines.unreachable',
             repair: 'start it',
@@ -184,7 +196,7 @@ describe('notices', () => {
 
     test('testANeedIsToldOnceAsItAppears', async () => {
         // Given - a watch opened while the disk is full
-        const s = new Sayer(1);
+        const s = sayer(1);
         s.says = ['the disk is full'];
         const [core, told] = await watched(s);
         const read = async (): Promise<void> => {
@@ -202,7 +214,7 @@ describe('notices', () => {
         await read();
         s.says = ['the clock drifts', 'the disk is full'];
         await read();
-        const second_ = await told.next();
+        const back = await told.next();
 
         // Then - the new need is told alone, once, and the one that came back is told again, nothing between
         expect(first).toStrictEqual({
@@ -210,22 +222,24 @@ describe('notices', () => {
             kind: 'need',
             title: 'Spwn needs you',
         });
-        expect(second_.body).toBe('This Mac: the disk is full');
+        expect(back.body).toBe('This Mac: the disk is full');
     });
 
     test('testTwoWatchesShareOneReadingOfTheNeeds', async () => {
         // Given - two watches, each opened with its own first reading
-        const s = new Sayer(8);
+        const s = sayer(8);
         const core = await noticed(s);
         const first = watch(core);
-        const second_ = watch(core);
+        const other = watch(core);
         await s.read.next();
         await s.read.next();
 
         // When - the clock drifts and an act ends
         s.says = ['the clock drifts'];
         core.ended('machines.start', second, undefined);
-        const bodies = [(await first.next()).body, (await second_.next()).body];
+        const firstTold = await first.next();
+        const otherTold = await other.next();
+        const bodies = [firstTold.body, otherTold.body];
 
         // Then - each is told, and the needs were read once for both
         expect(bodies).toStrictEqual(['This Mac: the clock drifts', 'This Mac: the clock drifts']);
@@ -234,7 +248,7 @@ describe('notices', () => {
 
     test('testANoticeOfANeedIsScreenedAndCut', async () => {
         // Given - a watch of the notices
-        const s = new Sayer(1);
+        const s = sayer(1);
         const [core, told] = await watched(s);
         const token = 'the hook answered 401 to Authorization: Bearer vq7correcthorsebattery';
 

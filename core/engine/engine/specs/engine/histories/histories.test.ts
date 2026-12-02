@@ -1,4 +1,4 @@
-import { heldHistories, historiesSuite, keptRightly } from './__setup__/histories.ts';
+import { heldHistories, historiesSuite, keptRightly } from '../../../__setup__/histories.ts';
 
 describe('histories', () => {
     test('testTheFakeKeepsHistories', async () => {

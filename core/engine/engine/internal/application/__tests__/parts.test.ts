@@ -1,6 +1,8 @@
 import { example } from '@spwn/extensions/example';
 
+import { Router } from '../../../../../kernel/call/call.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { heldHistories } from '../../../__setup__/histories.ts';
 import { composeParts } from '../parts.ts';
 
 // value: whether each page the parts give says when its part is on, by the page's id.
@@ -12,22 +14,21 @@ describe('parts', () => {
     test('a page of a part of a space is on everywhere, and a page of an extension the program listed follows its switch', () => {
         // Given - the specimen handed once as a part of a space, once as an extension the program listed
         const shelf = inProcess();
-        const ofSpace = composeParts({
-            extensions: [],
+        const handed = {
             faces: [],
             file: undefined,
+            histories: heldHistories,
+            homed: undefined,
+            peers: new Router(),
             process: 0,
             shelf: () => shelf,
+        };
+        const ofSpace = composeParts({
+            ...handed,
+            extensions: [],
             spaces: { parts: () => [example()] },
         });
-        const listed = composeParts({
-            extensions: [example()],
-            faces: [],
-            file: undefined,
-            process: 0,
-            shelf: () => shelf,
-            spaces: {},
-        });
+        const listed = composeParts({ ...handed, extensions: [example()], spaces: {} });
 
         // When - their pages are read
         const pages = [switchedPages(ofSpace), switchedPages(listed)];

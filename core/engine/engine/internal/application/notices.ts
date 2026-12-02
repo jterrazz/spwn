@@ -1,10 +1,13 @@
+import { ask, bindWatch } from '../../../../kernel/call/call.ts';
+import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refused } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
+import { list } from '../../../findings/contract/findings.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
-import { actEnded, newNeed } from '../../contract/notices.ts';
+import { actEnded, newNeed, noticesOf } from '../../contract/notices.ts';
 import type { Notice } from '../../contract/notices.ts';
 
 // value: how long an act runs, in milliseconds, before the engine tells its end: a shorter one ends while the owner
@@ -43,11 +46,20 @@ export function told(name: string, took: number, error: unknown): Notice | undef
                 ? `was refused: ${known.mode.code}`
                 : `failed: ${known.mode.code}`;
     }
-    return { body: `${name} ${ended}, after ${lasted(took)}`, kind: actEnded, title: 'A long act ended' };
+    return {
+        body: `${name} ${ended}, after ${lasted(took)}`,
+        kind: actEnded,
+        title: 'A long act ended',
+    };
 }
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+// value: whether a byte of UTF-8 continues a character, so a cut before it would split one.
+function continued(byte: number): boolean {
+    return byte >= 0x80 && byte < 0xc0;
+}
 
 // invariant: a need's words pass the screen of secrets and are cut to `said` bytes, on a whole character, before a
 // notice carries them.
@@ -56,7 +68,7 @@ function toldNeed(need: Need): Notice {
     const bytes = encoder.encode(body);
     if (bytes.length > said) {
         let cut = said;
-        while (cut > 0 && ((bytes[cut] ?? 0) & 0xc0) === 0x80) {
+        while (cut > 0 && continued(bytes[cut] ?? 0)) {
             cut -= 1;
         }
         body = `${decoder.decode(bytes.slice(0, cut))}…`;
@@ -66,7 +78,7 @@ function toldNeed(need: Need): Notice {
 
 // value: one watch of the notices: what it holds unread, what wakes it, and the ids of the needs at the last reading
 // it took part in, none before its first.
-type Watch = { known?: ReadonlySet<string>; told: Notice[]; wake?: () => void };
+type Watch = { known?: ReadonlySet<string>; told: Notice[]; wake: (() => void) | undefined };
 
 function tell(watch: Watch, notice: Notice): void {
     if (watch.told.length < held) {
@@ -77,7 +89,7 @@ function tell(watch: Watch, notice: Notice): void {
 
 // value: the one reader of the needs while a watch is open: whether it was asked to read again, what wakes it, and
 // whether it was stopped.
-type Reader = { again: boolean; stopped: boolean; wake?: () => void };
+type Reader = { again: boolean; stopped: boolean; wake: (() => void) | undefined };
 
 // value: what the engine tells the owner, to every watch of `engine.notices`: the acts that ran long as they end, and
 // the needs that were not there when the last reading was made.
@@ -148,13 +160,13 @@ export class Notices {
     // tick and per act that ended. It runs while one watch at least is open, and reads at once as it starts and as a
     // watch opens, which is that watch's first reading.
     #open(): Watch {
-        const opened: Watch = { told: [] };
+        const opened: Watch = { told: [], wake: undefined };
         this.#watching.add(opened);
         if (this.#needs === undefined) {
             return opened;
         }
         if (this.#reader === undefined) {
-            const reader: Reader = { again: false, stopped: false };
+            const reader: Reader = { again: false, stopped: false, wake: undefined };
             this.#reader = reader;
             void this.#read(reader, this.#needs);
         } else {
@@ -215,6 +227,30 @@ export class Notices {
             watch.known = ids;
         }
     }
+}
+
+// invariant: the notices read the needs as any brick asks another, every need not cleared at this Mac, and answer
+// `engine.notices` to every watch; what the process hands of every act that ended is told through the same notices.
+export function composeNotices(peers: Router): {
+    readonly calls: readonly Handler[];
+    readonly ended: (name: string, took: number, error: unknown) => void;
+} {
+    const notices = new Notices({
+        needs: async (context) => {
+            const listed = await ask(context, peers, list, { all: '' });
+            return listed.needs;
+        },
+    });
+    return {
+        calls: [
+            bindWatch(noticesOf, async (context, _input, each) => {
+                await notices.watch(context, each);
+            }),
+        ],
+        ended: (name, took, error) => {
+            notices.ended(name, took, error);
+        },
+    };
 }
 
 // value: the context the one reader reads the needs in, which no watch's end cancels.

@@ -1,23 +1,26 @@
-import { background } from '../../../../../../kernel/confirmation/context.ts';
-import type { Histories } from '../../../../internal/application/gateway/histories.ts';
+import { background } from '../../../kernel/confirmation/context.ts';
+import type { Histories, Place } from '../internal/application/gateway/histories.ts';
+
+function key(at: Place): string {
+    return `${at.history}/${at.machine}`;
+}
 
 // value: histories held in memory, each machine's documents by the history and the machine.
 export function heldHistories(): Histories {
     const held = new Map<string, readonly string[]>();
     return {
-        append: async (_context, history, machine, document, keeps) => {
-            const kept = [...(held.get(`${history}/${machine}`) ?? []), document];
-            held.set(`${history}/${machine}`, kept.slice(Math.max(0, kept.length - keeps)));
+        append: async (_context, at, document, keeps) => {
+            const kept = [...(held.get(key(at)) ?? []), document];
+            held.set(key(at), kept.slice(Math.max(0, kept.length - keeps)));
             await Promise.resolve();
         },
-        read: async (_context, history, machine) =>
-            await Promise.resolve(held.get(`${history}/${machine}`) ?? []),
+        read: async (_context, at) => await Promise.resolve(held.get(key(at)) ?? []),
     };
 }
 
 // value: what a history of a machine holds, its documents a space apart, each followed by one.
 async function said(histories: Histories, machine: string): Promise<string> {
-    const kept = await histories.read(background(), 'part.notes', machine);
+    const kept = await histories.read(background(), { history: 'part.notes', machine });
     return kept.map((one) => `${one} `).join('');
 }
 
@@ -32,11 +35,11 @@ export async function historiesSuite(open: () => Histories): Promise<readonly st
         ['lab', '{"n":7}'],
         ['dev', '{"n":2}'],
     ] as const) {
-        await apart.append(context, 'part.notes', machine, document, 5);
+        await apart.append(context, { history: 'part.notes', machine }, document, 5);
     }
     const forgetting = open();
     for (const document of ['{"n":1}', '{"n":2}', '{"n":3}']) {
-        await forgetting.append(context, 'part.notes', 'dev', document, 2);
+        await forgetting.append(context, { history: 'part.notes', machine: 'dev' }, document, 2);
     }
     return [
         empty,
