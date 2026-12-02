@@ -6,7 +6,12 @@ import type { Build, Description } from '../../kernel/channel/channel.ts';
 import type { Connection } from '../../kernel/command/lines.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
-import type { Device } from '../device/composition.ts';
+import type {
+    Device,
+    Anchor as DeviceAnchor,
+    Key as DeviceKey,
+    Presence as DevicePresence,
+} from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
@@ -65,11 +70,21 @@ export function sheetOf(programs: Runner): Presence {
     return sheet(programs);
 }
 
+// value: the doors of this Mac the devices are handed: its device key, the sheet that asks its owner to let a device
+// in, and the keychain item that keeps the head of the book.
+export type Doors = {
+    readonly anchor: DeviceAnchor;
+    readonly key: DeviceKey;
+    readonly presence: DevicePresence;
+};
+
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
-// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in and the sheet that asks its
-// owner; none of them for a program composed for its declarations alone.
+// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
+// and the doors of the devices; none of them for a program composed for its declarations alone, whose devices hold no
+// key and let no device in.
 export type World = {
     readonly clock?: { readonly now: () => Date };
+    readonly devices?: Doors;
     readonly keychain?: Keychain;
     readonly presence?: Presence;
     readonly programs?: Runner;
@@ -95,6 +110,14 @@ export type Core = {
 // value: whether a host key is the one pinned for a machine of this Mac: none is while no space hands the machines.
 async function unpinned(): Promise<boolean> {
     return await Promise.resolve(false);
+}
+
+// invariant: the devices are handed the three doors by name and nothing else of the object that holds them, so no
+// wider object replaces the engine's clock, its families or its shelf.
+function doorsOf(doors: Doors | undefined): Partial<Doors> {
+    return doors === undefined
+        ? {}
+        : { anchor: doors.anchor, key: doors.key, presence: doors.presence };
 }
 
 // value: the stores of the memory the engine's own bricks keep.
@@ -158,7 +181,12 @@ export function over(
     });
     const peers = new Router();
     let families: readonly string[] = [];
-    const devices = composeDevice({ clock, families: () => families, shelf: remembered.shelf });
+    const devices = composeDevice({
+        clock,
+        families: () => families,
+        shelf: remembered.shelf,
+        ...doorsOf(world.devices),
+    });
     const secrets = composeVault({
         clock,
         machines: held.machines,

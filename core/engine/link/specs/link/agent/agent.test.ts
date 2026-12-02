@@ -10,6 +10,7 @@ import {
     text,
     uint32,
 } from '../../../internal/infrastructure/door/ssh.ts';
+import { most } from '../../../internal/infrastructure/door/wire.ts';
 import { bytesOf, connection, newMacOf } from '../__setup__/linktest.ts';
 import type { Mac } from '../__setup__/linktest.ts';
 
@@ -147,7 +148,7 @@ async function served(mac: Mac, far: Socket): Promise<void> {
 
 // value: an agent of this Mac's device key, which pins `guestKey` alone, a client connected to it, and the blob of the
 // device key.
-async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac }> {
+async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac; near: Socket }> {
     const mac = await newMacOf('studio', '0.42.0');
     const [near, far] = await connection();
     void served(mac, far);
@@ -155,7 +156,16 @@ async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac }
         blob: Buffer.from(mac.line.split(' ')[1] ?? '', 'base64'),
         client: new AgentClient(near),
         mac,
+        near,
     };
+}
+
+// value: a connection's close, once its other end ended it; a connection never ended keeps the proof waiting until its
+// bound.
+async function closedOf(socket: Socket): Promise<void> {
+    await new Promise((resolve) => {
+        socket.once('close', resolve);
+    });
 }
 
 // invariant: the agent holds this Mac's device key alone and signs a login to a session bound to the host key pinned
@@ -247,6 +257,58 @@ describe('agent', () => {
             // Then - nothing is signed
             expect(signature).toBeUndefined();
             expect(mac.key.signed).toBe(0);
+        },
+    );
+
+    test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a request sent a byte at a time is answered once whole', async () => {
+        // Given - an agent of this Mac's key, and two requests of its keys, written as one run of bytes
+        const { blob, near } = await opened();
+        const asked = Buffer.concat([text(Buffer.from([11])), text(Buffer.from([11]))]);
+        const replies: Buffer[] = [];
+        near.on('data', (chunk: unknown) => {
+            replies.push(bufferOf(chunk));
+        });
+
+        // When - the client writes them one byte at a time, then waits for both answers
+        for (const byte of asked) {
+            near.write(Uint8Array.of(byte));
+        }
+        const answered = await new Promise<Buffer>((resolve) => {
+            const wanted = 2 * (4 + 1 + 4 + 4 + blob.length + 4 + 'spwn device key'.length);
+            near.on('data', () => {
+                const all = Buffer.concat(replies);
+                if (all.length >= wanted) {
+                    resolve(all);
+                }
+            });
+        });
+
+        // Then - each was answered with the device key, the one key
+        const listing = Buffer.concat([
+            Buffer.from([12]),
+            uint32(1),
+            text(blob),
+            text(Buffer.from('spwn device key')),
+        ]);
+        expect(answered).toStrictEqual(Buffer.concat([text(listing), text(listing)]));
+    });
+
+    test.each<[string, number]>([
+        ['a request past 16 MiB', most + 1],
+        ['a request of no bytes', 0],
+    ])(
+        'testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: %s ends the connection',
+        async (_name, size) => {
+            // Given - an agent of this Mac's key, a client connected to it
+            const { near } = await opened();
+            const closed = closedOf(near);
+
+            // When - the client sends the length of a request of the case's size
+            near.write(uint32(size));
+
+            // Then - the agent ends the connection
+            await closed;
+            expect(near.closed).toBe(true);
         },
     );
 

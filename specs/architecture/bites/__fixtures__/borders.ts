@@ -31,6 +31,8 @@ const theApi = 'an extension imports the API (core/extension), the standard libr
 
 const notListed = 'a library the skeleton does not list for it';
 
+const declaredExports = { '.': { types: './index.d.ts' } };
+
 const declaresAlone =
     '@types/ssh2 holds declarations alone: no code, unpublished, and nothing a consumer installs beside it';
 
@@ -346,12 +348,57 @@ export const fixturesI10: readonly Fixture[] = [
         patch: {
             'packages/ssh2-types/package.json': member('@types/ssh2', {
                 dependencies: { ssh2: '1.17.0' },
+                exports: declaredExports,
                 peerDependencies: { '@types/node': '26.6.5' },
             }),
         },
         says: [
             `packages/ssh2-types/package.json: dependencies names ssh2: ${declaresAlone}`,
             `packages/ssh2-types/package.json: peerDependencies names @types/node: ${declaresAlone}`,
+        ],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'code in the member that declares the transport library, named as a configuration of a tool',
+        patch: { 'packages/ssh2-types/vite.config.ts': 'export const signed = true;\n' },
+        says: [`packages/ssh2-types/vite.config.ts: is no declaration: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, with a script, an entry and a command',
+        patch: {
+            'packages/ssh2-types/package.json': member('@types/ssh2', {
+                bin: { ssh2: './index.js' },
+                exports: declaredExports,
+                main: './index.js',
+                scripts: { postinstall: 'node index.js' },
+            }),
+        },
+        says: [
+            `packages/ssh2-types/package.json: scripts is set: ${declaresAlone}`,
+            `packages/ssh2-types/package.json: main is set: ${declaresAlone}`,
+            `packages/ssh2-types/package.json: bin is set: ${declaresAlone}`,
+        ],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, exporting code beside its declarations',
+        patch: {
+            'packages/ssh2-types/package.json': member('@types/ssh2', {
+                exports: { '.': { default: './index.js', types: './index.d.ts' } },
+            }),
+        },
+        says: [`packages/ssh2-types/package.json: exports more or less than ./index.d.ts: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a statement that runs, in the declarations of the transport library',
+        patch: {
+            'packages/ssh2-types/index.d.ts': "declare module 'ssh2' {\n    export const Server: unknown;\n}\nconst loaded = 1;\nimport { Server } from 'ssh2';\n",
+        },
+        says: [
+            `packages/ssh2-types/index.d.ts:4: a statement that declares nothing: ${declaresAlone}`,
+            `packages/ssh2-types/index.d.ts:5: a statement that declares nothing: ${declaresAlone}`,
         ],
     },
 ];

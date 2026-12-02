@@ -1,4 +1,7 @@
+import ts from 'typescript';
+
 import { keysOf, manifestOf, parsed } from '../fields.ts';
+import type { Fields } from '../fields.ts';
 import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
 import {
@@ -14,6 +17,7 @@ import {
     zoneScripts,
 } from '../place.ts';
 import type { Rule } from '../rule.ts';
+import { lineOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { patchedRefusals } from './patched.ts';
 import { withinSandbox } from './sandbox.ts';
@@ -31,10 +35,10 @@ const libraries: Readonly<Record<string, readonly string[]>> = {
 const replaces = 'the workspace requires the listed libraries alone, and replaces none';
 
 // value: the one member that declares a listed library's types, never published, and what it may hold beside its
-// declarations: its manifest and the configuration of the workspace's tools at its root (plan amendment 77).
+// declarations: its manifest, its TypeScript configuration and the toolchain's, by their names (plan amendment 77).
 const declares = '@types/ssh2';
 
-const configuration = /^(?:package\.json|tsconfig\.json|[^/]+\.config\.[cm]?ts)$/u;
+const configuration = new Set(['package.json', 'studio.config.ts', 'tsconfig.json']);
 
 const declaration = /\.d\.[cm]?ts$/u;
 
@@ -42,26 +46,83 @@ const alone = `${declares} holds declarations alone: no code, unpublished, and n
 
 const installed = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;
 
+// value: the fields of a manifest that run or load code: a script, an entry, a command.
+const running = ['scripts', 'main', 'bin'] as const;
+
+// value: what the member exports: its declarations, and nothing else.
+const exported = JSON.stringify({ '.': { types: './index.d.ts' } });
+
+function ambient(statement: ts.Statement): boolean {
+    const modifiers = ts.canHaveModifiers(statement) ? ts.getModifiers(statement) : undefined;
+    return modifiers?.some((one) => one.kind === ts.SyntaxKind.DeclareKeyword) === true;
+}
+
+// invariant: a statement of a declaration file declares and runs nothing: an ambient module, an interface, a type, an
+// import of types, an export, or a variable, a function, a class or an enum marked `declare`.
+function declaresOnly(statement: ts.Statement): boolean {
+    if (
+        ts.isInterfaceDeclaration(statement) ||
+        ts.isTypeAliasDeclaration(statement) ||
+        ts.isExportDeclaration(statement)
+    ) {
+        return true;
+    }
+    if (ts.isImportDeclaration(statement)) {
+        return statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword;
+    }
+    return (
+        (ts.isModuleDeclaration(statement) ||
+            ts.isVariableStatement(statement) ||
+            ts.isFunctionDeclaration(statement) ||
+            ts.isClassDeclaration(statement) ||
+            ts.isEnumDeclaration(statement)) &&
+        ambient(statement)
+    );
+}
+
+function statementsOf(tree: Tree, file: string): readonly string[] {
+    const source = sourceOf(tree, file);
+    return source.statements
+        .filter((statement) => !declaresOnly(statement))
+        .map(
+            (statement) =>
+                `${file}:${lineOf(statement)}: a statement that declares nothing: ${alone}`,
+        );
+}
+
+function manifested(folder: string, manifest: Fields): readonly string[] {
+    const published =
+        manifest.private === true ? [] : [`${folder}/package.json: is not private: ${alone}`];
+    const needs = installed.flatMap((field) =>
+        keysOf(manifest[field]).map(
+            (name) => `${folder}/package.json: ${field} names ${name}: ${alone}`,
+        ),
+    );
+    const runs = running
+        .filter((field) => manifest[field] !== undefined)
+        .map((field) => `${folder}/package.json: ${field} is set: ${alone}`);
+    const exports =
+        JSON.stringify(manifest.exports) === exported
+            ? []
+            : [`${folder}/package.json: exports more or less than ./index.d.ts: ${alone}`];
+    return [...published, ...needs, ...runs, ...exports];
+}
+
 function declaring(tree: Tree): readonly string[] {
     const member = tree.members.find((each) => each.name === declares);
     if (member === undefined) {
         return [];
     }
     const manifest = manifestOf(tree.files.read(`${member.folder}/package.json`)) ?? {};
-    const code = walk(tree, member.folder, (path) => {
-        const inside = path.slice(member.folder.length + 1);
-        return !configuration.test(inside) && !declaration.test(inside);
-    }).map((file) => `${file}: is no declaration: ${alone}`);
-    const published =
-        manifest.private === true
-            ? []
-            : [`${member.folder}/package.json: is not private: ${alone}`];
-    const needs = installed.flatMap((field) =>
-        keysOf(manifest[field]).map(
-            (name) => `${member.folder}/package.json: ${field} names ${name}: ${alone}`,
-        ),
-    );
-    return [...code, ...published, ...needs];
+    const files = walk(tree, member.folder, () => true);
+    const inside = (file: string): string => file.slice(member.folder.length + 1);
+    const code = files
+        .filter((file) => !configuration.has(inside(file)) && !declaration.test(inside(file)))
+        .map((file) => `${file}: is no declaration: ${alone}`);
+    const statements = files
+        .filter((file) => declaration.test(inside(file)))
+        .flatMap((file) => statementsOf(tree, file));
+    return [...code, ...statements, ...manifested(member.folder, manifest)];
 }
 
 // value: an import of the native door's file is the doors' rule to judge, never a place outside the skeleton.
