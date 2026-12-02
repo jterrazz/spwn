@@ -1,6 +1,6 @@
 import { value, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
-import { failed, notFound, refused } from '../failure/failure.ts';
+import { failed, held as heldFailure, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import { inputsOf, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
@@ -118,10 +118,26 @@ export function worded(meta: Meta, raw: string): boolean {
     return meta.word !== '' && (meta.when === '' || field(raw, meta.when) === meta.word);
 }
 
-// value: a thrown value no code threw on purpose, JavaScript's own errors and anything that is no error: a Go panic.
+// value: the platform's error on I/O: a DOM exception (an abort), or one that names what failed by a text code.
+function platformError(thrown: Error): boolean {
+    if (thrown instanceof DOMException || !('code' in thrown)) {
+        return thrown instanceof DOMException;
+    }
+    const { code } = thrown;
+    return typeof code === 'string';
+}
+
+// invariant: a panic is what no code threw on purpose: anything that is no error, or JavaScript's own error for a slip
+// of the code, outside any declared failure's chain and not the platform's; an error the platform throws on I/O is a
+// failure the call owes a declaration, never Spwn broken.
 export function isPanic(thrown: unknown): boolean {
+    if (!(thrown instanceof Error)) {
+        return true;
+    }
+    if (heldFailure(thrown) !== undefined || platformError(thrown)) {
+        return false;
+    }
     return (
-        !(thrown instanceof Error) ||
         thrown instanceof TypeError ||
         thrown instanceof RangeError ||
         thrown instanceof ReferenceError ||

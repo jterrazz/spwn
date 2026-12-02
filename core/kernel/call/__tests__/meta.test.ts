@@ -26,7 +26,10 @@ describe('meta', () => {
             ['a file not found', Object.assign(new Error('no such file'), { code: 'ENOENT' })],
             ['an abort', new DOMException('the call was aborted', 'AbortError')],
             ['a failure', full.of('data')],
-            ['a slip that holds a failure', new TypeError('while saving', { cause: full.of('data') })],
+            [
+                'a slip that holds a failure',
+                new TypeError('while saving', { cause: full.of('data') }),
+            ],
         ];
 
         // Then - only the value and the slips of the code are panics
@@ -57,14 +60,14 @@ describe('meta', () => {
                 throw platform('fetch failed', 'ConnectionRefused');
             },
         );
-        let code = '';
+        let failed: unknown;
         try {
             await fetching.invoke(background(), '');
         } catch (error) {
-            code = from(error).mode.code;
+            failed = error;
         }
 
         // Then - it is told as a failure the call owes a declaration, never as Spwn broken
-        expect(code).toBe(undeclared.code);
+        expect(from(failed).mode.code).toBe(undeclared.code);
     });
 });
