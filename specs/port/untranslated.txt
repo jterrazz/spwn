@@ -35,3 +35,4 @@ app/specs/engine_test.go::TestTheSocketIsTheOwnersAlone: a story of the built pr
 app/specs/engine_test.go::TestTheEngineEndsWithItsStdin: a story of the built program, owed by T5-BESIDE; meanwhile engine.bin.test.ts, "a call asked of the engine is answered through its socket, and the engine ends when its stdin closes"
 app/specs/engine_test.go::TestTheEngineEndsOnTerm: the engine's end on a signal is its process life, owed by T5-LIFE
 app/specs/engine_test.go::TestTheEngineDiesWithItsParent: death with its parent is the engine's process life, owed by T5-LIFE
+app/desktop/specs/pages/engine.json::automations.remove: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one, so serve.test.ts replays the machines' six lines alone; owed by T4-AUTOMATIONS
