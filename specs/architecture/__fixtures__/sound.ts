@@ -49,8 +49,10 @@ const harness = {
         "import { existsSync } from 'node:fs';\nexport const cell = () => ({ folder: (name: string) => existsSync(`/run/spwn-box/${name}`) });\n",
     'packages/test/cell/src/linux/marker.regex':
         'github-actions throwaway runner, marked for TIER-R by amendment 61, [0-9]{4}\n',
+    'packages/test/specification/specification.ts':
+        'export const specification = { integration: (options: object) => ({ integration: options }) };\n',
     'packages/test/specs/cell/cell.specification.ts':
-        "import { cell } from '../../cell/src/service.ts';\n\nexport const integration = { cell: cell() };\n",
+        "import { cell } from '../../cell/src/service.ts';\nimport { specification } from '../../specification/specification.ts';\n\nexport const { integration } = specification.integration({ services: { cell: cell() } });\n",
     'packages/test/specs/cell/box/box.spec.ts':
         "import { integration } from '../cell.specification.ts';\n\nconst said = 'a box';\n\ndescribe('box', () => {\n    test('one', () => {\n        integration.cell.folder(said);\n    });\n    test('two', () => {});\n});\n",
 };
