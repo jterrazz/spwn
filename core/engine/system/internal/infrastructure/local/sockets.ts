@@ -6,34 +6,53 @@ import { errnoOf } from './answered.ts';
 import type { Door as Native } from './door.ts';
 import { listened } from './listened.ts';
 
-// value: the folder the process stands in, held by a descriptor, so that it can come back to it by that descriptor.
-function here(): Answer<number> {
+// value: the folder the process stands in, held by a descriptor, so that it can come back to it by that descriptor;
+// nothing when it cannot be opened, as a folder its user may enter but not list cannot.
+function here(): number | undefined {
     try {
-        return { value: openSync('.', files.O_RDONLY + files.O_DIRECTORY) };
+        return openSync('.', files.O_RDONLY + files.O_DIRECTORY);
+    } catch {
+        return undefined;
+    }
+}
+
+function rooted(): Answer<undefined> {
+    try {
+        process.chdir('/');
+        return { value: undefined };
     } catch (error) {
         return { errno: errnoOf(error) };
     }
 }
 
-// invariant: the process stands in the folder `dir` holds for the length of `act` alone, and is back where it stood
-// when `act` ends, whatever it ends by; `act` runs synchronously, so nothing else of the process sees it moved.
-function inside<Value>(native: Native, dir: number, act: () => Answer<Value>): Answer<Value> {
+// invariant: the process stands where `enter` puts it for the length of `act` alone, and is back where it stood when
+// `act` ends, whatever it ends by; a folder it stood in that it cannot open, it cannot come back to by a descriptor,
+// so it comes back to `/` instead, and acts all the same. `act` runs synchronously, so nothing else of the process
+// sees it moved.
+function inside<Value>(
+    native: Native,
+    enter: () => Answer<undefined>,
+    act: () => Answer<Value>,
+): Answer<Value> {
     const came = here();
-    if ('errno' in came) {
-        return came;
-    }
     try {
-        const entered = native.fchdir(dir);
+        const entered = enter();
         if ('errno' in entered) {
             return entered;
         }
         try {
             return act();
         } finally {
-            native.fchdir(came.value);
+            if (came === undefined) {
+                rooted();
+            } else {
+                native.fchdir(came);
+            }
         }
     } finally {
-        closeSync(came.value);
+        if (came !== undefined) {
+            closeSync(came);
+        }
     }
 }
 
@@ -43,26 +62,37 @@ function inside<Value>(native: Native, dir: number, act: () => Answer<Value>): A
 function boundIn(native: Native, dir: number, name: string, mode: number): Answer<Listener> {
     const before = process.umask(0o777 - (mode % 0o1000));
     try {
-        return inside(native, dir, () => {
-            try {
-                return { value: listened(name) };
-            } catch (error) {
-                return { errno: errnoOf(error) };
-            }
-        });
+        return inside(
+            native,
+            () => native.fchdir(dir),
+            () => {
+                try {
+                    return { value: listened(name) };
+                } catch (error) {
+                    return { errno: errnoOf(error) };
+                }
+            },
+        );
     } finally {
         process.umask(before);
     }
 }
 
+// invariant: a listener is always let go, and the runtime takes its bare name away in the folder the process stands
+// in: in the held folder, or, when the process cannot enter it, in `/`, where no name of its user's is, or, when it
+// cannot enter `/` either, where it stands.
 function kept(native: Native, dir: number, inner: Listener): Listener {
+    const stopped = (): Answer<undefined> => {
+        inner.stop();
+        return { value: undefined };
+    };
     return {
         accept: async () => await inner.accept(),
         stop: () => {
-            inside(native, dir, () => {
-                inner.stop();
-                return { value: undefined };
-            });
+            const told = inside(native, () => native.fchdir(dir), stopped);
+            if ('errno' in told && 'errno' in inside(native, rooted, stopped)) {
+                stopped();
+            }
         },
     };
 }

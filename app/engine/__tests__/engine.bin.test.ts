@@ -1,4 +1,12 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    realpathSync,
+    rmSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +16,9 @@ const homes: string[] = [];
 
 afterAll(() => {
     for (const home of homes) {
+        if (existsSync(join(home, 'blind'))) {
+            chmodSync(join(home, 'blind'), 0o700);
+        }
         rmSync(home, { force: true, recursive: true });
     }
 });
@@ -35,6 +46,28 @@ async function answered(home: string): Promise<{ exit: number; stderr: string; s
         said = told(home, ['status']);
     }
     return said;
+}
+
+function stateOf(home: string): string {
+    return join(home, '.local', 'state', 'spwn-next');
+}
+
+// value: the engine's entry started in a home from the folder `cwd`, its stdin held.
+function startedIn(home: string, cwd: string): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
+    return Bun.spawn([process.execPath, entry], {
+        cwd,
+        env: { HOME: home },
+        stderr: 'pipe',
+        stdin: 'pipe',
+        stdout: 'ignore',
+    });
+}
+
+// value: the code an engine ended with within five seconds, or `hung`; one still running then is killed.
+async function endedWithin(engine: Bun.Subprocess): Promise<'hung' | number> {
+    const ended = await Promise.race([engine.exited, Bun.sleep(5000).then(() => 'hung' as const)]);
+    engine.kill();
+    return ended;
 }
 
 function fields(line: string): readonly unknown[] {
@@ -120,6 +153,44 @@ describe('engine.bin', () => {
         ]);
         expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u);
     });
+
+    test('an engine started from a folder its user may enter but not list answers, and ends well', async () => {
+        // Given - the engine's entry started from a folder at mode 0300, its stdin held, then the status asked
+        const home = homed();
+        const blind = join(home, 'blind');
+        mkdirSync(blind, { mode: 0o300 });
+        const opened = startedIn(home, blind);
+        const said = await answered(home);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - it answered, ended well, and let go of its socket
+        expect([said.exit, ended, readdirSync(stateOf(home))]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock'],
+        ]);
+    }, 20_000);
+
+    test('an engine whose folder becomes one its user may enter but not list still lets go of its place and ends', async () => {
+        // Given - the engine's entry started from a folder of its own, which is set to mode 0300 once it answers
+        const home = homed();
+        const blind = join(home, 'blind');
+        mkdirSync(blind, { mode: 0o700 });
+        const opened = startedIn(home, blind);
+        const said = await answered(home);
+        chmodSync(blind, 0o300);
+        await opened.stdin.end();
+        const ended = await endedWithin(opened);
+
+        // Then - it ended well, its socket gone, and its place free: no engine answers there
+        expect([
+            said.exit,
+            ended,
+            readdirSync(stateOf(home)),
+            told(home, ['status']).exit,
+        ]).toStrictEqual([0, 0, ['door', 'engine.lock'], 3]);
+    }, 20_000);
 
     test('two engines started at once in one home: one answers, the other is refused as held and ends', async () => {
         // Given - two engines' entries started together in one fresh home, their stdins held
