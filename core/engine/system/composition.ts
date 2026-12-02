@@ -1,6 +1,8 @@
+import type { Files } from './contract/files.ts';
 import type { Kernel } from './contract/kernel.ts';
 import type { System } from './contract/local.ts';
 import { Installs } from './internal/application/installs.ts';
+import { readOnlyFiles } from './internal/application/readonly.ts';
 import { Runner } from './internal/application/runner.ts';
 import { opened } from './internal/infrastructure/local/local.ts';
 
@@ -17,4 +19,10 @@ export function createSystem(kernel: Kernel): System {
         opened: async (state, home) => await opened(kernel, state, home),
         programs: new Runner(kernel),
     };
+}
+
+// value: the files of a machine that is only read, named by the machine: read and listed as the files under them, and
+// every write, removal, folder made and archive refused in the words of the door, naming the machine.
+export function readOnly(files: Files, machine: string): Files {
+    return readOnlyFiles(files, machine);
 }

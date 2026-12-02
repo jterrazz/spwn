@@ -59,10 +59,45 @@ function anotherReal(): ReturnType<typeof realKernel> {
     return realKernel(ending);
 }
 
+// value: the user a name is handed to so that it is another's: a number no account of a throwaway guest holds.
+const stranger = 4242;
+
+// value: whether a name was handed to the stranger since the last world ended, which then gives its whole ground back.
+const handed = { since: false };
+
+function chown(path: string, user: number, flag: '-h' | '-R'): void {
+    const told = Bun.spawnSync([
+        'sudo',
+        '-n',
+        'chown',
+        flag,
+        `${String(user)}:${String(user)}`,
+        path,
+    ]);
+    if (told.exitCode !== 0) {
+        throw new Error(
+            `${path} could not be handed to ${String(user)}: ${told.stderr.toString()}`,
+        );
+    }
+}
+
+// value: a name of the real kernel's ground made another's, itself and never what a link names, by sudo on the marked
+// throwaway guest the real kernel runs on alone; the ground is given back whole when the world ends.
+export function strangers(path: string): void {
+    chown(path, stranger, '-h');
+    handed.since = true;
+}
+
 function real(): World {
     const bases: string[] = [];
     return {
         end: () => {
+            if (handed.since) {
+                handed.since = false;
+                for (const base of bases) {
+                    chown(base, process.getuid?.() ?? 0, '-R');
+                }
+            }
             for (const base of bases) {
                 Bun.spawnSync(['chmod', '-R', 'u+rwx', base]);
                 rmSync(base, { force: true, recursive: true });
@@ -88,9 +123,11 @@ const makers: readonly (readonly [Name, () => World])[] = [
 // invariant: a test is run once for each kernel this host holds it to, titled with the kernel it runs on, and given
 // the way to open the ground of that kernel; what a test opened is taken away when it ends, and an emulated one that
 // refused a verb nobody read fails it. A test that starts a process is held to the real kernel alone, since the
-// emulated kernel refuses a process verb until EMULATE-PROCESS.
+// emulated kernel refuses a process verb until EMULATE-PROCESS. A test of what only the real kernel holds (another
+// owner, a pipe, a hard link out of the ground, case folded and normalised names, the memory of the process) is
+// held to the real kernel alone too: the emulator refuses a name of another owner until cases prove it.
 export function kernels(
-    held: { readonly processes?: boolean } = {},
+    held: { readonly processes?: boolean; readonly real?: boolean } = {},
 ): readonly (readonly [Name, Open])[] {
     const worlds: World[] = [];
     afterEach(() => {
@@ -99,7 +136,7 @@ export function kernels(
         }
     });
     return makers
-        .filter(([name]) => held.processes !== true || name === 'real')
+        .filter(([name]) => (held.processes !== true && held.real !== true) || name === 'real')
         .map(([name, make]) => [
             name,
             async () => {

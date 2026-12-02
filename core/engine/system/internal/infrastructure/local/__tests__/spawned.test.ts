@@ -85,7 +85,6 @@ onGuest('spawned', () => {
             mask,
         ]);
         expect(readdirSync(path).toSorted()).toStrictEqual(['again', 'file', 'link']);
-        process.chdir(import.meta.dir);
         await kernel.boot.close(opened);
         await kernel.boot.close(fd);
     });

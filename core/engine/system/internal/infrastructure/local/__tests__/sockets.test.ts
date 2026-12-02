@@ -13,14 +13,7 @@ import { join } from 'node:path';
 import { listened } from '../listened.ts';
 import { kept } from '../sockets.ts';
 import { loadedDoor } from './__setup__/door.ts';
-import { settled as kit, onGuest } from './__setup__/guest.ts';
-
-const came = process.cwd();
-
-function settled(): void {
-    process.chdir(came);
-    kit();
-}
+import { onGuest, settled } from './__setup__/guest.ts';
 
 onGuest('sockets', () => {
     afterEach(settled);

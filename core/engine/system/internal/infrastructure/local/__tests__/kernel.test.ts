@@ -192,7 +192,6 @@ onGuest('kernel', () => {
             listened.value.stop();
         }
         await kernel.boot.close(fd);
-        process.chdir(import.meta.dir);
     });
 
     test('a socket is dialled, and its letting go takes the name away in the held folder, wherever the process is', async () => {
@@ -215,7 +214,6 @@ onGuest('kernel', () => {
         expect('value' in dialled).toBe(true);
         expect([readdirSync(path), process.cwd()]).toStrictEqual([[], came]);
         await kernel.boot.close(fd);
-        process.chdir(import.meta.dir);
     });
 
     test('a dial where no socket is answers the system number for why not', async () => {
@@ -353,7 +351,6 @@ onGuest('kernel', () => {
         } catch (error) {
             listed = error instanceof Error && 'code' in error ? error.code : error;
         }
-        process.chdir(import.meta.dir);
         chmodSync(blind, 0o700);
         await kernel.boot.close(fd);
         expect([code, listed]).toStrictEqual([0, 'EACCES']);

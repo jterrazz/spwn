@@ -1,0 +1,74 @@
+import type { Context } from '../../../kernel/confirmation/context.ts';
+import type { Identity } from './local.ts';
+
+// value: a file as it was read: whether it was there, and the sum of its bytes, which a write and a removal hold
+// against what is there when they act.
+export type Seen = { readonly sum: string; readonly there: boolean };
+
+// value: a file read, its bytes and what was seen of it.
+export type Read = { readonly bytes: Uint8Array; readonly seen: Seen };
+
+// value: what a write puts at a name: the bytes, the mode a new file takes, and what was seen of the file it replaces.
+export type Put = { readonly data: Uint8Array; readonly mode: number; readonly seen: Seen };
+
+// value: how much an archive may hold: in all, in one entry, and in entries; zero or none is the default bound.
+export type Bounds = {
+    readonly entries?: number;
+    readonly most?: number;
+    readonly mostEach?: number;
+};
+
+// invariant: the one door the files of a computer are read and written through, below one folder, its root. The root
+// is the folder that was opened, held open and never reached by its path again: a root moved, replaced or swapped for
+// a link since is still that folder, so nothing read or written ever leaves it. Every refusal is thrown as a failure
+// of the system brick's modes.
+//
+// - `read`: a name is a clean path below the root, never absolute and never climbing; no link is followed on its way,
+//   a file of a second name is refused, which may be outside the root, and a file past most bytes is refused without
+//   being read whole.
+// - `write`: the file is replaced whole, or left as it was. It is refused when what is there is not what was seen,
+//   when it has a second name, when it or its folder is not the owner's, when others can write its folder, and when
+//   its folder is not there: a write makes no folder. A file kept keeps its mode; a new one takes mode.
+// - `remove`: a plain file is removed when what is there is what was seen, and nothing else is ever removed.
+// - `list`: the names right under a folder, sorted, with `.` the root; every folder on its way and the folder itself
+//   are opened with no link followed, and only by the name it has.
+// - `make`, `private`: the folder is made with every folder on its way that is not there, each made or opened with no
+//   link followed, closed to others (`private`: to everyone but the owner, mode 0700); one there is kept as it is.
+// - `unpack`: the archive lands whole at `into`, a name nothing holds, or nothing lands.
+// - `erase`: a discard, so a folder goes by one path under one rule.
+// - `move`: no file is lost: every file is copied beside `to`, read back and held to its sum, landed in one rename
+//   that never replaces, and only then taken from `from`, each file only while its bytes still sum to what landed;
+//   `from` is reached only by the name it has, never by another case or form of it.
+// - `exchange`: two names of one folder, each a file or a folder and neither a link, each reached only by the name it
+//   has, trade places in one step.
+// - `unlink`: a name is taken away as a link only when it is a link that holds the target, written as it is said.
+// - `discard`: a folder is removed whole, or nothing of it is, judged before anything goes, and it leaves its name in
+//   one rename before the first file goes; a link under it is removed and never followed.
+// - `under`: a name is under one of the folders when the deepest folder of its way that is there, or any folder above
+//   it up to the system's root, is one of them, each known by its device and its number.
+// - `identity`: the device and the number of a folder, reached as `list` reaches it.
+export type Files = {
+    readonly discard: (context: Context, folder: string) => Promise<void>;
+    readonly erase: (context: Context, folder: string) => Promise<void>;
+    readonly exchange: (context: Context, one: string, other: string) => Promise<void>;
+    readonly identity: (context: Context, folder: string) => Promise<Identity>;
+    readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
+    readonly make: (context: Context, folder: string) => Promise<void>;
+    readonly move: (context: Context, from: string, to: string) => Promise<void>;
+    readonly private: (context: Context, folder: string) => Promise<void>;
+    readonly read: (context: Context, name: string, most: number) => Promise<Read>;
+    readonly remove: (context: Context, name: string, seen: Seen) => Promise<void>;
+    readonly under: (
+        context: Context,
+        name: string,
+        folders: readonly string[],
+    ) => Promise<boolean>;
+    readonly unlink: (context: Context, name: string, target: string) => Promise<void>;
+    readonly unpack: (
+        context: Context,
+        archive: Uint8Array,
+        into: string,
+        bounds: Bounds,
+    ) => Promise<void>;
+    readonly write: (context: Context, name: string, put: Put) => Promise<void>;
+};
