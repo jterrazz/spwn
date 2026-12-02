@@ -46,9 +46,12 @@ const integer = (der: Buffer, at: number): { end: number; value: Buffer } => {
     return { end: at + 2 + size, value: der.subarray(at + 2, at + 2 + size) };
 };
 
-// value: an ASN.1 ECDSA signature as ssh words one: the format, then r and s as two `mpint`s.
-export const sshSignature = (der: Buffer): Buffer => {
+// value: the blob of an ASN.1 ECDSA signature as ssh words it: r and s as two `mpint`s.
+export const ecdsaBlob = (der: Buffer): Buffer => {
     const r = integer(der, 2);
     const s = integer(der, r.end);
-    return marshal('ecdsa-sha2-nistp256', Buffer.concat([mpint(r.value), mpint(s.value)]));
+    return Buffer.concat([mpint(r.value), mpint(s.value)]);
 };
+
+// value: an ASN.1 ECDSA signature as ssh words one: the format, then its blob.
+export const sshSignature = (der: Buffer): Buffer => marshal('ecdsa-sha2-nistp256', ecdsaBlob(der));

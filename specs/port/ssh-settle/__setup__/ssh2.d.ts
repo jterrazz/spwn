@@ -146,8 +146,8 @@ declare module 'ssh2' {
     export const Server: new (config: ServerConfig) => Listener;
 
     export interface AgentWire extends Duplex {
-        failureReply: (request: unknown) => void;
         getIdentitiesReply: (request: unknown, keys: ParsedKey[]) => void;
+        signReply: (request: unknown, signature: Buffer) => void;
     }
     export const AgentProtocol: new (client: boolean) => AgentWire;
 
