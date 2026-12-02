@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs';
+
 import { zip } from '../__setup__/archives.ts';
 import {
     bytes,
@@ -6,6 +8,7 @@ import {
     Disk,
     filesOf,
     kernels,
+    localOf,
     settled,
     textOf,
 } from '../__setup__/disk.ts';
@@ -13,6 +16,11 @@ import { asLaid, hazardous, untouched } from '../__setup__/hazardous.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
+
+// value: how many descriptors this process holds, as its system lists them.
+function descriptors(): number {
+    return readdirSync(existsSync('/proc/self/fd') ? '/proc/self/fd' : '/dev/fd').length;
+}
 
 describe('roots', () => {
     afterEach(settled);
@@ -100,6 +108,52 @@ describe('roots', () => {
 
             // Then - it is the one of the folder that was opened
             expect(read).toBe('mine');
+        },
+    );
+
+    test.each(kernels())(
+        'a root asked again, by its name or a link to it, is the files already held, and a folder put at its name since is other files (%s)',
+        async (_name, open) => {
+            // Given - the system opened, a folder, and a link to it
+            const ground = await open();
+            const local = await localOf(ground);
+            const root = await ground.folder('root-');
+            const at = await ground.folder('at-');
+            await ground.symlink(root, `${at}/home`);
+
+            // When - its files are asked by its name and by the link, then of a folder put at its name
+            const first = await local.files(root);
+            const again = [await local.files(root), await local.files(`${at}/home`)];
+            await ground.rename(root, `${root}.moved`);
+            await ground.mkdir(root, 0o700);
+            const replaced = await local.files(root);
+
+            // Then - the same files answer the same folder, and other files the folder that replaced it
+            expect([...again.map((each) => each === first), replaced === first]).toStrictEqual([
+                true,
+                true,
+                false,
+            ]);
+        },
+    );
+
+    test.each(kernels({ real: true }))(
+        'real-only: the files of a root asked 500 times hold one descriptor (%s)',
+        async (_name, open) => {
+            // Given - the system opened, a root, and the descriptors this process holds once its files are asked
+            const ground = await open();
+            const local = await localOf(ground);
+            const root = await ground.folder('root-');
+            await local.files(root);
+            const before = descriptors();
+
+            // When - they are asked 499 times more
+            for (let asked = 1; asked < 500; asked += 1) {
+                await local.files(root);
+            }
+
+            // Then - no descriptor more is held
+            expect(descriptors()).toBe(before);
         },
     );
 });

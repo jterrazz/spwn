@@ -20,6 +20,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
             return told;
         }
         const { door } = told;
+        const kept = new Map<string, Door>();
         return {
             local: {
                 dial: async (path) => {
@@ -29,7 +30,7 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
                         : dialled.value;
                 },
                 exit: (code) => kernel.self.exit(code),
-                files: async (root) => await folder(kernel, door, root),
+                files: async (root) => await folder(kernel, door, root, kept),
                 held: async (at) => await held(kernel, door, at),
                 now: () => kernel.clock.now(),
                 peer: async (connection) => await door.peercred(connection),
@@ -47,8 +48,15 @@ export async function opened(kernel: Kernel, state: string, home: string): Promi
 }
 
 // invariant: the root is resolved once, its links followed, then opened as a folder with no link at its end and held
-// by its descriptor from then on; what cannot be resolved or opened is no folder.
-async function folder(kernel: Kernel, door: Verbs, root: string): Promise<Door> {
+// by its descriptor from then on; what cannot be resolved or opened is no folder. One files are held per folder,
+// known by its device and its number: a folder asked again, by any name, answers the files that hold it, and the
+// descriptor opened to know it is closed, so the descriptors held are the folders asked, however often.
+async function folder(
+    kernel: Kernel,
+    door: Verbs,
+    root: string,
+    kept: Map<string, Door>,
+): Promise<Door> {
     const resolved = await kernel.boot.realpath(root);
     if ('errno' in resolved) {
         throw noFolder.because(root, kernel.named(resolved.errno));
@@ -57,7 +65,20 @@ async function folder(kernel: Kernel, door: Verbs, root: string): Promise<Door> 
     if ('errno' in fd) {
         throw noFolder.because(root, kernel.named(fd.errno));
     }
-    return new Files(kernel, door, fd.value);
+    const stat = await kernel.boot.fstat(fd.value);
+    if ('errno' in stat) {
+        await kernel.boot.close(fd.value);
+        throw noFolder.because(root, kernel.named(stat.errno));
+    }
+    const known = `${String(stat.value.dev)}:${String(stat.value.ino)}`;
+    const already = kept.get(known);
+    if (already !== undefined) {
+        await kernel.boot.close(fd.value);
+        return already;
+    }
+    const files = new Files(kernel, door, fd.value);
+    kept.set(known, files);
+    return files;
 }
 
 function described(thrown: unknown): string {

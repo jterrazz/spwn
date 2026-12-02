@@ -2,6 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem } from '../../../composition.ts';
 import type { Files } from '../../../contract/files.ts';
+import type { Local } from '../../../contract/local.ts';
 import type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
 
 export {
@@ -99,13 +100,19 @@ export class Disk {
 // value: the files below a root, as the engine reaches them: the system composed over the ground's kernel, opened for
 // a state folder of the ground's own, and its door to the files of that root.
 export async function filesOf(ground: Ground, root: string): Promise<Files> {
+    const local = await localOf(ground);
+    return await local.files(root);
+}
+
+// value: the system composed over the ground's kernel, opened for a state folder of the ground's own.
+export async function localOf(ground: Ground): Promise<Local> {
     const state = await ground.folder('state-');
     const home = state.slice(0, state.lastIndexOf('/'));
     const told = await createSystem(ground.kernel).opened(state, home);
     if ('refused' in told) {
         throw new Error(told.refused);
     }
-    return await told.local.files(root);
+    return told.local;
 }
 
 // value: a fresh root of the ground, its files, and the disk it is read back by.
