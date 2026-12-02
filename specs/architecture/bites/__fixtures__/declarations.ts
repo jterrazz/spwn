@@ -54,7 +54,7 @@ export const fixturesI01: readonly Fixture[] = [
         breaks: 'a primitive that imports the API',
         patch: { 'primitives/board/composition.ts': "import '@spwn/core/extension';\n" },
         says: [
-            `primitives/board/composition.ts: imports core/extension/extension.ts, and primitives does not import core/extension: ${downward}`,
+            `primitives/board/composition.ts: imports core/extension/index.ts, and primitives does not import core/extension: ${downward}`,
         ],
     },
     {

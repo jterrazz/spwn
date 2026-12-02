@@ -1,4 +1,4 @@
-import type { Asked, Cell, Pick } from '@spwn/extension';
+import type { Asked, Cell, Pick } from '@spwn/core/extension/display';
 
 import { dotted, marked } from '../../../../src/infrastructure/outbound/demo/cells.ts';
 

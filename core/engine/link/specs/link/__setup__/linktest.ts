@@ -1,4 +1,5 @@
 import type { Socket } from 'node:net';
+import type { Duplex } from 'node:stream';
 
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { greet, of } from '../../../../../kernel/channel/channel.ts';
@@ -12,6 +13,7 @@ import type { Mac as Device } from '../../../../device/specs/device/__setup__/ma
 import { compose } from '../../../composition.ts';
 import type { Dialed, Link } from '../../../composition.ts';
 import { pair } from '../../../internal/infrastructure/door/__tests__/__setup__/held.ts';
+import type { Bytes } from '../../../internal/infrastructure/door/bytes.ts';
 import { anything, calls, guards, newRan, noInput } from './specimen.ts';
 import type { Option, Ran } from './specimen.ts';
 import { Wire } from './transport.adapter.ts';
@@ -89,11 +91,12 @@ export async function newMacOf(name: string, version: string, ...options: Option
             const [said, signature] = await brick.sign(context, message);
             return [swapped ?? said, signature];
         },
-        tried: (context, row) => {
+        tried: async (context, row) => {
             tried.add(row);
             for (const one of options) {
                 one.tells?.(context, row);
             }
+            await Promise.resolve();
         },
     });
     return {
@@ -191,4 +194,39 @@ export async function reachOf(mac: Mac, door: Mac, name: string): Promise<Dialed
 // value: one connection on this host's loopback, as its two ends.
 export async function connection(): Promise<readonly [near: Socket, far: Socket]> {
     return await pair();
+}
+
+// value: one end of a connection as the agent takes it: its bytes as they come, nothing once it ended.
+export function bytesOf(socket: Duplex): Bytes {
+    const chunks: Uint8Array[] = [];
+    const waiting: ((bytes: Uint8Array | undefined) => void)[] = [];
+    let ended = false;
+    socket.on('data', (chunk: Buffer) => {
+        const reader = waiting.shift();
+        if (reader === undefined) {
+            chunks.push(chunk);
+        } else {
+            reader(chunk);
+        }
+    });
+    socket.on('close', () => {
+        ended = true;
+        for (const reader of waiting.splice(0)) {
+            reader(undefined);
+        }
+    });
+    return {
+        read: async () => {
+            const first = chunks.shift();
+            if (first !== undefined || ended) {
+                return first;
+            }
+            return await new Promise((resolve) => {
+                waiting.push(resolve);
+            });
+        },
+        write: (bytes) => {
+            socket.write(bytes);
+        },
+    };
 }

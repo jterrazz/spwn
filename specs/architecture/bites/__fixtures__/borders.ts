@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { brick, coreExports, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
@@ -27,9 +27,17 @@ const contractAlone = 'a brick reaches another through its contract alone';
 
 const exportsAlone = 'a zone exports the contracts and the compositions of its bricks alone';
 
-const theApi = 'an extension imports the API (core/extension), the standard library and itself';
+const theApi =
+    'an extension imports the two faces of the API (core/extension/index.ts, core/extension/display.ts) and itself';
+
+const reachesHost = 'an extension reaches the host in internal/infrastructure/ alone, under the grant host-files';
 
 const notListed = 'a library the skeleton does not list for it';
+
+const declaredExports = { '.': { types: './index.d.ts' } };
+
+const declaresAlone =
+    '@types/ssh2 holds declarations alone: no code, unpublished, and nothing a consumer installs beside it';
 
 const unread = 'an import names its module in a literal, so that the graph reads it';
 
@@ -185,6 +193,75 @@ export const fixturesI09: readonly Fixture[] = [
     },
     {
         rule: 'I-09',
+        breaks: 'an extension that imports a file of the API behind its faces',
+        patch: {
+            'core/package.json': member('@spwn/core', {
+                exports: { ...coreExports, './extension/strict': './extension/strict.ts' },
+            }),
+            'extensions/accounts/internal/application/signins.ts': "import { strict } from '@spwn/core/extension/strict';\n",
+        },
+        says: [`extensions/accounts/internal/application/signins.ts: imports @spwn/core/extension/strict: ${theApi}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an extension that reaches the host outside its adapters',
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "import { join } from 'node:path';\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports node:path: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an extension that reaches Bun from its composition',
+        patch: { 'extensions/storage/extension.ts': "import { Database } from 'bun:sqlite';\n" },
+        says: [`extensions/storage/extension.ts: imports bun:sqlite: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an adapter of an extension whose owner granted no host-files',
+        patch: { 'extensions/storage/internal/infrastructure/disk/disk.ts': "import { statfs } from 'node:fs';\n" },
+        says: [
+            `extensions/storage/internal/infrastructure/disk/disk.ts: imports node:fs, and extensions/storage/extension.yaml grants no host-files: ${reachesHost}`,
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an adapter of an extension whose grant of host-files was taken away',
+        patch: { 'extensions/accounts/extension.yaml': manifest('accounts') },
+        says: [
+            `extensions/accounts/internal/infrastructure/local/local.ts: imports node:fs, and extensions/accounts/extension.yaml grants no host-files: ${reachesHost}`,
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension's code that imports its own test, which reaches the host",
+        patch: {
+            'extensions/accounts/internal/application/signins.ts': "import '../../__tests__/accounts.test.ts';\n",
+        },
+        says: [
+            "extensions/accounts/internal/application/signins.ts: imports extensions/accounts/__tests__/accounts.test.ts: an extension's code never imports a proof of its own, which reaches what its code may not",
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension's code that imports its own specs, which reach the emulator",
+        patch: { 'extensions/accounts/extension.ts': "import { fake } from './specs/fake/fake.ts';\n" },
+        says: [
+            "extensions/accounts/extension.ts: imports extensions/accounts/specs/fake/fake.ts: an extension's code never imports a proof of its own, which reaches what its code may not",
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by Bun's import.meta.require",
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = import.meta.require('node:fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports node:fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by the runtime's process.getBuiltinModule",
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = process.getBuiltinModule('fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
         breaks: 'an extension that names another in a type',
         patch: { 'extensions/accounts/contract/list.ts': "export type Other = typeof import('../../storage/extension.ts');\n" },
         says: ['extensions/accounts/contract/list.ts: imports extensions/storage/extension.ts: an extension never imports another'],
@@ -316,6 +393,85 @@ export const fixturesI10: readonly Fixture[] = [
         breaks: 'a require whose module is a value',
         patch: { 'core/kernel/call/call.ts': "const name = 'x';\nexport const loaded = require(name);\n" },
         says: [`core/kernel/call/call.ts: imports by require(name): ${unread}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'code in the member that declares the transport library',
+        patch: { 'packages/ssh2-types/index.ts': 'export const signed = true;\n' },
+        says: [`packages/ssh2-types/index.ts: is no declaration: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a script of the member that declares the transport library, below its root',
+        patch: { 'packages/ssh2-types/lib/protocol/constants.js': 'export const SUPPORTED_KEX = [];\n' },
+        says: [`packages/ssh2-types/lib/protocol/constants.js: is no declaration: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, published',
+        patch: {
+            'packages/ssh2-types/package.json': `${JSON.stringify({ name: '@types/ssh2', exports: { '.': { types: './index.d.ts' } } }, null, 4)}\n`,
+        },
+        says: [`packages/ssh2-types/package.json: is not private: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, with what a consumer installs beside it',
+        patch: {
+            'packages/ssh2-types/package.json': member('@types/ssh2', {
+                dependencies: { ssh2: '1.17.0' },
+                exports: declaredExports,
+                peerDependencies: { '@types/node': '26.6.5' },
+            }),
+        },
+        says: [
+            `packages/ssh2-types/package.json: dependencies names ssh2: ${declaresAlone}`,
+            `packages/ssh2-types/package.json: peerDependencies names @types/node: ${declaresAlone}`,
+        ],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'code in the member that declares the transport library, named as a configuration of a tool',
+        patch: { 'packages/ssh2-types/vite.config.ts': 'export const signed = true;\n' },
+        says: [`packages/ssh2-types/vite.config.ts: is no declaration: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, with a script, an entry and a command',
+        patch: {
+            'packages/ssh2-types/package.json': member('@types/ssh2', {
+                bin: { ssh2: './index.js' },
+                exports: declaredExports,
+                main: './index.js',
+                scripts: { postinstall: 'node index.js' },
+            }),
+        },
+        says: [
+            `packages/ssh2-types/package.json: scripts is set: ${declaresAlone}`,
+            `packages/ssh2-types/package.json: main is set: ${declaresAlone}`,
+            `packages/ssh2-types/package.json: bin is set: ${declaresAlone}`,
+        ],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'the member that declares the transport library, exporting code beside its declarations',
+        patch: {
+            'packages/ssh2-types/package.json': member('@types/ssh2', {
+                exports: { '.': { default: './index.js', types: './index.d.ts' } },
+            }),
+        },
+        says: [`packages/ssh2-types/package.json: exports more or less than ./index.d.ts: ${declaresAlone}`],
+    },
+    {
+        rule: 'I-10',
+        breaks: 'a statement that runs, in the declarations of the transport library',
+        patch: {
+            'packages/ssh2-types/index.d.ts': "declare module 'ssh2' {\n    export const Server: unknown;\n}\nconst loaded = 1;\nimport { Server } from 'ssh2';\n",
+        },
+        says: [
+            `packages/ssh2-types/index.d.ts:4: a statement that declares nothing: ${declaresAlone}`,
+            `packages/ssh2-types/index.d.ts:5: a statement that declares nothing: ${declaresAlone}`,
+        ],
     },
 ];
 

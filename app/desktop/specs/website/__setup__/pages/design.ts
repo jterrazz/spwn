@@ -1,4 +1,4 @@
-import type { PageDocument } from '@spwn/extension';
+import type { PageDocument } from '@spwn/core/extension/display';
 
 // value: the colour tokens and the marks the glimpses of the accepted Design page show, in its order.
 const COLOURS = [

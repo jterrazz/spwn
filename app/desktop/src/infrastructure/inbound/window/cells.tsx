@@ -1,4 +1,4 @@
-import type { Action, Asked, Cell, PageDocument, Pick } from '@spwn/extension';
+import type { Action, Asked, Cell, PageDocument, Pick } from '@spwn/core/extension/display';
 import type { ReactElement, ReactNode } from 'react';
 
 import {

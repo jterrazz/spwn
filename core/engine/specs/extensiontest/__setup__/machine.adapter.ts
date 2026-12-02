@@ -1,19 +1,13 @@
-import type { Extension } from '../../../../../extension/extension.ts';
-import type {
-    Entry,
-    Machine as Handle,
-    Home,
-    Ran,
-    Rooted,
-} from '../../../../../extension/machine.ts';
-import { Program } from '../../../../../kernel/command/command.ts';
-import { resolve } from '../../../../../kernel/configuration/configuration.ts';
-import type { Values } from '../../../../../kernel/configuration/configuration.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Exit } from '../../../../../kernel/failure/failure.ts';
-import { calls, entries, homeless, noMachine, scoped, section } from '../../../../host/host.ts';
-import type { RootPort } from '../../../../system/contract/root.ts';
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Entry, Machine as Handle, Home, Ran, Rooted } from '../../../../extension/machine.ts';
+import { Program } from '../../../../kernel/command/command.ts';
+import { resolve } from '../../../../kernel/configuration/configuration.ts';
+import type { Values } from '../../../../kernel/configuration/configuration.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Exit } from '../../../../kernel/failure/failure.ts';
+import { calls, entries, homeless, noMachine, scoped, section } from '../../../host/host.ts';
+import type { RootPort } from '../../../system/contract/root.ts';
 import { doorOf, heldAt, laid } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';

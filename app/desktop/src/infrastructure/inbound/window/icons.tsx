@@ -1,4 +1,4 @@
-import type { Icon as PageIcon } from '@spwn/extension';
+import type { Icon as PageIcon } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
 const DOTS = [3.5, 8, 12.5];

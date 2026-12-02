@@ -1,9 +1,14 @@
-import type { Navigation, NavigationEntry, NavigationPlace, PageRead } from '@spwn/extension';
+import type {
+    Navigation,
+    NavigationEntry,
+    NavigationPlace,
+    PageRead,
+} from '@spwn/core/extension/display';
 import { memo, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';
-import type { EngineLine } from '../../../application/gateway/engine.ts';
+import type { EngineLine, Space } from '../../../application/gateway/engine.ts';
 import { back, entered, forward, opened, placed } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { showing } from '../../../application/page/state.ts';
@@ -51,7 +56,7 @@ function Crumb({
     state,
 }: {
     readonly act: Act;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
     readonly state: Navigated;
 }): ReactElement {
     const place = placed(navigation, state.page);
@@ -87,7 +92,7 @@ export function Top({
     state,
 }: {
     readonly act: Act;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
     readonly sought?: string | undefined;
     readonly state: Navigated;
 }): ReactElement {
@@ -234,7 +239,7 @@ export function Page({
 }: {
     readonly hands: Hands;
     readonly line: EngineLine;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
     readonly read: PageRead;
     readonly state: Navigated;
     readonly told: Told;

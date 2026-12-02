@@ -1,12 +1,15 @@
-import type { Block } from './block.ts';
-import type { Asked } from './tree.ts';
-import type { Action, Icon, Outcome, Pattern, Pick } from './value.ts';
+import type { Block } from './blocks.ts';
+import type { Asked } from './navigation.ts';
+import type { Action, Icon, Outcome, Pattern, Pick } from './values.ts';
 
-export type * from './block.ts';
-export type * from './tree.ts';
-export type * from './value.ts';
+export type * from './blocks.ts';
+export type * from './navigation.ts';
+export type * from './values.ts';
 
-/** The number of the API this surface is written for: the one every manifest carries. */
+/**
+ * The number every manifest carries, for both faces of the API: 0 promises nothing; it rises each time the surface of
+ * the API changes.
+ */
 export const api = 31;
 
 /**
@@ -49,11 +52,12 @@ export type PageRead =
     | { readonly state: 'loading' };
 
 /**
- * One call of the program, as its command line names it: what it is made on, the value of the input its declaration
- * marks as its subject or the machine it acts on, and its arguments, each under the name its declaration gives the
- * input. It holds no word of confirmation: only the sheet of the program confirms.
+ * One call of the program a page makes, as its command line names it: what it is made on, the value of the input its
+ * declaration marks as its subject or the machine it acts on, and its arguments, each under the name its declaration
+ * gives the input. It holds no word of confirmation: only the sheet of the program confirms. It is never the API's
+ * `Call`, the act an extension declares.
  */
-export type Call = {
+export type CallLine = {
     readonly arguments: Readonly<Record<string, string>>;
     readonly call: string;
     readonly target?: string;
@@ -78,7 +82,7 @@ export type Page = {
  * of the page, and made through the sheets of the program.
  */
 export type Client = {
-    readonly act: (call: Call) => Promise<Outcome>;
+    readonly act: (call: CallLine) => Promise<Outcome>;
     readonly read: (call: string, asked: Asked) => Promise<unknown>;
 };
 

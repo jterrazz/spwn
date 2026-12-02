@@ -1,3 +1,4 @@
+import { example } from '@spwn/extensions/example';
 import { settled, ubuntu } from '@spwn/test/double';
 import { chmodSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,9 +6,8 @@ import { join } from 'node:path';
 
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { example } from '../__fixtures__/example.ts';
-import { laid, ownerOf } from './__setup__/home.ts';
-import { newMachine } from './__setup__/machine.adapter.ts';
+import { laid, ownerOf } from '../__setup__/home.ts';
+import { newMachine } from '../__setup__/machine.adapter.ts';
 import { systemOf, systems } from './__setup__/systems.ts';
 
 const folders: string[] = [];

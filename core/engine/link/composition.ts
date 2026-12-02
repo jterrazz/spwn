@@ -18,6 +18,7 @@ import type {
     Sign,
 } from './internal/application/link.ts';
 import { agent as agentDoor } from './internal/infrastructure/door/agent.ts';
+import type { Bytes } from './internal/infrastructure/door/bytes.ts';
 import { dial as dialDoor } from './internal/infrastructure/door/dial.ts';
 import { answer as answerDoor } from './internal/infrastructure/door/door.ts';
 import type { Door } from './internal/infrastructure/door/door.ts';
@@ -52,7 +53,7 @@ export type Given = {
     readonly proves?: Proves;
     readonly recognize: (context: Context, line: string) => Promise<Row>;
     readonly sign?: Sign;
-    readonly tried?: (context: Context, device: Row) => void;
+    readonly tried?: (context: Context, device: Row) => Promise<void>;
 };
 
 // value: the words of a command as one line a POSIX shell reads back into the same words, each quoted whole; a word
@@ -68,12 +69,12 @@ export { carry } from './internal/infrastructure/door/carry.ts';
 // the dial over one connection, `open` and `reach` the same over the network. `guest` dials a guest's own sshd over one
 // connection, as the user named and under the print of the host key pinned for it, and `reachGuest` the same at an
 // address of the network. `agent` is the ssh agent the owner's own ssh signs a login to a machine of this Mac through,
-// over one connection: it holds this Mac's device key alone and signs a login only to a session bound to a host key
+// over one connection of bytes, as the engine takes it: it holds this Mac's device key alone and signs a login only to a session bound to a host key
 // `pinned` says is the one pinned for a machine of this Mac, its line `ssh-ed25519` then its key.
 export type Link = {
     readonly agent: (
         context: Context,
-        stream: Duplex,
+        connection: Bytes,
         pinned: (context: Context, hostKey: string) => Promise<boolean>,
     ) => Promise<void>;
     readonly answer: (context: Context, stream: Duplex) => Promise<void>;
@@ -181,8 +182,8 @@ export function compose(given: Given): Link {
     const opened = doorOf(given, link, key);
     const dialed = dialer(given, link, key);
     return {
-        agent: async (context, stream, pinned) => {
-            await agentDoor(context, stream, key, pinned);
+        agent: async (context, connection, pinned) => {
+            await agentDoor(context, connection, key, pinned);
         },
         answer: async (context, stream) => {
             await answerDoor(opened, context, stream);

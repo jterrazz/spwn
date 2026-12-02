@@ -53,9 +53,9 @@ importers:
 
   app/desktop:
     dependencies:
-      '@spwn/extension':
+      '@spwn/core':
         specifier: workspace:*
-        version: link:../../core/extension/package
+        version: link:../../core
       '@tauri-apps/api':
         specifier: ^2.9.0
         version: 2.13.0
@@ -104,28 +104,38 @@ importers:
         specifier: 1.17.0
         version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
     devDependencies:
+      '@spwn/extensions':
+        specifier: workspace:*
+        version: link:../extensions
       '@spwn/test':
         specifier: workspace:*
         version: link:../packages/test
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      '@types/ssh2':
+        specifier: workspace:*
+        version: link:../packages/ssh2-types
       bun-types:
         specifier: 1.4.5
         version: 1.4.5
 
-  core/extension/package:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.5
-        version: 26.6.5
-
   extensions:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
       bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
+
+  packages/ssh2-types:
+    devDependencies:
+      '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
 
@@ -152,6 +162,9 @@ importers:
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
+      '@types/ssh2':
+        specifier: workspace:*
+        version: link:../packages/ssh2-types
       bun-types:
         specifier: 1.4.5
         version: 1.4.5

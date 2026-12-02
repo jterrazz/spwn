@@ -1,4 +1,4 @@
-import type { Action, NavigationEntry, PageDocument } from '@spwn/extension';
+import type { Action, NavigationEntry, PageDocument } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
 import {

@@ -1,6 +1,6 @@
 import { compose, home, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
-import { loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
+import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -31,7 +31,9 @@ const refused =
     core instanceof FailureError
         ? core
         : await new Process({
+              agent: core.agent,
               calls: core.calls,
+              data: data(variable),
               held: kernel.self.held,
               home: home() ?? '',
               log: {

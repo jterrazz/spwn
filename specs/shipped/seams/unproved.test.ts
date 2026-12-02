@@ -8,6 +8,12 @@ import { unproved } from '../__setup__/unproved.ts';
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const built = mkdtempSync(join(tmpdir(), 'unproved-'));
 const engine = '.artifacts/bun/engine';
+const unbundled = (
+    /^UNBUNDLED = (?<flags>.+)$/mu.exec(readFileSync(join(tree, 'Makefile'), 'utf8'))?.groups
+        ?.flags ?? ''
+)
+    .split(' ')
+    .filter((flag) => flag !== '');
 const unknown = [
     `refused: the metafile of ${engine} cannot be read, so whether a seam of a proof reached its build is unknown`,
 ];
@@ -34,6 +40,7 @@ function build(
             process.execPath,
             'build',
             '--compile',
+            ...unbundled,
             `--metafile=${meta}`,
             `--outfile=${program}`,
             entry,
