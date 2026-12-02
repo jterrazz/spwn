@@ -1,6 +1,7 @@
-import { calls, home } from '@spwn/core/engine/engine';
+import { compose, home } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
-import { socket, state } from '@spwn/core/kernel/configuration/place';
+import { keychainFile, sheet } from '@spwn/core/engine/vault';
+import { loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -13,10 +14,21 @@ import { stamped } from './stamped.ts';
 // it is held by are the kernel's.
 const kernel = realKernel((code) => process.exit(code));
 const since = stamped(kernel.clock.now());
-const place = state((name) => (name === 'HOME' ? home() : undefined));
+const variable = (name: string): string | undefined => (name === 'HOME' ? home() : undefined);
+const place = state(variable);
+const system = createSystem(kernel);
+const keychain = loginKeychain(variable);
+const mac = process.platform === 'darwin';
+const core = compose({
+    programs: system.programs,
+    started: { pid: kernel.self.pid, since, socket: join(place, socket) },
+    ...(mac && keychain !== '' ? { keychain: keychainFile(system.programs, keychain) } : {}),
+    ...(mac ? { presence: sheet(system.programs) } : {}),
+});
 const engine = new Process({
-    calls: calls({ pid: kernel.self.pid, since, socket: join(place, socket) }),
+    calls: core.calls,
     held: kernel.self.held,
+    remember: core.remember,
     home: home() ?? '',
     log: {
         write: (line) => {
@@ -24,7 +36,7 @@ const engine = new Process({
         },
     },
     state: place,
-    system: createSystem(kernel),
+    system,
 });
 const refused = await engine.run(background());
 if (refused !== undefined) {

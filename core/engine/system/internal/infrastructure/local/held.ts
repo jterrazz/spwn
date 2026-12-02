@@ -1,6 +1,7 @@
 import { dirname } from 'node:path';
 
-import type { Described, Door, Kernel } from '../../../contract/kernel.ts';
+import { failed } from '../../../contract/errors.ts';
+import type { Described, Door, Kernel, Stat } from '../../../contract/kernel.ts';
 import type { Held, Identity, Locked } from '../../../contract/local.ts';
 
 // invariant: the folder of the engine's state is judged from the home down before anything is made or loaded in it:
@@ -204,8 +205,60 @@ async function locked(
     return { release };
 }
 
+// value: what a bare name of the folder holds, read with no link followed; nothing when nothing is there.
+async function named(
+    kernel: Kernel,
+    door: Door,
+    where: { readonly folder: number; readonly name: string; readonly state: string },
+): Promise<Stat | undefined> {
+    const told = await door.fstatat(where.folder, where.name, door.constants.AT_SYMLINK_NOFOLLOW);
+    if ('value' in told) {
+        return told.value;
+    }
+    if (told.errno === door.constants.ENOENT) {
+        return undefined;
+    }
+    throw failed.of(`${where.state}/${where.name}: ${kernel.named(told.errno)}`);
+}
+
+// invariant: a file of the folder is opened through its descriptor, made at 0600 when it is not there, never through
+// a link: a link at its name is told `link` and nothing is made where it leads. It is read through the descriptor it
+// was opened by, then closed.
+async function madeIn(
+    kernel: Kernel,
+    door: Door,
+    where: { readonly folder: number; readonly name: string; readonly state: string },
+): Promise<'link' | Stat> {
+    const { constants: numbers } = door;
+    const flags = numbers.O_RDWR + numbers.O_CREAT + numbers.O_NOFOLLOW;
+    const told = await door.openat(where.folder, where.name, flags, 0o600);
+    if ('errno' in told) {
+        if (told.errno === numbers.ELOOP) {
+            return 'link';
+        }
+        throw failed.of(`${where.state}/${where.name}: ${kernel.named(told.errno)}`);
+    }
+    const stat = await kernel.boot.fstat(told.value);
+    await door.close(told.value);
+    if ('errno' in stat) {
+        throw failed.of(`${where.state}/${where.name}: ${kernel.named(stat.errno)}`);
+    }
+    return stat.value;
+}
+
+// value: whether the path of the folder still leads to the folder held by its descriptor, read with no link followed.
+async function stillHere(kernel: Kernel, fd: number, state: string): Promise<boolean> {
+    const [kept, named] = [await kernel.boot.fstat(fd), await kernel.boot.lstat(state)];
+    return (
+        'value' in kept &&
+        'value' in named &&
+        kept.value.dev === named.value.dev &&
+        kept.value.ino === named.value.ino
+    );
+}
+
 // value: the folder of the state opened with no link followed, its user's alone at 0700, and held by its descriptor
-// for every verb the socket needs; or the sentence that refuses it.
+// for every verb the socket and the memory need; or the sentence that refuses it.
 export async function held(kernel: Kernel, door: Door, state: string): Promise<Held | string> {
     const fd = await opened(kernel, state);
     if (typeof fd === 'string') {
@@ -217,6 +270,10 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         close: async () => {
             await door.close(fd);
         },
+        here: async () => await stillHere(kernel, fd, state),
+        made: async (name) => await madeIn(kernel, door, { folder: fd, name, state }),
+        path: state,
+        stat: async (name) => await named(kernel, door, { folder: fd, name, state }),
         listen: async (name) => {
             const told = await kernel.listen(fd, name, 0o600);
             if ('errno' in told) {

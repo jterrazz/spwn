@@ -59,6 +59,9 @@ export type Fields = {
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
+    // value: the opening of the memory in the folder the engine holds, once it holds its lock, which answers what
+    // closes it; none opens nothing.
+    readonly remember?: ((folder: Held, uid: number) => Promise<() => Promise<void>>) | undefined;
     readonly state: string;
     // value: the system the engine opens at its start, the composition root's to name: the real one in a shipped
     // program, never chosen at run time.
@@ -66,6 +69,13 @@ export type Fields = {
 };
 
 const nowhere: Log = { write: () => undefined };
+
+// value: no memory to open: nothing to close.
+async function unremembered(): Promise<() => Promise<void>> {
+    return await Promise.resolve(async () => {
+        await Promise.resolve();
+    });
+}
 
 // value: no stream to be held by: its end comes only with its letting go.
 function unheld(): Hold {
@@ -201,6 +211,24 @@ export class Process {
         if (stale !== undefined) {
             return stale;
         }
+        const remember = this.fields.remember ?? unremembered;
+        const forget = await remember(folder, local.uid).catch((error: unknown) => error);
+        if (typeof forget !== 'function') {
+            return forget instanceof FailureError ? forget : unplaced.of(`${this.state}: ${String(forget)}`);
+        }
+        try {
+            return await this.served(context, folder, local);
+        } finally {
+            await forget();
+        }
+    }
+
+    // invariant: the socket is bound once the memory is open, and let go before it closes.
+    private async served(
+        context: Context,
+        folder: Held,
+        local: Local,
+    ): Promise<FailureError | undefined> {
         const bound = await this.bound(folder);
         if ('refused' in bound) {
             return bound.refused;
