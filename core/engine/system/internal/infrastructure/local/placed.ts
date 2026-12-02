@@ -16,7 +16,7 @@ import { join } from 'node:path';
 // invariant: the door is loaded from a file this process wrote, never from one it finds. The system's temporary folder
 // is not this program's alone: Bun writes an embedded addon there and loads a file of the same name and size it finds,
 // without reading its bytes. So the bytes the program carries are held to the digest its build fixed, then written,
-// under a name no one could guess, into a folder of the engine's own state folder that this user alone may enter, and
+// under a name no one could guess, into a folder of the state folder it is given that this user alone may enter, and
 // made there only if no file holds that name. The folder is judged on every start, and a folder that is not this
 // user's alone refuses the start.
 

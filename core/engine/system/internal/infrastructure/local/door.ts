@@ -249,7 +249,7 @@ export function loaded(where: { readonly fd: number; readonly path: string }): O
         : { refused: 'refused: the door of the system did not load whole' };
 }
 
-// value: the door this program carries, loaded from the folder `door` of the engine's state folder.
+// value: the door this program carries, loaded from the folder `door` of the state folder it is given.
 export function opened(state: string): Opened {
     let bytes: Uint8Array;
     try {
