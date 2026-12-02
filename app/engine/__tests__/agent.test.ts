@@ -67,21 +67,21 @@ describe('agent', () => {
 
     test('the agent socket is bound for its owner alone, at mode 0600', async () => {
         // Given - an agent bound in the folder of the state
-        const g = grounded();
+        const g = await grounded();
         process.chdir(g.p.state);
         const [context, cancel] = withCancel(background());
-        const unagent = agent(context, g.folder, {
+        const unagent = await agent(context, g.folder, {
             agent: async () => {
                 await Promise.resolve();
             },
-            peer: () => ({ value: user }),
+            peer: async () => await Promise.resolve({ value: user }),
         });
         const bound = lstatSync(join(g.p.state, agentSocket));
         cancel();
         if (typeof unagent !== 'string') {
             await unagent();
         }
-        g.folder.close();
+        await g.folder.close();
 
         // Then - a socket of this user's, which no one else may read or write
         expect([typeof unagent, bound.isSocket(), bound.uid, bound.mode % 0o1000]).toStrictEqual([
