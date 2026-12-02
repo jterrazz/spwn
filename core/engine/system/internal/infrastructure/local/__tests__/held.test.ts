@@ -335,4 +335,65 @@ describe('held', () => {
             ]);
         },
     );
+
+    test.each(kernels())(
+        '%s: a file of the held folder is made at 0600 through its descriptor, read again with no link followed, and a link at its name is never followed',
+        async (_name, open) => {
+            // Given - a held folder, a file made in it, and a link at another name that leads out of it
+            const ground = await open();
+            const { home, state } = await homed(ground);
+            await trusted(ground, state, home);
+            await ground.symlink(`${home}/outside`, `${state}/linked`);
+            const folder = await held(ground, state);
+            if (typeof folder === 'string') {
+                throw new TypeError(folder);
+            }
+            const made = await folder.made('memory.db');
+            const read = await folder.stat('memory.db');
+            const linked = await folder.made('linked');
+            const missing = await folder.stat('none');
+            const left = [folder.path, await ground.stat(`${home}/outside`)];
+            await folder.close();
+
+            // Then - a regular file of its user's alone, the same read again, the link refused, nothing made outside
+            expect([
+                typeof made === 'string'
+                    ? made
+                    : [made.kind, made.mode % 0o1000, made.uid, made.nlink],
+                read?.ino === (typeof made === 'string' ? undefined : made.ino),
+                linked,
+                missing,
+                ...left,
+            ]).toStrictEqual([
+                ['file', 0o600, ground.user, 1],
+                true,
+                'link',
+                undefined,
+                state,
+                undefined,
+            ]);
+        },
+    );
+
+    test.each(kernels())(
+        '%s: the held folder is here while its path leads to it, and no longer once another folder stands at its path',
+        async (_name, open) => {
+            // Given - a held folder, then moved aside and a folder of the same mode made at its path
+            const ground = await open();
+            const { home, state } = await homed(ground);
+            await trusted(ground, state, home);
+            const folder = await held(ground, state);
+            if (typeof folder === 'string') {
+                throw new TypeError(folder);
+            }
+            const before = await folder.here();
+            await ground.rename(state, `${home}/.local/state/aside`);
+            await ground.mkdir(state, 0o700);
+            const after = await folder.here();
+            await folder.close();
+
+            // Then - here, then no longer
+            expect([before, after]).toStrictEqual([true, false]);
+        },
+    );
 });

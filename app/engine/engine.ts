@@ -18,6 +18,9 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
+import { unheld, watched } from './holding.ts';
+import { remembered } from './remembered.ts';
+import type { Remember } from './remembered.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 
@@ -59,6 +62,7 @@ export type Fields = {
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
+    readonly remember?: Remember | undefined;
     readonly state: string;
     // value: the system the engine opens at its start, the composition root's to name: the real one in a shipped
     // program, never chosen at run time.
@@ -66,24 +70,6 @@ export type Fields = {
 };
 
 const nowhere: Log = { write: () => undefined };
-
-// value: no stream to be held by: its end comes only with its letting go.
-function unheld(): Hold {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    return {
-        ended: promise,
-        release: async () => {
-            resolve(undefined);
-            await promise;
-        },
-    };
-}
-
-// value: the end of the engine once the stream it is held by ends, whichever way.
-async function watched(holder: Hold, end: () => void): Promise<void> {
-    await holder.ended;
-    end();
-}
 
 function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
@@ -201,6 +187,25 @@ export class Process {
         if (stale !== undefined) {
             return stale;
         }
+        const forget = await remembered(this.fields.remember, { folder, uid: local.uid }, (cause) =>
+            unplaced.of(`${this.state}: ${cause}`),
+        );
+        if (forget instanceof FailureError) {
+            return forget;
+        }
+        try {
+            return await this.served(context, folder, local);
+        } finally {
+            await forget();
+        }
+    }
+
+    // invariant: the socket is bound once the memory is open, and let go before it closes.
+    private async served(
+        context: Context,
+        folder: Held,
+        local: Local,
+    ): Promise<FailureError | undefined> {
         const bound = await this.bound(folder);
         if ('refused' in bound) {
             return bound.refused;
