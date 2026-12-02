@@ -1,6 +1,6 @@
 import { badInput } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
-import { compact, fold, keys, marshalMap, quote } from '../call/json.ts';
+import { compact, fold, keys, marshalMap, quote, twice } from '../call/json.ts';
 import { fieldsOf, flag, text } from './document.ts';
 import { noTarget, twoTargets } from './modes.ts';
 
@@ -30,6 +30,11 @@ export function askedOf(line: string): Asked {
         target: text(fields.target, 'target'),
         typed: text(fields.typed, 'typed'),
     };
+}
+
+// value: a key of the line written twice in any case, which `serve` refuses before any field is read (WIRE-ONE-KEY).
+export function writtenTwice(line: string): string | undefined {
+    return twice(keys(line) ?? []);
 }
 
 // invariant: a line asked is written as Go writes its struct: its fields in their order, each left out when it is

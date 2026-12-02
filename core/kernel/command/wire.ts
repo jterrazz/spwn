@@ -1,4 +1,4 @@
-import { isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
+import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import { isGiven, isNamed, namedOf, typedOf } from '../confirmation/confirmation.ts';
@@ -6,7 +6,7 @@ import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
-import { askedLine, askedOf, targeted } from './asked.ts';
+import { askedLine, askedOf, targeted, writtenTwice } from './asked.ts';
 import type { Asked } from './asked.ts';
 import { carriedOf, carry, failureOf } from './carried.ts';
 import { fieldsOf } from './document.ts';
@@ -132,6 +132,17 @@ export async function serve(
         throw new Error('EOF');
     }
     const asked = askedOf(line);
+    const again = writtenTwice(line);
+    if (again !== undefined) {
+        const cause = new TypeError(
+            `json: the key ${JSON.stringify(again)} writes a field of the line again`,
+        );
+        send(
+            connection,
+            toldLine({ failure: badInput.because(asked.call, cause), kind: 'failure' }),
+        );
+        return;
+    }
     const handler = handlers.findLast((one) => one.meta().name === asked.call);
     if (handler === undefined) {
         send(connection, toldLine({ failure: unknown.of(asked.call), kind: 'failure' }));
