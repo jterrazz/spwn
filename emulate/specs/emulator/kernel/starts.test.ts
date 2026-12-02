@@ -85,9 +85,9 @@ describe('starts', () => {
             ];
 
             // Then - each is refused, by no branch
-            expect(told).toStrictEqual([
-                expect.stringMatching(/its walk refused ENOTDIR answers/u),
-                expect.stringMatching(/its walk refused EACCES answers/u),
+            expect(told.map((each) => /its walk refused (?<errno>\w+) answers/u.exec(each)?.groups?.errno)).toStrictEqual([
+                'ENOTDIR',
+                'EACCES',
             ]);
             expect(machine.processBranches).toStrictEqual([]);
         },
@@ -131,7 +131,8 @@ describe('starts', () => {
             // Then - it is refused, and the cat still ends with its input
             expect(told).toMatch(/^refused: nobody has proven what a write past 64 KiB/u);
             await child.end();
-            await expect(child.exited).resolves.toStrictEqual({ code: 0 });
+            const exit = await child.exited;
+            expect(exit).toStrictEqual({ code: 0 });
         },
     );
 });

@@ -43,6 +43,7 @@ export class Scheduler {
     // invariant: a read of a program's end is a wait of the driver only until the driver next calls the machine: a
     // driver that awaits the end calls nothing meanwhile, and one that goes on from a mere read is not waiting on it.
     // Reading two ends at once keeps both: a read is no call.
+
     endRead(pid: number): void {
         this.#ends.add(pid);
         this.settle();

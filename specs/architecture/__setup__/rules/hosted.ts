@@ -49,65 +49,73 @@ function hosted(node: ts.Node): boolean {
     return false;
 }
 
-// value: the names a file holds the host's files by: each member it imports of `node:fs` that waits, and the module
-// whole; every name of `node:fs/promises`.
-function filesNames(source: ts.SourceFile): {
-    readonly waiting: ReadonlySet<string>;
-    readonly whole: ReadonlySet<string>;
-} {
-    const waiting = new Set<string>();
-    const whole = new Set<string>();
-    for (const statement of source.statements.filter(ts.isImportDeclaration)) {
-        const module = literal(statement.moduleSpecifier) ?? '';
-        const clause = statement.importClause;
-        if (clause === undefined || !(filesModules.has(module) || promisedModules.has(module))) {
-            continue;
-        }
-        const promised = promisedModules.has(module);
-        const bound = clause.namedBindings;
-        const wholeNames = [
-            ...(clause.name === undefined ? [] : [clause.name.text]),
-            ...(bound !== undefined && ts.isNamespaceImport(bound) ? [bound.name.text] : []),
-        ];
-        for (const name of wholeNames) {
-            (promised ? waiting : whole).add(name);
-        }
-        if (bound !== undefined && ts.isNamedImports(bound)) {
-            for (const element of bound.elements) {
-                const imported = (element.propertyName ?? element.name).text;
-                if (promised || !imported.endsWith('Sync')) {
-                    waiting.add(element.name.text);
-                }
-            }
+interface FilesNames {
+    readonly waiting: Set<string>;
+    readonly whole: Set<string>;
+}
+
+// value: the names one import binds the host's files by: the module whole, and each member that waits; for
+// `node:fs/promises`, every name waits.
+function boundBy(statement: ts.ImportDeclaration, names: FilesNames): void {
+    const module = literal(statement.moduleSpecifier) ?? '';
+    const clause = statement.importClause;
+    const promised = promisedModules.has(module);
+    if (clause === undefined || !(filesModules.has(module) || promised)) {
+        return;
+    }
+    const bound = clause.namedBindings;
+    const whole = [
+        ...(clause.name === undefined ? [] : [clause.name.text]),
+        ...(bound !== undefined && ts.isNamespaceImport(bound) ? [bound.name.text] : []),
+    ];
+    for (const name of whole) {
+        (promised ? names.waiting : names.whole).add(name);
+    }
+    const elements = bound !== undefined && ts.isNamedImports(bound) ? bound.elements : [];
+    for (const element of elements) {
+        if (promised || !(element.propertyName ?? element.name).text.endsWith('Sync')) {
+            names.waiting.add(element.name.text);
         }
     }
-    return { waiting, whole };
+}
+
+function filesNames(source: ts.SourceFile): FilesNames {
+    const names: FilesNames = { waiting: new Set(), whole: new Set() };
+    for (const statement of source.statements.filter(ts.isImportDeclaration)) {
+        boundBy(statement, names);
+    }
+    return names;
+}
+
+// value: the member an identifier is read by, `b` of `a.b`; empty when it is read alone.
+function memberOf(node: ts.Identifier): string {
+    const up = node.parent;
+    return ts.isPropertyAccessExpression(up) && up.expression === node ? up.name.text : '';
+}
+
+// value: whether an identifier is a name of a value where it stands: no member name, no import, not shadowed.
+function standing(node: ts.Node): node is ts.Identifier {
+    if (!ts.isIdentifier(node) || shadowed(node) || ts.isImportSpecifier(node.parent)) {
+        return false;
+    }
+    return !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node);
 }
 
 // value: what a node of a proof says of the host that waits: a timer, a global of I/O, `Bun.file`, `Bun.sleep` or
 // `Bun.write`, a member of `node:fs` that waits, or a name of `node:fs/promises`; empty for anything else.
-function said(node: ts.Node, files: ReturnType<typeof filesNames>): string {
-    if (!ts.isIdentifier(node) || shadowed(node) || ts.isImportSpecifier(node.parent)) {
+function said(node: ts.Node, files: FilesNames): string {
+    if (!standing(node)) {
         return '';
     }
-    const up = node.parent;
-    const member = ts.isPropertyAccessExpression(up) && up.expression === node ? up.name.text : '';
-    if (ts.isPropertyAccessExpression(up) && up.name === node) {
-        return '';
-    }
-    if (timers.has(node.text) || globalIo.has(node.text)) {
+    const member = memberOf(node);
+    if (timers.has(node.text) || globalIo.has(node.text) || files.waiting.has(node.text)) {
         return node.text;
     }
     if (node.text === 'Bun' && bunMembers.has(member)) {
         return `Bun.${member}`;
     }
-    if (files.waiting.has(node.text)) {
-        return node.text;
-    }
-    if (files.whole.has(node.text) && member !== '' && !member.endsWith('Sync')) {
-        return `${node.text}.${member}`;
-    }
-    return '';
+    const waits = member !== '' && !member.endsWith('Sync');
+    return files.whole.has(node.text) && waits ? `${node.text}.${member}` : '';
 }
 
 function judgedFile(tree: Tree, file: string): readonly string[] {

@@ -2,12 +2,14 @@ import type { Files } from '../fs/files.ts';
 import { RefusalError } from '../fs/refusal.ts';
 import type { Actor } from '../fs/types.ts';
 import { placeOf } from '../kernel/boot.ts';
-import { capacity, Pipe } from './pipe.ts';
+import { childOf } from './child.ts';
+import type { Child, Streams } from './child.ts';
+import { Pipe } from './pipe.ts';
 import { modelled } from './programs.ts';
 import type { Modelled, Running } from './programs.ts';
 import { scripted } from './scripts.ts';
-import { unproven, unwaited } from './table.ts';
-import type { Ending, Exit, Feed, Proc, Processes } from './table.ts';
+import { unproven } from './table.ts';
+import type { Ending, Feed, Proc, Processes } from './table.ts';
 
 // value: a program to start, as the kernel's contract says it.
 export interface Spawn {
@@ -17,17 +19,6 @@ export interface Spawn {
     readonly program: string;
     readonly session: boolean;
     readonly streams: 'attended' | 'piped';
-}
-
-// value: a program started, as the kernel's contract says it.
-export interface Child {
-    readonly close: () => Promise<void>;
-    readonly end: () => Promise<void>;
-    readonly errors: () => Promise<Uint8Array | undefined>;
-    readonly exited: Promise<Exit>;
-    readonly output: () => Promise<Uint8Array | undefined>;
-    readonly pid: number;
-    readonly write: (bytes: Uint8Array) => Promise<{ readonly value: number }>;
 }
 
 // value: who starts a program: the machine's files and processes, the user it acts as, and its own process.
@@ -134,12 +125,6 @@ function modelOf(starter: Starter, program: string): 'absent' | Modelled {
     return script;
 }
 
-interface Streams {
-    readonly errors: Pipe;
-    readonly input: Pipe;
-    readonly output: Pipe;
-}
-
 // value: what a process is born with: its words, its environment, its folder, its group and session or its own,
 // what it runs, the kernel process that started it, its streams and its feed.
 interface Given {
@@ -236,27 +221,6 @@ function runningOf(starter: Starter, proc: Proc, given: Given): Running {
     };
 }
 
-// invariant: the end of a program, as its starter reads it: each read of the end of a program still alive is a wait
-// of the program that drives the machine until it next calls the machine, so the time may jump while that program
-// waits for nothing else, and a read it goes on from waits for nothing. Once the end a read was handed came, the
-// program is reaped: a number then names nothing.
-function exitedOf(processes: Processes, proc: Proc): () => Promise<Exit> {
-    let asked: Promise<Exit> | undefined;
-    return async () => {
-        if (proc.alive) {
-            processes.scheduler.endRead(proc.pid);
-        }
-        asked ??= (async () => {
-            try {
-                return await proc.waited(unwaited);
-            } finally {
-                proc.reaped = true;
-            }
-        })();
-        return await asked;
-    };
-}
-
 // invariant: a start is handed no NUL byte: the real runtime refuses it in a way no case proves.
 function nulHanded(spawn: Spawn): boolean {
     return [spawn.program, ...spawn.args, ...Object.entries(spawn.environment).flat()].some(
@@ -269,57 +233,6 @@ function labelOf(spawn: Spawn, model: Modelled): string {
     return modelled.get(spawn.program) === model
         ? [spawn.program, ...spawn.args].join(' ')
         : spawn.program;
-}
-
-function childOf(starter: Starter, proc: Proc, streams: Streams): Child {
-    const { scheduler } = starter.processes;
-    const { feed } = proc;
-    let ended = false;
-    const exited = exitedOf(starter.processes, proc);
-    const read = async (pipe: Pipe): Promise<Uint8Array | undefined> => {
-        scheduler.called();
-        const chunk = await pipe.read(scheduler.driver());
-        feed.unread = false;
-        return chunk;
-    };
-    return {
-        close: async () => {
-            scheduler.called();
-            starter.processes.took('child/closed');
-            streams.output.unread();
-            streams.errors.unread();
-            await Promise.resolve();
-        },
-        end: async () => {
-            scheduler.called();
-            if (!ended) {
-                ended = true;
-                streams.input.closed();
-            }
-            await Promise.resolve();
-        },
-        errors: async () => await read(streams.errors),
-        get exited(): Promise<Exit> {
-            return exited();
-        },
-        output: async () => await read(streams.output),
-        pid: proc.pid,
-        write: async (bytes) => {
-            scheduler.called();
-            if (bytes.length === 0) {
-                return await Promise.resolve({ value: 0 });
-            }
-            if (ended || !proc.alive) {
-                unproven('a write to a program whose input ended, or that ended');
-            }
-            if (streams.input.held + bytes.length > capacity) {
-                unproven('a write past 64 KiB its program has not read');
-            }
-            feed.unread = true;
-            streams.input.put(bytes);
-            return await Promise.resolve({ value: bytes.length });
-        },
-    };
 }
 
 // value: a program started over the machine's processes, by its path from the root, as the real kernel's start
@@ -355,7 +268,7 @@ export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
         starter: starter.self.pid,
         streams,
     });
-    return childOf(starter, proc, streams);
+    return childOf(starter.processes, proc, streams);
 }
 
 // invariant: a signal a kernel case proves ends every program the machine models it reaches.

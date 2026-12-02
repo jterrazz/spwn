@@ -5,6 +5,7 @@ import type { Own, Sent } from '../processes/signals.ts';
 import { dialled, listened } from '../processes/sockets.ts';
 import { spawned } from '../processes/spawn.ts';
 import type { Spawn } from '../processes/spawn.ts';
+import type { Processes } from '../processes/table.ts';
 import { answersOf } from './answers.ts';
 import type { Answers } from './answers.ts';
 import { bootOf } from './boots.ts';
@@ -29,7 +30,10 @@ function drawn(seed: number): (count: number) => Uint8Array {
 }
 
 // value: the answers of the kernel, each call of the driver told first to the machine's scheduler.
-function calledBy(answers: Answers, called: () => void): Answers {
+function calledBy(answers: Answers, processes: Processes): Answers {
+    const called = (): void => {
+        processes.scheduler.called();
+    };
     return {
         answered: async (verb, call) => {
             called();
@@ -58,12 +62,9 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     const way: Doorway = { actor, branching, descriptors, files, numbers };
     const releasing: Releasable[] = [];
     const { processes, sockets } = world;
-    const answers = calledBy(answersOf(numbers, thrown, branching), () => {
-        processes.scheduler.called();
-    });
+    const answers = calledBy(answersOf(numbers, thrown, branching), processes);
     const { carried } = answers;
-    const pid = given.pid ?? 4242;
-    processes.kernel(pid);
+    const pid = processes.kernel(given.pid ?? 4242);
     const own: Own = { pgid: pid, pid, sid: pid };
 
     function closed(fd: number): void {

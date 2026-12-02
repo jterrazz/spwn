@@ -83,19 +83,12 @@ function connected(uid: number): { readonly connection: Connection; readonly han
     };
 }
 
-// invariant: a socket is bound at a bare name in the folder `dir` holds, at the mode it is given whatever the mask; a
-// name anything holds is in use; a folder its user may not search or write is refused as no case has proven. Its
-// letting go takes its name away from that folder, whatever holds it then, and accepts nothing more; a folder it can
-// no longer reach keeps the name.
-export function listened(
-    way: Doorway,
-    sockets: Sockets,
-    processes: Processes,
-    at: { readonly dir: number; readonly mode: number; readonly name: string },
-): Listener {
+// invariant: a socket is listened on in a folder its user may search and write, not taken away, at a mode of the nine
+// permission bits and a path of at most 100 bytes; a name a file or a socket holds is in use; anything else no case
+// proves.
+function listenable(way: Doorway, processes: Processes, folder: number, at: Listening): void {
+    const { actor, files } = way;
     const name = entry(at.name);
-    const { actor, descriptors, files } = way;
-    const folder = descriptors.folder(at.dir);
     if (!files.may(folder, actor, 1) || !files.may(folder, actor, 2)) {
         unproven('a listen in a folder its user may not search and write');
     }
@@ -113,6 +106,26 @@ export function listened(
         processes.took('listen/EADDRINUSE');
         refuse('EADDRINUSE');
     }
+}
+
+interface Listening {
+    readonly dir: number;
+    readonly mode: number;
+    readonly name: string;
+}
+
+// invariant: a socket is bound at a bare name in the folder `dir` holds, at the mode it is given whatever the mask. Its
+// letting go takes its name away from that folder, whatever file holds it then, and accepts nothing more.
+export function listened(
+    way: Doorway,
+    sockets: Sockets,
+    processes: Processes,
+    at: Listening,
+): Listener {
+    const name = entry(at.name);
+    const { actor, descriptors, files } = way;
+    const folder = descriptors.folder(at.dir);
+    listenable(way, processes, folder, at);
     const owner = descriptors.owner(folder, actor);
     const inode = files.made('socket', at.mode, owner, folder);
     files.add(folder, name, inode);

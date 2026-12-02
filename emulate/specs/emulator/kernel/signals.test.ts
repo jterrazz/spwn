@@ -28,10 +28,12 @@ describe('signals', () => {
             expect(told).toMatch(
                 /^refused: nobody has proven what an interrupt to a group answers/u,
             );
-            await expect(kernel.kill(-child.pid, 'SIGKILL')).resolves.toStrictEqual({
-                value: undefined,
+            const killed = await kernel.kill(-child.pid, 'SIGKILL');
+            const exit = await child.exited;
+            expect({ exit, killed }).toStrictEqual({
+                exit: { signal: 'SIGKILL' },
+                killed: { value: undefined },
             });
-            await expect(child.exited).resolves.toStrictEqual({ signal: 'SIGKILL' });
         },
     );
 
@@ -56,14 +58,12 @@ describe('signals', () => {
             ];
 
             // Then - each is refused
-            expect(told).toStrictEqual([
-                expect.stringMatching(
-                    /^refused: nobody has proven what a SIGTERM to .*floods answers/u,
+            expect([
+                /^refused: nobody has proven what a SIGTERM to .*floods answers/u.test(told[0] ?? ''),
+                /^refused: nobody has proven what an interrupt to a program named alone/u.test(
+                    told[1] ?? '',
                 ),
-                expect.stringMatching(
-                    /^refused: nobody has proven what an interrupt to a program named alone/u,
-                ),
-            ]);
+            ]).toStrictEqual([true, true]);
             await kernel.kill(-floods.pid, 'SIGKILL');
             await kernel.kill(-sleeps.pid, 'SIGKILL');
             await Promise.all([floods.exited, sleeps.exited]);
@@ -88,16 +88,18 @@ describe('signals', () => {
                 /^refused: nobody has proven what a signal to a program whose input/u,
             );
             expect(new TextDecoder().decode(copy)).toBe('x');
-            expect(after).toStrictEqual({ value: undefined });
-            await expect(child.exited).resolves.toStrictEqual({ signal: 'SIGTERM' });
+            const exit = await child.exited;
+            expect({ after, exit }).toStrictEqual({
+                after: { value: undefined },
+                exit: { signal: 'SIGTERM' },
+            });
         },
     );
 
     test.each(systems)(
         '$name: a program that ended before its end was read, or a group one of which did, is refused',
         async (at) => {
-            // Given - a cat whose input ended and whose output came to its end, its end not read; and the pair of
-            // sleeps killed whole and waited for, its background sleep no child of this process
+            // Given - a cat ended, its end not read; the pair killed whole and waited for, its orphan unreaped
             const { door, kernel } = await grounded(at);
             const child = await started(kernel, { ...cat, session: true });
             await child.end();
@@ -107,8 +109,7 @@ describe('signals', () => {
             await kernel.kill(-sleeps.pid, 'SIGKILL');
             await sleeps.exited;
 
-            // When - the cat is asked whether it is there and its group, before and after its end is read; the
-            // pair's group is asked whether it is there
+            // When - the cat and the pair's group are asked whether they are there, the cat's group too
             const told = [
                 await ending(async () => await kernel.kill(child.pid, 0)),
                 await ending(async () => await door.getpgid(child.pid)),
@@ -118,10 +119,10 @@ describe('signals', () => {
             const gone = await kernel.kill(child.pid, 0);
 
             // Then - the three are refused, and once its end is read the cat is no longer there
-            expect(told).toStrictEqual([
-                expect.stringMatching(/ended before its end was read/u),
-                expect.stringMatching(/ended before its end was read/u),
-                expect.stringMatching(/ended before its end was read/u),
+            expect(told.map((each) => /ended before its end was read/u.test(each))).toStrictEqual([
+                true,
+                true,
+                true,
             ]);
             expect('errno' in gone ? kernel.named(gone.errno) : gone).toBe('ESRCH');
         },
@@ -153,13 +154,13 @@ describe('signals', () => {
         const child = await started(kernel, { ...cat, session: true });
 
         // When - it is sent a hang-up, a name no kernel contract gives
-        const told = await ending(
-            async () => await Reflect.apply(kernel.kill, kernel, [child.pid, 'SIGHUP']),
-        );
+        const loose: { kill(pid: number, signal: string): Promise<unknown> } = kernel;
+        const told = await ending(async () => await loose.kill(child.pid, 'SIGHUP'));
 
         // Then - it is refused, and the cat still ends by a kill
         expect(told).toMatch(/^refused: nobody has proven what the signal SIGHUP answers/u);
         await kernel.kill(child.pid, 'SIGKILL');
-        await expect(child.exited).resolves.toStrictEqual({ signal: 'SIGKILL' });
+        const exit = await child.exited;
+        expect(exit).toStrictEqual({ signal: 'SIGKILL' });
     });
 });

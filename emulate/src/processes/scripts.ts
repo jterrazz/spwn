@@ -54,10 +54,9 @@ const shellNames = new Set([
     '_',
 ]);
 
-// invariant: a text a case proves is said as it is: ASCII with no NUL byte, starting with no dash, which `printf`
-// would read as an option.
+// invariant: a proven text is ASCII, holds no NUL and starts with no dash, an option to `printf`.
 function plain(text: string): boolean {
-    return !text.startsWith('-') && /^[\u0001-\u007F]*$/u.test(text);
+    return !text.startsWith('-') && [...text].every((each) => each > '\u0000' && each < '\u0080');
 }
 
 // value: `while IFS= read -r line || [ -n "$line" ]; do printf '%s' "$line"; done`: every line of the input said

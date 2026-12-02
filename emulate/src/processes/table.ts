@@ -120,8 +120,9 @@ export class Processes {
     }
 
     // value: a number taken by a process the kernel runs as, which no other process of the machine signals or asks.
-    kernel(pid: number): void {
+    kernel(pid: number): number {
         this.#kernels.add(this.number(pid));
+        return pid;
     }
 
     isKernel(pid: number): boolean {
