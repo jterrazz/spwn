@@ -28,6 +28,7 @@ A later tree reuses the pass only when every input is valued exactly as before. 
 ## Why a hit cannot hide a red
 
 - A run is keyed only when it began in a clone equal to its commit, cleaned of every file git does not hold, under strace. A run on macOS, with no strace, or with the cache off still gives its exit, and is never kept.
+- A run that fails under strace is run again plain in a clean clone, and the plain run's exit is the suite's: strace slows a suite and a clock inside it may fail (the oracle's memory test did, on bench 2). Such a run is kept, as a failure, only when the plain run fails too.
 - The run is unkeyable when it reads a path git does not hold, which it did not write, outside what the fixed key holds another way. That covers pnpm's install, the toolchain packages and cargo's build of the door. The same goes for a path strace printed cut short.
 - Only passes are kept. A failure is counted against its inputs, and against every pass whose inputs match the tree it failed on, and neither is reused again.
 - A suite declared flaky (the stories, the differential, the worlds, the mac gate), or one that has both passed and failed on the same inputs, is reused only after two passes and no failure.

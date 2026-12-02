@@ -118,8 +118,28 @@ function readTrace(root: string, tree: Tree, file: string, cleanAtStart: boolean
     };
 }
 
-// invariant: a run is keyed only when it began in a clone equal to its commit and ran under strace; a run anywhere
-// else (no strace, macOS, the cache off) still gives its exit, and is never kept.
+async function execute(
+    root: string,
+    argv: readonly string[],
+    out: string,
+    id: string,
+): Promise<number> {
+    const log = openSync(join(out, `${id}.log`), 'w');
+    const child = Bun.spawn([...argv], {
+        cwd: root,
+        stderr: log,
+        stdin: 'ignore',
+        stdout: log,
+    });
+    const code = await child.exited;
+    closeSync(log);
+    return code;
+}
+
+// invariant: a run is keyed only when it began in a clone equal to its commit and ran under strace and passed; a run
+// anywhere else (no strace, macOS, the cache off) still gives its exit, and is never kept. A traced run that fails is
+// run again plain in a clean clone: strace slows a suite and a clock inside it may fail, so the plain run's exit is the
+// suite's; it is kept, as a failure, only when it fails too, and a plain pass is never kept.
 export async function runJob(
     root: string,
     suite: Suite,
@@ -132,24 +152,33 @@ export async function runJob(
     const fixed = fixedKey(toolchain(root, tree), suite.id, suite.command);
     const traceFile = join(out, `${suite.id}.trace`);
     const watched = cache && traceable();
-    const log = openSync(join(out, `${suite.id}.log`), 'w');
     const began = performance.now();
-    const child = Bun.spawn([...(watched ? tracing(traceFile) : []), ...suite.command], {
-        cwd: root,
-        stderr: log,
-        stdin: 'ignore',
-        stdout: log,
-    });
-    const exit = await child.exited;
+    const traceExit = await execute(
+        root,
+        [...(watched ? tracing(traceFile) : []), ...suite.command],
+        out,
+        suite.id,
+    );
+    const retried = watched && traceExit !== 0;
+    if (retried) {
+        clean(root);
+    }
+    const exit = retried ? await execute(root, suite.command, out, suite.id) : traceExit;
     const seconds = Math.round((performance.now() - began) / 100) / 10;
-    closeSync(log);
-    const read: Read = watched
-        ? readTrace(root, tree, traceFile, cleanAtStart)
-        : {
-              digest: undefined,
-              inputs: [],
-              unkeyable: [cache ? 'no strace on this host' : 'the cache is off'],
-          };
+    const read: Read =
+        watched && exit === traceExit
+            ? readTrace(root, tree, traceFile, cleanAtStart)
+            : {
+                  digest: undefined,
+                  inputs: [],
+                  unkeyable: [
+                      retried
+                          ? 'the traced run failed, and the plain run decides its exit'
+                          : cache
+                            ? 'no strace on this host'
+                            : 'the cache is off',
+                  ],
+              };
     rmSync(traceFile, { force: true });
     const result: Result = {
         commit: git(root, ['rev-parse', 'HEAD']).trim(),
