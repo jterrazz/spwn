@@ -69,8 +69,9 @@ export type Stat = {
 // and the device it stands for, when it is one (a terminal's, which a session is known by).
 export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
 
-// value: the account this process acts as, as the system's list of users holds it for its effective user: its name
-// and its home. No variable of the environment is read: HOME, USER and LOGNAME may name anything.
+// value: the account this process runs as, as the system's list of users holds it for its real user, the one
+// `KernelSelf.uid` names and the Go's `user.Current` reads: its name and its home. No variable of the environment is
+// read: HOME, USER and LOGNAME may name anything.
 export type Account = { readonly home: string; readonly name: string };
 
 // value: the verbs of the door once it is loaded, each relative to a folder held by its descriptor, none following a
@@ -175,7 +176,8 @@ export type Child = {
 };
 
 // value: the signal a process or a group is sent; none asks whether it is there. The process is named by a whole number
-// above 1, the group by one below -1; 0, 1, -1 and what is no whole number are refused with EINVAL.
+// above 0, the group by one below -1; 0, -1, what is no whole number, and a signal to 1 are refused with EINVAL: the
+// first process of the system is only asked whether it is there.
 export type Sent = 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM';
 
 // value: one connection accepted on a socket: its bytes read, nothing once it ended; bytes written in order; its

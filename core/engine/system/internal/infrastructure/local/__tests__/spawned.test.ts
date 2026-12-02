@@ -156,13 +156,13 @@ describe('spawned', () => {
     });
 
     test('a signal is sent to one process or one group, named by a whole number, never to every one', async () => {
-        // Given - this group, every process, the first one, a fraction, no number, and a number as text
+        // Given - this group, every process, the first one signalled, a fraction, no number, and a number as text
         const kernel = realKernel(ending);
         const text: unknown = await Reflect.apply(kernel.kill, undefined, [String(process.pid), 0]);
         const told = await Promise.all([
             kernel.kill(0, 0),
             kernel.kill(-1, 0),
-            kernel.kill(1, 0),
+            kernel.kill(1, 'SIGTERM'),
             kernel.kill(2.5, 0),
             kernel.kill(Number.NaN, 0),
         ]);
@@ -171,6 +171,15 @@ describe('spawned', () => {
         expect([...told, text]).toStrictEqual(
             Array.from({ length: 6 }, () => ({ errno: system.errno.EINVAL })),
         );
+    });
+
+    test('the first process of the system is asked whether it is there, and the system answers', async () => {
+        // Given - the first process asked with no signal, as a session's liveness asks it
+        const kernel = realKernel(ending);
+        const told = await kernel.kill(1, 0);
+
+        // Then - the system answers it, never the kernel's refusal of an argument
+        expect(told).not.toStrictEqual({ errno: system.errno.EINVAL });
     });
 
     test('a program at the terminal of this process shares its streams, and its exit is the answer', async () => {

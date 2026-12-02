@@ -332,11 +332,11 @@ pub struct Account {
 // says it is too small.
 const ROOM: usize = 1 << 20;
 
-// invariant: the account is the one the system's list of users holds for the user this process acts as, found by its
-// number: no variable of the environment, HOME, USER or LOGNAME, is ever read. A user the list does not hold has no
-// account, and a name or a home that is no text is refused, never read as another.
+// invariant: the account is the one the system's list of users holds for the real user of this process, as the Go's
+// `user.Current` reads it, found by its number: no variable of the environment, HOME, USER or LOGNAME, is ever read. A
+// user the list does not hold has no account, and a name or a home that is no text is refused, never read as another.
 pub fn getpwuid() -> Answer<Account> {
-    let uid = unsafe { libc::geteuid() };
+    let uid = unsafe { libc::getuid() };
     let mut room = 1024;
     loop {
         let mut entry: libc::passwd = unsafe { mem::zeroed() };

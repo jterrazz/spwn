@@ -1,7 +1,7 @@
-description: a signal goes to one process or to the group one leads, named by a whole number, so neither this process's own group (0), every process this user may signal (-1), the first process of the system (1) nor a number with a fraction is ever named
+description: a signal goes to one process or to the group one leads, named by a whole number, so neither this process's own group (0), every process this user may signal (-1) nor a number with a fraction is ever named, and the first process of the system (1) is only asked whether it is there
 given: { tree: {} }
 calls:
     - { verb: kill, pid: 0, signal: 0, answer: { errno: EINVAL } }
     - { verb: kill, pid: -1, signal: 0, answer: { errno: EINVAL } }
-    - { verb: kill, pid: 1, signal: 0, answer: { errno: EINVAL } }
+    - { verb: kill, pid: 1, signal: SIGTERM, answer: { errno: EINVAL } }
     - { verb: kill, pid: 2.5, signal: 0, answer: { errno: EINVAL } }
