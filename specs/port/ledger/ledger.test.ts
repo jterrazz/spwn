@@ -11,6 +11,7 @@ import {
     ratcheted,
     untranslated,
 } from '../__setup__/ledger.ts';
+import { lotsFile, mergedBy, planned } from '../__setup__/lots.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -34,11 +35,53 @@ describe('ledger', () => {
         // Given - the tests of the oracle with no twin yet, and the lots of the plan
         const ledger = untranslated(read('untranslated.txt'));
         const plan = lots(read('lots.txt'));
+        const merged = mergedBy(
+            Bun.spawnSync(['git', 'log', '--merges', '--format=%s', 'HEAD'], { cwd: root }).stdout.toString(),
+        );
 
-        // Then - each line is read, its test is in its file, and the lot that owes it is a row of the plan
+        // Then - each line is read, its test is in its file, and the lot that owes it is a lot of the plan not merged
         expect(ledger.refused).toStrictEqual([]);
-        expect(owed(root, ledger.lines, plan)).toStrictEqual([]);
-        expect(ledger.lines.length).toBeGreaterThan(0);
+        expect(owed(root, ledger.lines, plan, merged)).toStrictEqual([]);
+        expect([plan.size > 0, merged.has('T0-WIRE')]).toStrictEqual([true, true]);
+    });
+
+    test('a lot the plan never wrote, a lot merged, and a function that is no Go test owe nothing', () => {
+        // Given - the reader's attack: lots.txt written by hand with a made-up lot, a line owed by a lot already merged,
+        // and `func main(` standing for a Go test; then the lots the plan writes
+        const plan = [
+            '## 5. The lots',
+            '| Id | Sentence |',
+            '| --- | --- |',
+            '| T0-WIRE | the socket |',
+            '| T5-PARITY (H) | the cold gate |',
+            '| T0-GEN | the generators |',
+            '## 6. The rules',
+            '## 10. Amendments during the run',
+            '1. **DOOR-LOAD**: a lot; V-01 and ADR-027 are no lot; T0-GEN is split into T0-GEN-1 and T5-GEN; ML-KEM.',
+        ].join('\n');
+        const merges = '# merges\n- t0-wire (32c206005) -> cd4f92bbf\n';
+        const written = lotsFile({ name: 'PLAN.md', text: plan }, { name: 'MERGED.md', text: merges });
+        const lines = untranslated(
+            [
+                'specs/port/calls/driver/main.go::main owed by DOOR-LOAD: no test',
+                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T0-WIRE: merged',
+                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T9-MADE-UP: no lot',
+            ].join('\n'),
+        ).lines;
+
+        // Then - the plan's lots alone, the merged one out, and each line named with why
+        expect(planned(plan, merges).map((one) => one.id)).toStrictEqual([
+            'T5-PARITY',
+            'DOOR-LOAD',
+            'T0-GEN-1',
+            'T5-GEN',
+        ]);
+        expect([lots('T9-MADE-UP: by hand\n').size, lots(written).has('T5-GEN')]).toStrictEqual([0, true]);
+        expect(owed(root, lines, lots(written), mergedBy('merge(lot/t0-wire): the socket\n'))).toStrictEqual([
+            'specs/port/calls/driver/main.go holds no Go test main',
+            'untranslated.txt:2: TestARefusedBindLeavesNoPidInTheLock is owed by T0-WIRE, a lot already merged',
+            'untranslated.txt:3: TestARefusedBindLeavesNoPidInTheLock is owed by T9-MADE-UP, which is no lot of the plan',
+        ]);
     });
 
     test('a row of four cells, a row with no test, a test no file holds and a line no lot owes are each refused', () => {
