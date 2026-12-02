@@ -2,9 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { facts, judged, passed } from '../__setup__/layer.ts';
-import type { Case, Facts } from '../__setup__/layer.ts';
+import { facts, judged, withMac } from '../__setup__/layer.ts';
+import type { Facts } from '../__setup__/layer.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
+import { passed, passedElsewhere } from '../__setup__/report.ts';
+import type { Case } from '../__setup__/report.ts';
 
 const folders: string[] = [];
 
@@ -56,6 +58,10 @@ function repository(): string {
         ]),
         [oracleFile('app/specs/recorded_test.go')]:
             'const recording = "app/desktop/specs/pages/engine.json"\n\t{call: "one.read", input: `{}`},\n\t{call: "two.show", input: `{}`},\n\t{call: "two.show", input: `{"x":1}`},\n',
+        '__legacy__/go/core/four/four_darwin_test.go': 'func TestMac(t *testing.T) {}\n',
+        '__legacy__/go/core/four/four_linux_test.go': 'func TestTux(t *testing.T) {}\n',
+        '__legacy__/go/core/four/built_test.go':
+            '//go:build darwin\n\npackage four\n\nfunc TestBuilt(t *testing.T) {}\n',
         '__legacy__/go/core/multi/a/a_test.go': 'func TestAa(t *testing.T) {}\n',
         '__legacy__/go/core/one/one.go': 'var read = call.Declaration{\n\tName: "one.read",\n}\n',
         '__legacy__/go/core/one/one_test.go':
@@ -236,6 +242,45 @@ describe('layer', () => {
             'the differential exited 1',
             'untranslated.txt holds 1 line of core/one, and 0 at the base: a ceiling is not raised',
             'the stories floor is 4, and 9 at the base: a floor only rises',
+        ]);
+    });
+
+    test('a Go test of one system alone is twinned by its twin passed on that system: macOS in the report of the macOS VM, Linux in this one', () => {
+        // Given - the zone `core/four`, two Go tests of macOS alone, one of Linux alone, a report of each system
+        const root = repository();
+        const file = 'core/four/__tests__/four.test.ts';
+        const here = passed(
+            junit([
+                { assertions: 1, file: `${root}/${file}`, name: 'testTux: here' },
+                { assertions: 1, file: `${root}/${file}`, name: 'testMac: not here' },
+            ]),
+            root,
+        );
+        const onMac = passedElsewhere(
+            junit([
+                { assertions: 1, file: `/Users/vm/clone/${file}`, name: 'testMac: there' },
+                { assertions: 1, file: `/Users/vm/clone/${file}`, name: 'testBuilt' },
+            ]),
+            'core/four',
+        );
+        const found = facts(root, 'core/four', new Set(), here);
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
+
+        // When - it is judged with the macOS report, without it, and with a macOS report that lacks a twin
+        const both = judged(withMac(found, onMac), green, level).missing;
+        const linuxOnly = judged(found, green, level).missing;
+        const lacking = judged(withMac(found, onMac.slice(1)), green, level).missing;
+
+        // Then - each Go test of macOS alone counts its macOS twin alone, and says what is missing
+        expect(both).toStrictEqual([]);
+        expect(linuxOnly.toSorted()).toStrictEqual([
+            '__legacy__/go/core/four/built_test.go::TestBuilt runs on macOS alone, and no report of the macOS VM was given (make port-layer MACOS=<report>)',
+            '__legacy__/go/core/four/four_darwin_test.go::TestMac runs on macOS alone, and no report of the macOS VM was given (make port-layer MACOS=<report>)',
+        ]);
+        expect(lacking).toStrictEqual([
+            '__legacy__/go/core/four/four_darwin_test.go::TestMac has no twin `testMac` that ran and passed in core/four on macOS, and no line of untranslated.txt',
         ]);
     });
 

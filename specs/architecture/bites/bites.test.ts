@@ -28,6 +28,15 @@ import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
+import {
+    fixturesR01,
+    fixturesR02,
+    fixturesR03,
+    fixturesR04,
+    fixturesR05,
+    fixturesR06,
+    fixturesR07,
+} from './__fixtures__/sandbox.ts';
 
 const fixtures: readonly Fixture[] = [
     ...fixturesI01,
@@ -59,6 +68,13 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI30,
     ...fixturesI31,
     ...fixturesV01,
+    ...fixturesR01,
+    ...fixturesR02,
+    ...fixturesR03,
+    ...fixturesR04,
+    ...fixturesR05,
+    ...fixturesR06,
+    ...fixturesR07,
 ];
 
 describe('bites', () => {

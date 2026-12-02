@@ -6,10 +6,11 @@ import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
 import { onGuest, settled } from './__setup__/guest.ts';
+import { temporaryFolder } from './__setup__/temporary.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'door-peer-'));
 const user = process.getuid?.() ?? -1;
-const { door, state } = await kernelDoor(realKernel(ending));
+const { door, state } = await kernelDoor(realKernel(ending), temporaryFolder);
 const { constants, peercred: peer } = door;
 
 afterAll(() => {
@@ -32,7 +33,7 @@ function accepting(accepted: (connection: object) => void): {
 onGuest('promised', () => {
     afterEach(settled);
 
-    test('the peer of a local socket is the user it runs as', async () => {
+    test('testThePeerOfALocalSocketIsTheUserItRunsAs: the peer of a local socket is the user it runs as', async () => {
         // Given - a local socket in a folder of its own, listened on and connected to by this process
         const far = Promise.withResolvers<object>();
         const listener = Bun.listen({

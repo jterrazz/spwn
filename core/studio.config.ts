@@ -11,7 +11,7 @@ export default defineConfig({
         architecture: { layers: brickLayers('[^/]+/[^/]+') },
         knip: {
             entry: {
-                'engine/system/specs/system/__setup__/escaping.ts':
+                'engine/system/specs/__setup__/escaping.ts':
                     "the process the system's escaped-child test spawns, so the descriptors it counts are the engine's alone, imported by no module",
             },
         },

@@ -148,9 +148,37 @@ export const tooLoud = new Mode({
     when: 'the program said more than its bound, and it was ended with what it started',
 });
 
+export const notMade = new Mode({
+    code: 'system.not-made',
+    repair: 'run the step on a machine Spwn made, or run it there yourself',
+    type: refused,
+    when: "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
+});
+
+export const rootRefused = new Mode({
+    code: 'system.root-refused',
+    repair: 'plan again, and give the rights when the plan asks for them',
+    type: refused,
+    when: 'the rights of an administrator were not given for the plan, so none of its steps ran',
+});
+
+export const rootKept = new Mode({
+    code: 'system.root-kept',
+    repair: 'give them back yourself with `sudo -k` in a terminal',
+    type: failedType,
+    when: 'the rights of an administrator given for the plan could not be given back at its end',
+});
+
 export const failed = new Mode({
     code: 'system.failed',
     repair: 'run it again, and report the message above if it fails the same way',
     type: failedType,
     when: 'the computer did not answer as expected',
+});
+
+export const unsigned = new Mode({
+    code: 'system.unsigned',
+    repair: 'use a copy signed by its maker, as its release gives it',
+    type: refused,
+    when: 'the code is not signed, its signature does not hold under a strict check, or it names no team',
 });

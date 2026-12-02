@@ -4,12 +4,13 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { CutError } from '../../../../core/engine/link/internal/infrastructure/door/ran.ts';
 import { serveAgent } from './agent.ts';
 import { check, messageOf } from './checks.ts';
 import type { Check } from './checks.ts';
 import { deviceKey } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
-import { CutError, guest } from './guest.ts';
+import { guest } from './guest.ts';
 import type { Shell } from './guest.ts';
 import { start } from './tasks.ts';
 import type { Sshd } from './world.ts';
@@ -239,12 +240,11 @@ export const story = async (sshd: Sshd): Promise<Check[]> => {
     const key = deviceKey(await Bun.file(sshd.key).text());
     const checks = [await refusedPrint(sshd, key)];
     const shell = await guest({ host: sshd.host, port: sshd.port }, key, sshd.user, sshd.pin);
-    const tuple = shell.negotiated();
     checks.push(
         check(
             'the pinned print lets the device key in',
             key.signed() > 0,
-            `${tuple?.kex} ${tuple?.cs.cipher} ${tuple?.serverHostKey}, ${key.signed()} signatures`,
+            `${key.signed()} signatures`,
         ),
         ...(await wordsAndBound(shell)),
         await cutOff(shell),

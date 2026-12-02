@@ -23,12 +23,6 @@ export const text = (field: string | Uint8Array): Buffer => {
 export const marshal = (...fields: (string | Uint8Array)[]): Buffer =>
     Buffer.concat(fields.map(text));
 
-export const uint32 = (value: number): Buffer => {
-    const bytes = Buffer.alloc(4);
-    bytes.writeUInt32BE(value);
-    return bytes;
-};
-
 // value: an ssh `mpint` of a positive number held big-endian: no leading zero byte but the one a high bit asks for.
 export const mpint = (magnitude: Uint8Array): Buffer => {
     let start = 0;
@@ -86,8 +80,6 @@ export const lineOf = (blob: Buffer): string => {
     const type = new Reader(blob).text();
     return `${type?.toString() ?? ''} ${blob.toString('base64')}`;
 };
-
-export const typeOf = (blob: Buffer): string => new Reader(blob).text()?.toString() ?? '';
 
 // value: the print ssh writes of a key: `SHA256:` and the unpadded base64 of its blob's SHA-256.
 export const fingerprintOf = (blob: Buffer): string =>

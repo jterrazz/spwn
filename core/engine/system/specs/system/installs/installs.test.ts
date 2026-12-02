@@ -3,9 +3,10 @@ import { dirname, join } from 'node:path';
 
 import { notAFile, outside } from '../../../contract/errors.ts';
 import type { Identity } from '../../../contract/local.ts';
-import { code, context, pipes, Places, realSystem } from '../__setup__/installed.ts';
+import { temporaryFolder } from '../../../internal/infrastructure/local/__tests__/__setup__/temporary.ts';
+import { code, context, pipes, Places, realSystem } from '../../__setup__/installed.ts';
 
-const places = new Places();
+const places = new Places(temporaryFolder);
 
 afterEach(() => {
     places.end();

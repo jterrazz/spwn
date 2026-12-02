@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-const measure = join(import.meta.dir, '..', '__setup__', 'escaping.ts');
+const measure = join(import.meta.dir, '..', '..', '__setup__', 'escaping.ts');
 
 describe('escaped', () => {
     test('a child that leaves the group and holds the streams costs the engine no descriptor once the run answered', async () => {

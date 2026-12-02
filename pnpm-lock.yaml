@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   ssh2@1.17.0:
-    hash: 361e0cab08205b306bf7a2a6043236b079cd98fed208cdb3d0dd298048a2ac00
+    hash: 8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c
     path: specs/port/ssh-settle/ssh2@1.17.0.patch
 
 importers:
@@ -99,10 +99,17 @@ importers:
         version: 1.4.5
 
   core:
+    dependencies:
+      ssh2:
+        specifier: 1.17.0
+        version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
     devDependencies:
       '@spwn/emulate':
         specifier: workspace:*
         version: link:../emulate
+      '@spwn/sandbox':
+        specifier: workspace:*
+        version: link:../sandbox
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
@@ -152,6 +159,18 @@ importers:
         specifier: ^26.6.5
         version: 26.6.5
 
+  sandbox:
+    devDependencies:
+      '@types/bun':
+        specifier: 1.4.5
+        version: 1.4.5
+      bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   specs:
     devDependencies:
       '@spwn/core':
@@ -168,7 +187,7 @@ importers:
         version: 1.4.5
       ssh2:
         specifier: 1.17.0
-        version: 1.17.0(patch_hash=361e0cab08205b306bf7a2a6043236b079cd98fed208cdb3d0dd298048a2ac00)
+        version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -6162,7 +6181,7 @@ snapshots:
 
   source-map@0.7.6: {}
 
-  ssh2@1.17.0(patch_hash=361e0cab08205b306bf7a2a6043236b079cd98fed208cdb3d0dd298048a2ac00):
+  ssh2@1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c):
     dependencies:
       asn1: 0.2.6
       bcrypt-pbkdf: 1.0.2

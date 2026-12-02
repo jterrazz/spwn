@@ -31,7 +31,21 @@ export const workspace = members(
     'app/engine',
     'app/cli',
     'emulate',
+    'sandbox',
 );
+
+// value: tier R's harness, a member of its own at the root: its public API, the folder of the box it reads, the
+// marker's predicate, and one test of tier R that declares two names and takes a folder from its box.
+const harness = {
+    'sandbox/package.json': member('@spwn/sandbox', { exports: { '.': './src/index.ts' } }),
+    'sandbox/src/index.ts': "export { real } from './real.ts';\n",
+    'sandbox/src/real.ts':
+        "import { existsSync } from 'node:fs';\nexport const real = { describe: (name: string) => existsSync(`/run/spwn-box/${name}`) };\n",
+    'sandbox/src/linux/marker.regex':
+        'github-actions throwaway runner, marked for TIER-R by amendment 61, [0-9]{4}\n',
+    'sandbox/specs/box.real.test.ts':
+        "import { real } from '../src/index.ts';\n\nconst said = 'a box';\n\nreal.describe('box', { on: ['linux'] }, (box) => {\n    test('one', () => {\n        box.folder(said);\n    });\n    test('two', () => {});\n});\n",
+};
 
 // value: the emulator, a member of its own at the root: its public API, the ledgers an extension reads, and one file
 // of its source.
@@ -100,6 +114,7 @@ const engine = {
     'core/engine/specs/extensiontest/suite.ts': "import type { Api } from '../../../extension/extension.ts';\n",
     'core/engine/link/README.md': '# link\n',
     'core/engine/link/brick.yaml': brick('link', 'outline'),
+    'core/engine/link/internal/infrastructure/door/door.ts': "import { Server } from 'ssh2';\n",
     'core/engine/engine/brick.yaml': brick('engine', 'living', 'composes: true\nneeds: [core/kernel/call]\n'),
     'core/engine/engine/contract/extensions.ts': 'export type Extensions = readonly string[];\n',
     'core/engine/engine/composition.ts': engineComposition,
@@ -237,6 +252,7 @@ export function sound(): Record<string, string> {
         ...primitives,
         ...extensions,
         ...emulator,
+        ...harness,
         'ui/zone.yaml': zone('ui'),
         'ui/theme/brick.yaml': brick('theme', 'living'),
         'ui/theme/package/src/tone.ts': "export const tone = 'calm';\n",

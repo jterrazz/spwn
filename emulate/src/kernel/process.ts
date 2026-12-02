@@ -53,7 +53,9 @@ export function selfOf(
         releaseAtExit: (handle: Releasable) => {
             releasing.push(handle);
         },
-        signalled: (_handler: (signal: 'SIGINT' | 'SIGTERM') => void) => () => undefined,
+        signalled: (_among: readonly string[], _handler: (signal: never) => void) => () =>
+            undefined,
+        standard: () => unheld('the standard streams of a process'),
         uid: actor.uid,
     };
 }
