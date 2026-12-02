@@ -2,6 +2,9 @@ import { createHash, createPublicKey, timingSafeEqual, verify } from 'node:crypt
 
 import type { Crypto } from '../../domain/key.ts';
 
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
 function unpadded(bytes: Uint8Array): string {
     return Buffer.from(bytes).toString('base64url');
 }
@@ -10,7 +13,9 @@ function unpadded(bytes: Uint8Array): string {
 // holds no private key and makes none. A point is handed to it only once the domain read it whole and on P-256, and a
 // signature that does not parse proves nothing rather than failing.
 export const crypto: Crypto = {
+    decode: (bytes) => decoder.decode(bytes),
     digest: (data) => Uint8Array.from(createHash('sha256').update(data).digest()),
+    encode: (text) => encoder.encode(text),
     equal: (a, b) => a.length === b.length && timingSafeEqual(a, b),
     verifies(point, signed, signature) {
         try {

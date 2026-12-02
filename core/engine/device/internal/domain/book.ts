@@ -13,8 +13,6 @@ export const maxGeneration = 2n ** 53n;
 // forgetting, and the SHA-256 of the book as written. The zero head is a Mac that never wrote one.
 export type Head = { readonly digest: string; readonly generation: bigint };
 
-const encoder = new TextEncoder();
-
 const whole = /^[0-9]+$/u;
 
 function hex(bytes: Uint8Array): string {
@@ -23,19 +21,19 @@ function hex(bytes: Uint8Array): string {
 
 // value: the words this Mac's device key signs for one entry, so an entry written by anything but this Mac's engine is
 // never trusted.
-export function message(entry: Entry): Uint8Array {
-    return encoder.encode(
+export function message(cipher: Crypto, entry: Entry): Uint8Array {
+    return cipher.encode(
         `spwn device seal\n${entry.name}\n${entry.fingerprint}\n${entry.channels.join(',')}\n${entry.added}`,
     );
 }
 
 // invariant: an entry is trusted only when its seal is this Mac's signature of its words.
-export function sealed(crypto: Crypto, entry: Entry, own: Uint8Array | undefined): boolean {
+export function sealed(cipher: Crypto, entry: Entry, own: Uint8Array | undefined): boolean {
     const signature = decoded(entry.seal);
     return (
         own !== undefined &&
         signature !== undefined &&
-        crypto.verifies(own, message(entry), signature)
+        cipher.verifies(own, message(cipher, entry), signature)
     );
 }
 
@@ -48,16 +46,16 @@ export function next(anchored: bigint): bigint {
 export class Book {
     readonly generation: bigint;
     readonly devices: readonly Entry[];
-    readonly #crypto: Crypto;
+    readonly #cipher: Crypto;
 
-    constructor(crypto: Crypto, generation = 0n, devices: readonly Entry[] = []) {
-        this.#crypto = crypto;
+    constructor(cipher: Crypto, generation = 0n, devices: readonly Entry[] = []) {
+        this.#cipher = cipher;
         this.generation = generation;
         this.devices = devices;
     }
 
     with(generation: bigint, devices: readonly Entry[] = this.devices): Book {
-        return new Book(this.#crypto, generation, devices);
+        return new Book(this.#cipher, generation, devices);
     }
 
     // value: the document the memory keeps, its keys in the order the Go writes them.
@@ -77,7 +75,7 @@ export class Book {
     // invariant: the digest covers the generation and every byte of every entry, its seal included.
     digest(): string {
         const written = marshal(this.document());
-        return hex(this.#crypto.digest(encoder.encode(written)));
+        return hex(this.#cipher.digest(this.#cipher.encode(written)));
     }
 
     // invariant: a book is the one this Mac last wrote when the head the keychain holds is its generation and its
@@ -102,14 +100,14 @@ export class Book {
     // invariant: a book holds each name once and each key once, and never this Mac's own key; an entry whose seal
     // failed gives way to the device paired again under its name or by its key.
     admit(entry: Entry, own: Fingerprint, key: Uint8Array | undefined): Book {
-        if (same(this.#crypto, entry.fingerprint, own)) {
+        if (same(this.#cipher, entry.fingerprint, own)) {
             throw ownKey.of(entry.name);
         }
         const kept: Entry[] = [];
         for (const held of this.devices) {
             const alike =
-                held.name === entry.name || same(this.#crypto, held.fingerprint, entry.fingerprint);
-            if (alike && sealed(this.#crypto, held, key)) {
+                held.name === entry.name || same(this.#cipher, held.fingerprint, entry.fingerprint);
+            if (alike && sealed(this.#cipher, held, key)) {
                 throw duplicate.of(`${entry.name}: ${held.name}`);
             }
             if (!alike) {
@@ -130,8 +128,8 @@ export class Book {
         let found: Entry | undefined;
         for (const entry of this.devices) {
             if (
-                same(this.#crypto, entry.fingerprint, presented) &&
-                sealed(this.#crypto, entry, key) &&
+                same(this.#cipher, entry.fingerprint, presented) &&
+                sealed(this.#cipher, entry, key) &&
                 found === undefined
             ) {
                 found = entry;
@@ -143,11 +141,11 @@ export class Book {
 
 // invariant: a book is read from its document whole; a generation that is no number Spwn writes reads as one past the
 // last, which no head anchors.
-export function fromDocument(crypto: Crypto, document: BookDocument): Book {
+export function fromDocument(cipher: Crypto, document: BookDocument): Book {
     const generation = whole.test(document.generation)
         ? BigInt(document.generation)
         : maxGeneration + 1n;
-    return new Book(crypto, generation > maxGeneration ? maxGeneration + 1n : generation, [
+    return new Book(cipher, generation > maxGeneration ? maxGeneration + 1n : generation, [
         ...document.devices,
     ]);
 }

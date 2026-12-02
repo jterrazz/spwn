@@ -11,19 +11,19 @@ const curve = 'nistp256';
 export type Fingerprint = string;
 
 // value: what the key asks of a cipher, handed in by the brick's one adapter, since a domain reaches no module of the
-// runtime: the SHA-256 of bytes, two runs of bytes compared in a time that does not depend on where they first differ,
-// and whether a signature, in ASN.1, is of the SHA-256 of a message by the P-256 key at an uncompressed point.
+// runtime: text to its UTF-8 bytes and back, the SHA-256 of bytes, two runs of bytes compared in a time that does not
+// depend on where they first differ, and whether a signature, in ASN.1, is of the SHA-256 of a message by the P-256
+// key at an uncompressed point.
 export type Crypto = {
+    readonly decode: (bytes: Uint8Array) => string;
     readonly digest: (data: Uint8Array) => Uint8Array;
+    readonly encode: (text: string) => Uint8Array;
     readonly equal: (a: Uint8Array, b: Uint8Array) => boolean;
     readonly verifies: (point: Uint8Array, message: Uint8Array, signature: Uint8Array) => boolean;
 };
 
 // value: the public half of an enclave key, read whole: its point on P-256, uncompressed, and its fingerprint.
 export type Public = { readonly fingerprint: Fingerprint; readonly point: Uint8Array };
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 // value: what Go's `strings.Fields` and `strings.TrimSpace` take for a space: Unicode's white space, which is not
 // JavaScript's `\s` (it holds no U+0085 and holds U+FEFF).
@@ -122,9 +122,9 @@ function onCurve(point: Uint8Array): boolean {
     return (y * y - (x * x * x - 3n * x + constant)) % prime === 0n;
 }
 
-function body(kind: string, blob: Uint8Array): Uint8Array | undefined {
+function body(cipher: Crypto, kind: string, blob: Uint8Array): Uint8Array | undefined {
     const [got, rest] = field(blob) ?? [];
-    return got !== undefined && decoder.decode(got) === kind ? rest : undefined;
+    return got !== undefined && cipher.decode(got) === kind ? rest : undefined;
 }
 
 function last(from: Uint8Array | undefined): Uint8Array | undefined {
@@ -132,14 +132,14 @@ function last(from: Uint8Array | undefined): Uint8Array | undefined {
     return rest?.length === 0 ? one : undefined;
 }
 
-function wholeSsh(blob: Uint8Array): Uint8Array | undefined {
-    const point = last(body(sshKind, blob));
+function wholeSsh(cipher: Crypto, blob: Uint8Array): Uint8Array | undefined {
+    const point = last(body(cipher, sshKind, blob));
     return point?.length === 32 ? point : undefined;
 }
 
-function wholeEnclave(blob: Uint8Array): Uint8Array | undefined {
-    const [curved, after] = field(body(enclaveKind, blob)) ?? [];
-    if (curved === undefined || decoder.decode(curved) !== curve) {
+function wholeEnclave(cipher: Crypto, blob: Uint8Array): Uint8Array | undefined {
+    const [curved, after] = field(body(cipher, enclaveKind, blob)) ?? [];
+    if (curved === undefined || cipher.decode(curved) !== curve) {
         return undefined;
     }
     const point = last(after);
@@ -147,54 +147,55 @@ function wholeEnclave(blob: Uint8Array): Uint8Array | undefined {
 }
 
 // invariant: a blob is read whole, as RFC 4253 section 6.6 and RFC 5656 section 3.1 lay it out, not one byte more.
-function whole(kind: string, blob: Uint8Array): Uint8Array | undefined {
-    return kind === sshKind ? wholeSsh(blob) : wholeEnclave(blob);
+function whole(cipher: Crypto, kind: string, blob: Uint8Array): Uint8Array | undefined {
+    return kind === sshKind ? wholeSsh(cipher, blob) : wholeEnclave(cipher, blob);
 }
 
 // value: OpenSSH's fingerprint of a key blob: `SHA256:` and the unpadded base64 of its digest.
-export function of(crypto: Crypto, blob: Uint8Array): Fingerprint {
-    return `SHA256:${encoded(crypto.digest(blob), false)}`;
+export function of(cipher: Crypto, blob: Uint8Array): Fingerprint {
+    return `SHA256:${encoded(cipher.digest(blob), false)}`;
 }
 
 // invariant: a public key line is `<type> <base64> [comment]`, read whole. Only a public key is read: a private key,
 // or anything else, is refused without a word of it repeated.
-export function read(crypto: Crypto, line: string, name: string): Fingerprint {
+export function read(cipher: Crypto, line: string, name: string): Fingerprint {
     const [kind = '', written] = fields(line);
     const blob = written === undefined ? undefined : decoded(written);
     if (
         (kind !== enclaveKind && kind !== sshKind) ||
         blob === undefined ||
-        whole(kind, blob) === undefined
+        whole(cipher, kind, blob) === undefined
     ) {
         throw badKey.of(name);
     }
-    return of(crypto, blob);
+    return of(cipher, blob);
 }
 
 // invariant: two fingerprints are compared in a time that does not depend on where they first differ.
-export function same(crypto: Crypto, a: Fingerprint, b: Fingerprint): boolean {
-    return crypto.equal(encoder.encode(a), encoder.encode(b));
+export function same(cipher: Crypto, a: Fingerprint, b: Fingerprint): boolean {
+    return cipher.equal(cipher.encode(a), cipher.encode(b));
 }
 
 // value: the public half of this Mac's device key, as the line its enclave answers, read for its point.
-export function publicOf(crypto: Crypto, line: string): Public | undefined {
+export function publicOf(cipher: Crypto, line: string): Public | undefined {
     const [kind, written] = fields(line);
     const blob = written === undefined ? undefined : decoded(written);
-    const point = kind === enclaveKind && blob !== undefined ? whole(enclaveKind, blob) : undefined;
+    const point =
+        kind === enclaveKind && blob !== undefined ? whole(cipher, enclaveKind, blob) : undefined;
     return point === undefined || blob === undefined
         ? undefined
-        : { fingerprint: of(crypto, blob), point };
+        : { fingerprint: of(cipher, blob), point };
 }
 
 // invariant: a key proves a message only as an enclave signs one, an `ecdsa-sha2-nistp256` key and its ASN.1 signature.
 export function proves(
-    crypto: Crypto,
+    cipher: Crypto,
     line: string,
     message: Uint8Array,
     signature: Uint8Array,
 ): boolean {
-    const found = publicOf(crypto, line);
-    return found !== undefined && crypto.verifies(found.point, message, signature);
+    const found = publicOf(cipher, line);
+    return found !== undefined && cipher.verifies(found.point, message, signature);
 }
 
 const nameOf = /^[a-z][a-z0-9-]{0,62}$/u;

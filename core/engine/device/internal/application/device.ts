@@ -114,7 +114,7 @@ export class Devices {
     async #seal(context: Context, entry: Entry): Promise<Entry> {
         let signature: Uint8Array;
         try {
-            signature = await this.#given.key.sign(context, message(entry));
+            signature = await this.#given.key.sign(context, message(this.#given.crypto, entry));
         } catch (error) {
             throw noKey.because('this Mac', error);
         }

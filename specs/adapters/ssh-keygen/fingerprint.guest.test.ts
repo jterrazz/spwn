@@ -3,6 +3,7 @@ import type { Head } from '@spwn/core/engine/device';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
+import { settled } from '@spwn/emulate';
 import { guest, guestMarker } from '@spwn/emulate/shim';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -91,6 +92,8 @@ function mac(): ReturnType<typeof compose> {
 }
 
 describe('fingerprint.guest', () => {
+    afterEach(settled);
+
     test('the fingerprint of every key the real ssh-keygen makes is the one it prints', async () => {
         // Given - a marked throwaway guest, and keys of both kinds made by its ssh-keygen
         if (!guest(guestMarker)) {
