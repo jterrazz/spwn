@@ -1,4 +1,5 @@
-import { bytes, code, context, fresh, kernels, settled, text, textOf } from '../__setup__/disk.ts';
+import { bytes, code, context, fresh, text, textOf } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const none = { sum: '', there: false };

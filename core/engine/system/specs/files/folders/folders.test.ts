@@ -1,4 +1,5 @@
-import { code, context, fresh, kernels, settled } from '../__setup__/disk.ts';
+import { code, context, fresh } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 const title = 'testTheDoorHoldsFilesAsTheContractSays';
 

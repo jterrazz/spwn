@@ -3,14 +3,9 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem } from '../../../composition.ts';
 import type { Files } from '../../../contract/files.ts';
 import type { Local } from '../../../contract/local.ts';
-import type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
+import type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/ground.ts';
 
-export {
-    kernels,
-    settled,
-    strangers,
-} from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
-export type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/kernels.ts';
+export type { Ground } from '../../../internal/infrastructure/local/__tests__/__setup__/ground.ts';
 
 export const context = background();
 

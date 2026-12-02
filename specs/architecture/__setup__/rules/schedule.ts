@@ -225,7 +225,9 @@ function escaped(node: ts.Node, crypto: ReadonlySet<string>, own: ReadonlySet<st
     return node.text === 'AbortSignal' ? signal(node, form) : '';
 }
 
-function real(tree: Tree, file: string): readonly string[] {
+// value: what a file reaches of the world but through a kernel: each import, global and form a simulated world may not
+// hold.
+export function worldOf(tree: Tree, file: string): readonly string[] {
     const facts = factsOf(tree, file);
     const source = sourceOf(tree, file);
     const crypto = wholeCrypto(source);
@@ -264,7 +266,7 @@ export const kernelOnly: Rule = {
         const product = new Set(productFiles(tree));
         return [...reach(tree, simulated)]
             .filter((file) => product.has(file) && !own.has(file))
-            .flatMap((file) => real(tree, file));
+            .flatMap((file) => worldOf(tree, file));
     },
     id: 'I-26',
     name: 'a simulated world reaches the system through its kernel',

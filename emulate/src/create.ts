@@ -9,6 +9,8 @@ import type { KernelName } from './kernel/numbers.ts';
 import type { ProcessOptions } from './kernel/process.ts';
 import { Fake } from './machine.ts';
 import type { Given } from './machine.ts';
+import { Sockets } from './processes/sockets.ts';
+import { Processes } from './processes/table.ts';
 import { clean, State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
 import { admitted, ledgersOf, slicesOf, standIns } from './programs.ts';
@@ -72,6 +74,8 @@ export class Machine {
     readonly #system: System;
 
     #files: Files;
+    #processes: Processes | undefined;
+    #sockets = new Sockets();
 
     constructor(system: System, seeds: readonly Seed[], slices: readonly Slice<unknown>[]) {
         this.#system = system;
@@ -171,6 +175,8 @@ export class Machine {
     reset(): void {
         this.#machine.state = this.laid();
         this.#files = Files.fresh(this.kernelName);
+        this.#processes = undefined;
+        this.#sockets = new Sockets();
     }
 
     // value: the kernel the machine's system speaks for: Darwin on macOS, Linux otherwise.
@@ -201,8 +207,30 @@ export class Machine {
                 const user = this.#machine.state.users.find((each) => each.uid === uid);
                 return user === undefined ? undefined : { home: user.home, name: user.name };
             },
+            processes: this.#running(),
             seed: this.read(random).seed,
+            sockets: this.#sockets,
         });
+    }
+
+    // value: host I/O a run hands the machine, counted while in flight: the machine's time refuses to jump meanwhile.
+    async hosted<Value>(work: Promise<Value>): Promise<Value> {
+        return await this.#running().scheduler.hosted(work);
+    }
+
+    #running(): Processes {
+        this.#processes ??= new Processes(this.read(random).seed, {
+            move: (at) => {
+                this.#files.state.clock = Math.max(this.#files.state.clock, at);
+            },
+            now: () => this.#files.state.clock,
+        });
+        return this.#processes;
+    }
+
+    // value: the branches the machine's process verbs answered by, since it was made or last reset.
+    get processBranches(): readonly string[] {
+        return [...(this.#processes?.branches ?? [])].toSorted();
     }
 
     // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.
