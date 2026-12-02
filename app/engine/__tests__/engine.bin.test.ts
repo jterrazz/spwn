@@ -52,6 +52,11 @@ function stateOf(home: string): string {
     return join(home, '.local', 'state', 'spwn-next');
 }
 
+// value: the names in the engine's folder of state, sorted: the order a folder lists them in is its file system's.
+function listed(home: string): readonly string[] {
+    return readdirSync(stateOf(home)).toSorted();
+}
+
 // value: the engine's entry started in a home from the folder `cwd`, its stdin held.
 function startedIn(home: string, cwd: string): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
     return Bun.spawn([process.execPath, entry], {
@@ -165,11 +170,7 @@ describe('engine.bin', () => {
         const ended = await endedWithin(opened);
 
         // Then - it answered, ended well, and let go of its socket
-        expect([said.exit, ended, readdirSync(stateOf(home))]).toStrictEqual([
-            0,
-            0,
-            ['door', 'engine.lock'],
-        ]);
+        expect([said.exit, ended, listed(home)]).toStrictEqual([0, 0, ['door', 'engine.lock']]);
     }, 20_000);
 
     test('an engine whose folder becomes one its user may enter but not list still lets go of its place and ends', async () => {
@@ -184,12 +185,12 @@ describe('engine.bin', () => {
         const ended = await endedWithin(opened);
 
         // Then - it ended well, its socket gone, and its place free: no engine answers there
-        expect([
-            said.exit,
-            ended,
-            readdirSync(stateOf(home)),
-            told(home, ['status']).exit,
-        ]).toStrictEqual([0, 0, ['door', 'engine.lock'], 3]);
+        expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock'],
+            3,
+        ]);
     }, 20_000);
 
     test('an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
@@ -201,7 +202,7 @@ describe('engine.bin', () => {
         // When - it is sent SIGTERM, its stdin still held
         opened.kill('SIGTERM');
         const ended = await endedWithin(opened);
-        const left = readdirSync(stateOf(home));
+        const left = listed(home);
 
         // Then - it ended with 0, its socket is gone, and its lock is free: a new engine answers in the home
         const next = startedIn(home, home);
