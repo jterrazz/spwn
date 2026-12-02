@@ -13,4 +13,4 @@ The numbered steps that bring the memory of the engine from one shape to the nex
 - A shape of documents described here: a store is described by the brick that keeps it.
 - A file of the released program: the memory starts empty, and no step reads what another program wrote.
 
-The chain is empty, since no store is kept yet. A step owes its captured before and after the day it is written, and the rule that holds the old shapes to the steps and to a `retired.go` arrives with it. An older program that meets a newer memory refuses it; starting on the copy instead is still to write. The chain is kept until the first public version, then squashed.
+The chain holds seventeen steps, and none changes a row: each names the kept store whose shape it leaves. A step owes its captured before and after the day it is written, and the rule that holds the old shapes to the steps and to a `retired.go` arrives with it. An older program that meets a newer memory refuses it; starting on the copy instead is still to write. The chain is kept until the first public version, then squashed.
