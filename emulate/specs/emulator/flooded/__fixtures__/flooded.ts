@@ -1,11 +1,12 @@
 import { createMachine, settled, ubuntu } from '@spwn/emulate';
 
-import { packageData } from '../../../../__setup__/data.ts';
-import { ending, owner } from '../../__setup__/grounded.ts';
+import { messageOf } from '../../../../src/refused.ts';
+import { packageData } from '../../../__setup__/data.ts';
 
-// invariant: run alone by `closed.test.ts` under a host bound: a script that says for ever, whose starter let go of
+// invariant: run alone by `flooded.test.ts` under a host bound: a script that says for ever, whose starter let go of
 // its output, is refused at its next word and ends, so this program exits 0; a model that spun on saying would hold
 // the job queue for ever, and only the bound would end it.
+const owner = { gid: 20, uid: 501, umask: 0o022 };
 const machine = createMachine(ubuntu, { data: packageData() });
 machine.lay(
     '/tmp/spwn-flooded',
@@ -25,6 +26,11 @@ if ('errno' in told) {
 }
 await told.value.output();
 await told.value.close();
-const ended = await ending(async () => await told.value.exited);
+let ended = 'answered';
+try {
+    await told.value.exited;
+} catch (error) {
+    ended = messageOf(error);
+}
 settled();
-process.exit(/^refused: nobody has proven what a write to a stream its reader let go/u.test(ended) ? 0 : 1);
+process.exit(/^nobody has proven what a write to a stream its reader let go/u.test(ended) ? 0 : 1);
