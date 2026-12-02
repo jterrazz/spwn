@@ -126,19 +126,23 @@ fn children_of(parents: &[pid_t]) -> Result<Vec<pid_t>, &'static str> {
 }
 
 // invariant: a process sent SIGSTOP is waited for until `/proc` shows it stopped, ended or gone, since the signal is
-// delivered after `kill` returns; one still running past the bound fails the sweep.
-fn stood(level: &[pid_t]) -> Result<(), &'static str> {
+// delivered after `kill` returns. One that does not stand stopped within the bound (a parent held in vfork by a child
+// that never execs) is killed there, which reaches it where SIGSTOP does not, and the walk goes on: its pid stays held
+// until its parent, the helper or a stopped process, reaps it, and its children come back to the helper.
+fn stood(level: &[pid_t]) {
     let bound = now() + STOPPING;
     for &pid in level {
         loop {
             match read_stat(&named(pid)) {
                 None | Some((b'T' | b't' | b'Z', _)) => break,
-                Some(_) if now() > bound => return Err("a process of the step did not stop"),
+                Some(_) if now() > bound => {
+                    unsafe { libc::kill(pid, libc::SIGKILL) };
+                    break;
+                }
                 Some(_) => pause(1),
             }
         }
     }
-    Ok(())
 }
 
 // invariant: the step's tree is every descendant of the helper, walked top-down from its own children, which it does
@@ -153,7 +157,7 @@ pub fn tree(_held: &Held, stop: bool, _ended: &mut Vec<pid_t>) -> Result<Vec<pid
             for &pid in &level {
                 unsafe { libc::kill(pid, libc::SIGSTOP) };
             }
-            stood(&level)?;
+            stood(&level);
         }
         tree.extend_from_slice(&level);
         level = children_of(&level)?;

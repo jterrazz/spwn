@@ -51,6 +51,40 @@ fn a_signal_sudo_does_not_relay_neither_ends_the_helper_nor_its_step() {
     assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).into_owned()), (Some(0), String::from("alive\n")));
 }
 
+// value: a step whose one thread is held in vfork by a child that never execs, so it never stands stopped: perl calls
+// clone with CLONE_VM, CLONE_VFORK and SIGCHLD, as vfork does, and says the parent's pid then the child's.
+#[cfg(target_os = "linux")]
+const HELD_IN_VFORK: &str = r#"use POSIX; $| = 1; my ($clone, $getpid) = (POSIX::uname())[4] eq "aarch64" ? (220, 172) : (56, 39); print "$$\n"; if (syscall($clone, 0x4111, 0, 0, 0, 0) == 0) { print syscall($getpid), "\n"; sleep 600; POSIX::_exit(0); } sleep 600;"#;
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_parent_held_in_vfork_that_never_stops_is_killed_with_its_child() {
+    let mut helper = Command::new(HELPER)
+        .args(["--", "/usr/bin/perl", "-e", HELD_IN_VFORK])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("the helper starts");
+    let mut out = std::io::BufReader::new(helper.stdout.take().expect("its output"));
+    let mut pids = Vec::new();
+    while pids.len() < 2 {
+        let mut line = String::new();
+        if std::io::BufRead::read_line(&mut out, &mut line).unwrap_or(0) == 0 {
+            break;
+        }
+        if let Ok(pid) = line.split_whitespace().last().unwrap_or("").parse::<i32>() {
+            pids.push(pid);
+        }
+    }
+
+    unsafe {
+        libc::kill(helper.id() as i32, libc::SIGUSR1);
+    }
+    let code = helper.wait().expect("the helper ends").code();
+
+    assert_eq!((code, pids.len(), pids.iter().all(|&pid| gone(pid))), (Some(128 + libc::SIGUSR1), 2, true));
+}
+
 #[cfg(target_os = "linux")]
 fn gone(pid: i32) -> bool {
     unsafe { libc::kill(pid, 0) != 0 }
