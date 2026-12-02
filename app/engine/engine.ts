@@ -1,18 +1,18 @@
-import { join } from 'node:path';
-
-import type { Opened, Held, Identity, Peer } from '@spwn/core/engine/system/contract';
-import { brick } from '@spwn/core/kernel/call/call';
+import type { Held, Identity, Opened, Peer } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import type { Connection } from '@spwn/core/kernel/command/lines';
-import { serve as answer } from '@spwn/core/kernel/command/wire';
 import { socket as socketName } from '@spwn/core/kernel/configuration/place';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { failed, FailureError, refused } from '@spwn/core/kernel/failure/failure';
-import { from, Mode } from '@spwn/core/kernel/failure/mode';
+import { Mode } from '@spwn/core/kernel/failure/mode';
+import { join } from 'node:path';
 
+import { agent } from './agent.ts';
+import type { Agent } from './agent.ts';
 import { listened } from './listened.ts';
-import type { Accepted, Listening } from './listened.ts';
+import type { Listening } from './listened.ts';
+import { serve, write } from './serve.ts';
+import type { Log } from './serve.ts';
 
 export const held = new Mode({
     code: 'engine.held',
@@ -30,7 +30,7 @@ export const foreign = new Mode({
 
 export const unplaced = new Mode({
     code: 'engine.unplaced',
-    repair: 'set HOME to an absolute path, written clean and short enough that the socket\'s path holds under 104 bytes, then open Spwn again',
+    repair: "set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again",
     type: failed,
     when: 'the engine has no place to answer on',
 });
@@ -38,15 +38,6 @@ export const unplaced = new Mode({
 // value: the bytes a socket's path may not reach on every system the engine runs on: macOS's 104, its end included,
 // the smallest. The engine binds on a bare name, but whoever asks it dials the whole path.
 export const socketBytes = 104;
-
-// value: the agent's socket, by its bare name in the folder the engine works in, beside the engine's own.
-export const agentSocket = 'agent.sock';
-
-// value: what the engine writes its log to, a line at a time.
-export type Log = { readonly write: (line: string) => void };
-
-// value: the ssh agent served over one connection of the engine's own user.
-export type Agent = (context: Context, connection: Connection) => Promise<void>;
 
 // value: the engine as the program runs it while it is open: the calls it answers, the home and the folder of the
 // program's state its socket lies in, empty when the home gives none, the stream whose end closes it, the system it
@@ -58,7 +49,7 @@ export type Fields = {
     readonly home: string;
     readonly log?: Log | undefined;
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
-    // reads no peer, so neither answers any. The engine's start reads it from the system it opened when none is given.
+    // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
     readonly state: string;
     // value: the system the engine opens at its start, the composition root's to name: the real one in a shipped
@@ -66,61 +57,76 @@ export type Fields = {
     readonly system?: ((state: string, home: string) => Opened) | undefined;
 };
 
-// value: the line the engine's log says for a connection it closed unanswered.
-const unanswered =
-    "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered";
-
 const nowhere: Log = { write: () => undefined };
-
-// value: one line of the log: the time to the second, the part of the program it is about, and what it says, tab
-// apart; a line that cannot be written is lost, and the engine goes on.
-function write(log: Log, about: string, says: string): void {
-    try {
-        log.write(`${new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z')}\t${about}\t${says}\n`);
-    } catch {
-        return;
-    }
-}
 
 function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
 }
 
-// invariant: a call that fails is a line of the log, said under the noun of its call, by its code alone, never its
-// input.
-function logging(handler: Handler, log: Log): Handler {
-    return {
-        invoke: async (context, input, each) => {
-            try {
-                return await handler.invoke(context, input, each);
-            } catch (error) {
-                const meta = handler.meta();
-                write(log, brick(meta), `${meta.name} refused: ${from(error).mode.code}`);
-                throw error;
-            }
-        },
-        meta: () => handler.meta(),
-    };
-}
-
-function closedOn(context: Context, close: () => void): () => void {
-    context.signal.addEventListener('abort', close, { once: true });
-    if (context.signal.aborted) {
-        close();
-    }
-    return () => {
-        context.signal.removeEventListener('abort', close);
-    };
-}
-
-async function drained(stream: ReadableStream<Uint8Array>): Promise<void> {
-    const reader = stream.getReader();
+// invariant: the process goes back to the folder it came from once the engine ends; a folder gone meanwhile leaves it
+// where it is, and the engine's end is not refused for it.
+function returned(came: string): void {
     try {
-        for (let read = await reader.read(); !read.done; read = await reader.read()) {
-            continue;
-        }
+        process.chdir(came);
     } catch {
         return;
+    }
+}
+
+// value: the end of the stream the engine is held by, read to its end; and the letting go of that read.
+function holding(stream: ReadableStream<Uint8Array> | undefined): {
+    readonly ended: Promise<void>;
+    readonly release: () => void;
+} {
+    if (stream === undefined) {
+        return { ended: Promise.withResolvers<undefined>().promise, release: () => undefined };
+    }
+    const reader = stream.getReader();
+    const read = async (): Promise<void> => {
+        try {
+            for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+                continue;
+            }
+        } catch {
+            return;
+        }
+    };
+    const cancelled = async (): Promise<void> => {
+        try {
+            await reader.cancel();
+        } catch {
+            return;
+        }
+    };
+    return {
+        ended: read(),
+        release: () => {
+            void cancelled();
+        },
+    };
+}
+
+// invariant: the socket is let go, then removed through the held folder when what lies at its name is still the one
+// bound.
+export function unbound(
+    folder: Held,
+    listener: { readonly stop: () => void },
+    made: Identity,
+): void {
+    listener.stop();
+    const left = folder.socket(socketName);
+    if (left !== undefined && same(left, made)) {
+        folder.remove(socketName);
+    }
+}
+
+async function answers(path: string): Promise<boolean> {
+    try {
+        const connection = await Bun.connect({ socket: { data: () => undefined }, unix: path });
+        connection.end();
+        return true;
+    } catch {
+        return false;
     }
 }
 
@@ -152,9 +158,8 @@ export class Process {
     // way. A socket whose path reaches `socketBytes` refuses it before anything, since no one could dial it. It opens
     // the system it is handed for its folder of state, which judges every folder from the home down and loads the door
     // from that folder alone; what refuses it ends the start as `foreign`, with the system's sentence. It moves into
-    // that folder by its descriptor and stays there; its socket is bound by a bare name in it. A socket that still
-    // answers at its place is another engine's and refuses it as `held`, anything there that is no socket refuses it,
-    // and a socket that answers nobody is removed. What refused it is returned, for its face to tell.
+    // that folder by its descriptor and stays there; its socket is bound by a bare name in it. What refused it is
+    // returned, for its face to tell.
     async run(context: Context): Promise<FailureError | undefined> {
         const { state, system } = this.fields;
         if (state === '') {
@@ -162,7 +167,9 @@ export class Process {
         }
         const named = Buffer.byteLength(this.socket());
         if (named >= socketBytes) {
-            return unplaced.of(`${this.socket()}: ${String(named)} bytes, and a socket's path holds fewer`);
+            return unplaced.of(
+                `${this.socket()}: ${String(named)} bytes, and a socket's path holds fewer`,
+            );
         }
         if (system === undefined) {
             return unplaced.of(`${state}: no system was composed to open`);
@@ -181,10 +188,13 @@ export class Process {
             if (entered !== undefined) {
                 return unplaced.of(`${state}: ${entered}`);
             }
-            return await this.with({ peer: this.fields.peer ?? opened.local.peer }).opened(context, folder);
+            return await this.with({ peer: this.fields.peer ?? opened.local.peer }).opened(
+                context,
+                folder,
+            );
         } finally {
             folder.close();
-            process.chdir(came);
+            returned(came);
         }
     }
 
@@ -197,26 +207,31 @@ export class Process {
         if ('refused' in bound) {
             return bound.refused;
         }
+        const { calls, peer } = this.fields;
         const log = this.fields.log ?? nowhere;
         const [serving, end] = withCancel(context);
         const signals = ['SIGTERM', 'SIGINT'] as const;
         for (const signal of signals) {
             process.on(signal, end);
         }
-        if (this.fields.held !== undefined) {
-            void drained(this.fields.held).then(end);
-        }
+        const holder = holding(this.fields.held);
+        const watched = async (): Promise<void> => {
+            await holder.ended;
+            end();
+        };
+        void watched();
         write(log, 'engine', `opened, pid ${String(process.pid)}`);
-        const unagent = this.agentOf(serving, folder);
+        const unagent = agent(serving, folder, { agent: this.fields.agent, peer });
         if (typeof unagent === 'string') {
             write(log, 'engine', `the agent of ssh has no socket: ${unagent}`);
         }
-        await this.serve(serving, bound.listener, log);
+        await serve(serving, bound.listener, { calls, log, peer });
         write(log, 'engine', 'closed');
         if (typeof unagent !== 'string') {
             await unagent();
         }
-        this.unbound(folder, bound.listener, bound.made);
+        unbound(folder, bound.listener, bound.made);
+        holder.release();
         for (const signal of signals) {
             process.off(signal, end);
         }
@@ -227,14 +242,7 @@ export class Process {
     // engine's; on no answer, a socket there is removed through the held folder, and anything else is refused and
     // left as it is.
     private async stale(folder: Held): Promise<FailureError | undefined> {
-        const answers = await Bun.connect({ socket: { data: () => undefined }, unix: this.socket() }).then(
-            (connection) => {
-                connection.end();
-                return true;
-            },
-            () => false,
-        );
-        if (answers) {
+        if (await answers(this.socket())) {
             return held.of(this.socket());
         }
         if (folder.socket(socketName) !== undefined) {
@@ -252,7 +260,9 @@ export class Process {
     // removes what it bound through the descriptor alone.
     bound(
         folder: Held,
-    ): { readonly listener: Listening; readonly made: Identity } | { readonly refused: FailureError } {
+    ):
+        | { readonly listener: Listening; readonly made: Identity }
+        | { readonly refused: FailureError } {
         const before = process.umask(0o177);
         let listener: Listening;
         try {
@@ -274,129 +284,9 @@ export class Process {
         }
         const there = folder.at(this.socket());
         if (there === undefined || !same(there, made)) {
-            this.unbound(folder, listener, made);
+            unbound(folder, listener, made);
             return foreign.of(`${this.state}: the socket was bound elsewhere`);
         }
         return made;
-    }
-
-    unbound(folder: Held, listener: { readonly stop: () => void }, made: Identity): void {
-        listener.stop();
-        const left = folder.socket(socketName);
-        if (left !== undefined && same(left, made)) {
-            folder.remove(socketName);
-        }
-    }
-
-    // value: whether the kernel says the peer of a connection runs as the user the engine runs as.
-    owned(connection: object): boolean {
-        const { peer } = this.fields;
-        if (peer === undefined) {
-            return false;
-        }
-        const told = peer(connection);
-        return 'value' in told && told.value === (process.getuid?.() ?? -1);
-    }
-
-    // invariant: beside the socket's mode, a connection is answered only when the kernel says its peer runs as the
-    // engine's own user: a peer of another user, one whose user cannot be read, or any peer when no reader of a peer
-    // is handed, is closed unanswered, and the log says so in one line. Each connection answers one call, and is
-    // closed when it has answered or when the engine ends; this ends once the socket is let go and every connection
-    // taken has answered.
-    async serve(context: Context, listener: Listening, log: Log): Promise<void> {
-        const handlers = this.fields.calls.map((handler) => logging(handler, log));
-        const unwatch = closedOn(context, () => {
-            listener.stop();
-        });
-        const taken = new Set<Promise<void>>();
-        for (let connection = await listener.accept(); connection !== undefined; connection = await listener.accept()) {
-            if (!this.owned(connection.raw)) {
-                connection.close();
-                write(log, 'engine', unanswered);
-                continue;
-            }
-            const one = answered(context, connection, handlers);
-            taken.add(one);
-            void one.finally(() => taken.delete(one));
-        }
-        unwatch();
-        await Promise.all(taken);
-    }
-
-    // invariant: the agent's socket is bound on its bare name in the folder the engine moved into by its descriptor,
-    // made 0600, and a socket left at that name by an engine killed before is removed first. A connection is served
-    // only when the kernel says its peer runs as the engine's own user, as the engine's own are. Each connection is
-    // served on its own and ends when the engine does; the socket is removed when the agent is let go.
-    agentOf(context: Context, folder: Held): (() => Promise<void>) | string {
-        const { agent } = this.fields;
-        if (agent === undefined) {
-            return async () => {
-                await Promise.resolve();
-            };
-        }
-        if (folder.socket(agentSocket) !== undefined) {
-            folder.remove(agentSocket);
-        }
-        const before = process.umask(0o177);
-        let listener: Listening;
-        try {
-            listener = listened(agentSocket);
-        } catch (error) {
-            return error instanceof Error ? error.message : String(error);
-        } finally {
-            process.umask(before);
-        }
-        const serving = this.agented(context, listener, agent);
-        const unwatch = closedOn(context, () => {
-            listener.stop();
-        });
-        return async () => {
-            unwatch();
-            listener.stop();
-            await serving;
-            folder.remove(agentSocket);
-        };
-    }
-
-    private async agented(context: Context, listener: Listening, agent: Agent): Promise<void> {
-        const each = new Set<Promise<void>>();
-        for (let connection = await listener.accept(); connection !== undefined; connection = await listener.accept()) {
-            if (!this.owned(connection.raw)) {
-                connection.close();
-                continue;
-            }
-            const one = agentAnswered(context, connection, agent);
-            each.add(one);
-            void one.finally(() => each.delete(one));
-        }
-        await Promise.all(each);
-    }
-}
-
-async function answered(context: Context, connection: Accepted, handlers: readonly Handler[]): Promise<void> {
-    const unwatch = closedOn(context, () => {
-        connection.close();
-    });
-    try {
-        await answer(context, connection, handlers);
-    } catch {
-        return;
-    } finally {
-        unwatch();
-        connection.close();
-    }
-}
-
-async function agentAnswered(context: Context, connection: Accepted, agent: Agent): Promise<void> {
-    const unwatch = closedOn(context, () => {
-        connection.close();
-    });
-    try {
-        await agent(context, connection);
-    } catch {
-        return;
-    } finally {
-        unwatch();
-        connection.close();
     }
 }

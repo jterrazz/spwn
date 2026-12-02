@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { opened } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
@@ -7,6 +5,7 @@ import { variable } from '@spwn/core/kernel/configuration/environment';
 import { socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
+import { join } from 'node:path';
 
 import { Process } from './engine.ts';
 
@@ -14,8 +13,10 @@ import { Process } from './engine.ts';
 // another; a world of fake systems is composed by a proof, never here.
 const since = new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z');
 const place = state(variable);
-const status = bind(statusOf, async () =>
-    await Promise.resolve({ open: true, pid: process.pid, since, socket: join(place, socket) }),
+const status = bind(
+    statusOf,
+    async () =>
+        await Promise.resolve({ open: true, pid: process.pid, since, socket: join(place, socket) }),
 );
 const engine = new Process({
     calls: [status],
@@ -34,4 +35,4 @@ if (refused !== undefined) {
     const { mode, subject } = refused;
     process.stderr.write(`${mode.when}: ${subject}\n  repair: ${mode.repair}\n`);
 }
-process.exit(refused === undefined ? 0 : exit(refused.mode.type));
+process.exitCode = refused === undefined ? 0 : exit(refused.mode.type);

@@ -9,7 +9,7 @@ export type Status = {
     readonly socket: string;
 };
 
-export const statusOf: Reads<Record<string, never>, Status> = {
+export const statusOf: Reads<Readonly<Record<never, never>>, Status> = {
     errors: [],
     example: 'status',
     inputs: {},

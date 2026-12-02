@@ -14,7 +14,7 @@ type Wire = {
 
 function ended(wire: Wire): void {
     wire.ended = true;
-    const waiting = wire.waiting;
+    const { waiting } = wire;
     wire.waiting = undefined;
     waiting?.(undefined);
 }
@@ -29,7 +29,7 @@ async function dialled(path: string): Promise<Dialled> {
                 ended(wire);
             },
             data: (_socket, chunk) => {
-                const waiting = wire.waiting;
+                const { waiting } = wire;
                 wire.waiting = undefined;
                 if (waiting === undefined) {
                     wire.chunks.push(new Uint8Array(chunk));
@@ -80,14 +80,27 @@ export class Socket implements Engine {
     // declaration the program composed here: nothing the command line runs answers a call itself. The list of every
     // command and the help of one are the words of the machinery, said here. With nothing answering on the socket, a
     // call it declares is `closed`, and the terminal never starts an engine.
-    async ask(context: Context, words: readonly string[], each: (answer: Answer) => void): Promise<void> {
-        if (words.length > 0 && !words.includes('--help') && this.names(words) && !(await this.open())) {
+    async ask(
+        context: Context,
+        words: readonly string[],
+        each: (answer: Answer) => void,
+    ): Promise<void> {
+        if (
+            words.length > 0 &&
+            !words.includes('--help') &&
+            this.names(words) &&
+            !(await this.open())
+        ) {
             throw closed;
         }
         const asked = this.program.calls.map((handler) =>
             remote(handler.meta(), async () => await dialled(this.path)),
         );
-        const program = new Program({ calls: asked, excepted: this.program.excepted, name: this.program.name });
+        const program = new Program({
+            calls: asked,
+            excepted: this.program.excepted,
+            name: this.program.name,
+        });
         await program.answer(context, words, each);
     }
 

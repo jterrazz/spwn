@@ -60,7 +60,10 @@ describe('held', () => {
         const refused = trusted(state, home);
 
         // Then - the start is refused by that folder, named, and no folder of state is made
-        expect([refused, lstatSync(join(home, '.local', 'state'), { throwIfNoEntry: false })]).toStrictEqual([
+        expect([
+            refused,
+            lstatSync(join(home, '.local', 'state'), { throwIfNoEntry: false }),
+        ]).toStrictEqual([
             `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${join(home, '.local')} may be written by others, mode 0770`,
             undefined,
         ]);
@@ -87,7 +90,10 @@ describe('held', () => {
         const refused = trusted(state, home);
 
         // Then - the link is named, and nothing is made where it leads
-        expect([refused, lstatSync(join(elsewhere, 'state'), { throwIfNoEntry: false })]).toStrictEqual([
+        expect([
+            refused,
+            lstatSync(join(elsewhere, 'state'), { throwIfNoEntry: false }),
+        ]).toStrictEqual([
             `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${join(home, '.local')} is a link`,
             undefined,
         ]);

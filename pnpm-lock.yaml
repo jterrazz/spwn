@@ -34,6 +34,10 @@ importers:
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5)
 
   app/cli:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../../core
     devDependencies:
       '@types/bun':
         specifier: 1.4.5
@@ -77,6 +81,10 @@ importers:
         version: 8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1)
 
   app/engine:
+    dependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../../core
     devDependencies:
       '@types/bun':
         specifier: 1.4.5

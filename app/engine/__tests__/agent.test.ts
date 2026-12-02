@@ -1,13 +1,13 @@
+import type { Peer } from '@spwn/core/engine/system/contract';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { join } from 'node:path';
 
-import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
-import type { Peer } from '@spwn/core/engine/system/contract';
-
-import { agentSocket } from '../engine.ts';
+import { agent, agentSocket } from '../agent.ts';
 import { asked, cleared, grounded } from './__setup__/ground.ts';
 
 const user = process.getuid?.() ?? -1;
-const came = process.cwd();
+const came = import.meta.dir;
+const encoder = new TextEncoder();
 
 afterEach(() => {
     process.chdir(came);
@@ -20,22 +20,21 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
     const g = grounded();
     process.chdir(g.p.state);
     let served = 0;
-    const p = g.p.with({
+    const [context, cancel] = withCancel(background());
+    const unagent = agent(context, g.folder, {
         agent: async (_context, connection) => {
             served += 1;
-            connection.write(new TextEncoder().encode('y'));
+            connection.write(encoder.encode('y'));
             await Promise.resolve();
         },
         peer,
     });
-    const [context, cancel] = withCancel(background());
-    const unagent = p.agentOf(context, g.folder);
-    if (typeof unagent === 'string') {
-        throw new Error(unagent);
-    }
-    const read = await asked(join(g.p.state, agentSocket), '');
+    const read =
+        typeof unagent === 'string' ? unagent : await asked(join(g.p.state, agentSocket), '');
     cancel();
-    await unagent();
+    if (typeof unagent !== 'string') {
+        await unagent();
+    }
     g.folder.close();
     return [read, served];
 }

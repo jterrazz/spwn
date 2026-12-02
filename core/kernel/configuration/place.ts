@@ -25,28 +25,31 @@ function clean(home: string): boolean {
         return true;
     }
     const steps = home.split('/').slice(1);
-    return home.startsWith('/') && steps.every((step) => step !== '' && step !== '.' && step !== '..');
+    return (
+        home.startsWith('/') && steps.every((step) => step !== '' && step !== '.' && step !== '..')
+    );
 }
 
 function placed(variable: Variable, root: string): string {
     const home = variable('HOME');
-    return home !== undefined && clean(home) ? `${home === '/' ? '' : home}/.local/${root}/${leaf}` : '';
+    return home !== undefined && clean(home)
+        ? `${home === '/' ? '' : home}/.local/${root}/${leaf}`
+        : '';
 }
 
-// invariant: the folder of the program's state is the leaf under `.local/state` in the home, and the home alone
-// places it: no other variable moves it. A home that is not absolute, or not written clean, gives none.
+// invariant: the home alone places each folder below, and a home not absolute or not written clean places none: the
+// state is the leaf under `.local/state`, the data, which holds the machines, the leaf under `.local/share`, and the
+// login keychain the file macOS keeps under the home. The preferences are the owner's file under the leaf of `.config`,
+// which the program reads and never writes.
+
 export function state(variable: Variable): string {
     return placed(variable, 'state');
 }
 
-// invariant: the folder of the program's data, which holds the folder of the machines its engine runs, is the leaf
-// under `.local/share` in the home, placed as the state is: by the home alone.
 export function data(variable: Variable): string {
     return placed(variable, 'share');
 }
 
-// invariant: the login keychain of the account a Mac runs the program as is the file macOS keeps under its home,
-// placed by the home alone, as the state is: a home that is not absolute, or not written clean, gives none.
 export function loginKeychain(variable: Variable): string {
     const home = variable('HOME');
     return home !== undefined && clean(home)
@@ -54,8 +57,6 @@ export function loginKeychain(variable: Variable): string {
         : '';
 }
 
-// value: the preferences file of the owner, said from his home: under the leaf of `.config`, his file, which the
-// program reads and never writes.
 export function preferences(): string {
     return `.config/${leaf}/preferences.yaml`;
 }

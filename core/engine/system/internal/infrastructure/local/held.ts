@@ -110,11 +110,18 @@ function opened(state: string): number | string {
 
 // value: the kind of a file, its mode with the bits of its permissions and of its special bits taken away.
 function kind(mode: number): number {
-    return mode - (mode % 0o10000);
+    return mode - (mode % 0o1_0000);
 }
 
-function identity(stat:{ readonly dev: bigint; readonly ino: bigint }): Identity {
+function identity(stat: { readonly dev: bigint; readonly ino: bigint }): Identity {
     return { dev: stat.dev, ino: stat.ino };
+}
+
+// value: what a path leads to, read with no link followed at its end; nothing when nothing is there or it cannot be
+// read.
+function identified(path: string): Identity | undefined {
+    const stat = described(path);
+    return typeof stat === 'object' ? identity(stat) : undefined;
 }
 
 // value: the folder of the state opened with no link followed, its user's alone at 0700, and held by its descriptor
@@ -126,14 +133,7 @@ export function held(door: Door, state: string): Held | string {
     }
     const { constants: numbers } = door;
     return {
-        at: (path) => {
-            try {
-                const stat = lstatSync(path, { bigint: true, throwIfNoEntry: false });
-                return stat === undefined ? undefined : identity(stat);
-            } catch {
-                return undefined;
-            }
-        },
+        at: (path: string) => identified(path),
         close: () => {
             try {
                 closeSync(fd);

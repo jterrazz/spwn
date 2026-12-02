@@ -1,16 +1,15 @@
+import { statusOf } from '@spwn/core/engine/engine/contract';
+import { opened } from '@spwn/core/engine/system';
+import { bind } from '@spwn/core/kernel/call/call';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { bind } from '@spwn/core/kernel/call/call';
-import { background } from '@spwn/core/kernel/confirmation/context';
-import { opened } from '@spwn/core/engine/system';
-import { statusOf } from '@spwn/core/engine/engine/contract';
-
-import { foreign, held, Process, unplaced } from '../engine.ts';
+import { foreign, held, Process, unbound, unplaced } from '../engine.ts';
 import { asked, cleared, grounded, short, swapped } from './__setup__/ground.ts';
 import type { Ground } from './__setup__/ground.ts';
 
-const came = process.cwd();
+const came = import.meta.dir;
 
 afterEach(() => {
     process.chdir(came);
@@ -20,7 +19,8 @@ afterEach(() => {
 function refusedAndLeft(g: Ground, refused: unknown): readonly unknown[] {
     const message = refused instanceof Error ? refused.message : String(refused);
     return [
-        message.startsWith(`${foreign.code}: `) && message.endsWith(': the socket was bound elsewhere'),
+        message.startsWith(`${foreign.code}: `) &&
+            message.endsWith(': the socket was bound elsewhere'),
         lstatSync(join(g.aside, 'engine.sock'), { throwIfNoEntry: false }),
         readdirSync(g.theirs),
         readFileSync(join(g.theirs, 'log'), 'utf8'),
@@ -33,16 +33,18 @@ function left(g: Ground): readonly unknown[] {
 }
 
 // value: a stream whose end the proof decides, as the stdin Spwn Next holds open.
-function holding(): { readonly end: () => void; readonly stream: ReadableStream<Uint8Array> } {
-    let close = (): void => undefined;
-    const stream = new ReadableStream<Uint8Array>({
-        start: (controller) => {
-            close = () => {
-                controller.close();
-            };
+function holding(): {
+    readonly end: () => Promise<void>;
+    readonly stream: ReadableStream<Uint8Array>;
+} {
+    const piped = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = piped.writable.getWriter();
+    return {
+        end: async () => {
+            await writer.close();
         },
-    });
-    return { end: () => close(), stream };
+        stream: piped.readable,
+    };
 }
 
 async function answered(path: string): Promise<string> {
@@ -57,8 +59,15 @@ async function answered(path: string): Promise<string> {
 }
 
 const status = (state: string) =>
-    bind(statusOf, async () =>
-        await Promise.resolve({ open: true, pid: process.pid, since: '', socket: join(state, 'engine.sock') }),
+    bind(
+        statusOf,
+        async () =>
+            await Promise.resolve({
+                open: true,
+                pid: process.pid,
+                since: '',
+                socket: join(state, 'engine.sock'),
+            }),
     );
 
 describe('engine', () => {
@@ -92,7 +101,9 @@ describe('engine', () => {
         g.folder.close();
 
         // Then - the bind is refused as foreign, and nothing lands in the other's folder
-        expect('refused' in bound ? refusedAndLeft(g, bound.refused) : ['bound']).toStrictEqual(left(g));
+        expect('refused' in bound ? refusedAndLeft(g, bound.refused) : ['bound']).toStrictEqual(
+            left(g),
+        );
     });
 
     test('the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600', () => {
@@ -102,7 +113,7 @@ describe('engine', () => {
         const bound = g.p.bound(g.folder);
         const stat = lstatSync(g.p.socket());
         if (!('refused' in bound)) {
-            g.p.unbound(g.folder, bound.listener, bound.made);
+            unbound(g.folder, bound.listener, bound.made);
         }
         const after = lstatSync(g.p.socket(), { throwIfNoEntry: false });
         g.folder.close();
@@ -129,7 +140,11 @@ describe('engine', () => {
         const refused = await p.run(background());
 
         // Then - the start ends on engine.foreign, saying the system's words, and no socket is made
-        expect([refused?.mode.code, refused?.message, lstatSync(p.socket(), { throwIfNoEntry: false })]).toStrictEqual([
+        expect([
+            refused?.mode.code,
+            refused?.message,
+            lstatSync(p.socket(), { throwIfNoEntry: false }),
+        ]).toStrictEqual([
             foreign.code,
             `${foreign.code}: ${state}: refused: the door of the system did not load`,
             undefined,
@@ -156,11 +171,19 @@ describe('engine', () => {
         const home = short();
         const state = join(home, '.local', 'state', 'spwn-next');
         const stream = holding();
-        const first = new Process({ calls: [status(state)], held: stream.stream, home, state, system: opened });
+        const first = new Process({
+            calls: [status(state)],
+            held: stream.stream,
+            home,
+            state,
+            system: opened,
+        });
         const running = first.run(background());
         const read = await answered(first.socket());
-        const second = await new Process({ calls: [], home, state, system: opened }).run(background());
-        stream.end();
+        const second = await new Process({ calls: [], home, state, system: opened }).run(
+            background(),
+        );
+        await stream.end();
         const ended = await running;
 
         // Then - the first answered on its socket, the second was refused by it, and the socket went with the first

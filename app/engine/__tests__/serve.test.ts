@@ -1,14 +1,16 @@
-import { join } from 'node:path';
-
-import { bind } from '@spwn/core/kernel/call/call';
-import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import type { Peer } from '@spwn/core/engine/system/contract';
+import { bind } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 
+import { unbound } from '../engine.ts';
+import { owned, serve } from '../serve.ts';
 import { asked, cleared, grounded, kept } from './__setup__/ground.ts';
+import { recorded, releasedCalls } from './serve.fixtures.ts';
 
 const user = process.getuid?.() ?? -1;
-const came = process.cwd();
+const came = import.meta.dir;
 
 afterEach(() => {
     process.chdir(came);
@@ -19,36 +21,55 @@ afterEach(() => {
 const unanswered =
     "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered";
 
-const open = bind(statusOf, async () => await Promise.resolve({ open: true, pid: 0, since: '', socket: '' }));
+const open = bind(
+    statusOf,
+    async () => await Promise.resolve({ open: true, pid: 0, since: '', socket: '' }),
+);
 
-// value: what one connection to the engine's socket reads back to the status asked on it, the peer of the connection
-// read by `peer`, and what the engine's log said meanwhile.
-async function status(peer: ((local: Peer) => Peer) | undefined): Promise<readonly [string, string]> {
+// value: what each line reads back from a connection of its own to the engine's socket, the peer of each read by
+// `peer`, and what the engine's log said meanwhile.
+async function served(
+    calls: readonly Handler[],
+    peer: ((local: Peer) => Peer) | undefined,
+    lines: readonly string[],
+): Promise<readonly [readonly string[], string]> {
     const g = grounded();
     process.chdir(g.p.state);
-    const p = g.p.with({ calls: [open], peer: peer?.(g.local.peer) });
-    const bound = p.bound(g.folder);
+    const bound = g.p.bound(g.folder);
     if ('refused' in bound) {
         throw bound.refused;
     }
     const log = kept();
     const [context, cancel] = withCancel(background());
-    const served = p.serve(context, bound.listener, log);
-    const read = await asked(join(g.p.state, 'engine.sock'), '{"call":"engine.status","input":{}}');
+    const serving = serve(context, bound.listener, { calls, log, peer: peer?.(g.local.peer) });
+    const read: string[] = [];
+    for (const line of lines) {
+        read.push(await asked(g.p.socket(), line));
+    }
     cancel();
-    await served;
-    p.unbound(g.folder, bound.listener, bound.made);
+    await serving;
+    unbound(g.folder, bound.listener, bound.made);
     g.folder.close();
     return [read, log.lines()];
 }
 
-describe('peer', () => {
+async function status(
+    peer: ((local: Peer) => Peer) | undefined,
+): Promise<readonly [string, string]> {
+    const [[read = ''], log] = await served([open], peer, ['{"call":"engine.status","input":{}}']);
+    return [read, log];
+}
+
+describe('serve', () => {
     test('testTheEngineAnswersAPeerOfItsOwnUser', async () => {
         // Given - a connection whose peer is read as the engine's own user
         const [read, log] = await status(() => () => ({ value: user }));
 
         // Then - it reads the status, and the log says no refusal
-        expect([read.includes('"open":true'), log.includes(unanswered)]).toStrictEqual([true, false]);
+        expect([read.includes('"open":true'), log.includes(unanswered)]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
 
     test('testTheEngineAnswersItsOwnUserAsTheKernelSaysIt', async () => {
@@ -56,7 +77,10 @@ describe('peer', () => {
         const [read, log] = await status((local) => local);
 
         // Then - it is the engine's own user, so it reads the status
-        expect([read.includes('"open":true'), log.includes(unanswered)]).toStrictEqual([true, false]);
+        expect([read.includes('"open":true'), log.includes(unanswered)]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
 
     test('testTheEngineClosesAPeerOfAnotherUserUnansweredAndSaysSo', async () => {
@@ -84,28 +108,48 @@ describe('peer', () => {
     });
 
     test('a socket that listens and a connection over the network are never the engine own user', async () => {
-        // Given - the kernel's reader of a peer, asked of a socket that listens and of both ends of a TCP connection
+        // Given - the kernel's reader of a peer, asked of a TCP socket that listens and of both ends of a connection
         const g = grounded();
-        const p = g.p.with({ peer: g.local.peer });
         const far = Promise.withResolvers<object>();
         const tcp = Bun.listen({
             hostname: '127.0.0.1',
             port: 0,
-            socket: { data: () => undefined, open: (one) => far.resolve(one) },
+            socket: {
+                data: () => undefined,
+                open: (one) => {
+                    far.resolve(one);
+                },
+            },
         });
         const near = await Bun.connect({
             hostname: '127.0.0.1',
             port: tcp.port,
             socket: { data: () => undefined },
         });
-        const told = [p.owned(tcp), p.owned(near), p.owned(await far.promise)];
-        const said = [g.local.peer(tcp), g.local.peer(near)];
+        const { peer } = g.local;
+        const told = [owned(peer, tcp), owned(peer, near), owned(peer, await far.promise)];
+        const said = [peer(tcp), peer(near)].map((one) => 'errno' in one);
         near.end();
         tcp.stop(true);
         g.folder.close();
 
         // Then - none is owned, as the door says none is a connection of a local socket
-        expect(told).toStrictEqual([false, false, false]);
-        expect(said.map((one) => 'errno' in one)).toStrictEqual([true, true]);
+        expect([told, said]).toStrictEqual([
+            [false, false, false],
+            [true, true],
+        ]);
+    });
+
+    test('the lines the desktop recorded cross the engine socket as the Go engine answered them, byte for byte', async () => {
+        // Given - the recording the desktop replays, its lines of the calls the trial held, asked one connection each
+        const askings = recorded();
+        const [read] = await served(
+            releasedCalls,
+            (local) => local,
+            askings.map((one) => one.asked),
+        );
+
+        // Then - the seven lines, each answered as the recording holds it, to the byte
+        expect([askings.length, read]).toStrictEqual([7, askings.map((one) => one.told)]);
     });
 });

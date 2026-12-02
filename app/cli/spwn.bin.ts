@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { marshal } from '@spwn/core/kernel/call/json';
@@ -9,6 +7,7 @@ import { program as named, socket, state } from '@spwn/core/kernel/configuration
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
+import { join } from 'node:path';
 
 import { closed } from './application/gateway/engine.ts';
 import { Socket } from './infrastructure/outbound/engine/engine.ts';
@@ -22,7 +21,6 @@ const engine = new Socket({
     program: new Program({ calls: [declared], excepted: { status: statusOf.name }, name: named }),
 });
 
-let code = 0;
 try {
     await engine.ask(background(), Bun.argv.slice(2), (answer) => {
         process.stdout.write(answer.words === '' ? `${marshal(answer.document)}\n` : answer.words);
@@ -30,11 +28,12 @@ try {
 } catch (error) {
     if (error === closed) {
         process.stderr.write(`Spwn is not open. Open it: ${named} open\n`);
-        code = 3;
+        process.exitCode = 3;
     } else {
         const failure = from(error);
-        process.stderr.write(`${failure.mode.when}: ${failure.subject}\n  repair: ${failure.mode.repair}\n`);
-        code = exit(failure.mode.type);
+        process.stderr.write(
+            `${failure.mode.when}: ${failure.subject}\n  repair: ${failure.mode.repair}\n`,
+        );
+        process.exitCode = exit(failure.mode.type);
     }
 }
-process.exit(code);

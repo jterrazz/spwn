@@ -1,6 +1,5 @@
-import type { Socket } from 'bun';
-
 import type { Connection } from '@spwn/core/kernel/command/lines';
+import type { Socket as Raw, SocketHandler } from 'bun';
 
 // value: one connection the engine accepted: what the wire reads and writes on it, its closing, and the socket the
 // runtime handed, whose peer the kernel is asked.
@@ -11,6 +10,8 @@ export type Listening = {
     readonly accept: () => Promise<Accepted | undefined>;
     readonly stop: () => void;
 };
+
+type Socket = Raw<unknown>;
 
 type Wire = {
     readonly chunks: Uint8Array[];
@@ -40,11 +41,27 @@ function flushed(socket: Socket, wire: Wire): void {
     }
 }
 
-function ended(wire: Wire): void {
+function ended(wire: undefined | Wire): void {
+    if (wire === undefined) {
+        return;
+    }
     wire.ended = true;
-    const waiting = wire.waiting;
+    const { waiting } = wire;
     wire.waiting = undefined;
     waiting?.(undefined);
+}
+
+function received(wire: undefined | Wire, chunk: Uint8Array): void {
+    if (wire === undefined) {
+        return;
+    }
+    const { waiting } = wire;
+    wire.waiting = undefined;
+    if (waiting === undefined) {
+        wire.chunks.push(new Uint8Array(chunk));
+    } else {
+        waiting(new Uint8Array(chunk));
+    }
 }
 
 function accepted(socket: Socket, wire: Wire): Accepted {
@@ -77,70 +94,62 @@ function accepted(socket: Socket, wire: Wire): Accepted {
     };
 }
 
+// value: what the runtime is told to do with each connection: each opened one handed to `opened` as the wire reads it.
+function handlers(opened: (socket: Socket, connection: Accepted) => void): SocketHandler {
+    const wires = new WeakMap<Socket, Wire>();
+    return {
+        close: (socket) => {
+            ended(wires.get(socket));
+        },
+        data: (socket, chunk) => {
+            received(wires.get(socket), chunk);
+        },
+        drain: (socket) => {
+            const wire = wires.get(socket);
+            if (wire !== undefined) {
+                flushed(socket, wire);
+            }
+        },
+        end: (socket) => {
+            ended(wires.get(socket));
+        },
+        error: (socket) => {
+            ended(wires.get(socket));
+        },
+        open: (socket) => {
+            const wire: Wire = {
+                chunks: [],
+                closing: false,
+                ended: false,
+                pending: [],
+                waiting: undefined,
+            };
+            wires.set(socket, wire);
+            opened(socket, accepted(socket, wire));
+        },
+    };
+}
+
 // invariant: the socket is listened on at the name it is handed, as the system resolves it from the folder the process
 // stands in; the runtime removes it by that name when it is let go, so the engine binds a bare name in the folder it
-// holds and never leaves it while it listens. Connections are accepted in the order they came, each read a chunk at a
-// time and nothing once its other end is gone.
+// holds and never leaves it while it listens. Connections are accepted in the order they came; one that came once the
+// socket is let go, or that was never accepted, is closed.
 export function listened(name: string): Listening {
-    const wires = new WeakMap<Socket, Wire>();
     const queue: Accepted[] = [];
     let taking: ((connection: Accepted | undefined) => void) | undefined;
     let stopped = false;
-    const wireOf = (socket: Socket): Wire | undefined => wires.get(socket);
     const listener = Bun.listen({
-        socket: {
-            close: (socket) => {
-                const wire = wireOf(socket);
-                if (wire !== undefined) {
-                    ended(wire);
-                }
-            },
-            data: (socket, chunk) => {
-                const wire = wireOf(socket);
-                if (wire === undefined) {
-                    return;
-                }
-                const waiting = wire.waiting;
-                wire.waiting = undefined;
-                if (waiting === undefined) {
-                    wire.chunks.push(new Uint8Array(chunk));
-                } else {
-                    waiting(new Uint8Array(chunk));
-                }
-            },
-            drain: (socket) => {
-                const wire = wireOf(socket);
-                if (wire !== undefined) {
-                    flushed(socket, wire);
-                }
-            },
-            end: (socket) => {
-                const wire = wireOf(socket);
-                if (wire !== undefined) {
-                    ended(wire);
-                }
-            },
-            error: (socket) => {
-                const wire = wireOf(socket);
-                if (wire !== undefined) {
-                    ended(wire);
-                }
-            },
-            open: (socket) => {
-                const wire: Wire = { chunks: [], closing: false, ended: false, pending: [], waiting: undefined };
-                wires.set(socket, wire);
-                const connection = accepted(socket, wire);
-                const waiting = taking;
-                taking = undefined;
-                if (stopped) {
-                    socket.end();
-                } else if (waiting === undefined) {
-                    queue.push(connection);
-                } else {
-                    waiting(connection);
-                }
-            },
-        },
+        socket: handlers((socket, connection) => {
+            const waiting = taking;
+            taking = undefined;
+            if (stopped) {
+                socket.end();
+            } else if (waiting === undefined) {
+                queue.push(connection);
+            } else {
+                waiting(connection);
+            }
+        }),
         unix: name,
     });
     return {

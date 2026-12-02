@@ -10,5 +10,9 @@ export const closed = new Error('closed');
 // value: the engine, as the command line asks it: the words typed, each answer handed back as it comes, a watch once
 // per change, then the failure the call refused with, or `closed`.
 export type Engine = {
-    readonly ask: (context: Context, words: readonly string[], each: (answer: Answer) => void) => Promise<void>;
+    readonly ask: (
+        context: Context,
+        words: readonly string[],
+        each: (answer: Answer) => void,
+    ) => Promise<void>;
 };

@@ -3,7 +3,7 @@ export type Identity = { readonly dev: bigint; readonly ino: bigint };
 
 // value: what the kernel says of the user the peer of a connection runs as: the user, or the system's number for why
 // it says none.
-export type Peered = { readonly value: number } | { readonly errno: number };
+export type Peered = { readonly errno: number } | { readonly value: number };
 
 // value: the user the peer of a connection runs as, asked of the connection the runtime handed: a connection over a
 // local socket alone has one.

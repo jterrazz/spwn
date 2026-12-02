@@ -1,8 +1,15 @@
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { opened } from '@spwn/core/engine/system';
 import type { Held, Local } from '@spwn/core/engine/system/contract';
+import {
+    mkdirSync,
+    mkdtempSync,
+    realpathSync,
+    renameSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
 
 import { Process } from '../../engine.ts';
 
@@ -51,7 +58,7 @@ export function grounded(): Ground {
     const system = local(home, state);
     const folder = system.held(state);
     if (typeof folder === 'string') {
-        throw new Error(folder);
+        throw new TypeError(folder);
     }
     return {
         aside: join(home, 'a'),
