@@ -6,6 +6,8 @@ export default defineConfig({
     typescript: {
         knip: {
             ignore: {
+                '__drafts__/**':
+                    'what the beta leaves out and keeps to migrate later: nothing of the target imports it, so every file of it reads as unused',
                 '__legacy__/**':
                     'the code the target replaces, placed and not migrated: nothing of the target imports it, so every file of it reads as unused',
                 '**/display/contract.ts':
@@ -13,6 +15,10 @@ export default defineConfig({
             },
         },
         roots: {
+            __drafts__: {
+                reason: 'what the beta leaves out and keeps to migrate later, the Agent and OS spaces: reading, not a module, so it is not expected to build, and no pass reads or rewrites it',
+                verbatim: true,
+            },
             __legacy__: {
                 reason: 'the code the target replaces, placed and not migrated: it is not expected to build, and no pass reads or rewrites it',
                 verbatim: true,
