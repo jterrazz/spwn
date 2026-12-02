@@ -5,11 +5,21 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { compose } from '../../../composition.ts';
-import { admittedFor, presenting } from '../../../contract/presented.ts';
 import { channelOff, hereOnly, noKey, unknown, unpaired } from '../../../contract/device.ts';
 import type { Forgot, Row } from '../../../contract/device.ts';
-import { ask, asked, blob, code, families, list, newMac, paired, thrown } from '../__setup__/mac.ts';
+import { admittedFor, presenting } from '../../../contract/presented.ts';
 import { clock, device, Key } from '../__setup__/fake.ts';
+import {
+    ask,
+    asked,
+    blob,
+    code,
+    families,
+    list,
+    newMac,
+    paired,
+    thrown,
+} from '../__setup__/mac.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -61,17 +71,26 @@ describe('door', () => {
         const bare = compose({ clock, families: () => families, shelf: inProcess() });
 
         // When - each line is asked whether it proves a message, a mini is paired and named, and the bare Mac signs
-        const proved = cases.map(([one, message]) => mac.brick.proves(one, encoder.encode(message), signature));
+        const proved = cases.map(([one, message]) =>
+            mac.brick.proves(one, encoder.encode(message), signature),
+        );
         const mini = await new Key().public(context);
         await paired(mac, 'mini', mini);
         const named = await mac.brick.named(context, 'mini');
         const laptop = await thrown(async () => await mac.brick.named(context, 'laptop'));
-        const unsigned = await thrown(async () => await bare.sign(context, encoder.encode('a hello')));
+        const unsigned = await thrown(
+            async () => await bare.sign(context, encoder.encode('a hello')),
+        );
 
         // Then - this Mac signs with its own key, a signature proves its message for that key alone, and no key signs nothing
         expect(line).toBe(own);
         expect(proved).toStrictEqual(cases.map(([, , proves]) => proves));
-        expect([named.name, named.fingerprint !== '', laptop, unsigned]).toStrictEqual(['mini', true, unknown.code, noKey.code]);
+        expect([named.name, named.fingerprint !== '', laptop, unsigned]).toStrictEqual([
+            'mini',
+            true,
+            unknown.code,
+            noKey.code,
+        ]);
     });
 
     test('testNoDeviceReachesAPathOfTheMacThatAnswers', async () => {
@@ -80,17 +99,29 @@ describe('door', () => {
         const phone = device();
         await paired(mac, 'phone', phone, 'machines');
         const reached: Row[] = [];
-        const behind = mac.brick.door([probe('machines.cp', true, reached, (input) => input.source.startsWith('/proof/'))]);
+        const behind = mac.brick.door([
+            probe('machines.cp', true, reached, (input) => input.source.startsWith('/proof/')),
+        ]);
         const far = presenting(given(context), phone);
 
         // When - the phone asks it with a path of this Mac, then with none
-        const path = await ask(behind, far, 'machines.cp', { destination: 'build:~/', source: '/proof/someone/.zshrc' });
+        const path = await ask(behind, far, 'machines.cp', {
+            destination: 'build:~/',
+            source: '/proof/someone/.zshrc',
+        });
         const reachedFirst = reached.length;
-        const none = await ask(behind, far, 'machines.cp', { destination: 'build:~/b', source: 'build:~/a' });
+        const none = await ask(behind, far, 'machines.cp', {
+            destination: 'build:~/b',
+            source: 'build:~/a',
+        });
 
         // Then - the path is refused before the handler runs, and the call naming none is answered
         const told = path.error instanceof Error ? path.error.message : '';
-        expect([code(path.error), told.includes('a path of the Mac that answers'), reachedFirst]).toStrictEqual([hereOnly.code, true, 0]);
+        expect([
+            code(path.error),
+            told.includes('a path of the Mac that answers'),
+            reachedFirst,
+        ]).toStrictEqual([hereOnly.code, true, 0]);
         expect([none.error, none.out, reached.length]).toStrictEqual([undefined, 'answered', 1]);
     });
 
@@ -118,12 +149,18 @@ describe('door', () => {
         const listing = await list(mac);
         const reasons = mac.presence.reasons.length;
         const forgot = await asked(mac, 'devices.forget', { device: 'tablet' });
-        const admitted = await thrown(async () => await mac.brick.admit(context, tablet, 'machines'));
+        const admitted = await thrown(
+            async () => await mac.brick.admit(context, tablet, 'machines'),
+        );
 
         // Then - each far call is refused here only, nothing changed, and the forgetting at this Mac lands
         expect(codes).toStrictEqual([hereOnly.code, hereOnly.code, hereOnly.code, hereOnly.code]);
         expect([listing.devices.length, reasons]).toStrictEqual([2, 2]);
-        expect([forgot.error, (forgot.out as Forgot).name, admitted]).toStrictEqual([undefined, 'tablet', unpaired.code]);
+        expect([forgot.error, (forgot.out as Forgot).name, admitted]).toStrictEqual([
+            undefined,
+            'tablet',
+            unpaired.code,
+        ]);
     });
 
     test('testAKeyThisMacDidNotPairIsRefusedOnEveryCall', async () => {
@@ -147,7 +184,9 @@ describe('door', () => {
             for (const stranger of strangers) {
                 const ctx = stranger === undefined ? context : presenting(context, stranger);
                 const said = code((await ask(behind, ctx, name, {})).error);
-                refused.push(said === unpaired.code ? '' : `${name} by ${String(stranger)}: ${said}`);
+                refused.push(
+                    said === unpaired.code ? '' : `${name} by ${String(stranger)}: ${said}`,
+                );
             }
         }
         const off = await ask(behind, presenting(context, phone), 'needs.list', {});
@@ -158,7 +197,15 @@ describe('door', () => {
 
         // Then - every stranger is refused, the phone off its channel and here-only, and on it by the book's name
         expect(refused.filter((one) => one !== '')).toStrictEqual([]);
-        expect([code(off.error), code(local.error), before]).toStrictEqual([channelOff.code, hereOnly.code, 0]);
-        expect([answered.error, answered.out, reached.map((one) => one.name)]).toStrictEqual([undefined, 'answered', ['phone']]);
+        expect([code(off.error), code(local.error), before]).toStrictEqual([
+            channelOff.code,
+            hereOnly.code,
+            0,
+        ]);
+        expect([answered.error, answered.out, reached.map((one) => one.name)]).toStrictEqual([
+            undefined,
+            'answered',
+            ['phone'],
+        ]);
     });
 });

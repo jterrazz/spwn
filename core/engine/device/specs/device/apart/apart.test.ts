@@ -5,8 +5,8 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';
-import { blob, newMac, pair } from '../__setup__/mac.ts';
 import { Anchor, clock, device, Key, Presence } from '../__setup__/fake.ts';
+import { blob, newMac, pair } from '../__setup__/mac.ts';
 
 const context = background();
 
@@ -34,7 +34,8 @@ const reaching = [
     /\bid_(?:ed25519|ecdsa|rsa)\b/u,
 ];
 
-const specifiers = /(?:^|\n)\s*(?:import|export)\b[^'"]*?['"](?<specifier>[^'"]+)['"]/gu;
+const specifiers =
+    /(?:^|\n)\s*(?:import|export)\b(?:[^;'"]*?\bfrom)?\s*['"](?<specifier>[^'"]+)['"]/gu;
 
 // value: every module the brick's composition reaches, by the path it is at from the root, and the modules of the
 // runtime each names.
@@ -52,7 +53,9 @@ function closure(): ReadonlyMap<string, readonly string[]> {
             path,
             named.filter((one) => !one.startsWith('.')),
         );
-        waiting.push(...named.filter((one) => one.startsWith('.')).map((one) => resolve(dirname(file), one)));
+        waiting.push(
+            ...named.filter((one) => one.startsWith('.')).map((one) => resolve(dirname(file), one)),
+        );
     }
     return seen;
 }
@@ -73,17 +76,27 @@ describe('apart', () => {
         );
         const runtime = [...modules].flatMap(([path, named]) =>
             named
-                .filter((one) => !(allowed.get(one) !== undefined && path.startsWith(allowed.get(one) ?? '')))
+                .filter(
+                    (one) =>
+                        !(
+                            allowed.get(one) !== undefined &&
+                            path.startsWith(allowed.get(one) ?? '')
+                        ),
+                )
                 .map((one) => `${path}: ${one}`),
         );
         const said = [...modules.keys()].flatMap((path) => {
             const source = readFileSync(join(root, path), 'utf8');
-            return reaching.filter((one) => one.test(source)).map((one) => `${path}: ${String(one)}`);
+            return reaching
+                .filter((one) => one.test(source))
+                .map((one) => `${path}: ${String(one)}`);
         });
 
         // Then - it is the brick and the kernel alone, it names no module of the runtime but crypto in its one adapter,
         // and no word that reaches a file, a socket, a process, the environment or an agent
-        expect(modules.has('core/engine/device/internal/infrastructure/crypto/crypto.ts')).toBe(true);
+        expect(modules.has('core/engine/device/internal/infrastructure/crypto/crypto.ts')).toBe(
+            true,
+        );
         expect([outside, runtime, said]).toStrictEqual([[], [], []]);
     });
 
@@ -94,9 +107,16 @@ describe('apart', () => {
         const state = join(home, '.local/state/station');
         mkdirSync(ssh, { recursive: true });
         mkdirSync(state, { recursive: true });
-        const keys = ['id_ed25519', 'id_ecdsa', 'id_rsa', 'id_ed25519.pub'].map((one) => join(ssh, one));
-        const piped = Bun.spawnSync(['/usr/bin/env', 'mkfifo', ...keys], { env: { PATH: '/usr/bin:/bin' } });
-        writeFileSync(join(ssh, 'config'), 'Host *\n    IdentityAgent ~/.local/state/station/agent.sock\n');
+        const keys = ['id_ed25519', 'id_ecdsa', 'id_rsa', 'id_ed25519.pub'].map((one) =>
+            join(ssh, one),
+        );
+        const piped = Bun.spawnSync(['/usr/bin/env', 'mkfifo', ...keys], {
+            env: { PATH: '/usr/bin:/bin' },
+        });
+        writeFileSync(
+            join(ssh, 'config'),
+            'Host *\n    IdentityAgent ~/.local/state/station/agent.sock\n',
+        );
         let asked = 0;
         const agents = [join(home, 'agent'), join(state, 'agent.sock')].map((unix) =>
             Bun.listen({
@@ -111,11 +131,14 @@ describe('apart', () => {
         );
 
         // When - the brick is run whole in a program of its own, as the engine ships it and on fakes, under that home
-        const child = Bun.spawn([process.execPath, join(import.meta.dir, '__fixtures__/probe.ts')], {
-            env: { HOME: home, PATH: '/usr/bin:/bin', SSH_AUTH_SOCK: join(home, 'agent') },
-            stderr: 'pipe',
-            stdout: 'pipe',
-        });
+        const child = Bun.spawn(
+            [process.execPath, join(import.meta.dir, '__fixtures__/probe.ts')],
+            {
+                env: { HOME: home, PATH: '/usr/bin:/bin', SSH_AUTH_SOCK: join(home, 'agent') },
+                stderr: 'pipe',
+                stdout: 'pipe',
+            },
+        );
         const timer = setTimeout(() => {
             child.kill();
         }, 30_000);
@@ -137,7 +160,7 @@ describe('apart', () => {
         const phone = device();
         const { error: pairedError } = await pair(mac, 'phone', phone, '');
         const own = await mac.key.public(context);
-        const privateKey = `-----BEGIN ${'OPENSSH PRIVATE KEY'}-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n-----END ${'OPENSSH PRIVATE KEY'}-----`;
+        const privateKey = `-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n-----END OPENSSH PRIVATE KEY-----`;
         const broken = new Key();
         broken.breaks = true;
         const breaking = compose({
@@ -148,14 +171,24 @@ describe('apart', () => {
             presence: new Presence(),
             shelf: inProcess(),
         });
-        const lines = [phone, own, privateKey, `ssh-ed25519 ${blob(phone)}AA==`, `ecdsa-sha2-nistp256 ${blob(own)}`];
+        const lines = [
+            phone,
+            own,
+            privateKey,
+            `ssh-ed25519 ${blob(phone)}AA==`,
+            `ecdsa-sha2-nistp256 ${blob(own)}`,
+        ];
 
         // When - each line is paired, admitted and recognized, and the breaking enclave signs a pairing
         const failures: unknown[] = [];
         for (const line of lines) {
-            failures.push((await pair(mac, 'tablet', line, '')).error);
-            failures.push(await mac.brick.admit(context, line, 'vault').catch((error: unknown) => error));
-            failures.push(await mac.brick.recognize(context, `${line}x`).catch((error: unknown) => error));
+            failures.push(
+                (await pair(mac, 'tablet', line, '')).error,
+                await mac.brick.admit(context, line, 'vault').catch((error: unknown) => error),
+            );
+            failures.push(
+                await mac.brick.recognize(context, `${line}x`).catch((error: unknown) => error),
+            );
         }
         failures.push(
             await breaking.calls
@@ -163,21 +196,25 @@ describe('apart', () => {
                 ?.invoke(context, JSON.stringify({ key: phone, name: 'phone' }))
                 .catch((error: unknown) => error),
         );
-        const printed = failures.filter((one) => held(one) !== undefined).map((one) => {
-            const failure = held(one);
-            return [
-                Bun.inspect(one),
-                JSON.stringify(one),
-                failure?.message ?? '',
-                failure?.said() ?? '',
-                Bun.inspect(failure?.unwrap()),
-            ].join('\n');
-        });
+        const printed = failures
+            .filter((one) => held(one) !== undefined)
+            .map((one) => {
+                const failure = held(one);
+                return [
+                    Bun.inspect(one),
+                    JSON.stringify(one),
+                    failure?.message ?? '',
+                    failure?.said() ?? '',
+                    Bun.inspect(failure?.unwrap()),
+                ].join('\n');
+            });
         const secrets = [blob(phone), blob(own), 'PRIVATE', 'b3BlbnNzaC1rZXktdjE'];
 
         // Then - every failure is a declared one, and none of what it prints holds a key
         expect(pairedError).toBeUndefined();
         expect(printed.length).toBeGreaterThan(10);
-        expect(printed.filter((one) => secrets.some((secret) => one.includes(secret)))).toStrictEqual([]);
+        expect(
+            printed.filter((one) => secrets.some((secret) => one.includes(secret))),
+        ).toStrictEqual([]);
     });
 });

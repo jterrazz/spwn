@@ -20,6 +20,7 @@ import {
     unpaired,
 } from '../../../contract/device.ts';
 import type { Forgot, Listing, Shown } from '../../../contract/device.ts';
+import { Anchor, clock, device, Key, Presence } from '../__setup__/fake.ts';
 import {
     ask,
     asked,
@@ -36,7 +37,6 @@ import {
     written,
 } from '../__setup__/mac.ts';
 import type { Mac } from '../__setup__/mac.ts';
-import { Anchor, clock, device, Key, Presence } from '../__setup__/fake.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -60,22 +60,24 @@ describe('pairing', () => {
         const shown = await asked(mac, 'devices.show', {});
 
         // Then - the device is known by its fingerprint and every channel, and no key is printed or kept
-        expect([row.fingerprint.startsWith('SHA256:'), row.fingerprint.length, row.paired]).toStrictEqual([
-            true,
-            'SHA256:'.length + 43,
-            '2026-11-30T06:00:00Z',
-        ]);
+        expect([
+            row.fingerprint.startsWith('SHA256:'),
+            row.fingerprint.length,
+            row.paired,
+        ]).toStrictEqual([true, 'SHA256:'.length + 43, '2026-11-30T06:00:00Z']);
         expect(row.channels).toStrictEqual(['devices', 'machines', 'needs']);
         expect([listing.devices, brief(listing)]).toStrictEqual([[row], [1, 0, false, false]]);
-        expect(said.some((one) => one.includes(blob(phone)) || one.includes(blob(own)))).toBe(false);
+        expect(said.some((one) => one.includes(blob(phone)) || one.includes(blob(own)))).toBe(
+            false,
+        );
         expect(rows.some((one) => decoder.decode(one.document).includes(blob(phone)))).toBe(false);
         const shownMac = shown.out as Shown;
-        expect([shown.error, shownMac.this, shownMac.fingerprint === listing.fingerprint, listing.fingerprint !== '']).toStrictEqual([
-            undefined,
-            true,
-            true,
-            true,
-        ]);
+        expect([
+            shown.error,
+            shownMac.this,
+            shownMac.fingerprint === listing.fingerprint,
+            listing.fingerprint !== '',
+        ]).toStrictEqual([undefined, true, true, true]);
     });
 
     test('testAPairingIsRefusedByTheRuleItBreaksAndWritesNothing', async () => {
@@ -84,14 +86,32 @@ describe('pairing', () => {
         const phone = device();
         await paired(mac, 'phone', phone, 'machines');
         const own = await mac.key.public(context);
-        const privateKey = `-----BEGIN ${'OPENSSH PRIVATE KEY'}-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n-----END ${'OPENSSH PRIVATE KEY'}-----`;
+        const privateKey = `-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n-----END OPENSSH PRIVATE KEY-----`;
         const refusals: readonly (readonly [string, string, string, string, string])[] = [
             ['a name with a capital', 'Phone2', device(), '', badName.code],
             ['a name that reaches a path', '../mini', device(), '', badName.code],
             ['a private key', 'tablet', privateKey, '', badKey.code],
-            ['a key with a byte left over', 'tablet', `ssh-ed25519 ${blob(device())}AA==`, '', badKey.code],
-            ['a key of another type', 'tablet', 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ==', '', badKey.code],
-            ['a channel the program has not', 'tablet', device(), 'machines,vault', badChannels.code],
+            [
+                'a key with a byte left over',
+                'tablet',
+                `ssh-ed25519 ${blob(device())}AA==`,
+                '',
+                badKey.code,
+            ],
+            [
+                'a key of another type',
+                'tablet',
+                'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ==',
+                '',
+                badKey.code,
+            ],
+            [
+                'a channel the program has not',
+                'tablet',
+                device(),
+                'machines,vault',
+                badChannels.code,
+            ],
             ['a channel named twice', 'tablet', device(), 'needs,needs', badChannels.code],
             ['a name already paired', 'phone', device(), '', duplicate.code],
             ['a key already paired, under another name', 'tablet', phone, '', duplicate.code],
@@ -101,12 +121,15 @@ describe('pairing', () => {
         // When - each pairing is asked
         const seen: string[] = [];
         for (const [why, name, key, channels, wanted] of refusals) {
-            const writes = mac.anchor.writes;
+            const { writes } = mac.anchor;
             const { error } = await pair(mac, name, key, channels);
             const listing = await list(mac);
             const told = error instanceof Error ? error.message : '';
             seen.push(
-                code(error) === wanted && !told.includes('PRIVATE') && mac.anchor.writes === writes && listing.devices.length === 1
+                code(error) === wanted &&
+                    !told.includes('PRIVATE') &&
+                    mac.anchor.writes === writes &&
+                    listing.devices.length === 1
                     ? ''
                     : `${why}: ${String(error)}`,
             );
@@ -132,14 +155,17 @@ describe('pairing', () => {
         await paired(mac, 'tablet', device());
 
         // Then - nothing he did not accept wrote or sealed, and each ask named the device by its fingerprint alone
-        expect([code(refused.error), code(nobody.error)]).toStrictEqual([presenceRefused.code, noPresence.code]);
+        expect([code(refused.error), code(nobody.error)]).toStrictEqual([
+            presenceRefused.code,
+            noPresence.code,
+        ]);
         expect(before).toStrictEqual([0, 0, 0]);
         const third = mac.presence.reasons[2] ?? '';
-        expect([mac.presence.reasons.length, third.includes(`phone (${row.fingerprint})`), third.includes(blob(phone))]).toStrictEqual([
-            4,
-            true,
-            false,
-        ]);
+        expect([
+            mac.presence.reasons.length,
+            third.includes(`phone (${row.fingerprint})`),
+            third.includes(blob(phone)),
+        ]).toStrictEqual([4, true, false]);
     });
 
     test('testAMacWithNoDeviceKeyPairsNothing', async () => {
@@ -148,13 +174,20 @@ describe('pairing', () => {
         const ctx = given(context);
 
         // When - a device is paired, and the book listed
-        const pairing = await ask(brick.calls, ctx, 'devices.pair', { key: device(), name: 'phone' });
+        const pairing = await ask(brick.calls, ctx, 'devices.pair', {
+            key: device(),
+            name: 'phone',
+        });
         const listed = await ask(brick.calls, ctx, 'devices.list', {});
 
         // Then - nothing is paired, for want of a key, and the book lists no key and no device
         expect(code(pairing.error)).toBe(noKey.code);
         const listing = listed.out as Listing;
-        expect([listed.error, listing.fingerprint, listing.devices.length]).toStrictEqual([undefined, '', 0]);
+        expect([listed.error, listing.fingerprint, listing.devices.length]).toStrictEqual([
+            undefined,
+            '',
+            0,
+        ]);
     });
 
     test('testAnEntryWhoseSealFailsIsTrustedNowhereAndGivesWayWhenPairedAgain', async () => {
@@ -170,12 +203,11 @@ describe('pairing', () => {
         };
         const otherBrick = compose({ ...other, clock, families: () => families });
         const intruder = device();
-        const handed = await ask(
-            otherBrick.calls,
-            context,
-            'devices.pair',
-            { channels: '', key: intruder, name: 'intruder' },
-        );
+        const handed = await ask(otherBrick.calls, context, 'devices.pair', {
+            channels: '',
+            key: intruder,
+            name: 'intruder',
+        });
         const [head] = other.anchor.head();
         const [book] = await other.shelf.get(context, 'device.book', 'book');
         mac.shelf.plant('device.book', 'book', book);
@@ -183,14 +215,23 @@ describe('pairing', () => {
 
         // When - the book is listed, the intruder asks, and a device is paired under its name
         const listing = await list(mac);
-        const admitted = await thrownBy(async () => await mac.brick.admit(context, intruder, 'machines'));
+        const admitted = await thrownBy(
+            async () => await mac.brick.admit(context, intruder, 'machines'),
+        );
         const again = await pair(mac, 'intruder', device(), '');
         const after = await list(mac);
 
         // Then - its entry is broken and admits nobody, and gives way to the pairing
         expect(handed.error).toBeUndefined();
-        expect([brief(listing), listing.broken[0]?.name]).toStrictEqual([[0, 1, false, false], 'intruder']);
-        expect([admitted, again.error, brief(after)]).toStrictEqual([unpaired.code, undefined, [1, 0, false, false]]);
+        expect([brief(listing), listing.broken[0]?.name]).toStrictEqual([
+            [0, 1, false, false],
+            'intruder',
+        ]);
+        expect([admitted, again.error, brief(after)]).toStrictEqual([
+            unpaired.code,
+            undefined,
+            [1, 0, false, false],
+        ]);
     });
 
     test('testABookWrittenBackFromBeforeAForgettingIsTrustedNowhere', async () => {
@@ -249,10 +290,17 @@ describe('pairing', () => {
         for (const [name, input] of calls) {
             codes.push(code((await asked(mac, name, input)).error));
         }
-        const admitted = await thrownBy(async () => await mac.brick.admit(context, phone, 'machines'));
+        const admitted = await thrownBy(
+            async () => await mac.brick.admit(context, phone, 'machines'),
+        );
 
         // Then - each is refused as rolled back, the phone is not let in, and the owner was asked nothing
-        expect(codes).toStrictEqual([rolledBack.code, rolledBack.code, rolledBack.code, rolledBack.code]);
+        expect(codes).toStrictEqual([
+            rolledBack.code,
+            rolledBack.code,
+            rolledBack.code,
+            rolledBack.code,
+        ]);
         expect([admitted, mac.presence.reasons.length - reasons]).toStrictEqual([unpaired.code, 0]);
     });
 
@@ -276,17 +324,31 @@ describe('pairing', () => {
         const mac = newMac();
         const phone = device();
         await paired(mac, 'phone', phone);
-        mac.shelf.plant('device.book', 'book', encoder.encode('{"kind":"device-book","generation":"one"}'));
+        mac.shelf.plant(
+            'device.book',
+            'book',
+            encoder.encode('{"kind":"device-book","generation":"one"}'),
+        );
 
         // When - the book is listed, the phone asks, and the phone is paired again
         const listing = await list(mac);
-        const admitted = await thrownBy(async () => await mac.brick.admit(context, phone, 'machines'));
+        const admitted = await thrownBy(
+            async () => await mac.brick.admit(context, phone, 'machines'),
+        );
         const again = await pair(mac, 'phone', phone, '');
         const after = await list(mac);
 
         // Then - the damaged book trusts nobody, and the pairing starts it again
-        expect([listing.changed, listing.devices.length, admitted]).toStrictEqual([true, 0, unpaired.code]);
-        expect([again.error, after.changed, after.devices.length]).toStrictEqual([undefined, false, 1]);
+        expect([listing.changed, listing.devices.length, admitted]).toStrictEqual([
+            true,
+            0,
+            unpaired.code,
+        ]);
+        expect([again.error, after.changed, after.devices.length]).toStrictEqual([
+            undefined,
+            false,
+            1,
+        ]);
     });
 
     test('testALockedKeychainChecksNothingAndWritesNothing', async () => {
@@ -306,7 +368,7 @@ describe('pairing', () => {
         mac.anchor.locked = false;
         mac.anchor.unreadable = true;
         const reasons = mac.presence.reasons.length;
-        const writes = mac.anchor.writes;
+        const { writes } = mac.anchor;
         const unreadCodes = [
             code((await pair(mac, 'tablet', device(), '')).error),
             code((await asked(mac, 'devices.forget', { device: 'phone' })).error),
@@ -318,7 +380,10 @@ describe('pairing', () => {
         // Then - nothing is checked, asked or written until the keychain answers
         expect(brief(locked)).toStrictEqual([0, 1, false, true]);
         expect(lockedCodes).toStrictEqual([unchecked.code, unchecked.code, unpaired.code]);
-        expect([unreadCodes, asking]).toStrictEqual([[unchecked.code, unchecked.code], [0, 0]]);
+        expect([unreadCodes, asking]).toStrictEqual([
+            [unchecked.code, unchecked.code],
+            [0, 0],
+        ]);
         expect([unlocked.unchecked, unlocked.devices.length]).toStrictEqual([false, 1]);
     });
 
@@ -344,7 +409,9 @@ describe('pairing', () => {
         const mac = newMac();
         await paired(mac, 'phone', device());
         const last = 2n ** 53n;
-        const at = decoder.decode(await written(mac)).replace('"generation":"1"', '"generation":"9007199254740992"');
+        const at = decoder
+            .decode(await written(mac))
+            .replace('"generation":"1"', '"generation":"9007199254740992"');
         mac.shelf.plant('device.book', 'book', encoder.encode(at));
         mac.anchor.plant({ digest: await digest(mac), generation: last });
 
@@ -368,17 +435,27 @@ describe('pairing', () => {
         const mac = newMac();
         const phone = device();
         await paired(mac, 'phone', phone);
-        const before = await thrownBy(async () => await mac.brick.admit(context, phone, 'machines'));
+        const before = await thrownBy(
+            async () => await mac.brick.admit(context, phone, 'machines'),
+        );
 
         // When - the phone is forgotten with no word, a device never paired is forgotten, then the phone at last
-        const unconfirmed = await ask(mac.brick.calls, context, 'devices.forget', { device: 'phone' });
+        const unconfirmed = await ask(mac.brick.calls, context, 'devices.forget', {
+            device: 'phone',
+        });
         const never = await asked(mac, 'devices.forget', { device: 'tablet' });
         const forgot = await asked(mac, 'devices.forget', { device: 'phone' });
-        const admitted = await thrownBy(async () => await mac.brick.admit(context, phone, 'machines'));
+        const admitted = await thrownBy(
+            async () => await mac.brick.admit(context, phone, 'machines'),
+        );
         const shown = await asked(mac, 'devices.show', { device: 'phone' });
 
         // Then - the word is asked, the unknown refused, and the forgotten phone reaches nothing
-        expect([before, code(unconfirmed.error), code(never.error)]).toStrictEqual(['', nameNeeded.code, unknown.code]);
+        expect([before, code(unconfirmed.error), code(never.error)]).toStrictEqual([
+            '',
+            nameNeeded.code,
+            unknown.code,
+        ]);
         expect([forgot.error, (forgot.out as Forgot).name]).toStrictEqual([undefined, 'phone']);
         expect([admitted, code(shown.error)]).toStrictEqual([unpaired.code, unknown.code]);
     });

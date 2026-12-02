@@ -1,13 +1,13 @@
 import { compose } from '@spwn/core/engine/device';
 import type { Head } from '@spwn/core/engine/device';
-import { background } from '@spwn/core/kernel/confirmation/context';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { guest, guestMarker } from '../../systems/__setup__/world.ts';
+import { guest, guestMarker } from '@spwn/specs/systems/shim';
 
 // value: how many keys of each kind the real ssh-keygen makes for one run.
 const made = 24;
@@ -38,7 +38,11 @@ function sshKeygen(...args: readonly string[]): string {
 function mac(): ReturnType<typeof compose> {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
     const { x, y } = publicKey.export({ format: 'jwk' });
-    const point = Buffer.concat([Buffer.of(4), Buffer.from(x ?? '', 'base64url'), Buffer.from(y ?? '', 'base64url')]);
+    const point = Buffer.concat([
+        Buffer.of(4),
+        Buffer.from(x ?? '', 'base64url'),
+        Buffer.from(y ?? '', 'base64url'),
+    ]);
     const field = (value: Buffer): Buffer => {
         const length = Buffer.alloc(4);
         length.writeUInt32BE(value.length);
@@ -62,7 +66,9 @@ function mac(): ReturnType<typeof compose> {
             public: async () => await Promise.resolve(line),
             sign: async (_context, message) =>
                 await Promise.resolve(
-                    Uint8Array.from(sign('sha256', message, { dsaEncoding: 'der', key: privateKey })),
+                    Uint8Array.from(
+                        sign('sha256', message, { dsaEncoding: 'der', key: privateKey }),
+                    ),
                 ),
         },
         presence: { ask: async () => await Promise.resolve('accepted' as const) },
@@ -74,9 +80,14 @@ describe('ssh-keygen', () => {
     test('the fingerprint of every key the real ssh-keygen makes is the one it prints', async () => {
         // Given - a marked throwaway guest, and keys of both kinds made by its ssh-keygen
         if (!guest(guestMarker)) {
-            throw new Error('refused: the real ssh-keygen runs for a proof on a marked throwaway guest alone');
+            throw new Error(
+                'refused: the real ssh-keygen runs for a proof on a marked throwaway guest alone',
+            );
         }
-        const kinds = [['-t', 'ed25519'], ['-t', 'ecdsa', '-b', '256']] as const;
+        const kinds = [
+            ['-t', 'ed25519'],
+            ['-t', 'ecdsa', '-b', '256'],
+        ] as const;
         const keys = kinds.flatMap((kind, at) =>
             Array.from({ length: made }, (_, n) => {
                 const file = join(home, `key-${String(at)}-${String(n)}`);
@@ -86,13 +97,20 @@ describe('ssh-keygen', () => {
         );
 
         // When - ssh-keygen prints each one's fingerprint, and the port pairs each
-        const printed = keys.map((file) => sshKeygen('-l', '-f', `${file}.pub`).split(/\s+/u)[1] ?? '');
+        const printed = keys.map(
+            (file) => sshKeygen('-l', '-f', `${file}.pub`).split(/\s+/u)[1] ?? '',
+        );
         const ported = await Promise.all(
             keys.map(async (file) => {
                 const brick = mac();
                 const pair = brick.calls.find((one) => one.meta().name === 'devices.pair');
-                const raw = JSON.stringify({ key: readFileSync(`${file}.pub`, 'utf8').trim(), name: 'phone' });
-                const row = (await pair?.invoke(context, raw)) as { readonly fingerprint: string } | undefined;
+                const raw = JSON.stringify({
+                    key: readFileSync(`${file}.pub`, 'utf8').trim(),
+                    name: 'phone',
+                });
+                const row = (await pair?.invoke(context, raw)) as
+                    | undefined
+                    | { readonly fingerprint: string };
                 return row?.fingerprint ?? '';
             }),
         );

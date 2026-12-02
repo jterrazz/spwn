@@ -18,7 +18,9 @@ describe('anchor', () => {
         const cases = Object.entries(anchorSuite);
 
         // When - each case runs on an anchor of its own
-        const seen = await Promise.all(cases.map(async ([name, one]) => [name, await one.run(open)] as const));
+        const seen = await Promise.all(
+            cases.map(async ([name, one]) => [name, await one.run(open)] as const),
+        );
 
         // Then - each saw what the suite wants
         expect(seen.map(([name, one]) => [name, one])).toStrictEqual(

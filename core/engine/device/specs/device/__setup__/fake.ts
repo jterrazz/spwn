@@ -4,7 +4,7 @@ import type { KeyObject } from 'node:crypto';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { accepted, compose } from '../../../composition.ts';
-import type { Answer, Anchor as AnchorDoor, Device, Head } from '../../../composition.ts';
+import type { Anchor as AnchorDoor, Answer, Device, Head } from '../../../composition.ts';
 import { noKey, unchecked } from '../../../contract/device.ts';
 
 const encoder = new TextEncoder();
