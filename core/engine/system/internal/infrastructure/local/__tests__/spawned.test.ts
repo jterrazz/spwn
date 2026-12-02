@@ -133,6 +133,26 @@ describe('spawned', () => {
         expect([printed, await child?.exited]).toStrictEqual(['A=1\n', { code: 0 }]);
     });
 
+    test('an environment with an empty name or a name holding "=" is refused, and nothing is started', async () => {
+        // Given - two environments the system could not hand as they are written
+        const kernel = realKernel(ending);
+        const told = await Promise.all(
+            [{ '': 'x' }, { 'A=B': 'x' }].map(
+                async (environment) =>
+                    await kernel.spawn({
+                        args: ['-c', 'exit 0'],
+                        environment,
+                        program: '/bin/sh',
+                        session: false,
+                        streams: 'piped',
+                    }),
+            ),
+        );
+
+        // Then - each is refused as an argument the system refuses
+        expect(told).toStrictEqual([{ errno: system.errno.EINVAL }, { errno: system.errno.EINVAL }]);
+    });
+
     test('a signal is sent to one process or one group, named by a whole number, never to every one', async () => {
         // Given - this process's own group, every process, the first one, a number with a fraction, none, and a
         // number as text

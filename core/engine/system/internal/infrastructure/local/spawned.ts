@@ -7,7 +7,8 @@ import type { Numbering } from './answered.ts';
 
 // invariant: a program is started from a path from the root alone, never looked up on a PATH, this process's or the
 // one it is handed, so what runs is what was named; its environment is the one handed, whole, and its folder the one
-// given: nothing of this process's own is changed to start it. Started in a session of its own, it leads its group
+// given: nothing of this process's own is changed to start it. A variable whose name is empty or holds `=` cannot be
+// handed as it is written, `NAME=value`, so an environment holding one is refused and nothing is started. Started in a session of its own, it leads its group
 // and has no terminal; otherwise it stays in this process's group. A program at the terminal is handed this process's
 // three streams and has none of its own to read.
 
@@ -66,7 +67,10 @@ export async function spawned(
     numbered: Numbering['numbered'],
     spawn: Spawn,
 ): Promise<Answer<Child>> {
-    if (!spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
+    const unwritable = Object.keys(spawn.environment).some(
+        (name) => name === '' || name.includes('='),
+    );
+    if (unwritable || !spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
         return { errno: system.errno.EINVAL };
     }
     const streams = spawn.streams === 'piped' ? 'pipe' : 'inherit';
