@@ -9,12 +9,29 @@ import type { Held } from './refused.ts';
 export interface Host {
     readonly attestation: Held | undefined;
     readonly has: (needs: readonly string[]) => boolean;
-    readonly model: (
-        program: string,
-    ) => undefined | { readonly made: boolean; readonly model: Model };
+    readonly model: (program: string) => Found | undefined;
     readonly models: () => readonly Model[];
     readonly name: string;
 }
+
+// value: the ledgers an extension's program is held to, read from the folder its definition names: what its real runs
+// attested, and its own list of the answers they did not, by the path a refusal names.
+
+export interface Ledger {
+    readonly held: Held;
+    readonly list: string;
+}
+
+// value: a program a machine found by its name: its model, whether it was declared, and the ledgers of an extension's
+// program, none for the package's own, which are held to the package's.
+
+export interface Found {
+    readonly ledger?: Ledger;
+    readonly made: boolean;
+    readonly model: Model;
+}
+
+const kitList = 'specs/systems/unattested.txt';
 
 export interface Given extends Answer {
     readonly attested: boolean;
@@ -121,7 +138,7 @@ export class Machine {
         const claim = found.model.claims.find(
             (each) => (each.as ?? asUser) === as && match(each, args) !== undefined,
         );
-        const [given, next] = claim?.answer(this.state, match(claim, args) ?? {}, stdin) ?? [
+        const [given, next] = claim?.respond(this.state, match(claim, args) ?? {}, stdin) ?? [
             unproven(named, this.system.name),
             this.state,
         ];
@@ -129,7 +146,7 @@ export class Machine {
             return this.refuse(unproven(named, this.system.name));
         }
         const shape = name(claim, found.model.program);
-        const attested = this.held(shape, found.made, named);
+        const attested = this.held(shape, found, named);
         this.state = next;
         this.ran.push(shape);
         return {
@@ -139,10 +156,7 @@ export class Machine {
         };
     }
 
-    private program(
-        program: string,
-        named: readonly string[],
-    ): { readonly made: boolean; readonly model: Model } {
+    private program(program: string, named: readonly string[]): Found {
         if (named.length === 0) {
             return this.refuse(`an empty run on ${this.system.name}`);
         }
@@ -162,8 +176,8 @@ export class Machine {
     // `unattested.txt` waits for is given and counted; one of a program a proof made up is counted as declared; any
     // other is more than its attested row, and refused.
 
-    private held(shape: string, made: boolean, named: readonly string[]): boolean {
-        if (made) {
+    private held(shape: string, found: Found, named: readonly string[]): boolean {
+        if (found.made) {
             this.declared.push(shape);
             return false;
         }
@@ -171,7 +185,7 @@ export class Machine {
             return true;
         }
         const system = this.system.name;
-        const { attestation } = this.system;
+        const attestation = found.ledger?.held ?? this.system.attestation;
         if (attestation?.claims[system]?.includes(shape) === true) {
             return true;
         }
@@ -180,11 +194,11 @@ export class Machine {
             return false;
         }
         return this.refuse(
-            `nobody attested what \`${named.join(' ')}\` answers on ${system}, and no line of specs/systems/unattested.txt waits for it: attest it on ${system}, or list it there`,
+            `nobody attested what \`${named.join(' ')}\` answers on ${system}, and no line of ${found.ledger?.list ?? kitList} waits for it: attest it on ${system}, or list it there`,
         );
     }
 
-    private found(program: string): undefined | { readonly made: boolean; readonly model: Model } {
+    private found(program: string): Found | undefined {
         try {
             return this.system.model(program);
         } catch (error) {

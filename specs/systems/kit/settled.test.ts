@@ -34,9 +34,9 @@ function code(file: string): string {
         .replaceAll(/(?<kept>^|[^:])\/\/[^\n]*/gu, '$<kept>');
 }
 
-const packaged = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"]@spwn\/systems(?:\/[^'"]*)?['"]/u;
+const packaged = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"]@spwn\/specs\/systems(?:\/[^'"]*)?['"]/u;
 
-// invariant: a file reaches the kit when it imports @spwn/systems by its name, or from specs/systems/__setup__/, or
+// invariant: a file reaches the kit when it imports @spwn/specs/systems by its name, or from specs/systems/__setup__/, or
 // imports a file of the repository that does, however far down; a file outside the repository's own sources ends the
 // walk.
 
@@ -103,12 +103,12 @@ describe('settled', () => {
     });
 
     test('a test file that reaches the kit by the name of its package, and never settles, is named', () => {
-        // Given - an extension's test that imports @spwn/systems and hands nothing to afterEach
+        // Given - an extension's test that imports @spwn/specs/systems and hands nothing to afterEach
         const root = mkdtempSync(join(tmpdir(), 'settled-'));
         mkdirSync(join(root, 'extensions', 'bells'), { recursive: true });
         writeFileSync(
             join(root, 'extensions', 'bells', 'bells.test.ts'),
-            "import { createMachine } from '@spwn/systems';\n",
+            "import { createMachine } from '@spwn/specs/systems';\n",
         );
         const named = unsettled(root);
         rmSync(root, { force: true, recursive: true });

@@ -1,11 +1,17 @@
+import {
+    createMachine,
+    defineProgram,
+    defineSeed,
+    macos,
+    settled,
+    ubuntu,
+} from '@spwn/specs/systems';
+import { ledger } from '@spwn/specs/systems/cases';
 import { join } from 'node:path';
 
-import { createMachine, defineProgram, defineSeed, macos, settled, ubuntu } from '@spwn/systems';
-import { ledger } from '@spwn/systems/cases';
-
 import { refusal } from '../__setup__/proof.ts';
-import { bell } from './__fixtures__/bells/specs/programs/bell/program.ts';
-import { rung } from './__fixtures__/bells/specs/programs/rung.ts';
+import { bell } from './__fixtures__/bells/specs/__setup__/programs/bell/program.ts';
+import { rung } from './__fixtures__/bells/specs/__setup__/programs/rung.ts';
 
 const folder = join(import.meta.dir, '__fixtures__', 'bells', 'specs', 'programs');
 
@@ -23,14 +29,20 @@ describe('extension', () => {
             machine.read(rung),
             machine.unattested,
         ]).toStrictEqual([
-            { attested: false, exit: 0, stderr: '', stdout: '2026-11-30T14:02:00Z door\n', unproven: false },
+            {
+                attested: false,
+                exit: 0,
+                stderr: '',
+                stdout: '2026-11-30T14:02:00Z door\n',
+                unproven: false,
+            },
             'door\n',
             { bells: ['door'] },
             ['bell ring <name>', 'bell rung'],
         ]);
     });
 
-    test("its cases are answered by its program, and its own pending and unattested lists are what they say", () => {
+    test('its cases are answered by its program, and its own pending and unattested lists are what they say', () => {
         // Given - the ledgers of the bells extension, read from the folder its program names
         const read = ledger([bell]);
 
@@ -58,7 +70,7 @@ describe('extension', () => {
         );
     });
 
-    test("an answer its own unattested list does not wait for is refused, naming that list", () => {
+    test('an answer its own unattested list does not wait for is refused, naming that list', () => {
         // Given - a program of the same folder whose claim no case runs and no line of its list names
         const knell = defineProgram({
             claims: [{ answer: () => ({ stdout: 'toll\n' }), shape: 'toll' }],
@@ -85,14 +97,19 @@ describe('extension', () => {
 
         // Then - no machine takes it
         expect(refusal(() => createMachine(ubuntu, { programs: [rm] }))).toBe(
-            '`rm` is a program of @spwn/systems: an extension defines only a program of its own',
+            '`rm` is a program the emulator models: an extension defines only a program of its own',
         );
     });
 
     test('an answer that reaches a slice its program does not declare is refused', () => {
         // Given - a declared program that reads the bells' slice without declaring it
         const peek = defineProgram({
-            claims: [{ answer: ({ slice }) => ({ stdout: slice(rung).read().bells.join('') }), shape: '' }],
+            claims: [
+                {
+                    answer: ({ slice }) => ({ stdout: slice(rung).read().bells.join('') }),
+                    shape: '',
+                },
+            ],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
             path: { 'ubuntu-24.04': '/usr/local/bin/peek' },
             program: 'peek',
@@ -116,7 +133,10 @@ describe('extension', () => {
         machine.reset();
 
         // Then - the seed's bell is there before and after, and the one rung since is gone
-        expect([before, machine.run(['bell', 'rung']).stdout]).toStrictEqual(['gate\ndoor\n', 'gate\n']);
+        expect([before, machine.run(['bell', 'rung']).stdout]).toStrictEqual([
+            'gate\ndoor\n',
+            'gate\n',
+        ]);
     });
 
     test('a seed of a slice no program of the machine declares is refused', () => {
@@ -125,7 +145,9 @@ describe('extension', () => {
         // Then - the machine is not made
         expect(
             refusal(() =>
-                createMachine(ubuntu, { seeds: [defineSeed({ slices: { 'bells/rung': { bells: [] } } })] }),
+                createMachine(ubuntu, {
+                    seeds: [defineSeed({ slices: { 'bells/rung': { bells: [] } } })],
+                }),
             ),
         ).toBe('a seed lays the slice bells/rung, which no program of the machine declares');
     });

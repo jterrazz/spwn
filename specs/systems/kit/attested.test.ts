@@ -22,9 +22,8 @@ describe('attested', () => {
         });
 
         // Then - each row's case is there with the bytes it attested, and the rows are 38 or more
-        expect([stale.map((row) => `${row.system}: ${row.case}`), rows.length >= 38]).toStrictEqual([
-            [],
-            true,
-        ]);
+        expect([stale.map((row) => `${row.system}: ${row.case}`), rows.length >= 38]).toStrictEqual(
+            [[], true],
+        );
     });
 });

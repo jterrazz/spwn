@@ -4,10 +4,14 @@ env:
 runs:
     - command: ring door
       exit: 0
-      stdout: "{{iso8601}} door\n"
+      stdout: |
+          {{iso8601}} door
     - command: ring hall
       exit: 0
-      stdout: "{{iso8601}} hall\n"
+      stdout: |
+          {{iso8601}} hall
     - command: rung
       exit: 0
-      stdout: "door\nhall\n"
+      stdout: |
+          door
+          hall

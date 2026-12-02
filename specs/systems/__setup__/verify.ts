@@ -1,9 +1,10 @@
 import { posix } from 'node:path';
 
-import { fixture, programOf, read } from './case.ts';
+import { cases, fixture, programOf, read } from './case.ts';
 import type { Case, Run, Tree } from './case.ts';
 import { Machine } from './machine.ts';
 import { name as claimName, quote } from './program.ts';
+import type { Model } from './program.ts';
 import { messageOf } from './refused.ts';
 import { all, models } from './systems.ts';
 import type { System } from './systems.ts';
@@ -17,11 +18,11 @@ function bootUnheld(system: System, ground: Readonly<Record<string, string>>): M
     return new Machine(system, system.laid(ground), false);
 }
 
-function envOf(program: string): string[] {
-    return [
-        home,
-        ...models().flatMap((found) => (found.program === program ? (found.env ?? []) : [])),
-    ];
+function envOf(program: string, systems: readonly System[]): string[] {
+    const model = systems
+        .flatMap((system) => system.models())
+        .find((found) => found.program === program);
+    return [home, ...(model?.env ?? [])];
 }
 
 // value: what the checks of the cases found, the claims their runs answered by, and those claims case by case and
@@ -118,7 +119,7 @@ function refusal(
     runnable: readonly System[],
 ): string | undefined {
     const program = programOf(path);
-    const env = envOf(program);
+    const env = envOf(program, runnable);
     if (runnable.length === 0) {
         return `${path}: runs ${program}, which no system has: a case runs on a system that has its program and its kernel`;
     }
@@ -137,8 +138,9 @@ function checked(
     tree: Tree,
     path: string,
     c: Case,
+    systems: readonly System[],
 ): { findings: string[]; ran: Record<string, string[]> } {
-    const runnable = all().filter((system) => system.runs(programOf(path), c.kernel));
+    const runnable = systems.filter((system) => system.runs(programOf(path), c.kernel));
     const refused = refusal(tree, path, c, runnable);
     if (refused !== undefined) {
         return { findings: [refused], ran: {} };
@@ -157,16 +159,16 @@ function checked(
 // invariant: a case runs on every system that has its program, from a fresh machine with its fixture laid as the
 // home; each run is the program and the words of its command, and what it answers is the case's, exact.
 
-export function verify(tree: Tree): Verified {
+export function verify(tree: Tree, systems: readonly System[] = all(), pattern = cases): Verified {
     let found: Record<string, Case>;
     try {
-        found = read(tree);
+        found = read(tree, pattern);
     } catch (error) {
         return { byCase: {}, findings: [messageOf(error)], ran: [] };
     }
     const results = Object.entries(found)
         .toSorted(([a], [b]) => (a < b ? -1 : 1))
-        .map(([path, c]) => [path, checked(tree, path, c)] as const);
+        .map(([path, c]) => [path, checked(tree, path, c, systems)] as const);
     return {
         byCase: Object.fromEntries(results.map(([path, result]) => [path, result.ran])),
         findings: results.flatMap(([, result]) => result.findings).toSorted(),
@@ -176,8 +178,11 @@ export function verify(tree: Tree): Verified {
     };
 }
 
-export function unexercised(ran: readonly string[]): string[] {
-    return models()
+export function unexercised(
+    ran: readonly string[],
+    programs: readonly Model[] = models(),
+): string[] {
+    return programs
         .flatMap((found) => found.claims.map((claim) => claimName(claim, found.program)))
         .filter((claim) => !ran.includes(claim))
         .map((claim) => `a claim nobody proved: \`${claim}\`: add a case that runs it`)

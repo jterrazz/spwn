@@ -12,7 +12,7 @@ import {
     random,
     settled,
     ubuntu,
-} from '@spwn/systems';
+} from '@spwn/specs/systems';
 
 import { refusal } from '../__setup__/proof.ts';
 
@@ -22,14 +22,20 @@ describe('api', () => {
     test('a snapshot is JSON alone: its format, its system, its slices and its files', () => {
         // Given - a fresh Ubuntu machine
         const taken = createMachine(ubuntu).snapshot();
+        const written = JSON.stringify(taken);
 
         // Then - it reads back the same through JSON, and names the package's slices
         expect([
             taken.formatVersion,
             taken.system,
             Object.keys(taken.slices),
-            JSON.parse(JSON.stringify(taken)),
-        ]).toStrictEqual([1, 'ubuntu-24.04', ['accounts', 'clock', 'hardware', 'network', 'random'], taken]);
+            JSON.parse(written),
+        ]).toStrictEqual([
+            1,
+            'ubuntu-24.04',
+            ['accounts', 'clock', 'hardware', 'network', 'random'],
+            taken,
+        ]);
     });
 
     test('a restore takes the machine back to a snapshot', () => {
@@ -53,7 +59,10 @@ describe('api', () => {
         machine.reset();
 
         // Then - the file is there again, and nothing else moved
-        expect([fresh.fs.files['/home/admin/notes'], machine.snapshot()]).toStrictEqual(['kept\n', fresh]);
+        expect([fresh.fs.files['/home/admin/notes'], machine.snapshot()]).toStrictEqual([
+            'kept\n',
+            fresh,
+        ]);
     });
 
     test('a snapshot of another system, or of another format, is refused', () => {
@@ -63,7 +72,14 @@ describe('api', () => {
         const later = { ...machine.snapshot(), formatVersion: 2 };
 
         // Then - both restores are refused, each with its reason
-        expect([refusal(() => machine.restore(mac)), refusal(() => machine.restore(later))]).toStrictEqual([
+        expect([
+            refusal(() => {
+                machine.restore(mac);
+            }),
+            refusal(() => {
+                machine.restore(later);
+            }),
+        ]).toStrictEqual([
             'a snapshot of macos restores a machine of macos, and this one is ubuntu-24.04',
             'a snapshot of format 2 is refused: this package reads format 1',
         ]);
@@ -103,9 +119,15 @@ describe('api', () => {
 
         // Then - each definition is refused
         expect([
-            refusal(() => defineState({ initial: () => ({}), name: 'Bells', validate: () => ({}) })),
             refusal(() =>
-                defineState({ initial: () => ({ at: new Date(0) }), name: 'bells/at', validate: () => undefined }),
+                defineState({ initial: () => ({}), name: 'Bells', validate: () => ({}) }),
+            ),
+            refusal(() =>
+                defineState({
+                    initial: () => ({ at: new Date(0) }),
+                    name: 'bells/at',
+                    validate: () => undefined,
+                }),
             ),
         ]).toStrictEqual([
             'a slice is named `<owner>/<name>` or by the package, in lower-case words: `Bells` is not',
@@ -124,18 +146,23 @@ describe('api', () => {
         const system = defineSystem({ ...ubuntu, name: 'ubuntu-24.04' });
 
         // Then - none of them can be changed
-        expect([program, clock, defineSeed({}), system].map((each) => Object.isFrozen(each))).toStrictEqual([
-            true,
-            true,
-            true,
-            true,
-        ]);
+        expect(
+            [program, clock, defineSeed({}), system].map((each) => Object.isFrozen(each)),
+        ).toStrictEqual([true, true, true, true]);
     });
 
     test("an extension's program answers through handles, never the flat state the package's programs read", () => {
         // Given - a program whose claim answers the flat state, handed to a machine as an extension's
         const flat = defineProgram({
-            claims: [{ respond: (state) => [{ exit: 0, stderr: '', stdout: '', unproven: false }, state], shape: '' }],
+            claims: [
+                {
+                    respond: (state) => [
+                        { exit: 0, stderr: '', stdout: '', unproven: false },
+                        state,
+                    ],
+                    shape: '',
+                },
+            ],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
             path: { 'ubuntu-24.04': '/usr/local/bin/flat' },
             program: 'flat',
