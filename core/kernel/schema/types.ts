@@ -75,6 +75,11 @@ export function bool(): Type<boolean> {
             r.refuse(n, path, 'wrong-type', wrong(path, n, '`true` or `false`'));
             return missing;
         }
+        if (n.text !== 'true' && n.text !== 'false') {
+            const says = `${subject(path)} is a yes or no written \`${n.text}\`: write \`true\` or \`false\``;
+            r.refuse(n, path, 'wrong-type', says);
+            return missing;
+        }
         return n.text === 'true';
     });
 }
@@ -116,7 +121,7 @@ export function unique(): ListRule {
 }
 
 function listLimits(n: Node, path: string, r: Reading, limits: readonly Limit[]): boolean {
-    const before = r.refusals.length;
+    const before = r.count;
     for (const limit of limits) {
         if (limit.rule === 'too-few' && n.items.length < limit.min) {
             r.refuse(
@@ -136,7 +141,7 @@ function listLimits(n: Node, path: string, r: Reading, limits: readonly Limit[])
             }
         }
     }
-    return r.refusals.length === before;
+    return r.count === before;
 }
 
 export function list<T>(of: Type<T>, ...rules: readonly ListRule[]): Type<readonly T[]> {

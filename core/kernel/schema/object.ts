@@ -4,18 +4,8 @@ import type { Node } from './node.ts';
 import type { Property } from './properties.ts';
 import type { Reading } from './reading.ts';
 import type { Refusals } from './refusals.ts';
-import { always, fielded, joined, shaped } from './shape.ts';
-import type {
-    Across,
-    Choice,
-    fallback,
-    Field,
-    Hint,
-    oneOf,
-    Presence,
-    Shape,
-    sometimes,
-} from './shape.ts';
+import { always, fallback, fielded, joined, shaped } from './shape.ts';
+import type { Across, Choice, Field, Hint, oneOf, Presence, Shape, sometimes } from './shape.ts';
 import { missing, reads, typeOf } from './types.ts';
 import type { Bound, Read, Type } from './types.ts';
 import { nearest, subject, wrong } from './wording.ts';
@@ -182,8 +172,13 @@ function checked<T>(site: Site, checks: readonly Check<T>[], read: T): void {
     }
 }
 
-function isRead<F extends Fields>(_value: object, _fields: F): _value is ReadOf<F> {
-    return true;
+// invariant: what is handed as read holds every key its declaration always holds: a key a document must write, and
+// a key that falls back.
+function isRead<F extends Fields>(value: object, fields: F): value is ReadOf<F> {
+    return Object.entries(fields).every(
+        ([key, bound]) =>
+            (bound.presence !== always && bound.presence !== fallback) || Object.hasOwn(value, key),
+    );
 }
 
 // invariant: an object is its keys, each bound once in its declaration, and what it reads is inferred from them, so
@@ -201,7 +196,7 @@ export function object<const F extends Fields>(
             r.refuse(n, path, 'wrong-type', wrong(path, n, 'a map of keys'));
             return missing;
         }
-        const before = r.refusals.length;
+        const before = r.count;
         const into: Bind = {
             has: new Map(),
             known: path === '' && r.head !== '' ? [r.head] : [],
@@ -214,11 +209,11 @@ export function object<const F extends Fields>(
         grouped(site, shape, into.has);
         strangers(site, noun, into.known);
         const read = Object.fromEntries(into.read);
-        if (r.refusals.length > before || !isRead(read, fields)) {
+        if (r.count > before || !isRead(read, fields)) {
             return missing;
         }
         checked(site, checks, read);
-        return r.refusals.length > before ? missing : read;
+        return r.count > before ? missing : read;
     });
 }
 

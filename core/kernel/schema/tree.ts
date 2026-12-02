@@ -1,89 +1,118 @@
-import { isScalar, parseAllDocuments } from 'yaml';
-import type { Document } from 'yaml';
-
-import { Grower } from './grower.ts';
-import { Node, nothing } from './node.ts';
-import { escapes, failed, none } from './parsing.ts';
-import type { Found } from './parsing.ts';
-import { Place } from './place.ts';
+import { composerOf, decode } from './composer.ts';
+import type { Yaml } from './composer.ts';
+import { mapping, Node, nothing, sequence, text } from './node.ts';
 import type { Reading } from './reading.ts';
-import { screened } from './screen.ts';
+import { formOf } from './resolve.ts';
+import { joined } from './shape.ts';
 
-// value: why a first document is no YAML the oracle reads, with the line of the oracle where it is known: the
-// parser's own error, a word it reads otherwise than go-yaml, or a version other than the one go-yaml reads.
-function unread(source: string, first: Document.Parsed): Found | undefined {
-    const [error] = first.errors;
-    const escape = error === undefined ? escapes(source, first.contents, false) : none;
-    const version =
-        first.directives?.yaml.explicit === true ? first.directives.yaml.version : '1.1';
-    if (error === undefined && escape[1] === '' && version === '1.1') {
+// value: the most bytes a document holds: a file a person or the engine writes is a few kilobytes, and a reading
+// stays linear in what it is handed up to this bound.
+export const largest = 4 * 1024 * 1024;
+
+const encoder = new TextEncoder();
+
+// value: the bytes of what is handed to a reading, or nothing when they are more than the bound.
+function bytesOf(raw: string | Uint8Array): Uint8Array | undefined {
+    if (raw.length > largest) {
         return undefined;
     }
-    if (error !== undefined) {
-        return failed(source, error);
-    }
-    return escape[1] === '' ? [1, 'found incompatible YAML document'] : escape;
+    const bytes = typeof raw === 'string' ? encoder.encode(raw) : raw;
+    return bytes.byteLength > largest ? undefined : bytes;
 }
 
-function refuseSecond(place: Place, second: Document.Parsed, reading: Reading): void {
-    const marked = second.errors.length === 0 && place.source.startsWith('---', second.range[0]);
-    const [line, column] = marked ? place.at(second.range[0]) : [1, 1];
-    reading.refuse(
-        new Node(nothing, line, column),
-        '',
-        'strict',
-        'it holds a second document: a file is one document',
-    );
+function keyProblem(key: Yaml): string {
+    if (key.kind !== 'scalar') {
+        return 'a key is a plain word, never a list or a map';
+    }
+    return key.tag === '!!merge'
+        ? 'a merge key (`<<`) is not read: write the keys where they are used'
+        : '';
 }
 
-function settled(root: Node, first: Document.Parsed, place: Place): void {
-    const { contents } = first;
-    if (
-        isScalar(contents) &&
-        contents.value === '' &&
-        contents.type === 'PLAIN' &&
-        root.text === ''
-    ) {
-        [root.line, root.column] = place.next(contents.range?.[0] ?? 0);
+function keyed(n: Node, y: Yaml, path: string, reading: Reading): void {
+    const first = new Map<string, Node>();
+    for (let i = 0; i + 1 < y.content.length; i += 2) {
+        const [key, held] = [y.content[i], y.content[i + 1]];
+        if (key === undefined || held === undefined) {
+            return;
+        }
+        const at = new Node(text, key.line, key.column, key.value);
+        const problem = keyProblem(key);
+        const written = first.get(key.value);
+        const here = joined(path, key.value);
+        if (problem !== '') {
+            reading.refuse(at, path, 'strict', problem);
+        } else if (written === undefined) {
+            first.set(key.value, at);
+            n.keys.push(at);
+            n.items.push(grown(held, here, reading));
+        } else {
+            const line = String(written.line);
+            const says = `\`${here}\` is written twice, the first time at line ${line}`;
+            reading.refuse(at, here, 'strict', says);
+        }
     }
+}
+
+function scalarOf(y: Yaml): Node {
+    return new Node(formOf(y.tag), y.line, y.column, y.value);
+}
+
+function grown(y: Yaml, path: string, reading: Reading): Node {
+    const n = y.kind === 'scalar' ? scalarOf(y) : new Node(nothing, y.line, y.column);
+    if (y.anchor !== '') {
+        const says = `an anchor (\`&${y.anchor}\`) is not read: write the value where it is used`;
+        reading.refuse(n, path, 'strict', says);
+    }
+    if (y.kind === 'alias') {
+        const says = `an alias (\`*${y.value}\`) is not read: write the value where it is used`;
+        reading.refuse(n, path, 'strict', says);
+    } else if (y.kind === 'sequence') {
+        n.form = sequence;
+        for (const [i, item] of y.content.entries()) {
+            n.items.push(grown(item, `${path}[${String(i)}]`, reading));
+        }
+    } else if (y.kind === 'mapping') {
+        n.form = mapping;
+        keyed(n, y, path, reading);
+    }
+    return n;
+}
+
+const located = /^yaml: line (?<line>\d+): (?<says>.*)$/u;
+
+function unreadable(message: string, reading: Reading): void {
+    const found = located.exec(message)?.groups;
+    const line = found?.line === undefined ? 1 : Number(found.line);
+    const says = found?.says ?? message.replace(/^yaml: /u, '');
+    reading.refuse(new Node(nothing, line, 1), '', 'unreadable', `it is not YAML: ${says}`);
 }
 
 // invariant: a document is read strictly: one document a file, no anchor, no alias, no merge key, no key written
 // twice, every key a plain word. What is refused here is refused before any schema reads the tree.
 export function tree(raw: string | Uint8Array, reading: Reading): Node | null {
-    const source = screened(raw, reading);
-    if (source === undefined) {
+    const bytes = bytesOf(raw);
+    if (bytes === undefined) {
+        const says = `it is not read: it holds more than ${String(largest)} bytes`;
+        reading.refuse(null, '', 'unreadable', says);
         return null;
     }
-    const parsed = parseAllDocuments(source.replaceAll(/\r(?!\n)/gu, '\n'), {
-        merge: false,
-        prettyErrors: false,
-        schema: 'failsafe',
-        strict: true,
-        uniqueKeys: false,
-        version: '1.2',
-    });
-    const documents = Array.isArray(parsed) ? parsed : [];
-    const [first, second] = documents;
-    if (first === undefined) {
+    const composer = composerOf(bytes);
+    const document = decode(composer);
+    if (document.kind === 'failed') {
+        unreadable(document.message, reading);
+        return null;
+    }
+    const [root] = document.kind === 'node' ? document.node.content : [];
+    if (root === undefined) {
         reading.refuse(null, '', 'unreadable', 'it is empty');
         return null;
     }
-    const wrong = unread(source, first);
-    if (wrong !== undefined) {
-        reading.refuse(
-            new Node(nothing, wrong[0], 1),
-            '',
-            'unreadable',
-            `it is not YAML: ${wrong[1]}`,
-        );
-        return null;
+    const second = decode(composer);
+    if (second.kind !== 'end') {
+        const at = second.kind === 'node' ? second.node : { column: 1, line: 1 };
+        const says = 'it holds a second document: a file is one document';
+        reading.refuse(new Node(nothing, at.line, at.column), '', 'strict', says);
     }
-    const place = new Place(source);
-    if (second !== undefined) {
-        refuseSecond(place, second, reading);
-    }
-    const root = new Grower(place, reading).grown(first.contents, '');
-    settled(root, first, place);
-    return root;
+    return grown(root, '', reading);
 }

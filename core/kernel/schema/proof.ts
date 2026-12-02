@@ -1,6 +1,9 @@
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
-
+import { print } from './generate.ts';
+import { mapping, sequence } from './node.ts';
+import type { Node } from './node.ts';
 import type { Property } from './properties.ts';
+import { Reading } from './reading.ts';
+import { tree } from './tree.ts';
 
 type Swap = (written: string) => string;
 
@@ -23,36 +26,37 @@ function swap(property: Property): readonly [Swap, string] | undefined {
     return undefined;
 }
 
-function swapped(node: unknown, other: Swap): void {
-    if (isSeq(node)) {
+function swapped(node: Node, other: Swap): void {
+    if (node.form === sequence) {
         for (const item of node.items) {
             swapped(item, other);
         }
-    } else if (isScalar(node)) {
-        node.value = other(String(node.value));
+    } else if (node.form !== mapping) {
+        node.text = other(node.text);
     }
 }
 
-function cut(node: unknown, keys: readonly string[], other: Swap | undefined): number {
-    if (isSeq(node)) {
+function cut(node: Node, keys: readonly string[], other: Swap | undefined): number {
+    if (node.form === sequence) {
         return node.items.reduce((found: number, item) => found + cut(item, keys, other), 0);
     }
-    if (!isMap(node)) {
+    if (node.form !== mapping) {
         return 0;
     }
     let found = 0;
-    for (const [i, pair] of node.items.entries()) {
-        const key = isScalar(pair.key) ? String(pair.key.value) : '';
-        if (key !== keys[0]) {
+    for (const [i, key] of node.keys.entries()) {
+        const held = node.items[i];
+        if (key.text !== keys[0] || held === undefined) {
             continue;
         }
         if (keys.length > 1) {
-            found += cut(pair.value, keys.slice(1), other);
+            found += cut(held, keys.slice(1), other);
         } else if (other === undefined) {
+            node.keys.splice(i, 1);
             node.items.splice(i, 1);
             return found + 1;
         } else {
-            swapped(pair.value, other);
+            swapped(held, other);
             found++;
         }
     }
@@ -60,14 +64,15 @@ function cut(node: unknown, keys: readonly string[], other: Swap | undefined): n
 }
 
 // value: the document with a path of keys taken out of every place it is written, each list on the way opened, or,
-// with a swap, every value written there swapped; and how many places held it.
+// with a swap, every value written there swapped; and how many places held it. It is read by the reading every
+// document is read by, and printed again.
 function mutated(document: string, path: string, other?: Swap): readonly [string, number] {
-    const parsed = parseDocument(document, { schema: 'failsafe', uniqueKeys: false });
-    if (parsed.errors.length > 0 || parsed.contents === null) {
+    const root = tree(document, new Reading({ file: '', head: '', retired: [], see: '' }));
+    if (root === null) {
         return ['', 0];
     }
-    const found = cut(parsed.contents, path.split('.'), other);
-    return [parsed.toString(), found];
+    const found = cut(root, path.split('.'), other);
+    return [print(root), found];
 }
 
 // invariant: a case proves the effect of a property only when its run on the fake systems bites: green on the case's

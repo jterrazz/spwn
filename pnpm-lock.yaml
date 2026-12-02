@@ -86,10 +86,6 @@ importers:
         version: 1.4.5
 
   core:
-    dependencies:
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
     devDependencies:
       '@types/bun':
         specifier: 1.4.5

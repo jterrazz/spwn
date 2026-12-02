@@ -5,9 +5,6 @@
     "description": "What the product is with nothing added: the kernel, the engine, the three spaces, the API of extensions and the plugin API, on Bun.",
     "type": "module",
     "exports": {},
-    "dependencies": {
-        "yaml": "2.9.1"
-    },
     "devDependencies": {
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"

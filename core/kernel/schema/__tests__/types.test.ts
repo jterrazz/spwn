@@ -52,6 +52,23 @@ describe('types', () => {
         expect(described(shown).form).toBe('one-of');
     });
 
+    test.each(['True', 'TRUE', 'False', 'FALSE'])(
+        'a yes or no written `%s` is refused, never read as no',
+        (written) => {
+            // Given - a recipe whose yes or no is a word of YAML that is neither `true` nor `false`
+            const [read, , refusals] = recipes.parse(
+                'soup.yaml',
+                `kind: recipe\nname: soup\nsteps:\n    - boil: water\nserves: ${written}\n`,
+            );
+
+            // Then - nothing is read, and the refusal names the two words that are
+            expect(read).toBeUndefined();
+            expect(refusals.sentences()).toStrictEqual([
+                `5:9: \`serves\` is a yes or no written \`${written}\`: write \`true\` or \`false\``,
+            ]);
+        },
+    );
+
     test('the compiler refuses a handler that disagrees with its declaration', () => {
         // Given - handlers written against the recipe and the bell, each wrong in one way
 

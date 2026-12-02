@@ -111,16 +111,28 @@ function goFloat(written: string): boolean {
     return Number.isFinite(Number(written));
 }
 
-function prefixed(plain: string, prefix: string, base: number, signed: boolean): boolean {
-    if (!plain.startsWith(prefix)) {
+// value: Go's `strconv.ParseInt(text, base, 64)` and `ParseUint` for a base that is given, as a yes or no: a sign
+// for the first alone, then digits of the base, within 64 bits.
+function based(written: string, base: number, signed: boolean): boolean {
+    const sign = signed && /^[-+]/u.test(written) ? written.slice(0, 1) : '';
+    const magnitude = parsedIn(written.slice(sign.length), base);
+    if (magnitude === null) {
         return false;
     }
-    const value = parsedIn(plain.slice(prefix.length), base);
-    if (value === null) {
-        return false;
+    const value = sign === '-' ? -magnitude : magnitude;
+    return signed ? value >= int64.low && value <= int64.high : value <= uint64;
+}
+
+// invariant: go-yaml reads what follows `0b` or `0o` as a number of that base with its own sign (`0b-1` is a
+// number), and what follows `-0b` or `-0o` as its digits alone.
+function prefixed(plain: string, prefix: string, base: number): boolean {
+    if (plain.startsWith(prefix)) {
+        const rest = plain.slice(prefix.length);
+        return based(rest, base, true) || based(rest, base, false);
     }
-    const held = signed ? -value : value;
-    return signed ? held >= int64.low : held <= uint64;
+    return (
+        plain.startsWith(`-${prefix}`) && based(`-${plain.slice(prefix.length + 1)}`, base, true)
+    );
 }
 
 function numbered(written: string): string {
@@ -131,10 +143,7 @@ function numbered(written: string): string {
     if (yamlStyleFloat.test(plain) && goFloat(plain)) {
         return '!!float';
     }
-    if (prefixed(plain, '0b', 2, false) || prefixed(plain, '-0b', 2, true)) {
-        return '!!int';
-    }
-    return prefixed(plain, '0o', 8, false) || prefixed(plain, '-0o', 8, true) ? '!!int' : '!!str';
+    return prefixed(plain, '0b', 2) || prefixed(plain, '0o', 8) ? '!!int' : '!!str';
 }
 
 // value: the tag a plain scalar resolves to, as go-yaml v3's `resolve` answers it for an untagged value: the words of
