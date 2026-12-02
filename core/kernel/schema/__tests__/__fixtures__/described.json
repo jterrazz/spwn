@@ -1,0 +1,2507 @@
+{
+  "specimen.answer": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "document",
+        "Shape": {
+          "Form": "any",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "optional",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "failure",
+        "Shape": {
+          "Form": "object",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": [
+            {
+              "Key": "code",
+              "Shape": {
+                "Form": "text",
+                "Limits": null,
+                "Words": null,
+                "Of": null,
+                "Noun": "",
+                "Says": "",
+                "Fields": null,
+                "Groups": null,
+                "Rules": null
+              },
+              "Presence": "required",
+              "Default": "",
+              "Says": "",
+              "Role": 0,
+              "Group": ""
+            },
+            {
+              "Key": "says",
+              "Shape": {
+                "Form": "text",
+                "Limits": null,
+                "Words": null,
+                "Of": null,
+                "Noun": "",
+                "Says": "",
+                "Fields": null,
+                "Groups": null,
+                "Rules": null
+              },
+              "Presence": "required",
+              "Default": "",
+              "Says": "",
+              "Role": 0,
+              "Group": ""
+            }
+          ],
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "optional",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.challenge": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "challenge",
+        "Shape": {
+          "Form": "text",
+          "Limits": [
+            {
+              "Rule": "bytes",
+              "Says": "",
+              "Pattern": "",
+              "Min": 0
+            }
+          ],
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.describe": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "channel",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.described": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "calls",
+        "Shape": {
+          "Form": "list",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "object",
+            "Limits": null,
+            "Words": null,
+            "Of": null,
+            "Noun": "",
+            "Says": "",
+            "Fields": [
+              {
+                "Key": "answers",
+                "Shape": {
+                  "Form": "object",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": [
+                    {
+                      "Key": "Fields",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Default",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Group",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Key",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Presence",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Role",
+                              "Shape": {
+                                "Form": "number",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Shape",
+                              "Shape": {
+                                "Form": "object",
+                                "Limits": [
+                                  {
+                                    "Rule": "again",
+                                    "Says": "",
+                                    "Pattern": "Shape",
+                                    "Min": 0
+                                  }
+                                ],
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Form",
+                      "Shape": {
+                        "Form": "text",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Groups",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Arms",
+                              "Shape": {
+                                "Form": "list",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": {
+                                  "Form": "text",
+                                  "Limits": null,
+                                  "Words": null,
+                                  "Of": null,
+                                  "Noun": "",
+                                  "Says": "",
+                                  "Fields": null,
+                                  "Groups": null,
+                                  "Rules": null
+                                },
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "ID",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Limits",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Min",
+                              "Shape": {
+                                "Form": "number",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Pattern",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Rule",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Noun",
+                      "Shape": {
+                        "Form": "text",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Of",
+                      "Shape": {
+                        "Form": "object",
+                        "Limits": [
+                          {
+                            "Rule": "again",
+                            "Says": "",
+                            "Pattern": "Shape",
+                            "Min": 0
+                          }
+                        ],
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "optional",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Rules",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "At",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "ID",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Says",
+                      "Shape": {
+                        "Form": "text",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Words",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Value",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    }
+                  ],
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "required",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              },
+              {
+                "Key": "confirms",
+                "Shape": {
+                  "Form": "yes-or-no",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": null,
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "required",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              },
+              {
+                "Key": "fails",
+                "Shape": {
+                  "Form": "list",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": {
+                    "Form": "text",
+                    "Limits": null,
+                    "Words": null,
+                    "Of": null,
+                    "Noun": "",
+                    "Says": "",
+                    "Fields": null,
+                    "Groups": null,
+                    "Rules": null
+                  },
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": null,
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "required",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              },
+              {
+                "Key": "name",
+                "Shape": {
+                  "Form": "text",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": null,
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "required",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              },
+              {
+                "Key": "reads",
+                "Shape": {
+                  "Form": "object",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": [
+                    {
+                      "Key": "Fields",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Default",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Group",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Key",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Presence",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Role",
+                              "Shape": {
+                                "Form": "number",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Shape",
+                              "Shape": {
+                                "Form": "object",
+                                "Limits": [
+                                  {
+                                    "Rule": "again",
+                                    "Says": "",
+                                    "Pattern": "Shape",
+                                    "Min": 0
+                                  }
+                                ],
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Form",
+                      "Shape": {
+                        "Form": "text",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Groups",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Arms",
+                              "Shape": {
+                                "Form": "list",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": {
+                                  "Form": "text",
+                                  "Limits": null,
+                                  "Words": null,
+                                  "Of": null,
+                                  "Noun": "",
+                                  "Says": "",
+                                  "Fields": null,
+                                  "Groups": null,
+                                  "Rules": null
+                                },
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "ID",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Limits",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Min",
+                              "Shape": {
+                                "Form": "number",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Pattern",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Rule",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Noun",
+                      "Shape": {
+                        "Form": "text",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Of",
+                      "Shape": {
+                        "Form": "object",
+                        "Limits": [
+                          {
+                            "Rule": "again",
+                            "Says": "",
+                            "Pattern": "Shape",
+                            "Min": 0
+                          }
+                        ],
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "optional",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Rules",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "At",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "ID",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Says",
+                      "Shape": {
+                        "Form": "text",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "Words",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "object",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": [
+                            {
+                              "Key": "Says",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            },
+                            {
+                              "Key": "Value",
+                              "Shape": {
+                                "Form": "text",
+                                "Limits": null,
+                                "Words": null,
+                                "Of": null,
+                                "Noun": "",
+                                "Says": "",
+                                "Fields": null,
+                                "Groups": null,
+                                "Rules": null
+                              },
+                              "Presence": "required",
+                              "Default": "",
+                              "Says": "",
+                              "Role": 0,
+                              "Group": ""
+                            }
+                          ],
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    }
+                  ],
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "required",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              },
+              {
+                "Key": "watches",
+                "Shape": {
+                  "Form": "yes-or-no",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": null,
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "required",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              }
+            ],
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "channel",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "guard",
+        "Shape": {
+          "Form": "yes-or-no",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "needs",
+        "Shape": {
+          "Form": "list",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "text",
+            "Limits": null,
+            "Words": null,
+            "Of": null,
+            "Noun": "",
+            "Says": "",
+            "Fields": null,
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.frame": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "call",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "challenge",
+        "Shape": {
+          "Form": "text",
+          "Limits": [
+            {
+              "Rule": "bytes",
+              "Says": "",
+              "Pattern": "",
+              "Min": 0
+            }
+          ],
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "count",
+        "Shape": {
+          "Form": "number",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "input",
+        "Shape": {
+          "Form": "any",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.greeting": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "hello",
+        "Shape": {
+          "Form": "any",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "key",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "proof",
+        "Shape": {
+          "Form": "text",
+          "Limits": [
+            {
+              "Rule": "bytes",
+              "Says": "",
+              "Pattern": "",
+              "Min": 0
+            }
+          ],
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.hello": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "build",
+        "Shape": {
+          "Form": "object",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": [
+            {
+              "Key": "commit",
+              "Shape": {
+                "Form": "text",
+                "Limits": null,
+                "Words": null,
+                "Of": null,
+                "Noun": "",
+                "Says": "",
+                "Fields": null,
+                "Groups": null,
+                "Rules": null
+              },
+              "Presence": "required",
+              "Default": "",
+              "Says": "",
+              "Role": 0,
+              "Group": ""
+            },
+            {
+              "Key": "version",
+              "Shape": {
+                "Form": "text",
+                "Limits": null,
+                "Words": null,
+                "Of": null,
+                "Noun": "",
+                "Says": "",
+                "Fields": null,
+                "Groups": null,
+                "Rules": null
+              },
+              "Presence": "required",
+              "Default": "",
+              "Says": "",
+              "Role": 0,
+              "Group": ""
+            }
+          ],
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "channels",
+        "Shape": {
+          "Form": "map",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "text",
+            "Limits": null,
+            "Words": null,
+            "Of": null,
+            "Noun": "",
+            "Says": "",
+            "Fields": null,
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "guards",
+        "Shape": {
+          "Form": "list",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "text",
+            "Limits": null,
+            "Words": null,
+            "Of": null,
+            "Noun": "",
+            "Says": "",
+            "Fields": null,
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "link",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "needs",
+        "Shape": {
+          "Form": "map",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "list",
+            "Limits": null,
+            "Words": null,
+            "Of": {
+              "Form": "text",
+              "Limits": null,
+              "Words": null,
+              "Of": null,
+              "Noun": "",
+              "Says": "",
+              "Fields": null,
+              "Groups": null,
+              "Rules": null
+            },
+            "Noun": "",
+            "Says": "",
+            "Fields": null,
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "spwn",
+        "Shape": {
+          "Form": "number",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  },
+  "specimen.specimen": {
+    "Form": "object",
+    "Limits": null,
+    "Words": null,
+    "Of": null,
+    "Noun": "",
+    "Says": "",
+    "Fields": [
+      {
+        "Key": "Untagged",
+        "Shape": {
+          "Form": "yes-or-no",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "anything",
+        "Shape": {
+          "Form": "any",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "count",
+        "Shape": {
+          "Form": "number",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "label",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "optional",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "named",
+        "Shape": {
+          "Form": "map",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "list",
+            "Limits": null,
+            "Words": null,
+            "Of": {
+              "Form": "word",
+              "Limits": null,
+              "Words": [
+                {
+                  "Value": "high",
+                  "Says": ""
+                },
+                {
+                  "Value": "low",
+                  "Says": ""
+                }
+              ],
+              "Of": null,
+              "Noun": "",
+              "Says": "",
+              "Fields": null,
+              "Groups": null,
+              "Rules": null
+            },
+            "Noun": "",
+            "Says": "",
+            "Fields": null,
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "pointer",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "optional",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "proof",
+        "Shape": {
+          "Form": "text",
+          "Limits": [
+            {
+              "Rule": "bytes",
+              "Says": "",
+              "Pattern": "",
+              "Min": 0
+            }
+          ],
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "raw",
+        "Shape": {
+          "Form": "any",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "seen",
+        "Shape": {
+          "Form": "text",
+          "Limits": [
+            {
+              "Rule": "instant",
+              "Says": "",
+              "Pattern": "",
+              "Min": 0
+            }
+          ],
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "shown",
+        "Shape": {
+          "Form": "list",
+          "Limits": null,
+          "Words": null,
+          "Of": {
+            "Form": "one-of",
+            "Limits": null,
+            "Words": null,
+            "Of": null,
+            "Noun": "",
+            "Says": "",
+            "Fields": [
+              {
+                "Key": "bell",
+                "Shape": {
+                  "Form": "object",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": [
+                    {
+                      "Key": "kind",
+                      "Shape": {
+                        "Form": "word",
+                        "Limits": null,
+                        "Words": [
+                          {
+                            "Value": "bell",
+                            "Says": ""
+                          }
+                        ],
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "loud",
+                      "Shape": {
+                        "Form": "number",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "times",
+                      "Shape": {
+                        "Form": "list",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": {
+                          "Form": "number",
+                          "Limits": null,
+                          "Words": null,
+                          "Of": null,
+                          "Noun": "",
+                          "Says": "",
+                          "Fields": null,
+                          "Groups": null,
+                          "Rules": null
+                        },
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "optional",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    }
+                  ],
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "optional",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              },
+              {
+                "Key": "lamp",
+                "Shape": {
+                  "Form": "object",
+                  "Limits": null,
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": [
+                    {
+                      "Key": "kind",
+                      "Shape": {
+                        "Form": "word",
+                        "Limits": null,
+                        "Words": [
+                          {
+                            "Value": "lamp",
+                            "Says": ""
+                          }
+                        ],
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    },
+                    {
+                      "Key": "lit",
+                      "Shape": {
+                        "Form": "yes-or-no",
+                        "Limits": null,
+                        "Words": null,
+                        "Of": null,
+                        "Noun": "",
+                        "Says": "",
+                        "Fields": null,
+                        "Groups": null,
+                        "Rules": null
+                      },
+                      "Presence": "required",
+                      "Default": "",
+                      "Says": "",
+                      "Role": 0,
+                      "Group": ""
+                    }
+                  ],
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Presence": "optional",
+                "Default": "",
+                "Says": "",
+                "Role": 0,
+                "Group": ""
+              }
+            ],
+            "Groups": null,
+            "Rules": null
+          },
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "text",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "tone",
+        "Shape": {
+          "Form": "word",
+          "Limits": null,
+          "Words": [
+            {
+              "Value": "high",
+              "Says": ""
+            },
+            {
+              "Value": "low",
+              "Says": ""
+            }
+          ],
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "tree",
+        "Shape": {
+          "Form": "object",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": [
+            {
+              "Key": "children",
+              "Shape": {
+                "Form": "list",
+                "Limits": null,
+                "Words": null,
+                "Of": {
+                  "Form": "object",
+                  "Limits": [
+                    {
+                      "Rule": "again",
+                      "Says": "",
+                      "Pattern": "branch",
+                      "Min": 0
+                    }
+                  ],
+                  "Words": null,
+                  "Of": null,
+                  "Noun": "",
+                  "Says": "",
+                  "Fields": null,
+                  "Groups": null,
+                  "Rules": null
+                },
+                "Noun": "",
+                "Says": "",
+                "Fields": null,
+                "Groups": null,
+                "Rules": null
+              },
+              "Presence": "required",
+              "Default": "",
+              "Says": "",
+              "Role": 0,
+              "Group": ""
+            },
+            {
+              "Key": "name",
+              "Shape": {
+                "Form": "text",
+                "Limits": null,
+                "Words": null,
+                "Of": null,
+                "Noun": "",
+                "Says": "",
+                "Fields": null,
+                "Groups": null,
+                "Rules": null
+              },
+              "Presence": "required",
+              "Default": "",
+              "Says": "",
+              "Role": 0,
+              "Group": ""
+            }
+          ],
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      },
+      {
+        "Key": "where",
+        "Shape": {
+          "Form": "text",
+          "Limits": null,
+          "Words": null,
+          "Of": null,
+          "Noun": "",
+          "Says": "",
+          "Fields": null,
+          "Groups": null,
+          "Rules": null
+        },
+        "Presence": "required",
+        "Default": "",
+        "Says": "",
+        "Role": 0,
+        "Group": ""
+      }
+    ],
+    "Groups": null,
+    "Rules": null
+  }
+}
