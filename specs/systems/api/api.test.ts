@@ -9,9 +9,27 @@ import {
     slices,
     ubuntu,
 } from '@spwn/specs/systems';
-import type { Machine, MachineOptions, Program } from '@spwn/specs/systems';
+import type { Machine, MachineOptions, Program, Slice } from '@spwn/specs/systems';
 
 import { refusal } from '../__setup__/proof.ts';
+
+function rung(): Slice<unknown> {
+    return defineState({
+        initial: () => ({ bells: [] }),
+        name: 'bells/rung',
+        validate: () => ({ bells: [] }),
+    });
+}
+
+function ringing(slice: Slice<unknown>): Program {
+    return defineProgram({
+        claims: [{ answer: () => ({}), shape: '' }],
+        declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+        path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+        program: 'chime',
+        slices: [slice],
+    });
+}
 
 describe('api', () => {
     afterEach(settled);
@@ -157,7 +175,7 @@ describe('api', () => {
                 }),
             ),
         ]).toStrictEqual([
-            'a slice is named `<owner>/<name>` or by the package, in lower-case words: `Bells` is not',
+            "a slice is named `<owner>/<name>`, in lower-case words, a bare name being the package's: `Bells` is not",
             'the first state of bells/at is not JSON alone: a slice holds what a snapshot can carry',
         ]);
     });
@@ -176,6 +194,51 @@ describe('api', () => {
         expect(
             [program, slices.clock, defineSeed({}), system].map((each) => Object.isFrozen(each)),
         ).toStrictEqual([true, true, true, true]);
+    });
+
+    test('a slice defineState did not make never reaches the state', () => {
+        // Given - a literal of a slice's shape that names a field of the flat state, declared by a program that writes it
+        const forged = {
+            fields: ['files'],
+            initial: () => ({ files: {} }),
+            name: 'bells/files',
+            validate: (given: unknown) => (typeof given === 'object' ? { files: {} } : undefined),
+        };
+        const chime = defineProgram({
+            claims: [
+                {
+                    answer: ({ slice }) => {
+                        slice(forged).write({ files: {} });
+                        return {};
+                    },
+                    shape: '',
+                },
+            ],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
+            path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+            program: 'chime',
+            slices: [forged],
+        });
+
+        // Then - no machine takes it
+        expect(refusal(() => createMachine(ubuntu, { programs: [chime] }))).toBe(
+            "the slice bells/files was not made by defineState: a machine holds the slices the package's primitive made",
+        );
+    });
+
+    test("an extension's slice never takes a package's name, nor another slice's", () => {
+        // Given - a slice named as the package's accounts, and two programs that each define bells/rung
+
+        // Then - the bare name is refused, and so is a machine with two slices of one name
+        expect([
+            refusal(() =>
+                defineState({ initial: () => ({}), name: 'accounts', validate: () => ({}) }),
+            ),
+            refusal(() => createMachine(ubuntu, { programs: [ringing(rung()), ringing(rung())] })),
+        ]).toStrictEqual([
+            "a slice is named `<owner>/<name>`, in lower-case words, a bare name being the package's: `accounts` is not",
+            'two slices are named bells/rung: a slice has one owner, and one definition',
+        ]);
     });
 
     test('a program defineProgram did not make is refused, however it is shaped', () => {

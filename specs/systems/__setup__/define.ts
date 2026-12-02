@@ -11,7 +11,7 @@ import type {
     State,
 } from './program.ts';
 import { RefusedError } from './refused.ts';
-import { json } from './slice.ts';
+import { json, sliceOf } from './slice.ts';
 
 // value: a slice of state as a program's answer holds it: read a copy, write a value the slice takes.
 
@@ -87,27 +87,18 @@ export interface Program extends Model {
     readonly slices: readonly Slice<unknown>[];
 }
 
-const named = /^[a-z][\da-z-]*(?:\/[a-z][\da-z-]*)?$/u;
+const owned = /^[a-z][\da-z-]*\/[a-z][\da-z-]*$/u;
 
-// invariant: a slice is named by its owner, the package's bare and an extension's `<folder>/<name>`, and starts from
-// a state that JSON can carry and its own check takes.
+// invariant: an extension's slice is named `<folder>/<name>`: a bare name is the package's, so no slice of an
+// extension takes the place of one of the package's.
 
-export function defineState<T>(definition: {
-    readonly initial: () => T;
-    readonly name: string;
-    readonly validate: (given: unknown) => T | undefined;
-}): Slice<T> {
-    if (!named.test(definition.name)) {
+export function defineState<T>(definition: Slice<T>): Slice<T> {
+    if (!owned.test(definition.name)) {
         throw new RefusedError(
-            `a slice is named \`<owner>/<name>\` or by the package, in lower-case words: \`${definition.name}\` is not`,
+            `a slice is named \`<owner>/<name>\`, in lower-case words, a bare name being the package's: \`${definition.name}\` is not`,
         );
     }
-    if (!json(definition.initial())) {
-        throw new RefusedError(
-            `the first state of ${definition.name} is not JSON alone: a slice holds what a snapshot can carry`,
-        );
-    }
-    return Object.freeze({ ...definition });
+    return sliceOf(definition);
 }
 
 function handed(
@@ -116,7 +107,7 @@ function handed(
     next: State,
 ): Invocation['slice'] {
     return <T>(slice: Slice<T>): SliceHandle<T> => {
-        if (!slices.some((declared) => declared.name === slice.name)) {
+        if (!slices.includes(slice)) {
             throw new RefusedError(
                 `\`${program}\` reaches the slice ${slice.name}, which it does not declare: a program declares every slice it reads or writes`,
             );

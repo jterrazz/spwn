@@ -2,15 +2,18 @@ import { RefusedError } from './refused.ts';
 import type { Fields } from './state.ts';
 
 // value: one slice of a machine's state, as `defineState` makes it: its name, the state it starts from, and the check
-// that takes a given value as the slice's or refuses it. A slice of the package names the fields of the flat state it
-// is a view of; an extension's holds its own value.
+// that takes a given value as the slice's or refuses it.
 
 export interface Slice<T> {
-    readonly fields?: readonly (keyof Fields)[];
     readonly initial: () => T;
     readonly name: string;
     readonly validate: (given: unknown) => T | undefined;
 }
+
+// value: every slice the package's primitives made, by its identity, with the fields of the flat state it is a view
+// of for a slice of the package, none for an extension's, which holds its own value.
+
+const made = new WeakMap<Slice<unknown>, readonly (keyof Fields)[] | undefined>();
 
 function plain(value: object): boolean {
     const prototype: unknown = Object.getPrototypeOf(value);
@@ -31,6 +34,36 @@ export function json(value: unknown): boolean {
         return value.every(json);
     }
     return typeof value === 'object' && plain(value) && Object.values(value).every(json);
+}
+
+// invariant: a slice starts from a state that JSON can carry, and is known by its identity once made: a copy or a
+// literal of the same shape is no slice.
+
+export function sliceOf<T>(definition: Slice<T>, fields?: readonly (keyof Fields)[]): Slice<T> {
+    if (!json(definition.initial())) {
+        throw new RefusedError(
+            `the first state of ${definition.name} is not JSON alone: a slice holds what a snapshot can carry`,
+        );
+    }
+    const { initial, name, validate } = definition;
+    const slice = Object.freeze({ initial, name, validate });
+    made.set(slice, fields);
+    return slice;
+}
+
+export function known(slice: Slice<unknown>): boolean {
+    return made.has(slice);
+}
+
+// invariant: a machine reads and writes the slices the package's primitives made, and no other.
+
+export function fieldsOf(slice: Slice<unknown>): readonly (keyof Fields)[] | undefined {
+    if (!made.has(slice)) {
+        throw new RefusedError(
+            `the slice ${slice.name} was not made by defineState: a machine holds the slices the package's primitive made`,
+        );
+    }
+    return made.get(slice);
 }
 
 // invariant: a slice reads a copy of what the state holds, checked by the slice, never the value itself.

@@ -7,6 +7,7 @@ import type { Given, Ledger } from './machine.ts';
 import { State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
 import { RefusedError } from './refused.ts';
+import { known } from './slice.ts';
 import { packageSlices } from './slices.ts';
 import { systemOf } from './systems.ts';
 import type { System } from './systems.ts';
@@ -77,6 +78,16 @@ function slicesOf(programs: readonly Program[]): readonly Slice<unknown>[] {
         packageSlices.map((slice) => [slice.name, slice]),
     );
     for (const slice of programs.flatMap((each) => each.slices)) {
+        if (!known(slice)) {
+            throw new RefusedError(
+                `the slice ${slice.name} was not made by defineState: a machine holds the slices the package's primitive made`,
+            );
+        }
+        if (found.get(slice.name) !== undefined && found.get(slice.name) !== slice) {
+            throw new RefusedError(
+                `two slices are named ${slice.name}: a slice has one owner, and one definition`,
+            );
+        }
         found.set(slice.name, slice);
     }
     return [...found.values()].toSorted((a, b) => (a.name < b.name ? -1 : 1));

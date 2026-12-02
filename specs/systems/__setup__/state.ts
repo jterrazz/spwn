@@ -3,7 +3,7 @@ import { posix } from 'node:path';
 import { account, machineUser } from './owner.ts';
 import type { Owner } from './owner.ts';
 import { copied } from './records.ts';
-import { readOf, takenBy } from './slice.ts';
+import { fieldsOf, readOf, takenBy } from './slice.ts';
 import type { Slice } from './slice.ts';
 
 type Port = number;
@@ -230,17 +230,18 @@ export class State implements Fields {
     }
 
     read<T>(slice: Slice<T>): T {
+        const viewed = fieldsOf(slice);
         return readOf(
             slice,
-            slice.fields
-                ? Object.fromEntries(slice.fields.map((field) => [field, this[field]]))
+            viewed
+                ? Object.fromEntries(viewed.map((field) => [field, this[field]]))
                 : (this.slices[slice.name] ?? slice.initial()),
         );
     }
 
     write<T>(slice: Slice<T>, value: T): void {
         const taken = takenBy(slice, value);
-        if (slice.fields) {
+        if (fieldsOf(slice)) {
             Object.assign(this, taken);
         } else {
             this.slices[slice.name] = taken;

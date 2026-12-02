@@ -1,5 +1,6 @@
-import { defineState } from './define.ts';
-import type { Fields, Slice } from './program.ts';
+import type { Fields } from './program.ts';
+import { sliceOf } from './slice.ts';
+import type { Slice } from './slice.ts';
 
 const any = '*';
 
@@ -51,10 +52,7 @@ function view<K extends keyof Fields>(
     example: Pick<Fields, K>,
     ground: () => Pick<Fields, K>,
 ): Slice<Pick<Fields, K>> {
-    return Object.freeze({
-        ...defineState({ initial: ground, name, validate: conforms(example) }),
-        fields,
-    });
+    return sliceOf({ initial: ground, name, validate: conforms(example) }, fields);
 }
 
 const disk = { size: 0, used: 0 };
@@ -107,7 +105,7 @@ export const network = view(
 
 // value: the seed every random draw of the machine starts from, the same on every fresh machine.
 
-export const random = defineState({
+export const random = sliceOf({
     initial: () => ({ seed: 1 }),
     name: 'random',
     validate: conforms({ seed: 0 }),
