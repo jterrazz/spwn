@@ -153,4 +153,28 @@ describe('refused', () => {
             false,
         ]);
     });
+
+    test('a folder not from the root is refused before anything runs', async () => {
+        // Given - a program that marks a file if it runs
+        const place = places.place();
+        install(join(place, 'marks'), `#!/bin/sh\n: > '${join(place, 'ran')}'\n`);
+
+        // When - it is run in a folder named from where the engine stands
+        const told = await codes([{ dir: '.', program: join(place, 'marks') }]);
+
+        // Then - it was refused, and nothing ran
+        expect([told, existsSync(join(place, 'ran'))]).toStrictEqual([[failed.code], false]);
+    });
+
+    test('what a program says that is no text is read with a mark in place of each byte that is none', async () => {
+        // Given - a program that says a letter, a byte that is no text, and a letter
+        const place = places.place();
+        install(join(place, 'bytes'), "#!/bin/sh\nprintf 'a\\377b'\n");
+
+        // When - it is run
+        const ran = await realSystem().programs.run(context, { program: join(place, 'bytes') });
+
+        // Then - the byte that is no text is the replacement mark
+        expect(ran.output).toBe('a�b');
+    });
 });
