@@ -21,10 +21,12 @@ const namedGoTest = /`(?<path>[^`]+_test\.go)` › (?<name>Test\w+)/gu;
 const excusesGoTest = /`[^`]+_test\.go` › Test\w+/u;
 
 // value: the form of what a line dropped or a divergent row follows: a section of DECISIONS or of STATE.md by its title
-// in quotes, or, for a row, the plan itself; whether that section exists is the reader's check, the two files living
+// in quotes, or, for a row, a row of the plan, `PLAN-TS-<date>.md section N` or `amendment N`; whether that section
+// exists, and whether the row's test is red on the oracle's answer, is the reader's check, the two files living
 // outside the repository.
 const droppedForm = /^\S+::\S+ dropped by (?:DECISIONS|STATE\.md) "[^"]+": .+$/u;
-const followed = /PLAN-TS-\d{4}-\d{2}-\d{2}\.md|DECISIONS "[^"]+"|STATE\.md "[^"]+"/u;
+const followed =
+    /PLAN-TS-\d{4}-\d{2}-\d{2}\.md`? section \d+|\bamendments? \d+|DECISIONS "[^"]+"|STATE\.md "[^"]+"/u;
 
 function cells(row: string): readonly string[] {
     return row

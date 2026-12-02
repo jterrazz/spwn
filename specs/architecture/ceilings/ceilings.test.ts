@@ -216,12 +216,12 @@ describe('ceilings', () => {
     });
 
     test('a line dropped that cites no section, or a row excusing a Go test that follows no decision, is refused', () => {
-        // Given - the tree as written, then a line dropped by no section and a row excusing a Go test asked by nothing cited
+        // Given - the tree as written, then a line dropped by no section, a row excusing a Go test asked by nothing cited, one citing the plan with no section or amendment, and one citing an amendment alone
         const sound = unformed(filesOf(tree()));
         const loose = unformed(
             filesOf(
                 tree({
-                    'specs/port/divergences.md': `${divergenceRows}| \`d\` | x | y | a reader | \`c_test.go\` › TestC |\n`,
+                    'specs/port/divergences.md': `${divergenceRows}| \`d\` | x | y | a reader | \`c_test.go\` › TestC |\n| \`f\` | x | y | \`PLAN-TS-2026-12-01.md\`, somewhere | \`f_test.go\` › TestF |\n| \`g\` | x | y | amendment 38 | \`g_test.go\` › TestG |\n`,
                     'specs/port/untranslated.txt':
                         'a_test.go::TestA owed by T1-HOST: why\na_test.go::TestD dropped by the vision: no place\n',
                 }),
@@ -234,6 +234,7 @@ describe('ceilings', () => {
             [
                 'specs/port/untranslated.txt: `a_test.go::TestD dropped by the vision: no place` cites no section of DECISIONS or STATE.md',
                 'specs/port/divergences.md: the row `d` excuses a Go test and names no decision or plan row it follows',
+                'specs/port/divergences.md: the row `f` excuses a Go test and names no decision or plan row it follows',
             ],
         ]);
     });
