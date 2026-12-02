@@ -159,6 +159,7 @@ describe('engine', () => {
             home,
             state,
             system: {
+                ...opened,
                 opened: async () =>
                     await Promise.resolve({
                         refused: 'refused: the door of the system did not load',
@@ -242,6 +243,7 @@ describe('engine', () => {
             home,
             state,
             system: {
+                ...opened,
                 opened: async (at, from) => {
                     const real = await opened.opened(at, from);
                     if ('refused' in real) {
