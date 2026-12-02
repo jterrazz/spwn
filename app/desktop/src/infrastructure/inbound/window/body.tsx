@@ -1,4 +1,4 @@
-import type { Aside, Block, Panel } from '@spwn/extension';
+import type { Aside, Block, Panel } from '@spwn/core/extension/display';
 import type { ReactElement, ReactNode } from 'react';
 
 import {

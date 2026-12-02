@@ -1,13 +1,15 @@
 import type {
     Asked,
-    Call as Declared,
+    CallLine,
     Icon,
     ListedPage,
     Navigation,
     Outcome,
     PageRead,
-    Space,
-} from '@spwn/extension';
+} from '@spwn/core/extension/display';
+
+/** The three spaces the window draws: the Machine space, and the two it shows as coming. */
+export type Space = 'agent' | 'machine' | 'os';
 
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
@@ -38,7 +40,7 @@ export type Confirmed =
     | { readonly kind: 'yes' };
 
 /** One call of the program, as `@spwn/extension` declares it, with what the owner `confirmed` first. */
-export type Call = Declared & { readonly confirmed: Confirmed };
+export type Call = CallLine & { readonly confirmed: Confirmed };
 
 /**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
@@ -52,7 +54,7 @@ export type Engine = {
     readonly act: (call: Call) => Promise<Outcome>;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
-    readonly navigate: (heard: (navigation: Navigation) => void) => () => void;
+    readonly navigate: (heard: (navigation: Navigation<Space>) => void) => () => void;
     readonly read: (page: string, asked: Asked, heard: (read: PageRead) => void) => () => void;
 };
 

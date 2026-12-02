@@ -1,4 +1,11 @@
-import type { Aside, Block, Part, Switch as SwitchOf, Tile, Twig } from '@spwn/extension';
+import type {
+    Aside,
+    Block,
+    Part,
+    Switch as SwitchOf,
+    Tile,
+    Twig,
+} from '@spwn/core/extension/display';
 import type { ReactElement, ReactNode } from 'react';
 
 import {

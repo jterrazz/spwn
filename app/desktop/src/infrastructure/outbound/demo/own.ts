@@ -1,4 +1,4 @@
-import type { Asked, Block, PageDocument } from '@spwn/extension';
+import type { Asked, Block, PageDocument } from '@spwn/core/extension/display';
 
 import { badge, call, marked, opening, quiet } from './cells.ts';
 import type { House } from './houses.ts';

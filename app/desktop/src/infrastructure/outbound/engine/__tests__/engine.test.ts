@@ -1,5 +1,5 @@
-import { api } from '@spwn/extension';
-import type { PageRead } from '@spwn/extension';
+import { api } from '@spwn/core/extension/display';
+import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';

@@ -1,5 +1,5 @@
 import { button, content, dialog, disabled, field, heading, table, within } from '@jterrazz/test';
-import { api } from '@spwn/extension';
+import { api } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -55,7 +55,7 @@ describe('engine', () => {
         [
             'the Overview of every machine, with their needs',
             'machine/overview',
-            'All machines · 5 things need you',
+            'All machines · 4 things need you',
         ],
         ['the Storage of a machine', 'machine/dev/storage', 'dev · 9.3 GB used of 10 GB'],
         [
@@ -97,39 +97,43 @@ describe('engine', () => {
                 await visitor.see(disabled(move));
                 await visitor.fill(within(sheet, field('The plugin')), 'npm');
                 await visitor.click(move);
-                await visitor.see(content('nothing acts on it before the swap', { exact: false }));
+                await visitor.see(
+                    content('the files of a home are erased and moved on This Mac alone', {
+                        exact: false,
+                    }),
+                );
             },
         );
 
         // Then - the window says the engine's refusal, as the engine wrote it, and nothing was judged by the window
         expect(result.content.text).toContain(
-            'the machine is still run by the released Spwn, so nothing acts on it before the swap',
+            'the files of a home are erased and moved on This Mac alone',
         );
         expect(result.content.text).toContain('dev · 9.3 GB used of 10 GB');
         expect(result.errors.text).toBe('');
     });
 
-    test('a share is pressed on the row of a port that listens, asks nothing, and says the engine refusing it on a machine the released Spwn runs', async () => {
+    test("a share is pressed on the row of a port that listens, asks nothing, and says the engine refusing the port of the machine's ssh", async () => {
         // Given - the Ports of a machine, drawn from the engine
         const result = await website.visit(
             '/proof.html?source=engine&page=machine/dev/ports',
             async (visitor) => {
                 // When - Share is pressed on the row of the port that listens
                 await visitor.click(button('Share'));
-                await visitor.see(content('still run by the released Spwn', { exact: false }));
+                await visitor.see(content('which Spwn never shares', { exact: false }));
             },
         );
 
         // Then - no sheet asked anything, the engine's answer is said, and no audience wider than private is named
         expect(result.content.text).toContain(
-            'the machine is still run by the released Spwn, so nothing acts on it before the swap',
+            "the port is the machine's ssh, 22, or a port of the system, below 1024, which Spwn never shares",
         );
         expect(result.content.text).not.toContain('Share this port');
         expect(result.content.text).not.toContain('Public');
         expect(result.errors.text).toBe('');
     });
 
-    test('free asks a yes, and the engine refuses it on the machine the released Spwn runs', async () => {
+    test('free asks a yes, and the engine frees the space of the machine it runs', async () => {
         // Given - the Storage of a machine, drawn from the engine
         const result = await website.visit(
             '/proof.html?source=engine&page=machine/dev/storage',
@@ -137,18 +141,16 @@ describe('engine', () => {
                 // When - Free is pressed, and its sheet is answered yes
                 await visitor.click(button('Free 0 GB'));
                 await visitor.click(within(dialog('Free this space?'), button('Free 0 GB')));
-                await visitor.see(content('nothing acts on it before the swap', { exact: false }));
+                await visitor.gone(dialog('Free this space?'));
             },
         );
 
-        // Then - the engine's refusal is said
-        expect(result.content.text).toContain(
-            'the machine is still run by the released Spwn, so nothing acts on it before the swap',
-        );
+        // Then - the sheet closed on the engine's answer, and nothing was refused
+        expect(result.content.text).toContain('dev · 9.3 GB used of 10 GB');
         expect(result.errors.text).toBe('');
     });
 
-    test('a machine the released Spwn runs is stopped only through its sheet, which names it, and the engine refuses it in its own sentence', async () => {
+    test('a running machine is stopped only through its sheet, which names it, and the engine stops it', async () => {
         // Given - the place of the running machine, drawn from the engine of this tree
         const result = await website.visit(
             '/proof.html?source=engine&page=machine/dev',
@@ -160,11 +162,11 @@ describe('engine', () => {
                     within(dialog('Stop this machine?'), content('On dev.', { exact: false })),
                 );
                 await visitor.click(within(dialog('Stop this machine?'), button('Stop')));
-                await visitor.see(content('this machine is still run by the released Spwn: dev'));
+                await visitor.gone(dialog('Stop this machine?'));
             },
         );
 
-        // Then - the engine said why it did not stop it, and the window said nothing of its own
+        // Then - the engine stopped it, and the window said nothing of its own
         expect(result.content.text).not.toMatch(/Demo|linux-dev|only reads the engine/v);
         expect(result.errors.text).toBe('');
     });
@@ -191,7 +193,11 @@ describe('engine', () => {
                 await visitor.click(button('Delete'));
                 await visitor.fill(within(DELETING, field('The name, typed to confirm')), 'lab');
                 await visitor.click(within(DELETING, button('Delete')));
-                await visitor.see(content('this machine is still run by the released Spwn: lab'));
+                await visitor.see(
+                    content('a running machine is not deleted: what it holds would be lost', {
+                        exact: false,
+                    }),
+                );
             },
         );
 

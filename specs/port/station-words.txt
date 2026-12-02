@@ -16,8 +16,6 @@ app/cli/specs/stories/quit/__fixtures__/open-two-machines/home/.local/bin/statio
 app/cli/specs/stories/quit/machines-unread.spec.yaml GO-DELETE
 app/cli/specs/stories/quit/stops-machines.spec.yaml GO-DELETE
 app/desktop/README.md WIKI-NOCOMPAT
-app/desktop/specs/pages/engine.json GO-DELETE
-app/desktop/specs/website/window/engine.spec.ts GO-DELETE
 app/engine/README.md WIKI-NOCOMPAT
 core/engine/engine/README.md WIKI-NOCOMPAT
 core/engine/engine/skill/SKILL.md SWITCH-NAME

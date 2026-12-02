@@ -1,9 +1,10 @@
+import { example } from '@spwn/extensions/example';
+
 import { configured, keyOf } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
 import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
-import { example } from '../../specs/extensiontest/__fixtures__/example.ts';
 import { grants, listed, refused, validate } from '../host.ts';
 
 function first<T>(list: readonly T[] | undefined): T {

@@ -1,4 +1,12 @@
-import type { Action, Asked, Block, Card, PageDocument, PageLine, Tile } from '@spwn/extension';
+import type {
+    Action,
+    Asked,
+    Block,
+    Card,
+    PageDocument,
+    PageLine,
+    Tile,
+} from '@spwn/core/extension/display';
 
 import { badge, call, count, gigabytes, opening, pressed, quiet } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';

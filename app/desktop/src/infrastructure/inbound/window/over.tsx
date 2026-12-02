@@ -1,4 +1,4 @@
-import type { Action, Block, Navigation, NavigationEntry, Space } from '@spwn/extension';
+import type { Action, Block, Navigation, NavigationEntry } from '@spwn/core/extension/display';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -9,6 +9,7 @@ import {
     Find,
     Guide,
 } from '../../../../../../ui/components/package/src/index.ts';
+import type { Space } from '../../../application/gateway/engine.ts';
 import { opened, sought } from '../../../application/navigation/state.ts';
 import { marked, Pressed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
@@ -145,7 +146,7 @@ export function Finding({
     seeking,
 }: {
     readonly act: Act;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
     readonly seeking: string | undefined;
 }): ReactElement {
     const [finding, find] = useState(seeking !== undefined);
@@ -200,7 +201,7 @@ export function Waiting({
     navigation,
 }: {
     readonly act: Act;
-    readonly navigation: Navigation;
+    readonly navigation: Navigation<Space>;
 }): ReactElement {
     const waits = navigation.waiting?.inbox ?? 0;
     const [dropped, drop] = useState(false);

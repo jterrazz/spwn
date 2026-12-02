@@ -26,6 +26,8 @@ export type Brick = {
     readonly declaration: string;
     readonly extension: boolean;
     readonly faces: readonly string[];
+    // value: what an extension's `extension.yaml` says it reaches, the owner's word on it; a brick says none.
+    readonly grants: readonly string[];
     readonly needs: readonly string[];
     readonly path: string;
     readonly ring: string;
@@ -72,6 +74,7 @@ function brickOf(path: string, zone: string, fields: Fields, declaration: string
         declaration,
         extension: declaration === 'extension.yaml',
         faces: listOf(fields.faces),
+        grants: listOf(fields.grants),
         needs: listOf(fields.needs),
         path,
         ring: textOf(fields.ring),

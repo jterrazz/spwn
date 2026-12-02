@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -80,6 +81,17 @@ func main() {
 		}
 		if said == "/bin/cat /etc/ssh/ssh_host_ed25519_key.pub" {
 			fmt.Println("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest")
+			return
+		}
+		if len(args) > 2 {
+			script := filepath.Join(home, "programs", filepath.Base(args[2]))
+			if _, err := os.Stat(script); err == nil {
+				run := exec.Command("/bin/sh", append([]string{script}, args[3:]...)...)
+				run.Stdout, run.Stderr = os.Stdout, os.Stderr
+				if err := run.Run(); err != nil {
+					os.Exit(run.ProcessState.ExitCode())
+				}
+			}
 		}
 	case "set":
 	case "ip":
