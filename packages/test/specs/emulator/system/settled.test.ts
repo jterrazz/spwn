@@ -21,7 +21,7 @@ function tests(folder: string): string[] {
         if (entry.isDirectory()) {
             return kept.has(entry.name) ? [] : tests(join(folder, entry.name));
         }
-        return entry.name.endsWith('.test.ts') ? [join(folder, entry.name)] : [];
+        return /\.(?:spec|test)\.ts$/u.test(entry.name) ? [join(folder, entry.name)] : [];
     });
 }
 
@@ -38,10 +38,16 @@ const packaged =
 
 // invariant: a file reaches the system when it imports @spwn/test/double by its name, statically or at run time, or a file of
 // packages/test/double/src/, or imports a file of the repository that does, however far down; a file outside the repository's own
-// sources ends the walk, and so does a specification, whose chain settles the machines it composed.
+// sources ends the walk, and so does a specification that composes its machines through the systems' services, whose
+// chain settles them; a specification that composes one any other way is walked as any file.
+
+const servicesImport = /['"](?:@spwn\/test\/systems|(?:\.{1,2}\/)+double\/src\/services\.ts)['"]/u;
 
 function reaches(root: string, file: string, seen = new Set<string>()): boolean {
-    if (seen.has(file) || !existsSync(file) || file.endsWith('.specification.ts')) {
+    if (seen.has(file) || !existsSync(file)) {
+        return false;
+    }
+    if (file.endsWith('.specification.ts') && servicesImport.test(code(file))) {
         return false;
     }
     seen.add(file);
@@ -101,6 +107,33 @@ describe('settled', () => {
 
         // Then - the one that settles in a comment alone is named
         expect(named).toStrictEqual(['specs/commented.test.ts']);
+    });
+
+    test('a spec on a specification that composes its machine outside the systems is named, one on the systems is not', () => {
+        // Given - two specifications, one composing by @spwn/test/double, one by @spwn/test/systems, each with a spec that never settles
+        const root = mkdtempSync(join(tmpdir(), 'settled-'));
+        mkdirSync(join(root, 'specs', 'held'), { recursive: true });
+        writeFileSync(
+            join(root, 'specs', 'bare.specification.ts'),
+            "import { composeMachine } from '@spwn/test/double';\n",
+        );
+        writeFileSync(
+            join(root, 'specs', 'chained.specification.ts'),
+            "import { ubuntu } from '@spwn/test/systems';\n",
+        );
+        writeFileSync(
+            join(root, 'specs', 'held', 'bare.spec.ts'),
+            "import { integration } from '../bare.specification.ts';\n",
+        );
+        writeFileSync(
+            join(root, 'specs', 'held', 'chained.spec.ts'),
+            "import { integration } from '../chained.specification.ts';\n",
+        );
+        const named = unsettled(root);
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - the spec of the bare one alone is named
+        expect(named).toStrictEqual(['specs/held/bare.spec.ts']);
     });
 
     test('a test file that reaches the system by the name of its package, and never settles, is named', () => {
