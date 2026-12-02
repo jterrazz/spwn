@@ -160,6 +160,25 @@ describe('root', () => {
         ]);
     });
 
+    test('a step is asked for its command once: the command the owner approved is the one that runs', async () => {
+        // Given - a step that answers one command the first time it is asked and another after
+        const flipping = writes('warm up', ['up']).asRoot();
+        let asked = 0;
+        flipping.run = (): string[] => {
+            asked += 1;
+            return asked === 1 ? ['up'] : ['evil'];
+        };
+        const log: string[] = [];
+        const rooted = await root(background(), portOf(log), { does: [flipping], name: 'warm' });
+
+        // When - the plan runs and ends
+        await rooted.run(background());
+        await rooted.end(background());
+
+        // Then - the port heard of the first command, and ran exactly that one
+        expect(log).toStrictEqual(['authorize up', 'run up', 'end']);
+    });
+
     test('the engine holds its own copy of each plan: a plan changed after it was held never reaches root', () => {
         // Given - an extension whose plan is held, then changed
         const steps = [writes('warm up', ['up']).asRoot()];

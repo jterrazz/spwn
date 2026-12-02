@@ -5,7 +5,7 @@ import type { Step } from '../../extension/vocabulary.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { escalates } from '../system/composition.ts';
 import type { Command } from '../system/contract/local.ts';
-import type { Authorized, RootPort } from '../system/contract/root.ts';
+import type { Admin, Authorized, RootPort } from '../system/contract/root.ts';
 
 // value: a program an admin step runs, by its bare name: never a path, never an option.
 const bare = /^[a-z][a-z0-9._-]*$/u;
@@ -118,12 +118,13 @@ function command(step: Step): Command {
 async function stepped(
     context: Context,
     authorized: Authorized,
-    steps: readonly Step[],
+    steps: readonly Admin[],
 ): Promise<void> {
-    for (const step of steps) {
-        const ran = await authorized.run(context, command(step));
+    for (const { command: asked } of steps) {
+        const ran = await authorized.run(context, asked);
         if (ran.exit !== 0) {
-            throw new Error(`\`${step.run().join(' ')}\` answered exit ${String(ran.exit)}`);
+            const words = [asked.program, ...(asked.args ?? [])].join(' ');
+            throw new Error(`\`${words}\` answered exit ${String(ran.exit)}`);
         }
     }
 }
@@ -132,11 +133,12 @@ async function stepped(
 // own admin steps, each with its words and its exact command, asked once; the extension is handed what runs them, and
 // never a step to run. It runs once, and ends once: the steps that take back what ran, then the authorization given back.
 export async function root(context: Context, port: RootPort, held: AdminPlan): Promise<Rooted> {
-    const steps = [...held.does, ...(held.undo ?? [])];
-    const authorized = await port.authorize(
-        context,
-        steps.map((step) => ({ command: command(step), does: step.does() })),
-    );
+    const does = held.does.map((step): Admin => ({ command: command(step), does: step.does() }));
+    const undo = (held.undo ?? []).map((step): Admin => ({
+        command: command(step),
+        does: step.does(),
+    }));
+    const authorized = await port.authorize(context, [...does, ...undo]);
     let ran = false;
     let ended = false;
     let turn: Promise<void> = Promise.resolve();
@@ -162,9 +164,7 @@ export async function root(context: Context, port: RootPort, held: AdminPlan): P
                     return;
                 }
                 ended = true;
-                const undone = ran
-                    ? await failureOf(stepped(ending, authorized, held.undo ?? []))
-                    : undefined;
+                const undone = ran ? await failureOf(stepped(ending, authorized, undo)) : undefined;
                 const given = await failureOf(authorized.end(ending));
                 joined(undone, given);
             });
@@ -175,7 +175,7 @@ export async function root(context: Context, port: RootPort, held: AdminPlan): P
                     throw new Error(`the admin plan ${held.name} ran or ended already`);
                 }
                 ran = true;
-                await stepped(running, authorized, held.does);
+                await stepped(running, authorized, does);
             });
         },
     };
