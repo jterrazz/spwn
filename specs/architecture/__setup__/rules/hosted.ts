@@ -1,24 +1,21 @@
 import ts from 'typescript';
 
-import { literal } from '../member.ts';
-import { emulatorFolder, isScript, marker, proof, walk, zoneScripts } from '../place.ts';
+import { allowed, flowOf, held } from '../flow.ts';
+import { literalOf, none, waitsIn } from '../forms.ts';
+import type { Flow, Origin } from '../forms.ts';
+import { inType } from '../globals.ts';
+import { emulatorFolder, isScript, marker, proof, walk, within, zoneScripts } from '../place.ts';
+import { resolved } from '../resolve.ts';
 import type { Rule } from '../rule.ts';
-import { importsOf, lineOf, nodesOf, shadowed, sourceOf } from '../syntax.ts';
+import { bindingOf, exportedBy } from '../scope.ts';
+import type { Binding } from '../scope.ts';
+import { importsOf, lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 import { emulatorName } from './emulator.ts';
-import { reach } from './schedule.ts';
-
-// value: the host's own timers, and its I/O by a global, which a proof that drives an emulated machine never awaits
-// bare.
-const timers = new Set(['setInterval', 'setTimeout']);
-const globalIo = new Set(['fetch']);
-const bunMembers = new Set(['file', 'sleep', 'write']);
-
-const filesModules = new Set(['fs', 'node:fs']);
-const promisedModules = new Set(['fs/promises', 'node:fs/promises']);
+import { adapter, kernelFace, reach, worldOf } from './schedule.ts';
 
 const why =
-    "a proof that composes an emulated machine awaits the machine alone: the machine's time jumps once the job queue drains, so host I/O and a host timer go through machine.hosted, which refuses a jump while they are in flight";
+    "a proof that composes an emulated machine awaits only what the machine, its kernel or machine.hosted hands it: the machine's time jumps once the job queue drains, so anything else it awaits may let the time move under it";
 
 // value: every proof file of the tree: the zones' and the emulator's, and the proofs of the root.
 function proofs(tree: Tree): readonly string[] {
@@ -34,127 +31,146 @@ function composes(tree: Tree, file: string): boolean {
     return importsOf(sourceOf(tree, file)).get('createMachine') === emulatorName;
 }
 
-// value: whether a node stands inside what a call of `.hosted(...)` is handed.
-function hosted(node: ts.Node): boolean {
-    for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) {
-        if (
-            ts.isCallExpression(up) &&
-            ts.isPropertyAccessExpression(up.expression) &&
-            up.expression.name.text === 'hosted' &&
-            up.arguments.some((argument) => argument.pos <= node.pos && node.end <= argument.end)
-        ) {
-            return true;
-        }
+const pureness = new WeakMap<Tree, Map<string, boolean>>();
+
+// value: whether a file of the product, and every file it reaches, reaches the world through a kernel alone, as rule
+// I-26 reads it: what it hands back comes from the kernel it is handed, the files of the real kernel itself aside.
+function pure(tree: Tree, file: string): boolean {
+    const known = pureness.get(tree) ?? new Map<string, boolean>();
+    pureness.set(tree, known);
+    const kept = known.get(file);
+    if (kept !== undefined) {
+        return kept;
     }
-    return false;
+    const own = adapter(tree);
+    const verdict = [...reach(tree, [file])].every(
+        (each) => !isScript(each) || own.has(each) || worldOf(tree, each).length === 0,
+    );
+    known.set(file, verdict);
+    return verdict;
 }
 
-interface FilesNames {
-    readonly waiting: Set<string>;
-    readonly whole: Set<string>;
+// value: the modules of the runtime whose every member answers at once with data, and the module of files, whose
+// members that end in `Sync` do; none hands a wait.
+const dataModules = new Set(['node:os', 'node:path', 'node:url', 'os', 'path', 'url']);
+const filesModules = new Set(['fs', 'node:fs']);
+
+// invariant: the allow-list of what an imported name may hand a proof that composes a machine: anything of the
+// emulator (`@spwn/emulate` and its own sources), the system brick's real kernel (another kernel, which no machine's
+// time waits on), a file of the product that reaches the world through a kernel alone (rule I-26's reading), the
+// runtime's members that answer at once with data (`dataModules`, a `Sync` member of `node:fs`), and, from another
+// proof file, the declaration it exports, followed. Any other module of the runtime, and any library, is refused.
+function originOf(tree: Tree): Origin {
+    return (file, module, name) => {
+        const emulator = module === emulatorName || module.startsWith(`${emulatorName}/`);
+        const data = dataModules.has(module) || (filesModules.has(module) && name.endsWith('Sync'));
+        return emulator || data || localOrigin(tree, file, module, name);
+    };
 }
 
-// value: the names one import binds the host's files by: the module whole, and each member that waits; for
-// `node:fs/promises`, every name waits.
-function wholeOf(clause: ts.ImportClause): readonly string[] {
-    const bound = clause.namedBindings;
-    return [
-        ...(clause.name === undefined ? [] : [clause.name.text]),
-        ...(bound !== undefined && ts.isNamespaceImport(bound) ? [bound.name.text] : []),
-    ];
-}
-
-function membersOf(clause: ts.ImportClause): readonly ts.ImportSpecifier[] {
-    const bound = clause.namedBindings;
-    return bound !== undefined && ts.isNamedImports(bound) ? bound.elements : [];
-}
-
-function boundBy(statement: ts.ImportDeclaration, names: FilesNames): void {
-    const module = literal(statement.moduleSpecifier) ?? '';
-    const clause = statement.importClause;
-    const promised = promisedModules.has(module);
-    if (clause === undefined || !(filesModules.has(module) || promised)) {
-        return;
-    }
-    for (const name of wholeOf(clause)) {
-        (promised ? names.waiting : names.whole).add(name);
-    }
-    for (const element of membersOf(clause)) {
-        if (promised || !(element.propertyName ?? element.name).text.endsWith('Sync')) {
-            names.waiting.add(element.name.text);
-        }
-    }
-}
-
-function filesNames(source: ts.SourceFile): FilesNames {
-    const names: FilesNames = { waiting: new Set(), whole: new Set() };
-    for (const statement of source.statements.filter(ts.isImportDeclaration)) {
-        boundBy(statement, names);
-    }
-    return names;
-}
-
-// value: the member an identifier is read by, `b` of `a.b`; empty when it is read alone.
-function memberOf(node: ts.Identifier): string {
-    const up = node.parent;
-    return ts.isPropertyAccessExpression(up) && up.expression === node ? up.name.text : '';
-}
-
-// value: whether an identifier is a name of a value where it stands: no member name, no import, not shadowed.
-function standing(node: ts.Node): node is ts.Identifier {
-    if (!ts.isIdentifier(node) || shadowed(node) || ts.isImportSpecifier(node.parent)) {
+function localOrigin(tree: Tree, file: string, module: string, name: string): Binding | boolean {
+    const target = resolved(tree, file, module);
+    if (target.kind !== 'local' || tree.files.read(target.path) === undefined) {
         return false;
     }
-    return !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node);
+    const { path } = target;
+    if (proof(tree, path)) {
+        return name === '*' ? false : (exportedBy(sourceOf(tree, path), name) ?? false);
+    }
+    return within(path, emulatorFolder) || path === kernelFace || pure(tree, path);
 }
 
-// value: what a node of a proof says of the host that waits: a timer, a global of I/O, `Bun.file`, `Bun.sleep` or
-// `Bun.write`, a member of `node:fs` that waits, or a name of `node:fs/promises`; empty for anything else.
-function said(node: ts.Node, files: FilesNames): string {
-    if (!standing(node)) {
-        return '';
+// value: whether a wait stands where a proof runs it: at the module's level, or inside functions each handed straight
+// to a call (a test's body, a callback); a wait inside a named function is judged where that function is called.
+function entered(node: ts.Node): boolean {
+    for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) {
+        if (ts.isFunctionLike(up)) {
+            let holder = up.parent;
+            while (ts.isParenthesizedExpression(holder)) {
+                holder = holder.parent;
+            }
+            const handedStraight =
+                (ts.isArrowFunction(up) || ts.isFunctionExpression(up)) &&
+                (ts.isCallExpression(holder) || ts.isNewExpression(holder)) &&
+                holder.expression !== up;
+            if (!handedStraight) {
+                return false;
+            }
+        }
     }
-    const member = memberOf(node);
-    if (timers.has(node.text) || globalIo.has(node.text) || files.waiting.has(node.text)) {
-        return node.text;
-    }
-    if (node.text === 'Bun' && bunMembers.has(member)) {
-        return `Bun.${member}`;
-    }
-    const waits = member !== '' && !member.endsWith('Sync');
-    return files.whole.has(node.text) && waits ? `${node.text}.${member}` : '';
+    return true;
 }
 
-function judgedFile(tree: Tree, file: string): readonly string[] {
+function functionOf(
+    binding: Binding | undefined,
+    flow: Flow,
+): ts.FunctionLikeDeclaration | undefined {
+    if (binding?.kind !== 'import') {
+        return binding === undefined ? undefined : literalOf(binding);
+    }
+    const from = flow.origin(binding.file, binding.module, binding.name);
+    return typeof from === 'boolean' ? undefined : functionOf(from, flow);
+}
+
+// value: whether a name stands as a value handed on, not called: neither the callee of a call, a name a declaration
+// gives, a member's name, a type, nor a name of an import or an export.
+function handedOn(node: ts.Identifier): boolean {
+    const up = node.parent;
+    const callee = (ts.isCallExpression(up) || ts.isNewExpression(up)) && up.expression === node;
+    const given = Reflect.get(up, 'name') === node && !ts.isShorthandPropertyAssignment(up);
+    const listed = ts.isImportSpecifier(up) || ts.isExportSpecifier(up) || ts.isImportClause(up);
+    return !callee && !given && !listed && !inType(node);
+}
+
+function said(file: string, node: ts.Node, what: string): string {
+    return `${file}: line ${String(lineOf(node))} ${what}: ${why}`;
+}
+
+function judgedFile(tree: Tree, file: string, flow: Flow): readonly string[] {
     const source = sourceOf(tree, file);
-    const files = filesNames(source);
-    return nodesOf(source).flatMap((node) => {
-        const what = said(node, files);
-        return what === '' || hosted(node)
-            ? []
-            : [`${file}: line ${String(lineOf(node))} says ${what}: ${why}`];
-    });
+    const waits = waitsIn(source)
+        .filter((operand) => entered(operand) && !allowed(operand, none, flow))
+        .map((operand) =>
+            said(file, operand, `awaits ${operand.getText().replaceAll(/\s+/gu, ' ')}`),
+        );
+    const handed = nodesOf(source)
+        .filter((node): node is ts.Identifier => ts.isIdentifier(node) && handedOn(node))
+        .filter((node) => {
+            const fn = functionOf(bindingOf(node), flow);
+            return fn !== undefined && !held(fn, none, flow);
+        })
+        .map((node) =>
+            said(
+                file,
+                node,
+                `hands on ${node.text}, which waits on what the machine does not hand`,
+            ),
+        );
+    return [...waits, ...handed];
 }
 
 // invariant: a proof file that composes an emulated machine, itself or through a proof file it imports by value,
-// awaits nothing of the host bare: no `setTimeout`, `setInterval`, `Bun.sleep`, `fetch`, `Bun.file`, `Bun.write`, no
-// member of `node:fs` that waits and nothing of `node:fs/promises`, unless it stands inside what `machine.hosted(...)`
-// is handed (PLAN-TS amendments 53 and 59 (b)). A member of `node:fs` that ends in `Sync` holds the job queue while it
-// runs, so the machine's time cannot jump under it, and is no wait.
+// awaits (`await`, `.then(...)`, `for await`) only what the machine hands it: every operand is followed back through
+// local names, destructuring, calls of the proof's own functions (with what they were handed), what they return and
+// what they await, to the emulator, the kernel, `machine.hosted(...)`, a file of the product that reaches the world
+// through a kernel alone, or plain data; anything else is refused, a global of the runtime, a module of the runtime,
+// `new`, and `import()` first (PLAN-TS amendments 53, 59 (b) and 63 (b)). A named function handed on as a value is
+// judged as well, since whoever calls it awaits what it waits on.
 export const hostAwaited: Rule = {
     check(tree) {
         const all = proofs(tree);
         const composing = new Set(all.filter((file) => composes(tree, file)));
+        const flow = flowOf(originOf(tree));
         return all
             .filter(
                 (file) =>
                     composing.has(file) ||
                     [...reach(tree, [file])].some((each) => composing.has(each)),
             )
-            .flatMap((file) => judgedFile(tree, file));
+            .flatMap((file) => judgedFile(tree, file, flow));
     },
     id: 'I-31',
-    name: 'a proof that drives an emulated machine awaits the host only through machine.hosted',
+    name: 'a proof that drives an emulated machine awaits what the machine hands it alone',
     protects:
-        "the emulated machine's time moves only once the proof waits on the machine alone, so a host timer or host I/O awaited bare would let it jump under the proof; the opt-in `machine.hosted` cannot be forgotten",
+        "the emulated machine's time moves only once the proof waits on the machine alone, so anything else it awaited (a host timer, host I/O, a program of the host) would let it jump under the proof; the list says what may be awaited, never what may not, and the opt-in `machine.hosted` cannot be forgotten",
 };

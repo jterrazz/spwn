@@ -22,7 +22,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // direction of I-05, are the toolchain's, held by the layers of the zones' `studio.config.ts`; I-11 was dropped with
 // the Go's shell layers. I-18 is the port's own (PLAN-TS amendment 19), I-23 to I-26 hold the determinism the
 // simulated tier stands on (TEST-SYSTEM 3.5), and I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment
-// 36). I-31 keeps a proof that drives an emulated machine from awaiting the host bare (PLAN-TS amendment 59 (b)).
+// 36). I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS amendments 59
+// (b) and 63 (b)).
 export const rules: readonly Rule[] = [
     zoneOrder,
     standalone,
