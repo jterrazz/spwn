@@ -21,20 +21,19 @@ const report = (last: string): string =>
 describe('tiers', () => {
     test('the marker of R takes the guests the owner named and the runner of real.yaml, and no other words', () => {
         // Given - each marker a guest or a runner holds, and words that are not one
-        const taken = [
-            'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
-            'tmp-desktop1-build throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
-            'github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-02',
-        ];
+        const taken = ['tmp-bench3', 'tmp-bench4', 'tmp-bench5', 'tmp-bench6', 'tmp-desktop1-build']
+            .map((guest) => `${guest} throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01`)
+            .concat('github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-02');
         const refused = [
             'development-linux throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
+            'tmp-bench2 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
             'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01 and more',
             '',
         ];
 
-        // Then - each is taken or refused
-        expect(taken.map((words) => markerForm.test(words))).toStrictEqual([true, true, true]);
-        expect(refused.map((words) => markerForm.test(words))).toStrictEqual([false, false, false]);
+        // Then - each guest is taken by its own name, and the others refused
+        expect(taken.filter((words) => !markerForm.test(words))).toStrictEqual([]);
+        expect(refused.filter((words) => markerForm.test(words))).toStrictEqual([]);
     });
 
     test('a test is asked for by its whole name, every sign of a pattern escaped', () => {
