@@ -38,11 +38,11 @@ What the key cannot see is outside the clone: the host's own files, the network,
 
 `make check` and your gate scripts stay the verdict until the orchestrator rules on the cache in your path (design `TEST-SYSTEM.md` 7.3). The runner runs the same suites as your gate. Its guests are benches 2, 3 and 4 and `tmp-desktop1-build`, all reached through the mini, which is the hub.
 
-From this Mac, with `<sha>` the tip to gate and `<base>` the `rework/skeleton` it was merged with, the bundle a full one of `<sha>`:
+From this Mac, with `<branch>` the branch to gate, `<sha>` its tip and `<base>` the `rework/skeleton` it was merged with, the bundle a full one of the branch (the guests clone from it):
 
 ```sh
 M="ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 jterrazz.ops@jterrazz-mac-mini-new"
-git -C <clone> bundle create /tmp/runner-gate.bundle <sha>
+git -C <clone> bundle create /tmp/runner-gate.bundle <branch>
 $M 'mkdir -p /tmp/spwn-runner' && scp -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 /tmp/runner-gate.bundle jterrazz.ops@jterrazz-mac-mini-new:/tmp/spwn-runner/gate.bundle
 git -C <clone> archive <sha> specs/runner/hub.sh specs/runner/guest.sh | $M 'tar -x -C /tmp/spwn-runner --strip-components=2'
 $M 'bash /tmp/spwn-runner/hub.sh /tmp/spwn-runner/gate.bundle <sha> <base> on'
