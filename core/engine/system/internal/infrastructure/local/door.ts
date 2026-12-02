@@ -1,6 +1,6 @@
 import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
-import type { Answer, Numbers, Refused } from '../../../contract/kernel.ts';
+import type { Account, Answer, Numbers, Refused } from '../../../contract/kernel.ts';
 import { fixed } from './digest.ts' with { type: 'macro' };
 
 export type { Answer, Numbers };
@@ -28,6 +28,7 @@ const verbs = [
     'dup',
     'symlinkat',
     'linkat',
+    'getpwuid',
 ] as const;
 
 const numbers = [
@@ -105,6 +106,15 @@ function isNumbers(held: unknown): held is Numbers {
     );
 }
 
+function isAccount(told: unknown): told is Account {
+    return (
+        typeof told === 'object' &&
+        told !== null &&
+        typeof Reflect.get(told, 'home') === 'string' &&
+        typeof Reflect.get(told, 'name') === 'string'
+    );
+}
+
 function isStat(told: unknown): told is Stat {
     return (
         typeof told === 'object' &&
@@ -127,6 +137,7 @@ export type Door = {
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
     readonly fstatat: (dir: number, path: string, flags: number) => Answer<Stat>;
     readonly getpgid: (pid: number) => Answer<number>;
+    readonly getpwuid: () => Answer<Account>;
     readonly getsid: (pid: number) => Answer<number>;
     readonly linkat: (dir: number, from: string, to: string) => Answer<undefined>;
     readonly mkdirat: (dir: number, name: string, mode: number) => Answer<undefined>;
@@ -198,6 +209,10 @@ function faced(native: Native, constants: Numbers): Door {
             return isStat(told) ? { value: told } : failed(told);
         },
         getpgid: (pid) => counted(native.getpgid(pid)),
+        getpwuid: () => {
+            const told = native.getpwuid();
+            return isAccount(told) ? { value: { home: told.home, name: told.name } } : failed(told);
+        },
         getsid: (pid) => counted(native.getsid(pid)),
         linkat: (dir, from, to) => done(native.linkat(dir, from, to)),
         mkdirat: (dir, name, mode) => done(native.mkdirat(dir, name, mode)),

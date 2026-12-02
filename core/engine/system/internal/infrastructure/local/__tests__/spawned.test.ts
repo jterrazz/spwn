@@ -45,7 +45,7 @@ describe('spawned', () => {
             kernel.boot.realpath(join(path, 'file')),
             kernel.boot.openFile(join(path, 'file')),
             kernel.isatty(opened),
-            kernel.account(),
+            door.getpwuid(),
             kernel.kill(process.pid, 0),
             door.dup(opened),
             door.getpgid(0),
@@ -78,19 +78,31 @@ describe('spawned', () => {
         await kernel.boot.close(fd);
     });
 
-    test('the account is the one the system lists for this user, and the program is the one running', async () => {
-        // Given - the name and the home the system's list of users holds, as a shell reads them with no HOME
-        const kernel = realKernel(ending);
+    test('the account is the one the system lists for this user, whatever HOME, USER and LOGNAME say', () => {
+        // Given - the name and the home the system's list of users holds, as a shell reads them with no environment,
+        // and a program that asks the kernel, started with HOME, USER and LOGNAME naming another
         const listed = Bun.spawnSync(
             ['/bin/sh', '-c', 'name=$(/usr/bin/id -un); eval "echo $name ~$name"'],
             { env: {} },
         );
-        const told = await kernel.account();
-
-        // Then - the name and the home are the system's, and the program is this process's own
-        expect('value' in told ? `${told.value.name} ${told.value.home}` : told).toBe(
-            listed.stdout.toString().trim(),
+        const [name, home] = listed.stdout.toString().trim().split(' ');
+        const asked = Bun.spawnSync(
+            [process.execPath, join(import.meta.dir, '__fixtures__', 'account.ts')],
+            { env: { HOME: '/nowhere', LOGNAME: 'evil', USER: 'evil' } },
         );
+
+        // Then - it answers the system's name and home, and never what the environment says
+        expect([asked.exitCode, asked.stdout.toString()]).toStrictEqual([
+            0,
+            JSON.stringify({ value: { home, name } }),
+        ]);
+    });
+
+    test('the program is the one running', () => {
+        // Given - the real kernel
+        const kernel = realKernel(ending);
+
+        // Then - the program it runs from is this process's own
         expect(kernel.self.executable).toBe(process.execPath);
     });
 

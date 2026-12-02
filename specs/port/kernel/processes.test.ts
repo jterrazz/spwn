@@ -4,13 +4,13 @@ import { guest, guestMarker } from '@spwn/specs/systems/shim';
 
 import { runKernelCase } from './__setup__/run.ts';
 
-// invariant: tier C, as `files.test.ts` says: the cases of the verbs that start a program, send it a signal or ask its
-// group and session, on the real kernel in a marked throwaway guest alone.
+// invariant: tier C, as `files.test.ts` says: the cases of the verbs that start a program, send it a signal, ask its
+// group and session or the account it acts as, on the real kernel in a marked throwaway guest alone.
 describe('processes', () => {
     afterEach(settled);
 
     test.each(
-        kernelCases(['getpgid', 'getsid', 'kill', 'spawn']).map(
+        kernelCases(['getpgid', 'getpwuid', 'getsid', 'kill', 'spawn']).map(
             (laid) => [laid.path.split('/cases/')[1] ?? laid.path, laid] as const,
         ),
     )('%s', async (_name, laid) => {

@@ -69,10 +69,14 @@ export type Stat = {
 // and the device it stands for, when it is one (a terminal's, which a session is known by).
 export type Described = Stat & { readonly mtime: number; readonly rdev: bigint };
 
+// value: the account this process acts as, as the system's list of users holds it for its effective user: its name
+// and its home. No variable of the environment is read: HOME, USER and LOGNAME may name anything.
+export type Account = { readonly home: string; readonly name: string };
+
 // value: the verbs of the door once it is loaded, each relative to a folder held by its descriptor, none following a
 // link it is not asked to, and the numbers of the system they speak in. A copy of a descriptor shares its place in
 // the file and is closed to a program started; a link made names the text it is given; a second name is given to a
-// link itself, never to what it points to.
+// link itself, never to what it points to; the account is read from the system's list of users.
 export type Door = {
     readonly close: (fd: number) => Promise<Answer<undefined>>;
     readonly constants: Numbers;
@@ -81,6 +85,7 @@ export type Door = {
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;
     readonly getpgid: (pid: number) => Promise<Answer<number>>;
+    readonly getpwuid: () => Promise<Answer<Account>>;
     readonly getsid: (pid: number) => Promise<Answer<number>>;
     readonly linkat: (dir: number, from: string, to: string) => Promise<Answer<undefined>>;
     readonly mkdirat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
@@ -169,9 +174,6 @@ export type Child = {
 // value: the signal a process or a group is sent; none asks whether it is there.
 export type Sent = 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM';
 
-// value: the account this process runs as, as the system's list of users holds it, whatever the environment says.
-export type Account = { readonly home: string; readonly name: string };
-
 // value: one connection accepted on a socket: its bytes read, nothing once it ended; bytes written in order; its
 // closing once what waits is written; and the runtime's own socket, whose peer the door is asked.
 export type Connection = {
@@ -235,7 +237,6 @@ export type KernelSelf = {
 // at `/` instead. Every other verb is one call of the system, made whole before its promise settles, so verbs that
 // interleave interleave whole calls: a program is started in its own folder and environment, never the process's.
 export type Kernel = {
-    readonly account: () => Promise<Answer<Account>>;
     readonly boot: Boot;
     readonly clock: KernelClock;
     readonly dial: (path: string) => Promise<Answer<Dialled>>;

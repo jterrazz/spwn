@@ -18,7 +18,7 @@ import { described, filed } from './filed.ts';
 import { holding } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
-import { account, killed, spawned, terminal } from './spawned.ts';
+import { killed, spawned, terminal } from './spawned.ts';
 
 // invariant: the real kernel: the verbs before the door over `node:fs`, the door this program carries loaded through
 // `door.ts`, the sockets over Bun, the clock, randomness and the process. Every verb runs its system call at once and
@@ -122,7 +122,6 @@ export function realKernel(ending: Ending): Kernel {
     const { named, numbered } = numbering();
     const loading: Loading = { native: undefined, numbered };
     return {
-        account: async () => await account(numbered),
         boot: booted(loading, (fd) => {
             dropped(releasing, (each) => 'fd' in each && each.fd === fd);
         }),

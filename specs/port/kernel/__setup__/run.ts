@@ -1,66 +1,32 @@
 import { realKernel } from '@spwn/core/engine/system';
-import type { Call, KernelCase, Laid } from '@spwn/specs/systems/kernel';
+import type { Call, KernelCase } from '@spwn/specs/systems/kernel';
 import { isRecord, matches, refusedName } from '@spwn/specs/systems/kernel';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-type Kernel = ReturnType<typeof realKernel>;
-type Door = Extract<Awaited<ReturnType<Kernel['boot']['load']>>, { door: unknown }>['door'];
+import { apart, listed } from './apart.ts';
+import { lay, loaded } from './ground.ts';
+import type { Door, Kernel } from './ground.ts';
+
 type Child = Extract<Awaited<ReturnType<Kernel['spawn']>>, { value: unknown }>['value'];
 
 // value: the programs a case may start: the system's own, named whole, the one place a case names a path from the root.
 const programs = new Set(['/bin/pwd', '/bin/sh', '/bin/sleep', '/usr/bin/env']);
 
-// value: what a run of one case holds: the kernel, its door, the folder it stands in, held by its descriptor, and what
-// each call kept under its name.
+// value: what a run of one case holds: the kernel, its door, the folder it stands in, held by its descriptor, what
+// each call kept under its name, and the words its answers are read with.
 type Run = {
     readonly door: Door;
     readonly held: number;
     readonly kept: Map<string, unknown>;
     readonly kernel: Kernel;
     readonly root: string;
+    readonly words: Readonly<Record<string, string>>;
 };
 
 const ending = (code: number): never => {
     throw new Error(`a kernel case asked the process to end with ${String(code)}`);
 };
-
-function lay(at: string, tree: Readonly<Record<string, Laid>>): void {
-    for (const [name, laid] of Object.entries(tree)) {
-        const refused =
-            refusedName(name) ??
-            (name.includes('/') ? `${name}: laid one name at a time` : undefined);
-        if (refused !== undefined) {
-            throw new Error(refused);
-        }
-        const path = join(at, name);
-        if ('file' in laid) {
-            writeFileSync(path, laid.file);
-        } else if ('folder' in laid) {
-            mkdirSync(path);
-            lay(path, laid.folder);
-        } else {
-            symlinkSync(laid.link, path);
-        }
-    }
-}
-
-async function loaded(kernel: Kernel, beside: string): Promise<Door> {
-    const carried = await kernel.boot.carried();
-    const path = join(beside, 'door');
-    const written = await kernel.boot.openExclusive(path, 0o600);
-    if ('errno' in carried || 'errno' in written) {
-        throw new Error('the door this program carries could not be written');
-    }
-    await kernel.boot.write(written.value, carried.value.bytes, 0);
-    const told = await kernel.boot.load(written.value, path);
-    await kernel.boot.close(written.value);
-    await kernel.boot.rm(path);
-    if (!('door' in told)) {
-        throw new Error(`the door did not load: ${JSON.stringify(told)}`);
-    }
-    return told.door;
-}
 
 function text(call: Call, key: string): string {
     const told = call[key];
@@ -160,6 +126,7 @@ const verbs: Readonly<Record<string, Verb>> = {
         await run.door.fstatat(fd(run, call, 'dir'), named(call, 'name'), flags(run, call)),
     fsync: async (run, call) => await run.kernel.boot.fsync(fd(run, call)),
     getpgid: async (run, call) => await run.door.getpgid(pid(run, call)),
+    getpwuid: async (run) => await run.door.getpwuid(),
     getsid: async (run, call) => await run.door.getsid(pid(run, call)),
     input: async (run, call) => {
         const started = child(run, call.child);
@@ -244,7 +211,7 @@ async function called(run: Run, call: Call): Promise<string | undefined> {
             : told;
     const right =
         call.answer === undefined ||
-        matches(answered, call.answer, run.root, (name) => child(run, name).pid);
+        matches(answered, call.answer, run.words, (name) => child(run, name).pid);
     return right
         ? undefined
         : `${call.verb}: the real kernel answered ${said(answered)}, the case says ${said(call.answer)}`;
@@ -268,15 +235,16 @@ async function ran(run: Run, laid: KernelCase): Promise<readonly string[]> {
     }
     const names = await run.kernel.boot.readdir(run.root);
     const holds = 'value' in names ? names.value.toSorted() : names;
-    if (laid.after !== undefined && !matches(holds, laid.after, run.root, () => -1)) {
+    if (laid.after !== undefined && !matches(holds, laid.after, run.words, () => -1)) {
         found.push(`the folder holds ${said(holds)}, the case says ${said(laid.after)}`);
     }
     return found;
 }
 
-// value: a case run on the real kernel in a temporary folder of its own, short as a socket's path must be: every
-// disagreement between the case and the real answer, the first first; none when the kernel answered as the case says.
-export async function runKernelCase(laid: KernelCase): Promise<readonly string[]> {
+// value: a case run in this process on the real kernel, in a temporary folder of its own, short as a socket's path
+// must be: every disagreement between the case and the real answer, the first first; none when the kernel answered as
+// the case says.
+export async function runKernelCaseHere(laid: KernelCase): Promise<readonly string[]> {
     const root = realpathSync(mkdtempSync('/tmp/spwn-c-'));
     const beside = realpathSync(mkdtempSync('/tmp/spwn-d-'));
     const kernel = realKernel(ending);
@@ -285,7 +253,8 @@ export async function runKernelCase(laid: KernelCase): Promise<readonly string[]
         lay(root, laid.tree);
         const door = await loaded(kernel, beside);
         const held = await kernel.boot.openFolder(root);
-        const run = { door, held: 'value' in held ? held.value : -1, kept, kernel, root };
+        const words = { $root: root, ...listed() };
+        const run = { door, held: 'value' in held ? held.value : -1, kept, kernel, root, words };
         try {
             return await ran(run, laid);
         } finally {
@@ -295,4 +264,11 @@ export async function runKernelCase(laid: KernelCase): Promise<readonly string[]
         rmSync(root, { force: true, recursive: true });
         rmSync(beside, { force: true, recursive: true });
     }
+}
+
+// value: a case run on the real kernel, in a process of its own when the case says the environment it runs in.
+export async function runKernelCase(laid: KernelCase): Promise<readonly string[]> {
+    return laid.environment === undefined
+        ? await runKernelCaseHere(laid)
+        : await apart(laid, laid.environment);
 }

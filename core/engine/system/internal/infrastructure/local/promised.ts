@@ -36,6 +36,7 @@ export function promised(
             );
         },
         getpgid: async (pid) => await Promise.resolve(native.getpgid(pid)),
+        getpwuid: async () => await Promise.resolve(native.getpwuid()),
         getsid: async (pid) => await Promise.resolve(native.getsid(pid)),
         linkat: async (dir, from, to) => await Promise.resolve(native.linkat(dir, from, to)),
         mkdirat: async (dir, name, mode) => await Promise.resolve(native.mkdirat(dir, name, mode)),

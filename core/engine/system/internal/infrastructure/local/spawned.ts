@@ -1,7 +1,7 @@
-import { constants as system, userInfo } from 'node:os';
+import { constants as system } from 'node:os';
 import { isatty } from 'node:tty';
 
-import type { Account, Answer, Child, Exit, Sent, Spawn } from '../../../contract/kernel.ts';
+import type { Answer, Child, Exit, Sent, Spawn } from '../../../contract/kernel.ts';
 import { done, settled } from './answered.ts';
 import type { Numbering } from './answered.ts';
 
@@ -96,12 +96,4 @@ export async function killed(
 
 export async function terminal(fd: number): Promise<Answer<boolean>> {
     return await Promise.resolve({ value: Number.isInteger(fd) && fd >= 0 && isatty(fd) });
-}
-
-// value: the account of this process as the system's list of users holds it, never as HOME says.
-export async function account(numbered: Numbering['numbered']): Promise<Answer<Account>> {
-    return await settled(numbered, () => {
-        const listed = userInfo();
-        return { home: listed.homedir, name: listed.username };
-    });
 }

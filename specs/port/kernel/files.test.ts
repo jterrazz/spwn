@@ -59,7 +59,7 @@ describe('files', () => {
 
     test('every folder of cases is run by one file or the other', () => {
         // Given - the folders of cases, and the verbs the two files run
-        const run = [...fileVerbs, 'getpgid', 'getsid', 'kill', 'spawn'].toSorted();
+        const run = [...fileVerbs, 'getpgid', 'getpwuid', 'getsid', 'kill', 'spawn'].toSorted();
 
         // Then - they are the same
         expect(caseVerbs()).toStrictEqual(run);

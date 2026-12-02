@@ -4,6 +4,7 @@ use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use libc::c_int;
@@ -395,4 +396,35 @@ fn a_second_name_is_given_in_the_folder_held_open_and_never_through_a_link() {
         assert_eq!(verbs::linkat(held.dir, name, "other"), Err(libc::EINVAL), "{name}");
         assert_eq!(verbs::linkat(held.dir, "real", name), Err(libc::EINVAL), "{name}");
     }
+}
+
+// value: what `the_account_is_the_listed_one_whatever_the_environment_says` starts this program to run, alone, in the
+// environment it hands: it prints the account the door answers there.
+#[test]
+#[ignore = "run by the test of the account, in an environment of its own"]
+fn the_account_asked_in_the_environment_given() {
+    let account = verbs::getpwuid().unwrap();
+    println!("account: {} {}", account.name, account.home);
+}
+
+#[test]
+fn the_account_is_the_listed_one_whatever_the_environment_says() {
+    let listed = Command::new("/bin/sh")
+        .args(["-c", "name=$(/usr/bin/id -un); eval \"echo $name ~$name\""])
+        .env_clear()
+        .output()
+        .unwrap();
+    let asked = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "verbs_test::the_account_asked_in_the_environment_given", "--ignored", "--nocapture"])
+        .env_clear()
+        .envs([("HOME", "/nowhere"), ("USER", "evil"), ("LOGNAME", "evil")])
+        .output()
+        .unwrap();
+
+    let expected = String::from_utf8(listed.stdout).unwrap();
+    let printed = String::from_utf8(asked.stdout).unwrap();
+    let account = printed.lines().find_map(|line| line.strip_prefix("account: "));
+    assert!(asked.status.success(), "{printed}");
+    assert_eq!(account, Some(expected.trim()));
+    assert!(!expected.contains("/nowhere") && !expected.starts_with("evil "));
 }

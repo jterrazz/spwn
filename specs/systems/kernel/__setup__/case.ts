@@ -16,12 +16,13 @@ export type Laid =
     | { readonly folder: Readonly<Record<string, Laid>> }
     | { readonly link: string };
 
-// value: one behaviour of the kernel: what it says, the tree it is given, the calls made in order, and the names the
-// folder holds after them.
+// value: one behaviour of the kernel: what it says, the tree it is given, the environment its process runs in when it
+// says one, the calls made in order, and the names the folder holds after them.
 export type KernelCase = {
     readonly after: readonly string[] | undefined;
     readonly calls: readonly Call[];
     readonly description: string;
+    readonly environment: Readonly<Record<string, string>> | undefined;
     readonly path: string;
     readonly tree: Readonly<Record<string, Laid>>;
 };
@@ -61,17 +62,25 @@ export function refusedName(name: string): string | undefined {
     return undefined;
 }
 
+function isEnvironment(value: unknown): value is Readonly<Record<string, string>> | undefined {
+    return (
+        value === undefined ||
+        (isRecord(value) && Object.values(value).every((each) => typeof each === 'string'))
+    );
+}
+
 function read(path: string): KernelCase {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
     const { calls, description, given, then } = isRecord(parsed) ? parsed : {};
-    const tree = isRecord(given) ? given.tree : undefined;
+    const { environment, tree } = isRecord(given) ? given : {};
     const names = isRecord(then) ? then.names : undefined;
     if (
         typeof description !== 'string' ||
         description === '' ||
         !Array.isArray(calls) ||
         !calls.every(isCall) ||
-        !isTree(tree)
+        !isTree(tree) ||
+        !isEnvironment(environment)
     ) {
         throw new Error(
             `${path}: a kernel case says what it proves, the tree it is given and its calls`,
@@ -81,6 +90,7 @@ function read(path: string): KernelCase {
         after: Array.isArray(names) ? names.map(String) : undefined,
         calls,
         description,
+        environment,
         path,
         tree,
     };
@@ -104,22 +114,26 @@ export function caseVerbs(): readonly string[] {
     return readdirSync(casesFolder).toSorted();
 }
 
-// invariant: an answer is held to what the case says of it: text and numbers exactly, `$root` as the case's folder, an
-// object by the keys the case names alone, and `{ pidOf: <name> }` as the process `pidOf` says that name is.
+// invariant: an answer is held to what the case says of it: text and numbers exactly, each word of `words` in a text
+// as what it stands for (`$root` the case's folder, `$home` and `$name` the account the system's list of users holds),
+// an object by the keys the case names alone, and `{ pidOf: <name> }` as the process `pidOf` says that name is.
 export function matches(
     actual: unknown,
     said: unknown,
-    root: string,
+    words: Readonly<Record<string, string>>,
     pidOf: (name: unknown) => number,
 ): boolean {
     if (typeof said === 'string') {
-        return actual === said.replaceAll('$root', root);
+        return (
+            actual ===
+            Object.entries(words).reduce((text, [word, meant]) => text.replaceAll(word, meant), said)
+        );
     }
     if (Array.isArray(said)) {
         return (
             Array.isArray(actual) &&
             actual.length === said.length &&
-            said.every((each, at) => matches(actual[at], each, root, pidOf))
+            said.every((each, at) => matches(actual[at], each, words, pidOf))
         );
     }
     if (!isRecord(said)) {
@@ -130,6 +144,6 @@ export function matches(
     }
     return (
         isRecord(actual) &&
-        Object.entries(said).every(([key, value]) => matches(actual[key], value, root, pidOf))
+        Object.entries(said).every(([key, value]) => matches(actual[key], value, words, pidOf))
     );
 }

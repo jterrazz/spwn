@@ -1,0 +1,4 @@
+description: the account this process acts as is the name and the home the system's list of users holds for it, whatever HOME, USER and LOGNAME say
+given: { tree: {}, environment: { HOME: /nowhere, USER: evil, LOGNAME: evil } }
+calls:
+    - { verb: getpwuid, answer: { value: { home: $home, name: $name } } }
