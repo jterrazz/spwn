@@ -25,7 +25,8 @@ export type Placed = { readonly path: string } | { readonly refused: string };
 
 const held = 'door';
 
-function code(thrown: unknown): string {
+// value: the system's word for why a call of `node:fs` failed.
+export function code(thrown: unknown): string {
     const told: unknown =
         typeof thrown === 'object' && thrown !== null ? Reflect.get(thrown, 'code') : undefined;
     return typeof told === 'string' ? told : 'an error the system did not name';
@@ -82,13 +83,19 @@ function made(folder: string): string | undefined {
     return undefined;
 }
 
-function removed(path: string): string | undefined {
+// value: why a name could not be taken away, the system's word, or nothing when it is gone.
+export function stayed(path: string): string | undefined {
     try {
         rmSync(path, { force: true });
     } catch (error) {
-        return `refused: ${path} could not be taken away: ${code(error)}`;
+        return code(error);
     }
     return undefined;
+}
+
+function removed(path: string): string | undefined {
+    const why = stayed(path);
+    return why === undefined ? undefined : `refused: ${path} could not be taken away: ${why}`;
 }
 
 // invariant: a door left in its folder by a start that did not end, or put there by anyone, is taken away before a
@@ -140,10 +147,11 @@ export function written(
         );
         filled(fd, bytes, write);
     } catch (error) {
-        if (fd >= 0) {
-            rmSync(path, { force: true });
-        }
-        return `refused: the door could not be written at ${path}: ${code(error)}`;
+        const why = fd >= 0 ? stayed(path) : undefined;
+        const refused = `refused: the door could not be written at ${path}: ${code(error)}`;
+        return why === undefined
+            ? refused
+            : `${refused}, and the part written could not be taken away: ${why}`;
     }
     return undefined;
 }

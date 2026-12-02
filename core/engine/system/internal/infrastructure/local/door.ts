@@ -1,6 +1,6 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
-import { placed } from './placed.ts';
+import { code, placed, stayed } from './placed.ts';
 
 // invariant: this file is the one place of the program that loads `native/door`, the addon that makes the calls of
 // the system Bun has no stable way to make. Every verb answers a value or the system's own number for why not, and
@@ -209,12 +209,17 @@ function faced(native: Native, constants: Numbers): Door {
 // door that is not whole, a verb or a number missing, is refused.
 function loaded(path: string): Opened {
     const addon: { exports: unknown } = { exports: {} };
+    let refused: string | undefined;
     try {
         process.dlopen(addon, path);
     } catch {
-        return { refused: 'refused: the door of the system did not load' };
-    } finally {
-        rmSync(path, { force: true });
+        refused = 'refused: the door of the system did not load';
+    }
+    const why = stayed(path);
+    if (refused !== undefined || why !== undefined) {
+        return {
+            refused: refused ?? `refused: the door was loaded, and ${path} could not be taken away: ${why ?? ''}`,
+        };
     }
     const exported = addon.exports;
     const held: unknown =
@@ -228,6 +233,12 @@ function loaded(path: string): Opened {
 
 // value: the door this program carries, loaded from the folder `door` of the engine's state folder.
 export function opened(state: string): Opened {
-    const where = placed(state, readFileSync(named(embedded)), named(fixed));
+    let bytes: Uint8Array;
+    try {
+        bytes = readFileSync(named(embedded));
+    } catch (error) {
+        return { refused: `refused: the door this program carries cannot be read: ${code(error)}` };
+    }
+    const where = placed(state, bytes, named(fixed));
     return 'path' in where ? loaded(where.path) : where;
 }

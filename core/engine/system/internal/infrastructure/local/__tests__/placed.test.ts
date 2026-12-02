@@ -226,6 +226,24 @@ describe('placed', () => {
         expect(readdirSync(state)).toStrictEqual([]);
     });
 
+    test('a part written that cannot be taken away is said, never thrown', () => {
+        // Given - a write that stops after ten bytes, its folder closed to writes before it stops
+        const state = ground();
+        const path = join(state, 'door-part');
+        const stuck = (fd: number, given: Uint8Array): number => {
+            writeSync(fd, given.subarray(0, 10));
+            chmodSync(state, 0o500);
+            throw Object.assign(new Error('full'), { code: 'ENOSPC' });
+        };
+        const told = written(path, bytes, stuck);
+        chmodSync(state, 0o700);
+
+        // Then - the answer says both: why the door was not written, and why its part stays
+        expect(told).toBe(
+            `refused: the door could not be written at ${path}: ENOSPC, and the part written could not be taken away: EACCES`,
+        );
+    });
+
     test('a state folder that is not this user alone is refused, and nothing is written', () => {
         // Given - state folders others may write in, another user's, a link, a file, none; and door folders likewise
         ground();
