@@ -19,7 +19,15 @@ export const excusedLines = `${divergences}:lines`;
 // DIVERGENT counts the patched dependencies beside the three of the port (plan amendment 40): the lines of
 // `specs/architecture/patched.txt`, each a name, an exact version, the sha256 of its patch, a record and an amendment,
 // which rule I-10 reads whole and refuses when a line lacks one.
+export const droppedCases = 'specs/systems/dropped.txt';
+
+// value: the cases the emulator drops, each a line of `specs/systems/dropped.txt`, `<case>: dropped by amendment <N>`,
+// DROPPED debt too (plan amendment 44): the Go kit reads those files unchanged, and the list rises by a line that
+// cites its amendment alone.
+const droppedCase = /^\S+\.spec\.yaml: dropped by amendment \d+$/u;
+
 export const mayRise: ReadonlySet<string> = new Set([
+    droppedCases,
     droppedLines,
     excusedTests,
     excusedLines,
@@ -138,5 +146,8 @@ export function unformed(files: Files): readonly string[] {
                   `${divergences}: the row ${said[0]?.trim() ?? ''} ${what} and names no decision or plan row it follows`,
               ];
     });
-    return [...dropped, ...divergent];
+    const cases = lines(files.read(droppedCases) ?? '')
+        .filter((line) => !droppedCase.test(line))
+        .map((line) => `${droppedCases}: \`${line}\` cites no amendment`);
+    return [...dropped, ...cases, ...divergent];
 }
