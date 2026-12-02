@@ -87,6 +87,9 @@ async function step(
             ...(ran.exit === killedGuard ? { unsupervised: true } : {}),
         };
     } catch (error) {
+        if (held(error)?.mode.code === rootUnsupervised.code) {
+            return { exit: killedGuard, unsupervised: true };
+        }
         return { error: error instanceof Error ? error.message : String(error) };
     }
 }
