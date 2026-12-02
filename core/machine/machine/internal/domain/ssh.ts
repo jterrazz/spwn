@@ -14,8 +14,12 @@ export type Places = {
 const plainName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 const plainKey = /^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$/u;
 
-// invariant: a path is one word of ssh only in double quotes, its quote, backslash, dollar and backtick escaped.
+// invariant: a path is one word of ssh only in double quotes, its quote, backslash, dollar and backtick escaped; a path
+// that holds a control character is refused, since no quote keeps a line's end inside one line of ssh.
 function quoted(text: string): string {
+    if (/\p{Cc}/u.test(text)) {
+        throw new Error(`a place of Spwn's own ssh holds a control character: ${JSON.stringify(text)}`);
+    }
     return `"${text.replaceAll(/[\\"$`]/gu, (one) => `\\${one}`)}"`;
 }
 

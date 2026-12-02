@@ -97,8 +97,9 @@ printf %s "$t"`;
 export const reader = `${placed}[ -f "$p" ] || exit 20
 exec dd if="$p" bs=524288 skip="$2" count=1 2>/dev/null`;
 
-// value: one write of a machine's file or folder from its input, into a folder there under the name it was read by.
-// With keep, anything there, a link included, ends 21 and is never touched: a folder lands in one it makes itself,
+// value: one write of a machine's file or folder from its input. A path that is a folder, or a link to one, which is
+// followed under keep and replace alike, is the folder it lands in, under the name it was read by. With keep, anything
+// at the name it lands at, a link included, ends 21 and is never touched: a folder lands in one it makes itself,
 // which fails when anything took the name, and a file is made by the shell's own noclobber, closing the race. With
 // replace, what came lands whole in a folder of its own beside the name first; then a file over a file is one rename,
 // and anything else there is renamed aside, what came renamed in, and only then is the old one taken away, put back
