@@ -86,7 +86,9 @@ describe('trace', () => {
         );
 
         // Then - observed from /r it is no input
-        expect(observe(trace.accesses, '/r', () => 'anon_inode:[eventpoll]').inputs).toStrictEqual([]);
+        expect(observe(trace.accesses, '/r', () => 'anon_inode:[eventpoll]').inputs).toStrictEqual(
+            [],
+        );
     });
 
     test('keys a run on what it read of the tree before writing it', () => {
