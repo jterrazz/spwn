@@ -3,14 +3,16 @@ import { join } from 'node:path';
 
 import { untranslated } from './ledger.ts';
 import type { Named, Untranslated } from './ledger.ts';
+import { callBy } from './owing.ts';
 
 // value: what the repository holds of one zone: its Go tests, the titles of its TypeScript tests, its lines of
-// `untranslated.txt`, the calls its Go declares with what `compared.txt` says of each, and the calls the recorded lines
-// of the desktop ask.
+// `untranslated.txt`, the calls its Go declares, the calls the port declares and the calls `untranslated.txt` owes
+// (the differential compares those of the first the second holds), and the calls the recorded lines of the desktop ask.
 export type Facts = {
     readonly calls: readonly string[];
-    readonly compared: ReadonlyMap<string, string>;
+    readonly declared: ReadonlySet<string>;
     readonly goTests: readonly Named[];
+    readonly owedCalls: ReadonlySet<string>;
     readonly owed: readonly Untranslated[];
     readonly recorded: readonly string[];
     readonly refused: readonly string[];
@@ -72,18 +74,6 @@ function recordedCalls(root: string): readonly string[] {
     }
 }
 
-function comparedBy(source: string): ReadonlyMap<string, string> {
-    return new Map(
-        source
-            .split('\n')
-            .filter((one) => one !== '')
-            .map((one): [string, string] => {
-                const space = one.indexOf(' ');
-                return [one.slice(0, space), one.slice(space + 1)];
-            }),
-    );
-}
-
 // value: the lines of an `untranslated.txt` whose file is in the zone, and the lines it refused.
 export function owedIn(
     source: string,
@@ -98,26 +88,37 @@ export function owedIn(
 
 // invariant: a zone is a folder of the repository, and everything under it is its own: its Go tests (`func Test…`),
 // the titles of the tests its TypeScript writes, its lines of `untranslated.txt` by the file each names, and the calls
-// its Go declares outside its tests (`Name: "x.y"`); a zone that is no folder is refused, never read as empty.
-export function facts(root: string, zone: string): Facts | string {
+// its Go declares outside its tests (`Name: "x.y"`); a zone that is no folder is refused, never read as empty. The calls
+// the port declares are handed in, read by the caller from the engine's composition, never from a file of the ledger.
+export function facts(
+    root: string,
+    zone: string,
+    declared: ReadonlySet<string>,
+): Facts | string {
     const folder = join(root, zone);
     if (!existsSync(folder) || !statSync(folder).isDirectory()) {
         return `refused: ${zone} is no folder of the repository`;
     }
     const found = files(root, zone);
-    const own = owedIn(text(root, 'specs/port/untranslated.txt'), zone);
+    const source = text(root, 'specs/port/untranslated.txt');
+    const own = owedIn(source, zone);
     return {
         calls: found
             .filter((one) => one.endsWith('.go') && !one.endsWith('_test.go'))
             .flatMap((one) => matched(text(root, one), calledOf, 'call'))
             .toSorted(),
-        compared: comparedBy(text(root, 'specs/port/compared.txt')),
+        declared,
         goTests: found
             .filter((one) => one.endsWith('_test.go'))
             .flatMap((one) =>
                 matched(text(root, one), testOf, 'name').map((name) => ({ name, path: one })),
             ),
         owed: own.lines,
+        owedCalls: new Set(
+            untranslated(source)
+                .lines.filter((one) => one.path === callBy)
+                .map((one) => one.name),
+        ),
         recorded: recordedCalls(root),
         refused: own.refused,
         titles: new Set(
@@ -140,7 +141,7 @@ function lineCount(count: number): string {
 
 // value: the calls of a zone the differential compares, which it runs for and the recorded lines of which it holds.
 export function compares(found: Facts): readonly string[] {
-    return found.calls.filter((one) => found.compared.get(one) === 'compared');
+    return found.calls.filter((one) => found.declared.has(one));
 }
 
 function twinless(found: Facts): readonly string[] {
@@ -155,12 +156,11 @@ function twinless(found: Facts): readonly string[] {
 
 function unknown(found: Facts): readonly string[] {
     return found.calls
-        .filter((one) => found.compared.get(one) !== 'compared')
+        .filter((one) => !found.declared.has(one) && !found.owedCalls.has(one))
         .flatMap((one) => {
-            const said = found.compared.get(one) ?? 'is in no line of compared.txt';
             const recorded = found.recorded.filter((line) => line === one).length;
             return [
-                `the differential does not compare ${one}: compared.txt says ${said === 'unknown to the port' ? 'it is unknown to the port' : said}`,
+                `the differential does not compare ${one}: the port does not declare it and no line of untranslated.txt owes it`,
                 ...(recorded === 0
                     ? []
                     : [

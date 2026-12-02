@@ -1,11 +1,16 @@
 import { join } from 'node:path';
 
+import { calls } from '@spwn/core/engine/engine';
+
 import { compares, facts, judged, owedIn } from './layer.ts';
 import type { Level } from './layer.ts';
 import { held } from './stories.ts';
 
 // value: the commit the branch was cut from, which the two counts that only move one way are read at.
 const base = 'origin/rework/skeleton';
+const declared = new Set(
+    calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name),
+);
 const untranslatedFile = 'specs/port/untranslated.txt';
 const storiesFile = 'specs/port/stories.txt';
 
@@ -54,7 +59,7 @@ async function answer(): Promise<number> {
         );
         return 2;
     }
-    const found = facts(root, zone);
+    const found = facts(root, zone, declared);
     if (typeof found === 'string') {
         process.stderr.write(`${found}\n`);
         return 2;

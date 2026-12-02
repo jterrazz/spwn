@@ -20,8 +20,9 @@ function lay(root: string, files: Readonly<Record<string, string>>): void {
     }
 }
 
-// value: a repository of two zones: `core/one`, whose two Go tests are one twinned and one owed, and whose call is
-// compared; `core/two`, whose Go test has no twin and whose call the port does not know, though a recording asks it.
+// value: a repository of three zones: `core/one`, whose two Go tests are one twinned and one owed, and whose call the
+// port declares; `core/two`, whose Go test has no twin and whose call the port does not declare, though a recording asks
+// it; `core/three`, whose call the port does not declare and a line of untranslated.txt owes.
 function repository(): string {
     const root = mkdtempSync(join(tmpdir(), 'port-layer-'));
     folders.push(root);
@@ -36,15 +37,15 @@ function repository(): string {
         'core/one/one_test.go': 'func TestAlpha(t *testing.T) {}\nfunc TestBeta(t *testing.T) {}\n',
         'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
         'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
-        'specs/port/compared.txt': 'one.read compared\ntwo.show unknown to the port\n',
+        'core/three/three.go': 'var show = call.Declaration{\n\tName: "three.show",\n}\n',
         'specs/port/untranslated.txt':
-            'core/one/one_test.go::TestBeta owed by T1-KERNEL: needs the system brick\n',
+            'core/one/one_test.go::TestBeta owed by T1-KERNEL: needs the system brick\ncall::three.show owed by T4-THREE: the port does not declare it yet\n',
     });
     return root;
 }
 
 function zone(name: string): Facts {
-    const found = facts(repository(), name);
+    const found = facts(repository(), name, new Set(['one.read']));
     if (typeof found === 'string') {
         throw new TypeError(found);
     }
@@ -79,10 +80,18 @@ describe('layer', () => {
         const told = judged(found, green, { ...level, untranslated: { base: 0, now: 0 } });
         expect(told.missing).toStrictEqual([
             'core/two/two_test.go::TestGamma has no twin `testGamma` and no line of untranslated.txt',
-            'the differential does not compare two.show: compared.txt says it is unknown to the port',
+            'the differential does not compare two.show: the port does not declare it and no line of untranslated.txt owes it',
             '2 recorded lines of two.show cannot replay: the call is unknown to the port',
         ]);
         expect(told.lines).toContain('core/two does not match');
+    });
+
+    test('a call the port does not declare but a line of untranslated.txt owes is not missing', () => {
+        // Given - the zone `core/three`, whose one call is owed
+        const found = zone('core/three');
+
+        // Then - it matches
+        expect(judged(found, green, level).missing).toStrictEqual([]);
     });
 
     test('a red bun test and a raised ceiling each stop a zone that is otherwise whole', () => {
@@ -108,6 +117,6 @@ describe('layer', () => {
         const root = repository();
 
         // Then - a refusal
-        expect(facts(root, 'core/none')).toBe('refused: core/none is no folder of the repository');
+        expect(facts(root, 'core/none', new Set())).toBe('refused: core/none is no folder of the repository');
     });
 });
