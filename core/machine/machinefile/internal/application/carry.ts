@@ -188,7 +188,8 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
 // invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
 // authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
 // key that waits on it, and the rest run; a step whose guard was killed stops them all. Asked to keep, the record of
-// what was applied is written for the keys whose steps all ran.
+// what was applied is written for the keys whose steps all ran, and a record that cannot be kept is said only when no
+// guard was killed, which is the graver answer and is never hidden by it.
 async function ranAll(
     context: Context,
     given: Given,
@@ -214,7 +215,9 @@ async function ranAll(
         try {
             await keep(carrying.stopped);
         } catch (error) {
-            throw stepFailed.because('the record of what was applied', error);
+            if (carrying.halted === undefined) {
+                throw stepFailed.because('the record of what was applied', error);
+            }
         }
     }
     if (carrying.halted !== undefined) {
