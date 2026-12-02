@@ -58,7 +58,7 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 GUEST_TESTS := ./specs/systems/oracle
 PORT_GUEST  := ./specs/port/differential
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -162,6 +162,18 @@ port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the po
 	bun build --compile --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
 	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
+
+# invariant: the stories of the command line, unchanged, run against the TypeScript program: a marker under
+# .artifacts/port tells the stories' global setup to build `app/cli/spwn.bin.ts` for the length of the run, and is
+# removed after it. The runner's failures are the stories' own and never this target's; the report names each story,
+# and `specs/port/stories.txt` holds the count that passes, a floor that only rises.
+port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the floor of passing stories
+	mkdir -p .artifacts/port
+	rm -f .artifacts/port/stories.json
+	echo typescript > .artifacts/port/stories-build
+	pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
+	rm -f .artifacts/port/stories-build
+	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories.txt $(CURDIR)
 
 kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
 	mkdir -p .artifacts/kit-fuzz

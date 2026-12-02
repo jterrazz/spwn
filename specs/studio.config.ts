@@ -15,6 +15,8 @@ export default defineConfig({
                     'the program every name of a world of fake programs on the PATH runs, by its path',
                 'systems/oracle/__setup__/own-tart.ts':
                     "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
+                'port/__setup__/stories-run.ts':
+                    'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
