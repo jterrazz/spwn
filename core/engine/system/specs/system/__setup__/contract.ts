@@ -14,18 +14,29 @@ export interface Computer {
 
 export type Installs = (installed: Readonly<Record<string, Program>>) => Computer;
 
-// invariant: every runner that stands for a computer passes this one suite, under the title it is held to: the door
-// over the real kernel, and the fake over the emulated one, so the fake may stand for the computer in every proof.
-export function runnerContract(title: string, installs: Installs): void {
-    // value: a command run on the path of the suite's two folders, added to the environment it is given.
-    async function run(command: Command): Promise<Ran> {
+type Run = (command: Command) => Promise<Ran>;
+
+// value: a command run on the path of the suite's two folders, added to the environment it is given.
+function runOf(installs: Installs): Run {
+    return async (command) => {
         const { place, runner } = installs(suite);
         return await runner.run(context, {
             ...command,
             env: [...(command.env ?? []), `PATH=${place}/first:${place}/second`],
         });
-    }
+    };
+}
 
+// invariant: every runner that stands for a computer passes this one suite, under the title it is held to: the door
+// over the real kernel, and the fake over the emulated one, so the fake may stand for the computer in every proof.
+export function runnerContract(title: string, installs: Installs): void {
+    const run = runOf(installs);
+    found(title, installs, run);
+    given(title, run);
+    ended(title, installs, run);
+}
+
+function found(title: string, installs: Installs, run: Run): void {
     test(`${title}: a program that ran and failed is an answer, with its exit status and both its streams`, async () => {
         // Given - a program that says a line on each stream and exits 3
         // When - it is run
@@ -70,13 +81,17 @@ export function runnerContract(title: string, installs: Installs): void {
 
         // When - each is run
         const codes = await Promise.all(
-            commands.map(async (command) => await code(async () => await runner.run(context, command))),
+            commands.map(
+                async (command) => await code(async () => await runner.run(context, command)),
+            ),
         );
 
         // Then - none is a program
         expect(codes).toStrictEqual(commands.map(() => noProgram.code));
     });
+}
 
+function given(title: string, run: Run): void {
     test(`${title}: a child is given its environment alone`, async () => {
         // Given - a variable the engine has, and one the command is given
         // When - a program says each
@@ -98,7 +113,9 @@ export function runnerContract(title: string, installs: Installs): void {
         // Then - it read the value, then nothing
         expect([read.output, none.output]).toStrictEqual(['a value told', '']);
     });
+}
 
+function ended(title: string, installs: Installs, run: Run): void {
     test(`${title}: a program that says more than its bound is ended, and says why in its code`, async () => {
         // Given - a program that floods, and one that says 64 bytes
         // When - each is run under a bound

@@ -112,7 +112,10 @@ export const suite: Readonly<Record<string, Program>> = {
     'second/greets': { says: 'the second\n' },
 };
 
-export function installed(places: Places, programs: Readonly<Record<string, Program>> = suite): string {
+export function installed(
+    places: Places,
+    programs: Readonly<Record<string, Program>> = suite,
+): string {
     const place = places.place();
     for (const [at, program] of Object.entries(programs)) {
         install(join(place, at), script(program));

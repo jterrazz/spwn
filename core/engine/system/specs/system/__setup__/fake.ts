@@ -15,7 +15,9 @@ const owner = { gid: account.gid, uid: account.uid, umask: 0o022 };
 // value: where the fake lays the suite's programs, as the Go's fake held them.
 const place = '/fake';
 
-type Laid = { readonly file: string; readonly mode: number } | { readonly folder: Record<string, Laid> };
+type Laid =
+    | { readonly file: string; readonly mode: number }
+    | { readonly folder: Record<string, Laid> };
 
 // value: the programs installed as a tree of folders, each program a script at mode 0755, by the folder and the name
 // it is found at.
@@ -31,7 +33,10 @@ function treeOf(installed: Readonly<Record<string, Program>>): Record<string, La
 
 // value: a computer of the system named, emulated: one user's machine, the programs laid under `/fake`, and the
 // system brick's runner over a process of that user.
-export function fake(system: (typeof fakeSystems)[number], installed: Readonly<Record<string, Program>>): Computer {
+export function fake(
+    system: (typeof fakeSystems)[number],
+    installed: Readonly<Record<string, Program>>,
+): Computer {
     const home = system === 'darwin' ? '/Users/neo' : '/home/neo';
     const seed = defineSeed({
         slices: {
