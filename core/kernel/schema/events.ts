@@ -28,7 +28,8 @@ function streamStart(p: Scan): Event {
 }
 
 function appendTagDirective(p: Scan, value: Directive, duplicates: boolean, mark: Mark): void {
-    if (!p.tagDirectives.some((one) => one.handle === value.handle)) {
+    if (!p.tagHandles.has(value.handle)) {
+        p.tagHandles.add(value.handle);
         p.tagDirectives.push(value);
     } else if (!duplicates) {
         throw parserError(p, 'found duplicate %TAG directive', mark);
@@ -139,6 +140,7 @@ function documentEnd(p: Scan): Event {
         skipToken(p);
     }
     p.tagDirectives.length = 0;
+    p.tagHandles.clear();
     p.state = 'document-start';
     takeComments(p);
     return eventOf('document-end', token.start);

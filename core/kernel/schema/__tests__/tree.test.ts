@@ -24,6 +24,8 @@ function numbered(count: number, one: (i: number) => string, between: string): s
     return Array.from({ length: count }, (_, i) => one(i)).join(between);
 }
 
+const directives = numbered(30_000, (i) => `%TAG !${i.toString(36)}! x`, '\n');
+
 // value: 400 kB of a document as a hostile writer shapes it, each a way a naive reading turns quadratic: one long
 // text, one long key that is no key, many keys, many items, a JSON line of many keys, deep nestings, many anchors,
 // runs of tabs wherever a tab is written, comments, empty lines and marks of documents.
@@ -47,6 +49,7 @@ const hostile = {
     'lines of a tab and a comment': `${head}${steps}#\n${'\t#\n'.repeat(130_000)}`,
     'many anchors': `${head}${steps}tags: [${numbered(40_000, (i) => `&a${String(i)} x`, ', ')}]\n`,
     'many comments': `${head}${steps}${'  # c\n# d\n'.repeat(40_000)}`,
+    'many directives of tags': `${directives}\n---\n${head}${steps}`,
     'many items': `${head}${steps}tags: [${'x, '.repeat(130_000)}x]\n`,
     'many keys': `${head}${steps}${numbered(40_000, (i) => `k${String(i)}: x`, '\n')}\n`,
     'many keys written twice': `${head}${steps}${'twice: x\n'.repeat(45_000)}`,

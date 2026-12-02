@@ -155,6 +155,7 @@ export type Scan = {
     streamEndProduced: boolean;
     streamStartProduced: boolean;
     readonly tagDirectives: Directive[];
+    readonly tagHandles: Set<string>;
     tokenAvailable: boolean;
     readonly tokens: Token[];
     tokensParsed: number;
@@ -198,6 +199,7 @@ export function scanOf(raw: Uint8Array): Scan {
         streamEndProduced: false,
         streamStartProduced: false,
         tagDirectives: [],
+        tagHandles: new Set(),
         tokenAvailable: false,
         tokens: [],
         tokensParsed: 0,
