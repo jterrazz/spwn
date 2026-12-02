@@ -198,7 +198,10 @@ export function judgedAskings(
     oracle: (line: string) => string,
     byRefusal = false,
 ): { readonly asked: readonly Asking[]; readonly differences: readonly string[] } {
-    const judged = asked.map((one): Asking => ({ ...one, kind: judgedKind(one, oracle, byRefusal) }));
+    const judged = asked.map((one): Asking => ({
+        ...one,
+        kind: judgedKind(one, oracle, byRefusal),
+    }));
     const otherwise = judged.some((one) => one.kind === 'recorded' || one.kind === 'written');
     return {
         asked: judged,

@@ -6,6 +6,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 
 import { divergences, engines, untranslated } from '../../__setup__/ledger.ts';
+import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import {
     compare,
     listed,
@@ -28,7 +29,6 @@ import {
 } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy } from '../__setup__/owing.ts';
-import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';

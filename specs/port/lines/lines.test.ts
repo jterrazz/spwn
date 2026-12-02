@@ -200,7 +200,9 @@ describe('lines', () => {
 
     test('refused.txt is read whole: a call and why, or the line is refused', () => {
         // Given - a sound listing, a call with no reason, and a line that names no call
-        const read = refusedCalls('needs.show nothing needs the owner\nneeds.fix\nnot a call why\n');
+        const read = refusedCalls(
+            'needs.show nothing needs the owner\nneeds.fix\nnot a call why\n',
+        );
 
         // Then - the one sound call listed, the two others refused by their line
         expect([[...read.calls], read.refused]).toStrictEqual([
@@ -237,9 +239,7 @@ describe('lines', () => {
         ]).toStrictEqual([
             ['recorded-refusal', 'unaccepted', 'refused'],
             1,
-            [
-                'the differential compares machines.show on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
-            ],
+            [`the differential compares machines.show on no line the oracle answered: ${repair}`],
         ]);
     });
 

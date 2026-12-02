@@ -19,7 +19,11 @@ export function differingOf(text: string): {
         if (line === '') {
             continue;
         }
-        if (!/^[0-7]{3,4}$/u.test(mode) || kind === '' || !/^(amendment|DECISIONS) /u.test(named)) {
+        if (
+            !/^[0-7]{3,4}$/u.test(mode) ||
+            kind === '' ||
+            !/^(?:amendment|DECISIONS) /u.test(named)
+        ) {
             refused.push(
                 `bytes.txt:${String(index + 1)}: \`${line}\` is no \`<path> <kind> <mode> <amendment or DECISIONS ...>\``,
             );

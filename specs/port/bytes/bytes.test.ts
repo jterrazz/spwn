@@ -2,7 +2,7 @@ import { differingBytes, differingOf } from '../__setup__/bytes.ts';
 
 const memory = '.local/state/spwn-next/memory.db';
 
-const listed = differingOf(`${memory} file 600 amendment 71 (a): one shape with a stamp\n`).listed;
+const { listed } = differingOf(`${memory} file 600 amendment 71 (a): one shape with a stamp\n`);
 
 describe('bytes', () => {
     test('a file both engines leave of the kind and mode listed is let through whatever its bytes, and no other difference', () => {

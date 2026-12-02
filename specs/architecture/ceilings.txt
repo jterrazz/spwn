@@ -1,7 +1,7 @@
 api ceiling 31
 app/cli/presentation/presenter/pending.txt ceiling 127
 app/cli/specs/stories/pending.txt ceiling 457
-compared floor 1
+compared floor 18
 core/plugin/specs/schema/pending.txt ceiling 154
 extensions/accounts/specs/stories/pending.txt ceiling 15
 extensions/activity/specs/stories/pending.txt ceiling 7

@@ -19,10 +19,18 @@ awake.show unknown to the port
 board.post dropped by a decision
 board.read dropped by a decision
 configuration.show unknown to the port
-devices.forget unknown to the port
-devices.list unknown to the port
-devices.pair unknown to the port
-devices.show unknown to the port
+devices.forget compared
+  refusal {"call":"devices.forget","input":{"device":"spwn"}}
+  refused {"call":"devices.forget","input":{"device":"spwn","undeclared":true}}
+devices.list compared
+  accepted {"call":"devices.list","input":{}}
+  refused {"call":"devices.list","input":{"undeclared":true}}
+devices.pair compared
+  refusal {"call":"devices.pair","input":{"channels":"spwn","key":"spwn","name":"spwn"}}
+  refused {"call":"devices.pair","input":{"channels":"spwn","key":"spwn","name":"spwn","undeclared":true}}
+devices.show compared
+  refusal {"call":"devices.show","input":{"device":"spwn"}}
+  refused {"call":"devices.show","input":{"device":"spwn","undeclared":true}}
 engine.beat unknown to the port
 engine.doctor unknown to the port
 engine.judge unknown to the port
@@ -35,7 +43,7 @@ engine.status compared
   accepted {"call":"engine.status","input":{}}
   refused {"call":"engine.status","input":{"undeclared":true}}
 engine.uninstall unknown to the port
-engine.upgrade unknown to the port
+engine.upgrade dropped by a decision
 extensions.list unknown to the port
 extensions.off unknown to the port
 extensions.on unknown to the port
@@ -78,19 +86,36 @@ machines.stop unknown to the port
 machines.unlock unknown to the port
 machines.wake unknown to the port
 machines.watch unknown to the port
-memory.dump unknown to the port
-memory.reset unknown to the port
+memory.dump compared
+  written {"call":"memory.dump","input":{"store":"device.book"}}
+  unaccepted {"call":"memory.dump","input":{"store":"spwn"}}
+  refused {"call":"memory.dump","input":{"store":"spwn","undeclared":true}}
+memory.reset compared
+  refusal {"call":"memory.reset","input":{}}
+  refused {"call":"memory.reset","input":{"undeclared":true}}
 navigation.read unknown to the port
-needs.clear unknown to the port
-needs.fix unknown to the port
-needs.list unknown to the port
-needs.show unknown to the port
+needs.clear compared
+  refusal {"call":"needs.clear","input":{"id":"spwn"}}
+  refused {"call":"needs.clear","input":{"id":"spwn","undeclared":true}}
+needs.fix compared
+  refusal {"call":"needs.fix","input":{"id":"spwn"}}
+  refused {"call":"needs.fix","input":{"id":"spwn","undeclared":true}}
+needs.list compared
+  accepted {"call":"needs.list","input":{"all":"spwn"}}
+  refused {"call":"needs.list","input":{"all":"spwn","undeclared":true}}
+needs.show compared
+  refusal {"call":"needs.show","input":{"id":"spwn"}}
+  refused {"call":"needs.show","input":{"id":"spwn","undeclared":true}}
 overview.brief unknown to the port
 overview.read unknown to the port
 pages.list unknown to the port
 pages.read unknown to the port
-permissions.ask unknown to the port
-permissions.list unknown to the port
+permissions.ask compared
+  refusal {"call":"permissions.ask","input":{"permission":"spwn"}}
+  refused {"call":"permissions.ask","input":{"permission":"spwn","undeclared":true}}
+permissions.list compared
+  accepted {"call":"permissions.list","input":{}}
+  refused {"call":"permissions.list","input":{"undeclared":true}}
 plugins.install unknown to the port
 plugins.list unknown to the port
 plugins.move unknown to the port
@@ -138,10 +163,20 @@ storage.move unknown to the port
 storage.show unknown to the port
 teams.list dropped by a decision
 teams.show dropped by a decision
-vault.add unknown to the port
-vault.grant unknown to the port
-vault.list unknown to the port
-vault.remove unknown to the port
-vault.revoke unknown to the port
+vault.add compared
+  refusal {"call":"vault.add","input":{"from-sign-in":"spwn","kind":"spwn","name":"spwn"}}
+  refused {"call":"vault.add","input":{"from-sign-in":"spwn","kind":"spwn","name":"spwn","undeclared":true}}
+vault.grant compared
+  refusal {"call":"vault.grant","input":{"secret":"spwn","to":"spwn"}}
+  refused {"call":"vault.grant","input":{"secret":"spwn","to":"spwn","undeclared":true}}
+vault.list compared
+  accepted {"call":"vault.list","input":{}}
+  refused {"call":"vault.list","input":{"undeclared":true}}
+vault.remove compared
+  refusal {"call":"vault.remove","input":{"secret":"spwn"}}
+  refused {"call":"vault.remove","input":{"secret":"spwn","undeclared":true}}
+vault.revoke compared
+  refusal {"call":"vault.revoke","input":{"from":"spwn","secret":"spwn"}}
+  refused {"call":"vault.revoke","input":{"from":"spwn","secret":"spwn","undeclared":true}}
 workflows.list dropped by a decision
 workflows.run dropped by a decision
