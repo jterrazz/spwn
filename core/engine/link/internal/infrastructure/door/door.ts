@@ -14,19 +14,17 @@ import { carry } from './carried.ts';
 import type { Serving } from './carried.ts';
 import { judge } from './judge.ts';
 import type { Judged, Recognize } from './judge.ts';
-import { agreed, algorithms, broke, hostKeyOf, signer, signing } from './key.ts';
+import { agreed, algorithms, broke, hostKeyOf, signer, signing, strict } from './key.ts';
 import type { Key } from './key.ts';
 import { Started } from './started.ts';
 import { channelType, handshake } from './wire.ts';
 
 // value: the door of this Mac as ssh answers it: its device key, the book's answer to a key, and the link's own door,
 // the challenge, the hello and each frame, each asked under the key ssh proved; who is told what broke while it
-// answered a connection, none for a door that says nothing; who reads the library's own account of each handshake,
-// none outside a proof; and what runs `cut` once `after` is spent, with the stop that disarms it: the system's timer
-// when none, and a proof's own, which no real clock waits on.
+// answered a connection, none for a door that says nothing; and what runs `cut` once `after` is spent, with the stop
+// that disarms it: the system's timer when none, and a proof's own, which no real clock waits on.
 export type Door = Serving & {
     readonly after?: ((after: number, cut: () => void) => () => void) | undefined;
-    readonly debug?: ((line: string) => void) | undefined;
     readonly key: Key;
     readonly recognize: Recognize;
 };
@@ -127,6 +125,11 @@ function welcome(answering: Answering, connection: Connection): void {
                 ),
             );
             socket.destroy();
+            return;
+        }
+        if (!strict(connection)) {
+            ended(new Error('the peer did not ask for the strict key exchange'));
+            socket.destroy();
         }
     });
     connection.on('authentication', (asked) => {
@@ -153,10 +156,8 @@ function welcome(answering: Answering, connection: Connection): void {
 
 // value: the ssh server of one connection, which says when both keys are proved.
 function serverOf(answering: Answering, host: ParsedKey, ready: () => void): Listener {
-    const { debug } = answering.door;
     const server = new Server({
         algorithms: algorithms(signing()),
-        ...(debug === undefined ? {} : { debug }),
         hostKeys: [{ key: host }],
         ident: version,
     });

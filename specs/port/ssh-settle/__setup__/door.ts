@@ -17,11 +17,6 @@ export interface DoorTerms {
     readonly serve: (line: string, op: number, body: Buffer) => Reply | undefined;
 }
 
-let strict = 0;
-
-// value: the connections this process's door has seen negotiate the strict key exchange.
-export const strictKex = (): number => strict;
-
 const served = async (
     terms: DoorTerms,
     op: number,
@@ -38,16 +33,14 @@ const served = async (
 
 // invariant: one connection is answered by the link's own door (`core/engine/link`), with a device key that signs by a
 // Promise, a book that trusts what `recognize` says and a link that serves what `serve` says; what ends the
-// connection is its verdict, never an error of the run.
+// connection is its verdict, never an error of the run. The door refuses a peer that does not ask for the strict key
+// exchange, so every connection it proves was one.
 export const answer = async (terms: DoorTerms, socket: Duplex): Promise<string> => {
     try {
         await answered(
             {
                 challenge: async (_context, line) =>
                     await served(terms, askChallenge, line, new Uint8Array()),
-                debug: (line) => {
-                    strict += line.includes('strict KEX mode enabled') ? 1 : 0;
-                },
                 greet: async (_context, line, body) => await served(terms, askGreet, line, body),
                 key: asynchronous(terms.key),
                 recognize: async (_context, line) => {

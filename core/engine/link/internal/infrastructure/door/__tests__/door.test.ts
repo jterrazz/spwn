@@ -4,7 +4,7 @@ import { dial, opened } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
 import { channelType } from '../wire.ts';
-import { book, Held, outcome, pair, refusal, row, turns } from './__setup__/held.ts';
+import { book, Held, outcome, pair, refusal, row, turns, withoutStrict } from './__setup__/held.ts';
 
 // value: ssh's reason a channel of a type unknown is refused.
 const unknownChannelType = 3;
@@ -212,6 +212,38 @@ describe('door', () => {
 
         // Then - the door said why, the dialer got no link, and nothing was served
         expect(said).toBe('the book forgot the key');
+        expect(dialed).toBeInstanceOf(Error);
+        expect(served).toStrictEqual([]);
+    });
+
+    // invariant: the door refuses a handshake whose peer does not ask for the strict key exchange, which ssh2 enforces
+    // only when both ends ask (plan amendment 60, `specs/port/divergences.md`, "The link's transport"): x/crypto
+    // accepted such a peer, the door does not, and nothing is proved or served.
+    test('a peer that does not ask for the strict key exchange is refused before it logs in', async () => {
+        // Given - a door that serves, and a dialer whose key exchange does not carry the strict marker
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const served: string[] = [];
+        const door: Door = {
+            key: mini.key,
+            recognize: book(studio),
+            serve: async () => {
+                served.push('served');
+                return await Promise.resolve(Buffer.from('served'));
+            },
+        };
+        const [near, far] = await pair();
+        const answered = refusal(answer(door, context, far));
+
+        // When - the dialer dials it
+        const dialed = await outcome(
+            dial(context, withoutStrict(near), studio.key, mini.fingerprint),
+        );
+        const said = await answered;
+
+        // Then - the door refused it for that, the dial got no link, and nothing was served
+        expect(said).toBe('the peer did not ask for the strict key exchange');
         expect(dialed).toBeInstanceOf(Error);
         expect(served).toStrictEqual([]);
     });

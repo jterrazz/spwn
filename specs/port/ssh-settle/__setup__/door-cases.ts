@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 
 import { algorithmCases } from './cases.ts';
 import type { Case, Ran, Run } from './cases.ts';
-import { answer, strictKex } from './door.ts';
+import { answer } from './door.ts';
 import { deviceKey } from './enclave.ts';
 import type { DeviceKey } from './enclave.ts';
 import { listen, peerDial } from './peers.ts';
@@ -36,13 +36,11 @@ export const openDoor = async (oracle: Oracle): Promise<Door> => {
 const algorithmRun = (door: Door, oracle: Oracle, each: Case): Run => ({
     name: `the door: ${each.name}`,
     run: async (): Promise<Ran> => {
-        const before = strictKex();
         const ts = await peerDial(door.port, each.override, { keys: [door.peer] });
-        const strict = strictKex() > before;
         const go = await peerDial(oracle.door, each.override, { keys: [door.peer] });
         return {
-            actual: { go: go.outcome, strict: ts.outcome !== 'proved' || strict, ts: ts.outcome },
-            expected: { go: each.go, strict: true, ts: each.ts },
+            actual: { go: go.outcome, ts: ts.outcome },
+            expected: { go: each.go, ts: each.ts },
             name: `the door: ${each.name}`,
             said: `${ts.said} | ${go.said}`,
         };

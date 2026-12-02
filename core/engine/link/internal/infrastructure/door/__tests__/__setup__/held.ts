@@ -2,6 +2,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 import { connect, createServer } from 'node:net';
 import type { Socket } from 'node:net';
+import { Duplex } from 'node:stream';
 
 import type { Context } from '../../../../../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../../../../device/contract/device.ts';
@@ -163,6 +164,48 @@ export async function pair(): Promise<readonly [near: Socket, far: Socket]> {
     const far = await accepted;
     server.close();
     return [near, far];
+}
+
+// value: the strict key exchange's marker as a client sends it in its KEXINIT, and the same bytes of another name.
+const marker = Buffer.from('kex-strict-c-v00@openssh.com');
+const other = Buffer.from('kex-strict-x-v00@openssh.com');
+
+// value: a connection whose client does not ask for the strict key exchange: ssh2's client always does, so the one
+// marker it writes in its KEXINIT, plain text before any key is agreed, is renamed to the same length of another word,
+// which the door cannot read as the marker.
+export function withoutStrict(socket: Socket): Duplex {
+    const proxy = new Duplex({
+        destroy(error, done) {
+            socket.destroy(error ?? undefined);
+            done(error);
+        },
+        final(done) {
+            socket.end(done);
+        },
+        read() {
+            socket.resume();
+        },
+        write(chunk: Buffer, _encoding, done) {
+            const written = Buffer.from(chunk);
+            const at = written.indexOf(marker);
+            if (at !== -1) {
+                other.copy(written, at);
+            }
+            socket.write(written, done);
+        },
+    });
+    socket.on('data', (chunk: Buffer) => {
+        if (!proxy.push(chunk)) {
+            socket.pause();
+        }
+    });
+    socket.on('end', () => {
+        proxy.push(null);
+    });
+    socket.on('close', () => {
+        proxy.destroy();
+    });
+    return proxy;
 }
 
 // value: the turns of the loop the proof lets pass, so what was queued runs, with no clock waited on.

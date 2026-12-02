@@ -56,6 +56,18 @@ export function agreed(negotiated: Negotiated, serverHostKey: readonly string[])
     );
 }
 
+// value: whether a connection's key exchange was the strict one, which ssh2 holds on the protocol it speaks once it
+// has read the peer's KEXINIT: true when the peer asked for it with `kex-strict-c-v00@openssh.com`. Both clients of
+// the door, the Go dial and the TypeScript dial, send that marker, and a peer that does not is refused.
+export function strict(connection: object): boolean {
+    const protocol: unknown = Reflect.get(connection, '_protocol');
+    return (
+        typeof protocol === 'object' &&
+        protocol !== null &&
+        Reflect.get(protocol, '_strictMode') === true
+    );
+}
+
 // value: the cut of what broke while a key signed, with what it said.
 export const broke = 'the door broke while it answered a connection';
 
