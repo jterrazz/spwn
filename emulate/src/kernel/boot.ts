@@ -19,7 +19,7 @@ function rooted(path: string): string {
 }
 
 // value: the path from the root a folder is at, climbing from it by the names its folders hold it by.
-function placeOf(files: Files, folder: number): string {
+export function placeOf(files: Files, folder: number): string {
     const names: string[] = [];
     for (let at = folder; at !== files.state.root;) {
         const above = files.inode(at).parent;

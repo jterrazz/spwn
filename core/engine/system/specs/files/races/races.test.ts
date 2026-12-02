@@ -2,7 +2,8 @@ import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { createSystem } from '../../../composition.ts';
 import type { Files } from '../../../contract/files.ts';
 import type { Door, Kernel } from '../../../contract/kernel.ts';
-import { bytes, code, context, Disk, kernels, settled } from '../__setup__/disk.ts';
+import { bytes, code, context, Disk } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 import type { Ground } from '../__setup__/disk.ts';
 
 // value: what another does on the ground the moment the door is asked a verb: told the verb, the name it is handed and

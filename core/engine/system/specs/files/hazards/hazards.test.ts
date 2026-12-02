@@ -1,5 +1,6 @@
 import { zip } from '../__setup__/archives.ts';
-import { bytes, code, context, kernels, settled } from '../__setup__/disk.ts';
+import { bytes, code, context } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 import { asLaid, hazardous, link, untouched } from '../__setup__/hazardous.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';

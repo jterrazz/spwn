@@ -1,6 +1,8 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { kernels, settled } from '../__setup__/disk.ts';
+import { localOf } from '../__setup__/disk.ts';
+import { realKernels } from '../__setup__/real.ts';
 
 // value: the bytes of a file moved: many times the chunk a copy reads at a time, and few enough to make on a guest.
 const size = 256;
@@ -16,10 +18,33 @@ async function sumOf(path: string): Promise<string> {
     return sum.digest('hex');
 }
 
-describe('memory', () => {
-    afterEach(settled);
+// value: how many descriptors this process holds, as its system lists them.
+function descriptors(): number {
+    return readdirSync(existsSync('/proc/self/fd') ? '/proc/self/fd' : '/dev/fd').length;
+}
 
-    test.each(kernels({ real: true }))(
+describe('memory', () => {
+    test.each(realKernels())(
+        'real-only: the files of a root asked 500 times hold one descriptor (%s)',
+        async (_name, open) => {
+            // Given - the system opened, a root, and the descriptors this process holds once its files are asked
+            const ground = await open();
+            const local = await localOf(ground);
+            const root = await ground.folder('root-');
+            await local.files(root);
+            const before = descriptors();
+
+            // When - they are asked 499 times more
+            for (let asked = 1; asked < 500; asked += 1) {
+                await local.files(root);
+            }
+
+            // Then - no descriptor more is held
+            expect(descriptors()).toBe(before);
+        },
+    );
+
+    test.each(realKernels())(
         'real-only: a file many times the chunk is moved whole, summed as it streams, in bounded memory (%s)',
         async (_name, open) => {
             // Given - a file of 256 MiB of random bytes in a folder of the root

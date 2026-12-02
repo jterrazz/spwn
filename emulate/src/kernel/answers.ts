@@ -15,13 +15,14 @@ export interface Answers {
 }
 
 // invariant: the door's carriage, `carried` and `load`, answers what the door is and not what the files are, so it comes
-// through no branch: every case's grounding loads the door by them on both kernels.
+// through no branch: every case's grounding loads the door by them on both kernels. The process verbs come by
+// `carried` too: their branches are `processBranches`, each taken by a kernel case on both kernels.
 
-// invariant: what the emulated kernel does not hold yet is refused, never answered: the processes, the sockets and
-// the stream a process is held by are EMULATE-PROCESS's, and an answer nobody proved is no answer.
+// invariant: what the emulated kernel does not hold yet is refused, never answered: the peer of a connection and the
+// stream a process is held by have no case yet, and an answer nobody proved is no answer.
 export function unheld(verb: string): never {
     throw new RefusedError(
-        `nobody has proven what ${verb} answers on the emulated kernel yet: it comes with EMULATE-PROCESS`,
+        `nobody has proven what ${verb} answers on the emulated kernel yet: add a case`,
     );
 }
 

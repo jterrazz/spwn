@@ -2,7 +2,7 @@ import type { Call, KernelCase, KernelSystem } from '@spwn/specs/systems/kernel'
 import { answerFor, isRecord, matches } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
-import { child, isChild, verbs } from './calls.ts';
+import { child, isChild, isDialled, isListener, verbs } from './calls.ts';
 import type { Grounded, Run } from './calls.ts';
 
 // invariant: this runner holds a case to any kernel it is handed and reaches no real one: the real kernel's runner is
@@ -40,6 +40,13 @@ async function called(run: Run, call: Call, at: number): Promise<string | undefi
 }
 
 async function ended(run: Run): Promise<void> {
+    for (const kept of run.kept.values()) {
+        if (isListener(kept)) {
+            kept.stop();
+        } else if (isDialled(kept)) {
+            kept.end();
+        }
+    }
     await Promise.all(
         [...run.kept.values()]
             .filter(isChild)

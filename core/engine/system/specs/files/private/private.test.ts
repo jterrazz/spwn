@@ -1,6 +1,7 @@
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { readOnly } from '../../../composition.ts';
-import { bytes, context, fresh, kernels, settled, text } from '../__setup__/disk.ts';
+import { bytes, context, fresh, text } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 describe('private', () => {
     afterEach(settled);

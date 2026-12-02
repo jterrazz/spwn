@@ -1,5 +1,5 @@
 import type { Call, KernelSystem } from '@spwn/specs/systems/kernel';
-import { isRecord, refusedName } from '@spwn/specs/systems/kernel';
+import { folderGiven, isRecord, refusedName } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
 import type { Door, Kernel } from './ground.ts';
@@ -7,7 +7,34 @@ import type { Door, Kernel } from './ground.ts';
 type Child = Extract<Awaited<ReturnType<Kernel['spawn']>>, { value: unknown }>['value'];
 
 // value: the programs a case may start: the system's own, named whole, the one place a case names a path from the root.
-const programs = new Set(['/bin/pwd', '/bin/sh', '/bin/sleep', '/usr/bin/env']);
+const programs = new Set(['/bin/cat', '/bin/pwd', '/bin/sh', '/bin/sleep', '/usr/bin/env']);
+
+type Listener = Extract<Awaited<ReturnType<Kernel['listen']>>, { value: unknown }>['value'];
+type Dialled = Extract<Awaited<ReturnType<Kernel['dial']>>, { value: unknown }>['value'];
+
+export function isListener(kept: unknown): kept is Listener {
+    return isRecord(kept) && typeof kept.accept === 'function' && typeof kept.stop === 'function';
+}
+
+export function isDialled(kept: unknown): kept is Dialled {
+    return isRecord(kept) && typeof kept.end === 'function' && !('exited' in kept);
+}
+
+function listener(run: Run, name: unknown): Listener {
+    const kept = run.kept.get(String(name));
+    if (!isListener(kept)) {
+        throw new TypeError(`${JSON.stringify(name)} names no socket listened on`);
+    }
+    return kept;
+}
+
+function dialled(run: Run, name: unknown): Dialled {
+    const kept = run.kept.get(String(name));
+    if (!isDialled(kept)) {
+        throw new TypeError(`${JSON.stringify(name)} names no socket dialled`);
+    }
+    return kept;
+}
 
 // value: a kernel a case runs on: the kernel, its door, the folder the case stands in and its descriptor, the words its
 // answers are read with, the system whose answers it is held to, and, for the emulated kernel, the branches its answers
@@ -115,6 +142,11 @@ function environment(call: Call): Readonly<Record<string, string>> {
 type Verb = (run: Run, call: Call) => Promise<unknown>;
 
 export const verbs: Readonly<Record<string, Verb>> = {
+    accept: async (run, call) => {
+        const connection = await listener(run, call.listener).accept();
+        connection?.close();
+        return connection === undefined ? { value: null } : { value: {} };
+    },
     bootClose: async (run, call) => await run.kernel.boot.close(fd(run, call)),
     bootReaddir: async (run, call) => {
         const told = await run.kernel.boot.readdir(join(run.root, named(call, 'path')));
@@ -123,6 +155,7 @@ export const verbs: Readonly<Record<string, Verb>> = {
     chmod: async (run, call) =>
         await run.kernel.boot.chmod(join(run.root, named(call, 'path')), number(call, 'mode')),
     close: async (run, call) => await run.door.close(fd(run, call)),
+    dial: async (run, call) => await run.kernel.dial(join(run.root, named(call, 'path'))),
     dup: async (run, call) => await run.door.dup(fd(run, call)),
     fchmod: async (run, call) => await run.kernel.boot.fchmod(fd(run, call), number(call, 'mode')),
     fchmodat: async (run, call) =>
@@ -135,6 +168,27 @@ export const verbs: Readonly<Record<string, Verb>> = {
     getpgid: async (run, call) => await run.door.getpgid(pid(run, call)),
     getpwuid: async (run) => await run.door.getpwuid(),
     getsid: async (run, call) => await run.door.getsid(pid(run, call)),
+    heard: async (run, call) => {
+        const started = child(run, call.child);
+        const wanted = text(call, 'text');
+        let told = '';
+        while (told.length < wanted.length) {
+            const chunk = await started.output();
+            if (chunk === undefined) {
+                break;
+            }
+            told += Buffer.from(chunk).toString('utf8');
+        }
+        return { value: told };
+    },
+    hush: async (run, call) => {
+        await child(run, call.child).close();
+        return { value: null };
+    },
+    hangup: async (run, call) => {
+        dialled(run, call.dialled).end();
+        return await Promise.resolve({ value: null });
+    },
     input: async (run, call) => {
         const started = child(run, call.child);
         const wrote = await started.write(new TextEncoder().encode(text(call, 'text')));
@@ -151,6 +205,12 @@ export const verbs: Readonly<Record<string, Verb>> = {
     },
     linkat: async (run, call) =>
         await run.door.linkat(fd(run, call, 'dir'), named(call, 'from'), named(call, 'to')),
+    listen: async (run, call) =>
+        await run.kernel.listen(
+            fd(run, call, 'dir'),
+            named(call, 'name'),
+            number(call, 'mode', 0o600),
+        ),
     lstat: async (run, call) => await run.kernel.boot.lstat(join(run.root, named(call, 'path'))),
     mkdir: async (run, call) =>
         await run.kernel.boot.mkdir(join(run.root, named(call, 'path')), number(call, 'mode')),
@@ -196,11 +256,23 @@ export const verbs: Readonly<Record<string, Verb>> = {
         await run.kernel.spawn({
             args: Array.isArray(call.args) ? call.args.map(String) : [],
             environment: environment(call),
-            ...(call.folder === undefined ? {} : { folder: join(run.root, named(call, 'folder')) }),
+            ...folderGiven(call, run.root),
             program: program(run, call),
             session: call.session === true,
             streams: 'piped',
         }),
+    said: async (run, call) => {
+        const started = child(run, call.child);
+        const [output, errors] = await Promise.all([
+            drained(started.output),
+            drained(started.errors),
+        ]);
+        return { value: { errors, output } };
+    },
+    stop: async (run, call) => {
+        listener(run, call.listener).stop();
+        return await Promise.resolve({ value: null });
+    },
     stat: async (run, call) => await run.kernel.boot.stat(join(run.root, named(call, 'path'))),
     symlinkat: async (run, call) =>
         await run.door.symlinkat(fd(run, call, 'dir'), named(call, 'name'), named(call, 'target')),

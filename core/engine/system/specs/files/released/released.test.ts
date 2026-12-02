@@ -1,6 +1,6 @@
 import { released } from '../../../internal/application/move.ts';
 import { Reach } from '../../../internal/application/reach.ts';
-import { kernels, settled } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 describe('released', () => {
     afterEach(settled);

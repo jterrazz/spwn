@@ -51,8 +51,23 @@ export function processOf(
 export async function runEmulatedCase(
     laid: KernelCase,
     system: KernelSystem,
+    branches?: Set<string>,
 ): Promise<readonly string[]> {
     const machine = machineOf(system);
+    try {
+        return await runOnMachine(machine, laid, system);
+    } finally {
+        for (const branch of machine.processBranches) {
+            branches?.add(`${system}: ${branch}`);
+        }
+    }
+}
+
+async function runOnMachine(
+    machine: Machine,
+    laid: KernelCase,
+    system: KernelSystem,
+): Promise<readonly string[]> {
     const root = caseRoot(system);
     const beside = `${root}-door`;
     const owner = { gid: user.gid, uid: user.uid, umask: 0o022 };

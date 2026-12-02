@@ -1,16 +1,15 @@
 import { linkSync } from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
-import { bytes, code, context, kernels, settled, text } from '../__setup__/disk.ts';
+import { bytes, code, context, text } from '../__setup__/disk.ts';
 import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
+import { realKernels } from '../__setup__/real.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
 
 describe('real', () => {
-    afterEach(settled);
-
-    test.each(kernels({ processes: true }))(
+    test.each(realKernels())(
         `${title}: a pipe is no file, and nothing waits on it (%s)`,
         async (_name, open) => {
             // Given - a pipe at a name, and a pipe at a folder's name
@@ -40,7 +39,7 @@ describe('real', () => {
         },
     );
 
-    test.each(kernels({ processes: true }))(
+    test.each(realKernels())(
         `${title}: a pipe under a folder is listed by its name, is no folder, and nothing waits on it (%s)`,
         async (_name, open) => {
             // Given - a pipe in a folder
@@ -59,7 +58,7 @@ describe('real', () => {
         },
     );
 
-    test.each(kernels({ processes: true }))(
+    test.each(realKernels())(
         `${title}: a folder swapped for a link and back while it is read and written never lets one through (%s)`,
         async (_name, open) => {
             // Given - a folder of the home, swapped for a link outside and back by another, over and over
@@ -106,7 +105,7 @@ describe('real', () => {
         },
     );
 
-    test.each(kernels({ processes: true }))(
+    test.each(realKernels())(
         `${title}: a folder another holds keeps a write out until it is let go, and a done context ends the wait (%s)`,
         async (_name, open) => {
             // Given - the home held by a lock another took
@@ -151,7 +150,7 @@ describe('real', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: a pipe is neither a file nor a folder to trade places with (%s)',
         async (_name, open) => {
             // Given - a pipe and a file of one folder
@@ -178,7 +177,7 @@ describe('real', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: a second name of a file outside the home is neither read nor written, and the file outside is untouched (%s)',
         async (_name, open) => {
             // Given - a name in the home that is a second name of a file outside it

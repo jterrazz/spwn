@@ -1,13 +1,12 @@
-import { code, context, fresh, kernels, settled } from '../__setup__/disk.ts';
+import { code, context, fresh } from '../__setup__/disk.ts';
+import { realKernels } from '../__setup__/real.ts';
 
 // value: a name of two letters laid as one composed letter, and the same name asked as a letter and its accent.
 const composed = 'café';
 const decomposed = 'café';
 
 describe('names', () => {
-    afterEach(settled);
-
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: a file is read only by the name it has, never by another case or form of it (%s)',
         async (_name, open) => {
             // Given - a file, and a file named by a composed letter
@@ -26,7 +25,7 @@ describe('names', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: a folder on the way is reached only by the name it has, never by another case of it (%s)',
         async (_name, open) => {
             // Given - a file in a folder
@@ -41,7 +40,7 @@ describe('names', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: a folder is discarded only by the name it has, never by another case of it (%s)',
         async (_name, open) => {
             // Given - a folder
@@ -61,7 +60,7 @@ describe('names', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: a folder is moved only by the name it has, never by another case or form of it (%s)',
         async (_name, open) => {
             // Given - a folder, and a folder named by a composed letter
@@ -88,7 +87,7 @@ describe('names', () => {
         },
     );
 
-    test.each(kernels({ real: true }))(
+    test.each(realKernels())(
         'real-only: two names trade places only by the names they have, never by another case of them (%s)',
         async (_name, open) => {
             // Given - two files of one folder
