@@ -124,8 +124,13 @@ export class Processes {
 
     // value: a sleep on the machine's clock: it ends once the clock reaches its time, which a timer moves.
     async sleep(at: number): Promise<void> {
-        const { promise, resolve } = Promise.withResolvers<undefined>();
-        this.#sleepers.push({ at, wake: () => resolve(undefined) });
+        const { promise, resolve } = Promise.withResolvers<number>();
+        this.#sleepers.push({
+            at,
+            wake: () => {
+                resolve(at);
+            },
+        });
         await promise;
     }
 

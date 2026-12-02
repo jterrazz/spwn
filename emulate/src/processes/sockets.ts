@@ -36,12 +36,14 @@ export class Sockets {
     }
 }
 
+const nothing: Uint8Array | undefined = undefined;
+
 // value: a connection whose dialler sends nothing: it reads its end once the dialler hangs up, and what is written to
 // it waits for a dialler that reads nothing.
 function connected(uid: number): { readonly connection: Connection; readonly hangup: () => void } {
     const sent: Uint8Array[] = [];
     let ended = false;
-    let waiting: ((chunk: undefined) => void) | undefined;
+    let waiting: ((chunk: Uint8Array | undefined) => void) | undefined;
     const hangup = (): void => {
         ended = true;
         const told = waiting;
@@ -54,9 +56,9 @@ function connected(uid: number): { readonly connection: Connection; readonly han
             raw: { peer: uid },
             read: async () => {
                 if (ended) {
-                    return undefined;
+                    return nothing;
                 }
-                const { promise, resolve } = Promise.withResolvers<undefined>();
+                const { promise, resolve } = Promise.withResolvers<Uint8Array | undefined>();
                 waiting = resolve;
                 return await promise;
             },
