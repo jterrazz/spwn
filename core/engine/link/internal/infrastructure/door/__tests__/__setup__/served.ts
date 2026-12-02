@@ -46,7 +46,6 @@ export async function served(
 ): Promise<{ client: Dialer; closed: Promise<void>; near: Socket; probe: Probe }> {
     const probe: Probe = { errors: [], finished: 0, signs: 0 };
     const server: Connection[] = [];
-    const closing = Promise.withResolvers<void>();
     const [near, far] = await pair();
     const listener = new Server({
         algorithms: algorithms(signing()),
@@ -67,13 +66,15 @@ export async function served(
         ],
         ident: 'spwn',
     });
-    listener.on('connection', (connection) => {
-        server.push(connection);
-        connection.on('error', (error) => {
-            probe.errors.push(error.message);
-        });
-        connection.on('close', () => {
-            closing.resolve();
+    const closed = new Promise<void>((resolve) => {
+        listener.on('connection', (connection) => {
+            server.push(connection);
+            connection.on('error', (error) => {
+                probe.errors.push(error.message);
+            });
+            connection.on('close', () => {
+                resolve();
+            });
         });
     });
     listener.injectSocket(far);
@@ -87,5 +88,5 @@ export async function served(
         sock: near,
         username: 'spwn',
     });
-    return { client, closed: closing.promise, near, probe };
+    return { client, closed, near, probe };
 }
