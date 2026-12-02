@@ -1,0 +1,236 @@
+[
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC owner@device-0",
+    "ssh": "SHA256:dbEKtqfdr8qqXVnfHOvZJV9udI0SR8Wkv7eoKjrV7Kg",
+    "oracle": "SHA256:dbEKtqfdr8qqXVnfHOvZJV9udI0SR8Wkv7eoKjrV7Kg"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHQDVpcGJ7yKrFuhyWQDKRa7OyytU9C6EzaaOgXVR3DU owner@device-1",
+    "ssh": "SHA256:JmuJOrYYaBBtVhmXiA159VZ8B8m3J8cdbs0OUjQY88k",
+    "oracle": "SHA256:JmuJOrYYaBBtVhmXiA159VZ8B8m3J8cdbs0OUjQY88k"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDe88MGj3TZ/o0y2iQhclFuul6zxgIgrjm9Ig28wPb4M owner@device-2",
+    "ssh": "SHA256:1/e+2e9q5XCI9NiVhRLQa4wOxxxjlx8p24IiRAysuWw",
+    "oracle": "SHA256:1/e+2e9q5XCI9NiVhRLQa4wOxxxjlx8p24IiRAysuWw"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDc53TE9AV5+EJiFwgREAqc8GH8pHvvJhG7ZkrFwWLO9 owner@device-3",
+    "ssh": "SHA256:OI4sj8jxBxTxuTUi7dczucgY6dNpbkGfPM4i4HQGOlM",
+    "oracle": "SHA256:OI4sj8jxBxTxuTUi7dczucgY6dNpbkGfPM4i4HQGOlM"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEmqBLth1qa20lEjO8mfgoQQRxRc6rehDu3wP7WqUcaj owner@device-4",
+    "ssh": "SHA256:8dih3d1tIMZT9hutJugCEABjkrgO/ax+D5UaArFOvXA",
+    "oracle": "SHA256:8dih3d1tIMZT9hutJugCEABjkrgO/ax+D5UaArFOvXA"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHAgJ3zoaQPkDa05HMJAhhDeoMwyxDk6JJW+7oQ/YZDp owner@device-5",
+    "ssh": "SHA256:eJYmzm+wrg6PNnzNZVs4SmxSB5RsmAayUSS8zPOO9tw",
+    "oracle": "SHA256:eJYmzm+wrg6PNnzNZVs4SmxSB5RsmAayUSS8zPOO9tw"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDy74HarnAArV+pdwre2R1c/PB5Z11KmfErbQ8bO2qSS owner@device-6",
+    "ssh": "SHA256:7XDYeTzv3zIzFaOYlrNUGByS7/6eKsachjvoqdzmsZI",
+    "oracle": "SHA256:7XDYeTzv3zIzFaOYlrNUGByS7/6eKsachjvoqdzmsZI"
+  },
+  {
+    "why": "ssh-keygen -t ed25519",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o owner@device-7",
+    "ssh": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70",
+    "oracle": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBErNCbtP0kCZBc+JLZb/Tj77P6Or06w5nJniI2ktQ7STcCrsu1vZ9DeKZvgMA3SJnGHA+7LuGfM3SwTbMZBgN+s= owner@device-0",
+    "ssh": "SHA256:L0xS3MY5CLUEOOvPr86ceyMWCs/gOUSHRzDzEzgZOes",
+    "oracle": "SHA256:L0xS3MY5CLUEOOvPr86ceyMWCs/gOUSHRzDzEzgZOes"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBMUj2ZkKcHhNtFei10cjVbQlhUL+jjHOZ7hbhVUkD7Vs+z3cVFgxCcGBrfWvA2GWs71OeatdPds3J5z0S+rluzE= owner@device-1",
+    "ssh": "SHA256:i0/9Vp0SOHynakmnCCzLZ39ZtYCQyPSTqJ6Y3onGXjI",
+    "oracle": "SHA256:i0/9Vp0SOHynakmnCCzLZ39ZtYCQyPSTqJ6Y3onGXjI"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBKjuQ5048s7J9kSIj1Icb45CnupcXQSvwP7rUGi9TTij+MBM+jFeOEfO5xUdNqdqocEtPEi3KDfzVH1T0dv9EL8= owner@device-2",
+    "ssh": "SHA256:KG8+4T2z9p1mac2krANz4VsLgy6/A+SuIHxNl4qd1Vw",
+    "oracle": "SHA256:KG8+4T2z9p1mac2krANz4VsLgy6/A+SuIHxNl4qd1Vw"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCW1Vl2VQ507LNTWoruDeafELfX9DA+B6dMeWSSyhjuCZlxQvD2olCCqAklusr7zp7DQiGR7olIk7mqdKhkylhE= owner@device-3",
+    "ssh": "SHA256:AIdXzD/xSfL12hB88KjwKvo9641K9U26CUl2rNbBU40",
+    "oracle": "SHA256:AIdXzD/xSfL12hB88KjwKvo9641K9U26CUl2rNbBU40"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCHfSw7HemGgB6SIkhX2rg8AJnp18C5JKZO0fVvlM+MA14LwCF1wxXidppN1qo3WomzCPUuOlOd/KEYOLysyhLc= owner@device-4",
+    "ssh": "SHA256:STsIG2azjXPx0kY9wDog8Zh4etJipmb9ZLTQLY9yxeA",
+    "oracle": "SHA256:STsIG2azjXPx0kY9wDog8Zh4etJipmb9ZLTQLY9yxeA"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBBgUMbCsuspCBmUopB0lyflbAjj8jAdcFD12/gjkw+XGCSAAfGYccsGOxwpjKxk1vK80hNso0DYXFYzj7IRWrMA= owner@device-5",
+    "ssh": "SHA256:FUczGEEnaeblg4XK7TKIXZABmMFhnPV6r/s+ytNsNzI",
+    "oracle": "SHA256:FUczGEEnaeblg4XK7TKIXZABmMFhnPV6r/s+ytNsNzI"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBLoXQgB2cicmvoIL8MH92JQd0sPPkgtYj86rhWTk4VaRNWVTibagMaK2J4WHuExmKKqCBU1BHPXp9DdxVk52JnY= owner@device-6",
+    "ssh": "SHA256:G4VDwIDDBUSkl5PxVrej26AJkmfqXYadqnwJZxTxgYg",
+    "oracle": "SHA256:G4VDwIDDBUSkl5PxVrej26AJkmfqXYadqnwJZxTxgYg"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 256",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBB34ZA7HI3gojN5PQqlJvOH7VAdHAY1f7xDOna2A6Cb9Z7S+b1mOXoWGFVvltHeNF1E+hwUdjst+Vr/w1ufR18k= owner@device-7",
+    "ssh": "SHA256:XXo6MTtcuOt+6QBq2lS3bU14cPIdoo4Rs56tQtRA60c",
+    "oracle": "SHA256:XXo6MTtcuOt+6QBq2lS3bU14cPIdoo4Rs56tQtRA60c"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 384, refused",
+    "line": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBM0XSsR3NJKWEYYafCVKehLjiDA62UxeAeS2JVZsXcNVDW40myBXQU4yZKpS2kzccKXIZcGegu1IoTatyH5TK8Ry3d5wewNIhL5bSrQYX6gemvkgka0tSzUKdjE8pcqO1A== owner@device-0",
+    "ssh": "SHA256:couMO0GEb+SdTXyDjg3t0+gul/J5p15Sfun1Ko6BG6o",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "ssh-keygen -t ecdsa -b 384, refused",
+    "line": "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBMXYWyBGcinIDEmwnz4/+qy3K4F3kwf8LOcNQMCATxUD/OvXENC9SdwkaDt7YpXTWFkqxRQNC1iCEpkrzUnXILDV0lmtOp+KtlOYVNgyh8jO5aksHxOzPPSaBfdLJHOQnQ== owner@device-1",
+    "ssh": "SHA256:qi7Tsg1sabD8H1cypAL3fm31ne0QGeEG7b0cdt+XYcA",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "ssh-keygen -t rsa, refused",
+    "line": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDUN6gHn0MtWpToCHWMcFZqoT1hahAxzYxmUsezGSxV3M0gGp7zfGki9ILwAvGM+hEpbB02Ir1Wwd1f2EW7lRFOZpc9i+8HPIWL/i8FAZqNOlbpB+dpJFrl16JzEICjUrP6KZUijql7648Jcd1XwUM2qGZjbyLnorsFNaG+XzlAifPOx7zGuZM2wjwKNRu/UlfteubSZoHqtXHwkfgs7aRtKaz84r5CWCZ/7Fc+7ouHnn8cIaGbozrlKwDHBJwfarZfGOPAy/KNX8UBu1VZ73t/KrduRd+K+s4pH1ykCOoQUF0pRWl01aVVuOHMvAFjXfjM7lpa1YOAlSH7iMRwM7np owner@device-0",
+    "ssh": "SHA256:TdsPoWwjcSKumWqUtuL0aUbXtBL2o+vori45U18VnHU",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "ssh-keygen -t rsa, refused",
+    "line": "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDFrsOTi1IYSSOwXPBqCYntbA+0PUvWm1XzQwVYjUz84kZNQjj4A0MtvYXcJoBIiZQpxB4QCE4w6TaG52C5nUpd76tXhLp+TD6Y9E9AiUF9TYl9afeOto1EymAegVkHNWLBT6SKCZ01W9OD5tXWiJT0Yk4HhTZTZVoZcLIEdLEKmu3RtavGRMxAQ+5m5GnvlrS7jVYMlCfRo5mvLA3q4EZfThGiEiJaExqThvXR30+CDEWO7W4MaZ26jXXJF0jdSFMxqmGhzf+BwtSmn5QrdciZufbOAYrZeRv2Yw09HcjGUH5GtQid8qoOPSfVDjN02lVQxE8xBX4OFOrcP7EMalBv owner@device-1",
+    "ssh": "SHA256:6LwLzVy6u1/oyDGzNoH7VYArFnaX94YAY4ry3skIYGE",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key as the fake writes it, with no comment",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBLrjsIXDzZ/7yIImwomw/AwgUThoq9bLoFUQOqJEVwcmkBp/XVSaAmwhkq7b7OspoJPHE0+hLUJGcrJyS5uCxxc=",
+    "ssh": "SHA256:I4XTKrLd20KcoroSqtBzEEWUOIu/oIS13VAuiZsXE8E",
+    "oracle": "SHA256:I4XTKrLd20KcoroSqtBzEEWUOIu/oIS13VAuiZsXE8E"
+  },
+  {
+    "why": "an ed25519 key with a byte left over",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5oAA==",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an ed25519 key cut short",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb4=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an ed25519 key under the enclave's type",
+    "line": "ecdsa-sha2-nistp256 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an ed25519 key in the base64 of the web",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT-EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an ed25519 key with no padding",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70",
+    "oracle": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70"
+  },
+  {
+    "why": "an ed25519 key after a tab",
+    "line": "ssh-ed25519\tAAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o\towner",
+    "ssh": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70",
+    "oracle": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70"
+  },
+  {
+    "why": "an ed25519 key after a next line",
+    "line": "ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "",
+    "oracle": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70"
+  },
+  {
+    "why": "an ed25519 key after a byte order mark",
+    "line": "ssh-ed25519﻿AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an ed25519 key after a no-break space",
+    "line": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "",
+    "oracle": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70"
+  },
+  {
+    "why": "an ed25519 key after an ideographic space",
+    "line": "ssh-ed25519　AAAAC3NzaC1lZDI1NTE5AAAAID79BTh8VvMMOkhKzRmAT+EmJsH95LLvJQ78FXeGCb5o",
+    "ssh": "",
+    "oracle": "SHA256:esOfvo9/OdEDh0NKxmBcHwIvS2xxsMaG0QIEsOgj/70"
+  },
+  {
+    "why": "an ed25519 key with its type alone",
+    "line": "ssh-ed25519",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key with a byte left over",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBB34ZA7HI3gojN5PQqlJvOH7VAdHAY1f7xDOna2A6Cb9Z7S+b1mOXoWGFVvltHeNF1E+hwUdjst+Vr/w1ufR18kA",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key off its curve",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBB34ZA7HI3gojN5PQqlJvOH7VAdHAY1f7xDOna2A6Cb9Z7S+b1mOXoWGFVvltHeNF1E+hwUdjst+Vr/w1ufR18g=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key past the prime",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBP////8AAAABAAAAAAAAAAAAAAAA////////////////Z7S+b1mOXoWGFVvltHeNF1E+hwUdjst+Vr/w1ufR18k=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key compressed",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAAAhAh34ZA7HI3gojN5PQqlJvOH7VAdHAY1f7xDOna2A6Cb9",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key at infinity",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key of another curve name",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAzODQAAABBBB34ZA7HI3gojN5PQqlJvOH7VAdHAY1f7xDOna2A6Cb9Z7S+b1mOXoWGFVvltHeNF1E+hwUdjst+Vr/w1ufR18k=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "a private key",
+    "line": "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  }
+]
