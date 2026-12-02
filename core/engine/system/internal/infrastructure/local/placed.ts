@@ -102,9 +102,24 @@ function removed(path: string): string | undefined {
     return why === undefined ? undefined : `refused: ${path} could not be taken away: ${why}`;
 }
 
-// invariant: a door left in its folder by a start that did not end, or put there by anyone, is taken away before a
-// door is written, so that the folder holds no door but the one being loaded.
-function swept(folder: string): string | undefined {
+// value: how long a door may sit in its folder before it is a leftover. A door lives milliseconds between its write
+// and its unlink; a door younger than this may be another start's, being loaded.
+const lifetime = 60_000;
+
+// value: whether a door at this path was last written over a minute ago, or the sentence that says why it cannot be
+// told. A door gone meanwhile is not old: another start took it away.
+function aged(path: string, now: number): boolean | string {
+    try {
+        return now - lstatSync(path).mtimeMs > lifetime;
+    } catch (error) {
+        return code(error) === 'ENOENT' ? false : `refused: ${path} cannot be read: ${code(error)}`;
+    }
+}
+
+// invariant: a door left in its folder over a minute ago, by a start that did not end or by anyone, is taken away
+// before a door is written. A younger door is spared: two starts in one state folder each load their own door, and
+// one start's sweep never takes away a door the other has written and not yet loaded.
+function swept(folder: string, now: number): string | undefined {
     let names: readonly string[] = [];
     try {
         names = readdirSync(folder);
@@ -112,7 +127,9 @@ function swept(folder: string): string | undefined {
         return `refused: the door's folder ${folder} cannot be listed: ${code(error)}`;
     }
     for (const name of names.filter((each) => each.startsWith(`${held}-`))) {
-        const refused = removed(join(folder, name));
+        const path = join(folder, name);
+        const old = aged(path, now);
+        const refused = typeof old === 'string' ? old : old ? removed(path) : undefined;
         if (refused !== undefined) {
             return refused;
         }
@@ -158,8 +175,14 @@ export function written(
 }
 
 // value: the door's bytes written into the folder `door` of the state folder, after they matched the digest its
-// build fixed; or why not, in a sentence. Nothing is written when the bytes or a folder are refused.
-export function placed(state: string, bytes: Uint8Array, digest: string): Placed {
+// build fixed; or why not, in a sentence. Nothing is written when the bytes or a folder are refused. `now` is the
+// instant a leftover's age is measured from, in milliseconds since the epoch.
+export function placed(
+    state: string,
+    bytes: Uint8Array,
+    digest: string,
+    now: number = Date.now(),
+): Placed {
     const carried = createHash('sha256').update(bytes).digest('hex');
     if (carried !== digest.trim()) {
         return {
@@ -172,7 +195,7 @@ export function placed(state: string, bytes: Uint8Array, digest: string): Placed
         judged(state, unwritable) ??
         made(folder) ??
         judged(folder, sealed, `: \`chmod 700 ${folder}\` makes it this user's alone`) ??
-        swept(folder);
+        swept(folder, now);
     if (refused !== undefined) {
         return { refused };
     }
