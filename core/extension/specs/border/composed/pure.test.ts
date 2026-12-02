@@ -1,23 +1,14 @@
 import { example } from '@spwn/extensions/example';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { manifest } from '../../../../engine/specs/extensiontest/__setup__/suite.ts';
 
-const face = join(import.meta.dir, '..', '..', '..', 'index.ts');
-const display = join(import.meta.dir, '..', '..', '..', 'display.ts');
-const specimen = join(
-    import.meta.dir,
-    '..',
-    '..',
-    '..',
-    '..',
-    '..',
-    'extensions',
-    'example',
-    'extension.ts',
-);
+const api = resolve(import.meta.dir, '../../..');
+const face = join(api, 'index.ts');
+const display = join(api, 'display.ts');
+const specimen = join(api, '../../extensions/example/extension.ts');
 
 const folders: string[] = [];
 
