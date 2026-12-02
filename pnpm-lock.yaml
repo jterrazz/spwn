@@ -136,6 +136,9 @@ importers:
       bun-types:
         specifier: 1.4.5
         version: 1.4.5
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
   ui/components/package:
     dependencies:

@@ -1,0 +1,108 @@
+import { filesOf } from './files.ts';
+import type { Rule } from './rule.ts';
+import { load } from './tree.ts';
+import type { Tree } from './tree.ts';
+
+// value: one way to cross a rule: the id of the rule, the crossing in plain words as the oracle names it, the files the
+// sound tree is changed by (none to delete one), and every line the rule says of it, in its order.
+export type Fixture = {
+    readonly breaks: string;
+    readonly patch: Readonly<Record<string, null | string>>;
+    readonly rule: string;
+    readonly says: readonly string[];
+};
+
+function isTree(given: Readonly<Record<string, string>> | Tree): given is Tree {
+    return given.zones instanceof Map;
+}
+
+// value: what every rule says of a tree, by id, the rules that say nothing left out.
+export function judged(
+    rules: readonly Rule[],
+    given: Readonly<Record<string, string>> | Tree,
+): Readonly<Record<string, readonly string[]>> {
+    const tree = isTree(given) ? given : load(filesOf(given));
+    return Object.fromEntries(
+        rules
+            .map((rule) => [rule.id, rule.check(tree)] as const)
+            .filter(([, says]) => says.length > 0),
+    );
+}
+
+// value: one debt a rule is still owed, as the oracle's `baseline.txt` writes it: `<rule> <file> <count> <lot> <reason>`.
+export type Debt = {
+    readonly count: number;
+    readonly file: string;
+    readonly lot: string;
+    readonly reason: string;
+    readonly rule: string;
+};
+
+export function debtsOf(text: string): readonly Debt[] {
+    return text
+        .split('\n')
+        .filter((line) => line.trim() !== '')
+        .map((line) => {
+            const [rule = '', file = '', count = '', lot = '', ...reason] = line.split(' ');
+            return { count: Number(count), file, lot, reason: reason.join(' '), rule };
+        });
+}
+
+function counted(
+    verdict: Readonly<Record<string, readonly string[]>>,
+): ReadonlyMap<string, number> {
+    const counts = new Map<string, number>();
+    for (const [rule, says] of Object.entries(verdict)) {
+        for (const line of says) {
+            const at = line.indexOf(': ');
+            const key = `${rule} ${at === -1 ? '' : line.slice(0, at)}`;
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+    }
+    return counts;
+}
+
+// invariant: the debts only shrink: a crossing with no line is refused, a count above its line is refused, and a line
+// whose count fell, or whose crossings are gone, is stale and refused until it is lowered or removed.
+export function owed(
+    verdict: Readonly<Record<string, readonly string[]>>,
+    debts: readonly Debt[],
+): readonly string[] {
+    const counts = counted(verdict);
+    const kept = new Map<string, number>(
+        debts.map((debt) => [`${debt.rule} ${debt.file}`, debt.count]),
+    );
+    const grown = [...counts]
+        .filter(([key, count]) => count > (kept.get(key) ?? 0))
+        .map(
+            ([key, count]) =>
+                `${key}: ${String(count)} crossings, and the baseline owes ${String(kept.get(key) ?? 0)}`,
+        );
+    const stale = [...kept]
+        .filter(([key, count]) => (counts.get(key) ?? 0) < count)
+        .map(
+            ([key, count]) =>
+                `${key}: the baseline owes ${String(count)}, and ${String(counts.get(key) ?? 0)} are left: its line is stale`,
+        );
+    return [...grown, ...stale];
+}
+
+// value: what the rule a fixture crosses says of the files given, changed by the fixture.
+export function said(
+    rules: readonly Rule[],
+    files: Readonly<Record<string, string>>,
+    fixture: Fixture,
+): readonly string[] {
+    const changed: Record<string, string> = { ...files };
+    for (const [path, content] of Object.entries(fixture.patch)) {
+        if (content === null) {
+            Reflect.deleteProperty(changed, path);
+        } else {
+            changed[path] = content;
+        }
+    }
+    const rule = rules.find((candidate) => candidate.id === fixture.rule);
+    return rule === undefined
+        ? [`${fixture.rule}: a fixture of no rule`]
+        : rule.check(load(filesOf(changed)));
+}
