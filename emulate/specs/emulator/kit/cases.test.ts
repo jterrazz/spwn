@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 
 import { mapTree, read } from '../../../src/case.ts';
+import { loadExtensionFolder } from '../../../src/data.ts';
 import { settled } from '../../../src/settle.ts';
 import { apart, unexercised, verify } from '../../../src/verify.ts';
-import { folderAt, packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../__setup__/data.ts';
 
 const kit = mapTree(packageData().files);
 
@@ -114,7 +115,11 @@ describe('cases', () => {
 
     test('testAModelImportsNoOtherModel', () => {
         // Given - the kit's models, in the package's source
-        const source = mapTree(folderAt(join(import.meta.dir, '..', '..', '..', 'src')).files);
+        const folder = loadExtensionFolder(
+            join(import.meta.dir, '..', '..', '..', 'src'),
+            'emulate/src',
+        );
+        const source = mapTree(folder.files);
         const models = source.files.filter((path) => /^programs\/[^/]+\/program\.ts$/u.test(path));
 
         // Then - none imports another, and all 33 were read
