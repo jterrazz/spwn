@@ -103,6 +103,10 @@ function full(fd: number, given: Uint8Array): number {
 
 const listed = `${process.platform}: the folder holds link; the link is refused as a link\n`;
 
+// value: the name Bun gives an addon it extracts for this user, `.bun-<uid>-<hash>.node`; Bun writes the hash in hex
+// without its leading zeros, so in 1 to 16 digits.
+const extractedName = new RegExp(`^\\.bun-${String(user)}-[0-9a-f]{1,16}\\.node$`, 'u');
+
 afterEach(() => {
     rmSync(root, { force: true, recursive: true });
 });
@@ -137,7 +141,7 @@ describe('placed', () => {
 
         // Then - Bun did put the door there under one name, the program loaded its own, and the planted file is as it was
         expect([bun.stdout.toString(), names.length]).toStrictEqual(['loaded by Bun\n', 1]);
-        expect(names[0]).toMatch(new RegExp(`^\\.bun-${String(user)}-[0-9a-f]{16}\\.node$`, 'u'));
+        expect(names[0]).toMatch(extractedName);
         expect(told).toStrictEqual([listed, '', 0]);
         expect([readdirSync(at('temporary')), sha(left)]).toStrictEqual([names, sha(planted())]);
     }, 60_000);
