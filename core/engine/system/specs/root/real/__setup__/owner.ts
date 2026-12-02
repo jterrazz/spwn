@@ -1,4 +1,4 @@
-import type { Box } from '@spwn/test/cell';
+import type { Cell } from '@spwn/test/cell';
 import { chmodSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
@@ -23,9 +23,9 @@ export class Owner {
     readonly folder: string;
     readonly name: string;
 
-    constructor(box: Box) {
+    constructor(cell: Cell) {
         this.name = mac ? userInfo().username : declaredOwner.name;
-        this.folder = box.folder('owner');
+        this.folder = cell.folder('owner');
         chmodSync(this.folder, 0o755);
         this.asked = join(this.folder, 'asked');
         writeFileSync(this.asked, '');
