@@ -1,5 +1,6 @@
-import { Document, label, object, required, retired, string } from '../schema.ts';
+import { Document, fallback, label, object, required, retired, string } from '../schema.ts';
 import type { Refusals } from '../schema.ts';
+import type { Bound } from '../types.ts';
 import { noted, recipes } from './__setup__/recipes.ts';
 
 function refusalsOf(document: string): Refusals {
@@ -142,6 +143,28 @@ describe('schema', () => {
         expect(root?.at('steps.fry').map((one) => [one.text, one.line])).toStrictEqual([
             ['onions', 5],
         ]);
+    });
+
+    test('testAKeyThatFallsBackToNothingIsNeverHandedAsRead', () => {
+        // Given - a lamp whose key falls back, bound by hand with no default to fall back to
+        const mute: Bound<string, typeof fallback> = {
+            of: string(),
+            presence: fallback,
+            role: label,
+            says: 'The word.',
+        };
+        const lamp = new Document({
+            kind: 'lamp',
+            root: object('a lamp', 'A lamp.', { says: mute }),
+        });
+
+        // When - a lamp is read that leaves the key out
+        const [read, root, refusals] = lamp.parse('lamp.yaml', 'kind: lamp\n');
+
+        // Then - the tree is there, nothing is refused, and no half-read lamp is handed as a lamp
+        expect(root).not.toBeNull();
+        expect(refusals.sentences()).toStrictEqual([]);
+        expect(read).toBeUndefined();
     });
 
     test.each(['Soup', '[a, list]', '{deep: {deeper: 1}}', 'true'])(
