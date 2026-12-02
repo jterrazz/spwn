@@ -47,7 +47,7 @@ describe('clock', () => {
             // Given - a program that copies its input, handed a line and its end, as the runner races its streams
             const kernel = processOf(machineOf(system));
             const child = await started(kernel, '/bin/cat', []);
-            await child.write(new TextEncoder().encode('a line\n'));
+            await child.write(new TextEncoder().encode('a line\nanother\n'));
             await child.end();
             const reading = drained(child.output);
             const timer = (async () => {
@@ -59,7 +59,7 @@ describe('clock', () => {
             const first = await Promise.race([reading, timer]);
 
             // Then - the streams won, and no time passed
-            expect([first, await child.exited]).toStrictEqual(['a line\n', { code: 0 }]);
+            expect([first, await child.exited]).toStrictEqual(['a line\nanother\n', { code: 0 }]);
         },
     );
 
@@ -82,11 +82,12 @@ describe('clock', () => {
     test.each(['linux', 'darwin'] as const)(
         '%s: two sleepers wake in the order of their times, the same on every host',
         async (system) => {
-            // Given - two programs, the longer started first
+            // Given - two sleeps of thirty seconds, the second started once a timer of ten seconds fired
             const kernel = processOf(machineOf(system));
             const before = kernel.clock.now();
-            const long = await started(kernel, '/bin/sleep', ['5']);
-            const short = await started(kernel, '/bin/sleep', ['2']);
+            const early = await started(kernel, '/bin/sleep', ['30']);
+            await kernel.clock.timer(before + 10_000);
+            const late = await started(kernel, '/bin/sleep', ['30']);
             const woke: string[] = [];
             const awaited = async (name: string, exited: Promise<unknown>): Promise<void> => {
                 await exited;
@@ -94,10 +95,10 @@ describe('clock', () => {
             };
 
             // When - both ends are awaited
-            await Promise.all([awaited('long', long.exited), awaited('short', short.exited)]);
+            await Promise.all([awaited('late', late.exited), awaited('early', early.exited)]);
 
-            // Then - the short one woke first, each at its own time
-            expect(woke).toStrictEqual(['short at 2000', 'long at 5000']);
+            // Then - the early one woke first, each at its own time
+            expect(woke).toStrictEqual(['early at 30000', 'late at 40000']);
         },
     );
 

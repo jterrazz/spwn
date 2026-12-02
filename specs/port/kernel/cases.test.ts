@@ -7,22 +7,25 @@ import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 
 // invariant: every kernel case, of the files and of the processes, is tier S as well: the emulated kernel of each
 // system answers it as the case says that system's real kernel does, in memory, on any host, in every gate; tier C
-// replays the same cases on the real kernels (`files.guest.test.ts`, `processes.guest.test.ts`).
+// replays the same cases on the real kernels (`files.guest.test.ts`, `processes.guest.test.ts`). A case that starts a
+// shell or a script runs on the real kernel alone until TIER-R: the emulated kernel runs none (PLAN-TS amendment 63).
 describe('cases', () => {
     const taken = new Set<string>();
     afterEach(settled);
 
     test.each(
-        kernelCases([...fileVerbs, ...processVerbs]).flatMap((laid) =>
-            (['linux', 'darwin'] as const).map(
-                (system) =>
-                    [
-                        `${system}: ${laid.path.split('/cases/')[1] ?? laid.path}`,
-                        system,
-                        laid,
-                    ] as const,
+        kernelCases([...fileVerbs, ...processVerbs])
+            .filter((laid) => laid.realOnly === undefined)
+            .flatMap((laid) =>
+                (['linux', 'darwin'] as const).map(
+                    (system) =>
+                        [
+                            `${system}: ${laid.path.split('/cases/')[1] ?? laid.path}`,
+                            system,
+                            laid,
+                        ] as const,
+                ),
             ),
-        ),
     )('%s', async (_name, system, laid) => {
         // Given - the case's tree laid in a machine of the system, the emulated door loaded by its kernel
         const wrong = await runEmulatedCase(laid, system, taken);

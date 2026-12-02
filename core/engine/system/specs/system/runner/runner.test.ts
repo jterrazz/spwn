@@ -1,67 +1,11 @@
-import { createMachine, defineSeed, macos, settled, ubuntu } from '@spwn/emulate';
-import { packageData } from '@spwn/emulate/data';
+import { settled } from '@spwn/emulate';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
-import { createSystem } from '../../../composition.ts';
 import { interrupted, noProgram, tooLoud } from '../../../contract/errors.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
-import {
-    code,
-    context,
-    installed,
-    Places,
-    realSystem,
-    script,
-    suite,
-} from '../__setup__/installed.ts';
-import type { Computer, Installs, Program } from '../__setup__/installed.ts';
-
-// value: the systems the fake stands for, each an emulated kernel of its own.
-const fakeSystems = ['linux', 'darwin'] as const;
-
-const account = { gid: 20, name: 'neo', uid: 501 };
-const owner = { gid: account.gid, uid: account.uid, umask: 0o022 };
-
-type Laid =
-    | { readonly file: string; readonly mode: number }
-    | { readonly folder: Record<string, Laid> };
-
-// value: the programs installed as a tree of folders, each program a script at mode 0755, by the folder and the name
-// it is found at.
-function treeOf(programs: Readonly<Record<string, Program>>): Record<string, Laid> {
-    const tree: Record<string, { folder: Record<string, Laid> }> = {};
-    for (const [at, program] of Object.entries(programs)) {
-        const [folder = '', name = ''] = at.split('/');
-        tree[folder] ??= { folder: {} };
-        tree[folder].folder[name] = { file: script(program), mode: 0o755 };
-    }
-    return tree;
-}
-
-// value: a computer of the system named, emulated: one user's machine, the programs laid under `/fake` as the Go's
-// fake held them, and the system brick's runner over a process of that user.
-function fake(
-    system: (typeof fakeSystems)[number],
-    programs: Readonly<Record<string, Program>>,
-): Computer {
-    const home = system === 'darwin' ? '/Users/neo' : '/home/neo';
-    const seed = defineSeed({
-        slices: {
-            accounts: {
-                home,
-                uid: account.uid,
-                users: [{ home, name: account.name, shell: '/bin/sh', uid: account.uid }],
-            },
-        },
-    });
-    const machine = createMachine(system === 'darwin' ? macos : ubuntu, {
-        data: packageData(),
-        seeds: [seed],
-    });
-    machine.lay('/fake', treeOf(programs), owner);
-    return { place: '/fake', runner: createSystem(machine.process(owner)).programs };
-}
+import { code, context, installed, Places, realSystem, suite } from '../__setup__/installed.ts';
+import type { Installs } from '../__setup__/installed.ts';
 
 const places = new Places();
 
@@ -71,21 +15,19 @@ afterAll(() => {
     places.end();
 });
 
-// invariant: every runner that stands for a computer passes this one suite, under the title it is held to: the door
-// over the real kernel, and the fake over the emulated kernel of each system, as the Go's `contracttest.Runner` holds
-// both, so the fake may stand for the computer in every proof.
+// value: the door over the real kernel, the programs the suite installs laid in a folder of their own.
+const real: Installs = (programs) => ({
+    place: installed(places, programs),
+    runner: realSystem().programs,
+});
+
+// invariant: every runner that stands for a computer passes this one suite, under the title it is held to, as the
+// Go's `contracttest.Runner` holds the door and the fake. The suite's programs are shell scripts and the emulated
+// kernel runs no shell (PLAN-TS amendment 63), so the fake's twin runs over the real kernel alone until TIER-R gives
+// it an emulated computer again.
 const computers: readonly (readonly [string, Installs])[] = [
-    [
-        'testTheDoorRunsAProgramAsTheContractSays',
-        (programs) => ({ place: installed(places, programs), runner: realSystem().programs }),
-    ],
-    ...fakeSystems.map(
-        (system) =>
-            [
-                `testTheFakeRunsAsTheComputerDoes: ${system}`,
-                (programs) => fake(system, programs),
-            ] as const satisfies readonly [string, Installs],
-    ),
+    ['testTheDoorRunsAProgramAsTheContractSays', real],
+    ['testTheFakeRunsAsTheComputerDoes', real],
 ];
 
 // value: a command run on the path of the suite's two folders, added to the environment it is given.

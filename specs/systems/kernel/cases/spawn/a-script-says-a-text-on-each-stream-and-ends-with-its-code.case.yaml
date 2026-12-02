@@ -1,4 +1,5 @@
 description: a script laid in a folder runs by its path, says a text on each stream as it is written, lines included, and ends with the code it exits with
+real-only: TIER-R
 given:
     tree:
         fails:

@@ -6,8 +6,8 @@ export type Child = Extract<
     { value: unknown }
 >['value'];
 
-// value: the programs the process tests start: `/bin/cat`, the pair of sleeps whose script says it forked, and
-// `/bin/sleep` of thirty seconds; each piped.
+// value: the programs the process tests start, each piped and as a kernel case hands it: `/bin/cat` and `/bin/sleep`
+// of thirty seconds; and the one input a case writes `cat`.
 export const cat: Omit<Spawn, 'session'> = {
     args: [],
     environment: {},
@@ -15,12 +15,7 @@ export const cat: Omit<Spawn, 'session'> = {
     streams: 'piped',
 };
 
-export const pair: Omit<Spawn, 'session'> = {
-    args: ['-c', 'sleep 30 & echo forked; exec sleep 30'],
-    environment: { PATH: '/usr/bin:/bin' },
-    program: '/bin/sh',
-    streams: 'piped',
-};
+export const catInput = 'a line\nanother\n';
 
 export const sleeper: Omit<Spawn, 'session'> = {
     args: ['30'],
@@ -36,13 +31,4 @@ export async function started(kernel: EmulatedKernel, spawn: Spawn): Promise<Chi
         throw new Error(`the start was refused: ${kernel.named(told.errno)}`);
     }
     return told.value;
-}
-
-// value: what a stream of a program says until its end.
-export async function drained(next: () => Promise<Uint8Array | undefined>): Promise<string> {
-    let text = '';
-    for (let chunk = await next(); chunk !== undefined; chunk = await next()) {
-        text += new TextDecoder().decode(chunk);
-    }
-    return text;
 }

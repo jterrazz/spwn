@@ -6,10 +6,9 @@ import { childOf } from './child.ts';
 import type { Child, Streams } from './child.ts';
 import { Pipe } from './pipe.ts';
 import { modelled } from './programs.ts';
-import type { Modelled, Running } from './programs.ts';
-import { scripted } from './scripts.ts';
+import type { Handed, Modelled, Running } from './programs.ts';
 import { unproven } from './table.ts';
-import type { Ending, Feed, Proc, Processes } from './table.ts';
+import type { Ending, Proc, Processes } from './table.ts';
 
 // value: a program to start, as the kernel's contract says it.
 export interface Spawn {
@@ -66,76 +65,45 @@ function folderOf(starter: Starter, folder: string | undefined): string | undefi
     return unproven(`a start in ${folder}, which is no folder its user may enter and search`);
 }
 
-// invariant: a program is absent only from a folder whose files the machine holds: one its account laid or made,
-// never root's; a folder made for root on the way to a laid one, such as /usr/local/bin, may hold any program on the
-// real system, so a start there is refused.
-function absentFrom(starter: Starter, program: string): 'absent' {
+// invariant: a program the machine has no model of is absent only when nothing holds its path under a folder the
+// machine holds: one its account laid or made, never root's; anything else is refused, a file laid there above all:
+// the emulated kernel runs no shell and no script (PLAN-TS amendment 63).
+function absent(starter: Starter, program: string): 'absent' {
     try {
-        const { folder } = starter.files.parentOf(starter.files.state.root, program, starter.actor);
-        if (starter.files.inode(folder).uid !== 0) {
+        starter.files.walk(starter.files.state.root, program, true, starter.actor);
+    } catch (error) {
+        if (!(error instanceof RefusalError)) {
+            throw error;
+        }
+        if (error.errno === 'ENOENT' && held(starter, program)) {
             return 'absent';
         }
-    } catch (error) {
-        if (!(error instanceof RefusalError)) {
-            throw error;
-        }
     }
-    return unproven(`a start of ${program}, under a folder whose files the machine does not hold`);
+    return unproven(`a start of ${program}, which the machine has no model of`);
 }
 
-// invariant: a walk that finds nothing is absent under a folder the machine holds; any other refusal of the walk, a
-// file on its way (ENOTDIR) or a folder its user may not search (EACCES) among them, no case proves (PLAN-TS
-// amendment 61 freezes the processes: it is refused, never lifted here).
-function walkedTo(starter: Starter, program: string): 'absent' | number {
+// value: whether the folder a path names its last name in is one the machine holds: its account's, never root's.
+function held(starter: Starter, program: string): boolean {
     try {
-        return starter.files.walk(starter.files.state.root, program, true, starter.actor).inode;
+        const { folder } = starter.files.parentOf(starter.files.state.root, program, starter.actor);
+        return starter.files.inode(folder).uid !== 0;
     } catch (error) {
         if (!(error instanceof RefusalError)) {
             throw error;
         }
-        if (error.errno === 'ENOENT') {
-            return absentFrom(starter, program);
-        }
-        return unproven(`a start of ${program}, its walk refused ${error.errno}`);
+        return false;
     }
-}
-
-// invariant: a program the machine has no model of is absent when nothing holds its path under a folder the machine
-// holds; a file laid there that its user may read and run, and whose text is a script a kernel case proves, runs as
-// that script; anything else is refused: a file at that path runs as nobody has proven.
-function modelOf(starter: Starter, program: string): 'absent' | Modelled {
-    const model = modelled.get(program);
-    if (model !== undefined) {
-        return model;
-    }
-    const found = walkedTo(starter, program);
-    if (found === 'absent') {
-        return found;
-    }
-    const file = starter.files.inode(found);
-    const { actor, files } = starter;
-    const script =
-        file.kind === 'file' && files.may(found, actor, 4) && files.may(found, actor, 1)
-            ? scripted(file.bytes)
-            : undefined;
-    if (script === undefined) {
-        return unproven(`a start of ${program}, which the machine has no model of`);
-    }
-    starter.processes.took('spawn/laid');
-    return script;
 }
 
 // value: what a process is born with: its words, its environment, its folder, its group and session or its own,
-// what it runs, the kernel process that started it, its streams and its feed.
+// its streams and its feed.
 interface Given {
     readonly args: readonly string[];
     readonly environment: Readonly<Record<string, string>>;
-    readonly feed: Feed;
     readonly folder: string | undefined;
     readonly label: string;
     readonly pgid: 'own' | number;
     readonly sid: 'own' | number;
-    readonly starter: number | undefined;
     readonly streams: Streams;
 }
 
@@ -143,59 +111,26 @@ interface Given {
 // that failure, which whoever reads its end is thrown, so the refusal reaches the proof.
 async function lived(proc: Proc, model: Modelled, running: Running): Promise<void> {
     try {
-        proc.end({ code: await model(running) });
+        proc.end({ code: await model.run(running) });
     } catch (error) {
         proc.fail(error);
     }
 }
 
-// value: a process born to run a model, in a group, its streams the ones it is handed; its end comes with the
-// model's, or with a signal.
-function ran(starter: Starter, model: Modelled, given: Given): Proc {
-    const pid = starter.processes.number();
-    const proc = starter.processes.born({
-        feed: given.feed,
-        gid: starter.actor.gid,
-        label: given.label,
-        pgid: given.pgid === 'own' ? pid : given.pgid,
-        pid,
-        sid: given.sid === 'own' ? pid : given.sid,
-        starter: given.starter,
-        uid: starter.actor.uid,
-        writes: [given.streams.output, given.streams.errors],
-    });
-    void lived(proc, model, runningOf(starter, proc, given));
-    return proc;
-}
-
 // value: what a model running in a process is handed: every step it takes parked for ever once the process ended.
 function runningOf(starter: Starter, proc: Proc, given: Given): Running {
     const { processes } = starter;
-    const { errors, input, output } = given.streams;
-    const { pid } = proc;
+    const { input, output } = given.streams;
     const waiter = processes.waiterOf(proc);
     return {
         args: given.args,
-        complain: async (text) => {
-            await parked(proc, async () => {
-                await errors.write(encoder.encode(text), waiter);
-            });
-        },
         environment: given.environment,
         folder: given.folder,
-        pgid: proc.pgid,
-        pid,
-        raise: async (signal) => {
-            proc.end({ signal });
-            return await Promise.withResolvers<never>().promise;
-        },
         read: async () => await parked(proc, async () => await input.read(waiter)),
         say: async (bytes) => {
             await parked(proc, async () => {
-                await output.write(
-                    typeof bytes === 'string' ? encoder.encode(bytes) : bytes,
-                    waiter,
-                );
+                await Promise.resolve();
+                output.put(typeof bytes === 'string' ? encoder.encode(bytes) : bytes);
             });
         },
         sleep: async (seconds) => {
@@ -203,72 +138,79 @@ function runningOf(starter: Starter, proc: Proc, given: Given): Running {
                 await processes.sleep(proc, starter.files.state.clock + seconds * 1000);
             });
         },
-        start: async (program, args) => {
-            const next = modelled.get(program) ?? unproven(`a start of ${program} by a model`);
-            output.opened();
-            errors.opened();
-            const started = ran(starter, next, {
-                ...given,
-                args,
-                label: [program, ...args].join(' '),
-                pgid: proc.pgid,
-                sid: proc.sid,
-                starter: undefined,
-            });
-            const exit = await parked(proc, async () => await started.waited(waiter));
-            return 'code' in exit ? exit.code : 128;
-        },
     };
 }
 
-// invariant: a start is handed no NUL byte: the real runtime refuses it in a way no case proves.
-function nulHanded(spawn: Spawn): boolean {
-    return [spawn.program, ...spawn.args, ...Object.entries(spawn.environment).flat()].some(
-        (each) => each.includes('\u0000'),
+// value: whether two environments name the same variables at the same values, in any order.
+function sameEnvironment(
+    one: Readonly<Record<string, string>>,
+    other: Readonly<Record<string, string>>,
+): boolean {
+    const names = Object.keys(one);
+    return (
+        names.length === Object.keys(other).length &&
+        names.every((name) => Object.hasOwn(other, name) && other[name] === one[name])
     );
 }
 
-// value: the label a process is known by: the path of its program and its words.
-function labelOf(spawn: Spawn, model: Modelled): string {
-    return modelled.get(spawn.program) === model
-        ? [spawn.program, ...spawn.args].join(' ')
-        : spawn.program;
+// invariant: a modelled program starts only on a start a kernel case hands it exactly: its words one for one, its
+// environment whole, a folder when the case gives one; any other word, variable or size is refused, never guessed.
+function handedOf(model: Modelled, spawn: Spawn): Handed {
+    const found = model.handed.find(
+        (each) =>
+            each.args.length === spawn.args.length &&
+            each.args.every((word, at) => spawn.args[at] === word) &&
+            sameEnvironment(each.environment, spawn.environment) &&
+            each.folder === (spawn.folder !== undefined),
+    );
+    return (
+        found ??
+        unproven(
+            `a start of ${spawn.program} with words, an environment or a folder no kernel case hands it`,
+        )
+    );
 }
 
 // value: a program started over the machine's processes, by its path from the root, as the real kernel's start
 // answers it.
 export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
-    const unwritable = Object.keys(spawn.environment).some(
-        (name) => name === '' || name.includes('='),
-    );
-    if (unwritable || !spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
+    if (!spawn.program.startsWith('/')) {
         starter.processes.took('spawn/EINVAL');
         throw new RefusalError('EINVAL');
-    }
-    if (nulHanded(spawn)) {
-        unproven('a start handed a NUL byte');
     }
     if (spawn.streams !== 'piped') {
         unproven('a start at the terminal');
     }
-    const folder = folderOf(starter, spawn.folder);
-    const model = modelOf(starter, spawn.program);
-    if (model === 'absent') {
-        return 'absent';
+    const model = modelled.get(spawn.program);
+    if (model === undefined) {
+        return absent(starter, spawn.program);
     }
+    const handed = handedOf(model, spawn);
+    const folder = folderOf(starter, spawn.folder);
     const streams = { errors: new Pipe(1), input: new Pipe(1), output: new Pipe(1) };
-    const proc = ran(starter, model, {
+    const pid = starter.processes.number();
+    const given: Given = {
         args: spawn.args,
         environment: { ...spawn.environment },
-        feed: { unread: false },
         folder,
-        label: labelOf(spawn, model),
+        label: [spawn.program, ...spawn.args].join(' '),
         pgid: spawn.session ? 'own' : starter.self.pgid,
         sid: spawn.session ? 'own' : starter.self.sid,
-        starter: starter.self.pid,
         streams,
+    };
+    const proc = starter.processes.born({
+        feed: { unread: false },
+        gid: starter.actor.gid,
+        label: given.label,
+        pgid: given.pgid === 'own' ? pid : given.pgid,
+        pid,
+        sid: given.sid === 'own' ? pid : given.sid,
+        starter: starter.self.pid,
+        uid: starter.actor.uid,
+        writes: [streams.output, streams.errors],
     });
-    return childOf(starter.processes, proc, streams);
+    void lived(proc, model, runningOf(starter, proc, given));
+    return childOf(starter.processes, proc, streams, handed.inputs);
 }
 
 // invariant: a signal a kernel case proves ends every program the machine models it reaches.

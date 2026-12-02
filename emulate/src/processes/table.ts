@@ -7,7 +7,7 @@ import type { Pipe } from './pipe.ts';
 export type Exit = { readonly code: number } | { readonly signal: string };
 
 // value: a signal a process is sent that ends it, as every program the machine models takes it.
-export type Ending = 'SIGINT' | 'SIGKILL' | 'SIGTERM';
+export type Ending = 'SIGKILL' | 'SIGTERM';
 
 // value: whether the program that drives the machine wrote to a process's input since it last read what the process
 // said: bytes the process may or may not have answered yet.
@@ -39,7 +39,6 @@ export interface Proc {
 
 // value: the branches a process verb answers by, each the name of the kernel case that proves it.
 export const processBranches = [
-    'child/closed',
     'dial/accepted',
     'dial/ENOENT',
     'getpgid/ESRCH',
@@ -56,7 +55,6 @@ export const processBranches = [
     'listen/bound',
     'spawn/EINVAL',
     'spawn/ENOENT',
-    'spawn/laid',
     'spawn/started',
 ] as const;
 

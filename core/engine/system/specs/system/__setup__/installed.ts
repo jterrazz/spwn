@@ -30,7 +30,7 @@ export interface Computer {
 // value: the way a test has a computer install the programs it is handed, as the Go's contract suite is handed one.
 export type Installs = (installed: Readonly<Record<string, Program>>) => Computer;
 
-export function script(program: Program): string {
+function script(program: Program): string {
     return `${[
         '#!/bin/sh',
         ...(program.says === undefined ? [] : [`printf '%s' '${program.says}'`]),

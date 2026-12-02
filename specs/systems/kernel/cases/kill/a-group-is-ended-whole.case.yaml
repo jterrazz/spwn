@@ -1,4 +1,5 @@
 description: a signal sent to the group a program leads, once it said its child is forked, ends it and that child, which held its output open
+real-only: TIER-R
 given: { tree: {} }
 calls:
     - {

@@ -1,4 +1,3 @@
-import { capacity } from './pipe.ts';
 import type { Pipe } from './pipe.ts';
 import { unproven, unwaited } from './table.ts';
 import type { Exit, Proc, Processes } from './table.ts';
@@ -42,11 +41,29 @@ function exitedOf(processes: Processes, proc: Proc): () => Promise<Exit> {
     };
 }
 
-// invariant: every verb of a child is a call of the driver, told to the scheduler first; a write past 64 KiB its
-// program has not read is refused, and a write leaves the input unanswered until the driver next reads the child.
-export function childOf(processes: Processes, proc: Proc, streams: Streams): Child {
+const encoder = new TextEncoder();
+
+// value: whether what a program was written so far is, byte for byte, one input a kernel case hands it whole.
+function handedWhole(written: readonly number[], inputs: readonly string[]): boolean {
+    return inputs.some((input) => {
+        const bytes = encoder.encode(input);
+        return bytes.length === written.length && bytes.every((byte, at) => written[at] === byte);
+    });
+}
+
+// invariant: every verb of a child is a call of the driver, told to the scheduler first; a program is written only
+// the input a kernel case hands it, whole (PLAN-TS amendment 63), and a write leaves that input unanswered until the
+// driver next reads the child; a let go of its streams no case proves on the emulated kernel.
+export function childOf(
+    processes: Processes,
+    proc: Proc,
+    streams: Streams,
+    inputs: readonly string[],
+): Child {
     const { scheduler } = processes;
     const { feed } = proc;
+    const written: number[] = [];
+    const longest = Math.max(0, ...inputs.map((input) => encoder.encode(input).length));
     let ended = false;
     const exited = exitedOf(processes, proc);
     const read = async (pipe: Pipe): Promise<Uint8Array | undefined> => {
@@ -58,10 +75,8 @@ export function childOf(processes: Processes, proc: Proc, streams: Streams): Chi
     return {
         close: async () => {
             scheduler.called();
-            processes.took('child/closed');
-            streams.output.unread();
-            streams.errors.unread();
             await Promise.resolve();
+            unproven("a let go of a program's two streams");
         },
         end: async () => {
             scheduler.called();
@@ -79,15 +94,19 @@ export function childOf(processes: Processes, proc: Proc, streams: Streams): Chi
         pid: proc.pid,
         write: async (bytes) => {
             scheduler.called();
+            if (
+                written.length + bytes.length > longest ||
+                !handedWhole([...written, ...bytes], inputs)
+            ) {
+                unproven('a write of an input no kernel case hands this program whole');
+            }
             if (bytes.length === 0) {
                 return await Promise.resolve({ value: 0 });
             }
             if (ended || !proc.alive) {
                 unproven('a write to a program whose input ended, or that ended');
             }
-            if (streams.input.held + bytes.length > capacity) {
-                unproven('a write past 64 KiB its program has not read');
-            }
+            written.push(...bytes);
             feed.unread = true;
             streams.input.put(bytes);
             return await Promise.resolve({ value: bytes.length });

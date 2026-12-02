@@ -1,33 +1,33 @@
 import { settled } from '@spwn/emulate';
 
-import { ending, grounded, owner, systems } from './__setup__/grounded.ts';
-import { cat, pair, started } from './__setup__/started.ts';
-
-const flood = "#!/bin/sh\nwhile :; do printf 'spwn '; done\nexit 0\n";
+import { ending, grounded, systems } from './__setup__/grounded.ts';
+import { cat, catInput, started } from './__setup__/started.ts';
 
 // invariant: a signal is answered only where a kernel case proves what it does on both kernels: an interrupt is
-// refused, to a group since the real shell leaves its background sleeps deaf to it, and alone since no case sends one;
-// a terminate reaches alone only the program a case signals so; a signal to a program whose input holds bytes it may not have answered is
-// refused, since the real program may or may not have copied them before it ends; and a program that ended before its
-// end was read, or a group one of which did, is refused, since the real runtime reaps it when it gets to it.
+// refused, to a group and alone, since no case sends one; a signal to a program whose input holds bytes it may not
+// have answered is refused, since the real program may or may not have copied them before it ends; and a program that
+// ended before its end was read, or a group one of which did, is refused, since the real runtime reaps it when it gets
+// to it.
 describe('signals', () => {
     afterEach(settled);
 
     test.each(systems)(
-        '$name: an interrupt to a group is refused, and its members are left as they were',
+        '$name: an interrupt to a group or to a program named alone is refused, and the program is left as it was',
         async (at) => {
-            // Given - a pair of sleeps in a session, its word heard
+            // Given - a cat in a session
             const { kernel } = await grounded(at);
-            const child = await started(kernel, { ...pair, session: true });
-            await child.output();
+            const child = await started(kernel, { ...cat, session: true });
 
-            // When - its group is sent an interrupt
-            const told = await ending(async () => await kernel.kill(-child.pid, 'SIGINT'));
+            // When - its group, then the cat alone, is sent an interrupt
+            const told = [
+                await ending(async () => await kernel.kill(-child.pid, 'SIGINT')),
+                await ending(async () => await kernel.kill(child.pid, 'SIGINT')),
+            ];
 
-            // Then - it is refused, and the group still ends whole by a kill
-            expect(told).toMatch(
-                /^refused: nobody has proven what an interrupt to a group answers/u,
-            );
+            // Then - each is refused, and the cat still ends by a kill
+            expect(
+                told.map((each) => each.startsWith('refused: nobody has proven what an interrupt')),
+            ).toStrictEqual([true, true]);
             const killed = await kernel.kill(-child.pid, 'SIGKILL');
             const exit = await child.exited;
             expect({ exit, killed }).toStrictEqual({
@@ -38,47 +38,12 @@ describe('signals', () => {
     );
 
     test.each(systems)(
-        '$name: a terminate or an interrupt to a program no case signals so is refused',
-        async (at) => {
-            // Given - a script that says for ever, laid and started in a session, and the pair of sleeps
-            const { kernel, machine } = await grounded(at);
-            machine.lay(`${at.root}-s`, { floods: { file: flood, mode: 0o755 } }, owner);
-            const floods = await started(kernel, {
-                ...cat,
-                program: `${at.root}-s/floods`,
-                session: true,
-            });
-            const sleeps = await started(kernel, { ...pair, session: true });
-            await sleeps.output();
-
-            // When - the script is sent a terminate alone, and the pair's leader an interrupt alone
-            const told = [
-                await ending(async () => await kernel.kill(floods.pid, 'SIGTERM')),
-                await ending(async () => await kernel.kill(sleeps.pid, 'SIGINT')),
-            ];
-
-            // Then - each is refused
-            expect([
-                /^refused: nobody has proven what a SIGTERM to .*floods answers/u.test(
-                    told[0] ?? '',
-                ),
-                (told[1] ?? '').startsWith(
-                    'refused: nobody has proven what an interrupt to a program named alone',
-                ),
-            ]).toStrictEqual([true, true]);
-            await kernel.kill(-floods.pid, 'SIGKILL');
-            await kernel.kill(-sleeps.pid, 'SIGKILL');
-            await Promise.all([floods.exited, sleeps.exited]);
-        },
-    );
-
-    test.each(systems)(
         '$name: a signal to a program whose input holds bytes it has not answered is refused',
         async (at) => {
-            // Given - a cat written a word, its copy not read back
+            // Given - a cat written the input a case hands it, its copy not read back
             const { kernel } = await grounded(at);
             const child = await started(kernel, { ...cat, session: true });
-            await child.write(new TextEncoder().encode('x'));
+            await child.write(new TextEncoder().encode(catInput));
 
             // When - it is sent a terminate, then again once its copy is read
             const before = await ending(async () => await kernel.kill(child.pid, 'SIGTERM'));
@@ -89,7 +54,7 @@ describe('signals', () => {
             expect(before).toMatch(
                 /^refused: nobody has proven what a signal to a program whose input/u,
             );
-            expect(new TextDecoder().decode(copy)).toBe('x');
+            expect(new TextDecoder().decode(copy)).toBe(catInput);
             const exit = await child.exited;
             expect({ after, exit }).toStrictEqual({
                 after: { value: undefined },
@@ -99,23 +64,19 @@ describe('signals', () => {
     );
 
     test.each(systems)(
-        '$name: a program that ended before its end was read, or a group one of which did, is refused',
+        '$name: a program that ended before its end was read, or the group it led, is refused',
         async (at) => {
-            // Given - a cat ended, its end not read; the pair killed whole and waited for, its orphan unreaped
+            // Given - a cat ended, its end not read
             const { door, kernel } = await grounded(at);
             const child = await started(kernel, { ...cat, session: true });
             await child.end();
             await child.output();
-            const sleeps = await started(kernel, { ...pair, session: true });
-            await sleeps.output();
-            await kernel.kill(-sleeps.pid, 'SIGKILL');
-            await sleeps.exited;
 
-            // When - the cat and the pair's group are asked whether they are there, the cat's group too
+            // When - the cat, its group and the group number are asked
             const told = [
                 await ending(async () => await kernel.kill(child.pid, 0)),
                 await ending(async () => await door.getpgid(child.pid)),
-                await ending(async () => await kernel.kill(-sleeps.pid, 0)),
+                await ending(async () => await kernel.kill(-child.pid, 0)),
             ];
             await child.exited;
             const gone = await kernel.kill(child.pid, 0);

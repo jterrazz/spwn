@@ -7,8 +7,8 @@ const encoder = new TextEncoder();
 
 // invariant: a start is answered only where a kernel case proves it on both kernels: a program absent under a folder
 // whose files the machine holds; a walk refused by a file on its way (ENOTDIR) or a folder its user may not search
-// (EACCES), a start in a folder its user may not search, of a program under a folder the machine does not hold, or
-// handed a NUL byte, is refused; so is a write past 64 KiB its program has not read (PLAN-TS amendments 59 and 61).
+// (EACCES), a start in a folder its user may not search, of a program under a folder the machine does not hold, or on
+// words no case hands, is refused; so is a write of more than the input a case hands (PLAN-TS amendments 59, 61, 63).
 describe('starts', () => {
     afterEach(settled);
 
@@ -19,10 +19,17 @@ describe('starts', () => {
             const { kernel, machine } = await grounded(at);
             machine.lay(`${at.root}-s`, { shut: { folder: {}, mode: 0o600 } }, owner);
 
-            // When - a program is started in it
+            // When - `pwd -P` is started in it, as a case starts it in a folder
             const told = await ending(
                 async () =>
-                    await kernel.spawn({ ...cat, folder: `${at.root}-s/shut`, session: true }),
+                    await kernel.spawn({
+                        args: ['-P'],
+                        environment: {},
+                        folder: `${at.root}-s/shut`,
+                        program: '/bin/pwd',
+                        session: true,
+                        streams: 'piped',
+                    }),
             );
 
             // Then - it is refused
@@ -86,39 +93,18 @@ describe('starts', () => {
 
             // Then - each is refused, by no branch
             expect(
-                told.map(
-                    (each) => /its walk refused (?<errno>\w+) answers/u.exec(each)?.groups?.errno,
+                told.map((each) =>
+                    /^refused: nobody has proven what a start of .*program, which the machine has no model of/u.test(
+                        each,
+                    ),
                 ),
-            ).toStrictEqual(['ENOTDIR', 'EACCES']);
+            ).toStrictEqual([true, true]);
             expect(machine.processBranches).toStrictEqual([]);
         },
     );
 
-    test.each(systems)('$name: a start handed a NUL byte is refused', async (at) => {
-        // Given - a machine
-        const { kernel } = await grounded(at);
-
-        // When - cat is handed a NUL in a word, and in a value of its environment
-        const told = [
-            await ending(
-                async () => await kernel.spawn({ ...cat, args: ['a\u0000b'], session: true }),
-            ),
-            await ending(
-                async () =>
-                    await kernel.spawn({ ...cat, environment: { A: 'a\u0000b' }, session: true }),
-            ),
-        ];
-
-        // Then - each is refused
-        expect(
-            told.every((each) =>
-                each.startsWith('refused: nobody has proven what a start handed a NUL'),
-            ),
-        ).toBe(true);
-    });
-
     test.each(systems)(
-        '$name: a write past 64 KiB its program has not read is refused',
+        '$name: a write past the input a case hands its program is refused',
         async (at) => {
             // Given - a cat in a session
             const { kernel } = await grounded(at);
@@ -130,7 +116,9 @@ describe('starts', () => {
             );
 
             // Then - it is refused, and the cat still ends with its input
-            expect(told).toMatch(/^refused: nobody has proven what a write past 64 KiB/u);
+            expect(told).toMatch(
+                /^refused: nobody has proven what a write of an input no kernel case/u,
+            );
             await child.end();
             const exit = await child.exited;
             expect(exit).toStrictEqual({ code: 0 });

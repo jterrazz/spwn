@@ -5,7 +5,7 @@ import { highestPid, unproven } from './table.ts';
 import type { Ending, Proc, Processes } from './table.ts';
 
 // value: the signal a process or a group is sent, or none to ask whether it is there.
-export type Sent = 0 | Ending;
+export type Sent = 0 | 'SIGINT' | Ending;
 
 // value: the process the kernel runs as, as the machine's table knows it.
 export interface Own {
@@ -16,23 +16,9 @@ export interface Own {
 
 const sent = new Set<unknown>([0, 'SIGINT', 'SIGKILL', 'SIGTERM']);
 
-// value: what the pair of sleeps a case starts runs as, its leader and the sleep it forks.
-const pair = '/bin/sh -c sleep 30 & echo forked; exec sleep 30';
-const slept = '/bin/sleep 30';
-
-// invariant: the signals a kernel case proves, by what they reach (PLAN-TS amendment 61 freezes them): SIGKILL ends
-// every process, whatever it runs; SIGTERM ends `cat` and `sleep 30` named alone (kill/a-terminate-ends-a-program-
-// named-alone, kill/no-signal-asks-whether-a-process-is-there) and every member of a group of `cat` or of the pair
-// (kill/a-terminate-ends-a-group-whole). SIGINT reaches nothing: no case sends it, and the real shell starts its
-// background sleeps deaf to it. Anything else is refused.
-function provenEnd(signal: Ending, alone: boolean, label: string): boolean {
-    if (signal === 'SIGKILL') {
-        return true;
-    }
-    return (
-        signal === 'SIGTERM' &&
-        (label === '/bin/cat' || label === slept || (!alone && label === pair))
-    );
+// value: the ends kernel cases prove: SIGKILL of anything, SIGTERM of `cat` or `sleep 30` (kill/a-terminate-*).
+function provenEnd(signal: Ending, label: string): boolean {
+    return signal === 'SIGKILL' || label === '/bin/cat' || label === '/bin/sleep 30';
 }
 
 // invariant: as the real kernel's `killed`: 0, -1, what is no whole number, and a signal to 1 are refused before the
@@ -95,7 +81,7 @@ function targetsOf(processes: Processes, own: Own, pid: number): readonly Proc[]
 
 function ended(processes: Processes, pid: number, targets: readonly Proc[], signal: Ending): void {
     const alone = pid > 0;
-    const unanswered = targets.find((each) => !provenEnd(signal, alone, each.label));
+    const unanswered = targets.find((each) => !provenEnd(signal, each.label));
     if (unanswered !== undefined) {
         unproven(
             alone

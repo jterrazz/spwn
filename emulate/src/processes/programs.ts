@@ -1,64 +1,52 @@
-import { unproven } from './table.ts';
-import type { Ending } from './table.ts';
-
 // value: what a modelled program is handed for one run: its words, its environment, the folder it runs in from the
-// root, its number and its group's; its input, read to its end; its two streams; a signal it sends itself, which ends
-// it; a sleep on the machine's clock; and the start of another program in its group, handed its streams, which it may
-// wait for.
+// root; its input, read to its end; its output; and a sleep on the machine's clock.
 export interface Running {
     readonly args: readonly string[];
-    readonly complain: (text: string) => Promise<void>;
     readonly environment: Readonly<Record<string, string>>;
     readonly folder: string | undefined;
-    readonly pgid: number;
-    readonly pid: number;
-    readonly raise: (signal: Ending) => Promise<never>;
     readonly read: () => Promise<Uint8Array | undefined>;
     readonly say: (bytes: string | Uint8Array) => Promise<void>;
     readonly sleep: (seconds: number) => Promise<void>;
-    readonly start: (program: string, args: readonly string[]) => Promise<number>;
 }
 
-// value: a program the machine has at a path from the root: it runs and answers its exit code.
-export type Modelled = (running: Running) => Promise<number>;
+// value: a start a kernel case hands a program, exactly: its words, its environment, whether it is given a folder,
+// and each input it may be written whole.
+export interface Handed {
+    readonly args: readonly string[];
+    readonly environment: Readonly<Record<string, string>>;
+    readonly folder: boolean;
+    readonly inputs: readonly string[];
+}
 
-const decoder = new TextDecoder();
+// value: a program the machine has at a path from the root: how it runs and answers its exit code, and the starts the
+// kernel cases hand it.
+export interface Modelled {
+    readonly handed: readonly Handed[];
+    readonly run: (running: Running) => Promise<number>;
+}
 
-// value: `cat` with no word: it says back what reaches its input, as it comes, and ends with it.
+// value: `cat`: it says back what reaches its input, as it comes, and ends with it.
 async function cat(running: Running): Promise<number> {
-    if (running.args.length > 0) {
-        unproven(`cat ${running.args.join(' ')}`);
-    }
     for (let chunk = await running.read(); chunk !== undefined; chunk = await running.read()) {
         await running.say(chunk);
     }
     return 0;
 }
 
-// value: `sleep` of a whole number of seconds, on the machine's clock.
+// value: `sleep 30`, on the machine's clock.
 async function sleep(running: Running): Promise<number> {
-    const [seconds, ...rest] = running.args;
-    if (seconds === undefined || rest.length > 0 || !/^\d+$/u.test(seconds)) {
-        unproven(`sleep ${running.args.join(' ')}`);
-    }
-    await running.sleep(Number(seconds));
+    await running.sleep(30);
     return 0;
 }
 
-// value: `pwd -P` in a folder it was given: that folder, its links resolved.
+// value: `pwd -P` in the folder it was given: that folder, its links resolved.
 async function pwd(running: Running): Promise<number> {
-    if (running.args.join(' ') !== '-P' || running.folder === undefined) {
-        unproven(`pwd ${running.args.join(' ')} in the folder its starter stands in`);
-    }
-    await running.say(`${running.folder}\n`);
+    await running.say(`${running.folder ?? ''}\n`);
     return 0;
 }
 
-// value: `env` with no word: each variable of its environment on a line, in the order it was handed.
+// value: `env`: each variable of its environment on a line, in the order it was handed.
 async function env(running: Running): Promise<number> {
-    if (running.args.length > 0) {
-        unproven(`env ${running.args.join(' ')}`);
-    }
     await running.say(
         Object.entries(running.environment)
             .map(([name, value]) => `${name}=${value}\n`)
@@ -67,55 +55,31 @@ async function env(running: Running): Promise<number> {
     return 0;
 }
 
-// value: the first line of an input, without its end of line, read to it or to the input's end.
-async function line(running: Running): Promise<string> {
-    let read = '';
-    for (let chunk = await running.read(); chunk !== undefined; chunk = await running.read()) {
-        read += decoder.decode(chunk);
-        const at = read.indexOf('\n');
-        if (at !== -1) {
-            return read.slice(0, at);
-        }
-    }
-    return read;
-}
-
-// value: the scripts `sh -c` runs that a kernel case proves, each by its text whole.
-const scripts: Readonly<Record<string, Modelled>> = {
-    'read line; echo "got $line"; echo said >&2; exit 3': async (running) => {
-        const read = await line(running);
-        await running.say(`got ${read}\n`);
-        await running.complain('said\n');
-        return 3;
-    },
-    'sleep 30 & echo forked; exec sleep 30': async (running) => {
-        void running.start('/bin/sleep', ['30']);
-        await running.say('forked\n');
-        await running.sleep(30);
-        return 0;
-    },
-    'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows': async (
-        running,
-    ) => {
-        await running.say(running.pgid === running.pid ? 'leads\n' : 'follows\n');
-        return 0;
-    },
-};
-
-async function sh(running: Running): Promise<number> {
-    const [flag, script, ...rest] = running.args;
-    const scripted = script === undefined ? undefined : scripts[script];
-    if (flag !== '-c' || scripted === undefined || rest.length > 0) {
-        unproven(`sh ${running.args.join(' ')}`);
-    }
-    return await scripted(running);
-}
-
-// value: the programs every system has at these paths from the root, as the kernel cases start them.
+// invariant: the emulated kernel runs no shell (PLAN-TS amendment 63): a program is modelled only on the starts the
+// kernel cases hand it, each taken from `specs/systems/kernel/cases` word for word (spawn/a-program-copies-what-reaches-
+// its-input-to-its-output, kill/a-terminate-ends-*, getpgid/*, kill/*, spawn/a-program-runs-in-the-folder-it-is-given,
+// spawn/a-program-is-given-its-environment-whole); anything else is refused.
 export const modelled: ReadonlyMap<string, Modelled> = new Map([
-    ['/bin/cat', cat],
-    ['/bin/pwd', pwd],
-    ['/bin/sh', sh],
-    ['/bin/sleep', sleep],
-    ['/usr/bin/env', env],
+    [
+        '/bin/cat',
+        {
+            handed: [{ args: [], environment: {}, folder: false, inputs: ['a line\nanother\n'] }],
+            run: cat,
+        },
+    ],
+    [
+        '/bin/pwd',
+        { handed: [{ args: ['-P'], environment: {}, folder: true, inputs: [''] }], run: pwd },
+    ],
+    [
+        '/bin/sleep',
+        { handed: [{ args: ['30'], environment: {}, folder: false, inputs: [] }], run: sleep },
+    ],
+    [
+        '/usr/bin/env',
+        {
+            handed: [{ args: [], environment: { A: '1' }, folder: false, inputs: [''] }],
+            run: env,
+        },
+    ],
 ]);
