@@ -233,11 +233,17 @@ export class Machine {
         return [...(this.#processes?.branches ?? [])].toSorted();
     }
 
-    // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.
+    // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them;
+    // the home is the one the seeds' slices leave, so a seed that names its user's home lays its files there.
 
     private laid(): State {
         const laid = this.#seeds.flatMap((seed) => Object.entries(seed.files));
         const state = this.#system.laid({});
+        for (const seed of this.#seeds) {
+            for (const slice of this.#slices.filter((each) => each.name in seed.slices)) {
+                state.write(slice, seed.slices[slice.name]);
+            }
+        }
         for (const [file, given] of laid) {
             const at = clean(`${state.home}/${file}`);
             state.files[at] = typeof given === 'string' ? given : given.content;
@@ -246,11 +252,6 @@ export class Machine {
             }
             if (typeof given !== 'string' && given.owner !== undefined) {
                 state.owners[at] = given.owner;
-            }
-        }
-        for (const seed of this.#seeds) {
-            for (const slice of this.#slices.filter((each) => each.name in seed.slices)) {
-                state.write(slice, seed.slices[slice.name]);
             }
         }
         return state;

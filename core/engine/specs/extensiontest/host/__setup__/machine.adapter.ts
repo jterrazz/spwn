@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
 import type { Extension } from '../../../../../extension/extension.ts';
 import { Released } from '../../../../../extension/machine.ts';
 import type {
@@ -20,8 +23,44 @@ function unheld(name: string): never {
     throw new Error(`${name}: a machine held in memory holds no door to files and no port of root`);
 }
 
-// value: a machine held in memory, for the specs of an extension: it answers the commands it was told and shelves
-// the entries the extension ships. `ran` is every command asked of it, in order.
+// value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
+export interface Answered {
+    readonly exit: number;
+    readonly stderr: string;
+    readonly stdout: string;
+}
+
+// value: a home a machine boots with: the folder its user has as home, and the files laid there, each by its path
+// below it.
+export interface Ground {
+    readonly files: Readonly<Record<string, string>>;
+    readonly home: string;
+}
+
+// value: a system a machine of the harness runs on: its name, and a fresh machine of it booted with a ground, or with
+// the system's own home when none is given; a booted machine answers each run by the models of its programs.
+export interface System {
+    readonly boot: (ground?: Ground) => { readonly run: (argv: readonly string[]) => Answered };
+    readonly name: string;
+}
+
+type Booted = ReturnType<System['boot']>;
+
+// value: the files of a folder of the proof, each regular file by its path below it, as a ground lays them.
+function laid(root: string): Record<string, string> {
+    return Object.fromEntries(
+        readdirSync(root, { recursive: true, withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => {
+                const at = join(entry.parentPath, entry.name);
+                return [relative(root, at), readFileSync(at, 'utf8')];
+            }),
+    );
+}
+
+// value: a machine held in memory, for the specs of an extension: it answers the commands it was told, or those its
+// system's models answer once it is on one, and shelves the entries the extension ships. `ran` is every command asked
+// of it, in order.
 export class Machine implements Handle {
     readonly ran: string[] = [];
     readonly #name: string;
@@ -36,6 +75,9 @@ export class Machine implements Handle {
     #turned: boolean | undefined;
     #declared: boolean | undefined;
     #follows = '';
+    #on: System | undefined;
+    #system: Booted | undefined;
+    #home = '';
 
     constructor(name: string, of: Extension) {
         this.#name = name;
@@ -52,6 +94,24 @@ export class Machine implements Handle {
     // invariant: a command the machine was not told answers exit 127, as a shell does for a program it does not have.
     answer(output: string, exit: number, ...command: readonly string[]): this {
         this.#answers.set(command.join(' '), { exit, output });
+        return this;
+    }
+
+    // invariant: a machine on a system answers every command by the model of its program, from the state the runs
+    // before it left, and writes what it printed on its two streams, in that order; a run no case has said is an error
+    // that names it, never an answer. What a proof lays is the state, never what a program prints.
+    on(system: System): this {
+        this.#on = system;
+        this.#system = undefined;
+        return this;
+    }
+
+    // value: the home of the machine, a folder of the proof: on a system, the home of its user, whose ground is the
+    // files laid there by the machine's first run. A machine of the kit has none until told; the door to its files is
+    // the system half's.
+    homed(root: string): this {
+        this.#home = root;
+        this.#system = undefined;
         return this;
     }
 
@@ -94,7 +154,12 @@ export class Machine implements Handle {
 
     readonly released = (): Released => new Released();
 
-    readonly home = async (): Promise<Home> => await Promise.reject(homeless.of(this.#name));
+    readonly home = async (): Promise<Home> => {
+        if (this.#home === '') {
+            throw homeless.of(this.#name);
+        }
+        return await Promise.resolve(unheld(this.#name));
+    };
 
     readonly root = async (context: Context, plan: string): Promise<Rooted> =>
         await scoped(this.#of, this.#unheld()).root(context, plan);
@@ -139,6 +204,14 @@ export class Machine implements Handle {
         }
         const line = command.join(' ');
         this.ran.push(line);
+        const system = this.#booted();
+        if (system !== undefined) {
+            const answer = system.run(command);
+            return await Promise.resolve({
+                exit: answer.exit,
+                output: answer.stdout + answer.stderr,
+            });
+        }
         return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };
 
@@ -179,6 +252,19 @@ export class Machine implements Handle {
             await Promise.resolve([this.#called, this.#called !== ''] as const);
         const program = new Program({ calls: calls(this.#of, open, here), name: 'spwn' });
         return await program.told(background(), args);
+    }
+
+    // invariant: a machine on a system boots at its first run after `on` or `homed`, so a home given before or after is
+    // the home of the booted system, and its ground is the files laid there by then.
+    #booted(): Booted | undefined {
+        if (this.#system !== undefined || this.#on === undefined) {
+            return this.#system;
+        }
+        this.#system =
+            this.#home === ''
+                ? this.#on.boot()
+                : this.#on.boot({ files: laid(this.#home), home: this.#home });
+        return this.#system;
     }
 
     #unheld(): Handle {
