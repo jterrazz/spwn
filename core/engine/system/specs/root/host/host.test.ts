@@ -1,0 +1,152 @@
+import { withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
+import { createRoot, guest, realKernel } from '../../../composition.ts';
+import { rootKept, rootRefused } from '../../../contract/errors.ts';
+import type { Child } from '../../../contract/root.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import { code, lines, thrown } from '../../__setup__/recorded.ts';
+import { admin, command, context, GuestRun, host, pipe } from '../__setup__/plan.ts';
+
+// value: the roots of the hosts of one engine, whose plans hold root one at a time.
+function roots(): ReturnType<typeof createRoot> {
+    return createRoot(realKernel(ending));
+}
+
+describe('host', () => {
+    test('testAHostPlanOfTwoAdminStepsAsksOnceAndGivesItBackAtItsEnd', async () => {
+        // Given - a host whose sudo gives the rights and gives them back, and a plan of two admin steps
+        const { mac, start } = host(0, 0);
+        const steps = [
+            admin('install git', 'apt-get', 'install', 'git'),
+            admin('fill 100% of the disk', 'pmset', '-a', 'disablesleep', '1 2'),
+        ];
+
+        // When - the plan is authorized, each step runs, and it ends twice
+        const authorized = await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+        for (const step of steps) {
+            await authorized.run(context, step.command);
+        }
+        await authorized.end(context);
+        await authorized.end(context);
+        const afterEnd = await code(async () => await authorized.run(context, steps[0]?.command ?? command('')));
+
+        // Then - it asked once naming both steps, ran each behind `sudo -n --`, gave the rights back, and refuses a run
+        expect(lines(mac.asked())).toStrictEqual([
+            '/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git); fill 100%% of the disk (pmset -a disablesleep "1 2"). Password:  -v',
+            '/usr/bin/sudo -n -- apt-get install git',
+            '/usr/bin/sudo -n -- pmset -a disablesleep 1 2',
+            '/usr/bin/sudo -k',
+        ]);
+        expect(mac.asked()[0]?.env).toStrictEqual(['SUDO_ASKPASS=/opt/spwn/ask']);
+        expect([afterEnd, mac.asked().length]).toStrictEqual([rootRefused.code, 4]);
+    });
+
+    test('testAProgramThatOpensWithADashIsRefusedBeforeAnythingIsAsked', async () => {
+        // Given - a plan whose second admin step names `-e`, on a host and in a guest Spwn made
+        const steps = [admin('install git', 'apt-get', 'install', 'git'), admin('edit the rules', '-e')];
+        const { mac, start } = host(0, 0);
+        const run = new GuestRun();
+
+        // When - each authorizes it
+        const onHost = await code(async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps));
+        const inGuest = await code(async () => await guest('dev', true, run.run).authorize(context, steps));
+
+        // Then - both refuse it, and nothing was asked or run
+        expect([onHost, mac.asked().length, inGuest, run.ran.length]).toStrictEqual([
+            rootRefused.code,
+            0,
+            rootRefused.code,
+            0,
+        ]);
+    });
+
+    test('testARefusedAuthorizationRunsNoStep', async () => {
+        // Given - a host whose sudo refuses the rights, and a host with no face that asks
+        const { mac, start } = host(1, 0);
+        let started = false;
+        const unasked = roots().hostOf(async () => {
+            started = true;
+            return await Promise.reject(new Error('started'));
+        }, '');
+        const steps = [admin('install git', 'apt-get', 'install', 'git')];
+
+        // When - each is asked for a plan
+        const refused = await code(async () => await roots().hostOf(start, '/opt/spwn/ask').authorize(context, steps));
+        const withNoFace = await code(async () => await unasked.authorize(context, steps));
+
+        // Then - the first asked once and gave back, the second started no child, and both refused
+        expect(refused).toBe(rootRefused.code);
+        expect(lines(mac.asked())).toStrictEqual([
+            '/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to run install git (apt-get install git). Password:  -v',
+            '/usr/bin/sudo -k',
+        ]);
+        expect([withNoFace, started]).toStrictEqual([rootRefused.code, false]);
+    });
+
+    test('testAnAuthorizationThatCannotBeGivenBackSaysSo', async () => {
+        // Given - a host whose sudo cannot give the rights back
+        const { start } = host(0, 1);
+        const authorized = await roots()
+            .hostOf(start, '/opt/spwn/ask')
+            .authorize(context, [admin('install git', 'apt-get', 'install', 'git')]);
+
+        // When - the plan ends
+        const ended = await code(async () => await authorized.end(context));
+
+        // Then - it says the rights were kept
+        expect(ended).toBe(rootKept.code);
+    });
+
+    test('testOnePlanHoldsRootAtATime', async () => {
+        // Given - the roots of one engine, a plan that holds root, and a second plan whose context ends while it waits
+        const root = roots();
+        const { start } = host(0, 0);
+        const steps = [admin('install git', 'apt-get', 'install', 'git')];
+        const first = await root.hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+        const [waited, cancel] = withCancel(context);
+
+        // When - the second asks while the first holds root, then a third once the first ended
+        const second = thrown(async () => await root.hostOf(start, '/opt/spwn/ask').authorize(waited, steps));
+        cancel();
+        const refused = held(await second);
+        await first.end(context);
+        const third = await root.hostOf(start, '/opt/spwn/ask').authorize(context, steps);
+        await third.end(context);
+
+        // Then - the second was refused for its context, and the third held root
+        expect([refused?.mode.code, refused?.unwrap()]).toStrictEqual([rootRefused.code, waited.signal.reason]);
+    });
+
+    test('testAHostRunsOnlyTheStepsOfItsPlan', async () => {
+        // Given - a child that answers every line as done, counting the lines it is written
+        let written = 0;
+        const yielding = async (): Promise<Child> => {
+            const toChild = pipe();
+            const toEngine = pipe();
+            const done = (async (): Promise<void> => {
+                for (let bytes = await toChild.reader.read(); bytes !== undefined; bytes = await toChild.reader.read()) {
+                    written += 1;
+                    await toEngine.writer.write(new TextEncoder().encode('{}\n'));
+                }
+                await toEngine.writer.close();
+            })();
+            return await Promise.resolve({
+                in: toChild.writer,
+                out: toEngine.reader,
+                wait: async () => {
+                    await done;
+                },
+            });
+        };
+        const authorized = await roots()
+            .hostOf(yielding, '/opt/spwn/ask')
+            .authorize(context, [admin('install git', 'apt-get', 'install', 'git')]);
+
+        // When - a command the plan did not name is run
+        const told = await code(async () => await authorized.run(context, command('rm', '-rf', '/')));
+        await authorized.end(context);
+
+        // Then - it was refused before the child was asked
+        expect([told, written]).toStrictEqual([rootRefused.code, 1]);
+    });
+});

@@ -29,7 +29,7 @@ function accepting(accepted: (connection: object) => void): {
 }
 
 describe('promised', () => {
-    test('the peer of a local socket is the user it runs as', async () => {
+    test('testThePeerOfALocalSocketIsTheUserItRunsAs: the peer of a local socket is the user it runs as', async () => {
         // Given - a local socket in a folder of its own, listened on and connected to by this process
         const far = Promise.withResolvers<object>();
         const listener = Bun.listen({
