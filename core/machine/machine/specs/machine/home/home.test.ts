@@ -1,9 +1,50 @@
+import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { Copier } from '../../../internal/application/copy.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 
 const context = background();
+
+// value: the engine's own door of a home, its every verb its own but `under`, which answers as the proof says.
+function withUnder(door: Files, under: Files['under']): Files {
+    return {
+        discard: async (c, folder) => {
+            await door.discard(c, folder);
+        },
+        erase: async (c, folder) => {
+            await door.erase(c, folder);
+        },
+        exchange: async (c, one, other) => {
+            await door.exchange(c, one, other);
+        },
+        identity: async (c, folder) => await door.identity(c, folder),
+        list: async (c, folder) => await door.list(c, folder),
+        make: async (c, folder) => {
+            await door.make(c, folder);
+        },
+        move: async (c, from, to) => {
+            await door.move(c, from, to);
+        },
+        private: async (c, folder) => {
+            await door.private(c, folder);
+        },
+        read: async (c, name, most) => await door.read(c, name, most),
+        remove: async (c, name, seen) => {
+            await door.remove(c, name, seen);
+        },
+        under,
+        unlink: async (c, name, target) => {
+            await door.unlink(c, name, target);
+        },
+        unpack: async (c, archive, into, bounds) => {
+            await door.unpack(c, archive, into, bounds);
+        },
+        write: async (c, name, put) => {
+            await door.write(c, name, put);
+        },
+    };
+}
 
 afterAll(cleaned);
 
@@ -18,14 +59,11 @@ describe('home', () => {
             },
         ];
         const asked: string[] = [];
-        const files = {
-            ...c.files,
-            under: async (_context: unknown, name: string) => {
-                asked.push(name);
-                const answer = answers.shift() ?? (() => false);
-                return await Promise.resolve(answer());
-            },
-        };
+        const files = withUnder(c.files, async (_context, name) => {
+            asked.push(name);
+            const answer = answers.shift() ?? (() => false);
+            return await Promise.resolve(answer());
+        });
         const copier = new Copier({
             guests: c.guests,
             home: async () => await Promise.resolve({ files, path: c.mac }),

@@ -29,7 +29,8 @@ let opening: Promise<Local> | undefined;
 // invariant: every folder of the proofs lies under one folder of the system's temporary files, made at its first use
 // and taken away by `cleaned`, which each file of proofs that uses it runs after all its tests; never the owner's home.
 function scratchFolder(): string {
-    scratch ??= mkdtempSync(join(realpathSync(tmpdir()), 'machine-copy-'));
+    const temporary = realpathSync(tmpdir());
+    scratch ??= mkdtempSync(join(temporary, 'machine-copy-'));
     return scratch;
 }
 

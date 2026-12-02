@@ -89,7 +89,12 @@ describe('ssh', () => {
     test('a place that holds a control character is refused, so no quote can carry a line of its own', () => {
         // Given - places whose paths hold a line's end, a carriage return, a tab and a NUL
         const machines = [{ hostKey: key, name: 'build' }];
-        const bent = ['/state/x\n  ProxyCommand touch /pwned', '/state/x\r', '/state/\tx', '/state/x\0'];
+        const bent = [
+            '/state/x\n  ProxyCommand touch /pwned',
+            '/state/x\r',
+            '/state/\tx',
+            '/state/x\0',
+        ];
 
         // When - Spwn's own configuration and the Include line are written with each
         const said = bent.flatMap((path) => [

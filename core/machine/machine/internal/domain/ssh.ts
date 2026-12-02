@@ -18,7 +18,9 @@ const plainKey = /^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$/u;
 // that holds a control character is refused, since no quote keeps a line's end inside one line of ssh.
 function quoted(text: string): string {
     if (/\p{Cc}/u.test(text)) {
-        throw new Error(`a place of Spwn's own ssh holds a control character: ${JSON.stringify(text)}`);
+        throw new Error(
+            `a place of Spwn's own ssh holds a control character: ${JSON.stringify(text)}`,
+        );
     }
     return `"${text.replaceAll(/[\\"$`]/gu, (one) => `\\${one}`)}"`;
 }
