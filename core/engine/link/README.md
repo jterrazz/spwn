@@ -6,12 +6,12 @@ Two Macs on different builds keep talking where they still agree: each says hell
 
 ## Read it in five minutes
 
-1. `contract/link.go`: how a link refuses: `link.refused`, `link.unopened`, `link.unproved`, `link.replayed`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
-2. `internal/application/link.go`: `Challenge`, `Greet` and `Serve`, the door a far Mac knocks at; `Dial` and `Ask`, the way to one.
-3. `internal/application/gateway/transport.go`: the transport, which proves the key that answers and says nothing else.
-4. `internal/infrastructure/door/`: that transport, ssh with each Mac's device key on both ends: the door, which lets in a key its book trusts and nothing else, and the dial, which accepts only the key paired under the name it dials. `guest.go` is the one other dial: a guest's own sshd, under the print of the host key pinned for it. `agent.go` is the ssh agent the owner's own ssh signs a login to a guest through.
-5. `composition.go`: what the engine hands it, its build, its channels, its calls behind the book, the book's answer to a key, and who is told a device tried a call answered here alone; the door and the dial over one connection or over the network.
-6. `__legacy__/go/core/engine/link/specs/linktest/`: two fake builds in one process, joined by an in-memory wire or by ssh over an in-process pipe; `__legacy__/go/core/engine/link/specs/link_test.go` holds the matrix on them, `__legacy__/go/core/engine/link/specs/door_test.go` the transport, `__legacy__/go/core/engine/link/specs/guest_test.go` the dial of a guest refused before anything is signed, `__legacy__/go/core/engine/link/specs/agent_test.go` every login the agent refuses. That dial, and the owner's OpenSSH through the agent, against a real OpenSSH is `make sshd-story`.
+1. `contract/link.ts`: how a link refuses: `link.refused`, `link.unopened`, `link.unproved`, `link.replayed`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
+2. `internal/application/answering.ts`: `challenge`, `greet` and `serve`, the door a far Mac knocks at; `internal/application/link.ts`: `dial` and `ask`, the way to one, with `peers.ts` the Macs dialed and `proof.ts` the proof of a hello.
+3. `internal/application/gateway/transport.ts`: the transport, which proves the key that answers and says nothing else.
+4. `internal/infrastructure/door/`: that transport, ssh with each Mac's device key on both ends: `door.ts`, which lets in a key its book trusts and nothing else, and `dial.ts`, which accepts only the key paired under the name it dials. `guest.ts` is the one other dial: a guest's own sshd, under the print of the host key pinned for it. `agent.ts` is the ssh agent the owner's own ssh signs a login to a guest through.
+5. `composition.ts`: what the engine hands it, its build, its channels, its calls behind the book, the book's answer to a key, and who is told a device tried a call answered here alone; the door and the dial over one connection or over the network.
+6. `specs/link/__setup__/`: two fake builds in one process, joined by an in-memory wire (`transport.adapter.ts`) or by ssh over an in-process pipe; `specs/link/channels/`, `specs/link/frames/` and `specs/link/hello/` hold the matrix on them, `specs/link/door/` the transport, `specs/link/guest/` the dial of a guest refused before anything is signed, `specs/link/agent/` every login the agent refuses. That dial, and the owner's OpenSSH through the agent, against a real OpenSSH is `make sshd-story`.
 
 ## Contract
 

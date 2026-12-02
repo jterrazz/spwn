@@ -1,7 +1,7 @@
 import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../../../device/contract/device.ts';
 import { dial, opened } from '../dial.ts';
-import { answer } from '../door.ts';
+import { answer, judgedBeforeSigning } from '../door.ts';
 import type { Door } from '../door.ts';
 import { channelType } from '../wire.ts';
 import { book, Held, outcome, pair, refusal, row, turns, withoutStrict } from './__setup__/held.ts';
@@ -224,8 +224,9 @@ describe('door', () => {
 
     // invariant: the door refuses a handshake whose peer does not ask for the strict key exchange, which ssh2 enforces
     // only when both ends ask (plan amendment 60, `specs/port/divergences.md`, "The link's transport"): x/crypto
-    // accepted such a peer, the door does not, and nothing is proved or served.
-    test('a peer that does not ask for the strict key exchange is refused before it logs in', async () => {
+    // accepted such a peer, the door does not, and nothing is signed, proved or served: the peer's KEXINIT is judged
+    // before the device key signs the exchange.
+    test('a peer that does not ask for the strict key exchange is refused before the device key signs', async () => {
         // Given - a door that serves, and a dialer whose key exchange does not carry the strict marker
         const context = background();
         const mini = new Held();
@@ -248,10 +249,35 @@ describe('door', () => {
         );
         const said = await answered;
 
-        // Then - the door refused it for that, the dial got no link, and nothing was served
+        // Then - the door refused it for that, its key signed nothing, the dial got no link, and nothing was served
         expect(said).toBe('the peer did not ask for the strict key exchange');
+        expect(mini.signed).toBe(0);
         expect(dialed).toBeInstanceOf(Error);
         expect(served).toStrictEqual([]);
+    });
+
+    // invariant: the door's key is asked nothing before a connection exists to judge: with none, the check refuses and
+    // tells the door how the connection ended.
+    test('the check before the device key signs refuses a connection that does not exist', () => {
+        // Given - a door that holds no connection yet, and the ends it was told
+        const ended: (Error | undefined)[] = [];
+        const check = judgedBeforeSigning({
+            connection: undefined,
+            ended: (error) => {
+                ended.push(error);
+            },
+        });
+
+        // When - the check runs
+        const run = (): void => {
+            check();
+        };
+
+        // Then - it refuses with the strict key exchange's words, and the door was told the same cause
+        expect(run).toThrow('the peer did not ask for the strict key exchange');
+        expect(ended.map((error) => error?.message)).toStrictEqual([
+            'the peer did not ask for the strict key exchange',
+        ]);
     });
 
     // invariant: a context that already ended ends what is asked of it at once, since no abort event fires for a signal

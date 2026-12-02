@@ -208,6 +208,20 @@ export function withoutStrict(socket: Socket): Duplex {
     return proxy;
 }
 
+// value: a host key of a guest, as its lockdown prints it: its blob, its line as a record pins it, and its signature.
+export function hostKey(): { blob: Buffer; line: string; sign: (data: Uint8Array) => Buffer } {
+    const made = generateKeyPairSync('ed25519');
+    const blob = marshal(
+        'ssh-ed25519',
+        Buffer.from(made.publicKey.export({ format: 'jwk' }).x ?? '', 'base64url'),
+    );
+    return {
+        blob,
+        line: lineOf(blob),
+        sign: (data) => marshal('ssh-ed25519', sign(null, data, made.privateKey)),
+    };
+}
+
 // value: the turns of the loop the proof lets pass, so what was queued runs, with no clock waited on.
 export async function turns(count: number): Promise<void> {
     for (let turn = 0; turn < count; turn += 1) {

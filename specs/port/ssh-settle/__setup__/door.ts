@@ -41,7 +41,9 @@ export const answer = async (terms: DoorTerms, socket: Duplex): Promise<string> 
             {
                 challenge: async (_context, line) =>
                     await served(terms, askChallenge, line, new Uint8Array()),
-                greet: async (_context, line, body) => await served(terms, askGreet, line, body),
+                greet: async (_context, line, body) => ({
+                    body: await served(terms, askGreet, line, body),
+                }),
                 key: asynchronous(terms.key),
                 recognize: async (_context, line) => {
                     await Promise.resolve();

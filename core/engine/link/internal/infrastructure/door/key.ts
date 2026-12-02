@@ -175,11 +175,15 @@ export function sshSignature(der: Uint8Array): Buffer {
 // invariant: ssh2's server signs the key exchange with a host key it holds; the door's key is the enclave's, so the
 // host key handed is the public key with its signature replaced by the enclave's, answered later, as the patch of
 // ssh2 (`specs/port/ssh-settle/ssh2@1.17.0.patch`, plan amendment 52) lets a server host key do, and a placeholder
-// where ssh2 asks for a private key it never reads.
-export function hostKeyOf(own: Signer): ParsedKey {
+// where ssh2 asks for a private key it never reads. `judged` runs before each signature: what it throws is that
+// signature's refusal, and the enclave is never asked.
+export function hostKeyOf(own: Signer, judged: () => void = () => undefined): ParsedKey {
     return Object.assign(parsedOf(own.line), {
         getPrivatePEM: (): string => 'held by the enclave',
-        sign: async (data: Buffer): Promise<Buffer> => await own.sign(data),
+        sign: async (data: Buffer): Promise<Buffer> => {
+            judged();
+            return await own.sign(data);
+        },
     });
 }
 
