@@ -42,7 +42,7 @@ The program is being ported from Go to TypeScript on Bun: the Go stays, frozen, 
 Nothing that exists only for tests sits unmarked among product code. In Go the mark is a folder named `specs`; a TypeScript member keeps `__tests__/`.
 
 1. The test of a file is `x_test.go` beside it; the outcomes of a unit are in its `specs/` folder.
-2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `packages/test/double/`, whose data the Go oracle reads too stays in `specs/systems/`.
+2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `packages/test/double/`, whose data, which the Go oracle reads through a copy, lives beside it in `packages/test/systems/`.
 3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of [the borders](__legacy__/go/specs/architecture/skeleton/borders.md) hold it.
 
 Go cannot take `__tests__`: its tools skip every folder whose name begins with `_` or `.` ([what `./...` matches](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)), so a test under it would never run.

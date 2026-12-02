@@ -1,5 +1,5 @@
-import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel';
 import { settled } from '@spwn/test/double';
+import { caseVerbs, kernelCases, refusedName } from '@spwn/test/kernel';
 import { guest, guestMarker } from '@spwn/test/shim';
 import { join } from 'node:path';
 

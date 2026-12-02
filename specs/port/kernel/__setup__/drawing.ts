@@ -1,4 +1,4 @@
-import { refusedName } from '@spwn/specs/systems/kernel';
+import { refusedName } from '@spwn/test/kernel';
 
 import type { Step } from './steps.ts';
 

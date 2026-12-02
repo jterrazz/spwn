@@ -2,5 +2,15 @@
     "extends": "@jterrazz/typescript/tsconfig/bun",
     "compilerOptions": {
         "types": ["bun", "bun-types/test-globals"]
-    }
+    },
+    "exclude": [
+        "${configDir}/node_modules",
+        "${configDir}/dist",
+        "${configDir}/.artifacts",
+        "${configDir}/**/__expected__",
+        "${configDir}/**/__fixtures__",
+        "${configDir}/**/__requests__",
+        "${configDir}/**/__seeds__",
+        "${configDir}/systems"
+    ]
 }

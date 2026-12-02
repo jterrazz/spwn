@@ -17,31 +17,25 @@ The systems a machine runs, as models that answer for their programs in proofs, 
 ## What is here
 
 ```text
-specs/systems/
-  program/                               a state, an answer, a claim, a model: what every model is written with
-  programs/<program>/model.go            one program, as a function: (state, argv, stdin) -> (answer, new state)
+packages/test/systems/
   programs/<program>/cases/*.spec.yaml   one behaviour each, a spec document of the shared test framework:
                                          its fixture laid as the home, runs with their exit and exact streams
-  systems.go                             Ubuntu(), MacOS(): a ground and capabilities; the fake machine a proof boots;
-                                         Grounds(), every fixture a case lays, for a proof that starts from one
-  case.go                                the reader of a case, and the checks that hold each model to its cases
-
-  real/                                  the real run, `make systems-real`: the cases run in a throwaway guest, by
-                                         hand, never by the gate
+  kernel/cases/                          the cases of the emulated kernel, one folder per verb
   attested/<system>.yaml                 the rows a real run wrote, one per case it ran on that system
   pending.txt                            the cases no real run attested yet on each system that has their program
   typed.txt                              the proofs that still type what a program answers, each with the lot
                                          that owes the models it waits for (rule F-08); it only shrinks
-  released/                              the released Spwn's whole tree in a home, the one place that names it:
-                                         the ground the footprint story of `__legacy__/go/app/specs/engine_test.go` lays,
-                                         and the name of its command line the hold stories lay a stand-in of
-
-  docs/reference/                        the reference of the emulator, generated from the cases and these rows by
-                                         `make generate`: a page for each program and slice, never edited
   unattested.txt                         the answers a fake gives that no real run attested: one line a claim shape
                                          per system, `<system>: <claim>`, for a claim some case runs there that is
                                          not attested; it only shrinks once T0-RATCHET caps it
   declared.txt                           the stand-ins a proof may declare, one program a line, none a host keeps
+
+packages/test/docs/reference/            the reference of the emulator, generated from the cases and these rows by
+                                         `make generate`: a page for each program and slice, never edited
+
+__legacy__/go/specs/systems/             the Go oracle's side: its models, its reader of a case, the real run
+                                         (`make systems-real`) and the released Spwn's tree; beside them,
+                                         `make oracle-shared` copies the cases, the rows and pending.txt from here
 ```
 
 Thirty-three programs are modelled. Three answer whether a server is up and healthy: `true`, on both systems, a machine that answers; `curl -fsS -o /dev/null --max-time 5 -- <url>`, on both systems, a URL of the machine's own loopback asked over HTTP, silent for a status of 2xx and the failure of `-f` from 400, and a host of the reserved `.invalid` domain unresolved; and on Ubuntu, OpenBSD's `nc -z -w 5 <host> <port>`, a port that loopback reaches said reached, and a host of `.invalid` unresolved. Four keep a Mac awake and read what runs on it with no window: `pmset -g batt`, on the Mac alone, where its power comes from and its battery's charge, none on a Mac with no battery; `caffeinate -i -t`, on the Mac alone, the Mac kept from sleeping when idle while it runs, printing nothing, and with `-w` until the process it watches ends, however it ends; `launchctl list`, on the Mac alone, the jobs its job manager holds for the machine's user, each with its process and the status its last run exited with, and `launchctl bootout gui/<number>/<label>`, a job of that user's own domain taken out, or the failure it says of a job it does not hold; and `id -u`, on the Mac alone, the number of that user. `date -u +%Y-%m-%dT%H:%M:%SZ`, on both systems, is the moment the machine's clock says, and `date +%z` the offset of its time zone from UTC, which every ground holds at UTC. Nine read a machine at work, from the hardware and the folders the state reports: `uname -s`, on both systems, the name of its kernel; `df -Pk /`, on both systems, the disk the root is on, one disk for every ground so that its case reads one line, and on a Mac `df -Pk /System/Volumes/Data`, the volume its data is on; `du -skPx`, on both systems, the kibibytes a file or a folder takes, from the folder a run starts in, which the state holds and every ground sets to the home; `printenv HOME`, on both systems, the home a command run on the machine is handed; on Ubuntu, `nproc`, the count of its processors, and `cat` of `/proc/loadavg`, `/proc/meminfo`, `/proc/diskstats` and `/proc/net/dev`, the load, the head of the memory, what its disks wrote and what its network received; on the Mac alone, `sysctl -n` of `hw.ncpu`, of `vm.loadavg`, and of `hw.memsize`, `hw.pagesize` and the counts of pages free, speculative, backed by a file and purgeable, its memory in one run, `ioreg -r -c IOBlockStorageDriver -k Statistics`, what its disks wrote, and `netstat -ib`, what its interfaces received. `vm_stat` is no model: a folder is named for its program, and the tree's names are kebab-case. The others are `gh api user --jq .login` and `npm whoami --logs-max=0`, on both systems, the account the service takes the token of the home's file as (`.config/gh/hosts.yml`, `.npmrc`), a refused token's 401, or the ask to sign in when no token is kept; `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; and the copies of a shared source as the engine's git runs them, hooks off and https and ssh alone: a clone or a fetch over `ext::` or of `file://` refused, a clone into a folder that is not empty and a fetch into a copy that is not there refused, and `init --quiet`, the repository a fetch runs in; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there, a run behind the Mac or bridged onto an interface included; `defaults read` of the login window, on the Mac alone: the account it logs in at its start, held in the state; `brew list --cask`, the read of the store's `cask` methods, on the Mac alone; `tailscale status`, `serve status` and `funnel status`, on both systems, a node signed in to no tailnet that is served nothing, and, on a node a case signs in with `serve: [- signed-in: { NAME: <name> }]`, a port of its loopback served to the tailnet (`serve --bg --https <port> <target>`, or `--http` for plain http) or funneled to the internet on 443, 8443 or 10000 (`funnel --bg --https ...`), and taken back by the verb and the scheme it was served by (`... --https <port> off`); the TCP ports that listen, each at its address, which a case starts with `serve: [- listening: { ADDRESS: <address>, PORT: "<port>" }]`, `STATUS: "<status>"` beside them for one that answers HTTP, as a case of `curl` needs: on Ubuntu `ss -Hltn`, and on the Mac `lsof -nP -iTCP -sTCP:LISTEN -Fn`; and on Ubuntu, `getent passwd`, an account the state knows, GNU `stat -c`, the mode of a path and the owner of one the state names, `dpkg-query --show`, the version of a package the state holds, and `apt-get install`, the way of the store's `apt` methods, as far as a case runs it: as the machine's user, refused on the lock of dpkg, and as root, silent for a package the system holds at its archive's newest; and `systemctl is-active` and `is-enabled`, a service the state knows or a unit the system does not. Ubuntu is its image with Tailscale installed from Tailscale's own archive, as a guest of a real run is prepared before its cases.
@@ -50,7 +44,7 @@ The state holds, besides files, folders and locks, the accounts a system knows (
 
 ## The emulator
 
-The TypeScript kit is the emulator, a workspace member of its own, [`packages/test/double/`](../../packages/test/double/README.md), imported as `@spwn/test/double`. This folder is its data, which the Go oracle reads too: the cases of its 33 programs, their attested rows, and its ledgers, `pending.txt`, `unattested.txt`, `declared.txt` and `typed.txt`. What the oracle reads of it, `make oracle-shared` copies under `__legacy__/go` (`__legacy__/go/.gitignore`).
+The TypeScript kit is the emulator, [`packages/test/double/`](../double/README.md), imported as `@spwn/test/double`. This folder is its data, beside its code, and holds no code: [`packages/test/case/own.ts`](../case/own.ts) is the one file that reads it, and [`packages/test/case/kernel.ts`](../case/kernel.ts) reads its kernel cases. It holds the cases of its 33 programs, their attested rows, and its ledgers, `pending.txt`, `unattested.txt`, `declared.txt` and `typed.txt`. The Go oracle reads the same bytes through a copy: what it reads of this folder, `make oracle-shared` copies under `__legacy__/go/specs/systems` (`__legacy__/go/.gitignore`), and `make oracle-back` writes back what a real run changed.
 
 ## What holds in it
 
