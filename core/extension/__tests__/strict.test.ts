@@ -1,4 +1,4 @@
-import { wire } from '../../kernel/schema/schema.ts';
+import { describe as described, wire } from '../../kernel/schema/schema.ts';
 import { refusal, strict } from '../strict.ts';
 
 const counted = wire.document('', { count: wire.number(), name: wire.text() });
@@ -21,5 +21,49 @@ describe('strict', () => {
         expect(refused(folded, counted)).toBe('json: the key "Name" writes a field written before');
         expect(refused(mapped, labelled)).toBe('json: the key "x" is written twice');
         expect(refused(wrong, counted)).toBe('json: count holds a text, not a number');
+    });
+
+    test('a number is read as the Go type of its field reads it: an int, a uint or a float64', () => {
+        // Given - a count declared as each of the three, and what Go's decoder answered of each document (go 1.27.3)
+        const forms = {
+            float: wire.document('', { count: wire.number() }),
+            integer: wire.document('', { count: wire.integer() }),
+            unsigned: wire.document('', { count: wire.unsigned() }),
+        };
+        const answered = (form: keyof typeof forms, count: string): string => {
+            const raw = `{"count":${count}}`;
+            return refused(raw, forms[form]) || JSON.stringify(strict(raw, forms[form]));
+        };
+        const whole = 'json: count holds a number, not a whole number';
+
+        // Then - an int refuses a fraction, an exponent and `1.0`, and takes a negative; a uint refuses a negative
+        expect(['1.5', '1e3', '1.0', '-1', '12'].map((one) => answered('integer', one))).toStrictEqual([
+            whole,
+            whole,
+            whole,
+            '{"count":-1}',
+            '{"count":12}',
+        ]);
+        expect(['-1', '1e2', '1.5', '7'].map((one) => answered('unsigned', one))).toStrictEqual([
+            `${whole} from 0`,
+            `${whole} from 0`,
+            `${whole} from 0`,
+            '{"count":7}',
+        ]);
+
+        // Then - a float64 takes a fraction, an exponent and a negative, and refuses what no float64 holds
+        expect(['1.5', '1e300', '-1', '1e400'].map((one) => answered('float', one))).toStrictEqual([
+            '{"count":1.5}',
+            '{"count":1e+300}',
+            '{"count":-1}',
+            'json: count holds a number, not a number',
+        ]);
+
+        // Then - the three are described as the number Go's describer reads, and a whole number past 2^53 is refused
+        expect([
+            described(forms.integer),
+            described(forms.unsigned),
+            answered('integer', '9007199254740993'),
+        ]).toStrictEqual([described(forms.float), described(forms.float), whole]);
     });
 });
