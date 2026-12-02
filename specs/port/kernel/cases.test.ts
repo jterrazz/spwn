@@ -2,16 +2,16 @@ import { settled } from '@spwn/emulate';
 import { kernelCases } from '@spwn/specs/systems/kernel';
 
 import { runEmulatedCase } from './__setup__/emulated.ts';
-import { fileVerbs } from './__setup__/verbs.ts';
+import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 
-// invariant: every kernel case of the files is tier S as well: the emulated kernel of each system answers it as the
-// case says that system's real kernel does, in memory, on any host, in every gate; tier C replays the same cases on
-// the real kernels (`files.guest.test.ts`).
+// invariant: every kernel case, of the files and of the processes, is tier S as well: the emulated kernel of each
+// system answers it as the case says that system's real kernel does, in memory, on any host, in every gate; tier C
+// replays the same cases on the real kernels (`files.guest.test.ts`, `processes.guest.test.ts`).
 describe('cases', () => {
     afterEach(settled);
 
     test.each(
-        kernelCases(fileVerbs).flatMap((laid) =>
+        kernelCases([...fileVerbs, ...processVerbs]).flatMap((laid) =>
             (['linux', 'darwin'] as const).map(
                 (system) =>
                     [

@@ -1,0 +1,11 @@
+description: a socket listened on is dialled and its listener accepts the connection; a name nothing holds is refused as absent, and one whose listener let it go is absent again
+given: { tree: {} }
+calls:
+    - { verb: dial, path: s.sock, answer: { errno: ENOENT } }
+    - { verb: listen, name: s.sock, as: listener, answer: { value: {} } }
+    - { verb: dial, path: s.sock, as: dialled, answer: { value: {} } }
+    - { verb: accept, listener: listener, answer: { value: {} } }
+    - { verb: hangup, dialled: dialled }
+    - { verb: stop, listener: listener }
+    - { verb: dial, path: s.sock, answer: { errno: ENOENT } }
+after: []

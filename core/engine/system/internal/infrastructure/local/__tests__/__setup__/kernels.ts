@@ -87,20 +87,15 @@ const makers: readonly (readonly [Name, () => World])[] = [
 
 // invariant: a test is run once for each kernel this host holds it to, titled with the kernel it runs on, and given
 // the way to open the ground of that kernel; what a test opened is taken away when it ends, and an emulated one that
-// refused a verb nobody read fails it. A test that starts a process is held to the real kernel alone, since the
-// emulated kernel refuses a process verb until EMULATE-PROCESS.
-export function kernels(
-    held: { readonly processes?: boolean } = {},
-): readonly (readonly [Name, Open])[] {
+// refused a verb nobody read fails it.
+export function kernels(): readonly (readonly [Name, Open])[] {
     const worlds: World[] = [];
     afterEach(() => {
         for (const world of worlds.splice(0)) {
             world.end();
         }
     });
-    return makers
-        .filter(([name]) => held.processes !== true || name === 'real')
-        .map(([name, make]) => [
+    return makers.map(([name, make]) => [
             name,
             async () => {
                 const world = make();
