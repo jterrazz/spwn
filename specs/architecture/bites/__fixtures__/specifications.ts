@@ -40,6 +40,16 @@ export const fixturesI37: readonly Fixture[] = [
         ],
     },
     {
+        breaks: 'a specification that imports the cell under another name, which hides its tier from its text',
+        patch: {
+            [declared]: `${builder}import { cell as box } from '@spwn/test/cell';\nexport const { cleanup, integration } = specification.integration({ services: { cell: box() } });\n`,
+        },
+        rule: 'I-37',
+        says: [
+            `${declared}: line 2 imports cell as box: a face is imported under its own names, so a suite's tier reads from its text`,
+        ],
+    },
+    {
         breaks: 'a specification that declares a cell beside a contract',
         patch: {
             [declared]: `${builder}import { cell, contract } from '@spwn/test/cell';\nexport const { cleanup, integration } = specification.integration({ services: { box: cell(), vm: contract() } });\n`,

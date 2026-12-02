@@ -84,6 +84,28 @@ function declaredService(node: ts.Node): boolean {
     );
 }
 
+// value: the names a face is imported under that are not its own: `import { cell as box }`, which the rules that read a
+// suite's tier from its specification's text would miss.
+function renamedFaces(tree: Tree, file: string, source: ts.SourceFile): readonly string[] {
+    return source.statements.filter(ts.isImportDeclaration).flatMap((node) => {
+        const module = ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text : '';
+        const bindings = node.importClause?.namedBindings;
+        if (
+            faceOf(tree, file, module) === '' ||
+            bindings === undefined ||
+            !ts.isNamedImports(bindings)
+        ) {
+            return [];
+        }
+        return bindings.elements
+            .filter((element) => element.propertyName !== undefined)
+            .map(
+                (element) =>
+                    `${file}: line ${String(lineOf(element))} imports ${element.propertyName?.getText() ?? ''} as ${element.name.text}: a face is imported under its own names, so a suite's tier reads from its text`,
+            );
+    });
+}
+
 function specificationSaid(tree: Tree, file: string, source: ts.SourceFile): readonly string[] {
     const imported = importsIn(source).flatMap(({ module, names }) =>
         servicesFaces.has(faceOf(tree, file, module)) ? names.map((name) => name.text) : [],
@@ -109,7 +131,7 @@ function specificationSaid(tree: Tree, file: string, source: ts.SourceFile): rea
                   `${file}: declares a cell() and a contract(): no host holds both, so each is declared in a specification of its own`,
               ]
             : [];
-    return [...loose, ...both];
+    return [...renamedFaces(tree, file, source), ...loose, ...both];
 }
 
 function testSaid(tree: Tree, file: string, source: ts.SourceFile): readonly string[] {
