@@ -178,7 +178,10 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	home := t.TempDir()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	ownTart(t, home)
 	source := fake.Configuration{Variables: map[string]string{"PATH": "/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0", "SPWN_MACHINES_HYPERVISOR": "tart"}}
 	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: seededProject(t), Computer: core.NoMac, ProvedSSH: true}, app.Extensions...)
