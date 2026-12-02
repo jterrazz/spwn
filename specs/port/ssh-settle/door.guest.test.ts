@@ -1,4 +1,4 @@
-import { settled } from '@spwn/specs/systems';
+import { settled } from '@spwn/emulate';
 
 import { arranged } from './__setup__/arranged.ts';
 import { doorRuns, openDoor } from './__setup__/door-cases.ts';

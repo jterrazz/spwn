@@ -1,7 +1,7 @@
 import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
 import {
-    fakeSystems,
+    emulatorFolder,
     isScript,
     marker,
     proof,
@@ -13,15 +13,12 @@ import {
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
-// value: the name the emulator is imported by, the specs member's subpath that holds it.
-export const emulatorName = '@spwn/specs/systems';
+// value: the name the emulator is imported by, the name of its member.
+export const emulatorName = '@spwn/emulate';
 
-// value: every TypeScript file outside the emulator: the zones', and the other proofs of the root.
+// value: every TypeScript file outside the emulator: the zones', and the proofs of the root.
 function outside(tree: Tree): readonly string[] {
-    return [
-        ...zoneScripts(tree),
-        ...walk(tree, marker, isScript).filter((file) => !within(file, fakeSystems)),
-    ];
+    return [...zoneScripts(tree), ...walk(tree, marker, isScript)];
 }
 
 function named(edge: Edge): boolean {
@@ -31,7 +28,7 @@ function named(edge: Edge): boolean {
 // value: an edge that lands in the emulator, by its name or by a path to one of its files.
 function reaches(edge: Edge): boolean {
     return (
-        (edge.target.kind === 'local' && within(edge.target.path, fakeSystems)) ||
+        (edge.target.kind === 'local' && within(edge.target.path, emulatorFolder)) ||
         (edge.target.kind === 'unexported' && named(edge))
     );
 }
@@ -57,8 +54,8 @@ export const proved: Rule = {
         'a shipped program is composed with the real system alone: the emulated one is imported by proofs, never by a file of the product',
 };
 
-// invariant: outside its folder the emulator is reached by the names its member exports alone, never by a path into
-// its source, so what an extension builds on is its public API and nothing the package may change under it.
+// invariant: outside its member the emulator is reached by the names it exports alone, never by a path into its
+// source, so what an extension builds on is its public API and nothing the package may change under it.
 export const throughItsApi: Rule = {
     check(tree) {
         return outside(tree).flatMap((file) =>
@@ -82,7 +79,7 @@ export const throughItsApi: Rule = {
 // by handing it programs, never by being named in it.
 export const standsAlone: Rule = {
     check(tree) {
-        return walk(tree, fakeSystems, isScript).flatMap((file) =>
+        return walk(tree, emulatorFolder, isScript).flatMap((file) =>
             factsOf(tree, file)
                 .edges.filter(
                     (edge) => edge.target.kind === 'local' && zoneOf(tree, edge.target.path) !== '',
