@@ -127,7 +127,7 @@ describe('clock', () => {
             expect([first, kernel.clock.now() - before, refusalOf(settled)]).toStrictEqual([
                 'read',
                 0,
-                "a proof ended with 0 world(s) never closed and 1 refusal(s) it never read: the machine's time may not jump while host I/O it was handed is in flight (1): a run mixes real I/O with virtual time",
+                "a proof ended with 0 bin(s) never closed and 1 refusal(s) it never read: the machine's time may not jump while host I/O it was handed is in flight (1): a run mixes real I/O with virtual time",
             ]);
         },
     );

@@ -132,7 +132,7 @@ describe('starts', () => {
             // Then - each is refused, by no branch
             expect(
                 told.map((each) =>
-                    /^refused: nobody has proven what a start of .*program, which the machine has no model of/u.test(
+                    /^refused: nobody has proven what a start of .*program, which the machine has no double of/u.test(
                         each,
                     ),
                 ),

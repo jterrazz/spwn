@@ -1,4 +1,4 @@
-import { unproven } from './refusal.ts';
+import { refused } from './refusal.ts';
 
 // value: the most bytes a name holds on both systems, and the most a path or a link's text holds on Darwin, the
 // smaller of the two systems' limits.
@@ -11,7 +11,7 @@ function bytesOf(text: string): number {
 
 function wellFormed(text: string, what: string): void {
     if (!text.isWellFormed()) {
-        unproven(`${what} holding a lone surrogate`);
+        refused(`${what} holding a lone surrogate`);
     }
 }
 
@@ -20,12 +20,12 @@ function wellFormed(text: string, what: string): void {
 export function nameKnown(name: string, caseless: boolean): void {
     wellFormed(name, 'a name');
     if (bytesOf(name) > longestName) {
-        unproven(
+        refused(
             `a name of ${String(bytesOf(name))} bytes, past the ${String(longestName)} a name holds`,
         );
     }
     if (caseless && !/^[ -~]*$/u.test(name)) {
-        unproven(`the name ${JSON.stringify(name)} on Darwin, outside ASCII`);
+        refused(`the name ${JSON.stringify(name)} on Darwin, outside ASCII`);
     }
 }
 
@@ -34,11 +34,11 @@ export function nameKnown(name: string, caseless: boolean): void {
 export function pathKnown(path: string, what = 'a path'): void {
     wellFormed(path, what);
     if (bytesOf(path) > longestPath) {
-        unproven(
+        refused(
             `${what} of ${String(bytesOf(path))} bytes, past the ${String(longestPath)} it holds`,
         );
     }
     if (path.length > 1 && path.endsWith('/')) {
-        unproven(`${what} ending in a slash, ${JSON.stringify(path)}`);
+        refused(`${what} ending in a slash, ${JSON.stringify(path)}`);
     }
 }

@@ -1,5 +1,5 @@
 import { defineModel } from '../../define.ts';
-import { compare, said, targetString, uint16, unproven, without } from '../../program.ts';
+import { compare, refused, said, targetString, uint16, without } from '../../program.ts';
 import type { Process, Respond } from '../../program.ts';
 
 // value: the ports the tailnet lets a node funnel on, and no other.
@@ -58,7 +58,7 @@ const served: Respond = (state) => {
         return [said({ stdout: '{}\n' }), state];
     }
     if (state.node === '') {
-        return [unproven, state];
+        return [refused, state];
     }
     const at = (port: string): string => `${state.node}:${port}`;
     const tcp = ports.map((port): readonly [string, Json] => {
@@ -116,7 +116,7 @@ function set(funnel: boolean, plain: boolean): Respond {
             String(port) in state.shares ||
             (funnel && !funnels.has(port))
         ) {
-            return [unproven, state];
+            return [refused, state];
         }
         const next = state.clone();
         next.shares[String(port)] = { funnel, plain, port: target };
@@ -148,7 +148,7 @@ function off(funnel: boolean, plain: boolean): Respond {
             target.funnel !== funnel ||
             target.plain !== plain
         ) {
-            return [unproven, state];
+            return [refused, state];
         }
         const next = state.clone();
         next.shares = without(next.shares, String(port));
@@ -167,7 +167,7 @@ function observe(state: Parameters<Respond>[0]): string[] {
 }
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         { respond: status, shape: 'status' },
         { respond: served, shape: 'serve status --json' },
         { respond: served, shape: 'funnel status --json' },

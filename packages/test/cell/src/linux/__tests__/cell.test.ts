@@ -8,15 +8,15 @@ import {
 } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import type { Declared } from '../box.ts';
-import { currentRun, listingFolder, openBox } from '../box.ts';
+import type { Declared } from '../cell.ts';
+import { currentRun, listingFolder, openCell } from '../cell.ts';
 
 // value: the subjects the rules are asked through: a shell's words, and the fixtures beside this file.
 const folderSubject = join(import.meta.dir, '__fixtures__/folder.ts');
 const listenSubject = join(import.meta.dir, '__fixtures__/listen.ts');
 const opensSubject = join(import.meta.dir, '__fixtures__/opens.ts');
 const shell = async (script: string, declared?: Declared) =>
-    await openBox(['/bin/sh', '-c', script], declared);
+    await openCell(['/bin/sh', '-c', script], declared);
 
 // value: the guest's processes whose pid namespace is the one given.
 const inNamespace = (namespace: string): readonly string[] =>
@@ -56,16 +56,16 @@ function declaredRun(name: string, body: string): { code: number; said: string }
 
 const unlisted = 'declares no test in';
 
-// invariant: the rules of a box, each asked from the guest that opens it, in a run `make real` began on a marked
-// Linux guest; a box is the subject's whole world, and nothing of it is left on the guest after.
-describe('box', () => {
-    test('a listing run opens no box, from a declared file or by asking for one', () => {
+// invariant: the rules of a cell, each asked from the guest that opens it, in a run `make real` began on a marked
+// Linux guest; a cell is the subject's whole bin, and nothing of it is left on the guest after.
+describe('cell', () => {
+    test('a listing run opens no cell, from a declared file or by asking for one', () => {
         // Given - a listing folder of the run, and two programs started in it, each bounded in time
         const folder = join(currentRun(), 'ran', 'probe', listingFolder);
         mkdirSync(folder, { recursive: true });
         const declared = join(
             import.meta.dir,
-            '../../../../specs/box/declared/declared.real.test.ts',
+            '../../../../specs/cell/declared/declared.real.test.ts',
         );
         const listed = Bun.spawnSync(
             [process.execPath, 'test', declared, '-t', '^spwn-sandbox-listing$'],
@@ -76,22 +76,22 @@ describe('box', () => {
             timeout: 30_000,
         });
 
-        // Then - the listing ended by itself having run no test, and the ask is refused before any box
+        // Then - the listing ended by itself having run no test, and the ask is refused before any cell
         expect(listed.signalCode).toBeUndefined();
         expect(listed.stderr.toString()).toContain(
             'matched 0 tests. Searched 1 file (skipping 2 tests)',
         );
         expect(asked.signalCode).toBeUndefined();
         expect(asked.stderr.toString()).toContain(
-            'refused: a listing run lists names and opens no box',
+            'refused: a listing run lists names and opens no cell',
         );
     });
 
     test('a folder a test holds is refused on the overlay and on a memory file system, and taken on /tmp', async () => {
-        // Given - the bind check asked of the box's /tmp, of /etc on the overlay and of /run on its tmpfs
-        const kept = await openBox([process.execPath, folderSubject, '/tmp']);
-        const overlaid = await openBox([process.execPath, folderSubject, '/etc']);
-        const run = await openBox([process.execPath, folderSubject, '/run']);
+        // Given - the bind check asked of the cell's /tmp, of /etc on the overlay and of /run on its tmpfs
+        const kept = await openCell([process.execPath, folderSubject, '/tmp']);
+        const overlaid = await openCell([process.execPath, folderSubject, '/etc']);
+        const run = await openCell([process.execPath, folderSubject, '/run']);
 
         // Then - /tmp is handed back, the two others are refused with the sentence that says why
         expect([kept.code, kept.stdout]).toStrictEqual([0, '/tmp\n']);
@@ -127,15 +127,15 @@ describe('box', () => {
         expect(said.stdout).toBe('1\n0\n');
     });
 
-    test('a signal to the subject from outside the init reaches it, and its code is the box end', async () => {
+    test('a signal to the subject from outside the init reaches it, and its code is the cell end', async () => {
         // Given - a subject that ends itself by SIGINT to its own group
         const said = await shell('kill -INT 0; sleep 5');
 
-        // Then - the box ends with 128 and the signal
+        // Then - the cell ends with 128 and the signal
         expect(said.code).toBe(130);
     });
 
-    test('root in a box that signals the init is ignored by it, as by any first process', async () => {
+    test('root in a cell that signals the init is ignored by it, as by any first process', async () => {
         // Given - root sending the init the signals it forwards when they come from outside
         const said = await shell(
             'kill -TERM 1; kill -INT 1; kill -HUP 1; kill -QUIT 1; sleep 0.3; echo alive',
@@ -146,8 +146,8 @@ describe('box', () => {
         expect([said.code, said.stdout]).toStrictEqual([0, 'alive\n']);
     });
 
-    test('a box that outlives the limit it declares is ended, and says so by its code', async () => {
-        // Given - a subject that sleeps far past the two seconds its box declares
+    test('a cell that outlives the limit it declares is ended, and says so by its code', async () => {
+        // Given - a subject that sleeps far past the two seconds its cell declares
         const said = await shell('sleep 60', { limit: 2 });
 
         // Then - the time bound ended it with timeout's code, long before the sleep would have
@@ -155,7 +155,7 @@ describe('box', () => {
         expect(said.ms).toBeLessThan(15_000);
     });
 
-    test('root in a box cannot climb out of it, set the clock, make a device or mount anything', async () => {
+    test('root in a cell cannot climb out of it, set the clock, make a device or mount anything', async () => {
         // Given - a mark on the run's image, root climbing out by a second chroot, and root mounting what it may not
         const run = currentRun();
         writeFileSync(join(run, 'escape-mark'), 'outside\n');
@@ -203,7 +203,7 @@ describe('box', () => {
     });
 
     test('a declared user is reached by su, and sudo takes her password on its input', async () => {
-        // Given - root in a box becoming alice by su, and alice asking sudo with her password on stdin
+        // Given - root in a cell becoming alice by su, and alice asking sudo with her password on stdin
         const said = await shell(
             String.raw`su alice -c "id -un; echo throwaway | sudo -S -p \"\" -k id -un"`,
             {
@@ -216,7 +216,7 @@ describe('box', () => {
         expect([said.code, said.stdout]).toStrictEqual([0, 'alice\nroot\n']);
     });
 
-    test('a box root bounded at 64 MiB fills, and a flood of /tmp leaves the guest its free space', async () => {
+    test('a cell root bounded at 64 MiB fills, and a flood of /tmp leaves the guest its free space', async () => {
         // Given - the guest's free space, a flood of the overlay's root and one of /tmp until each is full
         const before = free();
         const root = await shell('dd if=/dev/zero of=/var/flood bs=1M count=200 2>&1', {
@@ -233,11 +233,11 @@ describe('box', () => {
         expect(Math.abs(free() - before)).toBeLessThan(512 * 1024 * 1024);
     }, 120_000);
 
-    test('two boxes listen on the same port of their own loopback at once, and the guest sees neither', async () => {
-        // Given - two boxes at once, each listening on 127.0.0.1:2222 and dialing itself
+    test('two cells listen on the same port of their own loopback at once, and the guest sees neither', async () => {
+        // Given - two cells at once, each listening on 127.0.0.1:2222 and dialing itself
         const both = Promise.all([
-            openBox([process.execPath, listenSubject, 'first']),
-            openBox([process.execPath, listenSubject, 'second']),
+            openCell([process.execPath, listenSubject, 'first']),
+            openCell([process.execPath, listenSubject, 'second']),
         ]);
         await Bun.sleep(800);
         const guest = await Bun.connect({
@@ -259,8 +259,8 @@ describe('box', () => {
         expect(guest).toBe('closed');
     });
 
-    test('a declared user and its sudoers live in the box alone, and sudo is refused to whoever is not declared', async () => {
-        // Given - a box with alice, her password and her sudoers, and the subject undeclared
+    test('a declared user and its sudoers live in the cell alone, and sudo is refused to whoever is not declared', async () => {
+        // Given - a cell with alice, her password and her sudoers, and the subject undeclared
         const said = await shell(
             'id -un alice; sudo -n -u alice sudo -n true && echo alice-may; sudo -n true || echo subject-may-not',
             {
@@ -279,7 +279,7 @@ describe('box', () => {
             as: 'root',
         });
 
-        // Then - alice exists and may in the box, the subject may not, and the guest knows no alice after
+        // Then - alice exists and may in the cell, the subject may not, and the guest knows no alice after
         expect(said.stdout).toBe('alice\nsubject-may-not\n');
         expect(rooted.stdout).toBe('alice-may\n');
         expect(Bun.spawnSync(['getent', 'passwd', 'alice']).exitCode).toBe(2);
@@ -301,16 +301,16 @@ describe('box', () => {
         expect(said.stdout).toBe(`${outside}0\n`);
     });
 
-    test('a box leaves no process, folder or group behind, even one the subject left in a session of its own', async () => {
+    test('a cell leaves no process, folder or group behind, even one the subject left in a session of its own', async () => {
         // Given - a subject that leaves a sleeper in its own session and says its pid namespace
         const said = await shell('setsid sleep 600 & readlink /proc/self/ns/pid');
         const namespace = said.stdout.trim();
 
-        // Then - no process of the guest is in that namespace, and the box's folder and group are gone
+        // Then - no process of the guest is in that namespace, and the cell's folder and group are gone
         expect(namespace).toMatch(/^pid:\[\d+\]$/u);
         expect(inNamespace(namespace)).toStrictEqual([]);
-        expect(existsSync(said.box)).toBe(false);
-        const group = join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.box));
+        expect(existsSync(said.cell)).toBe(false);
+        const group = join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.cell));
         expect(existsSync(group)).toBe(false);
     });
 

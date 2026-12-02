@@ -11,7 +11,7 @@ export const tiers = [
         tier: 'S',
     },
     {
-        host: 'a marked Linux guest in a run of make real, one box per test; the marked macOS VM for a body on macos',
+        host: 'a marked Linux guest in a run of make real, one cell per test; the marked macOS VM for a body on macos',
         suffix: '.real.test.ts',
         target: 'make real, make mac-real',
         tier: 'R',

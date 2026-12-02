@@ -19,7 +19,7 @@ describe('fleet', () => {
         const ended = await engine.ended();
         const { ran } = owned.close();
 
-        // Then - each act succeeded at the wire, ran on the kit's tart alone, and the engine ended well
+        // Then - each act succeeded at the wire, ran on the system's tart alone, and the engine ended well
         expect([made, engine.answered, ended]).toStrictEqual([true, true, 0]);
         expect(asked).toStrictEqual([
             {

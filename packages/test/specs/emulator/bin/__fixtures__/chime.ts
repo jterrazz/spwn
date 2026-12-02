@@ -1,12 +1,12 @@
 import { said } from '../../../../double/src/program.ts';
-import type { Model } from '../../../../double/src/program.ts';
+import type { Double } from '../../../../double/src/program.ts';
 
 // value: a program no system has, as a proof makes one up: `chime hear` prints what it is handed on its input, and
 // `chime <word>` prints every word given it, its own last.
 
-export const models: readonly Model[] = [
+export const doubles: readonly Double[] = [
     {
-        claims: [
+        scenarios: [
             { respond: (state, _words, stdin) => [said({ stdout: stdin }), state], shape: 'hear' },
             {
                 respond: (state, given) => {

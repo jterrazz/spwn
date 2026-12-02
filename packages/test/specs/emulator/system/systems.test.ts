@@ -1,13 +1,13 @@
 import { packageData } from '../../../case/own.ts';
 import { mapTree, read } from '../../../double/src/case.ts';
-import { grounds, macOS, ubuntu } from '../../../double/src/kit.ts';
+import { grounds, macOS, ubuntu } from '../../../double/src/held-systems.ts';
 import { keyed } from '../../../double/src/program.ts';
 import type { Answer } from '../../../double/src/program.ts';
-import { refusal, unproven, words } from '../../../double/src/proof.ts';
+import { refusal, refused, words } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { same, verify } from '../../../double/src/verify.ts';
 
-const kit = mapTree(packageData().files);
+const system = mapTree(packageData().files);
 
 function ground(name: string): Readonly<Record<string, string>> {
     return grounds(packageData())[name] ?? {};
@@ -24,7 +24,7 @@ describe('systems', () => {
     afterEach(settled);
 
     test('testARunNoClaimCoversIsAnErrorThatNamesIt', () => {
-        // Given - a fresh Ubuntu and runs of programs it has, in shapes no claim covers
+        // Given - a fresh Ubuntu and runs of programs it has, in shapes no scenario covers
         const machine = ubuntu(packageData()).boot({});
         const runs = [
             'git frobnicate',
@@ -40,7 +40,7 @@ describe('systems', () => {
 
         // Then - each is refused, in the words it was run with
         expect(runs.map((argv) => refusal(() => machine.run(words(argv))))).toStrictEqual(
-            runs.map((argv) => unproven(argv, 'ubuntu-24.04')),
+            runs.map((argv) => refused(argv, 'ubuntu-24.04')),
         );
     });
 
@@ -59,7 +59,7 @@ describe('systems', () => {
 
         // Then - nothing that needs a booted machine or an image of a registry is answered
         expect(runs.map((argv) => refusal(() => machine.run(words(argv))))).toStrictEqual(
-            runs.map((argv) => unproven(argv, 'macos')),
+            runs.map((argv) => refused(argv, 'macos')),
         );
     });
 
@@ -71,7 +71,7 @@ describe('systems', () => {
 
         // Then - it is not booted, not stopped untimed, held once, and no other process starts
         expect(runs.map((argv) => refusal(() => machine.run(words(argv))))).toStrictEqual(
-            runs.map((argv) => unproven(argv, 'macos')),
+            runs.map((argv) => refused(argv, 'macos')),
         );
         expect(
             ['zeta', 'nope'].map((name) =>
@@ -87,12 +87,12 @@ describe('systems', () => {
             refusal(() => {
                 machine.serve('tart', 'booted', {});
             }),
-        ).toBe('no model of tart starts a process called booted');
+        ).toBe('no double of tart starts a process called booted');
     });
 
     test('testTheRealJSONListReadInOrderIsTheCaseAndAnotherOrderIsNot', () => {
         // Given - what the real list printed, its members in the order that run drew
-        const said = read(kit)['programs/tart/cases/held-list.spec.yaml']?.runs[1]?.stdout ?? '';
+        const said = read(system)['programs/tart/cases/held-list.spec.yaml']?.runs[1]?.stdout ?? '';
         const { findings } = verify(
             mapTree({
                 'programs/tart/cases/list.spec.yaml':
@@ -135,8 +135,8 @@ describe('systems', () => {
         mac.ground.loginUser = '';
         const argv = 'defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser';
 
-        // Then - its read is unproven
-        expect(refusal(() => mac.boot({}).run(words(argv)))).toBe(unproven(argv, 'macos'));
+        // Then - its read is refused
+        expect(refusal(() => mac.boot({}).run(words(argv)))).toBe(refused(argv, 'macos'));
     });
 
     test('testTartIsAProgramOfTheMacAlone', () => {
@@ -155,7 +155,7 @@ describe('systems', () => {
 
         // Then - its list is unknown
         expect(refusal(() => machine.run(words('tart list --quiet')))).toBe(
-            unproven('tart list --quiet', 'macos'),
+            refused('tart list --quiet', 'macos'),
         );
     });
 

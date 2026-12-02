@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# invariant: the box, built by the first process of its new namespaces, as root, before it becomes the init: an
+# invariant: the cell, built by the first process of its new namespaces, as root, before it becomes the init: an
 # overlay over the guest's root on a bounded tmpfs, entered by pivot_root with the guest's root unmounted; a fresh
 # /proc with /proc/sys read-only, a fresh /run, an empty /etc/sudoers.d, a /dev of six devices, its own devpts and a
 # bounded /dev/shm; /tmp bound from the run's image; its own loopback, up, which /etc/hosts names the host on, since
-# the guest's resolver is not in the box. The declared users and their sudoers are
+# the guest's resolver is not in the cell. The declared users and their sudoers are
 # made on the overlay; then the init starts the subject with the bounding set narrowed, as the opener with the
 # opener's environment, mask and limits, unless it is declared root.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd -P)
 init=$(realpath -e "$here/../../../../../.artifacts/sandbox/init")
-box=$1
+cell=$1
 accounts=$2
 lower=/
 [[ $accounts == none ]] || lower=$accounts/upper:/
@@ -18,11 +18,11 @@ lower=/
 declare -A said
 while IFS='=' read -r key value; do
 	said[$key]=$value
-done <"$box/meta/settings"
+done <"$cell/meta/settings"
 [[ ${said[size]} =~ ^[0-9]{1,5}[km]$ && ${said[uid]} =~ ^[0-9]+$ && ${said[gid]} =~ ^[0-9]+$ ]] || exit 2
 [[ ${said[as]} == user || ${said[as]} == root ]] || exit 2
 
-layer=$box/layer
+layer=$cell/layer
 mount -t tmpfs -o "size=${said[size]},mode=0755" spwn-box "$layer"
 mkdir "$layer/upper" "$layer/work" "$layer/root"
 mount -t overlay spwn-root -o "lowerdir=$lower,upperdir=$layer/upper,workdir=$layer/work" "$layer/root"
@@ -33,8 +33,8 @@ mount --bind "$root/proc/sys" "$root/proc/sys"
 mount -o remount,bind,ro "$root/proc/sys"
 mount -t tmpfs -o size=16m,mode=0755,nosuid,nodev,noexec spwn-run "$root/run"
 mkdir -m 0755 "$root/run/spwn-box" "$root/run/sshd" "$root/run/user"
-mount --bind "$box/meta" "$root/run/spwn-box"
-mount --bind "$box/tmp" "$root/tmp"
+mount --bind "$cell/meta" "$root/run/spwn-box"
+mount --bind "$cell/tmp" "$root/tmp"
 mount -t tmpfs -o size=1m,mode=0750 spwn-sudoers "$root/etc/sudoers.d"
 if [[ $accounts != none ]]; then
 	find "$accounts/sudoers" -maxdepth 1 -type f -exec cp -p {} "$root/etc/sudoers.d/" \;

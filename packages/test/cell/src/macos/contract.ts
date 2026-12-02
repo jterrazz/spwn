@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { marker, markerForm } from '../linux/box.ts';
+import { marker, markerForm } from '../linux/cell.ts';
 
 // value: the macOS VM the contract tier runs in: the marker in R's words, and a kernel that says it is virtual.
 export function markedMacos(): boolean {

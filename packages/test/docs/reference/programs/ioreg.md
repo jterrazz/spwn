@@ -1,10 +1,10 @@
 # ioreg
 
-`ioreg -r -c IOBlockStorageDriver -k Statistics`, the drivers of a Mac's disks with what each counted since the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written, every other count a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of a machine.
+`ioreg -r -c IOBlockStorageDriver -k Statistics`, the drivers of a Mac's disks with what each counted since the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written, every other count a constant the state does not hold. A kernel that is not a Mac's is refused. It reads nothing of a machine.
 
 Runs on macos.
 
-## Claims
+## Scenarios
 
 - `ioreg -r -c IOBlockStorageDriver -k Statistics`: unattested on macos
 

@@ -4,7 +4,7 @@
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- <address> <into>`: attested on ubuntu-24.04, attested on macos
 - `git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -C <copy> fetch --quiet --no-tags -- <address> HEAD`: attested on ubuntu-24.04, attested on macos

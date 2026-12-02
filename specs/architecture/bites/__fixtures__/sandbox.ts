@@ -67,17 +67,17 @@ export const fixturesR04: readonly Fixture[] = [
         rule: 'R-04',
         breaks: 'a test of tier R that calls a function at its top',
         patch: {
-            'packages/test/specs/box/box.real.test.ts': `${head}const started = Date.now();\nreal.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `${head}const started = Date.now();\nreal.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n});\n`,
         },
-        says: [`packages/test/specs/box/box.real.test.ts: line 2 runs as the file loads: ${declares}`],
+        says: [`packages/test/specs/cell/box.real.test.ts: line 2 runs as the file loads: ${declares}`],
     },
     {
         rule: 'R-04',
         breaks: 'a test of tier R that registers a hook outside real.describe',
         patch: {
-            'packages/test/specs/box/box.real.test.ts': `${head}afterEach(() => {});\nreal.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `${head}afterEach(() => {});\nreal.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n});\n`,
         },
-        says: [`packages/test/specs/box/box.real.test.ts: line 2 runs as the file loads: ${declares}`],
+        says: [`packages/test/specs/cell/box.real.test.ts: line 2 runs as the file loads: ${declares}`],
     },
 ];
 
@@ -86,17 +86,17 @@ export const fixturesR05: readonly Fixture[] = [
         rule: 'R-05',
         breaks: 'a test of tier R that declares one name twice',
         patch: {
-            'packages/test/specs/box/box.real.test.ts': `${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n    test('one', () => {});\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n    test('one', () => {});\n});\n`,
         },
-        says: [`packages/test/specs/box/box.real.test.ts: line 4 declares 'one' twice in 'box': ${once}`],
+        says: [`packages/test/specs/cell/box.real.test.ts: line 4 declares 'one' twice in 'box': ${once}`],
     },
     {
         rule: 'R-05',
         breaks: 'a test of tier R that declares one name twice in an inner describe',
         patch: {
-            'packages/test/specs/box/box.real.test.ts': `${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n    describe('inner', () => {\n        test('one', () => {});\n        test('one', () => {});\n    });\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {});\n    describe('inner', () => {\n        test('one', () => {});\n        test('one', () => {});\n    });\n});\n`,
         },
-        says: [`packages/test/specs/box/box.real.test.ts: line 6 declares 'inner' 'one' twice in 'box': ${once}`],
+        says: [`packages/test/specs/cell/box.real.test.ts: line 6 declares 'inner' 'one' twice in 'box': ${once}`],
     },
 ];
 
@@ -105,40 +105,40 @@ export const fixturesR06: readonly Fixture[] = [
         rule: 'R-06',
         breaks: 'a test of tier R that makes a temporary folder of its own',
         patch: {
-            'packages/test/specs/box/box.real.test.ts': `import { mkdtempSync } from 'node:fs';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        mkdtempSync('/tmp/held-');\n    });\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `import { mkdtempSync } from 'node:fs';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        mkdtempSync('/tmp/held-');\n    });\n});\n`,
         },
         says: [
-            `packages/test/specs/box/box.real.test.ts: line 1 names mkdtempSync: ${held}`,
-            `packages/test/specs/box/box.real.test.ts: line 5 names mkdtempSync: ${held}`,
-            `packages/test/specs/box/box.real.test.ts: line 5 names /tmp/held-: ${held}`,
+            `packages/test/specs/cell/box.real.test.ts: line 1 names mkdtempSync: ${held}`,
+            `packages/test/specs/cell/box.real.test.ts: line 5 names mkdtempSync: ${held}`,
+            `packages/test/specs/cell/box.real.test.ts: line 5 names /tmp/held-: ${held}`,
         ],
     },
     {
         rule: 'R-06',
         breaks: 'a file of __setup__ a test of tier R imports that takes the temporary folder of the host',
         patch: {
-            'packages/test/specs/box/__setup__/held.ts':
+            'packages/test/specs/cell/__setup__/held.ts':
                 "import { tmpdir } from 'node:os';\nexport const held = (): string => tmpdir();\n",
-            'packages/test/specs/box/box.real.test.ts': `import { held } from './__setup__/held.ts';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        held();\n    });\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `import { held } from './__setup__/held.ts';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        held();\n    });\n});\n`,
         },
         says: [
-            `packages/test/specs/box/__setup__/held.ts: line 1 names tmpdir: ${held}`,
-            `packages/test/specs/box/__setup__/held.ts: line 2 names tmpdir: ${held}`,
+            `packages/test/specs/cell/__setup__/held.ts: line 1 names tmpdir: ${held}`,
+            `packages/test/specs/cell/__setup__/held.ts: line 2 names tmpdir: ${held}`,
         ],
     },
     {
         rule: 'R-06',
         breaks: 'a file of __setup__ reached through another that takes the temporary folder of the host',
         patch: {
-            'packages/test/specs/box/__setup__/held.ts':
+            'packages/test/specs/cell/__setup__/held.ts':
                 "import { temporary } from './temporary.ts';\nexport const held = (): string => temporary();\n",
-            'packages/test/specs/box/__setup__/temporary.ts':
+            'packages/test/specs/cell/__setup__/temporary.ts':
                 "import { mkdtempSync } from 'node:fs';\nexport const temporary = (): string => mkdtempSync('held-');\n",
-            'packages/test/specs/box/box.real.test.ts': `import { held } from './__setup__/held.ts';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        held();\n    });\n});\n`,
+            'packages/test/specs/cell/box.real.test.ts': `import { held } from './__setup__/held.ts';\n${head}real.describe('box', { on: ['linux'] }, () => {\n    test('one', () => {\n        held();\n    });\n});\n`,
         },
         says: [
-            `packages/test/specs/box/__setup__/temporary.ts: line 1 names mkdtempSync: ${held}`,
-            `packages/test/specs/box/__setup__/temporary.ts: line 2 names mkdtempSync: ${held}`,
+            `packages/test/specs/cell/__setup__/temporary.ts: line 1 names mkdtempSync: ${held}`,
+            `packages/test/specs/cell/__setup__/temporary.ts: line 2 names mkdtempSync: ${held}`,
         ],
     },
 ];

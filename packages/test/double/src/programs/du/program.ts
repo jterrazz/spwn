@@ -1,8 +1,8 @@
 import { posix } from 'node:path';
 
 import { defineModel } from '../../define.ts';
-import { clean, reads, said, unproven } from '../../program.ts';
-import type { Respond, State } from '../../program.ts';
+import { clean, reads, refused, said } from '../../program.ts';
+import type { Condition, Respond } from '../../program.ts';
 
 const block = 4096;
 
@@ -12,7 +12,7 @@ function blocks(content: string): number {
 
 // value: the folder and every folder under it the state holds, made, owned, given a mode, or holding a file, in order.
 
-function folders(state: State, at: string): string[] {
+function folders(state: Condition, at: string): string[] {
     const found = new Set([at]);
     for (const named of [
         ...Object.keys(state.folders),
@@ -37,7 +37,7 @@ function folders(state: State, at: string): string[] {
 
 // invariant: the machine's user reads a folder its mode lets its owner read when it owns it, or lets everyone read.
 
-function readable(state: State, folder: string): boolean {
+function readable(state: Condition, folder: string): boolean {
     const [, other] = state.owner(folder).account();
     return reads(state.mode(folder), other);
 }
@@ -53,21 +53,26 @@ function refusal(linux: boolean, named: string, gone: boolean): string {
         : `du: ${named}: Permission denied\n`;
 }
 
-function folderSize(state: State, at: string, given: string): ReturnType<typeof said> {
+function folderSize(state: Condition, at: string, given: string): ReturnType<typeof said> {
     const linux = state.hardware.kernel === 'Linux';
     const within = folders(state, at);
-    const refused = within.filter((folder) => !readable(state, folder));
+    const unreadable = within.filter((folder) => !readable(state, folder));
     const files = Object.entries(state.files).filter(
         ([file]) =>
-            file.startsWith(`${at}/`) && !refused.some((folder) => file.startsWith(`${folder}/`)),
+            file.startsWith(`${at}/`) &&
+            !unreadable.some((folder) => file.startsWith(`${folder}/`)),
     );
     const kibibytes =
         (linux ? within.length * (block / 1024) : 0) +
         files.reduce((sum, [, held]) => sum + blocks(held), 0);
-    const stderr = refused
+    const stderr = unreadable
         .map((folder) => refusal(linux, given + folder.slice(at.length), false))
         .join('');
-    return said({ exit: refused.length > 0 ? 1 : 0, stderr, stdout: `${kibibytes}\t${given}\n` });
+    return said({
+        exit: unreadable.length > 0 ? 1 : 0,
+        stderr,
+        stdout: `${kibibytes}\t${given}\n`,
+    });
 }
 
 const size: Respond = (state, words) => {
@@ -75,7 +80,7 @@ const size: Respond = (state, words) => {
     const at = clean(posix.isAbsolute(given) ? given : posix.join(state.workdir, given));
     const { kernel } = state.hardware;
     if (kernel !== 'Linux' && kernel !== 'Darwin') {
-        return [unproven, state];
+        return [refused, state];
     }
     if (!state.exists(at)) {
         return [said({ exit: 1, stderr: refusal(kernel === 'Linux', given, true) }), state];
@@ -90,7 +95,7 @@ const size: Respond = (state, words) => {
 };
 
 export const program = defineModel({
-    claims: [{ respond: size, shape: '-skPx <path>' }],
+    scenarios: [{ respond: size, shape: '-skPx <path>' }],
     description:
         "`du -skPx <path>`, the kibibytes a file or a folder takes in blocks of 4 KiB, a Linux folder a block of its own, said before the path as given; a path not there and a folder the user cannot read are said in each du's words.",
     program: 'du',

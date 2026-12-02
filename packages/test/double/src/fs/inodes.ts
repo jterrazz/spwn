@@ -32,7 +32,7 @@ export interface Description {
     writable: boolean;
 }
 
-// value: the `fs` slice as JSON alone: the system whose rules it keeps, its files by number, the folder at `/`, the
+// value: the `fs` state as JSON alone: the system whose rules it keeps, its files by number, the folder at `/`, the
 // files opened by number, and the machine's clock, in milliseconds since the epoch.
 export interface FsState {
     clock: number;

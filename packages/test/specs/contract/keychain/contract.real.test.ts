@@ -31,12 +31,12 @@ const job = (label: string): string =>
 let taken = '';
 let booted = '';
 
-real.describe('contract', { on: ['macos'] }, (box) => {
+real.describe('contract', { on: ['macos'] }, (cell) => {
     test('a keychain stays out of the search list and a job is booted in under the run token', () => {
         // Given - a folder, a keychain file, and a job booted in under the contract's label
-        taken = box.folder('held');
-        const keychain = box.keychain();
-        booted = box.label();
+        taken = cell.folder('held');
+        const keychain = cell.keychain();
+        booted = cell.label();
         const plist = join(taken, `${booted}.plist`);
         writeFileSync(plist, job(booted));
         const bootstrapped = Bun.spawnSync([

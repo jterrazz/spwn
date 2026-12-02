@@ -1,15 +1,15 @@
 import { posix } from 'node:path';
 
 import { defineModel } from '../../define.ts';
-import { said, unproven } from '../../program.ts';
-import type { Answer, Respond, State } from '../../program.ts';
+import { refused, said } from '../../program.ts';
+import type { Answer, Condition, Respond } from '../../program.ts';
 import { at, get, global, keys, placed, removed } from './file.ts';
 
-function listed(state: State, said1: readonly string[]): readonly [Answer, State] {
+function listed(state: Condition, said1: readonly string[]): readonly [Answer, Condition] {
     return [
         at(state, global) in state.files
             ? said({ stdout: said1.map((key) => `${key}\n`).join('') })
-            : unproven,
+            : refused,
         state,
     ];
 }
@@ -55,7 +55,7 @@ const setIn: Respond = (state, words) => {
 const guarded =
     '-c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always';
 
-function refused(address: string): string | undefined {
+function refusedTransport(address: string): string | undefined {
     if (address.startsWith('ext::')) {
         return 'ext';
     }
@@ -77,14 +77,14 @@ const clone: Respond = (state, words) => {
             state,
         ];
     }
-    const transport = refused(words.address ?? '');
+    const transport = refusedTransport(words.address ?? '');
     return [
-        transport === undefined ? unproven : fatal(`transport '${transport}' not allowed`),
+        transport === undefined ? refused : fatal(`transport '${transport}' not allowed`),
         state,
     ];
 };
 
-// invariant: a fetch runs in its copy by `-C`, refused when that folder is not there, unproven when it holds no
+// invariant: a fetch runs in its copy by `-C`, refused when that folder is not there, refused when it holds no
 // repository, then refused on a transport not allowed; over `file://` git first writes an empty `FETCH_HEAD` (2.43).
 
 const fetch: Respond = (state, words) => {
@@ -93,9 +93,9 @@ const fetch: Respond = (state, words) => {
     if (!state.holds(copy)) {
         return [fatal(`cannot change to '${given}': No such file or directory`), state];
     }
-    const transport = refused(words.address ?? '');
+    const transport = refusedTransport(words.address ?? '');
     if (!state.holds(`${copy}/.git`) || transport === undefined) {
-        return [unproven, state];
+        return [refused, state];
     }
     if (transport !== 'file') {
         return [fatal(`transport '${transport}' not allowed`), state];
@@ -108,7 +108,7 @@ const fetch: Respond = (state, words) => {
 const initialised: Respond = (state, words) => {
     const folder = at(state, words.folder ?? '');
     if (state.exists(folder)) {
-        return [unproven, state];
+        return [refused, state];
     }
     const next = state.clone();
     next.files[`${folder}/.git/HEAD`] = 'ref: refs/heads/master\n';
@@ -116,7 +116,7 @@ const initialised: Respond = (state, words) => {
 };
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         {
             respond: clone,
             shape: `${guarded} clone --quiet --no-checkout --no-tags -- <address> <into>`,

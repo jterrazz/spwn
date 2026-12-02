@@ -1,5 +1,5 @@
 import { defineModel } from '../../define.ts';
-import { listen, said, uint16, unproven } from '../../program.ts';
+import { listen, refused, said, uint16 } from '../../program.ts';
 import type { Process, Respond } from '../../program.ts';
 
 function parsed(address: string): undefined | URL {
@@ -20,7 +20,7 @@ function answered(status: number): ReturnType<typeof said> {
             stderr: `curl: (22) The requested URL returned error: ${status}\n`,
         });
     }
-    return unproven;
+    return refused;
 }
 
 const ask: Respond = (state, words) => {
@@ -33,7 +33,7 @@ const ask: Respond = (state, words) => {
     }
     const port = uint16(url.port);
     if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || port === undefined) {
-        return [unproven, state];
+        return [refused, state];
     }
     return [answered(state.loopback(port)?.http ?? 0), state];
 };
@@ -43,9 +43,9 @@ const ask: Respond = (state, words) => {
 const listening: Process = (state, env) => ('STATUS' in env ? listen(state, env) : [state, false]);
 
 export const program = defineModel({
-    claims: [{ respond: ask, shape: '-fsS -o /dev/null --max-time 5 -- <url>' }],
+    scenarios: [{ respond: ask, shape: '-fsS -o /dev/null --max-time 5 -- <url>' }],
     description:
-        '`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is unproven.',
+        '`curl -fsS -o /dev/null --max-time 5 -- <url>`: a loopback port over HTTP, silent for 2xx and exit 22 from 400; a host of `.invalid` unresolved, exit 6; anything else is refused.',
     program: 'curl',
     serves: { listening },
 });

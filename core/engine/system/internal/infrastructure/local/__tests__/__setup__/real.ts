@@ -1,4 +1,4 @@
-import { guest, guestMarker } from '@spwn/test/shim';
+import { guest, guestMarker } from '@spwn/test/bin';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -1,10 +1,10 @@
 # nc
 
-OpenBSD's `nc -z -w 5 <host> <port>`, Ubuntu's, the ask of a check that is a host and a port, as far as a case has said what it answers: a port of the machine's own loopback a process listens on is said reached on stderr, exit 0, with the name the system's table of services gives the port, `*` for one of the dynamic range from 49152 that Ubuntu's table leaves unnamed; a host of the reserved `.invalid` domain, which no resolver resolves, is said unresolved, exit 1. A port nobody listens on exits 1 and prints nothing, which the case grammar cannot say, a port the table names is said by a name the state does not hold, and any other host needs a network it does not hold either: all three are unproven. It reads nothing of a machine.
+OpenBSD's `nc -z -w 5 <host> <port>`, Ubuntu's, the ask of a check that is a host and a port, as far as a case has said what it answers: a port of the machine's own loopback a process listens on is said reached on stderr, exit 0, with the name the system's table of services gives the port, `*` for one of the dynamic range from 49152 that Ubuntu's table leaves unnamed; a host of the reserved `.invalid` domain, which no resolver resolves, is said unresolved, exit 1. A port nobody listens on exits 1 and prints nothing, which the case grammar cannot say, a port the table names is said by a name the state does not hold, and any other host needs a network it does not hold either: all three are refused. It reads nothing of a machine.
 
 Runs on ubuntu-24.04.
 
-## Claims
+## Scenarios
 
 - `nc -z -w 5 <host> <port>`: unattested on ubuntu-24.04
 

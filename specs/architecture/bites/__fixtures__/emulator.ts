@@ -104,11 +104,11 @@ export const fixturesI28: readonly Fixture[] = [
         breaks: 'a proof that reads a folder as the package data by a path of its own',
         patch: {
             'specs/port/reads.test.ts':
-                "import { loadPackageData } from '../../packages/test/double/src/data.ts';\nexport const forged = loadPackageData('here', 'in memory');\n",
+                "import { readPackageData } from '../../packages/test/double/src/data.ts';\nexport const forged = readPackageData('here', 'in memory');\n",
         },
         says: [
-            `specs/port/reads.test.ts: line 1 names loadPackageData: ${loader}`,
-            `specs/port/reads.test.ts: line 2 names loadPackageData: ${loader}`,
+            `specs/port/reads.test.ts: line 1 names readPackageData: ${loader}`,
+            `specs/port/reads.test.ts: line 2 names readPackageData: ${loader}`,
         ],
     },
     {

@@ -38,6 +38,7 @@ import {
     fixturesR06,
     fixturesR07,
 } from './__fixtures__/sandbox.ts';
+import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
 
 const fixtures: readonly Fixture[] = [
     ...fixturesI01,
@@ -69,6 +70,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI30,
     ...fixturesI31,
     ...fixturesI32,
+    ...fixturesI33,
     ...fixturesV01,
     ...fixturesR01,
     ...fixturesR02,
@@ -186,6 +188,16 @@ describe('bites', () => {
 
         // Then - the rule of the host's waits says nothing of either
         expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-31', says: [] })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a retired word in a string, a comment or inside another word is no identifier of the package', () => {
+        // Given - the sound tree with a module that says world, kit and sandbox in a string and a comment, and toolkit as a name
+        const files = { ...sound(), ...wordsKept };
+
+        // Then - the rule of the glossary's words says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-33', says: [] })).toStrictEqual(
             [],
         );
     });

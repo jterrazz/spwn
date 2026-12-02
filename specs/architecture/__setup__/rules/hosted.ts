@@ -34,9 +34,9 @@ function proofs(tree: Tree): readonly string[] {
     ].filter((file) => proof(tree, file));
 }
 
-// value: whether a proof file composes an emulated machine itself: it imports `createMachine` of the emulator.
+// value: whether a proof file composes an emulated machine itself: it imports `composeMachine` of the emulator.
 function composes(tree: Tree, file: string): boolean {
-    return importsOf(sourceOf(tree, file)).get('createMachine') === emulatorName;
+    return importsOf(sourceOf(tree, file)).get('composeMachine') === emulatorName;
 }
 
 const pureness = new WeakMap<Tree, Map<string, boolean>>();

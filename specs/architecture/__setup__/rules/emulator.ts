@@ -25,7 +25,7 @@ const emulatorFaces = new Set([
     '@spwn/test/cases',
     '@spwn/test/data',
     '@spwn/test/kernel',
-    '@spwn/test/shim',
+    '@spwn/test/bin',
 ]);
 export function emulatorModule(module: string): boolean {
     return emulatorFaces.has(module) || module.startsWith(`${emulatorName}/`);
@@ -98,7 +98,7 @@ export const dataLoader = 'packages/test/case/own.ts';
 // write one in memory. A machine takes a folder the package made alone, so no other file makes the package's data.
 const reader = 'packages/test/double/src/data.ts';
 const confined: ReadonlyMap<string, (file: string) => boolean> = new Map([
-    ['loadPackageData', (file) => file === dataLoader || file === reader],
+    ['readPackageData', (file) => file === dataLoader || file === reader],
     [
         'memoryPackageData',
         (file) => file.startsWith('packages/test/specs/emulator/') || file === reader,
@@ -231,7 +231,7 @@ const one =
 // alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader
 // handed it into a folder of its own. An extension reads its own folder with its own loader, and a folder a proof
 // writes in memory names none of the package's. This is the second line: the first is the runtime's, which a machine
-// takes only a folder the package read from a path (`loadPackageData`) or, in its own strictness tests, wrote in
+// takes only a folder the package read from a path (`readPackageData`) or, in its own strictness tests, wrote in
 // memory (`memoryPackageData`), and no name of either is said but in the places that may, by an import, an alias, a
 // namespace's property or a call. The rules' own folder is the judge, and said none. What no syntax holds: a path built
 // from parts that are not texts, and data copied through a function.

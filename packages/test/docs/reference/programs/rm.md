@@ -1,10 +1,10 @@
 # rm
 
-`rm -f`, a file named from the home removed in silence; a file that is not there is unproven.
+`rm -f`, a file named from the home removed in silence; a file that is not there is refused.
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `rm -f <path>`: attested on ubuntu-24.04, attested on macos
 

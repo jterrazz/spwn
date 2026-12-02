@@ -1,12 +1,12 @@
 # systemctl
 
-`systemctl is-active` and `is-enabled`, as far as a case has said what they respond: a unit is named with or without its `.service`; a service the state knows says its word, `active` and `enabled` exiting 0 and `disabled` exiting 1; a unit the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is unproven. What it reads of a machine is every service and its two words.
+`systemctl is-active` and `is-enabled`, as far as a case has said what they respond: a unit is named with or without its `.service`; a service the state knows says its word, `active` and `enabled` exiting 0 and `disabled` exiting 1; a unit the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is refused. What it reads of a machine is every service and its two words.
 
 Runs on ubuntu-24.04.
 
-Slices of the state it declares: [services](../slices/services.md).
+States of the state it declares: [services](../states/services.md).
 
-## Claims
+## Scenarios
 
 - `systemctl is-active <unit>`: attested on ubuntu-24.04
 - `systemctl is-enabled <unit>`: attested on ubuntu-24.04

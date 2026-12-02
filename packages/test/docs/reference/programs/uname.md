@@ -1,10 +1,10 @@
 # uname
 
-`uname -s`, the name of the kernel the state reports, as each kernel says it: `Linux`, `Darwin`. A state that reports none is unproven. It reads nothing of a machine.
+`uname -s`, the name of the kernel the state reports, as each kernel says it: `Linux`, `Darwin`. A state that reports none is refused. It reads nothing of a machine.
 
 Runs on ubuntu-24.04 and macos.
 
-## Claims
+## Scenarios
 
 - `uname -s`: attested on ubuntu-24.04, attested on macos
 

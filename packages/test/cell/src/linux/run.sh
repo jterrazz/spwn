@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# invariant: a run of boxes, as root by `sudo -n`, on a marked guest alone. `begin <holder pid> <uid:gid>` sweeps the
+# invariant: a run of cells, as root by `sudo -n`, on a marked guest alone. `begin <holder pid> <uid:gid>` sweeps the
 # runs whose holder is gone, then makes one sparse 4 GiB ext4 image, mounts it with discard at
-# /var/tmp/spwn-r/run-XXXXXX for the opener, and a cgroup of the same name whose children are the boxes; it prints the
+# /var/tmp/spwn-r/run-XXXXXX for the opener, and a cgroup of the same name whose children are the cells; it prints the
 # run's folder. `end <folder>` kills every process of the run's cgroup, which is the run's token, removes its cgroups,
 # unmounts and deletes its image. `sweep` ends every run whose holder is gone.
 set -euo pipefail
@@ -54,7 +54,7 @@ begin)
 	truncate -s 4G "$top/$run.img"
 	mkfs.ext4 -q -F -E lazy_itable_init=1,lazy_journal_init=1 "$top/$run.img"
 	mount -o loop,discard,nodev "$top/$run.img" "$folder"
-	install -d -m 0755 -o "${3%:*}" -g "${3#*:}" "$folder/boxes" "$folder/ran"
+	install -d -m 0755 -o "${3%:*}" -g "${3#*:}" "$folder/cells" "$folder/ran"
 	chown "$3" "$folder"
 	mkdir -p "$groups"
 	echo "+memory +pids" >"$groups/cgroup.subtree_control"

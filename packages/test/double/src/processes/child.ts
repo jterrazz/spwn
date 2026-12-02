@@ -1,5 +1,5 @@
 import type { Pipe } from './pipe.ts';
-import { unproven, unwaited } from './table.ts';
+import { refused, unwaited } from './table.ts';
 import type { Exit, Proc, Processes } from './table.ts';
 
 // value: a program started, as the kernel's contract says it.
@@ -76,7 +76,7 @@ export function childOf(
         close: async () => {
             scheduler.called();
             await Promise.resolve();
-            unproven("a let go of a program's two streams");
+            refused("a let go of a program's two streams");
         },
         end: async () => {
             scheduler.called();
@@ -98,13 +98,13 @@ export function childOf(
                 written.length + bytes.length > longest ||
                 !handedWhole([...written, ...bytes], inputs)
             ) {
-                unproven('a write of an input no kernel case hands this program whole');
+                refused('a write of an input no kernel case hands this program whole');
             }
             if (bytes.length === 0) {
                 return await Promise.resolve({ value: 0 });
             }
             if (ended || !proc.alive) {
-                unproven('a write to a program whose input ended, or that ended');
+                refused('a write to a program whose input ended, or that ended');
             }
             written.push(...bytes);
             feed.unread = true;

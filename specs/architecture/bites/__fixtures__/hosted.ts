@@ -3,8 +3,8 @@ import type { Fixture } from '../../__setup__/bites.ts';
 const why =
     "a proof that composes an emulated machine awaits only what the machine, its kernel or machine.hosted hands it: the machine's time jumps once the job queue drains, so anything else it awaits may let the time move under it";
 
-const machine = "import { createMachine, ubuntu } from '@spwn/test/double';\n";
-const composed = 'export const machine = createMachine(ubuntu, {});\n';
+const machine = "import { composeMachine, ubuntu } from '@spwn/test/double';\n";
+const composed = 'export const machine = composeMachine(ubuntu, {});\n';
 const proofFile = 'packages/test/specs/emulator/kernel/slept.test.ts';
 const composing = 'packages/test/specs/emulator/kernel/__setup__/made.ts';
 
@@ -24,7 +24,7 @@ export const fixturesI31: readonly Fixture[] = [
     {
         breaks: 'a proof that waits on a host timer, its machine composed by a file of setup it imports',
         patch: {
-            [composing]: `${machine}export const made = createMachine(ubuntu, {});\n`,
+            [composing]: `${machine}export const made = composeMachine(ubuntu, {});\n`,
             [proofFile]:
                 "import { made } from './__setup__/made.ts';\nexport const kept = await made.hosted(Bun.sleep(1));\nawait new Promise((resolve) => setTimeout(resolve, 10));\n",
         },
@@ -109,5 +109,5 @@ export const fixturesI31: readonly Fixture[] = [
 export const hostedKept: Readonly<Record<string, string>> = {
     [proofFile]: `${machine}${composed}export const text = await machine.hosted(Bun.file('/etc/hosts').text());\nawait machine.hosted(Bun.sleep(10));\n`,
     'packages/test/specs/emulator/kernel/alone.test.ts': 'await Bun.sleep(10);\n',
-    'packages/test/specs/emulator/kernel/followed.test.ts': `${machine}const systems = [{ name: 'linux', system: ubuntu }] as const;\nasync function started(at: (typeof systems)[number]) {\n    const made = createMachine(at.system, {});\n    const { clock } = made.process({ gid: 20, uid: 501, umask: 0o022 });\n    await clock.timer(clock.now() + 10);\n    return { clock, made };\n}\ntest.each(systems)('%s', async (at) => {\n    const { clock, made } = await started(at);\n    let now = clock.now();\n    now = await Promise.all([clock.timer(now + 1), made.hosted(Bun.sleep(1))]).then(() => clock.now());\n    await expect(made.hosted(Promise.reject(new Error(String(now))))).rejects.toThrow('1');\n});\n`,
+    'packages/test/specs/emulator/kernel/followed.test.ts': `${machine}const systems = [{ name: 'linux', system: ubuntu }] as const;\nasync function started(at: (typeof systems)[number]) {\n    const made = composeMachine(at.system, {});\n    const { clock } = made.process({ gid: 20, uid: 501, umask: 0o022 });\n    await clock.timer(clock.now() + 10);\n    return { clock, made };\n}\ntest.each(systems)('%s', async (at) => {\n    const { clock, made } = await started(at);\n    let now = clock.now();\n    now = await Promise.all([clock.timer(now + 1), made.hosted(Bun.sleep(1))]).then(() => clock.now());\n    await expect(made.hosted(Promise.reject(new Error(String(now))))).rejects.toThrow('1');\n});\n`,
 };

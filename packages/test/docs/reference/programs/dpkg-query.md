@@ -4,7 +4,7 @@
 
 Runs on ubuntu-24.04.
 
-## Claims
+## Scenarios
 
 - `dpkg-query --show --showformat=${Version}\n <name>`: attested on ubuntu-24.04
 

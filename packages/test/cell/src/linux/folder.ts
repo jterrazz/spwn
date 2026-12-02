@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync } from 'node:fs';
 
-// value: the types of file system a box keeps in memory: its overlay root and its tmpfs. A folder a test holds is
+// value: the types of file system a cell keeps in memory: its overlay root and its tmpfs. A folder a test holds is
 // never on one, since renames and hard links there answer as no guest's disk does.
 const unreal = new Set(['overlay', 'tmpfs']);
 
@@ -33,7 +33,7 @@ export function realFolder(path: string): string {
     const type = mounted(readFileSync('/proc/self/mountinfo', 'utf8'), resolved);
     if (unreal.has(type) || type === 'none') {
         throw new Error(
-            `refused: ${path} is on ${type}, and a folder a test holds lives on a real file system: take it from box.folder()`,
+            `refused: ${path} is on ${type}, and a folder a test holds lives on a real file system: take it from cell.folder()`,
         );
     }
     return resolved;

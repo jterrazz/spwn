@@ -17,6 +17,6 @@ export function refuse(errno: string): never {
 }
 
 // invariant: an input no kernel case answers is refused with its sentence, never answered by guess.
-export function unproven(what: string): never {
+export function refused(what: string): never {
     throw new RefusedError(`nobody has proven what a kernel answers to ${what}: add a kernel case`);
 }

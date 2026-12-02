@@ -1,16 +1,16 @@
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Declared, Opened } from './linux/box.ts';
+import type { Declared, Opened } from './linux/cell.ts';
 import {
     currentRun,
-    inBox,
+    inCell,
     listingFolder,
     listingRun,
     markedLinux,
-    openBox,
+    openCell,
     runFile,
-} from './linux/box.ts';
+} from './linux/cell.ts';
 import { realFolder } from './linux/folder.ts';
 import { contracted, markedMacos } from './macos/contract.ts';
 
@@ -20,17 +20,17 @@ export type Declaration = Declared & { readonly on: readonly Host[] };
 
 // value: what a test of tier R is handed: folders on a real file system, its own, and on macOS its keychain file
 // and launchd label.
-export type Box = {
+export type Cell = {
     readonly folder: (name: string) => string;
     readonly keychain: () => string;
     readonly label: () => string;
 };
 
-export type Body = (box: Box) => void;
+export type Body = (cell: Cell) => void;
 
 const special = /[$()*+.?[\\\]^{|}]/gu;
 
-// value: the whole name of one test, every sign escaped, which a box hands bun test.
+// value: the whole name of one test, every sign escaped, which a cell hands bun test.
 export function pattern(described: string, title: string): string {
     return `^${`${described} ${title}`.replaceAll(special, String.raw`\$&`)}$`;
 }
@@ -53,7 +53,7 @@ const unescaped = (text: string): string =>
             entity === undefined ? String.fromCodePoint(Number(code)) : (entities[entity] ?? ''),
     );
 
-// value: a sign a name may not hold: a tab or a line ends the lines make real counts names and boxes by, and no
+// value: a sign a name may not hold: a tab or a line ends the lines make real counts names and cells by, and no
 // other control sign reads in a report.
 const control = /\p{Cc}/u;
 
@@ -67,7 +67,7 @@ function plainName(name: string, where: string): string {
 }
 
 // invariant: the names a describe declares, read from the JUnit report of a listing run: each test's name below the
-// describe, its inner describes before it as bun test joins them; two alike are refused, since a box asked for one
+// describe, its inner describes before it as bun test joins them; two alike are refused, since a cell asked for one
 // name could not tell which it ran.
 export function collected(described: string, report: string): readonly string[] {
     const names: string[] = [];
@@ -94,34 +94,34 @@ export function collected(described: string, report: string): readonly string[] 
     return names;
 }
 
-const refusedOutside: Box = {
+const refusedOutside: Cell = {
     folder: () => {
         throw new Error(
-            'refused: a folder is taken inside a test that runs in a box, never while its names are listed',
+            'refused: a folder is taken inside a test that runs in a cell, never while its names are listed',
         );
     },
     keychain: () => {
         throw new Error(
-            'refused: a keychain is taken inside a test that runs in a box, never while its names are listed',
+            'refused: a keychain is taken inside a test that runs in a cell, never while its names are listed',
         );
     },
     label: () => {
         throw new Error(
-            'refused: a label is taken inside a test that runs in a box, never while its names are listed',
+            'refused: a label is taken inside a test that runs in a cell, never while its names are listed',
         );
     },
 };
 
-const inLinuxBox: Box = {
+const inLinuxCell: Cell = {
     folder: (name) => realFolder(mkdtempSync(join('/tmp', `${name}-`))),
     keychain: () => {
         throw new Error(
-            "refused: a keychain file is the macOS contract tier's, and this box is Linux",
+            "refused: a keychain file is the macOS contract tier's, and this cell is Linux",
         );
     },
     label: () => {
         throw new Error(
-            "refused: a launchd label is the macOS contract tier's, and this box is Linux",
+            "refused: a launchd label is the macOS contract tier's, and this cell is Linux",
         );
     },
 };
@@ -136,7 +136,7 @@ function declaringFile(): string {
     return found.groups.file;
 }
 
-// invariant: one count per worker of the names listed and of the boxes run, which `make real` holds equal.
+// invariant: one count per worker of the names listed and of the cells run, which `make real` holds equal.
 function counted(kind: 'names' | 'ran', line: string): void {
     appendFileSync(join(currentRun(), 'ran', `${kind}-${process.pid}.txt`), `${line}\n`);
 }
@@ -167,27 +167,27 @@ function listed(file: string, described: string): readonly string[] {
     return names;
 }
 
-// value: what a box that did not run exactly one test says: its code, its count and its output, and when the output
-// says a disk was full, that the run's one image is shared by every box of the run.
+// value: what a cell that did not run exactly one test says: its code, its count and its output, and when the output
+// says a disk was full, that the run's one image is shared by every cell of the run.
 export function failure(
     title: string,
     opened: Pick<Opened, 'code' | 'stderr' | 'stdout'>,
     ran: number,
 ): string {
     const full = /ENOSPC|no space left on device/iu.test(`${opened.stdout}${opened.stderr}`)
-        ? ": a disk was full, and the box's /tmp is a folder of the run's one image, shared by every box of the run, so a neighbour may have filled it"
+        ? ": a disk was full, and the cell's /tmp is a folder of the run's one image, shared by every cell of the run, so a neighbour may have filled it"
         : '';
-    return `the box of "${title}" ended ${String(opened.code)} with ${String(ran)} test run, never exactly one${full}:\n${opened.stdout}${opened.stderr}`;
+    return `the cell of "${title}" ended ${String(opened.code)} with ${String(ran)} test run, never exactly one${full}:\n${opened.stdout}${opened.stderr}`;
 }
 
-function boxed(
+function celled(
     file: string,
     described: string,
     title: string,
     declaration: Declaration,
 ): () => Promise<void> {
     return async () => {
-        const opened = await openBox(
+        const opened = await openCell(
             [
                 process.execPath,
                 'test',
@@ -209,10 +209,10 @@ function boxed(
 }
 
 // invariant: a test of tier R declares it here, on one system at least, and its body declares its tests with bun's
-// own `test`; a file whose listing run names no test fails, whatever made it name none. Inside a box,
-// and in a listing run, the body is registered as it is: bun test runs the one test the box was asked for, or none.
+// own `test`; a file whose listing run names no test fails, whatever made it name none. Inside a cell,
+// and in a listing run, the body is registered as it is: bun test runs the one test the cell was asked for, or none.
 // On a marked Linux guest in a run, the names are listed by a run of the file that runs no test, and each becomes a
-// test that opens a box of its own and requires exactly one test run in it. On the marked macOS VM, a body `on`
+// test that opens a cell of its own and requires exactly one test run in it. On the marked macOS VM, a body `on`
 // macOS runs under the contract convention. Anywhere else the body is registered skipped; `make real` fails unless
 // every listed name ran.
 export const real = {
@@ -223,9 +223,9 @@ export const real = {
                 `refused: ${described} is declared on no system, and would be skipped everywhere: on names linux, macos or both`,
             );
         }
-        if (inBox()) {
+        if (inCell()) {
             describe(described, () => {
-                body(inLinuxBox);
+                body(inLinuxCell);
             });
             return;
         }
@@ -253,7 +253,7 @@ export const real = {
         describe(described, () => {
             for (const title of names) {
                 counted('names', `${file}\t${title}`);
-                test(title, boxed(file, described, title, declaration), limit);
+                test(title, celled(file, described, title, declaration), limit);
             }
         });
     },

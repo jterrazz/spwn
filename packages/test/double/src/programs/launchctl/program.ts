@@ -1,7 +1,7 @@
 import { defineModel } from '../../define.ts';
-import { compare, said, unproven, without } from '../../program.ts';
+import { compare, refused, said, without } from '../../program.ts';
 import type { Answer, Respond } from '../../program.ts';
-import { session } from '../../slices.ts';
+import { session } from '../../states.ts';
 
 const list: Respond = (state) => {
     const jobs = Object.entries(state.jobs)
@@ -24,13 +24,13 @@ const bootout: Respond = (state, words) => {
     const named = target.exec(words.target ?? '')?.groups;
     const label = named?.label ?? '';
     if (named === undefined) {
-        return [unproven, state];
+        return [refused, state];
     }
     if (Number(named.uid) !== state.uid) {
         return [failed(1, 'Operation not permitted'), state];
     }
     if (named.domain === 'user') {
-        return [label in state.jobs ? unproven : failed(3, 'No such process'), state];
+        return [label in state.jobs ? refused : failed(3, 'No such process'), state];
     }
     if (!state.read(session).gui) {
         return [failed(125, 'Domain does not support specified action'), state];
@@ -44,7 +44,7 @@ const bootout: Respond = (state, words) => {
 };
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         { respond: list, shape: 'list' },
         { respond: bootout, shape: 'bootout <target>' },
     ],

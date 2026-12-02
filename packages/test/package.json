@@ -10,7 +10,7 @@
         "./data": "./case/own.ts",
         "./double": "./double/src/index.ts",
         "./kernel": "./case/kernel.ts",
-        "./shim": "./double/src/face.ts"
+        "./bin": "./double/src/face.ts"
     },
     "devDependencies": {
         "@types/bun": "1.4.5",

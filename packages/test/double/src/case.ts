@@ -186,7 +186,7 @@ function parsed(path: string, raw: string): Case {
     };
 }
 
-// value: every case of every program, by its path from the folder of the fake systems.
+// value: every case of every program, by its path from the folder of the emulated systems.
 
 export function read(tree: Tree, pattern = cases): Record<string, Case> {
     return Object.fromEntries(

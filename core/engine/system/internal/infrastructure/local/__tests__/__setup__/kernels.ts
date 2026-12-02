@@ -1,5 +1,5 @@
 import { packageData } from '@spwn/test/data';
-import { createMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
+import { composeMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
 
 import { ground } from './ground.ts';
 import { marked, real } from './real.ts';
@@ -15,10 +15,10 @@ type Name = 'darwin' | 'linux' | 'real';
 const account = { gid: 20, name: 'neo', uid: 501 };
 const owner = { gid: account.gid, uid: account.uid, umask: 0o022 };
 
-function machineOf(name: 'darwin' | 'linux'): ReturnType<typeof createMachine> {
+function machineOf(name: 'darwin' | 'linux'): ReturnType<typeof composeMachine> {
     const home = name === 'darwin' ? '/Users/neo' : '/home/neo';
     const seed = defineSeed({
-        slices: {
+        states: {
             accounts: {
                 home,
                 uid: account.uid,
@@ -26,7 +26,7 @@ function machineOf(name: 'darwin' | 'linux'): ReturnType<typeof createMachine> {
             },
         },
     });
-    return createMachine(name === 'darwin' ? macos : ubuntu, {
+    return composeMachine(name === 'darwin' ? macos : ubuntu, {
         data: packageData(),
         seeds: [seed],
     });

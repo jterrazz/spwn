@@ -6,7 +6,7 @@ import type { Pipe } from './pipe.ts';
 // value: how a process ended: its exit code, or the signal that ended it.
 export type Exit = { readonly code: number } | { readonly signal: string };
 
-// value: a signal a process is sent that ends it, as every program the machine models takes it.
+// value: a signal a process is sent that ends it, as every program the machine doubles takes it.
 export type Ending = 'SIGKILL' | 'SIGTERM';
 
 // value: whether the program that drives the machine wrote to a process's input since it last read what the process
@@ -103,7 +103,7 @@ export class Processes {
     number(wanted?: number): number {
         if (wanted !== undefined) {
             if (this.#given.has(wanted)) {
-                unproven(`a second process numbered ${String(wanted)}`);
+                refused(`a second process numbered ${String(wanted)}`);
             }
             this.#given.add(wanted);
             return wanted;
@@ -224,7 +224,7 @@ export const unwaited: Waiter = {
 };
 
 // invariant: what no case has proven a process verb answers is refused with a sentence, never answered by guess.
-export function unproven(what: string): never {
+export function refused(what: string): never {
     throw new RefusedError(
         `nobody has proven what ${what} answers on the emulated kernel: add a case`,
     );

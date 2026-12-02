@@ -1,9 +1,12 @@
 import { defineModel } from '../../define.ts';
-import { said, unproven } from '../../program.ts';
-import type { Answer, Respond, State } from '../../program.ts';
+import { refused, said } from '../../program.ts';
+import type { Answer, Condition, Respond } from '../../program.ts';
 
-function linux(state: State, print: (state: State) => string): readonly [Answer, State] {
-    return [state.hardware.kernel === 'Linux' ? said({ stdout: print(state) }) : unproven, state];
+function linux(
+    state: Condition,
+    print: (state: Condition) => string,
+): readonly [Answer, Condition] {
+    return [state.hardware.kernel === 'Linux' ? said({ stdout: print(state) }) : refused, state];
 }
 
 function line(key: string, bytes: number): string {
@@ -19,7 +22,7 @@ const load: Respond = (state) =>
 const memory: Respond = (state) => {
     const { available, total } = state.hardware.memory;
     if (total < 1) {
-        return [unproven, state];
+        return [refused, state];
     }
     return linux(
         state,
@@ -49,13 +52,13 @@ const network: Respond = (state) =>
     );
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         { respond: load, shape: '/proc/loadavg' },
         { respond: memory, shape: '/proc/meminfo' },
         { respond: disks, shape: '/proc/diskstats' },
         { respond: network, shape: '/proc/net/dev' },
     ],
     description:
-        '`cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its partition with what the state wrote, and the loopback and one interface with what it received; every other count a constant. A kernel that is not Linux has no such file, which no case has said, so it is unproven.',
+        '`cat` of the four files of a Linux kernel a meter reads: the load, the head of the memory, one disk and its partition with what the state wrote, and the loopback and one interface with what it received; every other count a constant. A kernel that is not Linux has no such file, which no case has said, so it is refused.',
     program: 'cat',
 });

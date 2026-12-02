@@ -50,7 +50,7 @@ export function held(
 }
 
 // invariant: a page is stale when it differs from what the generator writes now, when the generator writes one the
-// repository does not hold, or when the repository holds one that no case, program or slice makes.
+// repository does not hold, or when the repository holds one that no case, program or state makes.
 
 export function stale(
     made: Readonly<Record<string, string>>,
@@ -66,7 +66,7 @@ export function stale(
         }),
         ...Object.keys(kept)
             .filter((path) => kept[path] !== undefined && !(path in made))
-            .map((path) => `${path}: no case, program or slice makes it`),
+            .map((path) => `${path}: no case, program or state makes it`),
     ].toSorted();
 }
 

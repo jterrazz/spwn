@@ -59,7 +59,7 @@ function read(at: string): Record<string, string> {
 // and a forged one exists on disk. The seals are two: the package's data, which a machine is held to, and an
 // extension's folder, which `defineExtension` takes; neither stands for the other.
 
-export function loadPackageData(at: string, label: string): Folder {
+export function readPackageData(at: string, label: string): Folder {
     return new Made(key, 'package', read(at), label);
 }
 
@@ -76,17 +76,17 @@ const homes = [
 // path of what the caller names, symlinks followed, is inside the root and is one of the extension homes, so a folder
 // written in a temporary place, or one linked to it, is refused.
 
-export function loadExtensionFolder(at: string, label: string): Folder {
+export function readExtensionFolder(at: string, label: string): Folder {
     const real = realpathSync(at);
     const inside = relative(realpathSync(root), real).split(sep).join('/');
     if (inside.startsWith('..') || inside === '') {
         throw new RefusedError(
-            `loadExtensionFolder refuses ${real}: it is outside the repository, and an extension's ledgers are files of it, where a diff shows them`,
+            `readExtensionFolder refuses ${real}: it is outside the repository, and an extension's ledgers are files of it, where a diff shows them`,
         );
     }
     if (!homes.some((home) => home.test(inside))) {
         throw new RefusedError(
-            `loadExtensionFolder refuses ${inside}: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests`,
+            `readExtensionFolder refuses ${inside}: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests`,
         );
     }
     return new Made(key, 'extension', read(real), label);
@@ -106,7 +106,7 @@ export function isPackageData(folder: Folder): boolean {
 export function requireExtensionFolder(folder: Folder): void {
     if (!Made.of(folder, 'extension')) {
         throw new RefusedError(
-            `the folder of an extension, ${folder.path}, was not read by the package: loadExtensionFolder reads it from a path, and a literal, a copy or the package's data is refused`,
+            `the folder of an extension, ${folder.path}, was not read by the package: readExtensionFolder reads it from a path, and a literal, a copy or the package's data is refused`,
         );
     }
 }

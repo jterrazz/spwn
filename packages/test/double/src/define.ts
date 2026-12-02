@@ -4,29 +4,29 @@ import { said } from './program.ts';
 import type {
     Answer,
     Caller,
-    Claim,
+    Condition,
+    Double,
     Fields,
-    Model,
     Process,
     Respond,
-    Slice,
+    Scenario,
     State,
 } from './program.ts';
 import { RefusedError } from './refused.ts';
-import { described, json, sliceOf } from './slice.ts';
+import { described, json, stateOf } from './state.ts';
 
-// value: a slice of state as a program's answer holds it: read a copy, write a value the slice takes.
+// value: a state of state as a program's answer holds it: read a copy, write a value the state takes.
 
-export interface SliceHandle<T> {
+export interface StateHandle<T> {
     readonly read: () => T;
     readonly write: (value: T) => void;
 }
 
-// value: what an extension's claim is handed for one run: the words its shape named, what it reads on its input, and
-// a handle on each slice its program declares, never the state itself.
+// value: what an extension's scenario is handed for one run: the words its shape named, what it reads on its input, and
+// a handle on each state its program declares, never the state itself.
 
 export interface Invocation {
-    readonly slice: <T>(slice: Slice<T>) => SliceHandle<T>;
+    readonly state: <T>(state: State<T>) => StateHandle<T>;
     readonly stdin: string;
     readonly words: Readonly<Record<string, string>>;
 }
@@ -37,13 +37,13 @@ interface Shaped {
     readonly shape: string;
 }
 
-// value: a claim as an extension writes it: its shape, and its answer through the handles of its slices.
+// value: a scenario as an extension writes it: its shape, and its answer through the handles of its states.
 
-export interface ProgramClaim extends Shaped {
+export interface ProgramScenario extends Shaped {
     readonly answer: (run: Invocation) => Partial<Answer>;
 }
 
-// value: a claim of the package's own programs, over the flat state they read until each of its fields is a slice
+// value: a scenario of the package's own programs, over the flat state they read until each of its fields is a state
 // (TEST-SYSTEM 2.7): never an extension's.
 
 export interface Responding extends Shaped {
@@ -58,125 +58,127 @@ export interface Declared {
     readonly why: string;
 }
 
-// value: a program as its definition says it: its name, what it answers in a sentence, its claims, the slices it reads
+// value: a program as its definition says it: its name, what it answers in a sentence, its scenarios, the states it reads
 // and writes, where it lives on each system that has it, and who declared it when it is a stand-in, since every other
 // program of an extension is held to the ledgers its extension hands in.
 
 export interface ProgramDefinition {
-    readonly claims: readonly ProgramClaim[];
+    readonly scenarios: readonly ProgramScenario[];
     readonly declared?: Declared;
     readonly description: string;
     readonly env?: readonly string[];
     readonly path?: Readonly<Record<string, string>>;
     readonly program: string;
-    readonly slices?: readonly Slice<unknown>[];
+    readonly states?: readonly State<unknown>[];
 }
 
 // value: a program of the package's own, which may still answer the flat state, say what it reads of a machine, and
 // start the processes a case of it needs: never an extension's.
 
-export interface ModelDefinition extends Omit<ProgramDefinition, 'claims'> {
-    readonly claims: readonly (ProgramClaim | Responding)[];
-    readonly observe?: (state: State) => string[];
+export interface DoubleDefinition extends Omit<ProgramDefinition, 'scenarios'> {
+    readonly scenarios: readonly (ProgramScenario | Responding)[];
+    readonly observe?: (state: Condition) => string[];
     readonly serves?: Readonly<Record<string, Process>>;
 }
 
-// value: a program a machine runs: a model of the kit, with what its definition said beside it.
+// value: a program a machine runs: a double of the system, with what its definition said beside it.
 
-export interface Program extends Model {
+export interface Program extends Double {
     readonly declared?: Declared;
     readonly description: string;
     readonly path: Readonly<Record<string, string>>;
-    readonly slices: readonly Slice<unknown>[];
+    readonly states: readonly State<unknown>[];
 }
 
 const owned = /^[a-z][\da-z-]*\/[a-z][\da-z-]*$/u;
 
-// invariant: an extension's slice is named `<folder>/<name>`: a bare name is the package's, so no slice of an
+// invariant: an extension's state is named `<folder>/<name>`: a bare name is the package's, so no state of an
 // extension takes the place of one of the package's.
 
-export function defineState<T>(definition: Slice<T>): Slice<T> {
+export function defineState<T>(definition: State<T>): State<T> {
     if (!owned.test(definition.name)) {
         throw new RefusedError(
-            `a slice is named \`<owner>/<name>\`, in lower-case words, a bare name being the package's: \`${definition.name}\` is not`,
+            `a state is named \`<owner>/<name>\`, in lower-case words, a bare name being the package's: \`${definition.name}\` is not`,
         );
     }
-    return sliceOf(definition);
+    return stateOf(definition);
 }
 
 function handed(
     program: string,
-    slices: readonly Slice<unknown>[],
-    next: State,
-): Invocation['slice'] {
-    return <T>(slice: Slice<T>): SliceHandle<T> => {
-        if (!slices.includes(slice)) {
+    states: readonly State<unknown>[],
+    next: Condition,
+): Invocation['state'] {
+    return <T>(state: State<T>): StateHandle<T> => {
+        if (!states.includes(state)) {
             throw new RefusedError(
-                `\`${program}\` reaches the slice ${slice.name}, which it does not declare: a program declares every slice it reads or writes`,
+                `\`${program}\` reaches the state ${state.name}, which it does not declare: a program declares every state it reads or writes`,
             );
         }
         return {
-            read: () => next.read(slice),
+            read: () => next.read(state),
             write: (value) => {
-                next.write(slice, value);
+                next.write(state, value);
             },
         };
     };
 }
 
-function claimOf(
+function scenarioOf(
     program: string,
-    slices: readonly Slice<unknown>[],
-    claim: ProgramClaim | Responding,
-): Claim {
-    if ('respond' in claim) {
-        return claim;
+    states: readonly State<unknown>[],
+    scenario: ProgramScenario | Responding,
+): Scenario {
+    if ('respond' in scenario) {
+        return scenario;
     }
-    const { answer, ...shaped } = claim;
+    const { answer, ...shaped } = scenario;
     return {
         ...shaped,
         respond: (state, words, stdin) => {
             const next = state.clone();
-            return [said(answer({ slice: handed(program, slices, next), stdin, words })), next];
+            return [said(answer({ state: handed(program, states, next), stdin, words })), next];
         },
     };
 }
 
-// invariant: a definition is frozen once made; a claim that answers through handles is turned into one the machine
-// runs, over a copy of the state that becomes the next only through the handles of the slices its program declares.
+// invariant: a definition is frozen once made; a scenario that answers through handles is turned into one the machine
+// runs, over a copy of the state that becomes the next only through the handles of the states its program declares.
 
-export function defineModel(definition: ModelDefinition): Program {
-    const { claims, path = {}, slices = [], ...rest } = definition;
+export function defineModel(definition: DoubleDefinition): Program {
+    const { scenarios, path = {}, states = [], ...rest } = definition;
     return Object.freeze({
         ...rest,
-        claims: Object.freeze(claims.map((claim) => claimOf(definition.program, slices, claim))),
+        scenarios: Object.freeze(
+            scenarios.map((scenario) => scenarioOf(definition.program, states, scenario)),
+        ),
         description: described(definition.description, `\`${definition.program}\``),
         path: Object.freeze({ ...path }),
-        slices: Object.freeze([...slices]),
+        states: Object.freeze([...states]),
     });
 }
 
 const defined = new WeakSet<Program>();
 
 // invariant: a program defineProgram made is known by its identity alone: a copy, a spread or a literal of the same
-// shape is none, so a machine never runs a claim that reaches past the handles of its slices.
+// shape is none, so a machine never runs a scenario that reaches past the handles of its states.
 
 export function definedProgram(program: Program): boolean {
     return defined.has(program);
 }
 
 // invariant: an extension's program answers through handles alone: whatever else its definition carries is dropped,
-// and each claim's answer is a function.
+// and each scenario's answer is a function.
 
 export function defineProgram(definition: ProgramDefinition): Program {
-    const { declared, description, env, path, program, slices } = definition;
-    const claims = definition.claims.map((claim): ProgramClaim => {
-        if (typeof claim.answer !== 'function') {
+    const { declared, description, env, path, program, states } = definition;
+    const scenarios = definition.scenarios.map((scenario): ProgramScenario => {
+        if (typeof scenario.answer !== 'function') {
             throw new RefusedError(
-                `\`${program}\` has a claim with no answer: an extension's claim answers through the handles of its slices`,
+                `\`${program}\` has a scenario with no answer: an extension's scenario answers through the handles of its states`,
             );
         }
-        const { answer, as, keyed, shape } = claim;
+        const { answer, as, keyed, shape } = scenario;
         return {
             answer,
             shape,
@@ -185,11 +187,11 @@ export function defineProgram(definition: ProgramDefinition): Program {
         };
     });
     const made = defineModel({
-        claims,
+        scenarios,
         description,
         path: path ?? {},
         program,
-        slices: slices ?? [],
+        states: states ?? [],
         ...(declared === undefined ? {} : { declared }),
         ...(env === undefined ? {} : { env }),
     });
@@ -249,22 +251,22 @@ export type SeedFile =
     | { readonly content: string; readonly mode?: number; readonly owner?: string };
 
 // value: what a seed lays on a fresh machine, again at each reset: files of the home by their path under it, and
-// values of slices by their names.
+// values of states by their names.
 
 export interface Seed {
     readonly files: Readonly<Record<string, SeedFile>>;
-    readonly slices: Readonly<Record<string, unknown>>;
+    readonly states: Readonly<Record<string, unknown>>;
 }
 
 export function defineSeed(given: Partial<Seed>): Seed {
-    const slices = given.slices ?? {};
-    if (!json({ files: given.files ?? {}, slices })) {
+    const states = given.states ?? {};
+    if (!json({ files: given.files ?? {}, states })) {
         throw new RefusedError(
-            'a seed lays JSON alone in a slice: a snapshot carries what it laid',
+            'a seed lays JSON alone in a state: a snapshot carries what it laid',
         );
     }
     return Object.freeze({
         files: Object.freeze({ ...given.files }),
-        slices: Object.freeze({ ...slices }),
+        states: Object.freeze({ ...states }),
     });
 }

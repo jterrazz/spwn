@@ -6,7 +6,7 @@ export interface Rung {
 
 export const rung = defineState({
     description:
-        'The bells rung on a machine, in the order they rang: a slice of state the extension owns, named by its folder.',
+        'The bells rung on a machine, in the order they rang: a state of state the extension owns, named by its folder.',
     initial: (): Rung => ({ bells: [] }),
     name: 'bells/rung',
     validate: (given: unknown): Rung | undefined =>

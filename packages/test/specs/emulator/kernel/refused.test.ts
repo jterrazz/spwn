@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { ending, grounded, owner, systems } from './__setup__/grounded.ts';
 
-const unproven = (count: number): string[] => Array.from({ length: count }, () => 'unproven');
+const refused = (count: number): string[] => Array.from({ length: count }, () => 'refused');
 
 // invariant: what no kernel case has proven is refused with a sentence, never answered by guess: an open flag outside
 // the named set, a name or a link text past the limits, a name Darwin folds otherwise than by ASCII, a trailing slash,
@@ -33,8 +33,8 @@ describe('refused', () => {
                 ),
             ];
 
-            // Then - each is refused as unproven
-            expect(told).toStrictEqual(unproven(3));
+            // Then - each is refused as refused
+            expect(told).toStrictEqual(refused(3));
         },
     );
 
@@ -54,8 +54,8 @@ describe('refused', () => {
                 ),
             ];
 
-            // Then - each is refused as unproven
-            expect(told).toStrictEqual(unproven(4));
+            // Then - each is refused as refused
+            expect(told).toStrictEqual(refused(4));
         },
     );
 
@@ -79,8 +79,8 @@ describe('refused', () => {
                 ),
             ];
 
-            // Then - each is refused as unproven, and the file is as it was
-            expect(told).toStrictEqual(unproven(2));
+            // Then - each is refused as refused, and the file is as it was
+            expect(told).toStrictEqual(refused(2));
             const stat = await kernel.boot.fstat(fd);
             expect('value' in stat ? stat.value.size : -1).toBe(4);
         },
@@ -98,8 +98,8 @@ describe('refused', () => {
             await ending(async () => await door.fstatat(held, 'file/', 0)),
         ];
 
-        // Then - each is refused as unproven
-        expect(told).toStrictEqual(unproven(4));
+        // Then - each is refused as refused
+        expect(told).toStrictEqual(refused(4));
     });
 
     test.each(systems)('$name: the three high mode bits, wherever a mode is given', async (at) => {
@@ -122,8 +122,8 @@ describe('refused', () => {
             }),
         ];
 
-        // Then - each is refused as unproven
-        expect(told).toStrictEqual(unproven(6));
+        // Then - each is refused as refused
+        expect(told).toStrictEqual(refused(6));
     });
 
     test.each(systems)(
@@ -142,8 +142,8 @@ describe('refused', () => {
                 await ending(async () => await kernel.boot.stat(`${at.sticky}/here/file`)),
             ];
 
-            // Then - the link is made, and every other call is refused as unproven
-            expect(told).toStrictEqual(['answered', ...unproven(5)]);
+            // Then - the link is made, and every other call is refused as refused
+            expect(told).toStrictEqual(['answered', ...refused(5)]);
         },
     );
 
@@ -165,8 +165,8 @@ describe('refused', () => {
                 await ending(() => machine.process({ gid: 20, uid: 502 })),
             ];
 
-            // Then - each is refused as unproven
-            expect(told).toStrictEqual(unproven(4));
+            // Then - each is refused as refused
+            expect(told).toStrictEqual(refused(4));
         },
     );
 
@@ -202,12 +202,12 @@ describe('refused', () => {
                 async () => await door.openat(held, 'pipe', door.constants.O_RDONLY, 0),
             );
 
-            // Then - it is refused as unproven
-            expect(told).toBe('unproven');
+            // Then - it is refused as refused
+            expect(told).toBe('refused');
         },
     );
 
-    test('darwin: a name outside ASCII is refused, since its foldings are unproven', async () => {
+    test('darwin: a name outside ASCII is refused, since its foldings are refused', async () => {
         // Given - a machine of Darwin, its door loaded
         const { door, held } = await grounded(systems[1]);
         const names = ['é', 'é', 'STRASSE', 'straße', 'ς', 'σ'];
@@ -219,6 +219,6 @@ describe('refused', () => {
         }
 
         // Then - the ASCII name alone is answered
-        expect(told).toStrictEqual([...unproven(2), 'answered', ...unproven(3)]);
+        expect(told).toStrictEqual([...refused(2), 'answered', ...refused(3)]);
     });
 });

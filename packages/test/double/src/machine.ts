@@ -1,16 +1,16 @@
 import { asRoot, asUser, keyed, match, name } from './program.ts';
-import type { Answer, Caller, Model, State } from './program.ts';
+import type { Answer, Caller, Condition, Double } from './program.ts';
 import { messageOf, RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
 
-// value: what a machine needs of its system: its name, its programs, the models a proof made up, and the attestation
+// value: what a machine needs of its system: its name, its programs, the doubles a proof made up, and the attestation
 // its answers are held to, none for the checks of the cases, which read what is attested from them.
 
 export interface Host {
     readonly attestation: Ledger | undefined;
     readonly has: (needs: readonly string[]) => boolean;
-    readonly model: (program: string) => Found | undefined;
-    readonly models: () => readonly Model[];
+    readonly double: (program: string) => Found | undefined;
+    readonly doubles: () => readonly Double[];
     readonly name: string;
 }
 
@@ -22,20 +22,20 @@ export interface Ledger {
     readonly list: string;
 }
 
-// value: a program a machine found by its name: its model, whether it was declared, and the ledgers of an extension's
+// value: a program a machine found by its name: its double, whether it was declared, and the ledgers of an extension's
 // program, none for the package's own, which are held to the package's.
 
 export interface Found {
     readonly ledger?: Ledger;
     readonly made: boolean;
-    readonly model: Model;
+    readonly double: Double;
 }
 
 export interface Given extends Answer {
     readonly attested: boolean;
 }
 
-function unproven(argv: readonly string[], system: string): string {
+function refused(argv: readonly string[], system: string): string {
     return `nobody has proven what \`${argv.join(' ')}\` answers on ${system}: add a case`;
 }
 
@@ -46,27 +46,27 @@ function printed(env: Readonly<Record<string, string>>): string {
     return `map[${pairs.join(' ')}]`;
 }
 
-// value: one fake machine of a system: its state as runs leave it, the claims they answered by, those no real run
+// value: one emulated machine of a system: its state as runs leave it, the scenarios they answered by, those no real run
 // attested, those of programs a proof made up, and the runs it refused.
 
-export class Fake {
+export class Computer {
     readonly declared: string[] = [];
     readonly ran: string[] = [];
     readonly refused: string[] = [];
-    state: State;
+    state: Condition;
     readonly system: Host;
     readonly unattested: string[] = [];
     readonly #held: boolean;
     readonly #errors: RefusedError[] = [];
 
-    constructor(system: Host, state: State, held: boolean) {
+    constructor(system: Host, state: Condition, held: boolean) {
         this.system = system;
         this.state = state;
         this.#held = held;
     }
 
     // invariant: a run behind `sudo -n` is its program's run as root, on a system that has `sudo`; a `sudo` that may
-    // ask for a password is unproven.
+    // ask for a password is refused.
 
     run(argv: readonly string[], stdin = ''): Given {
         if (argv[0] !== 'sudo') {
@@ -78,16 +78,16 @@ export class Fake {
             );
         }
         if (argv.length < 3 || argv[1] !== '-n') {
-            return this.refuse(unproven(argv, this.system.name));
+            return this.refuse(refused(argv, this.system.name));
         }
         return this.answer(asRoot, argv, argv.slice(2), stdin);
     }
 
     serve(program: string, word: string, env: Readonly<Record<string, string>>): void {
-        const serves = this.found(program)?.model.serves ?? {};
+        const serves = this.found(program)?.double.serves ?? {};
         const process = Object.hasOwn(serves, word) ? serves[word] : undefined;
         if (process === undefined) {
-            this.refuse(`no model of ${program} starts a process called ${word}`);
+            this.refuse(`no double of ${program} starts a process called ${word}`);
         }
         const [next, started] = process(this.state.clone(), env);
         if (!started) {
@@ -100,7 +100,7 @@ export class Fake {
 
     observe(): Record<string, string[]> {
         const seen: Record<string, string[]> = {};
-        for (const found of this.system.models()) {
+        for (const found of this.system.doubles()) {
             if (found.observe !== undefined && this.system.has([found.program])) {
                 seen[found.program] = found.observe(this.state);
             }
@@ -117,13 +117,13 @@ export class Fake {
         if (this.refused.length > 0) {
             const runs = this.refused.length === 1 ? 'run' : 'runs';
             throw new RefusedError(
-                `a fake system refused ${this.refused.length} ${runs}: ${this.refused.join('; ')}`,
+                `an emulated system refused ${this.refused.length} ${runs}: ${this.refused.join('; ')}`,
             );
         }
     }
 
-    // invariant: a run is answered by the one claim of its program's model that matches it and runs as its caller; a
-    // program the system does not have, or a run no claim covers, is an error that names it.
+    // invariant: a run is answered by the one scenario of its program's double that matches it and runs as its caller; a
+    // program the system does not have, or a run no scenario covers, is an error that names it.
 
     private answer(
         as: Caller,
@@ -133,24 +133,24 @@ export class Fake {
     ): Given {
         const [program = '', ...args] = argv;
         const found = this.program(program, named);
-        const claim = found.model.claims.find(
+        const scenario = found.double.scenarios.find(
             (each) => (each.as ?? asUser) === as && match(each, args) !== undefined,
         );
-        const [given, next] = claim?.respond(this.state, match(claim, args) ?? {}, stdin) ?? [
-            unproven(named, this.system.name),
+        const [given, next] = scenario?.respond(this.state, match(scenario, args) ?? {}, stdin) ?? [
+            refused(named, this.system.name),
             this.state,
         ];
-        if (claim === undefined || typeof given === 'string' || given.unproven) {
-            return this.refuse(unproven(named, this.system.name));
+        if (scenario === undefined || typeof given === 'string' || given.refused) {
+            return this.refuse(refused(named, this.system.name));
         }
-        const shape = name(claim, found.model.program);
+        const shape = name(scenario, found.double.program);
         const attested = this.held(shape, found, named);
         this.state = next;
         this.ran.push(shape);
         return {
             ...given,
             attested,
-            stdout: claim.keyed === true ? keyed(given.stdout) : given.stdout,
+            stdout: scenario.keyed === true ? keyed(given.stdout) : given.stdout,
         };
     }
 
@@ -160,7 +160,7 @@ export class Fake {
         }
         const found = this.found(program);
         if (found === undefined) {
-            return this.refuse(unproven(named, this.system.name));
+            return this.refuse(refused(named, this.system.name));
         }
         if (!this.system.has([program])) {
             return this.refuse(
@@ -170,7 +170,7 @@ export class Fake {
         return found;
     }
 
-    // invariant: an answer is attested when a case a real run attested on this system ran its claim; one a line of
+    // invariant: an answer is attested when a case a real run attested on this system ran its scenario; one a line of
     // `unattested.txt` waits for is given and counted; one of a program a proof made up is counted as declared; any
     // other is more than its attested row, and refused.
 
@@ -184,7 +184,7 @@ export class Fake {
         }
         const system = this.system.name;
         const ledger = found.ledger ?? this.system.attestation;
-        if (ledger?.held.claims[system]?.includes(shape) === true) {
+        if (ledger?.held.scenarios[system]?.includes(shape) === true) {
             return true;
         }
         if (ledger?.held.listed.includes(`${system}: ${shape}`) === true) {
@@ -198,7 +198,7 @@ export class Fake {
 
     private found(program: string): Found | undefined {
         try {
-            return this.system.model(program);
+            return this.system.double(program);
         } catch (error) {
             return this.refuse(messageOf(error));
         }

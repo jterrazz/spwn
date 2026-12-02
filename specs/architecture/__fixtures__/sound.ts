@@ -48,7 +48,7 @@ const harness = {
         "import { existsSync } from 'node:fs';\nexport const real = { describe: (name: string) => existsSync(`/run/spwn-box/${name}`) };\n",
     'packages/test/cell/src/linux/marker.regex':
         'github-actions throwaway runner, marked for TIER-R by amendment 61, [0-9]{4}\n',
-    'packages/test/specs/box/box.real.test.ts':
+    'packages/test/specs/cell/box.real.test.ts':
         "import { real } from '../../cell/src/index.ts';\n\nconst said = 'a box';\n\nreal.describe('box', { on: ['linux'] }, (box) => {\n    test('one', () => {\n        box.folder(said);\n    });\n    test('two', () => {});\n});\n",
 };
 

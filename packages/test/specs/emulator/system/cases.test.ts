@@ -6,14 +6,14 @@ import { mapTree, read } from '../../../double/src/case.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { apart, unexercised, verify } from '../../../double/src/verify.ts';
 
-const kit = mapTree(packageData().files);
+const system = mapTree(packageData().files);
 
 const setting =
     'description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n';
 
 const dpkg = ['dpkg-query --show --showformat=$', String.raw`{Version}\n <name>`].join('');
 
-const claims = [
+const scenarios = [
     'apt-get install -y -qq <name>',
     'brew list --cask',
     'caffeinate -i -t <seconds>',
@@ -98,23 +98,23 @@ describe('cases', () => {
     afterEach(settled);
 
     test('testEveryCaseIsAnsweredByItsModelOnEverySystem', () => {
-        // Given - every case of the kit
-        const { findings } = verify(kit);
+        // Given - every case of the system
+        const { findings } = verify(system);
 
-        // Then - each model answers each of its cases exactly
+        // Then - each double answers each of its cases exactly
         expect(findings).toStrictEqual([]);
     });
 
     test('testEveryClaimOfAModelIsRunByACase', () => {
-        // Given - the claims the cases ran
-        const { ran } = verify(kit);
+        // Given - the scenarios the cases ran
+        const { ran } = verify(system);
 
         // Then - none is left unproved
         expect(unexercised(ran)).toStrictEqual([]);
     });
 
     test('testAModelImportsNoOtherModel', () => {
-        // Given - the kit's models, in the package's source
+        // Given - the system's doubles, in the package's source
         const at = join(import.meta.dir, '..', '..', '..', 'double', 'src');
         const written = Object.fromEntries(
             [...new Bun.Glob('**').scanSync({ cwd: at })].map((file) => [
@@ -123,10 +123,10 @@ describe('cases', () => {
             ]),
         );
         const source = mapTree(written);
-        const models = source.files.filter((path) => /^programs\/[^/]+\/program\.ts$/u.test(path));
+        const doubles = source.files.filter((path) => /^programs\/[^/]+\/program\.ts$/u.test(path));
 
         // Then - none imports another, and all 33 were read
-        expect([apart(source), models.length]).toStrictEqual([[], 33]);
+        expect([apart(source), doubles.length]).toStrictEqual([[], 33]);
     });
 
     test('testATartCaseRunsWithItsOwnHomeForMachines', () => {
@@ -199,22 +199,24 @@ describe('cases', () => {
         // Given - one case of git alone
         const { ran } = verify(mapTree({ 'programs/git/cases/set.spec.yaml': setting }));
 
-        // Then - every other claim is said unproved
+        // Then - every other scenario is said unproved
         expect(unexercised(ran)).toStrictEqual(
-            claims.map((claim) => `a claim nobody proved: \`${claim}\`: add a case that runs it`),
+            scenarios.map(
+                (scenario) => `a scenario nobody proved: \`${scenario}\`: add a case that runs it`,
+            ),
         );
     });
 
     test('testAModelThatImportsAnotherIsRefused', () => {
-        // Given - a model of git that imports the model of ssh
+        // Given - a double of git that imports the double of ssh
         const tree = mapTree({
-            'programs/git/model.ts': "import '../ssh/model.ts';\n",
-            'programs/ssh/model.ts': "import '../../program.ts';\n",
+            'programs/git/double.ts': "import '../ssh/double.ts';\n",
+            'programs/ssh/double.ts': "import '../../program.ts';\n",
         });
 
         // Then - it is refused
         expect(apart(tree)).toStrictEqual([
-            'programs/git/model.ts: imports packages/test/systems/programs/ssh: a model imports no other model; two programs meet in the state',
+            'programs/git/double.ts: imports packages/test/systems/programs/ssh: a double imports no other double; two programs meet in the state',
         ]);
     });
 
@@ -340,7 +342,7 @@ describe('cases', () => {
         });
         const kept = mapTree({ 'programs/id/cases/user.spec.yaml': old });
 
-        // Then - the loader skips it, and without the line it is a case that the model contradicts
+        // Then - the loader skips it, and without the line it is a case that the double contradicts
         expect([
             verify(tree).findings,
             verify(kept).findings.length > 0,

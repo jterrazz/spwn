@@ -1,4 +1,4 @@
-import { guest, guestMarker } from '@spwn/test/shim';
+import { guest, guestMarker } from '@spwn/test/bin';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 

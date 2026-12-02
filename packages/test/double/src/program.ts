@@ -1,13 +1,14 @@
-import { compare, uint16 } from './state.ts';
-import type { State } from './state.ts';
+import { compare, uint16 } from './condition.ts';
+import type { Condition } from './condition.ts';
 
 export { without } from './records.ts';
 export { account, machineUser } from './owner.ts';
-export type { Slice } from './slice.ts';
+export type { State } from './state.ts';
 export {
     active,
     clean,
     compare,
+    Condition,
     disabled,
     type Disk,
     enabled,
@@ -16,34 +17,33 @@ export {
     inactive,
     octal,
     reads,
-    State,
     targetString,
     uint16,
-} from './state.ts';
+} from './condition.ts';
 
 // value: a process a case starts before its first run, by its word and its variables: the state it leaves while it
 // lives, or false for a state it cannot start from.
 
 export type Process = (
-    state: State,
+    state: Condition,
     env: Readonly<Record<string, string>>,
-) => readonly [State, boolean];
+) => readonly [Condition, boolean];
 
-// value: what a program answers to one run, byte for byte. Unproven answers a run of its shape that no case has said:
+// value: what a program answers to one run, byte for byte. Refused answers a run of its shape that no case has said:
 // the run is then an error, never a guess.
 
 export interface Answer {
     readonly exit: number;
     readonly stderr: string;
     readonly stdout: string;
-    readonly unproven: boolean;
+    readonly refused: boolean;
 }
 
 export function said(answer: Partial<Answer>): Answer {
-    return { exit: 0, stderr: '', stdout: '', unproven: false, ...answer };
+    return { exit: 0, stderr: '', stdout: '', refused: false, ...answer };
 }
 
-export const unproven: Answer = said({ unproven: true });
+export const refused: Answer = said({ refused: true });
 
 // value: the escapes Go's `strconv.Quote` writes for a control character, every other one written `\xNN`.
 
@@ -83,15 +83,15 @@ export const asUser: Caller = 0;
 export const asRoot: Caller = 1;
 
 export type Respond = (
-    state: State,
+    state: Condition,
     words: Readonly<Record<string, string>>,
     stdin: string,
-) => readonly [Answer, State];
+) => readonly [Answer, Condition];
 
-// value: one shape of a run a model answers, a word in angle brackets standing for any word that is no option; who it
+// value: one shape of a run a double answers, a word in angle brackets standing for any word that is no option; who it
 // runs as, the user when it says none; and whether its output is JSON whose members the program orders anew each run.
 
-export interface Claim {
+export interface Scenario {
     readonly as?: Caller;
     readonly keyed?: boolean;
     readonly respond: Respond;
@@ -138,24 +138,27 @@ export function keyed(stream: string): string {
 // value: one program as a function of the state: the runs it answers, what it reads of a state (what an undo is held
 // to), the variables a case of it sets beside the home, and the processes a case of it may start.
 
-export interface Model {
-    readonly claims: readonly Claim[];
+export interface Double {
+    readonly scenarios: readonly Scenario[];
     readonly env?: readonly string[];
-    readonly observe?: (state: State) => string[];
+    readonly observe?: (state: Condition) => string[];
     readonly program: string;
     readonly serves?: Readonly<Record<string, Process>>;
 }
 
-export function name(claim: Claim, program: string): string {
-    const named = `${program} ${claim.shape}`.trim();
-    return claim.as === asRoot ? `sudo -n ${named}` : named;
+export function name(scenario: Scenario, program: string): string {
+    const named = `${program} ${scenario.shape}`.trim();
+    return scenario.as === asRoot ? `sudo -n ${named}` : named;
 }
 
 // invariant: a run matches a shape word for word: a literal is the same word, a word in angle brackets is any word
 // that does not open with a dash, and the counts are equal.
 
-export function match(claim: Claim, args: readonly string[]): Record<string, string> | undefined {
-    const shape = claim.shape.split(' ').filter((part) => part !== '');
+export function match(
+    scenario: Scenario,
+    args: readonly string[],
+): Record<string, string> | undefined {
+    const shape = scenario.shape.split(' ').filter((part) => part !== '');
     if (shape.length !== args.length) {
         return undefined;
     }
@@ -221,9 +224,9 @@ function status(env: Readonly<Record<string, string>>): number | undefined {
 // it is given, if any, from 100 to 599; nothing else is given, and nothing listens there yet.
 
 export function listen(
-    state: State,
+    state: Condition,
     env: Readonly<Record<string, string>>,
-): readonly [State, boolean] {
+): readonly [Condition, boolean] {
     const port = uint16(env.PORT ?? '') ?? 0;
     const address = env.ADDRESS ?? '';
     const http = status(env);

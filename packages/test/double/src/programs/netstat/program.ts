@@ -1,10 +1,10 @@
 import { defineModel } from '../../define.ts';
-import { said, unproven } from '../../program.ts';
+import { refused, said } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
 const interfaces: Respond = (state) => {
     if (state.hardware.kernel !== 'Darwin') {
-        return [unproven, state];
+        return [refused, state];
     }
     const received = String(state.hardware.received).padStart(10);
     return [
@@ -21,8 +21,8 @@ const interfaces: Respond = (state) => {
 };
 
 export const program = defineModel({
-    claims: [{ respond: interfaces, shape: '-ib' }],
+    scenarios: [{ respond: interfaces, shape: '-ib' }],
     description:
-        "`netstat -ib`, a Mac's interfaces with the bytes each moved since the Mac started, as far as a case has said it: the loopback, then one interface whose bytes received are what the state reports received, each with its row of the link and its row of an address. Every other count is a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of a machine.",
+        "`netstat -ib`, a Mac's interfaces with the bytes each moved since the Mac started, as far as a case has said it: the loopback, then one interface whose bytes received are what the state reports received, each with its row of the link and its row of an address. Every other count is a constant the state does not hold. A kernel that is not a Mac's is refused. It reads nothing of a machine.",
     program: 'netstat',
 });

@@ -1,4 +1,4 @@
-import { unproven } from './refusal.ts';
+import { refused } from './refusal.ts';
 
 // value: whether a flag, one bit, is among the flags given.
 export function has(flags: number, flag: number): boolean {
@@ -19,7 +19,7 @@ export function without(mode: number, mask: number): number {
 // invariant: a mode past the nine low bits is refused: no kernel case shows the three high bits' rules.
 export function lowBits(mode: number): number {
     return mode >= 0o1000
-        ? unproven(`the mode ${mode.toString(8)} (octal), past the nine low bits`)
+        ? refused(`the mode ${mode.toString(8)} (octal), past the nine low bits`)
         : mode;
 }
 

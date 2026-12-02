@@ -1,5 +1,5 @@
 import { packageData } from '@spwn/test/data';
-import { createMachine, defineSeed, macos, ubuntu } from '@spwn/test/double';
+import { composeMachine, defineSeed, macos, ubuntu } from '@spwn/test/double';
 import type { EmulatedKernel, Machine } from '@spwn/test/double';
 import type { KernelCase, KernelSystem } from '@spwn/test/kernel';
 
@@ -22,7 +22,7 @@ export function caseRoot(system: KernelSystem): string {
 export function machineOf(system: KernelSystem): Machine {
     const home = homeOf(system);
     const seed = defineSeed({
-        slices: {
+        states: {
             accounts: {
                 home,
                 uid: user.uid,
@@ -30,7 +30,7 @@ export function machineOf(system: KernelSystem): Machine {
             },
         },
     });
-    return createMachine(system === 'darwin' ? macos : ubuntu, {
+    return composeMachine(system === 'darwin' ? macos : ubuntu, {
         data: packageData(),
         seeds: [seed],
     });

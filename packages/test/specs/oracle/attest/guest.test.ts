@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { packageData } from '../../../case/own.ts';
 import { attest } from '../../../double/src/attest.ts';
 import type { Ask } from '../../../double/src/attest.ts';
+import { guest, guestMarker } from '../../../double/src/bin.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { guest, guestMarker } from '../../../double/src/world.ts';
 
 // value: where a run on a guest is asked for and answered: `ask.txt` holds a case a line, `rows.yaml` and
 // `transcript.txt` are what the real run said; none outside a guest asked.

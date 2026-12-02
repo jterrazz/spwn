@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 
 import { defineModel } from '../../define.ts';
-import { clean, said, unproven } from '../../program.ts';
+import { clean, refused, said } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
 // value: where npm keeps the token of its registry, under the home, and the key it writes it under; the key its cache
@@ -27,7 +27,7 @@ function setting(file: string, name: string): string | undefined {
 
 // invariant: the cache is the `cache=` of the home's `.npmrc`, a path that opens with `~/` read below the home and a
 // whole path as it is, each made clean; with no such line it is `.npm` under the home. Any other value, relative or
-// naming a variable, is unproven. Every run of npm makes the folder of its cache and the `_logs` folder in it, where it
+// naming a variable, is refused. Every run of npm makes the folder of its cache and the `_logs` folder in it, where it
 // writes a log of the run, named by its moment; no case reads that log, so the state holds the folders alone.
 
 const cached: Respond = (state) => {
@@ -40,7 +40,7 @@ const cached: Respond = (state) => {
     } else if (posix.isAbsolute(said1) && !said1.includes('$')) {
         at = clean(said1);
     } else {
-        return [unproven, state];
+        return [refused, state];
     }
     const next = state.clone();
     next.folders[at] = true;
@@ -83,7 +83,7 @@ const whoami: Respond = (state) => {
 };
 
 export const program = defineModel({
-    claims: [
+    scenarios: [
         { respond: whoami, shape: 'whoami --logs-max=0' },
         { respond: cached, shape: 'config get cache' },
     ],

@@ -1,10 +1,10 @@
 import { defineModel } from '../../define.ts';
-import { said, unproven } from '../../program.ts';
+import { refused, said } from '../../program.ts';
 import type { Respond } from '../../program.ts';
 
 const statistics: Respond = (state) => {
     if (state.hardware.kernel !== 'Darwin') {
-        return [unproven, state];
+        return [refused, state];
     }
     return [
         said({
@@ -19,8 +19,8 @@ const statistics: Respond = (state) => {
 };
 
 export const program = defineModel({
-    claims: [{ respond: statistics, shape: '-r -c IOBlockStorageDriver -k Statistics' }],
+    scenarios: [{ respond: statistics, shape: '-r -c IOBlockStorageDriver -k Statistics' }],
     description:
-        "`ioreg -r -c IOBlockStorageDriver -k Statistics`, the drivers of a Mac's disks with what each counted since the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written, every other count a constant the state does not hold. A kernel that is not a Mac's is unproven. It reads nothing of a machine.",
+        "`ioreg -r -c IOBlockStorageDriver -k Statistics`, the drivers of a Mac's disks with what each counted since the Mac started, as far as a case has said it: one driver, whose bytes written are what the state reports written, every other count a constant the state does not hold. A kernel that is not a Mac's is refused. It reads nothing of a machine.",
     program: 'ioreg',
 });

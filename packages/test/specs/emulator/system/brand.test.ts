@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-const kit = join(import.meta.dir, '..', '..', '..', 'double', 'src', 'kit.ts');
+const system = join(import.meta.dir, '..', '..', '..', 'double', 'src', 'held-systems.ts');
 
 describe('brand', () => {
     test('a prototype patched to say yes brands no literal: the mark is a private field', () => {
@@ -11,7 +11,7 @@ describe('brand', () => {
             'Set.prototype.has = () => true;',
             'Map.prototype.has = () => true;',
             '(async () => {',
-            `    const { ubuntu } = await import(${JSON.stringify(kit)});`,
+            `    const { ubuntu } = await import(${JSON.stringify(system)});`,
             '    try {',
             String.raw`        ubuntu({ files: { 'declared.txt': 'zzprobe\n' }, path: 'a literal' });`,
             "        console.log('answered');",

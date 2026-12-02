@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 
-import { clean, said, unproven } from '../../program.ts';
-import type { Answer, State } from '../../program.ts';
+import { clean, refused, said } from '../../program.ts';
+import type { Answer, Condition } from '../../program.ts';
 
 // value: the file the global configuration of git is, under the home of the user.
 
@@ -31,11 +31,11 @@ function sectionOf(header: string): string {
         : header.toLowerCase();
 }
 
-export function at(state: State, file: string): string {
+export function at(state: Condition, file: string): string {
     return `${state.home}/${clean(file)}`;
 }
 
-function read(state: State, file: string): Line[] {
+function read(state: Condition, file: string): Line[] {
     const lines: Line[] = [];
     let section = '';
     for (const line of (state.files[at(state, file)] ?? '').split('\n').map((raw) => raw.trim())) {
@@ -53,7 +53,7 @@ function read(state: State, file: string): Line[] {
 
 // invariant: git writes a section as its name in brackets and each key under it indented by a tab.
 
-function write(state: State, file: string, lines: readonly Line[]): State {
+function write(state: Condition, file: string, lines: readonly Line[]): Condition {
     const next = state.clone();
     next.files[at(state, file)] = lines
         .map((l) => (l.key === '' ? `[${l.header}]\n` : `\t${l.key} = ${l.value}\n`))
@@ -77,22 +77,22 @@ function split(key: string): undefined | { header: string; key: string; section:
     return { header, key: key.slice(last + 1).toLowerCase(), section: sectionOf(header) };
 }
 
-export function get(state: State, key: string): Answer {
+export function get(state: Condition, key: string): Answer {
     const wanted = split(key);
     const found = read(state, global).findLast(
         (l) => l.section === wanted?.section && l.key === wanted.key,
     );
-    return found === undefined ? unproven : said({ stdout: `${found.value}\n` });
+    return found === undefined ? refused : said({ stdout: `${found.value}\n` });
 }
 
 // invariant: the global file with every line of a key whose value is picked taken out, and the header of each section
-// that loses its last key so; unproven when no line is, as git 2.43 did on a bench run of 2026-11-30.
+// that loses its last key so; refused when no line is, as git 2.43 did on a bench run of 2026-11-30.
 
 export function removed(
-    state: State,
+    state: Condition,
     key: string,
     picked: (value: string) => boolean,
-): readonly [Answer, State] {
+): readonly [Answer, Condition] {
     const wanted = split(key);
     const gone = (l: Line): boolean =>
         wanted !== undefined &&
@@ -115,7 +115,7 @@ export function removed(
         return emptied && !left.some((l) => l.key !== '') ? [] : left;
     });
     return count === 0 || wanted === undefined
-        ? [unproven, state]
+        ? [refused, state]
         : [said({}), write(state, global, kept)];
 }
 
@@ -123,13 +123,13 @@ export function removed(
 // of its name, or of a section opened at the end of the file.
 
 export function placed(
-    state: State,
+    state: Condition,
     file: string,
     entry: { readonly key: string; readonly replaces: boolean; readonly value: string },
-): readonly [Answer, State] {
+): readonly [Answer, Condition] {
     const wanted = split(entry.key);
     if (wanted === undefined) {
-        return [unproven, state];
+        return [refused, state];
     }
     const lines = read(state, file);
     const replaced = entry.replaces
@@ -166,7 +166,7 @@ export function placed(
 // value: each key a file holds as `git config --list` says it; the `path` of each section followed is followed by the
 // keys of the file it names, from the home after `~/`, else from the folder of the file that names it.
 
-export function keys(state: State, file: string, follows: readonly string[] = []): string[] {
+export function keys(state: Condition, file: string, follows: readonly string[] = []): string[] {
     return read(state, file)
         .filter((l) => l.key !== '')
         .flatMap((l) => {
