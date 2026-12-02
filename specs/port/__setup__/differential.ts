@@ -62,8 +62,19 @@ export function failed(told: string): string {
     return typeof code === 'string' ? code : '';
 }
 
+// value: the shape each field two engines never share must have before it is set aside: a process is a positive
+// integer, a moment is RFC 3339 to the second.
+const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
+    pid: (value) => Number.isSafeInteger(value) && Number(value) > 0,
+    since: (value) =>
+        typeof value === 'string' &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/u.test(value) &&
+        !Number.isNaN(Date.parse(value)),
+};
+
 // invariant: an answer is compared as the engine wrote it, its home written as the recording writes one and the
-// fields two engines never share set as the recording sets them; an answer that is no JSON is compared as it is.
+// fields two engines never share set as the recording sets them, each only once it has its shape; an answer that is no
+// JSON, or whose field has another shape, is compared as it is.
 export function normalized(line: string, told: string, home: string): string {
     const placed = home === '' ? told : told.replaceAll(home, ownHome);
     const fixed = unshared[called(line)];
@@ -74,7 +85,8 @@ export function normalized(line: string, told: string, home: string): string {
         typeof read !== 'object' ||
         read === null ||
         typeof answer !== 'object' ||
-        answer === null
+        answer === null ||
+        Object.keys(fixed).some((name) => !(shapes[name]?.(field(answer, name)) ?? false))
     ) {
         return placed;
     }

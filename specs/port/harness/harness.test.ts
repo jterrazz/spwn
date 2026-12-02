@@ -176,6 +176,28 @@ describe('harness', () => {
         );
     });
 
+    test('a status whose process or moment has no shape of its own is compared as it is told', () => {
+        // Given - the reader's attack: a port telling a pid of no process and a moment that is no time
+        const said = (pid: string, since: string): string =>
+            `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
+        const shaped = [
+            ['-1', '"2026-12-02T03:00:00Z"'],
+            ['"4242"', '"2026-12-02T03:00:00Z"'],
+            ['4242', '"yesterday"'],
+            ['4242', '"2026-12-02T03:00:00.123Z"'],
+            ['4242', '"2026-13-45T03:00:00Z"'],
+        ].map(([pid = '', since = '']) => normalized(status, said(pid, since), '/tmp/h'));
+
+        // Then - each stays as told, its home alone written aside
+        expect(shaped).toStrictEqual([
+            said('-1', '"2026-12-02T03:00:00Z"').replace('/tmp/h', ownHome),
+            said('"4242"', '"2026-12-02T03:00:00Z"').replace('/tmp/h', ownHome),
+            said('4242', '"yesterday"').replace('/tmp/h', ownHome),
+            said('4242', '"2026-12-02T03:00:00.123Z"').replace('/tmp/h', ownHome),
+            said('4242', '"2026-13-45T03:00:00Z"').replace('/tmp/h', ownHome),
+        ]);
+    });
+
     test('an oracle recorded once answers frozen as it answered, and a line it was never asked as no answer', async () => {
         // Given - the oracle's answers recorded, then the same lines asked of the frozen fixture and of the port
         const file = fixture();
