@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { createSystem, realKernel } from '../../../composition.ts';
-import type { System } from '../../../contract/local.ts';
+import type { Runner, System } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 
 // value: a program of the suite as a stand-in of the shell, written for the run: it says what it is told with the
@@ -19,6 +19,16 @@ export type Program = {
     readonly reads?: boolean;
     readonly says?: string;
 };
+
+// value: a computer a runner stands for, given the suite's programs: the runner, and the folder from the root the
+// programs were installed under, each at its folder and name below it.
+export interface Computer {
+    readonly place: string;
+    readonly runner: Runner;
+}
+
+// value: the way a test has a computer install the programs it is handed, as the Go's contract suite is handed one.
+export type Installs = (installed: Readonly<Record<string, Program>>) => Computer;
 
 export function script(program: Program): string {
     return `${[
