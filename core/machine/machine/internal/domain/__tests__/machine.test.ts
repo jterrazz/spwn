@@ -44,7 +44,7 @@ describe('machine', () => {
             ['Dev', false],
             ['a b', false],
             ['../etc', false],
-            ['This Mac', true],
+            ['This Mac', false],
             ['this mac', false],
             ['This Mac ', false],
         ];
@@ -114,5 +114,18 @@ describe('machine', () => {
 
         // Then - the running one is refused, the stopped one may go
         expect([refused, allowed]).toStrictEqual([running.code, '']);
+    });
+
+    test('This Mac is the computer itself, never the name of a machine, in any case or spacing', () => {
+        // Given - the name of the computer itself, written every way a person might
+        const spelled = ['This Mac', 'this mac', 'THIS MAC', 'thismac', ' This  Mac ', 'This\tMac'];
+
+        // When - each is read as the name of a machine
+        const refusals = spelled.map((raw) => said(() => named(raw)));
+
+        // Then - each is refused, saying what This Mac is
+        expect(refusals).toStrictEqual(
+            spelled.map((raw) => `machine.bad-name: ${raw}: This Mac is the computer itself, not a machine`),
+        );
     });
 });

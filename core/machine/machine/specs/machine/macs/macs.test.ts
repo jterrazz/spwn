@@ -4,13 +4,18 @@ import { macCalls } from '../../../composition.ts';
 import type { Macs, Paired } from '../../../composition.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 
+// value: a name no device can take, which climbs out of the folder of the pre-boot known hosts to a file of keys.
+const climbing = '../../../Users/x/.ssh/authorized_keys';
+
 // value: the paired Macs of the proofs as a link would report them: `mini`, whose address and hardware address it
-// knows, `far`, which it knows nothing of, and `odd`, whose address ssh would read as an option; any other name is
-// paired to no Mac. What each wake sent; what the Mac's engine answers at each look, in order, then nothing more to
+// knows, `far`, which it knows nothing of, `odd`, whose address ssh would read as an option, and one a book that let
+// it in would hold under `climbing`; any other name is paired to no Mac. The names the book was asked; what each wake
+// sent; what the Mac's engine answers at each look, in order, then nothing more to
 // look at; how many times it was asked and looked again; and each notice told.
 class Pairing {
     asked = 0;
     looked = 0;
+    readonly named: string[] = [];
     readonly sent: Uint8Array[] = [];
     readonly told: string[] = [];
     readonly watches: Promise<void>[] = [];
@@ -35,6 +40,7 @@ class Pairing {
             ['mini', { address: '192.168.1.20', hardware: 'a4:83:e7:01:02:03' }],
             ['far', { address: '', hardware: '' }],
             ['odd', { address: '-oProxyCommand=touch /tmp/pwned', hardware: 'a4:83:e7' }],
+            [climbing, { address: '192.168.1.30', hardware: 'a4:83:e7:01:02:04' }],
         ]);
         return {
             answers: async () => {
@@ -50,6 +56,7 @@ class Pairing {
                 return await Promise.resolve(this.looked < this.#answers.length);
             },
             mac: async (_context, name) => {
+                this.named.push(name);
                 if (this.#fails !== undefined) {
                     throw this.#fails;
                 }
@@ -74,6 +81,8 @@ class Pairing {
 const lines = [
     'machines.unlock | done | calls | machines unlock mini | 0 | {"mac":"mini","address":"192.168.1.20","known":"/state/ssh/mini.preboot"} | ',
     'machines.unlock | machine.no-mac | calls | machines unlock ghost | 2 |  | machine.no-mac: ghost',
+    'machines.unlock | machine.no-mac, a name no device takes | calls | machines unlock ../../../Users/x/.ssh/authorized_keys | 2 |  | machine.no-mac: ../../../Users/x/.ssh/authorized_keys',
+    'machines.wake | machine.no-mac, a name no device takes | calls | machines wake ../../../Users/x/.ssh/authorized_keys | 2 |  | machine.no-mac: ../../../Users/x/.ssh/authorized_keys',
     'machines.unlock | machine.unaddressed | calls | machines unlock far | 2 |  | machine.unaddressed: far',
     'machines.unlock | machine.unaddressed, an option | calls | machines unlock odd | 2 |  | machine.unaddressed: odd',
     'machines.unlock | machine.host-failed | failing | machines unlock mini | 1 |  | machine.host-failed: mini: the book is unreadable',
@@ -172,6 +181,67 @@ describe('macs', () => {
         // Then - no notice after two answers, and the packet sent
         expect([exit, p.told.length, p.asked, p.looked, p.sent.length]).toStrictEqual([
             0, 0, 2, 2, 1,
+        ]);
+    });
+
+    test('a name no device takes is refused before the book is asked, so no path is made of it', async () => {
+        // Given - a book that would answer a Mac under a name that climbs to a file of keys
+        const p = new Pairing();
+        const program = new Program({ calls: macCalls(p.macs()), name: 'spwn' });
+
+        // When - that Mac is unlocked, then woken
+        const unlocked = await program.told(background(), ['machines', 'unlock', climbing]);
+        const woken = await program.told(background(), ['machines', 'wake', climbing]);
+
+        // Then - each is no Mac, and the book was never asked the name
+        expect([unlocked, woken, p.named]).toStrictEqual([
+            [2, '', `machine.no-mac: ${climbing}`],
+            [2, '', `machine.no-mac: ${climbing}`],
+            [],
+        ]);
+    });
+
+    test('a told wake looks no more once its time is past, though its Mac never answers', async () => {
+        // Given - a Mac whose engine never answers, and looks that wait a little and go on while the watch's time lasts
+        const p = new Pairing();
+        let looks = 0;
+        const macs: Macs = {
+            ...p.macs(),
+            answers: async () => await Promise.resolve(false),
+            look: async (context) => {
+                looks += 1;
+                await Bun.sleep(5);
+                return !context.signal.aborted && looks < 200;
+            },
+            within: 50,
+        };
+        const program = new Program({ calls: macCalls(macs), name: 'spwn' });
+
+        // When - it is woken with --tell, and its watch runs to its end
+        await program.told(background(), ['machines', 'wake', 'mini', '--tell', '--no-packet']);
+        await Promise.all(p.watches);
+
+        // Then - the watch ended by its time, long before the looks' own bound, and told nothing
+        expect([looks < 200, p.told]).toStrictEqual([true, []]);
+    });
+
+    test('a told wake whose Mac cannot be asked ends, and its watch never fails', async () => {
+        // Given - a Mac whose answer cannot be read, and one whose next look cannot be waited for
+        const p = new Pairing();
+        const down = new Error('the link is down');
+        const unanswered: Macs = { ...p.macs(), answers: async () => await Promise.reject(down) };
+        const unlooked: Macs = { ...p.macs(), look: async () => await Promise.reject(down) };
+        const args = ['machines', 'wake', 'mini', '--tell', '--no-packet'];
+
+        // When - each is woken with --tell, and both watches settle
+        await new Program({ calls: macCalls(unanswered), name: 'spwn' }).told(background(), args);
+        await new Program({ calls: macCalls(unlooked), name: 'spwn' }).told(background(), args);
+        const watches = await Promise.allSettled(p.watches);
+
+        // Then - both watches ended without failing, and told nothing
+        expect([watches.map((one) => one.status), p.told]).toStrictEqual([
+            ['fulfilled', 'fulfilled'],
+            [],
         ]);
     });
 });

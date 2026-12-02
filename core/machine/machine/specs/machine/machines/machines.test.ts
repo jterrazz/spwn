@@ -182,8 +182,8 @@ describe('machines', () => {
 
         // Then - each is refused by its name, and the machine keeps its own
         expect([made, renamed]).toStrictEqual([
-            [2, '', 'machine.bad-name: This Mac'],
-            [2, '', 'machine.bad-name: This Mac'],
+            [2, '', 'machine.bad-name: This Mac: This Mac is the computer itself, not a machine'],
+            [2, '', 'machine.bad-name: This Mac: This Mac is the computer itself, not a machine'],
         ]);
     });
 });
