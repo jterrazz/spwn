@@ -1,10 +1,7 @@
-import { join } from 'node:path';
+// value: a folder of data its caller read and handed in, since the emulator reads no file of the repository: the path a
+// refusal names it by, from the root of the repository, and each of its files by its path inside it.
 
-// value: the data the package shares with the Go oracle, at the root of the repository: the cases of its programs,
-// what real runs attested of them, and its ledgers, which `make oracle-shared` copies where the oracle reads them.
-
-export const kitFolder = join(import.meta.dir, '..', '..', 'specs', 'systems');
-
-// value: the package's own source, whose models a check holds apart from one another.
-
-export const sourceFolder = import.meta.dir;
+export interface Folder {
+    readonly files: Readonly<Record<string, string>>;
+    readonly path: string;
+}

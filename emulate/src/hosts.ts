@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
 
-import { kitFolder } from './data.ts';
+import type { Folder } from './data.ts';
 
 // value: the folders a host keeps its programs in, every name of which a world shadows, so a program run by its name
 // finds the world's fake or its refusal, never the host's own.
@@ -31,13 +30,22 @@ export function hostNames(): Set<string> {
     return found;
 }
 
-// value: the stand-ins proofs may declare, one program a line of `specs/systems/declared.txt`, a list T0-RATCHET caps.
+// value: the stand-ins proofs may declare, one program a line of the package's `declared.txt`, a list T0-RATCHET caps,
+// and that list by the path a refusal names.
 
-export const declaredList = 'specs/systems/declared.txt';
+export interface Declaring {
+    readonly list: string;
+    readonly names: readonly string[];
+}
 
-export function declaredNames(): string[] {
-    return readFileSync(join(kitFolder, 'declared.txt'), 'utf8')
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line !== '');
+export const undeclaring: Declaring = { list: 'declared.txt', names: [] };
+
+export function declaring(data: Folder): Declaring {
+    return {
+        list: `${data.path}/declared.txt`,
+        names: (data.files['declared.txt'] ?? '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line !== ''),
+    };
 }

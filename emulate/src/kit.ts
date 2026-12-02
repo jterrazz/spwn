@@ -1,19 +1,16 @@
-import { kitAttestation } from './attested.ts';
+import { kitOf } from './attested.ts';
+import type { Folder } from './data.ts';
 import { macOS as bareMacOS, ubuntu as bareUbuntu } from './systems.ts';
 import type { System } from './systems.ts';
 
 export { grounds } from './systems.ts';
 
-// value: the systems a proof boots, their answers held to what the kit's real runs attested.
+// value: the systems a proof boots, their answers held to what the package's data, handed in, says real runs attested.
 
-export function ubuntu(): System {
-    return bareUbuntu().attestedBy(kitAttestation());
+export function ubuntu(data: Folder): System {
+    return bareUbuntu().heldTo(kitOf(data));
 }
 
-export function macOS(): System {
-    return bareMacOS().attestedBy(kitAttestation());
-}
-
-export function named(system: string): System | undefined {
-    return [ubuntu(), macOS()].find((found) => found.name === system);
+export function macOS(data: Folder): System {
+    return bareMacOS().heldTo(kitOf(data));
 }

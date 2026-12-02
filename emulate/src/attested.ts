@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 
-import { cases, dirTree, matches, programOf, read, text } from './case.ts';
+import { cases, matches, programOf, read, text, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
-import { kitFolder } from './data.ts';
+import type { Folder } from './data.ts';
+import { declaring } from './hosts.ts';
+import type { Declaring } from './hosts.ts';
+import type { Ledger } from './machine.ts';
 import { RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
 import { all } from './systems.ts';
@@ -129,9 +132,27 @@ export function attestation(
     };
 }
 
-let kit: Attestation | undefined;
+// value: what a machine holds the package's own programs to, read from the package's data its caller handed in: the
+// attestation and its list, and the stand-ins its `declared.txt` lists. One value is read once, however many machines
+// it makes.
 
-export function kitAttestation(): Attestation {
-    kit ??= attestation(dirTree(kitFolder));
-    return kit;
+export interface Kit {
+    readonly declared: Declaring;
+    readonly ledger: Ledger;
+}
+
+const kits = new WeakMap<Folder, Kit>();
+
+export function kitOf(data: Folder): Kit {
+    const found = kits.get(data);
+    if (found !== undefined) {
+        return found;
+    }
+    const { claims, listed } = attestation(treeOf(data));
+    const made: Kit = {
+        declared: declaring(data),
+        ledger: { held: { claims, listed }, list: `${data.path}/unattested.txt` },
+    };
+    kits.set(data, made);
+    return made;
 }

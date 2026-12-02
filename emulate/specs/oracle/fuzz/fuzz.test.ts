@@ -2,11 +2,11 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { kitFolder } from '../../../src/data.ts';
 import { Fake } from '../../../src/machine.ts';
 import { messageOf } from '../../../src/refused.ts';
 import { settled } from '../../../src/settle.ts';
 import { grounds, macOS, ubuntu } from '../../../src/systems.ts';
+import { packageData } from '../../__setup__/data.ts';
 
 // value: the Go driver of the fuzz, in the port's folder of the oracle under `__legacy__/go`, which writes seeded
 // sequences and the Go kit's answers; the kit it embeds is the root's, copied there by `make oracle-shared`.
@@ -74,7 +74,7 @@ function parsed(line: string): Sequence {
 // at the end, are the Go's, byte for byte. A difference is said with its seed and its step.
 
 function replay(file: string): string[] {
-    const all = grounds();
+    const all = grounds(packageData());
     const differences: string[] = [];
     for (const said of readFileSync(file, 'utf8')
         .split('\n')
@@ -141,7 +141,7 @@ describe('fuzz', () => {
                 '-n',
                 '2000',
                 '-kit',
-                kitFolder,
+                join(root, 'specs', 'systems'),
                 '-out',
                 out,
             ],

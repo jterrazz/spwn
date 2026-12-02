@@ -3,6 +3,7 @@ import { State } from '../../../src/program.ts';
 import type { Fields } from '../../../src/program.ts';
 import { refusal } from '../../../src/proof.ts';
 import { settled } from '../../../src/settle.ts';
+import { packageData } from '../../__setup__/data.ts';
 
 const hostile = ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty'];
 
@@ -41,7 +42,7 @@ describe('records', () => {
 
     test('a record of the state holds only what was laid in it, before and after the round trip a world makes', () => {
         // Given - a fresh state, its clone, and its JSON read back as a world reads it, one file laid under the name __proto__
-        const { state } = ubuntu().boot({});
+        const { state } = ubuntu(packageData()).boot({});
         state.files[proto] = 'laid\n';
         const written = JSON.stringify(state);
         const read: unknown = JSON.parse(written);
@@ -58,7 +59,7 @@ describe('records', () => {
 
     test('a built-in name is no package, no service, and nothing apt-get holds', () => {
         // Given - Ubuntu asked of packages and services named as built-ins
-        const machine = ubuntu().boot({});
+        const machine = ubuntu(packageData()).boot({});
         const asked = [
             refusal(() =>
                 machine.run(['sudo', '-n', 'apt-get', 'install', '-y', '-qq', 'toString']),

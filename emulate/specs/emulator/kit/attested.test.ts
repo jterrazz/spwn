@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 
 import { attestation } from '../../../src/attested.ts';
-import { dirTree } from '../../../src/case.ts';
-import { kitFolder } from '../../../src/data.ts';
+import { mapTree } from '../../../src/case.ts';
 import { settled } from '../../../src/settle.ts';
+import { packageData } from '../../__setup__/data.ts';
 
-const kit = dirTree(kitFolder);
+const kit = mapTree(packageData().files);
 
 describe('attested', () => {
     afterEach(settled);

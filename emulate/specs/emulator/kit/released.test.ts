@@ -1,5 +1,6 @@
 import { macOS } from '../../../src/kit.ts';
 import { settled } from '../../../src/settle.ts';
+import { packageData } from '../../__setup__/data.ts';
 
 // value: the name the released Spwn keeps its files under in each root the system gives it, and the name of its
 // command line on the PATH: its own name, said here and in the `replaced` adapters alone.
@@ -45,7 +46,7 @@ describe('released', () => {
 
     test('the released tree is a ground a Mac of the kit lays, whose tart lists its one machine', () => {
         // Given - a Mac whose home holds the released Spwn's whole tree
-        const machine = macOS().boot(tree);
+        const machine = macOS(packageData()).boot(tree);
 
         // Then - its command line is laid, its files sit under its own name, and tart reads its machine
         expect([

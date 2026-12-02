@@ -6,6 +6,7 @@ import { macOS, ubuntu } from '../../../src/kit.ts';
 import { refusal } from '../../../src/proof.ts';
 import { settled } from '../../../src/settle.ts';
 import { guest, guestMarker, unclosed, world } from '../../../src/world.ts';
+import { packageData } from '../../__setup__/data.ts';
 
 function ran(
     path: string,
@@ -28,7 +29,7 @@ describe('world', () => {
 
     test('a modelled program answers by its model, and its runs are counted', async () => {
         // Given - a world of Ubuntu, and two runs a real run attested
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         const answered = [
             ran(linux.path, linux.home, ['uname', '-s']),
             ran(linux.path, linux.home, ['true']),
@@ -48,7 +49,7 @@ describe('world', () => {
 
     test('the state one run leaves is the state the next run reads', async () => {
         // Given - a world of a Mac holding one machine, renamed between two lists, tart pointed at its home
-        const mac = await world(macOS(), {
+        const mac = await world(macOS(packageData()), {
             scripted: true,
             ground: { '.tart/vms/alpha/config.json': '{}\n' },
         });
@@ -70,7 +71,7 @@ describe('world', () => {
 
     test('a program no model answers fails the proof that ran it, though the host has it', async () => {
         // Given - a world of Ubuntu, and a run of a program every host keeps
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         const done = ran(linux.path, linux.home, ['ls', '/']);
 
         // Then - the host's own never runs, and closing the world fails
@@ -82,7 +83,7 @@ describe('world', () => {
 
     test('a program modelled for another system is refused, whatever the host keeps', async () => {
         // Given - a world of Ubuntu, and a run of tart, a program of the Mac alone
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         const done = ran(linux.path, linux.home, ['tart', '--version'], {
             env: { TART_HOME: `${linux.home}/.tart` },
         });
@@ -96,7 +97,7 @@ describe('world', () => {
 
     test('a run its model has no claim for fails the proof that ran it', async () => {
         // Given - a world of Ubuntu, and a run of git no claim covers
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         const done = ran(linux.path, linux.home, ['git', 'frobnicate']);
 
         // Then - it is refused, and closing the world fails
@@ -108,7 +109,7 @@ describe('world', () => {
 
     test('a run that points its program elsewhere than the world, or starts outside it, is refused', async () => {
         // Given - a Mac's machine, deleted with tart pointed elsewhere, and a list started outside the world's home
-        const mac = await world(macOS(), {
+        const mac = await world(macOS(packageData()), {
             scripted: true,
             ground: { '.tart/vms/alpha/config.json': '{}\n' },
         });
@@ -128,7 +129,7 @@ describe('world', () => {
 
     test('a stand-in a proof declares answers from its input and its state, counted as declared', async () => {
         // Given - a world with a stand-in the proof declares, handed an input, then run twice
-        const linux = await world(ubuntu(), { declared: chime, scripted: true });
+        const linux = await world(ubuntu(packageData()), { declared: chime, scripted: true });
         const answered = [
             ran(linux.path, linux.home, ['chime', 'hear'], { stdin: 'a line\n' }).stdout,
             ran(linux.path, linux.home, ['chime', 'ding']).stdout,
@@ -146,7 +147,7 @@ describe('world', () => {
 
     test('a stand-in under the name of a program the host keeps is refused', async () => {
         // Given - a stand-in named ssh
-        const refused = await world(ubuntu(), {
+        const refused = await world(ubuntu(packageData()), {
             declared: join(import.meta.dir, '__fixtures__/ssh.ts'),
             scripted: true,
         }).then(
@@ -165,7 +166,7 @@ describe('world', () => {
 
     test('a stale lock is a refusal written down', async () => {
         // Given - a world whose lock a run that died left behind
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         mkdirSync(join(linux.folder, 'lock'));
         const done = ran(linux.path, linux.home, ['true']);
 
@@ -178,7 +179,7 @@ describe('world', () => {
 
     test('a world never closed is taken away and named at the end of its test', async () => {
         // Given - a world the proof forgot to close
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         const left = unclosed();
         const kept = await Bun.file(join(linux.folder, 'world.json')).exists();
 
@@ -188,7 +189,7 @@ describe('world', () => {
 
     test('a run handed another home than the world is refused', async () => {
         // Given - a world of Ubuntu, and a run whose HOME is a person's
-        const linux = await world(ubuntu(), { scripted: true });
+        const linux = await world(ubuntu(packageData()), { scripted: true });
         const done = ran(linux.path, linux.home, ['uname', '-s'], { env: { HOME: '/root' } });
 
         // Then - it is refused, and closing the world says why
@@ -200,7 +201,7 @@ describe('world', () => {
 
     test('a world a proof does not script opens only where the marker says a throwaway guest', async () => {
         // Given - a world opened with no option, and markers that say a guest, say another thing, or are not there
-        const opened = await world(ubuntu()).then(
+        const opened = await world(ubuntu(packageData())).then(
             (made) => {
                 made.close();
                 return 'opened';

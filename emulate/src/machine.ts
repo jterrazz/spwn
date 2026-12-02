@@ -7,7 +7,7 @@ import type { Held } from './refused.ts';
 // its answers are held to, none for the checks of the cases, which read what is attested from them.
 
 export interface Host {
-    readonly attestation: Held | undefined;
+    readonly attestation: Ledger | undefined;
     readonly has: (needs: readonly string[]) => boolean;
     readonly model: (program: string) => Found | undefined;
     readonly models: () => readonly Model[];
@@ -30,8 +30,6 @@ export interface Found {
     readonly made: boolean;
     readonly model: Model;
 }
-
-const kitList = 'specs/systems/unattested.txt';
 
 export interface Given extends Answer {
     readonly attested: boolean;
@@ -185,16 +183,16 @@ export class Fake {
             return true;
         }
         const system = this.system.name;
-        const attestation = found.ledger?.held ?? this.system.attestation;
-        if (attestation?.claims[system]?.includes(shape) === true) {
+        const ledger = found.ledger ?? this.system.attestation;
+        if (ledger?.held.claims[system]?.includes(shape) === true) {
             return true;
         }
-        if (attestation?.listed.includes(`${system}: ${shape}`) === true) {
+        if (ledger?.held.listed.includes(`${system}: ${shape}`) === true) {
             this.unattested.push(shape);
             return false;
         }
         return this.refuse(
-            `nobody attested what \`${named.join(' ')}\` answers on ${system}, and no line of ${found.ledger?.list ?? kitList} waits for it: attest it on ${system}, or list it there`,
+            `nobody attested what \`${named.join(' ')}\` answers on ${system}, and no line of ${ledger?.list ?? 'unattested.txt'} waits for it: attest it on ${system}, or list it there`,
         );
     }
 

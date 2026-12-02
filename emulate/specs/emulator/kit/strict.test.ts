@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 
 import { attestation } from '../../../src/attested.ts';
-import { dirTree, mapTree } from '../../../src/case.ts';
-import { kitFolder } from '../../../src/data.ts';
+import { mapTree } from '../../../src/case.ts';
 import { macOS, ubuntu } from '../../../src/kit.ts';
 import { refusal } from '../../../src/proof.ts';
 import { unseen } from '../../../src/refused.ts';
 import { settled } from '../../../src/settle.ts';
+import { packageData } from '../../__setup__/data.ts';
 
-const kit = dirTree(kitFolder);
+const kit = mapTree(packageData().files);
 
 const answers =
     'description: true answers\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: ""\n      exit: 0\n';
@@ -48,8 +48,8 @@ describe('strict', () => {
 
     test('an answer no real run attested is marked so and counted', () => {
         // Given - `true` on Ubuntu, where a real run attested it, and on a Mac, where none did
-        const linux = ubuntu().boot({});
-        const mac = macOS().boot({});
+        const linux = ubuntu(packageData()).boot({});
+        const mac = macOS(packageData()).boot({});
 
         // Then - the first is attested, the second marked and counted
         expect([
@@ -62,7 +62,7 @@ describe('strict', () => {
 
     test('a claim is attested on a system only when every case that runs it there is', () => {
         // Given - curl on Ubuntu, whose unresolved host a real run attested and whose healthy server none did
-        const linux = ubuntu().boot({});
+        const linux = ubuntu(packageData()).boot({});
         const unresolved = linux.run([
             'curl',
             '-fsS',
@@ -92,7 +92,7 @@ describe('strict', () => {
 
     test('an answer beyond its attested row, which no line declares, is refused', () => {
         // Given - a Mac held to files that attest nothing and list nothing
-        const bare = macOS().attestedBy(attestation(mapTree({})));
+        const bare = macOS({ files: {}, path: 'specs/systems' });
 
         // Then - its answer is refused
         expect(refusal(() => bare.boot({}).run(['true']))).toBe(
@@ -102,10 +102,14 @@ describe('strict', () => {
 
     test('a row whose case changed since its run attests it no more', () => {
         // Given - a row of the case's bytes, and a row of other bytes
-        const fresh = mapTree({ [file]: answers, 'attested/macos.yaml': row(answers) });
-        const edited = mapTree({ [file]: answers, 'attested/macos.yaml': row(`${answers}\n`) });
-        const held = macOS().attestedBy(attestation(fresh));
-        const stale = macOS().attestedBy(attestation(edited));
+        const held = macOS({
+            files: { [file]: answers, 'attested/macos.yaml': row(answers) },
+            path: 'specs/systems',
+        });
+        const stale = macOS({
+            files: { [file]: answers, 'attested/macos.yaml': row(`${answers}\n`) },
+            path: 'specs/systems',
+        });
 
         // Then - the first attests the answer, the second does not
         expect([
@@ -118,7 +122,7 @@ describe('strict', () => {
 
     test('a run refused inside a proof fails it, though the code that ran it caught the refusal', () => {
         // Given - a refusal the code under proof caught
-        const machine = ubuntu().boot({});
+        const machine = ubuntu(packageData()).boot({});
         const caught = refusal(() => machine.run(['frobnicate']));
 
         // Then - settling the machine fails the proof
@@ -135,7 +139,7 @@ describe('strict', () => {
 
     test('a refusal the code under proof swallowed is named at the end of its test, unread', () => {
         // Given - a refusal caught and dropped by the code under proof, which never settles its machine
-        const machine = ubuntu().boot({});
+        const machine = ubuntu(packageData()).boot({});
         let swallowed = 0;
         try {
             machine.run(['frobnicate']);

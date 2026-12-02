@@ -5,6 +5,7 @@ import { macOS } from '../../../../src/kit.ts';
 import { RefusedError } from '../../../../src/refused.ts';
 import { world } from '../../../../src/world.ts';
 import type { World } from '../../../../src/world.ts';
+import { packageData } from '../../../__setup__/data.ts';
 import { mirrored } from './mirror.ts';
 
 const standIn = join(import.meta.dir, 'own-tart.ts');
@@ -55,7 +56,7 @@ function laid(home: string, file: string, content: string | Uint8Array, mode: nu
 // that `tart` is the kit's, so a run no case proved fails the story at `close`, as any run of a world does.
 
 export async function fleet(): Promise<World> {
-    const owned = await world(macOS(), {
+    const owned = await world(macOS(packageData()), {
         ground: { [`.tart/vms/${image}/config.json`]: configuration },
     });
     const built = join(owned.folder, 'own-tart');

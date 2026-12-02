@@ -10,10 +10,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, relative } from 'node:path';
 
-import { sourceFolder } from '../../../src/data.ts';
 import { settled } from '../../../src/settle.ts';
 
-const tree = join(sourceFolder, '..', '..');
+const tree = join(import.meta.dir, '..', '..', '..', '..');
 const kept = new Set(['.git', '.artifacts', 'node_modules', '__legacy__']);
 const importing = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"](?<path>\.[^'"]+)['"]/gu;
 

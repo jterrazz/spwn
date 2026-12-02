@@ -1,9 +1,11 @@
-import { dirTree, mapTree, read } from '../../../src/case.ts';
-import { kitFolder, sourceFolder } from '../../../src/data.ts';
+import { join } from 'node:path';
+
+import { mapTree, read } from '../../../src/case.ts';
 import { settled } from '../../../src/settle.ts';
 import { apart, unexercised, verify } from '../../../src/verify.ts';
+import { folderAt, packageData } from '../../__setup__/data.ts';
 
-const kit = dirTree(kitFolder);
+const kit = mapTree(packageData().files);
 
 const setting =
     'description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n';
@@ -112,7 +114,7 @@ describe('cases', () => {
 
     test('testAModelImportsNoOtherModel', () => {
         // Given - the kit's models, in the package's source
-        const source = dirTree(sourceFolder);
+        const source = mapTree(folderAt(join(import.meta.dir, '..', '..', '..', 'src')).files);
         const models = source.files.filter((path) => /^programs\/[^/]+\/program\.ts$/u.test(path));
 
         // Then - none imports another, and all 33 were read

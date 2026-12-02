@@ -13,6 +13,9 @@ import type { Machine, MachineOptions, Program, Slice } from '@spwn/emulate';
 
 import { modelled } from '../../../src/modelled.ts';
 import { refusal } from '../../../src/proof.ts';
+import { packageData } from '../../__setup__/data.ts';
+
+const data = packageData();
 
 function rung(): Slice<unknown> {
     return defineState({
@@ -45,6 +48,7 @@ describe('api', () => {
         expect([Object.keys(emulator).toSorted(), Object.keys(slices).toSorted()]).toStrictEqual([
             [
                 'createMachine',
+                'defineExtension',
                 'defineProgram',
                 'defineSeed',
                 'defineState',
@@ -60,7 +64,7 @@ describe('api', () => {
 
     test('a machine is made from a system and its options, and named a Machine', () => {
         // Given - the options of a machine with no seed, and the machine made of them
-        const options: MachineOptions = { seeds: [] };
+        const options: MachineOptions = { data, seeds: [] };
         const machine: Machine = createMachine(ubuntu, options);
 
         // Then - it is a machine of that system
@@ -69,7 +73,7 @@ describe('api', () => {
 
     test('a snapshot is JSON alone: its format, its system, its slices and its files', () => {
         // Given - a fresh Ubuntu machine
-        const taken = createMachine(ubuntu).snapshot();
+        const taken = createMachine(ubuntu, { data }).snapshot();
         const written = JSON.stringify(taken);
 
         // Then - it reads back the same through JSON, and names the package's slices
@@ -88,7 +92,7 @@ describe('api', () => {
 
     test('a restore takes the machine back to a snapshot', () => {
         // Given - a folder made, a snapshot, then another folder made, and the snapshot restored
-        const machine = createMachine(ubuntu);
+        const machine = createMachine(ubuntu, { data });
         machine.run(['mkdir', '-p', 'kept']);
         const before = machine.snapshot();
         machine.run(['mkdir', '-p', 'gone']);
@@ -101,7 +105,7 @@ describe('api', () => {
     test('a reset lays the system and the seeds again, as a fresh machine has them', () => {
         // Given - a machine seeded with a file of its home, which a run removes
         const seed = defineSeed({ files: { notes: 'kept\n' } });
-        const machine = createMachine(ubuntu, { seeds: [seed] });
+        const machine = createMachine(ubuntu, { data, seeds: [seed] });
         const fresh = machine.snapshot();
         machine.run(['rm', '-f', 'notes']);
         machine.reset();
@@ -115,8 +119,8 @@ describe('api', () => {
 
     test('a snapshot of another system, or of another format, is refused', () => {
         // Given - a Mac's snapshot, and an Ubuntu one of a format to come
-        const machine = createMachine(ubuntu);
-        const mac = createMachine(macos).snapshot();
+        const machine = createMachine(ubuntu, { data });
+        const mac = createMachine(macos, { data }).snapshot();
         const later = { ...machine.snapshot(), formatVersion: 2 };
 
         // Then - both restores are refused, each with its reason
@@ -135,8 +139,8 @@ describe('api', () => {
 
     test('two machines share nothing', () => {
         // Given - two machines of one system, a folder made on the first
-        const first = createMachine(ubuntu);
-        const second = createMachine(ubuntu);
+        const first = createMachine(ubuntu, { data });
+        const second = createMachine(ubuntu, { data });
         first.run(['mkdir', '-p', 'only-here']);
 
         // Then - the second never sees it
@@ -148,8 +152,8 @@ describe('api', () => {
 
     test("the package's slices read the state a system lays", () => {
         // Given - a Mac and an Ubuntu machine
-        const mac = createMachine(macos);
-        const linux = createMachine(ubuntu);
+        const mac = createMachine(macos, { data });
+        const linux = createMachine(ubuntu, { data });
 
         // Then - each slice reads the fields it owns
         expect([
@@ -265,7 +269,7 @@ describe('api', () => {
         });
 
         // Then - no machine takes it
-        expect(refusal(() => createMachine(ubuntu, { programs: [chime] }))).toBe(
+        expect(refusal(() => createMachine(ubuntu, { data, programs: [chime] }))).toBe(
             "the slice bells/files was not made by defineState: a machine holds the slices the package's primitive made",
         );
     });
@@ -283,7 +287,9 @@ describe('api', () => {
                     validate: () => ({}),
                 }),
             ),
-            refusal(() => createMachine(ubuntu, { programs: [ringing(rung()), ringing(rung())] })),
+            refusal(() =>
+                createMachine(ubuntu, { data, programs: [ringing(rung()), ringing(rung())] }),
+            ),
         ]).toStrictEqual([
             "a slice is named `<owner>/<name>`, in lower-case words, a bare name being the package's: `accounts` is not",
             'two slices are named bells/rung: a slice has one owner, and one definition',
@@ -313,7 +319,7 @@ describe('api', () => {
         };
 
         // Then - the machine refuses the copy
-        expect(refusal(() => createMachine(ubuntu, { programs: [forged] }))).toBe(
+        expect(refusal(() => createMachine(ubuntu, { data, programs: [forged] }))).toBe(
             "`chime` was not made by defineProgram: a machine takes an extension's program as the package's primitive made it, answering through the slices it declares",
         );
     });

@@ -33,6 +33,14 @@ import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts'
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
 
+// value: the emulator's data, which it reads no file to have: the cases, the attested rows and the ledgers at
+// `specs/systems/`, read here and handed to the world (PLAN-TS amendment 43).
+const systems = join(root, 'specs/systems');
+const data: Record<string, string> = {};
+for (const file of [...new Bun.Glob('**').scanSync({ cwd: systems, dot: true })].toSorted()) {
+    data[file] = readFileSync(join(systems, file), 'utf8');
+}
+
 // value: the oracle's module, the Go of the rework under `__legacy__/go` with the paths it had at the root, the data
 // it reads copied there from the root by `make oracle-shared`, which `make port-differential` runs first.
 const oracleModule = join(root, '__legacy__/go');
@@ -240,8 +248,9 @@ describe('differential', () => {
         const oracle = mode === 'frozen' ? '' : goOracle();
         const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
         const composed = oracleCalls();
-        const ours = await world(ubuntu());
-        const theirs = await world(ubuntu());
+        const held = ubuntu({ files: data, path: 'specs/systems' });
+        const ours = await world(held);
+        const theirs = await world(held);
         // invariant: each home is its owner's alone, as a real home is whatever the guest's umask: the port refuses any other
         chmodSync(ours.home, 0o700);
         chmodSync(theirs.home, 0o700);

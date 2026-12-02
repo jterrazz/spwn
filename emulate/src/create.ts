@@ -1,7 +1,8 @@
-import { kitAttestation } from './attested.ts';
+import { kitOf } from './attested.ts';
+import type { Folder } from './data.ts';
 import { definedProgram } from './define.ts';
-import type { Program, Seed, SystemDefinition } from './define.ts';
-import { folderOf, heldBy } from './ledgers.ts';
+import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
+import { heldBy } from './ledgers.ts';
 import { Fake } from './machine.ts';
 import type { Given, Ledger } from './machine.ts';
 import { State } from './program.ts';
@@ -36,9 +37,13 @@ export interface Snapshot {
     >;
 }
 
-// value: what a machine is made with: the programs of extensions it has beside the system's, and the seeds it lays.
+// value: what a machine is made with: the package's data its caller read and handed in, which the package's programs
+// are held to; the extensions whose programs it has beside the system's, each held to its own ledgers; the stand-ins a
+// proof declared; and the seeds it lays.
 
 export interface MachineOptions {
+    readonly data: Folder;
+    readonly extensions?: readonly Extension[];
     readonly programs?: readonly Program[];
     readonly seeds?: readonly Seed[];
 }
@@ -49,28 +54,29 @@ function admitted(program: Program): void {
             `\`${program.program}\` was not made by defineProgram: a machine takes an extension's program as the package's primitive made it, answering through the slices it declares`,
         );
     }
-    if (program.declared === undefined && program.ledgers === undefined) {
-        throw new RefusedError(
-            `\`${program.program}\` is neither declared nor held to ledgers: a program says who declared it, or the folder of its cases`,
-        );
-    }
 }
 
-function ledgersOf(programs: readonly Program[]): ReadonlyMap<string, Ledger> {
-    const held = programs.filter((each) => each.declared === undefined);
-    const folders = new Map<string, Program[]>();
-    for (const program of held) {
-        const folder = folderOf([program]);
-        folders.set(folder, [...(folders.get(folder) ?? []), program]);
-    }
+function ledgersOf(extensions: readonly Extension[]): ReadonlyMap<string, Ledger> {
     const ledgers = new Map<string, Ledger>();
-    for (const group of folders.values()) {
-        const ledger = heldBy(group);
-        for (const program of group) {
+    for (const extension of extensions) {
+        const ledger = heldBy(extension);
+        for (const program of extension.programs) {
             ledgers.set(program.program, ledger);
         }
     }
     return ledgers;
+}
+
+function standIns(programs: readonly Program[]): readonly Program[] {
+    for (const program of programs) {
+        admitted(program);
+        if (program.declared === undefined) {
+            throw new RefusedError(
+                `\`${program.program}\` is neither declared nor held to ledgers: a stand-in says who declared it, and a program held to ledgers comes in by its extension`,
+            );
+        }
+    }
+    return programs;
 }
 
 function slicesOf(programs: readonly Program[]): readonly Slice<unknown>[] {
@@ -216,19 +222,21 @@ export class Machine {
 // invariant: a machine is composed in code by its proof, from a system's definition, the programs of extensions it
 // has, and its seeds; no file, variable or flag chooses it. Every machine is its own: two share nothing.
 
-export function createMachine(definition: SystemDefinition, options: MachineOptions = {}): Machine {
-    const programs = options.programs ?? [];
-    for (const program of programs) {
+export function createMachine(definition: SystemDefinition, options: MachineOptions): Machine {
+    const extensions = options.extensions ?? [];
+    const held = extensions.flatMap((extension) => extension.programs);
+    for (const program of held) {
         admitted(program);
     }
+    const programs = [...held, ...standIns(options.programs ?? [])];
     const system = systemOf(definition)
-        .attestedBy(kitAttestation())
+        .heldTo(kitOf(options.data))
         .extended(
             programs,
             programs
                 .filter((each) => each.path[definition.name] !== undefined)
                 .map((each) => each.program),
-            ledgersOf(programs),
+            ledgersOf(extensions),
         );
     return new Machine(system, options.seeds ?? [], slicesOf(programs));
 }

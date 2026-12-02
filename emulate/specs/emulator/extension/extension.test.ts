@@ -1,4 +1,12 @@
-import { createMachine, defineProgram, defineSeed, macos, settled, ubuntu } from '@spwn/emulate';
+import {
+    createMachine,
+    defineExtension,
+    defineProgram,
+    defineSeed,
+    macos,
+    settled,
+    ubuntu,
+} from '@spwn/emulate';
 import { ledger } from '@spwn/emulate/cases';
 import { join } from 'node:path';
 
@@ -6,17 +14,20 @@ import { mapTree } from '../../../src/case.ts';
 import { verifying } from '../../../src/ledgers.ts';
 import { refusal } from '../../../src/proof.ts';
 import { verify } from '../../../src/verify.ts';
+import { folderAt, packageData } from '../../__setup__/data.ts';
+import { bells } from './__fixtures__/bells/specs/__setup__/extension.ts';
 import { bell } from './__fixtures__/bells/specs/__setup__/programs/bell/program.ts';
 import { rung } from './__fixtures__/bells/specs/__setup__/programs/rung.ts';
 
-const stale = join(import.meta.dir, '__fixtures__/stale/specs/programs');
+const data = packageData();
+const stale = folderAt(join(import.meta.dir, '__fixtures__/stale/specs/programs'));
 
 describe('extension', () => {
     afterEach(settled);
 
     test("an extension's program answers through the slices it declares, held to its own ledgers", () => {
         // Given - an Ubuntu machine with the bells extension's program, which no real run attested
-        const machine = createMachine(ubuntu, { programs: [bell] });
+        const machine = createMachine(ubuntu, { data, extensions: [bells] });
 
         // Then - it rings, reads the package's clock and its own slice, and each answer is counted as unattested
         expect([
@@ -40,7 +51,7 @@ describe('extension', () => {
 
     test('its cases are answered by its program, and its own pending and unattested lists are what they say', () => {
         // Given - the ledgers of the bells extension, read from the folder its program names
-        const read = ledger([bell]);
+        const read = ledger(bells);
 
         // Then - every case agrees, every case waits in its pending list, and every answer is a line of its own list
         expect([read.findings, read.pending, read.waiting, read.unattested]).toStrictEqual([
@@ -78,7 +89,7 @@ describe('extension', () => {
 
     test('a system its program is not on has no such program', () => {
         // Given - a Mac, where the bells extension says its program is not
-        const machine = createMachine(macos, { programs: [bell] });
+        const machine = createMachine(macos, { data, extensions: [bells] });
 
         // Then - the run is refused as a program the system does not have
         expect(refusal(() => machine.run(['bell', 'rung']))).toBe(
@@ -91,15 +102,35 @@ describe('extension', () => {
         const knock = defineProgram({
             claims: [{ answer: () => ({ stdout: 'anything\n' }), shape: '' }],
             description: 'A knock that says anything.',
-            ledgers: stale,
             path: { 'ubuntu-24.04': '/usr/local/bin/knock' },
             program: 'knock',
         });
+        const knocks = defineExtension({ folder: stale, programs: [knock] });
 
         // Then - no machine takes it, and the refusal says what the ledgers and the cases each say
-        expect(refusal(() => createMachine(ubuntu, { programs: [knock] }))).toBe(
-            `the ledgers of ${stale} are not what its cases say: a claim nobody proved: \`knock\`: add a case that runs it; its unattested.txt says [ubuntu-24.04: knock], and its cases leave [] unattested`,
+        expect(refusal(() => createMachine(ubuntu, { data, extensions: [knocks] }))).toBe(
+            `the ledgers of ${stale.path} are not what its cases say: a claim nobody proved: \`knock\`: add a case that runs it; its unattested.txt says [ubuntu-24.04: knock], and its cases leave [] unattested`,
         );
+    });
+
+    test('an extension holds no declared stand-in, and a machine takes a program of ledgers by its extension alone', () => {
+        // Given - a declared stand-in handed to an extension, and a program of no declaration handed to a machine alone
+        const chime = defineProgram({
+            claims: [{ answer: () => ({}), shape: '' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-MOVE', why: 'a proof of the border' },
+            description: 'A chime that rings nothing.',
+            path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+            program: 'chime',
+        });
+
+        // Then - both are refused, each with its reason
+        expect([
+            refusal(() => defineExtension({ folder: stale, programs: [chime] })),
+            refusal(() => createMachine(ubuntu, { data, programs: [bell] })),
+        ]).toStrictEqual([
+            "`chime` is declared: an extension's programs are held to its ledgers, and a stand-in is handed to a machine's programs",
+            '`bell` is neither declared nor held to ledgers: a stand-in says who declared it, and a program held to ledgers comes in by its extension',
+        ]);
     });
 
     test('an extension never defines a program the package models', () => {
@@ -113,7 +144,7 @@ describe('extension', () => {
         });
 
         // Then - no machine takes it
-        expect(refusal(() => createMachine(ubuntu, { programs: [rm] }))).toBe(
+        expect(refusal(() => createMachine(ubuntu, { data, programs: [rm] }))).toBe(
             '`rm` is a program the emulator models: an extension defines only a program of its own',
         );
     });
@@ -132,7 +163,7 @@ describe('extension', () => {
             path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
             program: 'chime',
         });
-        const machine = createMachine(ubuntu, { programs: [chime] });
+        const machine = createMachine(ubuntu, { data, programs: [chime] });
 
         // Then - the run is refused, the slice named
         expect(refusal(() => machine.run(['chime']))).toBe(
@@ -143,7 +174,8 @@ describe('extension', () => {
     test('a seed lays the slice of an extension, and a reset lays it again', () => {
         // Given - a machine seeded with a bell already rung, which rings another
         const machine = createMachine(ubuntu, {
-            programs: [bell],
+            data,
+            extensions: [bells],
             seeds: [defineSeed({ slices: { 'bells/rung': { bells: ['gate'] } } })],
         });
         machine.run(['bell', 'ring', 'door']);
@@ -164,6 +196,7 @@ describe('extension', () => {
         expect(
             refusal(() =>
                 createMachine(ubuntu, {
+                    data,
                     seeds: [defineSeed({ slices: { 'bells/rung': { bells: [] } } })],
                 }),
             ),
@@ -179,7 +212,7 @@ describe('extension', () => {
             path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
             program: 'chime',
         });
-        const machine = createMachine(ubuntu, { programs: [chime] });
+        const machine = createMachine(ubuntu, { data, programs: [chime] });
 
         // Then - it answers, counted among the declared
         expect([machine.run(['chime', 'strike']).stdout, machine.declared]).toStrictEqual([
@@ -199,7 +232,7 @@ describe('extension', () => {
         });
 
         // Then - no machine takes it
-        expect(refusal(() => createMachine(ubuntu, { programs: [zzprobe] }))).toBe(
+        expect(refusal(() => createMachine(ubuntu, { data, programs: [zzprobe] }))).toBe(
             '`zzprobe` is no line of specs/systems/declared.txt: a stand-in a proof declares is listed there',
         );
     });

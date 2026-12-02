@@ -1,8 +1,10 @@
 export { createMachine } from './create.ts';
 export type { Machine, MachineOptions, Snapshot } from './create.ts';
-export { defineProgram, defineSeed, defineState, defineSystem } from './define.ts';
+export type { Folder } from './data.ts';
+export { defineExtension, defineProgram, defineSeed, defineState, defineSystem } from './define.ts';
 export type {
     Declared,
+    Extension,
     Invocation,
     Program,
     ProgramClaim,

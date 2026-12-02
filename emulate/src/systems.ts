@@ -1,26 +1,41 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { kitFolder } from './data.ts';
+import type { Kit } from './attested.ts';
+import type { Folder } from './data.ts';
 import type { Program, SystemDefinition } from './define.ts';
 import { macosSystem, ubuntuSystem } from './definitions.ts';
-import { declaredList, declaredNames, hostNames } from './hosts.ts';
+import { hostNames, undeclaring } from './hosts.ts';
+import type { Declaring } from './hosts.ts';
 import { Fake } from './machine.ts';
 import type { Found, Ledger } from './machine.ts';
 import { modelled } from './modelled.ts';
 import { State } from './program.ts';
 import type { Model } from './program.ts';
 import { RefusedError } from './refused.ts';
-import type { Held } from './refused.ts';
 import type { Slice } from './slice.ts';
 import { packageSlices } from './slices.ts';
 
+// invariant: a stand-in a proof declares is a line of the package's `declared.txt`, and never a program the host keeps.
+
+function standIn(program: string, declared: Declaring): void {
+    if (hostNames().has(program)) {
+        throw new RefusedError(
+            `\`${program}\` is a program this host keeps: a proof declares only a program no system has`,
+        );
+    }
+    if (!declared.names.includes(program)) {
+        throw new RefusedError(
+            `\`${program}\` is no line of ${declared.list}: a stand-in a proof declares is listed there`,
+        );
+    }
+}
+
 // value: one system a machine runs, as a proof sees it: its name, its programs, the state a fresh machine of it starts
-// from, the programs a proof made up for it and the slices they declare, and the attestation its answers are held to.
+// from, the programs a proof made up for it and the slices they declare, the attestation its answers are held to, and
+// the stand-ins a proof may declare on it.
 
 export class System {
-    attestation: Held | undefined;
+    attestation: Ledger | undefined;
     capabilities: string[];
+    declared: Declaring = undeclaring;
     ground: State;
     ledgers: ReadonlyMap<string, Ledger> = new Map();
     readonly name: string;
@@ -37,21 +52,10 @@ export class System {
     // system has it beside its own, it never stands for a program modelled here, and never for a program the host keeps.
 
     with(...own: Model[]): System {
-        const kept = hostNames();
-        const listed = declaredNames();
         for (const { program } of own.filter(
             (made) => !modelled.some((kit) => kit.program === made.program),
         )) {
-            if (kept.has(program)) {
-                throw new RefusedError(
-                    `\`${program}\` is a program this host keeps: a proof declares only a program no system has`,
-                );
-            }
-            if (!listed.includes(program)) {
-                throw new RefusedError(
-                    `\`${program}\` is no line of ${declaredList}: a stand-in a proof declares is listed there`,
-                );
-            }
+            standIn(program, this.declared);
         }
         const next = this.copy();
         next.own = [...this.own, ...own];
@@ -59,9 +63,10 @@ export class System {
         return next;
     }
 
-    attestedBy(attestation: Held): System {
+    heldTo(kit: Kit): System {
         const next = this.copy();
-        next.attestation = attestation;
+        next.attestation = kit.ledger;
+        next.declared = kit.declared;
         return next;
     }
 
@@ -74,26 +79,14 @@ export class System {
         on: readonly string[],
         ledgers: ReadonlyMap<string, Ledger>,
     ): System {
-        const kept = hostNames();
-        const listed = declaredNames();
         for (const { program } of programs) {
             if (modelled.some((kit) => kit.program === program)) {
                 throw new RefusedError(
                     `\`${program}\` is a program the emulator models: an extension defines only a program of its own`,
                 );
             }
-            if (ledgers.has(program)) {
-                continue;
-            }
-            if (kept.has(program)) {
-                throw new RefusedError(
-                    `\`${program}\` is a program this host keeps: a proof declares only a program no system has`,
-                );
-            }
-            if (!listed.includes(program)) {
-                throw new RefusedError(
-                    `\`${program}\` is no line of ${declaredList}: a stand-in a proof declares is listed there`,
-                );
+            if (!ledgers.has(program)) {
+                standIn(program, this.declared);
             }
         }
         const next = this.copy();
@@ -154,6 +147,7 @@ export class System {
         next.ledgers = this.ledgers;
         next.slices = this.slices;
         next.attestation = this.attestation;
+        next.declared = this.declared;
         return next;
     }
 }
@@ -185,38 +179,35 @@ export function models(): Model[] {
     return [...modelled];
 }
 
-function folder(at: string): boolean {
-    try {
-        return statSync(at).isDirectory();
-    } catch {
-        return false;
-    }
-}
+const laidGround =
+    /^programs\/(?<program>[^/]+)\/cases\/__fixtures__\/(?<ground>[^/]+)\/(?<file>.+)$/u;
 
-function filesUnder(at: string, prefix: string): Record<string, string> {
-    const files: Record<string, string> = {};
-    for (const entry of readdirSync(at, { withFileTypes: true })) {
-        const path = join(at, entry.name);
-        Object.assign(
-            files,
-            entry.isDirectory()
-                ? filesUnder(path, `${prefix}${entry.name}/`)
-                : { [`${prefix}${entry.name}`]: readFileSync(path, 'utf8') },
-        );
-    }
-    return files;
-}
+// value: every ground a case of the package's data lays, named by its program and its folder under the `__fixtures__/`
+// of the cases, as `git/signed`, in the order of their names, each file by its path under the home.
 
-// value: every ground a case lays, named by its program and its folder under the `__fixtures__/` of the cases, as
-// `git/signed`, each file by its path under the home.
-
-export function grounds(): Record<string, Record<string, string>> {
+export function grounds(data: Folder): Record<string, Record<string, string>> {
+    const laid = Object.entries(data.files).flatMap(([path, content]) => {
+        const groups = laidGround.exec(path)?.groups;
+        return groups === undefined
+            ? []
+            : [
+                  {
+                      content,
+                      file: groups.file ?? '',
+                      ground: groups.ground ?? '',
+                      program: groups.program ?? '',
+                  },
+              ];
+    });
     const found: Record<string, Record<string, string>> = {};
-    const programs = join(kitFolder, 'programs');
-    for (const program of readdirSync(programs).toSorted()) {
-        const fixtures = join(programs, program, 'cases', '__fixtures__');
-        for (const ground of folder(fixtures) ? readdirSync(fixtures).toSorted() : []) {
-            found[`${program}/${ground}`] = filesUnder(join(fixtures, ground), '');
+    for (const program of [...new Set(laid.map((each) => each.program))].toSorted()) {
+        const own = laid.filter((each) => each.program === program);
+        for (const ground of [...new Set(own.map((each) => each.ground))].toSorted()) {
+            found[`${program}/${ground}`] = Object.fromEntries(
+                own
+                    .filter((each) => each.ground === ground)
+                    .map((each) => [each.file, each.content]),
+            );
         }
     }
     return found;

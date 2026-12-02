@@ -1,16 +1,16 @@
-import { dirTree, mapTree, read } from '../../../src/case.ts';
-import { kitFolder } from '../../../src/data.ts';
+import { mapTree, read } from '../../../src/case.ts';
 import { grounds, macOS, ubuntu } from '../../../src/kit.ts';
 import { keyed } from '../../../src/program.ts';
 import type { Answer } from '../../../src/program.ts';
 import { refusal, unproven, words } from '../../../src/proof.ts';
 import { settled } from '../../../src/settle.ts';
 import { same, verify } from '../../../src/verify.ts';
+import { packageData } from '../../__setup__/data.ts';
 
-const kit = dirTree(kitFolder);
+const kit = mapTree(packageData().files);
 
 function ground(name: string): Readonly<Record<string, string>> {
-    return grounds()[name] ?? {};
+    return grounds(packageData())[name] ?? {};
 }
 
 const printed =
@@ -25,7 +25,7 @@ describe('systems', () => {
 
     test('testARunNoClaimCoversIsAnErrorThatNamesIt', () => {
         // Given - a fresh Ubuntu and runs of programs it has, in shapes no claim covers
-        const machine = ubuntu().boot({});
+        const machine = ubuntu(packageData()).boot({});
         const runs = [
             'git frobnicate',
             'git config --list',
@@ -46,7 +46,7 @@ describe('systems', () => {
 
     test('testTartAnswersNothingThatNeedsARunningMachine', () => {
         // Given - a Mac holding one stopped machine
-        const machine = macOS().boot(ground('tart/one'));
+        const machine = macOS(packageData()).boot(ground('tart/one'));
         const runs = [
             'tart run --no-graphics zeta',
             'tart run --no-graphics --net-bridged=en0 zeta',
@@ -65,7 +65,7 @@ describe('systems', () => {
 
     test('testAHeldMachineAnswersNoBootNoUntimedStopAndIsHeldOnce', () => {
         // Given - a Mac whose one machine a process holds
-        const machine = macOS().boot(ground('tart/one'));
+        const machine = macOS(packageData()).boot(ground('tart/one'));
         machine.serve('tart', 'held', { MACHINE: 'zeta' });
         const runs = ['tart run --no-graphics zeta', 'tart stop zeta'];
 
@@ -131,7 +131,7 @@ describe('systems', () => {
 
     test('testAMacThatLogsNoUserInIsUnproven', () => {
         // Given - a Mac that logs no account in
-        const mac = macOS();
+        const mac = macOS(packageData());
         mac.ground.loginUser = '';
         const argv = 'defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser';
 
@@ -141,7 +141,7 @@ describe('systems', () => {
 
     test('testTartIsAProgramOfTheMacAlone', () => {
         // Given - a fresh Ubuntu
-        const machine = ubuntu().boot({});
+        const machine = ubuntu(packageData()).boot({});
 
         // Then - it has no tart
         expect(refusal(() => machine.run(words('tart --version')))).toBe(
@@ -151,7 +151,7 @@ describe('systems', () => {
 
     test('testAFolderOfMachinesNoCaseLaidIsUnknown', () => {
         // Given - a folder of machines with no configuration
-        const machine = macOS().boot({ '.tart/vms/zeta/disk.img': '' });
+        const machine = macOS(packageData()).boot({ '.tart/vms/zeta/disk.img': '' });
 
         // Then - its list is unknown
         expect(refusal(() => machine.run(words('tart list --quiet')))).toBe(
@@ -161,7 +161,7 @@ describe('systems', () => {
 
     test('testACloneDrawsItsOwnAddressAndIdentifier', () => {
         // Given - two clones of one machine
-        const machine = macOS().boot(ground('tart/two'));
+        const machine = macOS(packageData()).boot(ground('tart/two'));
         machine.run(words('tart clone alpha beta'));
         machine.run(words('tart clone alpha gamma'));
         const configs = ['alpha', 'beta', 'gamma'].map(
@@ -184,10 +184,10 @@ describe('systems', () => {
         // Given - a folder of a file and a folder, on each system, from the home, from the root, and shut
         const laid = { 'cache/a': 'x'.repeat(5000), 'cache/kept/b': 'y' };
         const sized = [ubuntu, macOS].map((make) => {
-            const machine = make().boot(laid);
-            const elsewhere = make();
+            const machine = make(packageData()).boot(laid);
+            const elsewhere = make(packageData());
             elsewhere.ground.workdir = '/';
-            const shut = make();
+            const shut = make(packageData());
             shut.ground.modes = { [`${shut.ground.home}/cache/kept`]: 0 };
             return [
                 streams(machine.run(words('du -skPx cache'))),

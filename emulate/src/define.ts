@@ -1,3 +1,4 @@
+import type { Folder } from './data.ts';
 import { said } from './program.ts';
 import type {
     Answer,
@@ -57,15 +58,14 @@ export interface Declared {
 }
 
 // value: a program as its definition says it: its name, what it answers in a sentence, its claims, the slices it reads
-// and writes, where it lives on each system that has it, and either who declared it or the folder of the ledgers it is
-// held to.
+// and writes, where it lives on each system that has it, and who declared it when it is a stand-in, since every other
+// program of an extension is held to the ledgers its extension hands in.
 
 export interface ProgramDefinition {
     readonly claims: readonly ProgramClaim[];
     readonly declared?: Declared;
     readonly description: string;
     readonly env?: readonly string[];
-    readonly ledgers?: string;
     readonly path?: Readonly<Record<string, string>>;
     readonly program: string;
     readonly slices?: readonly Slice<unknown>[];
@@ -85,7 +85,6 @@ export interface ModelDefinition extends Omit<ProgramDefinition, 'claims'> {
 export interface Program extends Model {
     readonly declared?: Declared;
     readonly description: string;
-    readonly ledgers?: string;
     readonly path: Readonly<Record<string, string>>;
     readonly slices: readonly Slice<unknown>[];
 }
@@ -169,7 +168,7 @@ export function definedProgram(program: Program): boolean {
 // and each claim's answer is a function.
 
 export function defineProgram(definition: ProgramDefinition): Program {
-    const { declared, description, env, ledgers, path, program, slices } = definition;
+    const { declared, description, env, path, program, slices } = definition;
     const claims = definition.claims.map((claim): ProgramClaim => {
         if (typeof claim.answer !== 'function') {
             throw new RefusedError(
@@ -192,10 +191,42 @@ export function defineProgram(definition: ProgramDefinition): Program {
         slices: slices ?? [],
         ...(declared === undefined ? {} : { declared }),
         ...(env === undefined ? {} : { env }),
-        ...(ledgers === undefined ? {} : { ledgers }),
     });
     defined.add(made);
     return made;
+}
+
+// value: an extension as a machine takes it: the folder of its ledgers (its cases, `attested/`, `pending.txt` and
+// `unattested.txt`), which its own setup read and handed in, and the programs held to them.
+
+export interface Extension {
+    readonly folder: Folder;
+    readonly programs: readonly Program[];
+}
+
+// invariant: an extension's programs are made by defineProgram and held to its ledgers: a declared stand-in is no
+// extension's, and is handed to a machine's `programs`. The definition is frozen once made.
+
+export function defineExtension(definition: Extension): Extension {
+    for (const program of definition.programs) {
+        if (!definedProgram(program)) {
+            throw new RefusedError(
+                `\`${program.program}\` was not made by defineProgram: an extension holds the programs the package's primitive made`,
+            );
+        }
+        if (program.declared !== undefined) {
+            throw new RefusedError(
+                `\`${program.program}\` is declared: an extension's programs are held to its ledgers, and a stand-in is handed to a machine's programs`,
+            );
+        }
+    }
+    return Object.freeze({
+        folder: Object.freeze({
+            files: Object.freeze({ ...definition.folder.files }),
+            path: definition.folder.path,
+        }),
+        programs: Object.freeze([...definition.programs]),
+    });
 }
 
 // value: a system a machine is made of: its name, the programs it has by name, whether its user runs as root by

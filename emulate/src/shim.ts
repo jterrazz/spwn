@@ -1,13 +1,14 @@
 import { appendFileSync, mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Kit } from './attested.ts';
 import { text } from './case.ts';
-import { named } from './kit.ts';
 import { Fake } from './machine.ts';
 import { modelled } from './modelled.ts';
 import { State } from './program.ts';
 import type { Fields } from './program.ts';
 import { messageOf, RefusedError } from './refused.ts';
+import { all } from './systems.ts';
 import { declaredBy, saved } from './world.ts';
 
 // value: the exit of a run a world refused, as a shell says of a program it cannot run.
@@ -45,6 +46,34 @@ function fieldsOf(said: unknown): Partial<Fields> {
     return typeof said === 'object' && said !== null
         ? Object.fromEntries(Object.entries(said))
         : {};
+}
+
+function texts(said: unknown): string[] {
+    return Array.isArray(said) ? said.map(text) : [];
+}
+
+// value: what the world was held to when it was opened, as world.json carries it: the shim reads no data of its own.
+
+function kitIn(said: unknown): Kit {
+    const ledger = value(said, 'ledger');
+    const held = value(ledger, 'held');
+    const claims = value(held, 'claims');
+    const declared = value(said, 'declared');
+    return {
+        declared: { list: text(value(declared, 'list')), names: texts(value(declared, 'names')) },
+        ledger: {
+            held: {
+                claims: Object.fromEntries(
+                    Object.entries(fieldsOf(claims)).map(([system, shapes]) => [
+                        system,
+                        texts(shapes),
+                    ]),
+                ),
+                listed: texts(value(held, 'listed')),
+            },
+            list: text(value(ledger, 'list')),
+        },
+    };
 }
 
 // invariant: a run starts in the world's home or under it, which the machine reads as its user's home; a run from
@@ -86,7 +115,9 @@ async function answer(folder: string, words: readonly string[], stdin: string): 
     const argv = [program, ...rest.slice(split + 1)];
     const read: unknown = JSON.parse(readFileSync(join(folder, saved), 'utf8'));
     const home = text(value(read, 'home'));
-    const system = named(text(value(read, 'system')));
+    const system = all()
+        .find((found) => found.name === text(value(read, 'system')))
+        ?.heldTo(kitIn(value(read, 'kit')));
     if (system === undefined) {
         throw new RefusedError(`no fake system is called ${text(value(read, 'system'))}`);
     }
@@ -108,6 +139,7 @@ async function answer(folder: string, words: readonly string[], stdin: string): 
             capabilities,
             declared: module,
             home,
+            kit: value(read, 'kit'),
             state: { ...machine.state.toJSON(), workdir: made.ground.workdir },
             system: made.name,
         }),

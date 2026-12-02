@@ -1,31 +1,19 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { posix } from 'node:path';
 
+import type { Folder } from './data.ts';
 import { quote } from './program.ts';
 import { RefusedError } from './refused.ts';
 import { all } from './systems.ts';
 
-// value: a tree of files read by their path from its root, as the folder of the fake systems or a fixture of it.
+// value: a tree of files by their path from its root, as the package's data or an extension's, handed in as values.
 
 export interface Tree {
     readonly files: readonly string[];
     readonly read: (path: string) => string | undefined;
 }
 
-function walk(folder: string, prefix: string): string[] {
-    return readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
-        entry.isDirectory()
-            ? walk(join(folder, entry.name), `${prefix}${entry.name}/`)
-            : [`${prefix}${entry.name}`],
-    );
-}
-
-export function dirTree(root: string): Tree {
-    const files = walk(root, '').toSorted();
-    return {
-        files,
-        read: (path) => (files.includes(path) ? readFileSync(join(root, path), 'utf8') : undefined),
-    };
+export function treeOf(folder: Folder): Tree {
+    return mapTree(folder.files);
 }
 
 export function mapTree(files: Readonly<Record<string, string>>): Tree {

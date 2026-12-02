@@ -173,6 +173,7 @@ export async function world(
         capabilities: system.capabilities,
         declared: options.declared ?? '',
         home,
+        kit: { declared: system.declared, ledger: system.attestation },
         state: machine.state,
         system: system.name,
     };

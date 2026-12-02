@@ -2,6 +2,7 @@ import { ubuntu } from '../../../src/kit.ts';
 import { refusal } from '../../../src/proof.ts';
 import { settled } from '../../../src/settle.ts';
 import { pinned, world } from '../../../src/world.ts';
+import { packageData } from '../../__setup__/data.ts';
 import { fleet, image, ownHypervisor } from './__setup__/fleet.ts';
 import { built, opened, told } from './__setup__/oracle.ts';
 
@@ -10,7 +11,7 @@ describe('oracle', () => {
 
     test('the Go oracle built as it ships runs its programs through a world, and its pinned ones past it', async () => {
         // Given - the oracle built, its engine opened on a world of Ubuntu alone, and a source added over https
-        const linux = await world(ubuntu());
+        const linux = await world(ubuntu(packageData()));
         const made = built();
         const engine = await opened(linux);
         const added = told(linux, ['sources', 'add', 'crew', 'https://example.invalid/crew.git']);
