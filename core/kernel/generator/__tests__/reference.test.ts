@@ -3,24 +3,28 @@ import { reference } from '../generator.ts';
 
 describe('reference', () => {
     test('testTheReferenceIsBuiltFromTheSectionsAndShowsNoSecret', () => {
-        const page = reference('demo', 'configuration.yaml', [
-            declare('depot', 'How depot runs.', {
-                images: {
-                    default: '.spwn/images',
-                    help: 'where images are kept',
-                    json: 'images',
-                    kind: 'text',
-                },
-                token: { help: 'what signs it in', json: 'token', kind: 'text', secret: true },
-            }),
-        ]);
-        for (const line of [
-            '## depot\n\nHow depot runs.\n\n',
+        // Given - a section with a text that has a default and a secret
+        const depot = declare('depot', 'How depot runs.', {
+            images: {
+                default: '.spwn/images',
+                help: 'where images are kept',
+                json: 'images',
+                kind: 'text',
+            },
+            token: { help: 'what signs it in', json: 'token', kind: 'text', secret: true },
+        });
+
+        // When - the reference is built from it
+        const page = reference('demo', 'configuration.yaml', [depot]);
+
+        // Then - the page names its section, both keys with their variables, and the secret shows no value
+        expect(page).toContain('## depot\n\nHow depot runs.\n\n');
+        expect(page).toContain(
             '- `depot.images` (text, default `.spwn/images`), set by `SPWN_DEPOT_IMAGES`: where images are kept.\n',
+        );
+        expect(page).toContain(
             '- `depot.token` (text, a secret, never printed), set by `SPWN_DEPOT_TOKEN`: what signs it in.\n',
-            '- `SPWN_DEPOT_IMAGES`\n- `SPWN_DEPOT_TOKEN`\n',
-        ]) {
-            expect(page).toContain(line);
-        }
+        );
+        expect(page).toContain('- `SPWN_DEPOT_IMAGES`\n- `SPWN_DEPOT_TOKEN`\n');
     });
 });
