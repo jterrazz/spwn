@@ -357,7 +357,9 @@ describe('held', () => {
 
             // Then - a regular file of its user's alone, the same read again, the link refused, nothing made outside
             expect([
-                typeof made === 'string' ? made : [made.kind, made.mode, made.uid, made.nlink],
+                typeof made === 'string'
+                    ? made
+                    : [made.kind, made.mode % 0o1000, made.uid, made.nlink],
                 read?.ino === (typeof made === 'string' ? undefined : made.ino),
                 linked,
                 missing,

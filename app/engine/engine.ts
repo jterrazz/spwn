@@ -18,6 +18,9 @@ import { join } from 'node:path';
 import { besideAgent } from './agent.ts';
 import type { Agent } from './agent.ts';
 import { answers } from './answers.ts';
+import { unheld, watched } from './holding.ts';
+import { remembered } from './remembered.ts';
+import type { Remember } from './remembered.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
 
@@ -59,9 +62,7 @@ export type Fields = {
     // value: the user the peer of a connection to the engine or to the agent runs as, as the kernel says it; none
     // reads no peer, so neither answers any. The start reads it from the system it opened when none is given.
     readonly peer?: Peer | undefined;
-    // value: the opening of the memory in the folder the engine holds, once it holds its lock, which answers what
-    // closes it; none opens nothing.
-    readonly remember?: ((folder: Held, uid: number) => Promise<() => Promise<void>>) | undefined;
+    readonly remember?: Remember | undefined;
     readonly state: string;
     // value: the system the engine opens at its start, the composition root's to name: the real one in a shipped
     // program, never chosen at run time.
@@ -69,31 +70,6 @@ export type Fields = {
 };
 
 const nowhere: Log = { write: () => undefined };
-
-// value: no memory to open: nothing to close.
-async function unremembered(): Promise<() => Promise<void>> {
-    return await Promise.resolve(async () => {
-        await Promise.resolve();
-    });
-}
-
-// value: no stream to be held by: its end comes only with its letting go.
-function unheld(): Hold {
-    const { promise, resolve } = Promise.withResolvers<undefined>();
-    return {
-        ended: promise,
-        release: async () => {
-            resolve(undefined);
-            await promise;
-        },
-    };
-}
-
-// value: the end of the engine once the stream it is held by ends, whichever way.
-async function watched(holder: Hold, end: () => void): Promise<void> {
-    await holder.ended;
-    end();
-}
 
 function same(one: Identity, other: Identity): boolean {
     return one.dev === other.dev && one.ino === other.ino;
@@ -211,10 +187,11 @@ export class Process {
         if (stale !== undefined) {
             return stale;
         }
-        const remember = this.fields.remember ?? unremembered;
-        const forget = await remember(folder, local.uid).catch((error: unknown) => error);
-        if (typeof forget !== 'function') {
-            return forget instanceof FailureError ? forget : unplaced.of(`${this.state}: ${String(forget)}`);
+        const forget = await remembered(this.fields.remember, { folder, uid: local.uid }, (cause) =>
+            unplaced.of(`${this.state}: ${cause}`),
+        );
+        if (forget instanceof FailureError) {
+            return forget;
         }
         try {
             return await this.served(context, folder, local);

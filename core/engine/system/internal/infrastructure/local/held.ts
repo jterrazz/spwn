@@ -206,7 +206,7 @@ async function locked(
 }
 
 // value: what a bare name of the folder holds, read with no link followed; nothing when nothing is there.
-async function named(
+async function standing(
     kernel: Kernel,
     door: Door,
     where: { readonly folder: number; readonly name: string; readonly state: string },
@@ -248,12 +248,12 @@ async function madeIn(
 
 // value: whether the path of the folder still leads to the folder held by its descriptor, read with no link followed.
 async function stillHere(kernel: Kernel, fd: number, state: string): Promise<boolean> {
-    const [kept, named] = [await kernel.boot.fstat(fd), await kernel.boot.lstat(state)];
+    const [kept, atPath] = [await kernel.boot.fstat(fd), await kernel.boot.lstat(state)];
     return (
         'value' in kept &&
-        'value' in named &&
-        kept.value.dev === named.value.dev &&
-        kept.value.ino === named.value.ino
+        'value' in atPath &&
+        kept.value.dev === atPath.value.dev &&
+        kept.value.ino === atPath.value.ino
     );
 }
 
@@ -273,7 +273,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         here: async () => await stillHere(kernel, fd, state),
         made: async (name) => await madeIn(kernel, door, { folder: fd, name, state }),
         path: state,
-        stat: async (name) => await named(kernel, door, { folder: fd, name, state }),
+        stat: async (name) => await standing(kernel, door, { folder: fd, name, state }),
         listen: async (name) => {
             const told = await kernel.listen(fd, name, 0o600);
             if ('errno' in told) {

@@ -2,13 +2,23 @@ import { bind, brick, Router } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { of } from '../../kernel/channel/channel.ts';
 import type { Description } from '../../kernel/channel/channel.ts';
-import * as device from '../device/composition.ts';
-import * as findings from '../findings/composition.ts';
-import * as memory from '../memory/composition.ts';
-import * as navigation from '../navigation/composition.ts';
-import * as permissions from '../permissions/composition.ts';
+import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
+import {
+    clearedStore,
+    compose as composeFindings,
+    store as findingsStore,
+} from '../findings/composition.ts';
+import { compose as composeMemory, disk } from '../memory/composition.ts';
+import { compose as composeNavigation } from '../navigation/composition.ts';
+import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
-import * as vault from '../vault/composition.ts';
+import {
+    compose as composeVault,
+    keychainFile,
+    sheet,
+    store as vaultStore,
+} from '../vault/composition.ts';
+import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { statusOf } from './contract/status.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
@@ -21,11 +31,23 @@ export const guards: readonly string[] = ['device', 'grants', 'permissions', 'va
 
 // invariant: the channels of a program are the families of its far calls alone, each described and marked once, the
 // four of security marked guards; a program whose wire names one document twice is refused here.
-export function channels(calls: readonly Handler[]): readonly Description[] {
+export function channels(program: readonly Handler[]): readonly Description[] {
     return of(
-        calls.map((handler) => handler.meta()).filter((meta) => meta.far),
+        program.map((handler) => handler.meta()).filter((meta) => meta.far),
         guards,
     );
+}
+
+// value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
+// programs of this Mac.
+export function loginOf(programs: Runner): (file: string) => Keychain {
+    return (file) => keychainFile(programs, file);
+}
+
+// value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
+// programs.
+export function sheetOf(programs: Runner): Presence {
+    return sheet(programs);
 }
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
@@ -33,8 +55,8 @@ export function channels(calls: readonly Handler[]): readonly Description[] {
 // owner; none of them for a program composed for its declarations alone.
 export type World = {
     readonly clock?: { readonly now: () => Date };
-    readonly keychain?: vault.Keychain;
-    readonly presence?: vault.Presence;
+    readonly keychain?: Keychain;
+    readonly presence?: Presence;
     readonly programs?: Runner;
     readonly started: Omit<Status, 'open'>;
 };
@@ -47,7 +69,7 @@ export type Core = {
 };
 
 // value: the stores of the memory the engine's own bricks keep.
-const stores = [device.store, vault.store, findings.store, findings.clearedStore];
+const stores = [deviceStore, vaultStore, findingsStore, clearedStore];
 
 // value: the machines the engine knows with no space handed: none.
 async function machines(): Promise<readonly string[]> {
@@ -60,19 +82,19 @@ async function machines(): Promise<readonly string[]> {
 // are known once the program is listed, as the devices ask. No machine is known until a space is handed.
 export function compose(world: World): Core {
     const clock = world.clock ?? processClock;
-    const remembered = memory.compose({ driver: memory.disk, stores });
+    const remembered = composeMemory({ driver: disk, stores });
     const peers = new Router();
     let families: readonly string[] = [];
-    const devices = device.compose({ clock, families: () => families, shelf: remembered.shelf });
-    const secrets = vault.compose({
+    const devices = composeDevice({ clock, families: () => families, shelf: remembered.shelf });
+    const secrets = composeVault({
         clock,
         machines,
         shelf: remembered.shelf,
         ...(world.keychain === undefined ? {} : { keychain: world.keychain }),
         ...(world.presence === undefined ? {} : { presence: world.presence }),
     });
-    const needs = findings.compose({ machines, peers, shelf: () => remembered.shelf });
-    const calls: readonly Handler[] = [
+    const needs = composeFindings({ machines, peers, shelf: () => remembered.shelf });
+    const program: readonly Handler[] = [
         bind(
             statusOf,
             async () =>
@@ -83,22 +105,22 @@ export function compose(world: World): Core {
                     socket: world.started.socket,
                 }),
         ),
-        ...permissions.compose(world.programs),
+        ...composePermissions(world.programs),
         ...needs.calls,
-        ...navigation.compose({ machines, needs: needs.count, pages: [] }),
+        ...composeNavigation({ machines, needs: needs.count, pages: [] }),
         ...remembered.calls,
         ...devices.calls,
         ...secrets.calls,
     ];
     families = [
         ...new Set(
-            calls.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
+            program.filter((handler) => handler.meta().far).map((handler) => brick(handler.meta())),
         ),
     ];
-    channels(calls);
-    peers.list(...calls);
+    channels(program);
+    peers.list(...program);
     return {
-        calls,
+        calls: program,
         remember: async (folder, uid) =>
             await remembered.open({
                 at: folder.stat,

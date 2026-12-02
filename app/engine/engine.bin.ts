@@ -1,6 +1,5 @@
-import { compose, home } from '@spwn/core/engine/engine';
+import { compose, home, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import { createSystem, realKernel } from '@spwn/core/engine/system';
-import { keychainFile, sheet } from '@spwn/core/engine/vault';
 import { loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit } from '@spwn/core/kernel/failure/failure';
@@ -22,8 +21,8 @@ const mac = process.platform === 'darwin';
 const core = compose({
     programs: system.programs,
     started: { pid: kernel.self.pid, since, socket: join(place, socket) },
-    ...(mac && keychain !== '' ? { keychain: keychainFile(system.programs, keychain) } : {}),
-    ...(mac ? { presence: sheet(system.programs) } : {}),
+    ...(mac && keychain !== '' ? { keychain: loginOf(system.programs)(keychain) } : {}),
+    ...(mac ? { presence: sheetOf(system.programs) } : {}),
 });
 const engine = new Process({
     calls: core.calls,

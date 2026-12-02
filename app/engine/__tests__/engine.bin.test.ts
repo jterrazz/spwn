@@ -201,7 +201,11 @@ describe('engine.bin', () => {
         const ended = await endedWithin(opened);
 
         // Then - it answered, ended well, and let go of its socket
-        expect([said.exit, ended, listed(home)]).toStrictEqual([0, 0, ['door', 'engine.lock']]);
+        expect([said.exit, ended, listed(home)]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock', 'memory.db'],
+        ]);
     }, 20_000);
 
     test('an engine whose folder becomes one its user may enter but not list still lets go of its place and ends', async () => {
@@ -219,7 +223,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock'],
+            ['door', 'engine.lock', 'memory.db'],
             3,
         ]);
     }, 20_000);
@@ -243,7 +247,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock'],
+            ['door', 'engine.lock', 'memory.db'],
             0,
             0,
         ]);
