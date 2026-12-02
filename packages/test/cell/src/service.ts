@@ -43,7 +43,7 @@ export function cell(declaration: Declared = {}): Service<CellHandle> {
         start: () => {
             if (!inCell()) {
                 throw refused(
-                    'a chain of a cell specification runs in a cell the router entered, and this process stands in none: run it by `make real` on a marked Linux guest; `make test` routes it there',
+                    'a chain of a cell specification runs in a cell the router entered, and this process stands in none: run it by `make real` on a marked Linux guest; `make test` names it',
                 );
             }
             chains += 1;
@@ -71,7 +71,7 @@ export function contract(): Service<Contracted> {
         start: () => {
             if (!markedMacos()) {
                 throw refused(
-                    'a chain of a contract specification runs in the marked macOS VM, and this host is not it: run it by `make mac-real` there; `make test` routes it there',
+                    'a chain of a contract specification runs in the marked macOS VM, and this host is not it: run it by `make mac-real` there; `make test` names it',
                 );
             }
             const handle = contracted();
