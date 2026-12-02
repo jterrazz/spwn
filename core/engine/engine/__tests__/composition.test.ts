@@ -13,7 +13,16 @@ describe('composition', () => {
         expect([run.exitCode, JSON.parse(run.stdout.toString())]).toStrictEqual([
             0,
             {
-                exported: ['calls', 'channels', 'compose', 'guards', 'home', 'loginOf', 'sheetOf'],
+                exported: [
+                    'calls',
+                    'channels',
+                    'compose',
+                    'guards',
+                    'home',
+                    'loginOf',
+                    'over',
+                    'sheetOf',
+                ],
                 home: '/tmp/home',
             },
         ]);
