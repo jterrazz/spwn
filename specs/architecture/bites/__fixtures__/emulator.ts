@@ -74,6 +74,45 @@ export const fixturesI28: readonly Fixture[] = [
     },
     {
         rule: 'I-28',
+        breaks: 'a proof that aliases the function that writes the package data in memory',
+        patch: {
+            'specs/port/alias.test.ts':
+                "import { memoryPackageData as written } from '../../emulate/src/data.ts';\nexport const forged = written({}, 'in memory');\n",
+        },
+        says: [`specs/port/alias.test.ts: line 1 names memoryPackageData: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that reaches the function that writes the package data in memory through a namespace',
+        patch: {
+            'specs/port/namespace.test.ts':
+                "import * as data from '../../emulate/src/data.ts';\nexport const forged = data.memoryPackageData({}, 'in memory');\n",
+        },
+        says: [`specs/port/namespace.test.ts: line 2 names memoryPackageData: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof of the emulator outside its tests of strictness that writes the package data in memory',
+        patch: {
+            'emulate/specs/oracle/memory.test.ts':
+                "const forged = await import('../../src/data.ts');\nexport const folder = forged['memoryPackageData']({}, 'in memory');\n",
+        },
+        says: [`emulate/specs/oracle/memory.test.ts: line 2 names memoryPackageData: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that reads a folder as the package data by a path of its own',
+        patch: {
+            'specs/port/reads.test.ts':
+                "import { loadPackageData } from '../../emulate/src/data.ts';\nexport const forged = loadPackageData('here', 'in memory');\n",
+        },
+        says: [
+            `specs/port/reads.test.ts: line 1 names loadPackageData: ${loader}`,
+            `specs/port/reads.test.ts: line 2 names loadPackageData: ${loader}`,
+        ],
+    },
+    {
+        rule: 'I-28',
         breaks: 'a proof that joins the path of specs/systems from its parts',
         patch: {
             'emulate/specs/oracle/joins.test.ts': "const systems = join(root, 'specs', 'systems');\n",
