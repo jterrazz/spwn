@@ -162,26 +162,29 @@ describe('preferences', () => {
         },
     );
 
-    test('a home that is no whole path holds no preferences file to read', async () => {
-        // Given - an engine whose home is named in part
-        const core = compose({
-            home: {
-                files: async () => await Promise.reject(new Error('the door was opened')),
-                path: 'relative/home',
-            },
-            started: { pid: 0, since: '', socket: '' },
-        });
+    test.each(['relative/home', '/home//you', '/home/./you', '/home/../you', '/home/you/'])(
+        'a home that is no whole path holds no preferences file to read: %j',
+        async (path) => {
+            // Given - an engine whose home is named in part, or with an empty, a `.` or a `..` step
+            const core = compose({
+                home: {
+                    files: async () => await Promise.reject(new Error('the door was opened')),
+                    path,
+                },
+                started: { pid: 0, since: '', socket: '' },
+            });
 
-        // When - the preferences are read
-        const [exit, , refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
-            background(),
-            ['preferences', 'show'],
-        );
+            // When - the preferences are read
+            const [exit, , refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
+                background(),
+                ['preferences', 'show'],
+            );
 
-        // Then - no door is opened on it, and the read fails naming the file
-        expect(exit).toBe(1);
-        expect(refused).toBe(
-            'engine.unreadable-preferences: .config/spwn-next/preferences.yaml: the home is no whole path',
-        );
-    });
+            // Then - no door is opened on it, and the read fails naming the file
+            expect(exit).toBe(1);
+            expect(refused).toBe(
+                'engine.unreadable-preferences: .config/spwn-next/preferences.yaml: the home is no whole path',
+            );
+        },
+    );
 });
