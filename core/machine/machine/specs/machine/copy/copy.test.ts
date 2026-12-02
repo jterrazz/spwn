@@ -368,17 +368,25 @@ describe('copy', () => {
         writeFileSync(join(c.mac, 'Documents', '-zz'), 'dash\n');
         mkdirSync(join(homeOf(c, 'build'), '-oo'));
 
-        // When - the file goes into the folder, comes back alone, then the folder comes back whole
+        // When - the file goes into the folder and comes back alone; a folder of the home goes there, then both are
+        // replaced by newer ones; then the machine's folder comes back whole
         await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo');
         await copied(c, 'build:-oo/-zz', `${c.mac}/Downloads`);
+        await copied(c, `${c.mac}/Projects/site`, 'build:-oo');
+        writeFileSync(join(c.mac, 'Documents', '-zz'), 'newer\n');
+        writeFileSync(join(c.mac, 'Projects/site/index.html'), '<p>newer</p>\n');
+        await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo', true);
+        await copied(c, `${c.mac}/Projects/site`, 'build:-oo', true);
         await copied(c, 'build:-oo', `${c.mac}/Projects`);
 
-        // Then - each landed under its own name, read from the machine's home
+        // Then - each landed under its own name, read from the machine's home, and nothing was left beside them
         expect([
-            text(join(homeOf(c, 'build'), '-oo/-zz')),
             text(join(c.mac, 'Downloads/-zz')),
+            names(join(homeOf(c, 'build'), '-oo')),
             text(join(c.mac, 'Projects/-oo/-zz')),
-        ]).toStrictEqual(['dash\n', 'dash\n', 'dash\n']);
+            text(join(c.mac, 'Projects/-oo/site/index.html')),
+            bytesOf(join(c.mac, 'Projects/-oo/site/assets/logo.bin')),
+        ]).toStrictEqual(['dash\n', ['-zz', 'site'], 'newer\n', '<p>newer</p>\n', spread(3000)]);
     });
 
     test('machines cp report.pdf Dev:. is refused by the name of the machine', async () => {
