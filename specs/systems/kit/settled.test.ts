@@ -34,9 +34,10 @@ function code(file: string): string {
         .replaceAll(/(?<kept>^|[^:])\/\/[^\n]*/gu, '$<kept>');
 }
 
-const packaged = /(?:^|\n)\s*(?:import|export)\b[^'"=]*['"]@spwn\/specs\/systems(?:\/[^'"]*)?['"]/u;
+const packaged =
+    /(?:(?:^|\n)\s*(?:import|export)\b[^'"=]*|\bimport\s*\(\s*)['"]@spwn\/specs\/systems(?:\/[^'"]*)?['"]/u;
 
-// invariant: a file reaches the kit when it imports @spwn/specs/systems by its name, or from specs/systems/__setup__/, or
+// invariant: a file reaches the kit when it imports @spwn/specs/systems by its name, statically or at run time, or from specs/systems/__setup__/, or
 // imports a file of the repository that does, however far down; a file outside the repository's own sources ends the
 // walk.
 
@@ -115,5 +116,20 @@ describe('settled', () => {
 
         // Then - it is named
         expect(named).toStrictEqual(['extensions/bells/bells.test.ts']);
+    });
+
+    test('a test file that imports the kit by its name at run time, and never settles, is named', () => {
+        // Given - an extension's test that loads @spwn/specs/systems by a dynamic import and hands nothing to afterEach
+        const root = mkdtempSync(join(tmpdir(), 'settled-'));
+        mkdirSync(join(root, 'extensions', 'bells'), { recursive: true });
+        writeFileSync(
+            join(root, 'extensions', 'bells', 'late.test.ts'),
+            "const kit = await import('@spwn/specs/systems');\n",
+        );
+        const named = unsettled(root);
+        rmSync(root, { force: true, recursive: true });
+
+        // Then - it is named
+        expect(named).toStrictEqual(['extensions/bells/late.test.ts']);
     });
 });
