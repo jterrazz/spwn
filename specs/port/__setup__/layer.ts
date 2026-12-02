@@ -141,7 +141,7 @@ function lineCount(count: number): string {
     return `${String(count)} ${count === 1 ? 'line' : 'lines'}`;
 }
 
-// value: the calls of a zone the differential compares, which it runs for and the recorded lines of which it holds.
+// value: the calls of a zone the differential compares, which it runs for.
 export function compares(found: Facts): readonly string[] {
     return found.calls.filter((one) => found.declared.has(one));
 }
@@ -169,7 +169,7 @@ function unknown(found: Facts): readonly string[] {
                 ...(recorded === 0
                     ? []
                     : [
-                          `${String(recorded)} recorded ${recorded === 1 ? 'line' : 'lines'} of ${one} cannot replay: the call is unknown to the port`,
+                          `${String(recorded)} recorded ${recorded === 1 ? 'line' : 'lines'} of ${one} ask a call the port does not declare`,
                       ]),
             ];
         });
@@ -191,10 +191,11 @@ function ceilingsOf(found: Facts, ceilings: Ceilings): readonly string[] {
     ];
 }
 
-// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned, owed or dropped by a row of divergences.md,
-// `bun test` of the zone green, every call of the zone compared by the differential with its recorded lines among
-// them, the differential green when the zone has a call it compares, and no ceiling raised; what no machine holds
-// is printed beside the answer, never counted in it. A ledger line that is no line is a thing missing too.
+// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned, owed or
+// dropped by a row of divergences.md; `bun test` of the zone green; every call of the zone declared by the port or
+// owed; the differential green when the zone has a call it compares; and no ceiling raised. What no machine holds, the
+// replay of recorded lines among it, is printed beside the answer, never counted in it. A ledger line that is no line
+// is a thing missing too.
 export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
     const missing = [
         ...found.refused,
@@ -211,7 +212,7 @@ export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
         lines: [
             `${found.zone}: ${String(found.goTests.length)} Go tests, ${String(found.owed.length)} owed in untranslated.txt, ${String(found.calls.length)} calls, ${String(compared)} compared`,
             ...missing.map((one) => `  missing: ${one}`),
-            'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
+            'not held by a machine: bun test in the macOS VM, the replay of recorded lines (the recordings of app/specs/recorded_test.go are not read), the guards seen red, the reads, typescript check',
             missing.length === 0 ? `${found.zone} matches` : `${found.zone} does not match`,
         ],
         missing,

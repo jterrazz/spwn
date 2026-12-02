@@ -73,11 +73,11 @@ describe('layer', () => {
         expect(told.missing).toStrictEqual([]);
         expect(told.lines).toContain('core/one matches');
         expect(told.lines).toContain(
-            'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
+            'not held by a machine: bun test in the macOS VM, the replay of recorded lines (the recordings of app/specs/recorded_test.go are not read), the guards seen red, the reads, typescript check',
         );
     });
 
-    test('a zone with a Go test with no twin, a call the port does not know and a recorded line that cannot replay does not match, naming each', () => {
+    test('a zone with a Go test with no twin, a call the port does not know and a recorded line of it does not match, naming each', () => {
         // Given - the zone `core/two`
         const found = zone('core/two');
 
@@ -86,7 +86,7 @@ describe('layer', () => {
         expect(told.missing).toStrictEqual([
             'core/two/two_test.go::TestGamma has no twin `testGamma` and no line of untranslated.txt',
             'the differential does not compare two.show: the port does not declare it and no line of untranslated.txt owes it',
-            '2 recorded lines of two.show cannot replay: the call is unknown to the port',
+            '2 recorded lines of two.show ask a call the port does not declare',
         ]);
         expect(told.lines).toContain('core/two does not match');
     });
