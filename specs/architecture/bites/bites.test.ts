@@ -98,8 +98,7 @@ describe('bites', () => {
     });
 
     test('a module keeps constants, and a function its own names', () => {
-        // Given - the sound tree with a table frozen by `as const`, a map no code changes, and a parameter that takes
-        // the name of a map at the module's level
+        // Given - a frozen table, a map no code changes, and a parameter named as the module's map
         const files = {
             ...sound(),
             'core/machine/machine/composition.ts':
