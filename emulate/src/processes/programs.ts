@@ -1,8 +1,10 @@
 import { unproven } from './table.ts';
+import type { Ending } from './table.ts';
 
 // value: what a modelled program is handed for one run: its words, its environment, the folder it runs in from the
-// root, its number and its group's; its input, read to its end; its two streams; a sleep on the machine's clock; and
-// the start of another program in its group, handed its streams, which it may wait for.
+// root, its number and its group's; its input, read to its end; its two streams; a signal it sends itself, which ends
+// it; a sleep on the machine's clock; and the start of another program in its group, handed its streams, which it may
+// wait for.
 export interface Running {
     readonly args: readonly string[];
     readonly complain: (text: string) => Promise<void>;
@@ -10,6 +12,7 @@ export interface Running {
     readonly folder: string | undefined;
     readonly pgid: number;
     readonly pid: number;
+    readonly raise: (signal: Ending) => Promise<never>;
     readonly read: () => Promise<Uint8Array | undefined>;
     readonly say: (bytes: string | Uint8Array) => Promise<void>;
     readonly sleep: (seconds: number) => Promise<void>;
