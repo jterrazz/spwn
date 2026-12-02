@@ -122,6 +122,26 @@ export const fixturesI28: readonly Fixture[] = [
             `packages/test/specs/oracle/joins.test.ts: line 1 joins packages/test/systems: ${loader}`,
         ],
     },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that reaches packages/test/systems by a path relative to its own folder',
+        patch: {
+            'packages/test/specs/oracle/relative.test.ts':
+                "const systems = join(import.meta.dir, '..', '..', 'systems');\n",
+        },
+        says: [
+            `packages/test/specs/oracle/relative.test.ts: line 1 joins packages/test/systems: ${loader}`,
+        ],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a file of the package that reads a folder under the data by a path relative to its own folder',
+        patch: {
+            'packages/test/case/reads.ts':
+                "const cases = join(import.meta.dir, '..', 'systems', 'kernel', 'cases');\n",
+        },
+        says: [`packages/test/case/reads.ts: line 1 joins packages/test/systems: ${loader}`],
+    },
 ];
 
 export const fixturesI21: readonly Fixture[] = [
