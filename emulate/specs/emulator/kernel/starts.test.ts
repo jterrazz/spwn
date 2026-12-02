@@ -27,13 +27,51 @@ describe('starts', () => {
                         environment: {},
                         folder: `${at.root}-s/shut`,
                         program: '/bin/pwd',
-                        session: true,
+                        session: false,
                         streams: 'piped',
                     }),
             );
 
             // Then - it is refused
             expect(told).toMatch(/^refused: nobody has proven what a start in .*shut/u);
+        },
+    );
+
+    test.each(systems)(
+        '$name: a program started in a session no kernel case starts it in is refused',
+        async (at) => {
+            // Given - a machine of the system
+            const { kernel } = await grounded(at);
+            const pwd = {
+                args: ['-P'],
+                environment: {},
+                folder: at.root,
+                program: '/bin/pwd',
+                streams: 'piped',
+            } as const;
+            const env = {
+                args: [],
+                environment: { A: '1' },
+                program: '/usr/bin/env',
+                streams: 'piped',
+            } as const;
+
+            // When - `pwd -P` and `env` are started in a session of their own, and `pwd -P` outside one
+            const told = [
+                await ending(async () => await kernel.spawn({ ...pwd, session: true })),
+                await ending(async () => await kernel.spawn({ ...env, session: true })),
+                await ending(async () => await kernel.spawn({ ...pwd, session: false })),
+            ];
+
+            // Then - the first two are refused on a session no case hands, the third is started
+            expect(
+                told.map((each) =>
+                    each.startsWith('refused: nobody has proven what a start of') &&
+                    each.includes('or a session no kernel case hands it')
+                        ? 'refused'
+                        : each,
+                ),
+            ).toStrictEqual(['refused', 'refused', 'answered']);
         },
     );
 

@@ -9,7 +9,7 @@ const env = {
     args: [],
     environment: { A: '1' },
     program: '/usr/bin/env',
-    session: true,
+    session: false,
     streams: 'piped',
 } as const;
 
@@ -94,7 +94,7 @@ describe('shell', () => {
             // Then - each is refused
             expect(
                 told.map((each) =>
-                    /^refused: nobody has proven what a start of \S+ with words, an environment or a folder no kernel case hands it/u.test(
+                    /^refused: nobody has proven what a start of \S+ with words, an environment, a folder or a session no kernel case hands it/u.test(
                         each,
                     ),
                 ),

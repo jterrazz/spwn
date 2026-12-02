@@ -154,19 +154,21 @@ function sameEnvironment(
 }
 
 // invariant: a modelled program starts only on a start a kernel case hands it exactly: its words one for one, its
-// environment whole, a folder when the case gives one; any other word, variable or size is refused, never guessed.
+// environment whole, a folder when the case gives one, a session of its own when the case says so; any other word,
+// variable or size is refused, never guessed.
 function handedOf(model: Modelled, spawn: Spawn): Handed {
     const found = model.handed.find(
         (each) =>
             each.args.length === spawn.args.length &&
             each.args.every((word, at) => spawn.args[at] === word) &&
             sameEnvironment(each.environment, spawn.environment) &&
-            each.folder === (spawn.folder !== undefined),
+            each.folder === (spawn.folder !== undefined) &&
+            each.session === spawn.session,
     );
     return (
         found ??
         unproven(
-            `a start of ${spawn.program} with words, an environment or a folder no kernel case hands it`,
+            `a start of ${spawn.program} with words, an environment, a folder or a session no kernel case hands it`,
         )
     );
 }

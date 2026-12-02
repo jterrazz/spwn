@@ -42,7 +42,7 @@ describe('signals', () => {
         async (at) => {
             // Given - a cat written the input a case hands it, its copy not read back
             const { kernel } = await grounded(at);
-            const child = await started(kernel, { ...cat, session: true });
+            const child = await started(kernel, { ...cat, session: false });
             await child.write(new TextEncoder().encode(catInput));
 
             // When - it is sent a terminate, then again once its copy is read

@@ -17,7 +17,7 @@ async function started(kernel: Kernel, program: string, args: readonly string[])
         args: [...args],
         environment: {},
         program,
-        session: true,
+        session: false,
         streams: 'piped',
     });
     if (!('value' in told)) {
