@@ -2,8 +2,9 @@ import type { Files } from '../../../__setup__/files.ts';
 import type { Rule } from '../rule.ts';
 
 // value: the one file that lists what still names the old program, one line `<path> <lot>` each; the file names the
-// value: words itself, as the list of what it counts, and a path of it in a file is not a naming of them.
+// value: words itself, as the list of what it counts, and the name of the file, wherever a page writes it, is not a naming of them.
 export const listFile = 'specs/port/station-words.txt';
+const listName = listFile.slice(listFile.lastIndexOf('/') + 1);
 
 // value: the words of the old program, written in pieces so that this file, which a rule reads, never carries them: its
 // value: name as a whole word, in any case, and the program it was before this one as the owner calls it.
@@ -46,7 +47,7 @@ function filesOf(files: Files, folder: string): readonly string[] {
 function naming(files: Files, path: string): boolean {
     const text = files.read(path);
     return (
-        text !== undefined && !text.includes('\u0000') && words.test(text.replaceAll(listFile, ''))
+        text !== undefined && !text.includes('\u0000') && words.test(text.replaceAll(listName, ''))
     );
 }
 
