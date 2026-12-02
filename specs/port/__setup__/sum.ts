@@ -54,8 +54,21 @@ export function fileSum(path: string): string {
 export type Sums = { readonly fixture: string; readonly source: string };
 
 export function sums(file: string): Sums {
+    return sumsOf(existsSync(file) ? readFileSync(file, 'utf8') : '');
+}
+
+// invariant: the oracle is frozen, so the sum of its source, once the base branch keeps one, is never another.
+export function unmoved(base: Sums, now: Sums): readonly string[] {
+    return base.source === '' || base.source === now.source
+        ? []
+        : [
+              `the oracle source sum moved from ${base.source} to ${now.source}: the oracle is frozen`,
+          ];
+}
+
+export function sumsOf(text: string): Sums {
     const read = new Map(
-        (existsSync(file) ? readFileSync(file, 'utf8') : '')
+        text
             .split('\n')
             .filter((line) => line !== '')
             .map((line) => {

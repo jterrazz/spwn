@@ -106,6 +106,23 @@ export function ratcheted(kept: Floors, now: Floors): readonly string[] {
     ];
 }
 
+// invariant: the floors only ratchet from the base branch: the calls compared never fall below what the base keeps, and
+// the lines untranslated never rise above it.
+export function loosened(base: Floors, now: Floors): readonly string[] {
+    return [
+        ...(now.compared < base.compared
+            ? [
+                  `the floor of calls compared fell from ${String(base.compared)} to ${String(now.compared)}`,
+              ]
+            : []),
+        ...(now.untranslated > base.untranslated
+            ? [
+                  `the floor of untranslated lines rose from ${String(base.untranslated)} to ${String(now.untranslated)}`,
+              ]
+            : []),
+    ];
+}
+
 // value: whether a file holds what a line of `untranslated.txt` names: a Go test file its test function,
 // `func Test<Name>(`, at the start of a line; a file that is no Go and no ledger the name in quotes.
 function names(path: string, name: string, text: string): boolean {

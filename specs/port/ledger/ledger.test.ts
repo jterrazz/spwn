@@ -3,10 +3,17 @@ import { join, resolve } from 'node:path';
 
 import { divergences, engines, lots, untranslated } from '../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../__setup__/lots.ts';
-import { floors, held, owed, ratcheted } from '../__setup__/owing.ts';
+import { floors, held, loosened, owed, ratcheted } from '../__setup__/owing.ts';
+import { sumsOf, unmoved } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
+
+// value: a file as the base branch of the port keeps it, or nothing while the base does not have it yet.
+function onBase(path: string): string | undefined {
+    const shown = Bun.spawnSync(['git', 'show', `origin/rework/skeleton:${path}`], { cwd: root });
+    return shown.exitCode === 0 ? shown.stdout.toString() : undefined;
+}
 
 function read(name: string): string {
     return readFileSync(join(port, name), 'utf8');
@@ -191,5 +198,41 @@ describe('ledger', () => {
             'core/kernel/schema/types.ts is no test file a ledger may name',
             'core/kernel/schema/__tests__/composer.test.ts declares no test named `a yes or no the port refuses`',
         ]);
+    });
+
+    test('the floors and the kept source sum never move the wrong way from the base branch', () => {
+        // Given - the reader's attack: a floor of compared calls lowered, one of untranslated lines raised, and the oracle's source sum rewritten; then each as the base branch keeps it
+        const base = { compared: 2, untranslated: 10 };
+        const sums = { fixture: 'f', source: 'a' };
+        const wrong = [
+            loosened(base, { compared: 1, untranslated: 11 }),
+            loosened(base, { compared: 3, untranslated: 9 }),
+            unmoved(sums, { fixture: 'g', source: 'b' }),
+            unmoved(sums, { fixture: 'g', source: 'a' }),
+            unmoved({ fixture: '', source: '' }, sums),
+        ];
+        const kept = onBase('specs/port/floors.txt');
+        const keptFloors = kept === undefined ? undefined : floors(kept);
+        const sumsBase = onBase('specs/port/oracle.sum');
+        const now = floors(read('floors.txt'));
+        const sumsNow = sumsOf(read('oracle.sum'));
+
+        // Then - each wrong move is named, a right one is not, and this tree moves neither from its base
+        expect(wrong).toStrictEqual([
+            [
+                'the floor of calls compared fell from 2 to 1',
+                'the floor of untranslated lines rose from 10 to 11',
+            ],
+            [],
+            ['the oracle source sum moved from a to b: the oracle is frozen'],
+            [],
+            [],
+        ]);
+        expect([
+            typeof keptFloors === 'object' && typeof now === 'object'
+                ? loosened(keptFloors, now)
+                : [],
+            sumsBase === undefined ? [] : unmoved(sumsOf(sumsBase), sumsNow),
+        ]).toStrictEqual([[], []]);
     });
 });
