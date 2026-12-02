@@ -16,6 +16,7 @@ needs:
     - core/kernel/generator
     - core/kernel/page
     - core/kernel/record
+    - core/kernel/schema
     - core/kernel/secret
     - core/agent/agent
     - core/engine/engine
