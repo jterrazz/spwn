@@ -102,7 +102,7 @@ describe('scoped', () => {
         const unseen = await said(without.installed(background(), '/usr/bin/tool'));
 
         // Then - a reach it may make arrives at the machine, which holds no door, and every other is not granted
-        const held = 'dev: a machine held in memory holds no door to files and no port of root';
+        const held = 'dev: a machine held in memory holds no door to files';
         const grant = 'extension.not-granted: example: home-files';
         expect([read, removed, installed]).toStrictEqual([held, held, held]);
         expect(elsewhere).toBe('extension.not-granted: example: the folder of the home other');
@@ -124,8 +124,8 @@ describe('scoped', () => {
         const other = await said(handle.root(background(), 'cool'));
         const refused = await said(without.root(background(), 'warm'));
 
-        // Then - the plan it declares arrives at the machine, and the others are not granted
-        expect(asked).toContain('holds no door to files and no port of root');
+        // Then - the plan it declares arrives at the machine's port, which refuses it, and the others are not granted
+        expect(asked).toContain('system.root-refused');
         expect(other).toBe('extension.not-granted: example: the admin plan cool');
         expect(refused).toBe('extension.not-granted: example: run-as-root');
     });
