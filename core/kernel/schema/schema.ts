@@ -17,6 +17,8 @@ export { bites } from './proof.ts';
 export type { Field, Limit, Presence, Shape } from './shape.ts';
 export { always, effect, fallback, label, sometimes, wireShape } from './shape.ts';
 export { largest } from './tree.ts';
+export type { Plain } from './values.ts';
+export { plain } from './values.ts';
 export type { Type } from './types.ts';
 export {
     arm,

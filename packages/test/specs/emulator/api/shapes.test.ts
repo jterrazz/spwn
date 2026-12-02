@@ -1,9 +1,9 @@
 import { createMachine, defineSeed, settled, slices, ubuntu } from '@spwn/test/double';
 import type { Accounts, Clock } from '@spwn/test/double';
 
+import { packageData } from '../../../case/own.ts';
 import { modelled } from '../../../double/src/modelled.ts';
 import { refusal } from '../../../double/src/proof.ts';
-import { packageData } from '../../__setup__/data.ts';
 
 const data = packageData();
 

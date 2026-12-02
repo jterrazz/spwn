@@ -1,0 +1,95 @@
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { alreadyGranted, noPermission, notOpened } from '../../contract/permissions.ts';
+import type {
+    Asked,
+    Permissions as Listed,
+    PermissionInput,
+    Permission as Row,
+} from '../../contract/permissions.ts';
+import {
+    asks,
+    granted,
+    named,
+    notRead,
+    program,
+    readByWindow,
+    said,
+    unread,
+} from '../domain/permission.ts';
+import type { Permission, State } from '../domain/permission.ts';
+import type { Settings, Told } from './gateway/gateway.ts';
+
+// value: a row of the list, its keys in the order the wire writes them, a reason and a label left out when empty.
+function row(permission: Permission, state: State, why: string): Row {
+    const label = asks(state);
+    return {
+        name: permission.name,
+        reason: permission.reason,
+        required: permission.required,
+        place: permission.place,
+        state,
+        ...(why === '' ? {} : { unread: why }),
+        ...(label === '' ? {} : { ask: label }),
+    };
+}
+
+export class Permissions {
+    readonly #settings: Settings;
+    readonly #told: Told;
+
+    constructor(given: { readonly settings: Settings; readonly told: Told }) {
+        this.#settings = given.settings;
+        this.#told = given.told;
+    }
+
+    // invariant: a row is what the window told of a permission it reads, by its name, and nothing else: a permission
+    // no process can read before it asks, a word that is none of the four, a permission it said nothing of and a tell
+    // that failed are each not read, with the reason. Each row says the button that asks for it. Nothing is asked of
+    // macOS to list them.
+    async list(context: Context): Promise<Listed> {
+        const told = await this.#told.told(context).then(
+            (words) => words,
+            () => undefined,
+        );
+        return {
+            permissions: program.map((permission) => {
+                const read = told !== undefined && permission.reader === readByWindow;
+                const state = read ? said(told.get(permission.name) ?? '') : notRead;
+                if (state !== notRead) {
+                    return row(permission, state, '');
+                }
+                const fails = told === undefined && permission.reader === readByWindow;
+                return row(
+                    permission,
+                    state,
+                    fails
+                        ? 'what the window of Spwn Next told could not be read'
+                        : unread(permission),
+                );
+            }),
+        };
+    }
+
+    // invariant: asking opens the pane where the owner gives the permission, and gives nothing itself: a consent is
+    // the owner's act, and nothing the engine sends asks macOS a question. Only a permission read granted is refused;
+    // one not read, or never asked, is asked like one missing.
+    async ask(context: Context, input: PermissionInput): Promise<Asked> {
+        const permission = named(input.permission);
+        if (permission === undefined) {
+            throw noPermission.of(input.permission);
+        }
+        const listed = await this.list(context);
+        if (
+            listed.permissions.some((one) => one.name === permission.name && one.state === granted)
+        ) {
+            throw alreadyGranted.of(input.permission);
+        }
+        await this.#settings.open(context, permission.pane).catch((error: unknown) => {
+            throw notOpened.because(permission.place, error);
+        });
+        return {
+            permission: permission.name,
+            says: `System Settings is open on ${permission.place}: give it to Spwn Next there`,
+        };
+    }
+}

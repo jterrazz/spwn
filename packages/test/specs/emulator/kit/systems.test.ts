@@ -1,3 +1,4 @@
+import { packageData } from '../../../case/own.ts';
 import { mapTree, read } from '../../../double/src/case.ts';
 import { grounds, macOS, ubuntu } from '../../../double/src/kit.ts';
 import { keyed } from '../../../double/src/program.ts';
@@ -5,7 +6,6 @@ import type { Answer } from '../../../double/src/program.ts';
 import { refusal, unproven, words } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { same, verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../__setup__/data.ts';
 
 const kit = mapTree(packageData().files);
 

@@ -20,6 +20,12 @@ export GOWORK := off
 # the oracle, so the Go reads the root's bytes and git keeps one copy.
 SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitignore)))
 
+# invariant: the data of `specs/systems` the Go reads is owned by the package that plays it, `packages/test/systems`: the
+# Go embeds it from the same path under $(LEGACY_GO), and the copy takes it from its home, byte for byte, before every
+# build and every test of the oracle.
+SYSTEMS_HOME := packages/test/systems
+sharedfrom    = $(if $(filter specs/systems/%,$(1)),$(SYSTEMS_HOME)/$(patsubst specs/systems/%,%,$(1)),$(1))
+
 # invariant: the frozen Go's structural rules are retired, each a row of `specs/port/divergences.md`: the rules of
 # `specs/architecture/skeleton`, which judged the whole tree and generated from it, and the tests that walk the root's
 # layout, RETIRED, with the one that reads the root's Makefile, which `specs/shipped/oracle` holds in its place; `tested`
@@ -268,7 +274,7 @@ port-lots: bun ## The lots a ledger of the port may name, written from the plan 
 
 kit-fuzz-long: bun oracle-shared ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
 	mkdir -p .artifacts/kit-fuzz
-	cd $(LEGACY_GO)/specs/port/kit-fuzz/driver && go run -mod=mod . -seed $(or $(SEED),100001) -n 300000 -kit $(CURDIR)/specs/systems -out $(CURDIR)/.artifacts/kit-fuzz/long.jsonl
+	cd $(LEGACY_GO)/specs/port/kit-fuzz/driver && go run -mod=mod . -seed $(or $(SEED),100001) -n 300000 -kit $(CURDIR)/$(SYSTEMS_HOME) -out $(CURDIR)/.artifacts/kit-fuzz/long.jsonl
 	bun test ./packages/test/specs/oracle/fuzz; status=$$?; rm -rf .artifacts/kit-fuzz; exit $$status
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
@@ -309,12 +315,12 @@ systems-real: oracle-shared ## The oracle: attest the fake systems on a real one
 # invariant: what a real run left of the systems' data under $(LEGACY_GO), its Go aside, is the root's again: a file it
 # wrote or changed is copied to the same path at the root, and a file of the root it removed is removed. A copy that
 # holds no rows of attestation is no run's, and is refused before the root loses anything.
-SYSTEMS := specs/systems/programs specs/systems/attested specs/systems/pending.txt
+SYSTEMS := programs attested pending.txt
 
-oracle-back: ## The oracle: write back to the root the systems' data a real run left under __legacy__/go, removals included
+oracle-back: ## The oracle: write back to the package's data the systems' data a real run left under __legacy__/go, removals included
 	@test -d $(LEGACY_GO)/specs/systems/attested || { echo "refused: $(LEGACY_GO)/specs/systems/attested holds no copy of the rows, so no run left anything to write back" >&2; exit 2; }
-	(cd $(LEGACY_GO) && find $(SYSTEMS) -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$$one")" && cp "$(LEGACY_GO)/$$one" "$$one" || exit 1; done
-	find $(SYSTEMS) -type f ! -name '*.go' | while read -r one; do test -e "$(LEGACY_GO)/$$one" || rm "$$one" || exit 1; done
+	(cd $(LEGACY_GO)/specs/systems && find $(SYSTEMS) -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$(SYSTEMS_HOME)/$$one")" && cp "$(LEGACY_GO)/specs/systems/$$one" "$(SYSTEMS_HOME)/$$one" || exit 1; done
+	(cd $(SYSTEMS_HOME) && find $(SYSTEMS) -type f ! -name '*.go') | while read -r one; do test -e "$(LEGACY_GO)/specs/systems/$$one" || rm "$(SYSTEMS_HOME)/$$one" || exit 1; done
 
 sshd-story: oracle-shared ## A guest reached under its pinned host key, its program kept, and the owner's OpenSSH let in through Spwn's agent to a pinned host alone, against a real sshd in a throwaway container removed pass or fail: a Linux bench with docker, no ssh agent
 	bash specs/adapters/sshd/story.sh
@@ -326,7 +332,7 @@ oracle-shared: ## The oracle: copy the data it reads from the root, each path of
 	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
 	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
 	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
-	for one in $(SHARED); do mkdir -p $(LEGACY_GO)/$$(dirname $$one) && cp -R $$one $(LEGACY_GO)/$$(dirname $$one)/ || exit 1; done
+	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
 
 oracle-fix: ## The oracle: gofmt
 	cd $(LEGACY_GO) && gofmt -w $(FOLDERS)

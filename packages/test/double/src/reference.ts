@@ -32,7 +32,7 @@ export interface Documented {
 // value: where the package's reference is, from the root of the repository: the index, a page for each program and a
 // page for each slice.
 
-export const referenceFolder = 'specs/systems/docs/reference';
+export const referenceFolder = 'packages/test/docs/reference';
 
 const generator = 'make generate';
 
@@ -184,7 +184,7 @@ function slicePage(corpus: Corpus, name: string): [string, string] {
 }
 
 // invariant: the reference is a function of the data it is handed: every page by its path from the root of the
-// repository, the package's under `specs/systems/docs/reference/` and an extension's beside its cases, a program with
+// repository, the package's under `packages/test/docs/reference/` and an extension's beside its cases, a program with
 // a case and a slice a program declares each written once, so a page that differs from what this writes is stale.
 
 export function reference(documented: Documented): Readonly<Record<string, string>> {

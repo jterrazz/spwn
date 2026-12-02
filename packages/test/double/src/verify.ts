@@ -288,7 +288,7 @@ export function apart(tree: Tree): string[] {
                 .filter((other) => other !== undefined && other !== own)
                 .map(
                     (other) =>
-                        `${path}: imports specs/systems/programs/${other ?? ''}: a model imports no other model; two programs meet in the state`,
+                        `${path}: imports packages/test/systems/programs/${other ?? ''}: a model imports no other model; two programs meet in the state`,
                 );
         })
         .toSorted();

@@ -1,4 +1,4 @@
-import { kernelCases } from '@spwn/specs/systems/kernel';
+import { kernelCases } from '@spwn/test/kernel';
 
 import { runKernelCaseHere } from '../__setup__/real.ts';
 

@@ -24,8 +24,8 @@ A face draws a tree and opens a page; it never knows which part of the program g
 
 ## Owns
 
-- The tree: the machines that are there under the Machine space, the groups the lists of a space are listed under, the group Extensions of each space, and for each machine a place whose groups are the pages every part gave, the ones of the core and of the Machine space first; each entry of a page is marked by the icon its page says, and the pages of one space are listed by their order.
-- The read of a page of a space: a list a brick of the core gives, read once for its whole space and never for a machine, named `<space>/<id>`; a list its brick does not answer yet is an entry of its group, read `absent`.
+- The tree of the three spaces the desktop switches between: the Agent and OS trees are empty in beta 1.0, and the desktop draws a "coming" page for each that asks nothing here (DECISIONS "beta 1.0 is the Machine domain alone"). The Machine tree holds the machines that are there, the groups its lists are listed under and its group Extensions, and for each machine a place whose group is the pages every part gave, the ones of the core first; each entry of a page is marked by the icon its page says, and the pages are listed by their order.
+- The read of a page of the space: a list a brick of the core gives, read once for the whole space and never for a machine, named `machine/<id>`; a list its brick does not answer yet is an entry of its group, read `absent`. A page a part gives of the Agent or OS space is in no tree and no list, and its name reads `absent`.
 - The count beside a machine that needs its owner, the inbox that lists it, and the sum of what waits: the count is `findings`', handed by the engine as a number per machine.
 - The name of a page, written and taken apart in one file.
 - The read of one page of blocks: `read` with its document, `unread` with the code and the sentence of the part that refused, `absent` for a name this build did not write and for a page whose body is code.
@@ -42,7 +42,7 @@ A face draws a tree and opens a page; it never knows which part of the program g
 ## What is a seed here
 
 - Every machine says the mark `machine`, which is no icon a page may say: a machine declares no icon yet.
-- The tree of each space holds one group of its own, Extensions: the pages read over every machine and the pages of outlines, which nothing reads yet, so their names read `absent`. The other groups of a space are the ones its lists name; the opening group of a space, its Overview and its Library, is given by nothing yet.
+- The Machine tree holds one group of its own, Extensions: the pages read over every machine and the pages of outlines, which nothing reads yet, so their names read `absent`. Its other groups are the ones its lists name; its opening group, its Overview and its Library, is given by nothing yet.
 - A page is read once: `pages.read` does not answer again when what it holds changes, and it takes none of `tabs`, `sought` and `unfolded` yet, which are declared as owed.
 - The tree waits on the checks of every machine, since `findings` keeps nothing between two readings, and it is said once: `navigation.read` does not answer again when a machine comes or goes.
 - The tree says no badge on a machine, nothing that `waits` in the inbox, and `0` for Settings: nothing gives a state of a machine, a wait on someone else or a count of Settings yet.

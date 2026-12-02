@@ -102,7 +102,7 @@ export class System {
         const made = this.own.find((found) => found.program === program);
         if (made !== undefined && kit !== undefined) {
             throw new RefusedError(
-                `\`${program}\` is modelled by specs/systems: a proof models only a program it makes up`,
+                `\`${program}\` is modelled by packages/test/systems: a proof models only a program it makes up`,
             );
         }
         const ledger = this.ledgers.get(program);

@@ -18,7 +18,7 @@ It is the third extension, and the one that asks the most of the API: it does it
 4. `internal/application/work.go`: the job, the reading, the check, the line of the page. The time is the one the job is told, the history is the one the handle keeps, and a reading reads the history alone, so a page never waits on a far machine.
 5. `internal/application/gateway/meter.go`: what reads a machine, whatever its system; `__legacy__/go/extensions/activity/specs/gatewaytest/` is the suite every adapter passes.
 6. `internal/infrastructure/kernel/` and `__legacy__/go/extensions/activity/specs/fake/`: the programs of each system asked through the handle, the system told by `uname -s` (`nproc`, `cat` of `/proc`, `df -Pk /` on Linux; `sysctl -n`, `ioreg`, `netstat -ib`, `df -Pk /System/Volumes/Data` on a Mac), and the adapter of proofs.
-7. `page/activity.go`, `__legacy__/go/extensions/activity/specs/activity_test.go`: the presenter of the page, in the shape the desktop's Activity page draws, and every declared outcome, on a clock held in memory and machines on the fake systems of `specs/systems`.
+7. `page/activity.go`, `__legacy__/go/extensions/activity/specs/activity_test.go`: the presenter of the page, in the shape the desktop's Activity page draws, and every declared outcome, on a clock held in memory and machines on the fake systems of `__legacy__/go/specs/systems`.
 
 `extension.yaml`, `skill/SKILL.md` and `display/contract.ts` are generated from the value by `make skeleton-generate`.
 

@@ -12,6 +12,7 @@ export const engineZone = 'core/engine';
 export const coreFile = 'core/core.ts';
 export const marker = 'specs';
 export const emulatorFolders = [
+    'packages/test/case',
     'packages/test/double',
     'packages/test/specs/__setup__',
     'packages/test/specs/emulator',
