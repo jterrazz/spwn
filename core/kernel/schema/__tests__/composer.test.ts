@@ -14,7 +14,7 @@ const root = resolve(import.meta.dir, '../../../..');
 // reading of each.
 const driver = join(root, 'specs/port/schema-fuzz/driver');
 
-// value: the oracle's two documents kept under `internal/`, which only a test laid over their own package reaches.
+// value: the oracle's two documents kept under `internal/`, which only a test laid over the folder of each reaches.
 const inside = ['core/machine/image', 'core/machine/machine'].map(
     (brick) => `${brick}/internal/infrastructure/own`,
 );
@@ -160,19 +160,19 @@ describe('composer', () => {
     }, 300_000);
 
     test('the port reads the two state files the oracle keeps under internal as the oracle does', () => {
-        // Given - the machine's record and the image store, judged by a test laid over their own packages
+        // Given - the machine's record and the image store, judged by a test laid over the folder of each
         const folder = mkdtempSync(join(tmpdir(), 'schema-own-'));
-        const dump = join(root, 'specs/port/schema-fuzz/own/dump_test.go');
+        const dump = join(root, 'specs/port/schema-fuzz/testdata/dump_test.go');
         const laid = inside.map((one): [string, string] => [
             join(root, one, 'port_dump_test.go'),
             dump,
         ]);
         const overlay = join(folder, 'overlay.json');
         writeFileSync(overlay, JSON.stringify({ Replace: Object.fromEntries(laid) }));
-        const packages = inside.map((one) => `./${one}`);
-        const flags = ['-count=1', '-tags', 'portdump', '-overlay', overlay];
+        const owners = inside.map((one) => `./${one}`);
+        const flags = ['-count=1', '-overlay', overlay];
         const handed = ['-args', `-port.out=${folder}`, '-port.seeds=300'];
-        const ran = Bun.spawnSync(['go', 'test', ...flags, ...packages, ...handed], { cwd: root });
+        const ran = Bun.spawnSync(['go', 'test', ...flags, ...owners, ...handed], { cwd: root });
         const files = readdirSync(folder).filter((one) => one.endsWith('.jsonl'));
         const written = files.map((one) => readFileSync(join(folder, one), 'utf8')).join('\n');
         rmSync(folder, { force: true, recursive: true });

@@ -1,5 +1,3 @@
-//go:build portdump
-
 package own
 
 import (
@@ -89,7 +87,7 @@ func portJSON(n *schema.Node) any {
 	return n.Text
 }
 
-var portAlphabet = []string{":", "-", " ", "\n", "[", "]", "{", "}", ",", "#", "&a", "*a", "!!str ", "'", "\"", "|", ">", "\t", "?", "~", "true", "1", "\\", "é", "---"}
+var portAlphabet = []string{":", "-", " ", "\n", "[", "]", "{", "}", ",", "#", "&a", "*a", "!!str ", "'", "\"", "|", ">", "\t", "?", "null", "true", "1", "\\", "é", "---"}
 
 func portMutated(raw []byte, random *rand.Rand) []byte {
 	text := string(raw)
@@ -112,11 +110,9 @@ func portJudge(made string, raw []byte) portJudged {
 
 // invariant: the document this package keeps under `internal/`, which no driver outside it can import, is judged
 // here by the oracle for the port's differential: printed, written as the engine writes its state, and both mutated.
-// The file is laid over the package by `go test -overlay`; nothing of the oracle is written.
+// The file is laid over the package by `go test -overlay` and sits under `testdata`, which `go build`, `go vet`
+// and `go test` leave alone: it is compiled over that package alone, and nothing of the oracle is written.
 func TestPortDump(t *testing.T) {
-	if *portOut == "" {
-		t.Skip("no folder to write to")
-	}
 	seeds := *portSeeds
 	file, err := os.Create(filepath.Join(*portOut, Document.Named()+".jsonl"))
 	if err != nil {
