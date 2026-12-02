@@ -26,10 +26,10 @@ type portEntry struct {
 
 // value: what the oracle answered for it: the document it hands the kind, or the error that refused it.
 type portAnswer struct {
-	Kind     string `json:"kind"`
-	Name     string `json:"name"`
+	Kind    string `json:"kind"`
+	Name    string `json:"name"`
 	Written string `json:"written"`
-	Error    string `json:"error"`
+	Error   string `json:"error"`
 }
 
 // invariant: each entry is read by `Entries` itself, shipped alone under `store/<kind>/<name>.yaml` by a kind that
