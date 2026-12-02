@@ -44,7 +44,18 @@ describe('macos', () => {
             unheld(501, true).run(['launchctl', 'bootout', 'gui/501/sh.spwn.proof.none']),
         ].map((each) => [each.exit, each.stderr]);
 
-        // Then - 1, 125 and 3, and on the Go kit's own ground the user of uid 501 had 3 for its own domain
+        const shared = 'programs/launchctl/cases/bootout-of-none.spec.yaml';
+        const goRun = read(mapTree({ [shared]: kit.read(shared) ?? '' }))[shared]?.runs[0];
+        const ourRun =
+            read(kit)['programs/launchctl/emulated/bootout-of-another-user-on-darwin.spec.yaml']
+                ?.runs[0];
+
+        // Then - the Go kit answered 3 to the very command the emulator's case says 1 to, and a Mac of uid 501 has 3
+        expect([goRun?.command === ourRun?.command, goRun?.exit, ourRun?.exit]).toStrictEqual([
+            true,
+            3,
+            1,
+        ]);
         expect(answers).toStrictEqual([
             [1, 'Boot-out failed: 1: Operation not permitted\n'],
             [125, 'Boot-out failed: 125: Domain does not support specified action\n'],
