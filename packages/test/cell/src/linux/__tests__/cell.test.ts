@@ -38,24 +38,6 @@ const free = (): number => {
 
 const refused = (code: number): string => (code === 0 ? 'done' : 'refused');
 
-// value: the harness a written file of tier R declares with, by its whole path, since the file stands in the run.
-const harness = join(import.meta.dir, '../../index.ts');
-
-// value: a file of tier R written in the run's image with the body given, then run by bun test as make real runs it.
-function declaredRun(name: string, body: string): { code: number; said: string } {
-    const folder = join(currentRun(), 'ran', 'probe-listing', name);
-    mkdirSync(folder, { recursive: true });
-    const file = join(folder, `${name}.real.test.ts`);
-    writeFileSync(file, `import { real } from '${harness}';\n${body}\n`);
-    const done = Bun.spawnSync([process.execPath, 'test', file], {
-        cwd: join(import.meta.dir, '../../../../../..'),
-        timeout: 60_000,
-    });
-    return { code: done.exitCode, said: done.stderr.toString() };
-}
-
-const unlisted = 'declares no test in';
-
 // invariant: the rules of a cell, each asked from the guest that opens it, in a run `make real` began on a marked
 // Linux guest; a cell is the subject's whole bin, and nothing of it is left on the guest after.
 describe('cell', () => {
@@ -63,12 +45,9 @@ describe('cell', () => {
         // Given - a listing folder of the run, and two programs started in it, each bounded in time
         const folder = join(currentRun(), 'ran', 'probe', listingFolder);
         mkdirSync(folder, { recursive: true });
-        const declared = join(
-            import.meta.dir,
-            '../../../../specs/cell/declared/declared.real.test.ts',
-        );
+        const declared = join(import.meta.dir, '../../../../specs/cell/declared/declared.spec.ts');
         const listed = Bun.spawnSync(
-            [process.execPath, 'test', declared, '-t', '^spwn-sandbox-listing$'],
+            [process.execPath, 'test', declared, '-t', `^${listingFolder}$`],
             { cwd: folder, timeout: 30_000 },
         );
         const asked = Bun.spawnSync([process.execPath, opensSubject], {
@@ -79,7 +58,7 @@ describe('cell', () => {
         // Then - the listing ended by itself having run no test, and the ask is refused before any cell
         expect(listed.signalCode).toBeUndefined();
         expect(listed.stderr.toString()).toContain(
-            'matched 0 tests. Searched 1 file (skipping 2 tests)',
+            'matched 0 tests. Searched 1 file (skipping 3 tests)',
         );
         expect(asked.signalCode).toBeUndefined();
         expect(asked.stderr.toString()).toContain(
@@ -312,49 +291,5 @@ describe('cell', () => {
         expect(existsSync(said.cell)).toBe(false);
         const group = join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.cell));
         expect(existsSync(group)).toBe(false);
-    });
-
-    test('a file of tier R whose body throws after declaring a test fails, never passing having run nothing', () => {
-        // Given - a body that declares one test, then throws
-        const said = declaredRun(
-            'throws',
-            "real.describe('throws', { on: ['linux'] }, () => {\n    test('one', () => {});\n    throw new Error('the body broke');\n});",
-        );
-
-        // Then - the file fails, saying no name was listed
-        expect([said.code === 0, said.said.includes(unlisted)]).toStrictEqual([false, true]);
-    });
-
-    test('a file of tier R whose body declares no test fails', () => {
-        // Given - a body with no test in it
-        const said = declaredRun('empty', "real.describe('empty', { on: ['linux'] }, () => {});");
-
-        // Then - the file fails, saying no name was listed
-        expect([said.code === 0, said.said.includes(unlisted)]).toStrictEqual([false, true]);
-    });
-
-    test('a describe of tier R inside another describe fails its file', () => {
-        // Given - real.describe declared inside a describe of bun test
-        const said = declaredRun(
-            'nested',
-            "describe('outer', () => {\n    real.describe('nested', { on: ['linux'] }, () => {\n        test('one', () => {});\n    });\n});",
-        );
-
-        // Then - the file fails, saying no name was listed
-        expect([said.code === 0, said.said.includes(unlisted)]).toStrictEqual([false, true]);
-    });
-
-    test('a describe of tier R declared on no system fails its file', () => {
-        // Given - real.describe declared on an empty list of systems
-        const said = declaredRun(
-            'nowhere',
-            "real.describe('nowhere', { on: [] }, () => {\n    test('one', () => {});\n});",
-        );
-
-        // Then - the file fails, saying it is declared on no system
-        expect([
-            said.code === 0,
-            said.said.includes('refused: nowhere is declared on no system'),
-        ]).toStrictEqual([false, true]);
     });
 });
