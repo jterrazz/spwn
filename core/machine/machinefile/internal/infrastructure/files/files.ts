@@ -18,9 +18,10 @@ function isKeyed(document: Plain): document is ReadonlyMap<string, Plain> {
 
 // invariant: a Machinefile is one YAML document of keys, read by the strict tree every file of the program is read by:
 // each key's document is written as JSON as Go writes what go-yaml decoded; a file that holds nothing declares nothing,
-// and a list or a text is no document of keys.
+// and a list or a text is no document of keys. A key that is nothing (`null:`, `~:`) is refused, where go-yaml leaves it
+// out with its value.
 function keyed(read: Uint8Array): ReadonlyMap<string, string> {
-    const document = plain(read);
+    const document = plain(read, 'refusing');
     if (document === null) {
         return new Map();
     }
