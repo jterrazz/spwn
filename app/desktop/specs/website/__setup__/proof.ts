@@ -1,4 +1,5 @@
 import type { Engine } from '../../../src/application/gateway/engine.ts';
+import { working } from '../../../src/application/gateway/work.ts';
 import { compose } from '../../../src/composition/compose.ts';
 import { chosen, launched, starting } from '../../../src/composition/launch.ts';
 import type { Launch } from '../../../src/composition/launch.ts';
@@ -11,7 +12,7 @@ import {
     unlistedEngine,
     unsummedEngine,
 } from '../../../src/infrastructure/outbound/replaced-engine/replayed.ts';
-import { shell } from '../../../src/infrastructure/outbound/shell/macos.ts';
+import { macosShell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
 import { lostTransport, olderTransport, recordedTransport, recordingEngine } from './recorded.ts';
 
@@ -24,10 +25,13 @@ import { lostTransport, olderTransport, recordedTransport, recordingEngine } fro
 // invariant: an engine that has not read its machines, `?unsummed` one that has not read what it says of this Mac,
 // invariant: `?dropped` one that stops answering after a second and a half, `?fit=` the verdict its engine opens
 // invariant: with. The build of the application never holds this file.
+const work = working();
+const shell = macosShell(work);
+
 async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     const source = asked.get('source') ?? 'demo';
     if (source === 'demo') {
-        return chosen(launch, demoed, shell);
+        return chosen(launch, demoed, { shell, work });
     }
     if (source === 'recording') {
         return recordingEngine();

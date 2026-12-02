@@ -9,6 +9,7 @@ import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/deskt
 import type { Unfit } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { working } from '../../../application/gateway/work.ts';
 import { field } from './fields.ts';
 import { navigationOf } from './navigation.ts';
 
@@ -145,12 +146,13 @@ export function following(transport: Transport): Engine {
                     heard(line);
                 }
             };
+            const work = working();
             const unjudge = mirror.subscribeFit(() => {
-                void say();
+                work.begin(say);
             });
             const unlink = client.link((next) => {
                 link = next;
-                void say();
+                work.begin(say);
             });
             return () => {
                 asked = {};

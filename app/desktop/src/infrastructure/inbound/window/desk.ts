@@ -2,6 +2,8 @@ import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/extensi
 
 import type { Confirmed, Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
+import { working } from '../../../application/gateway/work.ts';
+import type { Begin } from '../../../application/gateway/work.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { called, given } from './formed.ts';
@@ -99,12 +101,13 @@ function settled(outcome: Outcome): Told {
         : { says: outcome.why, state: 'refused' };
 }
 
-type Holding = { readonly hold: (next: Held) => void; readonly now: () => Held };
-
-type Made = {
-    readonly action: Calling;
-    readonly confirmed: Confirmed;
+type Holding = {
+    readonly begin: Begin;
+    readonly hold: (next: Held) => void;
+    readonly now: () => Held;
 };
+
+type Made = { readonly action: Calling; readonly confirmed: Confirmed };
 
 // invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
 // invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
@@ -143,7 +146,9 @@ function making(engine: Engine, act: Act, holding: Holding): Desk['make'] {
             return;
         }
         if (action.asks.kind === 'none') {
-            void calling(engine, act, { action, confirmed: { kind: 'none' } }, holding);
+            holding.begin(async () => {
+                await calling(engine, act, { action, confirmed: { kind: 'none' } }, holding);
+            });
             return;
         }
         holding.hold({ ...holding.now(), asking: action, told: SILENT });
@@ -162,7 +167,9 @@ function answering(engine: Engine, act: Act, holding: Holding): Desk['answer'] {
             holding.hold({ ...holding.now(), asking: undefined });
             return;
         }
-        void calling(engine, act, { action, confirmed }, holding);
+        holding.begin(async () => {
+            await calling(engine, act, { action, confirmed }, holding);
+        });
     };
 }
 
@@ -244,7 +251,7 @@ export function desk(engine: Engine, shell: Shell): Desk {
             told();
         }
     };
-    const holding = { hold, now: () => held };
+    const holding = { begin: working().begin, hold, now: () => held };
     const { below, reading } = readers(engine, holding);
     held = { ...held, beneath: under(held.state, below) };
     held = { ...held, read: reading.turn(held.state.page, held.asked) };
