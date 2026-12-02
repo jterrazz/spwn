@@ -257,6 +257,29 @@ describe('sqlite', () => {
         expect(stamped(dir, [file, `${file}-wal`])).toStrictEqual(kept);
     });
 
+    test('two openers of a fresh file with two stamps: one makes the memory, the other is refused, and the file carries the stamp of the first', async () => {
+        // Given - a folder with no memory in it
+        const { dir, place } = held();
+
+        // When - two builds of two stamps open it at once
+        const settled = await Promise.allSettled([open(place, ours), open(place, theirs)]);
+        for (const one of settled) {
+            if (one.status === 'fulfilled') {
+                await one.value.close();
+            }
+        }
+        const made = settled.map((one) => one.status);
+        const refused = settled.flatMap((one) =>
+            one.status === 'rejected' ? [failure(one.reason)?.mode.code] : [],
+        );
+        const winner = settled[0]?.status === 'fulfilled' ? ours : theirs;
+
+        // Then - exactly one made it, the other is refused as of another shape, and the file carries the first's stamp
+        expect(made.toSorted()).toStrictEqual(['fulfilled', 'rejected']);
+        expect(refused).toStrictEqual([otherShape.code]);
+        expect(shapeOf(join(dir, file))).toBe(winner);
+    });
+
     // invariant: a reader of the memory while a write is in flight sees it as it was before that write, whole, and
     // waits for nothing; a reader opened read-only from outside writes nothing.
     test('testAReadWhileAWriteIsInFlightSeesTheMemoryBeforeIt', async () => {
