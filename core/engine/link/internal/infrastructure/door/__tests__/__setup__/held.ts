@@ -114,11 +114,7 @@ export async function pair(): Promise<readonly [near: Socket, far: Socket]> {
     });
     const near = connect(port, '127.0.0.1');
     const far = await accepted;
-    await new Promise<void>((resolve) => {
-        server.close(() => {
-            resolve();
-        });
-    });
+    server.close();
     return [near, far];
 }
 

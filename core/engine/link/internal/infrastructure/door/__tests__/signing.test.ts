@@ -164,16 +164,11 @@ describe('signing', () => {
         const answered = failed(answer(door, background(), far));
         const way = await dial(background(), near, studio.key, mini.fingerprint);
         expect(mini.signed).toBe(1);
-        await new Promise<void>((resolve, reject) => {
-            way.conn.rekey((error) => {
-                if (error === undefined) {
-                    resolve();
-                    return;
-                }
-                reject(error);
-            });
-        });
-        await turns(10);
+        const { _protocol: protocol } = way.conn as unknown as { _protocol: { rekey: () => void } };
+        protocol.rekey();
+        for (let turn = 0; turn < 200 && mini.signed < 2; turn += 1) {
+            await turns(1);
+        }
         expect(mini.signed).toBe(2);
         expect(Buffer.from(await way.challenge(background())).toString()).toBe('drawn');
         way.close();

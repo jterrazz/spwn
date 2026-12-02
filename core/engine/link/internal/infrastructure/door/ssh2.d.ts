@@ -62,7 +62,6 @@ declare module 'ssh2' {
         error: (error: Error & { level?: string }) => void;
         handshake: (negotiated: Negotiated) => void;
         ready: () => void;
-        rekey: () => void;
     }
 
     export interface Dialer {
@@ -80,7 +79,6 @@ declare module 'ssh2' {
             ]
         ) => Dialer;
         on: <Event extends keyof ClientEvents>(event: Event, listener: ClientEvents[Event]) => Dialer;
-        rekey: (callback?: (error?: Error) => void) => void;
     }
     export const Client: new () => Dialer;
 

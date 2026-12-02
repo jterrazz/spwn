@@ -22,14 +22,7 @@ describe('door', () => {
         const [near, far] = await pair();
         const answered = answer(door, background(), far).catch((error: unknown) => error);
         const way = await dial(background(), near, studio.key, mini.fingerprint);
-        for (const kind of [
-            'session',
-            'direct-tcpip',
-            'forwarded-tcpip',
-            'x11',
-            'auth-agent@openssh.com',
-            `${channelType}2`,
-        ]) {
+        for (const kind of ['session', 'direct-tcpip', 'auth-agent@openssh.com', `${channelType}2`]) {
             const refused = await opened(way.conn, kind).then(
                 () => undefined,
                 (error: unknown) => error,
@@ -40,6 +33,33 @@ describe('door', () => {
         expect(Buffer.from(body).toString()).toBe('served');
         way.close();
         expect(await answered).toBeUndefined();
+    });
+
+    // invariant: an `x11` or `forwarded-tcpip` channel asked with none of the fields its type carries is no channel
+    // ssh2's door reads: the connection ends there and nothing is opened, where x/crypto refused it as unknown and went
+    // on (`specs/port/divergences.md`, "The link's transport").
+    test.each(['x11', 'forwarded-tcpip'])('a %s channel asked bare ends its connection, and opens nothing', async (kind) => {
+        const mini = new Held();
+        const studio = new Held();
+        const served: string[] = [];
+        const door: Door = {
+            key: mini.key,
+            recognize: book(studio),
+            serve: async () => {
+                served.push(kind);
+                return await Promise.resolve(Buffer.from('served'));
+            },
+        };
+        const [near, far] = await pair();
+        const answered = answer(door, background(), far).catch((error: unknown) => error);
+        const way = await dial(background(), near, studio.key, mini.fingerprint);
+        const refused = await opened(way.conn, kind).then(
+            () => 'opened',
+            (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        );
+        expect(refused).toBe('No response from server');
+        expect(await answered).toBeUndefined();
+        expect(served).toEqual([]);
     });
 
     // invariant: a peer that connects and never speaks is cut once the handshake's ten seconds are spent: the door
