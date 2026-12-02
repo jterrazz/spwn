@@ -62,5 +62,9 @@ export function readdir(way: Doorway, fd: number): readonly string[] {
     if (!way.files.may(folder, way.actor, 4)) {
         refuse('EACCES');
     }
-    return Object.keys(way.files.inode(folder).entries);
+    const node = way.files.inode(folder);
+    if (node.removed) {
+        took(way, 'removed');
+    }
+    return Object.keys(node.entries);
 }
