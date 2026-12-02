@@ -80,13 +80,13 @@ export class Files {
     }
 
     // value: how many names a file has: a folder's own, its name and its `.`, plus each folder in it on Linux and each
-    // name in it on Darwin; none once it was taken away.
+    // name in it on Darwin; none once it was taken away on Linux, which Darwin does not say.
     links(number: number): number {
         const inode = this.inode(number);
         if (inode.kind !== 'folder') {
             return inode.nlink;
         }
-        if (inode.removed) {
+        if (inode.removed && !this.caseless) {
             return 0;
         }
         const inside = Object.values(inode.entries);
