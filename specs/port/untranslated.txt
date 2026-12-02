@@ -42,6 +42,7 @@ differential::.local/share/spwn-next owed by T1-ENGINE-1: the folder of the prog
 differential::.local/share/spwn-next/vms owed by T1-ENGINE-1: the folder the engine makes its machines in, under the folder of its data, as above
 differential::.local/state/spwn-next/logs owed by T5-LIFE: the folder of the engine's log, which the port's engine writes on its stderr alone; the log is its process life
 differential::.local/state/spwn-next/logs/engine.log owed by T5-LIFE: the engine's log, as above
+differential::.local/state/spwn-next/engine.lock owed by T5-LIFE: the oracle writes its pid in the lock of its place (`app/engine/engine.go`), the port's engine of T0-WIRE takes the lock and writes nothing in it, as `app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock` above says; the pid in the lock is the engine's process life
 differential::.local/state/spwn-next/memory.db owed by T1-MEMORY: the engine's memory, which the port's engine does not open yet
 app/desktop/specs/pages/engine.json::automations.remove owed by T4-AUTOMATIONS: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one, so serve.test.ts replays the machines' six lines alone
 call::accounts.list owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS

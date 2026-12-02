@@ -116,9 +116,9 @@ function stale(
     oracleLeft: readonly string[],
     portLeft: readonly string[],
 ): readonly string[] {
-    const theirs = new Set(oracleLeft.map(pathOf));
-    const ours = new Set(portLeft.map(pathOf));
-    return [...left].filter((path) => theirs.has(path) === ours.has(path));
+    const at = (entries: readonly string[], path: string): string =>
+        entries.filter((one) => pathOf(one) === path).join('\n');
+    return [...left].filter((path) => at(oracleLeft, path) === at(portLeft, path));
 }
 
 describe('differential', () => {

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,6 +9,7 @@ import {
     normalized,
     ownHome,
     recorded,
+    tree,
 } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
 import { heldTo } from '../__setup__/sum.ts';
@@ -209,6 +210,28 @@ describe('harness', () => {
         expect(later.differences).toStrictEqual([
             `engine.quit: the oracle told the frozen oracle was never asked ${added}, the port told {"failure":{"code":"call.unknown"}}`,
         ]);
+    });
+
+    test('a file left with the same path and mode and another content differs, its own home written aside', async () => {
+        // Given - the reader's attack: the port leaving a file of other bytes where the oracle left its own; then two
+        // files that differ only by the home each names
+        const homes = [fixture(), fixture(), fixture(), fixture()].map((one) => one.replace(/\/oracle\.json$/u, ''));
+        const [theirs = '', ours = '', placedA = '', placedB = ''] = homes;
+        writeFileSync(join(theirs, 'state.yaml'), 'open: true\n', { mode: 0o600 });
+        writeFileSync(join(ours, 'state.yaml'), 'open: false\n', { mode: 0o600 });
+        writeFileSync(join(placedA, 'socket.txt'), `${placedA}/engine.sock\n`, { mode: 0o600 });
+        writeFileSync(join(placedB, 'socket.txt'), `${placedB}/engine.sock\n`, { mode: 0o600 });
+        const other = await compare([], scripted({}, tree(theirs)), scripted({}, tree(ours)), none);
+        const placed = await compare(
+            [],
+            scripted({}, tree(placedA)),
+            scripted({}, tree(placedB)),
+            none,
+        );
+
+        // Then - the other bytes are named on both sides, and the two homes are one
+        expect([other.differences.length, placed.differences]).toStrictEqual([2, []]);
+        expect(other.differences[0]).toMatch(/^the oracle left state\.yaml file 600 [0-9a-f]{64}$/u);
     });
 
     test('a recording writes nothing as it ends, and an oracle or a fixture whose sum is not the one kept is refused', async () => {

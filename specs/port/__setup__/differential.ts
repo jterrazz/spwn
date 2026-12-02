@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
     existsSync,
     lstatSync,
@@ -187,7 +188,16 @@ export function listed(
     };
 }
 
-// value: every entry under a home once its engine ended: its path from the home, its kind and its mode, sorted.
+// value: the sha256 of a file's bytes as an engine would read them in the recording's home: its home written as
+// `ownHome`, so a file that names where it lives does not differ from one engine to the other.
+function content(path: string, home: string): string {
+    const bytes = readFileSync(path);
+    const text = bytes.toString('latin1').replaceAll(home, ownHome);
+    return createHash('sha256').update(text, 'latin1').digest('hex');
+}
+
+// value: every entry under a home once its engine ended: its path from the home, its kind and its mode, and for a file
+// the sum of its content, sorted.
 export function tree(home: string): readonly string[] {
     const found: string[] = [];
     const walk = (folder: string): void => {
@@ -201,7 +211,10 @@ export function tree(home: string): readonly string[] {
                   : stat.isSocket()
                     ? 'socket'
                     : 'file';
-            found.push(`${relative(home, path)} ${kind} ${(stat.mode % 0o1_0000).toString(8)}`);
+            const sum = kind === 'file' ? ` ${content(path, home)}` : '';
+            found.push(
+                `${relative(home, path)} ${kind} ${(stat.mode % 0o1_0000).toString(8)}${sum}`,
+            );
             if (stat.isDirectory()) {
                 walk(path);
             }
