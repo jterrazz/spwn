@@ -47,6 +47,9 @@ describe('escaped', () => {
         await Bun.sleep(50);
 
         // Then - each answered what was said, and the engine holds as many descriptors as before
-        expect([said.every((one) => one === 'started'), descriptors()]).toStrictEqual([true, before]);
+        expect([said.every((one) => one === 'started'), descriptors()]).toStrictEqual([
+            true,
+            before,
+        ]);
     }, 20_000);
 });

@@ -160,7 +160,7 @@ describe('refused', () => {
         const place = places.place();
         install(
             join(place, 'says'),
-            "#!/bin/sh\nprintf '%s %s' \"${__proto__-unset}\" \"${constructor-unset}\"\n",
+            `#!/bin/sh\nprintf '%s %s' "\${__proto__-unset}" "\${constructor-unset}"\n`,
         );
 
         // When - it is given both
