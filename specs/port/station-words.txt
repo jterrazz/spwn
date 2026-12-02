@@ -60,6 +60,7 @@ extensions/storage/README.md WIKI-NOCOMPAT
 extensions/storage/skill/SKILL.md GO-DELETE
 extensions/storage/specs/stories/__fixtures__/dev-running/home/.local/bin/station GO-DELETE
 extensions/storage/specs/stories/elsewhere.spec.yaml GO-DELETE
+packages/test/systems/README.md WIKI-NOCOMPAT
 scripts/install/README.md WIKI-NOCOMPAT
 scripts/install/install.sh GO-DELETE
 specs/acceptance/README.md WIKI-NOCOMPAT
@@ -68,4 +69,3 @@ specs/acceptance/beside-today/the-engine-beside-the-released-spwn-writes-only-it
 specs/acceptance/hypervisor/the-engine-places-its-own-tart-from-the-pinned-release.md GO-DELETE
 specs/acceptance/hypervisor/the-engines-own-tart-is-the-one-run.md GO-DELETE
 specs/port/untranslated.txt GO-DELETE
-specs/systems/README.md WIKI-NOCOMPAT
