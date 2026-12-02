@@ -73,20 +73,33 @@ function parsed(line: string): Sequence {
 // `specs/port/divergences.md` under "The emulator's macOS model" (plan amendment 42): what a Mac answers is what a real
 // Mac answered, and the Go kit's model is not.
 
+const goHead = 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n';
+
 const divergent: readonly {
-    readonly applies: (system: string, argv: readonly string[]) => boolean;
+    readonly applies: (system: string, step: Pick<Step, 'argv' | 'error' | 'stdout'>) => boolean;
     readonly row: string;
 }[] = [
     {
-        applies: (system, argv) => system === 'macos' && argv[0] === 'df',
+        applies: (system, step) =>
+            system === 'macos' && step.argv?.[0] === 'df' && step.stdout.startsWith(goHead),
         row: 'df on a Mac',
     },
     {
-        applies: (system, argv) =>
-            system === 'macos' && argv[0] === 'launchctl' && argv[1] === 'bootout',
+        applies: (system, step) =>
+            system === 'macos' &&
+            step.argv?.[0] === 'launchctl' &&
+            step.argv[1] === 'bootout' &&
+            step.error !== '',
         row: 'launchctl bootout on a Mac',
     },
 ];
+
+function excusedBy(
+    system: string,
+    step: Pick<Step, 'argv' | 'error' | 'stdout'>,
+): string | undefined {
+    return divergent.find((each) => each.applies(system, step))?.row;
+}
 
 // invariant: every sequence the Go kit answered is asked again of the TypeScript kit, from the same system and
 // ground, held to no attestation as the Go kit is; each step's exit, streams and refusal, and what the machine reads
@@ -116,9 +129,9 @@ function replay(file: string): {
                 stderr: step.stderr,
                 stdout: step.stdout,
             });
-            const row = divergent.find((each) => each.applies(said.system, step.argv ?? []));
+            const row = excusedBy(said.system, step);
             if (got !== want && row !== undefined) {
-                divergences[row.row] = (divergences[row.row] ?? 0) + 1;
+                divergences[row] = (divergences[row] ?? 0) + 1;
             } else if (got !== want) {
                 differences.push(
                     `seed ${said.seed} step ${at + 1} ${JSON.stringify(step.argv ?? step.serve)}: Go ${want}, TypeScript ${got}`,
@@ -157,6 +170,33 @@ describe('fuzz', () => {
         ]);
         expect(differences.slice(0, 10)).toStrictEqual([]);
     }, 3_600_000);
+
+    test('only a Mac df the Go kit printed in its GNU head, and a bootout it left unproven, are excused', () => {
+        // Given - a Mac df the Go kit printed otherwise, one it printed in its head, and a bootout it answered
+        const gnu = {
+            argv: ['df', '-Pk', '/'],
+            error: '',
+            stdout: `${goHead}/dev/root 1 1 1 1% /\n`,
+        };
+        const other = { argv: ['df', '-Pk', '/'], error: '', stdout: 'Filesystem Size\n' };
+        const answered = { argv: ['launchctl', 'bootout', 'gui/501/x'], error: '', stdout: '' };
+        const refused = { ...answered, error: 'unproven' };
+
+        // Then - only the GNU head on a Mac, and the refused bootout, are rows
+        expect([
+            excusedBy('macos', gnu),
+            excusedBy('macos', other),
+            excusedBy('ubuntu-24.04', gnu),
+            excusedBy('macos', answered),
+            excusedBy('macos', refused),
+        ]).toStrictEqual([
+            'df on a Mac',
+            undefined,
+            undefined,
+            undefined,
+            'launchctl bootout on a Mac',
+        ]);
+    });
 
     test('the TypeScript kit answers 2,000 seeded sequences exactly as the Go kit does', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
