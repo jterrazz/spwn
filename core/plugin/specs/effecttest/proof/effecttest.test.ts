@@ -1,6 +1,7 @@
-import { writesUnknown } from '../../../kernel/step/step.ts';
-import { Effect, writes } from '../../plugin.ts';
-import { check, run, vouched } from './effecttest.ts';
+import { settled } from '@spwn/test/double';
+
+import { writesUnknown } from '../../../../kernel/step/step.ts';
+import { Effect, writes } from '../../../plugin.ts';
 import {
     editor,
     editorManifest,
@@ -10,16 +11,22 @@ import {
     unsetEditor,
     unsetPager,
 } from './__setup__/effects.ts';
+import { check, run, vouched } from './__setup__/effecttest.ts';
 
-const included =
-    'include.path=.gitconfig.local, gpg.format=openpgp, commit.gpgsign=false';
+const included = 'include.path=.gitconfig.local, gpg.format=openpgp, commit.gpgsign=false';
 const signed = 'gpg.format=ssh, commit.gpgsign=true';
 
 function unproven(program: string, at: string): string {
     return `nobody has proven what \`${program}\` answers on ${at}: add a case`;
 }
 
+function pager(at: string): string {
+    return `undo "vi", step 2 (page with the default): ${unproven('git config --global --unset-all core.pager', at)}`;
+}
+
 describe('effecttest', () => {
+    afterEach(settled);
+
     test('testAnEffectWhoseUndoTakesBackWhatItSetIsProved', () => {
         // Given - an effect that sets the editor and unsets it
         const given = editor([setEditor], unsetEditor);
@@ -30,7 +37,14 @@ describe('effecttest', () => {
 
     test('testAnEffectThatLeavesAKeyBehindIsRefusedOnEachSystem', () => {
         // Given - an effect that also sets a pager, which its undo leaves
-        const setPager = global('page with less', 'git', 'config', '--global', 'core.pager', 'less');
+        const setPager = global(
+            'page with less',
+            'git',
+            'config',
+            '--global',
+            'core.pager',
+            'less',
+        );
 
         // Then - each system and each ground says what it was left with, where it had what
         expect(check(editor([setEditor, setPager], unsetEditor), 'vi')).toStrictEqual([
@@ -88,8 +102,20 @@ describe('effecttest', () => {
             name: 'git-signing',
             set: () => [
                 writes('make its folder', ['mkdir', '-p', '.config/git']),
-                writes('sign every commit', ['git', 'config', '--file', own, 'commit.gpgsign', 'true'], own),
-                global('read the signing', 'git', 'config', '--global', '--add', 'include.path', own),
+                writes(
+                    'sign every commit',
+                    ['git', 'config', '--file', own, 'commit.gpgsign', 'true'],
+                    own,
+                ),
+                global(
+                    'read the signing',
+                    'git',
+                    'config',
+                    '--global',
+                    '--add',
+                    'include.path',
+                    own,
+                ),
             ],
             summary: 'Whether the machine signs its commits.',
             undo: [
@@ -210,8 +236,6 @@ describe('effecttest', () => {
     test('testAStepThatFailsAndAValueRefusedAreSaid', () => {
         // Given - an effect whose undo runs a step no case proved, and a value it does not take
         const got = check(editor([setEditor], unsetEditor, unsetPager), 'vi', 'emacs');
-        const pager = (at: string): string =>
-            `undo "vi", step 2 (page with the default): ${unproven('git config --global --unset-all core.pager', at)}`;
 
         // Then - each system says the step, then the value it refuses
         expect(got).toStrictEqual([
@@ -230,14 +254,19 @@ describe('effecttest', () => {
         // Given - the manifest of the editor, and an effect whose undo is a step no case proved
         const whole = [editor([setEditor], unsetEditor)];
         const leaving = [editor([setEditor], unsetPager)];
-        const pager = 'git config --global --unset-all core.pager';
+        const unset = 'git config --global --unset-all core.pager';
         const said = (where: string, at: string, left: string, had: string): string[] => [
-            `git-editor on ${where}: undo "vi", step 1 (page with the default): ${unproven(pager, at)}`,
+            `git-editor on ${where}: undo "vi", step 1 (page with the default): ${unproven(unset, at)}`,
             `git-editor on ${where}: set "vi" then undo leaves git: ${left}, where ${had}`,
         ];
         const fresh = 'a fresh machine had git: nothing';
         const ground = (where: string, system: string, held: string): string[] =>
-            said(`${system}, on the ground ${where}`, system, `${held}, core.editor=vi`, `it had git: ${held}`);
+            said(
+                `${system}, on the ground ${where}`,
+                system,
+                `${held}, core.editor=vi`,
+                `it had git: ${held}`,
+            );
 
         // Then - the whole one is run with no finding, one with no name says it, and the one that leaves a key says each
         expect(run(whole)(editorManifest)).toBeUndefined();

@@ -1,5 +1,5 @@
-import { Effect, writes } from '../../../plugin.ts';
-import type { Step } from '../../../plugin.ts';
+import { Effect, writes } from '../../../../plugin.ts';
+import type { Step } from '../../../../plugin.ts';
 
 // value: the effect of the editor git opens, which takes `vi` alone: the steps its set runs, and the steps that take it
 // back.
