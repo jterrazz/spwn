@@ -25,7 +25,7 @@ import {
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
-import { fixturesI22 } from './__fixtures__/kernel.ts';
+import { fixturesI22, fixturesI29 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 
 const fixtures: readonly Fixture[] = [
@@ -139,6 +139,24 @@ describe('bites', () => {
         const none = { breaks: '', patch: {}, says: [] };
         expect(said(rules, files, { ...none, rule: 'I-25' })).toStrictEqual([]);
         expect(said(rules, files, { ...none, rule: 'I-26' })).toStrictEqual([]);
+    });
+
+    test("the composition imports the real kernel and the policy a type of the door, which the rule of the system brick's kernel allows", () => {
+        // Given - the composition that imports the real kernel by value, and a policy file that imports the door's type
+        const files = {
+            ...sound(),
+            'core/engine/system/composition.ts':
+                "import { realKernel } from './internal/infrastructure/local/kernel.ts';\nexport const kernel = realKernel;\n",
+            'core/engine/system/internal/infrastructure/local/kernel.ts':
+                'export const realKernel = {};\n',
+            'core/engine/system/internal/infrastructure/local/peer.ts':
+                "import type { Door } from './door.ts';\nexport type Peer = Door;\n",
+        };
+
+        // Then - the rule says nothing of either
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-29', says: [] })).toStrictEqual(
+            [],
+        );
     });
 
     test('a file of Go under __legacy__ is the oracle or the old product, which no rule judges', () => {
