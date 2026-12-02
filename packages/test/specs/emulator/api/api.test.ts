@@ -151,6 +151,23 @@ describe('api', () => {
         ]);
     });
 
+    test("a seed that names its user's home lays its files under that home", () => {
+        // Given - a seed that moves the user's home and lays a file of it
+        const seed = defineSeed({
+            files: { notes: 'kept\n' },
+            slices: { accounts: { home: '/srv/neo', uid: 0, users: [] } },
+        });
+
+        // When - a machine is made with it
+        const machine = createMachine(ubuntu, { data, seeds: [seed] });
+
+        // Then - the file is under the home the seed names, and the home a run is handed is that one
+        expect([
+            machine.snapshot().fs.files['/srv/neo/notes'],
+            machine.run({ argv: ['printenv', 'HOME'] }).stdout,
+        ]).toStrictEqual(['kept\n', '/srv/neo\n']);
+    });
+
     test('a snapshot of another system, or of another format, is refused', () => {
         // Given - a Mac's snapshot, an Ubuntu one of the format before the services slice, and one of a format to come
         const machine = createMachine(ubuntu, { data });
