@@ -64,6 +64,32 @@ describe('configuration', () => {
         ]);
     });
 
+    test('anEmptyNumberOrYesOrNoIsRefusedNeverReadOverItsDefault', () => {
+        // Given - a number and a yes or no set empty by the environment and by the file, and a text set empty
+        const sources = [
+            { variable: variables({ SPWN_DEPOT_NEARLY_FULL: '' }) },
+            { variable: variables({ SPWN_DEPOT_LOUD: '' }) },
+            { file: file({ depot: { 'nearly-full': '' } }) },
+            { variable: variables({ SPWN_DEPOT_IMAGES: '' }) },
+        ];
+
+        // Then - the number and the yes or no are refused, and the text is read empty, as the oracle reads it
+        expect(sources.map((source) => refusal(() => resolve([declared], source)))).toStrictEqual([
+            'configuration.refused: depot.nearly-full, from the variable SPWN_DEPOT_NEARLY_FULL: "" is not a number',
+            'configuration.refused: depot.loud, from the variable SPWN_DEPOT_LOUD: "" is not a yes-or-no',
+            'configuration.refused: depot.nearly-full, from the file: "" is not a number',
+            'nothing refused',
+        ]);
+    });
+
+    test('aSecretNotSetIsNotShownAtAll', () => {
+        // Given - a section resolved with no value for its secret
+        const values = resolve([declared], {}).get('depot') ?? new Map<string, string>();
+
+        // Then - the secret is not shown, neither set nor empty, and every other key is
+        expect([...declared.shown(values).keys()]).toStrictEqual(['images', 'nearly-full', 'loud']);
+    });
+
     test('testAValueIsItsDefaultThenTheFileThenTheEnvironment', () => {
         // Given - a section whose keys are set by its defaults, by the file and by the environment
         declared.sound();
@@ -141,6 +167,7 @@ describe('configuration', () => {
             '1e3',
             ' 7',
             '9223372036854775808',
+            '-9223372036854775809',
         ];
 
         // Then - each name is refused or ignored as any other, and each value is refused quoted as the oracle quotes it
@@ -166,6 +193,7 @@ describe('configuration', () => {
             '"1e3" is not a number',
             '" 7" is not a number',
             '"9223372036854775808" is not a number',
+            '"-9223372036854775809" is not a number',
         ]);
         expect(
             read(

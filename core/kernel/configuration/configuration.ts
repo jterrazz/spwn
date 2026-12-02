@@ -240,7 +240,8 @@ function valued(section: Section, key: Key, source: Source): readonly [string, s
 
 // invariant: the configuration is resolved once, whole or not at all: defaults, then the file, then the environment.
 // A section or a key of the file that nothing declares is refused, and so is a value of another kind, in a sentence
-// that names the key and where its value came from.
+// that names the key and where its value came from. An empty value is a number or a yes or no only as a key's own
+// default, left empty: one the file or the environment sets empty is refused, never read as 0 or no.
 export function resolve(sections: readonly Section[], source: Source): Map<string, Values> {
     declaredAll(sections, source.file);
     const resolved = new Map<string, Values>();
@@ -249,7 +250,7 @@ export function resolve(sections: readonly Section[], source: Source): Map<strin
         for (const key of section.keys) {
             const [value, from] = valued(section, key, source);
             const wrong = accepts(key, value);
-            if (wrong !== undefined && value !== '') {
+            if (wrong !== undefined && (value !== '' || from !== 'its default')) {
                 throw refused.of(`${section.name}.${key.name}, from ${from}: ${wrong}`);
             }
             values.set(key.name, value);
