@@ -626,7 +626,14 @@ func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 		return exit, stderr
 	})
 	p.opened(t)
-	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, filepath.Join(p.state, "agent.sock"): 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
+	agent := filepath.Join(p.state, "agent.sock")
+	if !soon(10*time.Second, func() bool {
+		_, made := os.Stat(p.machines)
+		return answers(agent) && made == nil
+	}) {
+		t.Fatalf("the engine never answered on %s, or never made %s", agent, p.machines)
+	}
+	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, agent: 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
 		info, err := os.Stat(at)
 		if err != nil {
 			t.Fatal(err)

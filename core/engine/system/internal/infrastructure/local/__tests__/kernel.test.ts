@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import type { Door, Kernel } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
 import { endedWith, ending } from './__setup__/ending.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
 
 const user = process.getuid?.() ?? -1;
 const roots: string[] = [];
@@ -68,7 +69,9 @@ async function heldBy(
     return { door, fd: 'value' in folder ? folder.value : -1, path };
 }
 
-describe('kernel', () => {
+onGuest('kernel', () => {
+    afterEach(settled);
+
     test('every verb before the door answers a promise of a value or of the system number for why not', async () => {
         // Given - the real kernel over a folder of the test's own
         const kernel = realKernel(ending);
@@ -189,7 +192,6 @@ describe('kernel', () => {
             listened.value.stop();
         }
         await kernel.boot.close(fd);
-        process.chdir(import.meta.dir);
     });
 
     test('a socket is dialled, and its letting go takes the name away in the held folder, wherever the process is', async () => {
@@ -212,7 +214,6 @@ describe('kernel', () => {
         expect('value' in dialled).toBe(true);
         expect([readdirSync(path), process.cwd()]).toStrictEqual([[], came]);
         await kernel.boot.close(fd);
-        process.chdir(import.meta.dir);
     });
 
     test('a dial where no socket is answers the system number for why not', async () => {
@@ -350,7 +351,6 @@ describe('kernel', () => {
         } catch (error) {
             listed = error instanceof Error && 'code' in error ? error.code : error;
         }
-        process.chdir(import.meta.dir);
         chmodSync(blind, 0o700);
         await kernel.boot.close(fd);
         expect([code, listed]).toStrictEqual([0, 'EACCES']);

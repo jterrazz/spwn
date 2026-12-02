@@ -104,6 +104,9 @@ importers:
         specifier: 1.17.0
         version: 1.17.0(patch_hash=8de5b7fcc4449c9a6d2376e53290dec8ede88d98b59625f3e41367ec9c3c8d6c)
     devDependencies:
+      '@spwn/emulate':
+        specifier: workspace:*
+        version: link:../emulate
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5

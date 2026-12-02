@@ -112,7 +112,7 @@ const engine = {
     'core/engine/system/internal/infrastructure/local/door.ts':
         "const file = await import('../../../../../../.artifacts/door/linux-arm64.door', { with: { type: 'file' } });\nprocess.dlopen({ exports: {} }, String(file));\nexport const constants = {};\n",
     'core/engine/system/internal/infrastructure/local/peer.ts':
-        "import { constants } from './door.ts';\nexport const peer = constants;\n",
+        "import type { constants } from './door.ts';\nexport const peer: typeof constants = {};\n",
     'core/engine/system/internal/infrastructure/local/__tests__/peer.test.ts':
         "import { test } from 'bun:test';\nimport { mkdtempSync } from 'node:fs';\nimport { constants } from '../door.ts';\n",
 };

@@ -1,4 +1,5 @@
 description: a program started outside a session of its own leads no group, staying in the group of the process that started it, and one started in its own leads it
+real-only: TIER-R
 given: { tree: {} }
 calls:
     - {
