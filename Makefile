@@ -192,10 +192,10 @@ oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle bu
 # those files by their path above.
 real: bun ## On a marked Linux guest alone: every test of tier R, each in a box of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
 	bash sandbox/src/linux/real.sh $(PATHS)
-# invariant: tier R on macOS: the contract convention's test, in a virtual Mac alone; a label a killed run left under
-# its token is booted out by the contract's own after-each, and the search list is held to what it was.
+# invariant: tier R on macOS: the contract convention's test, in a virtual Mac alone, between two sweeps that remove
+# every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing to the next.
 mac-real: mac-host bun ## In a macOS VM only: the contract tier's test, a folder, a keychain file and a launchd label of its own under the run's token
-	bun test sandbox/specs/contract
+	bash sandbox/src/macos/mac-real.sh
 
 kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case on the real kernel, the door built here
 	bun test $(KERNEL_CASES)

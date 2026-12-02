@@ -1,33 +1,63 @@
-import { existsSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { existsSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
-import { real } from '../../../src/index.ts';
+import { launchdDomain, real } from '../../../src/index.ts';
 
 const searchList = (): string =>
-    Bun.spawnSync(['/usr/bin/security', 'list-keychains', '-d', 'user']).stdout.toString();
+    Bun.spawnSync(['/usr/bin/security', 'list-keychains']).stdout.toString();
+
+const service = (label: string): number =>
+    Bun.spawnSync(['/bin/launchctl', 'print', `${launchdDomain()}/${label}`], {
+        stdout: 'ignore',
+        stderr: 'ignore',
+    }).exitCode;
+
+// value: a launchd job that only waits, under the label given.
+const job = (label: string): string =>
+    [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '<plist version="1.0"><dict>',
+        `<key>Label</key><string>${label}</string>`,
+        '<key>ProgramArguments</key><array><string>/bin/sleep</string><string>600</string></array>',
+        '</dict></plist>',
+        '',
+    ].join('\n');
 
 // invariant: a test that declares the macOS contract tier gets a folder of its own, a keychain file that is never in
-// the search list, and a launchd label under the run's token; the next test finds none of them.
+// the search list, and a launchd label under the run's token that it may boot in; the next test finds none of them.
 let taken = '';
+let booted = '';
 
 real.describe('contract', { on: ['macos'] }, (box) => {
-    test('a keychain stays out of the search list and the label carries the run token', () => {
-        // Given - a folder, a keychain file and a label from the contract
+    test('a keychain stays out of the search list and a job is booted in under the run token', () => {
+        // Given - a folder, a keychain file, and a job booted in under the contract's label
         taken = box.folder('held');
         const keychain = box.keychain();
+        booted = box.label();
+        const plist = join(taken, `${booted}.plist`);
+        writeFileSync(plist, job(booted));
+        const bootstrapped = Bun.spawnSync([
+            '/bin/launchctl',
+            'bootstrap',
+            launchdDomain(),
+            plist,
+        ]).exitCode;
 
-        // Then - the folder is the contract's own, the keychain is a file nobody searches, the label has the token
+        // Then - the folder is the contract's own, the keychain is a file nobody searches, the job runs in the domain
         expect(basename(dirname(taken))).toMatch(/^spwn-m-/u);
         expect(existsSync(keychain)).toBe(true);
         expect(searchList()).not.toContain(keychain);
-        expect(box.label()).toMatch(/^com\.spwn\.test\.[0-9]+\.[0-9]+$/u);
+        expect(booted).toMatch(/^com\.spwn\.test\.[0-9a-f]{12}\.[0-9]+$/u);
+        expect([bootstrapped, service(booted)]).toStrictEqual([0, 0]);
     });
 
-    test('what the previous test took is removed once it ended', () => {
-        // Given - the folder the previous test took
+    test('what the previous test took is removed once it ended, its job booted out', () => {
+        // Given - the folder and the label the previous test took
 
-        // Then - it is gone
-        expect(taken).not.toBe('');
+        // Then - the folder is gone, and the domain knows the label no more
+        expect([taken, booted]).not.toContain('');
         expect(existsSync(taken)).toBe(false);
+        expect(service(booted)).not.toBe(0);
     });
 });
