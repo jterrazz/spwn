@@ -19,6 +19,7 @@ import { boxRead, harnessAlone, harnessApart, markedOnce } from './rules/sandbox
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
 import { spaces } from './rules/spaces.ts';
 import { stateless } from './rules/state.ts';
+import { words } from './rules/words.ts';
 import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 
 // value: every border this engine holds, in the order of the oracle's catalogue, then the port's own. I-08, and the
@@ -26,7 +27,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // the Go's shell layers. I-18 is the port's own (PLAN-TS amendment 19), I-23 to I-26 hold the determinism the
 // simulated tier stands on (TEST-SYSTEM 3.5), I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment 36)
 // or among the drafts, I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS
-// amendments 59 (b) and 63 (b)), and I-32 keeps the drafts unread (PLAN-TS amendment 66). The family R holds the
+// amendments 59 (b) and 63 (b)), I-32 keeps the drafts unread (PLAN-TS amendment 66), and I-33 keeps the retired
+// words of `packages/test` out of its identifiers (TEST-PACKAGE rule 9). The family R holds the
 // borders of tier R's harness (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
@@ -66,4 +68,5 @@ export const rules: readonly Rule[] = [
     foldersFromTheBox,
     markedOnce,
     unread,
+    words,
 ];
