@@ -5,7 +5,7 @@ import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linu
 import { declarationIn } from '../cell/src/service.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
-import { collected, failure, pattern } from './names.ts';
+import { collected, failure, pattern, unrun } from './names.ts';
 import { tierRead } from './read.ts';
 
 const testFile = /\.(?:spec|test)\.ts$/u;
@@ -150,9 +150,22 @@ async function real(given: readonly string[]): Promise<number> {
     return failed === 0 ? 0 : 1;
 }
 
-// invariant: `make mac-real` runs every contract suite under the paths with bun test, in the marked macOS VM.
+// invariant: `make mac-real` runs every contract suite under the paths with bun test, in the marked macOS VM, and
+// refuses to run when the tree holds a contract suite the paths leave out, since that suite would pass having run
+// nowhere.
 async function contract(given: readonly string[]): Promise<number> {
     const suites = await routed(given, (tier) => tier === 'contract');
+    const held = await routed(['.'], (tier) => tier === 'contract');
+    const left = unrun(
+        held.map((each) => each.file),
+        suites.map((each) => each.file),
+    );
+    if (left.length > 0) {
+        process.stderr.write(
+            `refused: the contract suites ${left.join(', ')} stand outside ${given.join(' ')}, and make mac-real runs every one\n`,
+        );
+        return 2;
+    }
     if (suites.length === 0) {
         process.stderr.write(`refused: no contract suite stands under ${given.join(' ')}\n`);
         return 2;

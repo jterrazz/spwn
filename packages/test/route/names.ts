@@ -65,3 +65,8 @@ export function failure(
         : '';
     return `the cell of "${title}" ended ${String(opened.code)} with ${String(ran)} test run, never exactly one${full}:\n${opened.stdout}${opened.stderr}`;
 }
+
+// value: the suites the tree holds that a run would leave out, in the tree's order.
+export function unrun(held: readonly string[], run: readonly string[]): readonly string[] {
+    return held.filter((file) => !run.includes(file));
+}

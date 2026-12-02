@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# invariant: what `make mac-real` runs, in the marked macOS VM: the sweep, then the suites of the contract tier, routed
-# to one bun test process, then the sweep again however they ended. The sweep removes every folder /private/tmp/spwn-m-* and
+# invariant: what `make mac-real` runs, in the marked macOS VM: the sweep, then every suite of the contract tier the tree
+# holds, routed to one bun test process, then the sweep again however they ended. The sweep removes every folder /private/tmp/spwn-m-* and
 # boots out every launchd label com.spwn.test.* of the user's gui and user domains, so what a killed run left, even
 # by kill -9, is gone before the next run starts.
 set -euo pipefail
@@ -18,4 +18,4 @@ sweep() {
 
 sweep
 trap sweep EXIT
-bun packages/test/route/route.ts contract packages/test/specs/contract
+bun packages/test/route/route.ts contract .

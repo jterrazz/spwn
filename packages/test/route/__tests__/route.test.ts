@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { specificationsOf, tierOf } from '../../tiers.ts';
-import { collected, failure, pattern } from '../names.ts';
+import { collected, failure, pattern, unrun } from '../names.ts';
 import { tierRead } from '../read.ts';
 
 // value: the JUnit report of a listing run of a suite `runner`, an inner describe in it, its last test named as given.
@@ -56,6 +56,17 @@ describe('route', () => {
 
         // Then - its text reads no cell, and its services say cell
         expect(read).toStrictEqual(['emulated', 'cell']);
+    });
+
+    test('a contract suite of the tree that a run leaves out is named', () => {
+        // Given - the tree's two contract suites, and a run under the folder of one
+        const held = ['core/a/keychain.spec.ts', 'packages/test/specs/contract/kept.spec.ts'];
+
+        // Then - the one outside is named, and a run of the whole tree leaves none
+        expect([
+            unrun(held, ['packages/test/specs/contract/kept.spec.ts']),
+            unrun(held, held),
+        ]).toStrictEqual([['core/a/keychain.spec.ts'], []]);
     });
 
     test('the specifications a test imports are read by the paths it names them with', () => {
