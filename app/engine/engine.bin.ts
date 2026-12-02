@@ -1,6 +1,6 @@
 import { home } from '@spwn/core/engine/engine';
 import { statusOf } from '@spwn/core/engine/engine/contract';
-import { opened } from '@spwn/core/engine/system';
+import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import { socket, state } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -28,7 +28,7 @@ const engine = new Process({
         },
     },
     state: place,
-    system: opened,
+    system: createSystem(realKernel((code) => process.exit(code))),
 });
 const refused = await engine.run(background());
 if (refused !== undefined) {

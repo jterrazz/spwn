@@ -18,11 +18,11 @@ afterEach(() => {
 // value: what a peer of the agent's socket reads back from one connection: the agent's one answered byte, or nothing
 // when the connection is closed unanswered, and how many times the agent served.
 async function answered(peer: Peer | undefined): Promise<readonly [string, number]> {
-    const g = grounded();
+    const g = await grounded();
     process.chdir(g.p.state);
     let served = 0;
     const [context, cancel] = withCancel(background());
-    const unagent = agent(context, g.folder, {
+    const unagent = await agent(context, g.folder, {
         agent: async (_context, connection) => {
             served += 1;
             connection.write(encoder.encode('y'));
@@ -36,14 +36,14 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
     if (typeof unagent !== 'string') {
         await unagent();
     }
-    g.folder.close();
+    await g.folder.close();
     return [read, served];
 }
 
 describe('agent', () => {
     test('testTheAgentAnswersAPeerOfTheEnginesOwnUser', async () => {
         // Given - a connection whose peer is read as the engine's own user
-        const told = await answered(() => ({ value: user }));
+        const told = await answered(async () => await Promise.resolve({ value: user }));
 
         // Then - it reads the agent's answer, served once
         expect(told).toStrictEqual(['y', 1]);
@@ -51,7 +51,7 @@ describe('agent', () => {
 
     test('testTheAgentClosesAPeerOfAnotherUserUnanswered', async () => {
         // Given - a connection whose peer is read as another user
-        const told = await answered(() => ({ value: user + 1 }));
+        const told = await answered(async () => await Promise.resolve({ value: user + 1 }));
 
         // Then - it reads nothing, and the agent never served
         expect(told).toStrictEqual(['', 0]);
@@ -59,7 +59,7 @@ describe('agent', () => {
 
     test('testTheAgentClosesAPeerWhoseUserCannotBeReadUnanswered', async () => {
         // Given - a connection whose peer the kernel cannot read
-        const told = await answered(() => ({ errno: 1 }));
+        const told = await answered(async () => await Promise.resolve({ errno: 1 }));
 
         // Then - it reads nothing
         expect(told).toStrictEqual(['', 0]);
@@ -67,21 +67,21 @@ describe('agent', () => {
 
     test('the agent socket is bound for its owner alone, at mode 0600', async () => {
         // Given - an agent bound in the folder of the state
-        const g = grounded();
+        const g = await grounded();
         process.chdir(g.p.state);
         const [context, cancel] = withCancel(background());
-        const unagent = agent(context, g.folder, {
+        const unagent = await agent(context, g.folder, {
             agent: async () => {
                 await Promise.resolve();
             },
-            peer: () => ({ value: user }),
+            peer: async () => await Promise.resolve({ value: user }),
         });
         const bound = lstatSync(join(g.p.state, agentSocket));
         cancel();
         if (typeof unagent !== 'string') {
             await unagent();
         }
-        g.folder.close();
+        await g.folder.close();
 
         // Then - a socket of this user's, which no one else may read or write
         expect([typeof unagent, bound.isSocket(), bound.uid, bound.mode % 0o1000]).toStrictEqual([

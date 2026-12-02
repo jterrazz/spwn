@@ -1,11 +1,13 @@
-import { closeSync, fstatSync, lstatSync, readFileSync } from 'node:fs';
+import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
+import type { Answer, Numbers, Refused } from '../../../contract/kernel.ts';
 import { fixed } from './digest.ts' with { type: 'macro' };
-import { code, placed, stayed } from './placed.ts';
+
+export type { Answer, Numbers };
 
 // invariant: this file is the one place of the program that loads `native/door`, the addon that makes the calls of
 // the system Bun has no stable way to make. Every verb answers a value or the system's own number for why not, and
-// decides nothing: what a held folder is, and what is refused in it, is this brick's to say, above this file. A path
+// decides nothing: what a held folder is, and what is refused in it, is this brick's to say, above the kernel. A path
 // is opened and a descriptor described by `node:fs`, which does on both systems what the door would: the flags as
 // they are numbered here, the descriptor closed to a program started, the device and the number of a file whole.
 
@@ -73,11 +75,7 @@ type Native = Readonly<
     Record<(typeof verbs)[number], (...given: readonly (number | string)[]) => unknown>
 >;
 
-// value: every number the system names a flag, a kind of file or a refusal by, as the system this program runs on
-// numbers it.
-export type Numbers = Readonly<Record<(typeof numbers)[number], number>>;
-
-// value: what the system says of a file: where it is, what it is, how many names it has, how long it is and whose.
+// value: what the door says of a file: where it is, what it is, how many names it has, how long it is and whose.
 export type Stat = {
     readonly dev: bigint;
     readonly ino: bigint;
@@ -86,11 +84,6 @@ export type Stat = {
     readonly size: number;
     readonly uid: number;
 };
-
-// value: what a verb answers: its value, or the system's number for why not, one of `constants`.
-export type Refused = { readonly errno: number };
-export type Answered<Value> = { readonly value: Value };
-export type Answer<Value> = Answered<Value> | Refused;
 
 function isNative(addon: unknown): addon is Native {
     return (
@@ -120,7 +113,8 @@ function isStat(told: unknown): told is Stat {
     );
 }
 
-// value: the door loaded: the numbers of the system, and each verb, answering a value or the system's refusal.
+// value: the door loaded, as the addon answers it: the numbers of the system, and each verb, answering at once a value
+// or the system's refusal. The kernel hands it to the brick as promises.
 export type Door = {
     readonly constants: Numbers;
     readonly fchdir: (fd: number) => Answer<undefined>;
@@ -137,8 +131,14 @@ export type Door = {
     readonly unlinkat: (dir: number, name: string, flags: number) => Answer<undefined>;
 };
 
-// value: the door, or the sentence that says why this program may not load it.
-export type Opened = { readonly door: Door } | { readonly refused: string };
+// value: what loading the door answers at once: the door, or why not: the file at the name is no longer the one
+// written, it could not be read, the system refused to load it, or it loaded without every verb and number.
+export type NativeLoad =
+    | { readonly door: Door }
+    | { readonly moved: true }
+    | { readonly partial: true }
+    | { readonly thrown: unknown }
+    | { readonly unloaded: true };
 
 // invariant: the program carries the door of the system it was built for and no other, with the digest its build
 // fixed: the door is named as a file to embed, its digest is text the macro of `digest.ts` reads when the program is
@@ -161,6 +161,11 @@ function named(imported: unknown): string {
             ? Reflect.get(imported, 'default')
             : undefined;
     return typeof told === 'string' ? told : '';
+}
+
+// value: the bytes of the door this program carries, and the digest its build fixed.
+export function carried(): { readonly bytes: Uint8Array; readonly digest: string } {
+    return { bytes: readFileSync(named(embedded)), digest };
 }
 
 // invariant: a number below zero is the system's refusal, and what no verb is known to answer is a failure too.
@@ -202,41 +207,24 @@ function faced(native: Native, constants: Numbers): Door {
     };
 }
 
-// invariant: the file the door is loaded from is gone once the system has loaded it, whether it loaded or not, and a
-// door that is not whole, a verb or a number missing, is refused.
-function moved(fd: number, path: string): string | undefined {
+// invariant: what is at the door's name when it is loaded is the file this program wrote, by its device and its
+// number, compared right before the system loads it by that name, with nothing between the two; a door that is not
+// whole, a verb or a number missing, is refused.
+export function loaded(fd: number, path: string): NativeLoad {
     try {
         const kept = fstatSync(fd, { bigint: true });
         const found = lstatSync(path, { bigint: true });
-        return kept.dev === found.dev && kept.ino === found.ino
-            ? undefined
-            : `refused: ${path} is no longer the door this program wrote`;
-    } catch (error) {
-        return `refused: ${path} cannot be read: ${code(error)}`;
-    }
-}
-
-// invariant: what is at the door's name when it is loaded is the file this program wrote, by its device and its
-// number, compared right before the system loads it by that name.
-export function loaded(where: { readonly fd: number; readonly path: string }): Opened {
-    const { fd, path } = where;
-    const addon: { exports: unknown } = { exports: {} };
-    let refused = moved(fd, path);
-    if (refused === undefined) {
-        try {
-            process.dlopen(addon, path);
-        } catch {
-            refused = 'refused: the door of the system did not load';
+        if (kept.dev !== found.dev || kept.ino !== found.ino) {
+            return { moved: true };
         }
+    } catch (error) {
+        return { thrown: error };
     }
-    closeSync(fd);
-    const why = stayed(path);
-    if (refused !== undefined || why !== undefined) {
-        return {
-            refused:
-                refused ??
-                `refused: the door was loaded, and ${path} could not be taken away: ${why ?? ''}`,
-        };
+    const addon: { exports: unknown } = { exports: {} };
+    try {
+        process.dlopen(addon, path);
+    } catch {
+        return { unloaded: true };
     }
     const exported = addon.exports;
     const held: unknown =
@@ -245,17 +233,5 @@ export function loaded(where: { readonly fd: number; readonly path: string }): O
             : undefined;
     return isNative(exported) && isNumbers(held)
         ? { door: faced(exported, held) }
-        : { refused: 'refused: the door of the system did not load whole' };
-}
-
-// value: the door this program carries, loaded from the folder `door` of the state folder it is given.
-export function opened(state: string): Opened {
-    let bytes: Uint8Array;
-    try {
-        bytes = readFileSync(named(embedded));
-    } catch (error) {
-        return { refused: `refused: the door this program carries cannot be read: ${code(error)}` };
-    }
-    const where = placed(state, bytes, digest);
-    return 'path' in where ? loaded(where) : where;
+        : { partial: true };
 }
