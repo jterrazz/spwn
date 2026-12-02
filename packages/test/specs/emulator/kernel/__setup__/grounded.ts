@@ -1,7 +1,7 @@
 import { createMachine, macos, ubuntu } from '@spwn/test/double';
 
+import { packageData } from '../../../../case/own.ts';
 import { messageOf, RefusedError } from '../../../../double/src/refused.ts';
-import { packageData } from '../../../__setup__/data.ts';
 
 export const owner = { gid: 20, uid: 501, umask: 0o022 };
 

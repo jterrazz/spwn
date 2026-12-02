@@ -1,5 +1,5 @@
 import { realKernel } from '@spwn/core/engine/system';
-import type { KernelCase } from '@spwn/specs/systems/kernel';
+import type { KernelCase } from '@spwn/test/kernel';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 
 import { apart, listed } from './apart.ts';

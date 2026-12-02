@@ -1,5 +1,5 @@
-import { kernelCases } from '@spwn/specs/systems/kernel';
 import { settled } from '@spwn/test/double';
+import { kernelCases } from '@spwn/test/kernel';
 
 import { machineOf, processOf } from './__setup__/emulated.ts';
 import { fileVerbs } from './__setup__/verbs.ts';

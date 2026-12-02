@@ -1,5 +1,5 @@
-import { kernelCases } from '@spwn/specs/systems/kernel';
 import { settled } from '@spwn/test/double';
+import { kernelCases } from '@spwn/test/kernel';
 import { guest, guestMarker } from '@spwn/test/shim';
 import { join } from 'node:path';
 

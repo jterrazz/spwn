@@ -185,12 +185,12 @@ The space `os`, one of the three: machine <- agent <- os.
 
 ## specs
 
-| Unit                 | Kind  | Status             | Purpose                                                                                                                           | Contributes | Code today                                                                                        |
-| -------------------- | ----- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
-| `specs/acceptance`   | specs | living, to confirm | The built program on a real machine, story by story, before a release.                                                            |             | `__legacy__/machines/specs`<br>`__legacy__/machines/specs/usecases`<br>`__legacy__/scripts/gates` |
-| `specs/adapters`     | specs | living, to confirm | Every adapter against the real technology it speaks to, run where that technology is.                                             |             | `__legacy__/machines/specs/adapters`                                                              |
-| `specs/architecture` | specs | living             | The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.                    |             | `__legacy__/machines/specs/architecture`                                                          |
-| `specs/systems`      | specs | living, to confirm | The systems a machine runs, as models that answer for their programs in proofs, each answer attested by a run on the real system. |             |                                                                                                   |
+| Unit                    | Kind  | Status             | Purpose                                                                                                                           | Contributes | Code today                                                                                        |
+| ----------------------- | ----- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| `specs/acceptance`      | specs | living, to confirm | The built program on a real machine, story by story, before a release.                                                            |             | `__legacy__/machines/specs`<br>`__legacy__/machines/specs/usecases`<br>`__legacy__/scripts/gates` |
+| `specs/adapters`        | specs | living, to confirm | Every adapter against the real technology it speaks to, run where that technology is.                                             |             | `__legacy__/machines/specs/adapters`                                                              |
+| `specs/architecture`    | specs | living             | The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.                    |             | `__legacy__/machines/specs/architecture`                                                          |
+| `packages/test/systems` | specs | living, to confirm | The systems a machine runs, as models that answer for their programs in proofs, each answer attested by a run on the real system. |             |                                                                                                   |
 
 ## scripts
 
@@ -209,7 +209,7 @@ The space `os`, one of the three: machine <- agent <- os.
 
 ## The test system
 
-The test system is designed: programs a machine runs are answered in proofs by models written here, in `specs/systems`, and every answer a model gives is attested by a run on a real system.
+The test system is designed: programs a machine runs are answered in proofs by models written here, in `packages/test/systems`, and every answer a model gives is attested by a run on a real system.
 
 - **Landed (S0)**: test-only code is under a folder named `specs`, in each unit and at the root, held by two rules.
 - **Landed (S1, its fast half)**: three programs modelled, `git config`, `mkdir -p` and `rm -f`, on a fake Ubuntu and a fake macOS, with its cases and the list of the cases not attested yet; `effecttest.Run`, the one run a case of a manifest that claims an effect is judged by, which proved `git-signing` wrong, on a fresh machine and on one that already held its keys, then right; a case is attested or pending, and a proof reaches no real machine and no network, each a rule.

@@ -43,7 +43,7 @@ export const fixturesI20: readonly Fixture[] = [
 ];
 
 const loader =
-    'the package data has one loader, packages/test/specs/__setup__/data.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
+    'the package data has one loader, packages/test/case/own.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
 
 export const fixturesI28: readonly Fixture[] = [
     {
@@ -66,11 +66,11 @@ export const fixturesI28: readonly Fixture[] = [
     },
     {
         rule: 'I-28',
-        breaks: 'a proof that reads specs/systems by its own path',
+        breaks: 'a proof that reads packages/test/systems by its own path',
         patch: {
-            'specs/port/reads.test.ts': "const systems = join(root, 'specs/systems');\n",
+            'specs/port/reads.test.ts': "const systems = join(root, 'packages/test/systems');\n",
         },
-        says: [`specs/port/reads.test.ts: line 1 names specs/systems: ${loader}`],
+        says: [`specs/port/reads.test.ts: line 1 names packages/test/systems: ${loader}`],
     },
     {
         rule: 'I-28',
@@ -113,11 +113,34 @@ export const fixturesI28: readonly Fixture[] = [
     },
     {
         rule: 'I-28',
-        breaks: 'a proof that joins the path of specs/systems from its parts',
+        breaks: 'a proof that joins the path of packages/test/systems from its parts',
         patch: {
-            'packages/test/specs/oracle/joins.test.ts': "const systems = join(root, 'specs', 'systems');\n",
+            'packages/test/specs/oracle/joins.test.ts':
+                "const systems = join(root, 'packages', 'test', 'systems');\n",
         },
-        says: [`packages/test/specs/oracle/joins.test.ts: line 1 joins specs/systems: ${loader}`],
+        says: [
+            `packages/test/specs/oracle/joins.test.ts: line 1 joins packages/test/systems: ${loader}`,
+        ],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that reaches packages/test/systems by a path relative to its own folder',
+        patch: {
+            'packages/test/specs/oracle/relative.test.ts':
+                "const systems = join(import.meta.dir, '..', '..', 'systems');\n",
+        },
+        says: [
+            `packages/test/specs/oracle/relative.test.ts: line 1 joins packages/test/systems: ${loader}`,
+        ],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a file of the package that reads a folder under the data by a path relative to its own folder',
+        patch: {
+            'packages/test/case/reads.ts':
+                "const cases = join(import.meta.dir, '..', 'systems', 'kernel', 'cases');\n",
+        },
+        says: [`packages/test/case/reads.ts: line 1 joins packages/test/systems: ${loader}`],
     },
 ];
 

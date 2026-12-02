@@ -1,0 +1,183 @@
+import type { Command, Input } from '../../extension/command.ts';
+import { api } from '../../extension/extension.ts';
+import type { Extension } from '../../extension/extension.ts';
+import { nowhere } from './calls.ts';
+
+// value: whether an extension is written, or is the names of what it will give.
+export function status(e: Extension): string {
+    return e.outline === undefined ? 'living' : 'outline';
+}
+
+function single(text: string): string {
+    return `'${text.replaceAll("'", "''")}'`;
+}
+
+function list(name: string, all: readonly string[]): string {
+    return all.length === 0 ? '' : `${name}:\n${all.map((item) => `    - ${item}\n`).join('')}`;
+}
+
+function marks(indent: string, set: readonly (readonly [string, boolean | undefined])[]): string {
+    return set
+        .filter(([, on]) => on === true)
+        .map(([name]) => `${indent}${name}: true\n`)
+        .join('');
+}
+
+// value: the lines of an input's fields that hold a word, each said when it is not empty.
+function worded(indent: string, set: readonly (readonly [string, string | undefined])[]): string {
+    return set
+        .filter(([, value]) => (value ?? '') !== '')
+        .map(([name, value]) => `${indent}${name}: ${value ?? ''}\n`)
+        .join('');
+}
+
+// value: a list of an input's field, said under its name when it holds one item at least.
+function items(
+    name: string,
+    listed: readonly string[] | undefined,
+    item: (one: string) => string,
+): string {
+    const all = listed ?? [];
+    return all.length === 0
+        ? ''
+        : `            ${name}:\n${all.map((one) => `                - ${item(one)}\n`).join('')}`;
+}
+
+function input(one: Input): string {
+    return [
+        `          - name: ${one.name}\n            as: ${one.as}\n`,
+        worded('            ', [
+            ['of', one.of],
+            ['takes', one.takes],
+            ['grammar', one.grammar],
+        ]),
+        items('among', one.among, (word) => `'${word}'`),
+        marks('            ', [
+            ['required', one.required],
+            ['many', one.many],
+            ['owed', one.owed],
+            ['subject', one.subject],
+        ]),
+        worded('            ', [
+            ['default', (one.default ?? '') === '' ? '' : single(one.default ?? '')],
+        ]),
+        items('without', one.without, (other) => other),
+        worded('            ', [['shape', one.shape]]),
+    ].join('');
+}
+
+function refuses(one: Command): string {
+    if (one.refuses.length === 0) {
+        return '      refuses: []\n';
+    }
+    return `      refuses:\n${one.refuses.map((code) => `          - ${code}\n`).join('')}`;
+}
+
+function command(one: Command): string {
+    const asks =
+        one.question === undefined
+            ? ''
+            : `      question:\n${(['title', 'detail', 'loses'] as const).map((word) => `          ${word}: ${single(one.question?.[word] ?? '')}\n`).join('')}`;
+    const inputs = one.inputs ?? [];
+    return [
+        `    - call: ${one.call}\n      on: ${one.on}\n`,
+        marks('      ', [
+            ['bare', one.bare],
+            ['far', one.far],
+            ['plans', one.plans],
+            ['confirms', one.confirms],
+            ['names', one.names],
+            ['fans', one.fans],
+            ['watches', one.watches],
+            ['terminal', one.terminal],
+            ['owed', one.owed],
+        ]),
+        inputs.length === 0 ? '' : `      inputs:\n${inputs.map(input).join('')}`,
+        refuses(one),
+        asks,
+    ].join('');
+}
+
+function commands(e: Extension): string {
+    const all = e.commands ?? [];
+    return all.length === 0 ? '' : `commands:\n${all.map(command).join('')}`;
+}
+
+function outlined(e: Extension, grants: readonly string[]): string {
+    const o = e.outline ?? {};
+    const pages = o.pages ?? [];
+    const awaits = o.awaits ?? [];
+    return [
+        list('grants', grants),
+        list('kinds', o.kinds ?? []),
+        list('calls', o.calls ?? []),
+        commands(e),
+        list('keys', o.keys ?? []),
+        pages.length === 0 ? '' : 'pages:\n',
+        ...pages.map(
+            (shown) =>
+                `    - id: ${shown.id}\n      title: ${single(shown.title)}\n      icon: ${shown.icon}\n      order: ${String(shown.order)}\n`,
+        ),
+        list('checks', o.checks ?? []),
+        list('configuration', o.configuration ?? []),
+        awaits.length === 0 ? '' : 'awaits:\n',
+        ...awaits.map((awaited) => `    - ${single(awaited)}\n`),
+    ].join('');
+}
+
+function living(e: Extension, grants: readonly string[]): string {
+    const pages = e.pages ?? [];
+    return [
+        list('grants', grants),
+        list(
+            'kinds',
+            (e.kinds ?? []).map((one) => one.name),
+        ),
+        list(
+            'calls',
+            (e.calls ?? []).map((bound) => bound(nowhere).meta().name),
+        ),
+        commands(e),
+        list(
+            'keys',
+            (e.keys ?? []).map((one) => one.name),
+        ),
+        pages.length === 0 ? '' : 'pages:\n',
+        ...pages.map(
+            (shown) =>
+                `    - id: ${shown.id}\n      title: ${single(shown.title)}\n      icon: ${shown.icon}\n      order: ${String(shown.order)}\n      pattern: ${shown.pattern}\n      call: ${shown.answers}\n${
+                    (shown.code ?? '') === ''
+                        ? '      blocks: true\n'
+                        : `      code: ${shown.code ?? ''}\n`
+                }${shown.brief === undefined ? '' : '      brief: true\n'}`,
+        ),
+        list(
+            'checks',
+            (e.checks ?? []).map((one) => one.name),
+        ),
+        list(
+            'jobs',
+            (e.jobs ?? []).map((one) => one.name),
+        ),
+        list(
+            'histories',
+            (e.histories ?? []).map((one) => one.name),
+        ),
+        list(
+            'configuration',
+            (e.configuration?.keys ?? []).map((one) => one.name),
+        ),
+    ].join('');
+}
+
+// value: the `extension.yaml` of an extension: what a store lists without running it, written from the value and
+// never by hand. An absent list is an absent contribution.
+export function manifest(e: Extension): string {
+    const head = [
+        `extension: ${e.name}\nsummary: ${single(e.summary)}\napi: ${String(api)}\nstatus: ${status(e)}\n`,
+        e.space === undefined ? '' : `space: ${e.space}\n`,
+        e.opt === true ? 'opt: true\n' : '',
+    ].join('');
+    const grants = e.grants ?? [];
+    return head + (e.outline === undefined ? living(e, grants) : outlined(e, grants));
+}

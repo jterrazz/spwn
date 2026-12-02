@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { packageData } from '../../../../case/own.ts';
 import { macOS } from '../../../../double/src/kit.ts';
 import { RefusedError } from '../../../../double/src/refused.ts';
 import { world } from '../../../../double/src/world.ts';
 import type { World } from '../../../../double/src/world.ts';
-import { packageData } from '../../../__setup__/data.ts';
 import { mirrored } from './mirror.ts';
 
 const standIn = join(import.meta.dir, 'own-tart.ts');

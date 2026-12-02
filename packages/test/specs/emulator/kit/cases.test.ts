@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { packageData } from '../../../case/own.ts';
 import { mapTree, read } from '../../../double/src/case.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { apart, unexercised, verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../__setup__/data.ts';
 
 const kit = mapTree(packageData().files);
 
@@ -214,7 +214,7 @@ describe('cases', () => {
 
         // Then - it is refused
         expect(apart(tree)).toStrictEqual([
-            'programs/git/model.ts: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state',
+            'programs/git/model.ts: imports packages/test/systems/programs/ssh: a model imports no other model; two programs meet in the state',
         ]);
     });
 

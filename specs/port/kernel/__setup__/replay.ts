@@ -1,4 +1,4 @@
-import { isRecord } from '@spwn/specs/systems/kernel';
+import { isRecord } from '@spwn/test/kernel';
 
 import { called } from './call.ts';
 import type { Use } from './call.ts';

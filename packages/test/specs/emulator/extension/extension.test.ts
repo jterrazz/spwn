@@ -14,11 +14,11 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { packageData } from '../../../case/own.ts';
 import { mapTree } from '../../../double/src/case.ts';
 import { verifying } from '../../../double/src/ledgers.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../__setup__/data.ts';
 import { bells } from './__fixtures__/bells/specs/__setup__/extension.ts';
 import { bell } from './__fixtures__/bells/specs/__setup__/programs/bell/program.ts';
 import { rung } from './__fixtures__/bells/specs/__setup__/programs/rung.ts';
@@ -158,7 +158,7 @@ describe('extension', () => {
             refusedFolder({ ...stale, path: literal.path }),
             refusedFolder({ files: data.files, path: literal.path }),
             refusal(() => defineExtension({ folder: data, programs: [] })).startsWith(
-                'the folder of an extension, specs/systems, was not read',
+                'the folder of an extension, packages/test/systems, was not read',
             ),
             refusal(() =>
                 createMachine(ubuntu, {
@@ -301,7 +301,7 @@ describe('extension', () => {
 
         // Then - no machine takes it
         expect(refusal(() => createMachine(ubuntu, { data, programs: [zzprobe] }))).toBe(
-            '`zzprobe` is no line of specs/systems/declared.txt: a stand-in a proof declares is listed there',
+            '`zzprobe` is no line of packages/test/systems/declared.txt: a stand-in a proof declares is listed there',
         );
     });
 });

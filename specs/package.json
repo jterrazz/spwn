@@ -2,11 +2,8 @@
     "name": "@spwn/specs",
     "version": "0.1.0",
     "private": true,
-    "description": "The proofs of the whole repository that no zone owns, on Bun: the check of what a shipped program was built from, and the rules, the systems, the adapters and the acceptance to come.",
+    "description": "The proofs of the whole repository that no zone owns, on Bun: the check of what a shipped program was built from, and the rules, the adapters and the acceptance to come.",
     "type": "module",
-    "exports": {
-        "./systems/kernel": "./systems/kernel/__setup__/case.ts"
-    },
     "devDependencies": {
         "@spwn/core": "workspace:*",
         "@spwn/test": "workspace:*",
