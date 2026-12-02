@@ -1,7 +1,9 @@
 import { ask, bind, Router, unknown } from '../../call/call.ts';
 import type { Handler, Input, Meta, Reads } from '../../call/call.ts';
+import { documentOf } from '../../call/inputs.ts';
 import { marshal, Raw } from '../../call/json.ts';
 import { background } from '../../confirmation/context.ts';
+import { wire } from '../../schema/schema.ts';
 import { Program } from '../command.ts';
 import { help } from '../usage.ts';
 import {
@@ -194,9 +196,16 @@ function listed(named: Partial<Input> & { readonly help: string; readonly name: 
     };
 }
 
+const onInputs = {
+    machine: { help: 'the machine it acts on', how: 'on' },
+    key: { help: 'one key', how: 'argument-optional' },
+} as const;
+
 const onMeta: Meta = {
     acts: false,
+    answers: wire.any(),
     confirms: false,
+    declared: onInputs,
     erases: '',
     errors: [],
     example: 'specimen read --on dev',
@@ -210,7 +219,7 @@ const onMeta: Meta = {
     name: 'specimen.read',
     names: '',
     plans: false,
-    reads: {},
+    reads: documentOf(onInputs),
     summary: 'Read.',
     watch: false,
     when: '',
@@ -306,6 +315,7 @@ describe('command', () => {
     test('testABrickAsksAnotherThroughItsDeclaration', async () => {
         // Given - burn's declaration, asked of a router that lists no brick, then of one that lists it
         const declaration: Reads<typeof burnInputs, { readonly name: string }> = {
+            answers: wire.document('', { name: wire.text() }),
             errors: [],
             example: 'specimen burn letter',
             inputs: burnInputs,

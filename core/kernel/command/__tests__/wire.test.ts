@@ -1,6 +1,7 @@
 import { bind, bindWatch } from '../../call/call.ts';
 import { given } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
+import { wire } from '../../schema/schema.ts';
 import { lines } from '../lines.ts';
 import { lost } from '../modes.ts';
 import { remote } from '../wire.ts';
@@ -10,6 +11,7 @@ import {
     empty,
     erase,
     greet,
+    greeting,
     greetInputs,
     machined,
     shred,
@@ -22,6 +24,7 @@ import { demo, failure, handed } from './__setup__/told.ts';
 
 const broken = bind(
     {
+        answers: greeting,
         errors: [],
         example: 'specimen break ada',
         inputs: greetInputs,
@@ -40,6 +43,7 @@ const drop = machined(
     bind(
         {
             confirm: (input) => ({ consequence: `the job ${input.label}` }),
+            answers: wire.any(),
             errors: [],
             example: 'aimed drop sync --on dev --confirm sync',
             inputs: { label: { help: 'the job', how: 'argument' } },
@@ -236,6 +240,7 @@ describe('wire', () => {
         let ended = false;
         const watch = bindWatch(
             {
+                answers: greeting,
                 errors: [],
                 example: 'specimen listen',
                 inputs: {},

@@ -1,4 +1,5 @@
 import { bind } from '../../call/call.ts';
+import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
 import { demo, tell, wanted } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
@@ -7,6 +8,7 @@ const same = async <T>(_context: unknown, input: T): Promise<T> => await Promise
 
 const gather = bind(
     {
+        answers: wire.any(),
         errors: [],
         example: 'specimen gather lab --agents neo --agents ada',
         inputs: {
@@ -23,6 +25,7 @@ const gather = bind(
 
 const turn = bind(
     {
+        answers: wire.any(),
         errors: [],
         example: 'specimen turn lamp -m dev',
         inputs: {
@@ -38,6 +41,7 @@ const turn = bind(
 
 const read = bind(
     {
+        answers: wire.any(),
         errors: [],
         example: 'specimen read -f',
         inputs: { follow: { help: 'keep answering', how: 'switch', short: 'f' } },
@@ -50,6 +54,7 @@ const read = bind(
 
 const hold = bind(
     {
+        answers: wire.any(),
         errors: [],
         example: 'specimen hold until 18:00 --lid',
         inputs: {
@@ -66,6 +71,7 @@ const hold = bind(
 
 const run = bind(
     {
+        answers: wire.any(),
         errors: [],
         example: 'specimen run dev -- uname -a',
         inputs: {
@@ -82,6 +88,7 @@ const run = bind(
 
 const look = bind(
     {
+        answers: wire.any(),
         errors: [],
         example: 'specimen look letter',
         inputs: {
