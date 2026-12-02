@@ -2,7 +2,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { compare, frozen, normalized, ownHome, recorded } from '../__setup__/differential.ts';
+import {
+    compare,
+    frozen,
+    listed,
+    normalized,
+    ownHome,
+    recorded,
+} from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
 
 const folders: string[] = [];
@@ -107,6 +114,31 @@ describe('harness', () => {
                 'no.such: a row lets it differ, and both engines told {"failure":{"code":"call.unknown"}}: the row is stale',
             ],
             [`a row lets ${unknown} differ, a line the differential never asked`],
+        ]);
+    });
+
+    test('a call the port stops declaring fails unless a line owes it, and a line owed for a call declared is stale', () => {
+        // Given - the reader's attack: the port drops `engine.quit` from what it declares; then a debt paid but kept
+        const oracle = ['engine.quit', 'engine.status'];
+        const dropped = listed(oracle, ['engine.status'], new Set());
+        const owed = listed(oracle, ['engine.status'], new Set(['engine.quit']));
+        const paid = listed(oracle, oracle, new Set(['engine.quit', 'no.such']));
+        const added = listed(['engine.status'], ['engine.status', 'engine.extra'], new Set());
+
+        // Then - the dropped call fails, an owed one is not compared, and each stale line or stray call is named
+        expect([dropped, owed, paid.differences, added.differences]).toStrictEqual([
+            {
+                compared: ['engine.status'],
+                differences: [
+                    'the port does not declare engine.quit, and no line of untranslated.txt owes it',
+                ],
+            },
+            { compared: ['engine.status'], differences: [] },
+            [
+                'untranslated.txt owes engine.quit, which the port declares: the line is stale',
+                'untranslated.txt owes no.such, which the oracle does not compose',
+            ],
+            ['the port declares engine.extra, which the oracle does not compose'],
         ]);
     });
 

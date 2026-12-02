@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { divergences, engines, held, lots, owed, untranslated } from '../__setup__/ledger.ts';
+import {
+    divergences,
+    engines,
+    floors,
+    held,
+    lots,
+    owed,
+    ratcheted,
+    untranslated,
+} from '../__setup__/ledger.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -69,6 +78,41 @@ describe('ledger', () => {
         expect(owed(root, lines.lines, plan)).toStrictEqual([
             'specs/port/calls/driver/main.go holds no Go test TestNothing',
             'untranslated.txt:1: TestNothing is owed by T9-NONE, which is no lot of the plan',
+        ]);
+    });
+
+    test('the calls compared and the lines untranslated stand at their floors', () => {
+        // Given - the floors kept, and the counts of the two lists
+        const kept = floors(read('floors.txt'));
+        const compared = read('compared.txt')
+            .split('\n')
+            .filter((line) => line.endsWith(' compared')).length;
+        const lines = untranslated(read('untranslated.txt')).lines.length;
+
+        // Then - neither has moved past its floor, nor away from it
+        expect(typeof kept === 'string' ? [kept] : ratcheted(kept, { compared, untranslated: lines })).toStrictEqual(
+            [],
+        );
+    });
+
+    test('a call dropped from the comparison, or a line added untranslated, is past its floor', () => {
+        // Given - the reader's attack: the port answering a call it compared `call.unknown`, then a new debt
+        const kept = { compared: 2, untranslated: 10 };
+
+        // Then - each is named, and so is a gain left unwritten
+        expect([
+            ratcheted(kept, { compared: 1, untranslated: 10 }),
+            ratcheted(kept, { compared: 2, untranslated: 11 }),
+            ratcheted(kept, { compared: 3, untranslated: 9 }),
+            floors('compared 1\n'),
+        ]).toStrictEqual([
+            ['1 calls are compared, below the floor of 2'],
+            ['11 lines are untranslated, above the floor of 10'],
+            [
+                '3 calls are compared: raise the floor of 2 to them',
+                '9 lines are untranslated: lower the floor of 10 to them',
+            ],
+            'floors.txt is two lines, `compared <count>` and `untranslated <count>`',
         ]);
     });
 

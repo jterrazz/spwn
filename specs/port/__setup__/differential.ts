@@ -157,6 +157,36 @@ export async function compare(
     return { differences: [...answers, ...files], told };
 }
 
+// invariant: the calls compared are those the oracle composes and the port declares; a call the port declares that
+// the oracle does not compose differs, a call the oracle composes that the port does not declare passes only by a line
+// `call::<name>` the port owes, and such a line for a call the port declares, or the oracle does not compose, is stale.
+export function listed(
+    oracle: readonly string[],
+    port: readonly string[],
+    owed: ReadonlySet<string>,
+): { readonly compared: readonly string[]; readonly differences: readonly string[] } {
+    const composed = new Set(oracle);
+    const declared = new Set(port);
+    return {
+        compared: oracle.filter((call) => declared.has(call)),
+        differences: [
+            ...port
+                .filter((call) => !composed.has(call))
+                .map((call) => `the port declares ${call}, which the oracle does not compose`),
+            ...oracle
+                .filter((call) => !declared.has(call) && !owed.has(call))
+                .map((call) => `the port does not declare ${call}, and no line of untranslated.txt owes it`),
+            ...[...owed]
+                .filter((call) => declared.has(call) || !composed.has(call))
+                .map((call) =>
+                    declared.has(call)
+                        ? `untranslated.txt owes ${call}, which the port declares: the line is stale`
+                        : `untranslated.txt owes ${call}, which the oracle does not compose`,
+                ),
+        ],
+    };
+}
+
 // value: every entry under a home once its engine ended: its path from the home, its kind and its mode, sorted.
 export function tree(home: string): readonly string[] {
     const found: string[] = [];
@@ -254,14 +284,22 @@ export async function started(
     };
 }
 
-type Frozen = { readonly left: readonly string[]; readonly told: Readonly<Record<string, string>> };
+type Frozen = {
+    readonly calls: readonly string[];
+    readonly left: readonly string[];
+    readonly told: Readonly<Record<string, string>>;
+};
+
+function texts(of: unknown): readonly string[] {
+    return Array.isArray(of) ? of.filter((one) => typeof one === 'string') : [];
+}
 
 function thawed(fixture: string): Frozen {
     const read = document(readFileSync(fixture, 'utf8'));
-    const left = field(read, 'left');
     const told = field(read, 'told');
     return {
-        left: Array.isArray(left) ? left.filter((one) => typeof one === 'string') : [],
+        calls: texts(field(read, 'calls')),
+        left: texts(field(read, 'left')),
         told:
             typeof told === 'object' && told !== null
                 ? Object.fromEntries(
@@ -273,9 +311,15 @@ function thawed(fixture: string): Frozen {
     };
 }
 
-// invariant: a side recorded answers as the side it wraps, and once it ended writes each line asked with its answer,
-// and the files left, to the fixture: the oracle's answers frozen, for the day its Go is gone.
-export function recorded(side: Side, fixture: string): Side {
+// value: the calls the oracle composed when its answers were frozen, as the fixture keeps them.
+export function frozenCalls(fixture: string): readonly string[] {
+    return existsSync(fixture) ? thawed(fixture).calls : [];
+}
+
+// invariant: a side recorded answers as the side it wraps, and once it ended writes the calls the oracle composes,
+// each line asked with its answer, and the files left, to the fixture: the oracle's answers frozen, for the day its Go
+// is gone.
+export function recorded(side: Side, fixture: string, calls: readonly string[] = []): Side {
     const told: Record<string, string> = {};
     return {
         ask: async (line) => {
@@ -285,7 +329,7 @@ export function recorded(side: Side, fixture: string): Side {
         },
         end: async () => {
             await side.end();
-            const kept: Frozen = { left: side.left(), told };
+            const kept: Frozen = { calls, left: side.left(), told };
             mkdirSync(dirname(fixture), { recursive: true });
             writeFileSync(fixture, `${JSON.stringify(kept, undefined, 4)}\n`);
         },
@@ -296,7 +340,7 @@ export function recorded(side: Side, fixture: string): Side {
 // invariant: a frozen oracle answers each line as the fixture recorded it, and a line it was never asked as no
 // answer at all, so a line added after the Go is gone cannot pass for one the oracle answered.
 export function frozen(fixture: string): Side {
-    const kept = existsSync(fixture) ? thawed(fixture) : { left: [], told: {} };
+    const kept = existsSync(fixture) ? thawed(fixture) : { calls: [], left: [], told: {} };
     return {
         ask: async (line) =>
             await Promise.resolve(kept.told[line] ?? `the frozen oracle was never asked ${line}\n`),

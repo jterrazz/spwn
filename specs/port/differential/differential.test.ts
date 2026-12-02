@@ -1,3 +1,4 @@
+import { calls } from '@spwn/core/engine/engine';
 import { ubuntu } from '@spwn/specs/systems/kit';
 import { built, oracle } from '@spwn/specs/systems/oracle';
 import { world } from '@spwn/specs/systems/world';
@@ -5,17 +6,17 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 
 import {
-    called,
     compare,
-    failed,
     frozen,
+    frozenCalls,
+    listed,
     opening,
     pathOf,
     recorded,
     started,
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
-import { divergences, engines, leftBy, untranslated } from '../__setup__/ledger.ts';
+import { callBy, divergences, engines, leftBy, untranslated } from '../__setup__/ledger.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -28,7 +29,10 @@ const mode = existsSync(join(root, '.artifacts/port/oracle'))
     ? readFileSync(join(root, '.artifacts/port/oracle'), 'utf8').trim()
     : 'built';
 const fixture = join(import.meta.dir, '__fixtures__/oracle.json');
-const listed = join(port, 'compared.txt');
+const compared = join(port, 'compared.txt');
+
+// value: the calls the port declares, read from the composition its shipped engine serves, never asked of its socket.
+const declared = calls({ pid: 0, since: '', socket: '' }).map((handler) => handler.meta().name);
 
 // value: the lines every engine is asked whatever it declares: a call no engine has, a line that is no JSON, a line
 // with no call, and an input the status does not read.
@@ -39,14 +43,11 @@ const refusals = [
     '{"call":"engine.status","input":{"extra":true}}',
 ];
 
-// value: the calls the oracle composes: printed by its own driver while it is built, read back from the list once it
-// is frozen.
+// value: the calls the oracle composes: printed by its own driver while it is built, read back from the fixture once
+// it is frozen.
 function oracleCalls(): readonly string[] {
     if (mode === 'frozen') {
-        return readFileSync(listed, 'utf8')
-            .split('\n')
-            .filter((entry) => entry !== '')
-            .map((entry) => entry.split(' ')[0] ?? '');
+        return frozenCalls(fixture);
     }
     const home = mkdtempSync('/tmp/port-calls-');
     const driver = join(home, 'driver');
@@ -103,24 +104,23 @@ describe('differential', () => {
     test('the port answers every call it declares, and every refusal, as the oracle does, and leaves the same files', async () => {
         // Given - the oracle and the port each in a world of Ubuntu, the port asked every call the oracle composes
         const made = mode === 'frozen' || built();
-        const calls = oracleCalls();
+        const composed = oracleCalls();
         const ours = await world(ubuntu());
         const theirs = await world(ubuntu());
         // invariant: each home is its owner's alone, as a real home is whatever the guest's umask: the port refuses any other
         chmodSync(ours.home, 0o700);
         chmodSync(theirs.home, 0o700);
         const portSide = await started([program], ours);
-        const known: string[] = [];
-        for (const call of calls) {
-            if (failed(await portSide.ask(line(call))) !== 'call.unknown') {
-                known.push(call);
-            }
-        }
+        const owedCalls = untranslated(readFileSync(join(port, 'untranslated.txt'), 'utf8'))
+            .lines.filter((one) => one.path === callBy)
+            .map((one) => one.name);
+        const lists = listed(composed, declared, new Set(owedCalls));
+        const known = lists.compared;
         const live: Side =
             mode === 'frozen'
                 ? frozen(fixture)
                 : await started([oracle, 'internal', 'engine'], theirs);
-        const oracleSide = mode === 'record' ? recorded(live, fixture) : live;
+        const oracleSide = mode === 'record' ? recorded(live, fixture, composed) : live;
         const lets = allowed();
         const asked = [opening, ...refusals, ...known.map(line)];
         const found = await compare(
@@ -130,20 +130,24 @@ describe('differential', () => {
             lets,
         );
         const unused = stale(lets.left, oracleSide.left(), portSide.left());
-        const written = calls
+        const written = composed
             .map((call) => `${call} ${known.includes(call) ? 'compared' : 'unknown to the port'}\n`)
             .join('');
         if (mode === 'record') {
-            writeFileSync(listed, written);
+            writeFileSync(compared, written);
         }
         theirs.close();
         ours.close();
 
-        // Then - nothing differs that no divergence lets through, and the list of what is compared is the one kept
-        expect([made, found.differences, unused]).toStrictEqual([true, [], []]);
-        expect(written).toBe(readFileSync(listed, 'utf8'));
-        expect(
-            found.told.map((one) => called(one.line)).filter((one) => one !== '').length,
-        ).toBeGreaterThan(0);
+        // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, and
+        // the list of what is compared is the one kept
+        expect([made, lists.differences, found.differences, unused]).toStrictEqual([
+            true,
+            [],
+            [],
+            [],
+        ]);
+        expect(written).toBe(readFileSync(compared, 'utf8'));
+        expect(composed.length).toBeGreaterThan(0);
     }, 300_000);
 });

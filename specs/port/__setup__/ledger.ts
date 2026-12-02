@@ -219,6 +219,50 @@ export function held(root: string, given: readonly Named[]): readonly string[] {
 // does not yet: `differential::<path from the home>`, which the differential holds, never a file of the repository.
 export const leftBy = 'differential';
 
+// value: the path a line of `untranslated.txt` names for a call the oracle composes and the port does not declare
+// yet: `call::<name>`, which the differential holds to both lists, never a file of the repository.
+export const callBy = 'call';
+
+// value: the floors of the port: the calls the differential compares may only rise, and the lines of
+// `untranslated.txt` only fall, each written as `<what> <count>` in `floors.txt`.
+export type Floors = { readonly compared: number; readonly untranslated: number };
+
+export function floors(text: string): Floors | string {
+    const read = new Map(
+        text
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => {
+                const [what = '', count = ''] = line.split(' ');
+                return [what, /^\d+$/u.test(count) ? Number(count) : Number.NaN] as const;
+            }),
+    );
+    const compared = read.get('compared') ?? Number.NaN;
+    const untranslated = read.get('untranslated') ?? Number.NaN;
+    return read.size === 2 && Number.isInteger(compared) && Number.isInteger(untranslated)
+        ? { compared, untranslated }
+        : 'floors.txt is two lines, `compared <count>` and `untranslated <count>`';
+}
+
+// invariant: a ratchet only tightens: fewer calls compared, or more lines untranslated, than the floors fail; more
+// calls compared, or fewer lines untranslated, fail too until the floors are written again at the new count.
+export function ratcheted(kept: Floors, now: Floors): readonly string[] {
+    return [
+        ...(now.compared < kept.compared
+            ? [`${String(now.compared)} calls are compared, below the floor of ${String(kept.compared)}`]
+            : []),
+        ...(now.compared > kept.compared
+            ? [`${String(now.compared)} calls are compared: raise the floor of ${String(kept.compared)} to them`]
+            : []),
+        ...(now.untranslated > kept.untranslated
+            ? [`${String(now.untranslated)} lines are untranslated, above the floor of ${String(kept.untranslated)}`]
+            : []),
+        ...(now.untranslated < kept.untranslated
+            ? [`${String(now.untranslated)} lines are untranslated: lower the floor of ${String(kept.untranslated)} to them`]
+            : []),
+    ];
+}
+
 // invariant: a line is owed when its file holds the Go test it names (`func <name>(`) or, for a file that is no Go,
 // the name it gives in quotes, and the lot that owes it is a lot of the plan; a file left is the differential's to
 // hold, which fails on one no engine leaves any more.
@@ -231,7 +275,9 @@ export function owed(
         const text = holds(root, one.path) ?? '';
         const written = one.path.endsWith('.go') ? `func ${one.name}(` : `"${one.name}"`;
         const missing =
-            one.path === leftBy || text.includes(written)
+            one.path === leftBy ||
+            (one.path === callBy && /^[a-z]+\.[a-z-]+$/u.test(one.name)) ||
+            text.includes(written)
                 ? []
                 : [
                       `${one.path} holds no ${one.path.endsWith('.go') ? 'Go test' : 'line'} ${one.name}`,

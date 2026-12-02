@@ -10,6 +10,7 @@
         "./systems/world": "./systems/__setup__/world.ts"
     },
     "devDependencies": {
+        "@spwn/core": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5",
         "typescript": "6.0.3"
