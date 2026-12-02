@@ -23,7 +23,7 @@ SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitig
 # invariant: the frozen Go's structural rules are retired, each a row of `specs/port/divergences.md`: the rules of
 # `specs/architecture/skeleton`, which judged the whole tree and generated from it, and the tests that walk the root's
 # layout or read its TypeScript, RETIRED; `tested` lists every other package of a pattern, from $(LEGACY_GO).
-RETIRED := ^(TestEveryStoryRunsThroughTheOneRunner|TestAShippedEngineCarriesNoSeamOfAProof|TestEveryBuildOfTheMakefileChecksWhatItBuilt|TestAnEngineTheCheckCannotReadIsRefused|TestEveryExtensionCanBeDeleted|TestEveryEffectOfAPluginCanBeDeleted|TestTheDeletionTestRefusesACoreThatNamesAnEffect|TestTheDeletionTestRefusesACoreThatNamesAnExtension|TestARunThatOutlivesTheDeletionTestLeavesNothing)$$
+RETIRED := ^(TestAShippedEngineCarriesNoSeamOfAProof|TestEveryBuildOfTheMakefileChecksWhatItBuilt|TestAnEngineTheCheckCannotReadIsRefused|TestEveryExtensionCanBeDeleted|TestEveryEffectOfAPluginCanBeDeleted|TestTheDeletionTestRefusesACoreThatNamesAnEffect|TestTheDeletionTestRefusesACoreThatNamesAnExtension|TestARunThatOutlivesTheDeletionTestLeavesNothing)$$
 tested   = $(shell cd $(LEGACY_GO)&& GOWORK=off go list $(1) | grep -v '^spwn.sh/specs/architecture/skeleton')
 
 # invariant: the program ships to macOS on arm64 and is proved on Linux benches, so every gate builds and vets the
