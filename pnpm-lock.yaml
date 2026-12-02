@@ -100,6 +100,9 @@ importers:
 
   core:
     devDependencies:
+      '@spwn/emulate':
+        specifier: workspace:*
+        version: link:../emulate
       '@spwn/sandbox':
         specifier: workspace:*
         version: link:../sandbox

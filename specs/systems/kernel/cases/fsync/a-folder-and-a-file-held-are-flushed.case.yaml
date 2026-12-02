@@ -6,3 +6,4 @@ calls:
     - { verb: fsync, fd: fd, answer: { value: null } }
     - { verb: close, fd: fd, answer: { value: null } }
     - { verb: fsync, fd: fd, answer: { errno: EBADF } }
+branches: [boot.fsync/EBADF, boot.fsync/done, close/done, openat/opened]

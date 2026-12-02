@@ -1,4 +1,5 @@
 description: what a program is handed reaches its input, and what it says on each stream and its exit come back apart
+real-only: TIER-R
 given: { tree: {} }
 calls:
     - {

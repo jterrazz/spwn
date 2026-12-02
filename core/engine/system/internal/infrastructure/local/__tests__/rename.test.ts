@@ -13,6 +13,7 @@ import { join } from 'node:path';
 
 import { exclusive as landed, swapped as traded } from '../rename.ts';
 import { loadedDoor } from './__setup__/door.ts';
+import { settled as kit, onGuest } from './__setup__/guest.ts';
 import { temporaryFolder } from './__setup__/temporary.ts';
 
 const { door, state } = loadedDoor(temporaryFolder);
@@ -44,17 +45,20 @@ function plain(held: number, from: string, to: string): ReturnType<typeof exclus
     return renameat(held, from, to, 0);
 }
 
-afterEach(() => {
+function settled(): void {
     closeSync(dir);
     rmSync(root, { force: true, recursive: true });
-});
+    kit();
+}
 
 afterAll(() => {
     rmSync(state, { force: true, recursive: true });
 });
 
-describe('rename', () => {
-    test('a rename never replaces', () => {
+onGuest('rename', () => {
+    afterEach(settled);
+
+    test('testARenameNeverReplaces', () => {
         // Given - a new file and a file of theirs, a folder made and a folder kept, under one folder held open
         ground();
         lay('new', 'new');

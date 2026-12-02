@@ -1,0 +1,15 @@
+description: a pipe is locked as a file on Linux, and Darwin locks no pipe (ENOTSUP)
+given: { tree: { p: { fifo: true } } }
+calls:
+    - { verb: openat, name: p, flags: [O_RDONLY, O_NONBLOCK, O_NOFOLLOW], as: r }
+    - {
+          verb: flock,
+          fd: r,
+          flags: [LOCK_EX, LOCK_NB],
+          answer: { linux: { value: null }, darwin: { errno: ENOTSUP } },
+      }
+then:
+    names: [p]
+branches:
+    linux: [flock/done, openat/opened]
+    darwin: [flock/ENOTSUP, openat/opened]

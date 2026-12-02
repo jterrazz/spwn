@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { realKernel } from '../kernel.ts';
 import { kernelDoor } from './__setup__/door.ts';
 import { ending } from './__setup__/ending.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
 import { temporaryFolder } from './__setup__/temporary.ts';
 
 const states: string[] = [];
@@ -14,7 +15,9 @@ afterAll(() => {
     }
 });
 
-describe('filed', () => {
+onGuest('filed', () => {
+    afterEach(settled);
+
     test('a file opened to append is never written at a place, nor a copy of it, and a number closed is forgotten', async () => {
         // Given - a file opened to append, a copy of it, then the file opened to write once the first is closed
         const kernel = realKernel(ending);

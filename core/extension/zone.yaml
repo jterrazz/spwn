@@ -4,4 +4,5 @@ imports:
     - core/kernel
 api: true
 holds:
+    - __tests__
     - package

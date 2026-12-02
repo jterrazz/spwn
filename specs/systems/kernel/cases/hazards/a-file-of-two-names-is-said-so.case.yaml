@@ -1,0 +1,19 @@
+description: a file of two names is said to have two once opened, so it is neither read nor written, and both names keep its bytes (hazards.go:192)
+given:
+    tree:
+        home: { folder: { authorized_keys: { file: theirs } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: linkat, dir: h, from: authorized_keys, to: other, answer: { value: null } }
+    - {
+          verb: openat,
+          dir: h,
+          name: authorized_keys,
+          flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK],
+          as: k,
+      }
+    - { verb: fstat, fd: k, answer: { value: { kind: file, nlink: 2, size: 6 } } }
+then:
+    folders: { home: [authorized_keys, other] }
+    texts: { home/authorized_keys: theirs, home/other: theirs }
+branches: [boot.fstat/done, linkat/done, openat/opened]

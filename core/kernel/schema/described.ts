@@ -38,6 +38,24 @@ function holding(given: Partial<Holding>): Holding {
 
 const nothing = holding({});
 
+// value: how a whole number is written, by the shape that describes it: `integer` reads as Go reads an `int`, `unsigned`
+// as a `uint`. The word sits on the shape under a symbol that is no enumerable key, never among its fields, since Go's
+// describer says `number` of both and so do two builds that compare what they describe.
+export type Whole = 'integer' | 'unsigned';
+
+const wholeKey: unique symbol = Symbol('whole');
+
+type Marked = Shape & { readonly [wholeKey]?: Whole };
+
+function whole(how: Whole): Wired<number> {
+    return form(() => Object.defineProperty(shaped('number'), wholeKey, { value: how }));
+}
+
+// value: whether a shape of the number form is a whole one, and which.
+export function wholeOf(shape: Shape): undefined | Whole {
+    return (shape as Marked)[wholeKey];
+}
+
 function form<T>(
     made: (seen: readonly string[], written: Readonly<Record<string, string>>) => Shape,
     holds: () => Holding = () => nothing,
@@ -121,9 +139,10 @@ function nameOf(name: string, kernel: boolean): Named | undefined {
 }
 
 // value: the forms a document of the wire is declared with, each described as the oracle's describer reads the Go
-// type it replaces: a text, a closed list of words, a yes or no, a number, bytes and an instant (each a text held to
-// its limit), anything at all, a list, a map of texts to one form, the variants of a union, a document by its keys,
-// a document of the kernel, a key that may be left out, and a document held again inside itself.
+// type it replaces: a text, a closed list of words, a yes or no, a number, a whole number signed or not (all described
+// as a number), bytes and an instant (each a text held to its limit), anything at all, a list, a map of texts to one
+// form, the variants of a union, a document by its keys, a document of the kernel, a key that may be left out, and a
+// document held again inside itself.
 export const wire = {
     any: (): Wired<unknown> => form(() => shaped('any')),
     bool: (): Wired<boolean> => form(() => shaped('yes-or-no')),
@@ -131,6 +150,7 @@ export const wire = {
     document: <const F extends Keyed>(name: string, fields: F): Wired<DocumentOf<F>> =>
         documentOf(nameOf(name, false), fields),
     instant: (): Wired<string> => form(() => shaped('text', { limits: [limited('instant')] })),
+    integer: (): Wired<number> => whole('integer'),
     lazy: <T>(held: () => Wired<T>): Wired<T> =>
         form(
             (seen, written) => held().described(seen, written),
@@ -149,6 +169,7 @@ export const wire = {
     number: (): Wired<number> => form(() => shaped('number')),
     sometimes: <T>(held: Wired<T>): Sometimes<T> => ({ sometimes: held }),
     text: (): Wired<string> => form(() => shaped('text')),
+    unsigned: (): Wired<number> => whole('unsigned'),
     variants: <const K extends string, const V extends Readonly<Record<string, Wired<object>>>>(
         key: K,
         variants: V,

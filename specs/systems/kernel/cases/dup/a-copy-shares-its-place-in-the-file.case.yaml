@@ -6,3 +6,4 @@ calls:
     - { verb: read, fd: copy, count: 2, answer: { text: re } }
     - { verb: read, fd: fd, count: 10, answer: { text: al } }
     - { verb: read, fd: copy, count: 10, answer: { text: '' } }
+branches: [boot.read/done, dup/done, openat/opened]

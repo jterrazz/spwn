@@ -1,0 +1,16 @@
+description: a pipe opened to read is not written at a place - Linux says a pipe has no place before it asks whether the descriptor writes, Darwin the other way
+given: { tree: { p: { fifo: true } } }
+calls:
+    - { verb: openat, name: p, flags: [O_RDONLY, O_NONBLOCK, O_NOFOLLOW], as: r }
+    - {
+          verb: write,
+          fd: r,
+          text: x,
+          at: 0,
+          answer: { linux: { errno: ESPIPE }, darwin: { errno: EBADF } },
+      }
+then:
+    names: [p]
+branches:
+    linux: [boot.write/ESPIPE, openat/opened]
+    darwin: [boot.write/EBADF, openat/opened]

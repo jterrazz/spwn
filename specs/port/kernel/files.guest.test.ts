@@ -3,29 +3,19 @@ import { guest, guestMarker } from '@spwn/emulate/shim';
 import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
-import { runKernelCase } from './__setup__/run.ts';
+import { runEmulatedCase } from './__setup__/emulated.ts';
+import { runKernelCase } from './__setup__/real.ts';
+import { hostSystem } from './__setup__/run.ts';
+import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
 const alone = join(import.meta.dir, '__fixtures__/alone.ts');
 
-// value: the verbs on files and descriptors whose cases this file runs; `processes.test.ts` runs the others.
-const fileVerbs = [
-    'dup',
-    'fchmod',
-    'fsync',
-    'isatty',
-    'linkat',
-    'open-file',
-    'read',
-    'realpath',
-    'stat',
-    'symlinkat',
-    'write',
-];
-
 // invariant: the kernel cases are tier C: they run on the real kernel, in a marked throwaway guest alone, by `make
-// kernel-cases`, which every default target leaves; on any other host the run fails, never skips green.
-describe('files', () => {
+// kernel-cases`, which every default target leaves; on any other host the run fails, never skips green. Each case of
+// the files runs on both kernels there: the real one, and the emulated one of the system the guest runs, each held to
+// what the case says.
+describe('files.guest', () => {
     afterEach(settled);
 
     test('the run stands in a marked throwaway guest', () => {
@@ -53,17 +43,18 @@ describe('files', () => {
             (laid) => [laid.path.split('/cases/')[1] ?? laid.path, laid] as const,
         ),
     )('%s', async (_name, laid) => {
-        // Given - the case's tree laid in a folder of its own on a marked guest, the door loaded by the kernel
+        // Given - the case's tree laid in a folder of its own on a marked guest, the door loaded by each kernel
         expect(guest(guestMarker)).toBe(true);
-        const wrong = await runKernelCase(laid, alone);
+        const real = await runKernelCase(laid, alone);
+        const emulated = await runEmulatedCase(laid, hostSystem);
 
-        // Then - every call answered as the case says
-        expect(wrong).toStrictEqual([]);
+        // Then - every call answered as the case says, on the real kernel and on the emulated one
+        expect({ emulated, real }).toStrictEqual({ emulated: [], real: [] });
     });
 
     test('every folder of cases is run by one file or the other', () => {
         // Given - the folders of cases, and the verbs the two files run
-        const run = [...fileVerbs, 'getpgid', 'getpwuid', 'getsid', 'kill', 'spawn'].toSorted();
+        const run = [...fileVerbs, ...processVerbs].toSorted();
 
         // Then - they are the same
         expect(caseVerbs()).toStrictEqual(run);

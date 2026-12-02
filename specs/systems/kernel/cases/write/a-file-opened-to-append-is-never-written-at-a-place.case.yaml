@@ -9,3 +9,4 @@ calls:
     - { verb: close, fd: fd }
     - { verb: openat, name: real, flags: [O_RDWR, O_NOFOLLOW], as: again }
     - { verb: write, fd: again, text: XY, at: 4, answer: { value: 2 } }
+branches: [boot.fstat/done, boot.write/EINVAL, boot.write/done, close/done, dup/done, openat/opened]

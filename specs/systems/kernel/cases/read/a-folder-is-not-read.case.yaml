@@ -3,3 +3,4 @@ given: { tree: { folder: { folder: {} } } }
 calls:
     - { verb: openat, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: fd }
     - { verb: read, fd: fd, count: 10, answer: { errno: EISDIR } }
+branches: [boot.read/EISDIR, openat/opened]
