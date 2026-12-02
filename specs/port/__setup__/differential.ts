@@ -272,7 +272,7 @@ export type Settled = { readonly ran: readonly string[]; readonly state: string 
 // value: the folder of a world as a recording writes it.
 export const ownWorld = '<world of the proof>';
 
-// invariant: a world is read before it is closed: its kit's last state from `world.json`, then what its programs ran,
+// invariant: a world is read before it is closed: its kit's last state from `bin.json`, then what its programs ran,
 // each named with its home and its folder as the recording names them.
 export function settledWorld(world: {
     readonly close: () => { readonly ran: readonly string[] };
@@ -281,7 +281,7 @@ export function settledWorld(world: {
 }): Settled {
     const placed = (text: string): string =>
         text.replaceAll(world.home, ownHome).replaceAll(world.folder, ownWorld);
-    const text = readFileSync(join(world.folder, 'world.json'), 'utf8');
+    const text = readFileSync(join(world.folder, 'bin.json'), 'utf8');
     const state = JSON.stringify(field(document(text), 'state'));
     return { ran: world.close().ran.map(placed), state: placed(state) };
 }
