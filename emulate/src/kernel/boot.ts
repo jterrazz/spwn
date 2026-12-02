@@ -25,9 +25,10 @@ function placeOf(files: Files, folder: number): string {
     const names: string[] = [];
     for (let at = folder; at !== files.state.root;) {
         const above = files.inode(at).parent;
-        const name = Object.entries(files.inode(above).entries).find(
+        const held = Object.entries(files.inode(above).entries).find(
             ([, each]) => each === at,
         )?.[0];
+        const name = held !== undefined && files.caseless ? files.inode(at).called : held;
         if (name === undefined) {
             refuse('ENOENT');
         }
@@ -57,7 +58,8 @@ export function realpath(way: Doorway, path: string): string {
         return placeOf(files, found.inode);
     }
     const above = placeOf(files, found.folder);
-    return above === '/' ? `/${found.name}` : `${above}/${found.name}`;
+    const name = files.caseless ? files.inode(found.inode).called : found.name;
+    return above === '/' ? `/${name}` : `${above}/${name}`;
 }
 
 export function mkdir(way: Doorway, path: string, mode: number): void {

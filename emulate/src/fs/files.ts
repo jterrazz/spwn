@@ -5,9 +5,11 @@ export type FileKind = 'fifo' | 'file' | 'folder' | 'link';
 
 // value: one file of the machine, whatever names lead to it: its kind, its twelve bits of mode, its owner and group,
 // how many names it has, what it holds (its bytes, its names, or the text a link names), the folder above a folder, when
-// it last changed on the machine's clock, and whether a folder was taken away while a descriptor still held it.
+// it last changed on the machine's clock, whether a folder was taken away while a descriptor still held it, and the
+// name the kernel last gave it, which Darwin resolves a path to.
 export interface Inode {
     bytes: number[];
+    called: string;
     entries: Record<string, number>;
     gid: number;
     kind: FileKind;
@@ -122,6 +124,7 @@ export class Files {
         this.state.next += 1;
         this.state.inodes[String(number)] = {
             bytes: [],
+            called: '',
             entries: {},
             gid: actor.gid,
             kind,
@@ -216,7 +219,7 @@ export class Files {
             }
             const name = this.held(at, step) ?? refuse('ENOENT');
             const inode = at.entries[name] ?? refuse('ENOENT');
-            const child = this.inode(inode);
+            const child = this.looked(inode, name);
             if (child.kind === 'link' && (!last || follow)) {
                 followed += 1;
                 if (followed > most) {
@@ -264,7 +267,26 @@ export class Files {
             return at.parent;
         }
         const held = this.held(at, name);
-        return held === undefined ? undefined : at.entries[held];
+        const inode = held === undefined ? undefined : at.entries[held];
+        if (held !== undefined && inode !== undefined) {
+            this.looked(inode, held);
+        }
+        return inode;
+    }
+
+    // invariant: a file found by a name is called by it from then on, unless that name is the one it is called by in
+    // another case: Darwin keeps the name it last gave a file, at its making or its rename, until another is looked up.
+    looked(inode: number, name: string): Inode {
+        const at = this.inode(inode);
+        if (at.called.toLowerCase() !== name.toLowerCase()) {
+            at.called = name;
+        }
+        return at;
+    }
+
+    // value: a file given a name by its making or its rename: the name Darwin calls it by, whatever case its folder kept.
+    calledBy(inode: number, name: string): void {
+        this.inode(inode).called = name;
     }
 
     // invariant: a name is added to a folder taken away by nobody, with leave to write and enter it.
@@ -285,6 +307,9 @@ export class Files {
         const child = this.inode(inode);
         if (child.kind === 'folder') {
             child.parent = folder;
+        }
+        if (child.called === '') {
+            child.called = name;
         }
     }
 

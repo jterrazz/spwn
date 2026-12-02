@@ -232,6 +232,7 @@ function renamedOnDarwin(
     }
     files.drop(folder, fromName);
     files.add(folder, to, moved);
+    files.calledBy(moved, to);
 }
 
 // invariant: a rename is between two names of the one folder held: it never replaces when asked to be exclusive, trades
@@ -281,6 +282,8 @@ export function renameat(
         held.entries[fromName] = replaced;
         held.entries[toName] = moved;
         held.mtime = files.tick();
+        files.calledBy(moved, to);
+        files.calledBy(replaced, from);
         return;
     }
     if (replaced !== undefined && toName !== undefined) {
@@ -290,6 +293,7 @@ export function renameat(
     }
     files.drop(folder, fromName);
     files.add(folder, toName ?? to, moved);
+    files.calledBy(moved, to);
 }
 
 // invariant: the owner alone, or root, sets a file's mode; a group mark is dropped by one who is not of its group.
