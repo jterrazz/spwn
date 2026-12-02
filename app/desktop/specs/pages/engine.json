@@ -84,7 +84,7 @@
                             "note": {
                                 "amount": {
                                     "unit": "count",
-                                    "value": 3
+                                    "value": 2
                                 },
                                 "urgent": true
                             },
@@ -116,7 +116,7 @@
                                 "note": {
                                     "amount": {
                                         "unit": "count",
-                                        "value": 3
+                                        "value": 2
                                     },
                                     "urgent": true
                                 },
@@ -205,7 +205,7 @@
                             "note": {
                                 "amount": {
                                     "unit": "count",
-                                    "value": 3
+                                    "value": 2
                                 },
                                 "urgent": true
                             },
@@ -341,7 +341,7 @@
                     }
                 ],
                 "waiting": {
-                    "inbox": 5,
+                    "inbox": 4,
                     "settings": 0
                 }
             }
@@ -852,12 +852,6 @@
                     "blocks": [
                         {
                             "kind": "notice",
-                            "detail": "run `accounts sign-in dev gh`",
-                            "title": "dev · the sign-in to GitHub has expired",
-                            "tone": "warn"
-                        },
-                        {
-                            "kind": "notice",
                             "detail": "run `activity show dev`, then stop what works too hard on it",
                             "title": "dev · dev is overloaded: its last 3 samples keep more than 90% of its processors busy",
                             "tone": "warn"
@@ -896,7 +890,7 @@
                                     {
                                         "kind": "text",
                                         "quiet": false,
-                                        "text": "3 things need you"
+                                        "text": "2 things need you"
                                     },
                                     {
                                         "kind": "badge",
@@ -927,7 +921,7 @@
                             "title": "Machines"
                         }
                     ],
-                    "says": "All machines · 5 things need you"
+                    "says": "All machines · 4 things need you"
                 },
                 "kept": false,
                 "state": "read"
@@ -999,7 +993,7 @@
                             "aside": {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "by plugin · nothing of yours is lost"
+                                "text": "by plugin · nothing of yours is lost · not read: Library/Developer/Xcode/DerivedData, .npm/_cacache"
                             },
                             "columns": ["Plugin", "What goes", "Size", ""],
                             "none": "Nothing can be rebuilt.",
@@ -1036,25 +1030,6 @@
                 "document": {
                     "blocks": [
                         {
-                            "kind": "notice",
-                            "action": {
-                                "kind": "call",
-                                "arguments": {
-                                    "service": "gh"
-                                },
-                                "asks": {
-                                    "kind": "none"
-                                },
-                                "call": "accounts.sign-in",
-                                "label": "Sign in again",
-                                "target": "dev",
-                                "weight": "primary"
-                            },
-                            "detail": "Its sign-in no longer works. Sign in again from here.",
-                            "title": "dev is signed out of GitHub",
-                            "tone": "warn"
-                        },
-                        {
                             "kind": "table",
                             "aside": {
                                 "kind": "text",
@@ -1089,24 +1064,13 @@
                                     },
                                     {
                                         "kind": "badge",
-                                        "text": "Needs you",
-                                        "tone": "warn"
+                                        "text": "Not read",
+                                        "tone": "plain"
                                     },
                                     {
-                                        "kind": "action",
-                                        "action": {
-                                            "kind": "call",
-                                            "arguments": {
-                                                "service": "gh"
-                                            },
-                                            "asks": {
-                                                "kind": "none"
-                                            },
-                                            "call": "accounts.sign-in",
-                                            "label": "Sign in again",
-                                            "target": "dev",
-                                            "weight": "primary"
-                                        }
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
                                     }
                                 ],
                                 [
@@ -1134,24 +1098,13 @@
                                     },
                                     {
                                         "kind": "badge",
-                                        "text": "Signed out",
+                                        "text": "Not read",
                                         "tone": "plain"
                                     },
                                     {
-                                        "kind": "action",
-                                        "action": {
-                                            "kind": "call",
-                                            "arguments": {
-                                                "service": "npm"
-                                            },
-                                            "asks": {
-                                                "kind": "none"
-                                            },
-                                            "call": "accounts.sign-in",
-                                            "label": "Sign in",
-                                            "target": "dev",
-                                            "weight": "plain"
-                                        }
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
                                     }
                                 ]
                             ],
@@ -1623,12 +1576,9 @@
         "input": {},
         "target": "lab",
         "told": {
-            "failure": {
-                "code": "machine.released",
-                "type": "refused",
-                "when": "this machine is still run by the released Spwn",
-                "repair": "do it from the released Spwn, which runs the machines of this Mac",
-                "subject": "lab"
+            "answer": {
+                "name": "lab",
+                "state": "running"
             }
         }
     },
@@ -1643,21 +1593,6 @@
                 "when": "the call destroys what is named above, and nothing confirmed it",
                 "repair": "read what is lost, then run it again with --yes",
                 "subject": "what runs on the machine dev and was not saved"
-            }
-        }
-    },
-    {
-        "call": "machines.stop",
-        "input": {},
-        "target": "dev",
-        "confirmed": true,
-        "told": {
-            "failure": {
-                "code": "machine.released",
-                "type": "refused",
-                "when": "this machine is still run by the released Spwn",
-                "repair": "do it from the released Spwn, which runs the machines of this Mac",
-                "subject": "dev"
             }
         }
     },
@@ -1692,21 +1627,6 @@
         }
     },
     {
-        "call": "machines.delete",
-        "input": {},
-        "target": "lab",
-        "typed": "lab",
-        "told": {
-            "failure": {
-                "code": "machine.released",
-                "type": "refused",
-                "when": "this machine is still run by the released Spwn",
-                "repair": "do it from the released Spwn, which runs the machines of this Mac",
-                "subject": "lab"
-            }
-        }
-    },
-    {
         "call": "machinefile.apply",
         "input": {
             "seen": "6f5fd6b874e3a3ad"
@@ -1715,11 +1635,11 @@
         "confirmed": true,
         "told": {
             "failure": {
-                "code": "extension.released",
+                "code": "machinefile.follows-none",
                 "type": "refused",
-                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
-                "repair": "do it from the released Spwn; --plan still says what it would do",
-                "subject": "machinefile.apply"
+                "when": "no file was named, and the machine follows none",
+                "repair": "make it follow one with `spwn machinefile follow \u003cfile\u003e`, or name the file",
+                "subject": "dev"
             }
         }
     },
@@ -1732,11 +1652,19 @@
         "typed": "npm",
         "told": {
             "failure": {
-                "code": "extension.released",
+                "code": "storage.no-home",
                 "type": "refused",
-                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
-                "repair": "do it from the released Spwn; --plan still says what it would do",
-                "subject": "storage.move"
+                "when": "the files of a home are erased and moved on This Mac alone",
+                "repair": "run it for This Mac",
+                "subject": "dev",
+                "said": "extension.no-home: dev",
+                "holds": {
+                    "code": "extension.no-home",
+                    "type": "refused",
+                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
+                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
+                    "subject": "dev"
+                }
             }
         }
     },
@@ -1749,11 +1677,19 @@
         "typed": "npm",
         "told": {
             "failure": {
-                "code": "extension.released",
+                "code": "storage.no-home",
                 "type": "refused",
-                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
-                "repair": "do it from the released Spwn; --plan still says what it would do",
-                "subject": "storage.erase"
+                "when": "the files of a home are erased and moved on This Mac alone",
+                "repair": "run it for This Mac",
+                "subject": "dev",
+                "said": "extension.no-home: dev",
+                "holds": {
+                    "code": "extension.no-home",
+                    "type": "refused",
+                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
+                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
+                    "subject": "dev"
+                }
             }
         }
     },
@@ -1765,11 +1701,11 @@
         },
         "told": {
             "failure": {
-                "code": "extension.released",
+                "code": "ports.reserved",
                 "type": "refused",
-                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
-                "repair": "do it from the released Spwn; --plan still says what it would do",
-                "subject": "ports.share"
+                "when": "the port is the machine's ssh, 22, or a port of the system, below 1024, which Spwn never shares",
+                "repair": "serve the program on a port from 1024 up, then share that one",
+                "subject": "dev: 22"
             }
         }
     },
@@ -1779,12 +1715,9 @@
         "target": "dev",
         "confirmed": true,
         "told": {
-            "failure": {
-                "code": "extension.released",
-                "type": "refused",
-                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
-                "repair": "do it from the released Spwn; --plan still says what it would do",
-                "subject": "storage.free"
+            "answer": {
+                "machine": "dev",
+                "free": 740
             }
         }
     },
@@ -1797,11 +1730,38 @@
         "typed": "com.example.sync",
         "told": {
             "failure": {
-                "code": "extension.released",
+                "code": "automations.no-job-manager",
                 "type": "refused",
-                "when": "the machine is still run by the released Spwn, so nothing acts on it before the swap",
-                "repair": "do it from the released Spwn; --plan still says what it would do",
-                "subject": "automations.remove"
+                "when": "the machine has no `launchctl`: only a Mac's jobs are read yet",
+                "repair": "list the automations of a Mac",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "machines.delete",
+        "input": {},
+        "target": "lab",
+        "typed": "lab",
+        "told": {
+            "failure": {
+                "code": "machine.running",
+                "type": "refused",
+                "when": "the machine runs, and a running machine is not deleted: what it holds would be lost",
+                "repair": "stop it with `machines stop \u003cmachine\u003e`, then delete it",
+                "subject": "lab"
+            }
+        }
+    },
+    {
+        "call": "machines.stop",
+        "input": {},
+        "target": "dev",
+        "confirmed": true,
+        "told": {
+            "answer": {
+                "name": "dev",
+                "state": "stopped"
             }
         }
     }
