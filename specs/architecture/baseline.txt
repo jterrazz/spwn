@@ -8,3 +8,7 @@ I-04 app/desktop/src/infrastructure/inbound/window/main.tsx 2 T5-DESKTOP the win
 I-04 app/desktop/src/infrastructure/inbound/window/over.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
 I-04 app/desktop/src/infrastructure/inbound/window/page.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
 I-04 app/desktop/src/infrastructure/inbound/window/sheet.tsx 2 T5-DESKTOP the window reaches the generic components by their path, which app/program.yaml does not need; app/desktop/src is T5-DESKTOP's alone
+I-35 core/engine/system/specs/system/bounded/bounded.real.test.ts 1 TP-SPECIFICATION a real.describe file, which the lot's next part turns into a cell spec and a contract spec on their specifications
+I-35 core/engine/system/specs/system/ended/ended.real.test.ts 1 TP-SPECIFICATION a real.describe file, which the lot's next part turns into a cell spec and a contract spec on their specifications
+I-35 core/engine/system/specs/system/runner/runner.real.test.ts 1 TP-SPECIFICATION a real.describe file, which the lot's next part turns into a cell spec and a contract spec on their specifications
+I-35 core/engine/system/specs/system/streams/streams.real.test.ts 1 TP-SPECIFICATION a real.describe file, which the lot's next part turns into a cell spec and a contract spec on their specifications
