@@ -1,4 +1,4 @@
-import { real } from '@spwn/sandbox';
+import { real } from '@spwn/test/cell';
 import { join } from 'node:path';
 
 import { context, install, Places, realSystem } from '../../__setup__/installed.ts';

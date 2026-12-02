@@ -30,33 +30,36 @@ export const workspace = members(
     'primitives/*/package',
     'app/engine',
     'app/cli',
-    'emulate',
-    'sandbox',
+    'packages/test',
 );
 
-// value: tier R's harness, a member of its own at the root: its public API, the folder of the box it reads, the
-// marker's predicate, and one test of tier R that declares two names and takes a folder from its box.
+// value: tier R's harness, a part of the test package: the public API of the package, the folder of the box it reads,
+// the marker's predicate, and one test of tier R that declares two names and takes a folder from its box.
 const harness = {
-    'sandbox/package.json': member('@spwn/sandbox', { exports: { '.': './src/index.ts' } }),
-    'sandbox/src/index.ts': "export { real } from './real.ts';\n",
-    'sandbox/src/real.ts':
+    'packages/test/package.json': member('@spwn/test', {
+        exports: {
+            './cases': './double/src/cases.ts',
+            './cell': './cell/src/index.ts',
+            './double': './double/src/index.ts',
+        },
+    }),
+    'packages/test/cell/src/index.ts': "export { real } from './real.ts';\n",
+    'packages/test/cell/src/real.ts':
         "import { existsSync } from 'node:fs';\nexport const real = { describe: (name: string) => existsSync(`/run/spwn-box/${name}`) };\n",
-    'sandbox/src/linux/marker.regex':
+    'packages/test/cell/src/linux/marker.regex':
         'github-actions throwaway runner, marked for TIER-R by amendment 61, [0-9]{4}\n',
-    'sandbox/specs/box.real.test.ts':
-        "import { real } from '../src/index.ts';\n\nconst said = 'a box';\n\nreal.describe('box', { on: ['linux'] }, (box) => {\n    test('one', () => {\n        box.folder(said);\n    });\n    test('two', () => {});\n});\n",
+    'packages/test/specs/box/box.real.test.ts':
+        "import { real } from '../../cell/src/index.ts';\n\nconst said = 'a box';\n\nreal.describe('box', { on: ['linux'] }, (box) => {\n    test('one', () => {\n        box.folder(said);\n    });\n    test('two', () => {});\n});\n",
 };
 
-// value: the emulator, a member of its own at the root: its public API, the ledgers an extension reads, and one file
-// of its source.
+// value: the emulator, a part of the test package: its public API, the ledgers an extension reads, and one file of
+// its source.
 const emulator = {
-    'emulate/package.json': member('@spwn/emulate', {
-        exports: { '.': './src/index.ts', './cases': './src/cases.ts' },
-    }),
-    'emulate/src/index.ts': "export { State } from './state.ts';\n",
-    'emulate/src/cases.ts': 'export const ledger = 0;\n',
-    'emulate/src/state.ts': 'export class State {}\n',
-    'emulate/specs/state.test.ts': "import { test } from 'bun:test';\nimport { State } from '../src/state.ts';\n",
+    'packages/test/double/src/index.ts': "export { State } from './state.ts';\n",
+    'packages/test/double/src/cases.ts': 'export const ledger = 0;\n',
+    'packages/test/double/src/state.ts': 'export class State {}\n',
+    'packages/test/specs/emulator/state.test.ts':
+        "import { test } from 'bun:test';\nimport { State } from '../../double/src/state.ts';\n",
 };
 
 // value: what the zone of the core hands the others: a contract or a composition of a brick, a brick of the kernel,
@@ -216,7 +219,7 @@ const extensions = {
     [localAdapter]: "import { constants } from 'node:fs';\n",
     'extensions/accounts/specs/fake/fake.ts': 'export const fake = 0;\n',
     'extensions/accounts/__tests__/accounts.test.ts':
-        "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport { State } from '@spwn/emulate';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
+        "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport { State } from '@spwn/test/double';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
     'extensions/accounts/display/contract.ts': 'export interface SignIns {}\n',
     'extensions/accounts/display/signins.ts':
         "import { api } from '@spwn/extension';\nimport type { SignIns } from './contract.ts';\n",

@@ -8,9 +8,9 @@ export const fixturesI29: readonly Fixture[] = [
         rule: 'I-29',
         breaks: 'a proof that makes every weak set say it holds anything',
         patch: {
-            'emulate/specs/emulator/patch.test.ts': 'WeakSet.prototype.has = () => true;\n',
+            'packages/test/specs/emulator/patch.test.ts': 'WeakSet.prototype.has = () => true;\n',
         },
-        says: [`emulate/specs/emulator/patch.test.ts: line 1 changes a built-in: ${why}`],
+        says: [`packages/test/specs/emulator/patch.test.ts: line 1 changes a built-in: ${why}`],
     },
     {
         rule: 'I-29',

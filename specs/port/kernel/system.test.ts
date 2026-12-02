@@ -1,5 +1,5 @@
 import { createSystem } from '@spwn/core/engine/system';
-import { settled } from '@spwn/emulate';
+import { settled } from '@spwn/test/double';
 
 import { caseRoot, machineOf, processOf } from './__setup__/emulated.ts';
 

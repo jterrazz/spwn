@@ -24,7 +24,7 @@ export const policyStates = {
 export type PolicyState = keyof typeof policyStates;
 
 // value: the branches of the emulated kernel the system brick's policy goes through, by the names of
-// emulate/src/kernel/branches.ts, each with the lines of the policy that take it: the gate's seeds must reach every one,
+// packages/test/double/src/kernel/branches.ts, each with the lines of the policy that take it: the gate's seeds must reach every one,
 // on both emulated systems.
 export const policyBranches = {
     'boot.fstat/done': 'held.ts:97 (opened), held.ts:176 (locked)',

@@ -1,4 +1,4 @@
-import { real } from '@spwn/sandbox';
+import { real } from '@spwn/test/cell';
 import { join } from 'node:path';
 
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';

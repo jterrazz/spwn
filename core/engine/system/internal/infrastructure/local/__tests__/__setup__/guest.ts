@@ -1,5 +1,5 @@
-import { settled as kit } from '@spwn/emulate';
-import { guest, guestMarker } from '@spwn/emulate/shim';
+import { settled as kit } from '@spwn/test/double';
+import { guest, guestMarker } from '@spwn/test/shim';
 
 // value: the folder the run stood in when the first suite of the guest was loaded.
 const came = process.cwd();

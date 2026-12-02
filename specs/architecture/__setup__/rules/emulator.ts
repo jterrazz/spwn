@@ -3,12 +3,12 @@ import ts from 'typescript';
 import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
 import {
-    emulatorFolder,
     isScript,
     marker,
     proof,
     walk,
-    within,
+    walkEmulator,
+    withinEmulator,
     zoneOf,
     zoneScripts,
 } from '../place.ts';
@@ -17,7 +17,17 @@ import { lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the name the emulator is imported by, the name of its member.
-export const emulatorName = '@spwn/emulate';
+export const emulatorName = '@spwn/test/double';
+// value: every name the package exposes of the emulator: its API, its cases, its data and its shim.
+const emulatorFaces = new Set([
+    emulatorName,
+    '@spwn/test/cases',
+    '@spwn/test/data',
+    '@spwn/test/shim',
+]);
+export function emulatorModule(module: string): boolean {
+    return emulatorFaces.has(module) || module.startsWith(`${emulatorName}/`);
+}
 
 // value: every TypeScript file outside the emulator: the zones', and the proofs of the root.
 function outside(tree: Tree): readonly string[] {
@@ -25,13 +35,13 @@ function outside(tree: Tree): readonly string[] {
 }
 
 function named(edge: Edge): boolean {
-    return edge.specifier === emulatorName || edge.specifier.startsWith(`${emulatorName}/`);
+    return emulatorModule(edge.specifier);
 }
 
 // value: an edge that lands in the emulator, by its name or by a path to one of its files.
 function reaches(edge: Edge): boolean {
     return (
-        (edge.target.kind === 'local' && within(edge.target.path, emulatorFolder)) ||
+        (edge.target.kind === 'local' && withinEmulator(edge.target.path)) ||
         (edge.target.kind === 'unexported' && named(edge))
     );
 }
@@ -80,14 +90,17 @@ export const throughItsApi: Rule = {
 
 // value: the one file that reads the package's data into a folder, and where that data stays, which the Go oracle reads
 // too.
-export const dataLoader = 'emulate/specs/__setup__/data.ts';
-// value: where the package reads its data (`emulate/src/data.ts`), the two functions that make the package's data and
+export const dataLoader = 'packages/test/specs/__setup__/data.ts';
+// value: where the package reads its data (`packages/test/double/src/data.ts`), the two functions that make the package's data and
 // the files that may name each: the loader reads the folder at a path, and the package's own tests of its strictness
 // write one in memory. A machine takes a folder the package made alone, so no other file makes the package's data.
-const reader = 'emulate/src/data.ts';
+const reader = 'packages/test/double/src/data.ts';
 const confined: ReadonlyMap<string, (file: string) => boolean> = new Map([
     ['loadPackageData', (file) => file === dataLoader || file === reader],
-    ['memoryPackageData', (file) => file.startsWith('emulate/specs/emulator/') || file === reader],
+    [
+        'memoryPackageData',
+        (file) => file.startsWith('packages/test/specs/emulator/') || file === reader,
+    ],
 ]);
 const dataSteps = ['specs', 'systems'] as const;
 const dataFolder = dataSteps.join('/');
@@ -179,7 +192,7 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
 }
 
 const one =
-    'the package data has one loader, emulate/specs/__setup__/data.ts, which a proof imports as @spwn/emulate/data: a folder built from it by hand can attest or declare what no real run did';
+    'the package data has one loader, packages/test/specs/__setup__/data.ts, which a proof imports as @spwn/test/data: a folder built from it by hand can attest or declare what no real run did';
 
 // invariant: the package's data, the cases, rows and ledgers of `specs/systems/`, is read into a folder by one loader
 // alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader
@@ -191,7 +204,7 @@ const one =
 // from parts that are not texts, and data copied through a function.
 export const loadedOnce: Rule = {
     check(tree) {
-        return [...new Set([...outside(tree), ...walk(tree, emulatorFolder, isScript)])]
+        return [...new Set([...outside(tree), ...walkEmulator(tree, isScript)])]
             .filter((file) => file !== dataLoader && !file.startsWith('specs/architecture/'))
             .flatMap((file) => builds(file, sourceOf(tree, file)));
     },
@@ -205,7 +218,7 @@ export const loadedOnce: Rule = {
 // by handing it programs, never by being named in it.
 export const standsAlone: Rule = {
     check(tree) {
-        return walk(tree, emulatorFolder, isScript).flatMap((file) =>
+        return walkEmulator(tree, isScript).flatMap((file) =>
             factsOf(tree, file)
                 .edges.filter(
                     (edge) => edge.target.kind === 'local' && zoneOf(tree, edge.target.path) !== '',
