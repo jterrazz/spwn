@@ -7,9 +7,11 @@ import type { Paired } from '../domain/mac.ts';
 // value: the paired Macs as the link reaches them: the Mac paired under a name, none for a name the book does not
 // hold; the packet of a wake sent on the local network; whether the Mac's engine answers now; who tells the owner; the
 // folder of the pre-boot known hosts; the wait before a told wake looks again, false once it is to look no more; and
-// how long a told wake looks, in milliseconds.
+// how long a told wake looks, in milliseconds; and who holds the watch of a told wake, which runs on after the wake
+// answered, until it settles: Go ran it as a goroutine, and here no promise is dropped.
 export type Macs = {
     readonly answers: (context: Context, name: string) => Promise<boolean>;
+    readonly held: (watch: Promise<void>) => void;
     readonly known: string;
     readonly look: (context: Context) => Promise<boolean>;
     readonly mac: (context: Context, name: string) => Promise<Paired | undefined>;
@@ -95,7 +97,7 @@ export async function wake(macs: Macs, context: Context, input: WakeInput): Prom
         }
     }
     if (tell) {
-        void watched(macs, context, input.mac);
+        macs.held(watched(macs, context, input.mac));
     }
     return { mac: input.mac, sent: send, told: tell };
 }

@@ -13,6 +13,7 @@ class Pairing {
     looked = 0;
     readonly sent: Uint8Array[] = [];
     readonly told: string[] = [];
+    readonly watches: Promise<void>[] = [];
     readonly #answers: readonly boolean[];
     readonly #fails: Error | undefined;
     readonly #sendTo: Error | undefined;
@@ -39,6 +40,9 @@ class Pairing {
             answers: async () => {
                 this.asked += 1;
                 return await Promise.resolve(this.#answers[this.asked - 1] === true);
+            },
+            held: (watch) => {
+                this.watches.push(watch);
             },
             known: '/state/ssh',
             look: async () => {

@@ -68,7 +68,7 @@ describe('here', () => {
         expect(said).toStrictEqual([false, true, true, true]);
     });
 
-    test('no call of the machines declares the refusal of a machine the released Spwn runs', () => {
+    test('no call of the machines declares machine.released, a refusal of the old program', () => {
         // Given - every call the brick declares
         const declared = [
             cleanup,
@@ -94,7 +94,7 @@ describe('here', () => {
             one.errors.filter((mode) => mode.code === 'machine.released').map(() => one.name),
         );
 
-        // Then - none names it: nothing of the program coexists with the released Spwn
+        // Then - none names it: nothing of the program coexists with the old one
         expect(released).toStrictEqual([]);
     });
 });
