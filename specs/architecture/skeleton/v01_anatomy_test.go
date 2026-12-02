@@ -45,4 +45,13 @@ var fixturesV01 = []fixture{
 	{anatomy, "a folder of a brick that holds no TypeScript", func(f map[string]string) {
 		f["core/kernel/call/notes/soon.md"] = "soon\n"
 	}, ""},
+	{anatomy, "a folder of TypeScript in the kernel that is no brick", func(f map[string]string) {
+		f["core/kernel/helpers/x.ts"] = "export {};\n"
+	}, ""},
+	{anatomy, "a file of TypeScript at the root of a zone", func(f map[string]string) {
+		f["core/kernel/x.ts"] = "export {};\n"
+	}, ""},
+	{anatomy, "a file of TypeScript among the zones of core", func(f map[string]string) {
+		f["core/x.ts"] = "export {};\n"
+	}, ""},
 }
