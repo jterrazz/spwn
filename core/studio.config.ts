@@ -9,6 +9,12 @@ export default defineConfig({
     presets: [test({ runner: 'bun' })],
     typescript: {
         architecture: { layers: brickLayers('[^/]+/[^/]+') },
+        knip: {
+            entry: {
+                'engine/system/specs/system/__setup__/escaping.ts':
+                    "the process the system's escaped-child test spawns, so the descriptors it counts are the engine's alone, imported by no module",
+            },
+        },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
             reason: "core's tests run on bun test, whose globals it declares, as app/engine does",
