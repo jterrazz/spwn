@@ -1,6 +1,6 @@
 import { markerForm } from '../linux/box.ts';
 import { mounted } from '../linux/folder.ts';
-import { collected, pattern } from '../real.ts';
+import { collected, pattern, real } from '../real.ts';
 
 // value: the JUnit report of a listing run of a describe `runner`, an inner describe in it, its last test named as given.
 const report = (last: string): string =>
@@ -64,6 +64,15 @@ describe('tiers', () => {
         expect(() =>
             collected('runner', report('exit &quot;300&quot; &lt;is&gt; refused')),
         ).toThrow('refused: runner declares "exit "300" <is> refused" twice');
+    });
+
+    test('a describe of tier R declared on no system is refused on any host', () => {
+        // Given - a declaration whose list of systems is empty
+
+        // Then - it is refused before anything is registered
+        expect(() => {
+            real.describe('nowhere', { on: [] }, () => undefined);
+        }).toThrow('refused: nowhere is declared on no system');
     });
 
     test('the mount that holds a folder is the longest that leads to it, the last mounted when two stand at one place', () => {

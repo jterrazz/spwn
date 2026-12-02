@@ -37,7 +37,7 @@ export function pattern(described: string, title: string): string {
 
 // value: the pattern a listing run is handed, which no test's name matches: bun test then runs no test and says each
 // one, skipped, in its JUnit report.
-const listing = '^spwn-sandbox-listing$';
+const nothing = '^spwn-sandbox-listing$';
 
 const entities: Readonly<Record<string, string>> = {
     amp: '&',
@@ -128,13 +128,13 @@ function listed(file: string, described: string): readonly string[] {
     const folder = join(currentRun(), 'ran', listingFolder);
     mkdirSync(folder, { recursive: true });
     const report = join(currentRun(), 'ran', `listing-${process.pid}.xml`);
-    Bun.spawnSync(
+    const listing = Bun.spawnSync(
         [
             process.execPath,
             'test',
             file,
             '-t',
-            listing,
+            nothing,
             '--reporter=junit',
             `--reporter-outfile=${report}`,
         ],
@@ -142,6 +142,11 @@ function listed(file: string, described: string): readonly string[] {
     );
     const names = existsSync(report) ? collected(described, readFileSync(report, 'utf8')) : [];
     rmSync(report, { force: true });
+    if (names.length === 0) {
+        throw new Error(
+            `refused: ${file} declares no test in ${described}: its body threw, declared none, or stands inside another describe, and a file of tier R that lists no name would pass having run nothing\n${listing.stderr.toString()}`,
+        );
+    }
     return names;
 }
 
@@ -175,7 +180,8 @@ function boxed(
     };
 }
 
-// invariant: a test of tier R declares it here, and its body declares its tests with bun's own `test`. Inside a box,
+// invariant: a test of tier R declares it here, on one system at least, and its body declares its tests with bun's
+// own `test`; a file whose listing run names no test fails, whatever made it name none. Inside a box,
 // and in a listing run, the body is registered as it is: bun test runs the one test the box was asked for, or none.
 // On a marked Linux guest in a run, the names are listed by a run of the file that runs no test, and each becomes a
 // test that opens a box of its own and requires exactly one test run in it. On the marked macOS VM, a body `on`
@@ -183,6 +189,11 @@ function boxed(
 // every listed name ran.
 export const real = {
     describe(described: string, declaration: Declaration, body: Body): void {
+        if (declaration.on.length === 0) {
+            throw new Error(
+                `refused: ${described} is declared on no system, and would be skipped everywhere: on names linux, macos or both`,
+            );
+        }
         if (inBox()) {
             describe(described, () => {
                 body(inLinuxBox);
