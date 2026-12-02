@@ -139,6 +139,24 @@ describe('door', () => {
         expect(served).toStrictEqual([]);
     });
 
+    // invariant: a Mac is dialed only to the key this Mac paired for it: a door that answers with another key is refused
+    // before this Mac's key signs anything.
+    test('a door that answers with another key than the one paired is refused before anything is signed', async () => {
+        // Given - a door that answers with its own key, and a dialer that paired another
+        const context = background();
+        const [mini, studio, paired] = [new Held(), new Held(), new Held()];
+        const [near, far] = await pair();
+        void outcome(answer({ key: mini.key, recognize: book(studio) }, context, far));
+
+        // When - the dialer dials under the print it paired
+        const said = await refusal(dial(context, near, studio.key, paired.fingerprint));
+        far.destroy();
+
+        // Then - it is refused as another key, and its key signed nothing
+        expect(said).toContain('another key than the one this Mac paired');
+        expect(studio.signed).toBe(0);
+    });
+
     // invariant: a peer that connects and never speaks is cut once the handshake's ten seconds are spent: the door
     // arms that limit before the handshake, and its connection ends when the limit is reached, with nothing proved.
     test('testAPeerThatStallsIsCutAtTheHandshakeLimit', async () => {
