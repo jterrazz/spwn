@@ -1,4 +1,4 @@
-import { filesOf } from './files.ts';
+import { filesOf } from '../../__setup__/files.ts';
 import type { Rule } from './rule.ts';
 import { load } from './tree.ts';
 import type { Tree } from './tree.ts';

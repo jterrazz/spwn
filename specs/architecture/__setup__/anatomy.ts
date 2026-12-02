@@ -1,4 +1,4 @@
-import type { Entry } from './files.ts';
+import type { Entry } from '../../__setup__/files.ts';
 import { brickPaths, coreFile, isScript, kernel, marker, walk, zonePaths } from './place.ts';
 import type { Rule } from './rule.ts';
 import { artefact } from './tree.ts';

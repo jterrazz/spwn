@@ -70,6 +70,7 @@ export function tree(
         'specs/architecture/baseline.txt':
             'I-04 a.tsx 2 T5-DESKTOP a reason\nI-04 b.tsx 4 T5-DESKTOP a reason\n',
         'specs/port/compared.txt': 'engine.status compared\nmachines.list owed\n',
+        'specs/port/stories-passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
         'specs/port/untranslated.txt': 'a_test.go::TestA owed by T1-HOST: why\n',
         'specs/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
         'specs/systems/pending.txt': 'a\nb\n',
@@ -90,6 +91,7 @@ export const written = [
     'extensions/ports/specs/stories/pending.txt ceiling 4',
     'plugin-api ceiling 7',
     'specs/architecture/baseline.txt ceiling 6',
+    'specs/port/stories-passing.txt floor 1',
     'specs/port/untranslated.txt ceiling 1',
     'specs/systems/pending.txt ceiling 2',
     '',

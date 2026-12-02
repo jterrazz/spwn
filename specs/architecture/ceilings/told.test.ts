@@ -1,6 +1,6 @@
-import { filesOf } from '../__setup__/files.ts';
+import { filesOf } from '../../__setup__/files.ts';
+import { answersNotOpen, notOpenSentence, standsFor } from '../../__setup__/told.ts';
 import { countsOf, held, measure } from './__setup__/ceilings.ts';
-import { answersNotOpen, notOpenSentence, standsFor } from './__setup__/told.ts';
 import { messages, tree, without, written } from './__setup__/tree.ts';
 
 const sentence = notOpenSentence(messages);

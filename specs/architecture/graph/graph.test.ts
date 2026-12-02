@@ -1,5 +1,5 @@
+import { filesOf } from '../../__setup__/files.ts';
 import { member, sound } from '../__fixtures__/sound.ts';
-import { filesOf } from '../__setup__/files.ts';
 import { factsOf } from '../__setup__/graph.ts';
 import { memberOf } from '../__setup__/members.ts';
 import { load } from '../__setup__/tree.ts';

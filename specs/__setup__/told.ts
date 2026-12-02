@@ -1,4 +1,4 @@
-import type { Files } from '../../__setup__/files.ts';
+import type { Files } from './files.ts';
 
 // value: one run of a story as a pending list reads it: the words after the program's name, joined by one space, the
 // status it must exit with when it says one, and what it must print, each of its two streams followed by a newline.

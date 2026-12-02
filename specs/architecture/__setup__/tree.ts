@@ -1,6 +1,6 @@
+import type { Files } from '../../__setup__/files.ts';
 import { listOf, parsed, textOf } from './fields.ts';
 import type { Fields } from './fields.ts';
-import type { Files } from './files.ts';
 import { membersOf } from './members.ts';
 import type { Member } from './members.ts';
 

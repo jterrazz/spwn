@@ -15,6 +15,10 @@ export default defineConfig({
                     'the program every name of a world of fake programs on the PATH runs, by its path',
                 'systems/oracle/__setup__/own-tart.ts':
                     "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
+                'port/__setup__/stories-run.ts':
+                    'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
+                'port/__setup__/layer-run.ts':
+                    'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
                 'port/__setup__/plan.ts':
                     'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
                 'shipped/__setup__/check.ts':
