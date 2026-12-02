@@ -213,7 +213,10 @@ describe('carried', () => {
         const plain = 'hunter2-the-plain-text';
         const slipping = bind(
             { ...asking, errors: [], example: 'specimen slip', name: 'specimen.slip' },
-            async () => await Promise.resolve(Reflect.apply(Buffer.alloc, Buffer, [plain])),
+            async () => {
+                const made: unknown = Reflect.apply(Buffer.alloc.bind(Buffer), undefined, [plain]);
+                return await Promise.resolve({ made });
+            },
         );
         const told = await demo(recorded([slipping], [])).told(background(), ['specimen', 'slip']);
 

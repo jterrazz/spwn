@@ -30,7 +30,7 @@ function thrownBy(run: () => unknown): unknown {
 
 const secretish = 'hunter2-the-plain-text';
 
-describe('meta', () => {
+describe('panic', () => {
     test('a panic is what no code threw on purpose, never an error of the platform or a failure', () => {
         // Given - what a call may throw: a value, a slip of the code, the platform's errors, a failure, wrapped
         const thrown: readonly (readonly [string, unknown])[] = [
@@ -45,10 +45,25 @@ describe('meta', () => {
                 'a slip that holds a failure',
                 new TypeError('while saving', { cause: full.of('data') }),
             ],
-            ['readFileSync(undefined)', thrownBy(() => Reflect.apply(readFileSync, undefined, [undefined]))],
-            ['Buffer.from(5)', thrownBy(() => Reflect.apply(Buffer.from, Buffer, [5]))],
+            [
+                'readFileSync(undefined)',
+                thrownBy(() => {
+                    Reflect.apply(readFileSync, undefined, [undefined]);
+                }),
+            ],
+            [
+                'Buffer.from(5)',
+                thrownBy(() => {
+                    Reflect.apply(Buffer.from.bind(Buffer), undefined, [5]);
+                }),
+            ],
             ['Buffer.alloc(-1)', thrownBy(() => Buffer.alloc(-1))],
-            ['assert.strictEqual', thrownBy(() => { assert.strictEqual(secretish, 'x'); })],
+            [
+                'assert.strictEqual',
+                thrownBy(() => {
+                    assert.strictEqual(secretish, 'x');
+                }),
+            ],
         ];
 
         // Then - only the value and the slips of the code are panics, the platform's argument slips (ERR_) included
