@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { SystemDefinition } from './define.ts';
+import type { Program, SystemDefinition } from './define.ts';
 import { macosSystem, ubuntuSystem } from './definitions.ts';
 import { declaredList, declaredNames, hostNames } from './hosts.ts';
 import { Fake } from './machine.ts';
@@ -11,9 +11,11 @@ import { State } from './program.ts';
 import type { Model } from './program.ts';
 import { RefusedError } from './refused.ts';
 import type { Held } from './refused.ts';
+import type { Slice } from './slice.ts';
+import { packageSlices } from './slices.ts';
 
 // value: one system a machine runs, as a proof sees it: its name, its programs, the state a fresh machine of it starts
-// from, the programs a proof made up for it, and the attestation its answers are held to.
+// from, the programs a proof made up for it and the slices they declare, and the attestation its answers are held to.
 
 export class System {
     attestation: Held | undefined;
@@ -22,6 +24,7 @@ export class System {
     ledgers: ReadonlyMap<string, Ledger> = new Map();
     readonly name: string;
     own: Model[] = [];
+    slices: readonly Slice<unknown>[] = packageSlices;
 
     constructor(named: string, capabilities: string[], ground: State) {
         this.name = named;
@@ -66,7 +69,7 @@ export class System {
     // never stands for a program the package models, nor for a program the host keeps when it is declared.
 
     extended(
-        programs: readonly Model[],
+        programs: readonly Program[],
         on: readonly string[],
         ledgers: ReadonlyMap<string, Ledger>,
     ): System {
@@ -96,6 +99,7 @@ export class System {
         next.own = [...this.own, ...programs];
         next.capabilities = [...this.capabilities, ...on];
         next.ledgers = new Map([...this.ledgers, ...ledgers]);
+        next.slices = [...this.slices, ...programs.flatMap((each) => each.slices)];
         return next;
     }
 
@@ -147,6 +151,7 @@ export class System {
         const next = new System(this.name, [...this.capabilities], this.ground.clone());
         next.own = [...this.own];
         next.ledgers = this.ledgers;
+        next.slices = this.slices;
         next.attestation = this.attestation;
         return next;
     }

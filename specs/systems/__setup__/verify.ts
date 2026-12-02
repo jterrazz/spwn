@@ -5,7 +5,7 @@ import type { Case, Run, Tree } from './case.ts';
 import { Fake } from './machine.ts';
 import { name as claimName, quote } from './program.ts';
 import type { Model } from './program.ts';
-import { messageOf } from './refused.ts';
+import { messageOf, RefusedError } from './refused.ts';
 import { all, models } from './systems.ts';
 import type { System } from './systems.ts';
 
@@ -73,26 +73,59 @@ function differences(where: string, run: Run, answer: Run, system: System): stri
     ].filter((finding) => finding !== '');
 }
 
-function started(machine: Fake, path: string, program: string, c: Case): string | undefined {
+// value: the word of `serve:` whose variables are slices a case starts from, each named by the slice and valued in
+// JSON: the grammar of a case is the shared test framework's, closed, and `serve:` is where a case lays a state.
+
+const givenWord = 'given';
+
+// invariant: a slice a case gives is one the machine holds, its value JSON that a write of the slice takes.
+
+function given(machine: Fake, system: System, slices: Readonly<Record<string, string>>): void {
+    for (const [name, written] of Object.entries(slices)) {
+        const slice = system.slices.find((each) => each.name === name);
+        if (slice === undefined) {
+            throw new RefusedError(`given ${name}: no slice of the machine is named so`);
+        }
+        let value: unknown;
+        try {
+            value = JSON.parse(written);
+        } catch {
+            throw new RefusedError(`given ${name}: its value is no JSON`);
+        }
+        try {
+            machine.state.write(slice, value);
+        } catch (error) {
+            throw new RefusedError(`given ${name}: ${messageOf(error)}`);
+        }
+    }
+}
+
+function started(machine: Fake, system: System, path: string, c: Case): string | undefined {
+    const program = programOf(path);
+    const where = `${path} on ${system.name}`;
     try {
         for (const entry of c.serve) {
             const words = Object.entries(entry);
             if (words.length !== 1) {
-                return `${path} on ${machine.system.name}: serve: an entry is one word and its variables`;
+                return `${where}: serve: an entry is one word and its variables`;
             }
             for (const [word, env] of words) {
-                machine.serve(program, word, env);
+                if (word === givenWord) {
+                    given(machine, system, env);
+                } else {
+                    machine.serve(program, word, env);
+                }
             }
         }
     } catch (error) {
-        return `${path} on ${machine.system.name}: ${messageOf(error)}`;
+        return `${where}: ${messageOf(error)}`;
     }
     return undefined;
 }
 
 function runsOf(machine: Fake, system: System, path: string, c: Case): string[] {
     const program = programOf(path);
-    const refused = started(machine, path, program, c);
+    const refused = started(machine, system, path, c);
     if (refused !== undefined) {
         return [refused];
     }

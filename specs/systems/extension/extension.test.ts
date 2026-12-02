@@ -9,7 +9,10 @@ import {
 import { ledger } from '@spwn/specs/systems/cases';
 import { join } from 'node:path';
 
+import { mapTree } from '../__setup__/case.ts';
+import { verifying } from '../__setup__/ledgers.ts';
 import { refusal } from '../__setup__/proof.ts';
+import { verify } from '../__setup__/verify.ts';
 import { bell } from './__fixtures__/bells/specs/__setup__/programs/bell/program.ts';
 import { rung } from './__fixtures__/bells/specs/__setup__/programs/rung.ts';
 
@@ -52,6 +55,31 @@ describe('extension', () => {
             ['bell/cases/rings.spec.yaml', 'bell/cases/rung.spec.yaml'],
             ['bell/cases/rings.spec.yaml', 'bell/cases/rung.spec.yaml'],
             read.listed,
+        ]);
+    });
+
+    test('a case gives a slice the machine holds, in JSON a write takes, or is refused', () => {
+        // Given - four cases of the bell: one gives its slice, one a slice nobody declares, one no JSON, one a refused value
+        const head =
+            'description: given\nenv:\n    - HOME=$WORKDIR\nserve:\n    - given:\n          ';
+        const runs =
+            '\nruns:\n    - command: rung\n      exit: 0\n      stdout: |\n          gate\n';
+        const { findings } = verify(
+            mapTree({
+                'bell/cases/gone.spec.yaml': `${head}bells/gone: '{}'${runs}`,
+                'bell/cases/kept.spec.yaml': `${head}bells/rung: '{"bells":["gate"]}'${runs}`,
+                'bell/cases/torn.spec.yaml': `${head}bells/rung: '{"bells":'${runs}`,
+                'bell/cases/three.spec.yaml': `${head}bells/rung: '{"bells":3}'${runs}`,
+            }),
+            verifying([bell]),
+            '*/cases/*.spec.yaml',
+        );
+
+        // Then - the first agrees, and each other is refused with the slice named
+        expect(findings).toStrictEqual([
+            'bell/cases/gone.spec.yaml on ubuntu-24.04: given bells/gone: no slice of the machine is named so',
+            'bell/cases/three.spec.yaml on ubuntu-24.04: given bells/rung: a value of bells/rung is refused: a slice takes what its check takes, JSON alone',
+            'bell/cases/torn.spec.yaml on ubuntu-24.04: given bells/rung: its value is no JSON',
         ]);
     });
 

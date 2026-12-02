@@ -1,15 +1,10 @@
 description: the bells rung are said one a line, in the order they rang
 env:
     - HOME=$WORKDIR
+serve:
+    - given:
+          bells/rung: '{"bells":["door","hall"]}'
 runs:
-    - command: ring door
-      exit: 0
-      stdout: |
-          {{iso8601}} door
-    - command: ring hall
-      exit: 0
-      stdout: |
-          {{iso8601}} hall
     - command: rung
       exit: 0
       stdout: |
