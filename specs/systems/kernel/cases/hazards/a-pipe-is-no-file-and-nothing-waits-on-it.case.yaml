@@ -24,4 +24,5 @@ calls:
       }
 then:
     folders: { home: [folder, pipe] }
-branches: [boot.fstat/done, boot.read/done, fstatat/ENOTDIR, openat/ENOTDIR, openat/ENXIO, openat/opened]
+branches:
+    [boot.fstat/done, boot.read/done, fstatat/ENOTDIR, openat/ENOTDIR, openat/ENXIO, openat/opened]

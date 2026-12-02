@@ -16,10 +16,11 @@ export function without(mode: number, mask: number): number {
     return kept;
 }
 
-// invariant: a mode is given the nine low bits alone: the sticky, set-group and set-user bits are kept, dropped or
-// refused by rules no kernel case shows yet, so a mode that holds one is refused, never answered by guess.
+// invariant: a mode past the nine low bits is refused: no kernel case shows the three high bits' rules.
 export function lowBits(mode: number): number {
-    return mode >= 0o1000 ? unproven(`the mode ${mode.toString(8)} (octal), past the nine low bits`) : mode;
+    return mode >= 0o1000
+        ? unproven(`the mode ${mode.toString(8)} (octal), past the nine low bits`)
+        : mode;
 }
 
 // value: the mode a link is made at: every bit on Linux, every bit the mask leaves on Darwin.

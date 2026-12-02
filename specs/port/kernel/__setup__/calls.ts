@@ -164,7 +164,10 @@ export const verbs: Readonly<Record<string, Verb>> = {
             number(call, 'mode', 0),
         ),
     openExclusive: async (run, call) =>
-        await run.kernel.boot.openExclusive(join(run.root, named(call, 'path')), number(call, 'mode')),
+        await run.kernel.boot.openExclusive(
+            join(run.root, named(call, 'path')),
+            number(call, 'mode'),
+        ),
     openFile: async (run, call) =>
         await run.kernel.boot.openFile(join(run.root, named(call, 'path'))),
     openFolder: async (run, call) =>

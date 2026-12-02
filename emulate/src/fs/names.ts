@@ -16,13 +16,15 @@ function wellFormed(text: string, what: string): void {
 }
 
 // invariant: a name is looked up or made only when a kernel case could show what it answers: whole characters, at most
-// 255 bytes, and on Darwin ASCII alone, since no case shows its Unicode foldings (é in its two forms, ß, the sigmas).
+// 255 bytes, and on Darwin printable ASCII alone, since no case shows its foldings (é in its two forms, ß, the sigmas).
 export function nameKnown(name: string, caseless: boolean): void {
     wellFormed(name, 'a name');
     if (bytesOf(name) > longestName) {
-        unproven(`a name of ${String(bytesOf(name))} bytes, past the ${String(longestName)} a name holds`);
+        unproven(
+            `a name of ${String(bytesOf(name))} bytes, past the ${String(longestName)} a name holds`,
+        );
     }
-    if (caseless && [...name].some((each) => (each.codePointAt(0) ?? 0) > 0x7f)) {
+    if (caseless && !/^[ -~]*$/u.test(name)) {
         unproven(`the name ${JSON.stringify(name)} on Darwin, outside ASCII`);
     }
 }
@@ -32,7 +34,9 @@ export function nameKnown(name: string, caseless: boolean): void {
 export function pathKnown(path: string, what = 'a path'): void {
     wellFormed(path, what);
     if (bytesOf(path) > longestPath) {
-        unproven(`${what} of ${String(bytesOf(path))} bytes, past the ${String(longestPath)} it holds`);
+        unproven(
+            `${what} of ${String(bytesOf(path))} bytes, past the ${String(longestPath)} it holds`,
+        );
     }
     if (path.length > 1 && path.endsWith('/')) {
         unproven(`${what} ending in a slash, ${JSON.stringify(path)}`);
