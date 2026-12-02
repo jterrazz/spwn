@@ -10,11 +10,11 @@ export interface Answers {
     readonly done: (call: () => void) => Promise<Answer<undefined>>;
 }
 
-// invariant: what the emulated kernel does not hold yet is refused, never answered: the processes, the sockets and
-// the stream a process is held by are EMULATE-PROCESS's, and an answer nobody proved is no answer.
+// invariant: what the emulated kernel does not hold yet is refused, never answered: the peer of a connection and the
+// stream a process is held by have no case yet, and an answer nobody proved is no answer.
 export function unheld(verb: string): never {
     throw new RefusedError(
-        `nobody has proven what ${verb} answers on the emulated kernel yet: it comes with EMULATE-PROCESS`,
+        `nobody has proven what ${verb} answers on the emulated kernel yet: add a case`,
     );
 }
 

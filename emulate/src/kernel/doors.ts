@@ -8,6 +8,10 @@ import { mkdirat, readdir, unlinkat } from './folders.ts';
 import { linkat, readlinkat, symlinkat } from './links.ts';
 import { fstatat, openat } from './open.ts';
 import { renameat } from './rename.ts';
+import { groupOf } from '../processes/signals.ts';
+import type { Own } from '../processes/signals.ts';
+import type { Sockets } from '../processes/sockets.ts';
+import type { Processes } from '../processes/table.ts';
 import type { Doorway } from './way.ts';
 
 // value: an account the machine's list of users holds: its name and its home.
@@ -19,7 +23,9 @@ export interface Account {
 // value: what the machine tells the kernel of the world: the account of a user, and the seed of its draws.
 export interface World {
     readonly account: (uid: number) => Account | undefined;
+    readonly processes: Processes;
     readonly seed: number;
+    readonly sockets: Sockets;
 }
 
 // value: the bytes the emulated door is, which the machine's kernel loads and no other.
@@ -63,7 +69,12 @@ function namesOf(way: Doorway, { answered, done }: Answers) {
 }
 
 // value: the verbs of the emulated door, each answered as a promise over the process's files and descriptors.
-export function doorOf(way: Doorway, answers: Answers, world: World, closed: (fd: number) => void) {
+export function doorOf(
+    way: Doorway,
+    answers: Answers,
+    world: World & { readonly own: Own },
+    closed: (fd: number) => void,
+) {
     const { answered, done } = answers;
     const { actor, descriptors } = way;
     return {
@@ -78,7 +89,8 @@ export function doorOf(way: Doorway, answers: Answers, world: World, closed: (fd
             await done(() => {
                 descriptors.flock(fd, operation);
             }),
-        getpgid: async (_pid: number) => await Promise.resolve(unheld('getpgid')),
+        getpgid: async (pid: number) =>
+            await answered(() => groupOf(world.processes, world.own, pid, 'pgid')),
         getpwuid: async () =>
             await answered(() => {
                 const account = world.account(actor.uid);
@@ -87,7 +99,8 @@ export function doorOf(way: Doorway, answers: Answers, world: World, closed: (fd
                 }
                 return account;
             }),
-        getsid: async (_pid: number) => await Promise.resolve(unheld('getsid')),
+        getsid: async (pid: number) =>
+            await answered(() => groupOf(world.processes, world.own, pid, 'sid')),
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered(() => openat(way, dir, name, { flags, mode })),
         peercred: async (_connection: object) => await Promise.resolve(unheld('peercred')),

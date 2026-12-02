@@ -1,5 +1,4 @@
 import type { Actor } from '../fs/types.ts';
-import { RefusedError } from '../refused.ts';
 import { unheld } from './answers.ts';
 import type { Descriptors } from './opened.ts';
 
@@ -28,9 +27,11 @@ export function actorOf(given: ProcessOptions): Actor {
 }
 
 // value: what a process says of itself: who it is, what it lets go of when it ends, and the streams that are not held.
+// Its end lets go of what it was handed, the last first, closes every descriptor, and throws, its code the cause, as
+// a proof's process ends.
 export function selfOf(
     actor: Actor,
-    given: ProcessOptions,
+    pid: number,
     held: { readonly descriptors: Descriptors; readonly releasing: Releasable[] },
 ) {
     const { descriptors, releasing } = held;
@@ -45,11 +46,11 @@ export function selfOf(
                 }
             }
             descriptors.closeAll();
-            throw new RefusedError(`the emulated process ended with ${String(code)}`);
+            throw new Error(`the emulated process ended with ${String(code)}`, { cause: code });
         },
         gid: actor.gid,
         held: () => unheld('the stream a process is held by'),
-        pid: given.pid ?? 4242,
+        pid,
         releaseAtExit: (handle: Releasable) => {
             releasing.push(handle);
         },

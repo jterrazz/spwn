@@ -1,5 +1,11 @@
 import type { Files } from '../fs/files.ts';
-import { answersOf, unheld } from './answers.ts';
+import { RefusalError } from '../fs/refusal.ts';
+import { kill } from '../processes/signals.ts';
+import type { Own, Sent } from '../processes/signals.ts';
+import { dialled, listened } from '../processes/sockets.ts';
+import { spawned } from '../processes/spawn.ts';
+import type { Spawn } from '../processes/spawn.ts';
+import { answersOf } from './answers.ts';
 import { bootOf } from './boots.ts';
 import { doorOf } from './doors.ts';
 import type { World } from './doors.ts';
@@ -20,8 +26,8 @@ function drawn(seed: number): (count: number) => Uint8Array {
 }
 
 // value: the emulated kernel of one process of the machine: every verb of the contract the system brick stands on,
-// over the machine's files, each answered as a promise; a refusal is the number its system gives it, and a code no
-// system numbers, as the runtime throws one, is numbered below zero as the real kernel numbers it.
+// over the machine's files and processes, each answered as a promise; a refusal is the number its system gives it,
+// and a code no system numbers, as the runtime throws one, is numbered below zero as the real kernel numbers it.
 export function emulatedKernel(files: Files, given: ProcessOptions, world: World) {
     const numbers = numbersOf(files.state.system);
     const thrown: string[] = [];
@@ -30,6 +36,10 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     const way: Doorway = { actor, descriptors, files, numbers };
     const releasing: Releasable[] = [];
     const answers = answersOf(numbers, thrown);
+    const { answered, done } = answers;
+    const { processes, sockets } = world;
+    const pid = processes.number(given.pid ?? 4242);
+    const own: Own = { pgid: pid, pid, sid: pid };
 
     function closed(fd: number): void {
         descriptors.close(fd);
@@ -40,25 +50,37 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     }
 
     return {
-        boot: bootOf(way, answers, closed, doorOf(way, answers, world, closed)),
+        boot: bootOf(way, answers, closed, doorOf(way, answers, { ...world, own }, closed)),
         clock: {
             monotonic: () => files.state.clock,
             now: () => files.state.clock,
             timer: async (at: number, _cancelled?: AbortSignal) => {
                 files.state.clock = Math.max(files.state.clock, at);
+                processes.reached(files.state.clock);
                 await Promise.resolve();
             },
         },
-        dial: async (_path: string) => await Promise.resolve(unheld('dial')),
+        dial: async (path: string) => await answered(() => dialled(way, sockets, processes, path)),
         isatty: async (_fd: number) => await Promise.resolve({ value: false }),
-        kill: async (_pid: number, _signal: 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM') =>
-            await Promise.resolve(unheld('kill')),
-        listen: async (_dir: number, _name: string, _mode: number) =>
-            await Promise.resolve(unheld('listen')),
+        kill: async (target: number, signal: Sent) =>
+            await done(() => {
+                kill(processes, { actor, own }, target, signal);
+            }),
+        listen: async (dir: number, name: string, mode: number) =>
+            await answered(() => listened(way, sockets, processes, { dir, mode, name })),
         named: namedBy(files.state.system, thrown),
         random: drawn(world.seed),
-        self: selfOf(actor, given, { descriptors, releasing }),
-        spawn: async (_spawn: unknown) => await Promise.resolve(unheld('spawn')),
+        self: selfOf(actor, pid, { descriptors, releasing }),
+        spawn: async (spawn: Spawn) =>
+            await answered(() => {
+                const child = spawned({ actor, files, processes, self: own }, spawn);
+                if (child === 'absent') {
+                    processes.took('spawn/ENOENT');
+                    throw new RefusalError('ENOENT');
+                }
+                processes.took('spawn/started');
+                return child;
+            }),
     };
 }
 

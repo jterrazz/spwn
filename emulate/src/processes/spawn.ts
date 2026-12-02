@@ -1,0 +1,218 @@
+import type { Files } from '../fs/files.ts';
+import { RefusalError } from '../fs/refusal.ts';
+import type { Actor } from '../fs/types.ts';
+import { placeOf } from '../kernel/boot.ts';
+import { Pipe } from './pipe.ts';
+import { modelled } from './programs.ts';
+import type { Modelled, Running } from './programs.ts';
+import { unproven } from './table.ts';
+import type { Ending, Exit, Proc, Processes } from './table.ts';
+
+// value: a program to start, as the kernel's contract says it.
+export interface Spawn {
+    readonly args: readonly string[];
+    readonly environment: Readonly<Record<string, string>>;
+    readonly folder?: string;
+    readonly program: string;
+    readonly session: boolean;
+    readonly streams: 'attended' | 'piped';
+}
+
+// value: a program started, as the kernel's contract says it.
+export interface Child {
+    readonly end: () => Promise<void>;
+    readonly errors: () => Promise<Uint8Array | undefined>;
+    readonly exited: Promise<Exit>;
+    readonly output: () => Promise<Uint8Array | undefined>;
+    readonly pid: number;
+    readonly write: (bytes: Uint8Array) => Promise<{ readonly value: number }>;
+}
+
+// value: who starts a program: the machine's files and processes, the user it acts as, and its own process.
+export interface Starter {
+    readonly actor: Actor;
+    readonly files: Files;
+    readonly processes: Processes;
+    readonly self: { readonly pgid: number; readonly pid: number; readonly sid: number };
+}
+
+const encoder = new TextEncoder();
+
+// invariant: a process ended parks every step it would take next for ever, so nothing it would still read, say or
+// start reaches the machine.
+async function parked<Value>(proc: Proc, step: () => Promise<Value>): Promise<Value> {
+    const told = await step();
+    if (!proc.alive) {
+        await new Promise<never>(() => undefined);
+    }
+    return told;
+}
+
+// value: the folder a program runs in, from the root, its links resolved; refused when no case proved its answer.
+function folderOf(starter: Starter, folder: string | undefined): string | undefined {
+    if (folder === undefined) {
+        return undefined;
+    }
+    try {
+        const found = starter.files.walk(starter.files.state.root, folder, true, starter.actor);
+        if (starter.files.inode(found.inode).kind === 'folder') {
+            return placeOf(starter.files, found.inode);
+        }
+    } catch (error) {
+        if (!(error instanceof RefusalError)) {
+            throw error;
+        }
+    }
+    return unproven(`a start in ${folder}, which is no folder its user may enter`);
+}
+
+// invariant: a program the machine has no model of is absent when nothing holds its path, and refused otherwise: a
+// file at that path runs as nobody has proven.
+function modelOf(starter: Starter, program: string): Modelled | 'absent' {
+    const model = modelled.get(program);
+    if (model !== undefined) {
+        return model;
+    }
+    try {
+        starter.files.walk(starter.files.state.root, program, true, starter.actor);
+    } catch (error) {
+        if (error instanceof RefusalError && error.errno === 'ENOENT') {
+            return 'absent';
+        }
+        throw error;
+    }
+    return unproven(`a start of ${program}, which the machine has no model of`);
+}
+
+interface Streams {
+    readonly errors: Pipe;
+    readonly input: Pipe;
+    readonly output: Pipe;
+}
+
+// value: a process born to run a model, in a group, its streams the ones it is handed; its end comes with the
+// model's, or with a signal.
+function ran(
+    starter: Starter,
+    model: Modelled,
+    given: {
+        readonly args: readonly string[];
+        readonly environment: Readonly<Record<string, string>>;
+        readonly folder: string | undefined;
+        readonly pgid: number | 'own';
+        readonly sid: number | 'own';
+        readonly streams: Streams;
+    },
+): Proc {
+    const { processes } = starter;
+    const pid = processes.number();
+    const { errors, input, output } = given.streams;
+    const proc = processes.born({
+        gid: starter.actor.gid,
+        pgid: given.pgid === 'own' ? pid : given.pgid,
+        pid,
+        sid: given.sid === 'own' ? pid : given.sid,
+        uid: starter.actor.uid,
+        writes: [output, errors],
+    });
+    const running: Running = {
+        args: given.args,
+        complain: async (text) => {
+            await parked(proc, async () => {
+                await errors.write(encoder.encode(text));
+            });
+        },
+        environment: given.environment,
+        folder: given.folder,
+        pgid: proc.pgid,
+        pid,
+        read: async () => await parked(proc, async () => await input.read()),
+        say: async (bytes) => {
+            await parked(proc, async () => {
+                await output.write(typeof bytes === 'string' ? encoder.encode(bytes) : bytes);
+            });
+        },
+        sleep: async (seconds) => {
+            await parked(proc, async () => {
+                await processes.sleep(starter.files.state.clock + seconds * 1000);
+            });
+        },
+        start: async (program, args) => {
+            const next = modelled.get(program) ?? unproven(`a start of ${program} by a model`);
+            output.opened();
+            errors.opened();
+            const started = ran(starter, next, {
+                ...given,
+                args,
+                pgid: proc.pgid,
+                sid: proc.sid,
+            });
+            const exit = await parked(proc, async () => await started.exited);
+            return 'code' in exit ? exit.code : 128;
+        },
+    };
+    void model(running).then(
+        (code) => {
+            proc.end({ code });
+        },
+        () => {
+            proc.end({ code: 255 });
+        },
+    );
+    return proc;
+}
+
+// value: a program started over the machine's processes, by its path from the root, as the real kernel's start
+// answers it.
+export function spawned(starter: Starter, spawn: Spawn): Child | 'absent' {
+    const unwritable = Object.keys(spawn.environment).some(
+        (name) => name === '' || name.includes('='),
+    );
+    if (unwritable || !spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
+        starter.processes.took('spawn/EINVAL');
+        throw new RefusalError('EINVAL');
+    }
+    if (spawn.streams !== 'piped') {
+        unproven('a start at the terminal');
+    }
+    const folder = folderOf(starter, spawn.folder);
+    const model = modelOf(starter, spawn.program);
+    if (model === 'absent') {
+        return 'absent';
+    }
+    const streams = { errors: new Pipe(1), input: new Pipe(1), output: new Pipe(1) };
+    const proc = ran(starter, model, {
+        args: spawn.args,
+        environment: { ...spawn.environment },
+        folder,
+        pgid: spawn.session ? 'own' : starter.self.pgid,
+        sid: spawn.session ? 'own' : starter.self.sid,
+        streams,
+    });
+    let ended = false;
+    return {
+        end: async () => {
+            if (!ended) {
+                ended = true;
+                streams.input.closed();
+            }
+            await Promise.resolve();
+        },
+        errors: async () => await streams.errors.read(),
+        exited: proc.exited,
+        output: async () => await streams.output.read(),
+        pid: proc.pid,
+        write: async (bytes) => {
+            if (ended || !proc.alive) {
+                unproven('a write to a program whose input ended, or that ended');
+            }
+            streams.input.put(bytes);
+            return await Promise.resolve({ value: bytes.length });
+        },
+    };
+}
+
+// invariant: a signal ends every program the machine models, whichever of the three it is.
+export function signalled(proc: Proc, signal: Ending): void {
+    proc.end({ signal });
+}

@@ -51,6 +51,9 @@ function permitted(files: Files, inode: number, asking: Asking): void {
 // invariant: a pipe opened to write with no reader is refused at once, and one opened without O_NONBLOCK waits, which
 // no case has proven.
 function piped(files: Files, numbers: Numbers, inode: number, flags: number): void {
+    if (files.inode(inode).kind === 'socket') {
+        throw new Error('nobody has proven what an open of a socket answers here: add a case');
+    }
     if (files.inode(inode).kind !== 'fifo') {
         return;
     }

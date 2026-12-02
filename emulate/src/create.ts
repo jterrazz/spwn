@@ -9,6 +9,8 @@ import type { KernelName } from './kernel/numbers.ts';
 import type { ProcessOptions } from './kernel/process.ts';
 import { Fake } from './machine.ts';
 import type { Given } from './machine.ts';
+import { Sockets } from './processes/sockets.ts';
+import { Processes } from './processes/table.ts';
 import { clean, State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
 import { admitted, ledgersOf, slicesOf, standIns } from './programs.ts';
@@ -72,6 +74,8 @@ export class Machine {
     readonly #system: System;
 
     #files: Files;
+    #processes: Processes | undefined;
+    #sockets = new Sockets();
 
     constructor(system: System, seeds: readonly Seed[], slices: readonly Slice<unknown>[]) {
         this.#system = system;
@@ -171,6 +175,8 @@ export class Machine {
     reset(): void {
         this.#machine.state = this.laid();
         this.#files = Files.fresh(this.kernelName);
+        this.#processes = undefined;
+        this.#sockets = new Sockets();
     }
 
     // value: the kernel the machine's system speaks for: Darwin on macOS, Linux otherwise.
@@ -194,13 +200,21 @@ export class Machine {
     // value: one process of the machine, as the kernel the system brick stands on: its files are the machine's, its
     // descriptors its own, its account the one the machine's list of users holds for its user.
     process(options: ProcessOptions): EmulatedKernel {
+        this.#processes ??= new Processes(this.read(random).seed);
         return emulatedKernel(this.#files, options, {
             account: (uid) => {
                 const user = this.#machine.state.users.find((each) => each.uid === uid);
                 return user === undefined ? undefined : { home: user.home, name: user.name };
             },
+            processes: this.#processes,
             seed: this.read(random).seed,
+            sockets: this.#sockets,
         });
+    }
+
+    // value: the branches the machine's process verbs answered by, since it was made or last reset.
+    get processBranches(): readonly string[] {
+        return [...(this.#processes?.branches ?? [])].toSorted();
     }
 
     // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.
