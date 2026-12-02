@@ -1,7 +1,7 @@
 import { kitAttestation } from './attested.ts';
 import type { Program, Seed, SystemDefinition } from './define.ts';
 import { folderOf, heldBy } from './ledgers.ts';
-import { Machine } from './machine.ts';
+import { Fake } from './machine.ts';
 import type { Given, Ledger } from './machine.ts';
 import { State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
@@ -36,7 +36,7 @@ export interface Snapshot {
 
 // value: what a machine is made with: the programs of extensions it has beside the system's, and the seeds it lays.
 
-export interface Options {
+export interface MachineOptions {
     readonly programs?: readonly Program[];
     readonly seeds?: readonly Seed[];
 }
@@ -84,8 +84,8 @@ function slicesOf(programs: readonly Program[]): readonly Slice<unknown>[] {
 // value: one emulated machine of a system: it runs argv as the system's programs answer them, held to what real runs
 // attested, and is taken as a snapshot, restored from one, and reset to its system and its seeds.
 
-export class Emulated {
-    readonly #machine: Machine;
+export class Machine {
+    readonly #machine: Fake;
     readonly #seeds: readonly Seed[];
     readonly #slices: readonly Slice<unknown>[];
     readonly #system: System;
@@ -101,7 +101,7 @@ export class Emulated {
                 );
             }
         }
-        this.#machine = new Machine(system, this.laid(), true);
+        this.#machine = new Fake(system, this.laid(), true);
     }
 
     get declared(): readonly string[] {
@@ -204,7 +204,7 @@ export class Emulated {
 // invariant: a machine is composed in code by its proof, from a system's definition, the programs of extensions it
 // has, and its seeds; no file, variable or flag chooses it. Every machine is its own: two share nothing.
 
-export function createMachine(definition: SystemDefinition, options: Options = {}): Emulated {
+export function createMachine(definition: SystemDefinition, options: MachineOptions = {}): Machine {
     const programs = options.programs ?? [];
     for (const program of programs) {
         admitted(program);
@@ -218,5 +218,5 @@ export function createMachine(definition: SystemDefinition, options: Options = {
                 .map((each) => each.program),
             ledgersOf(programs),
         );
-    return new Emulated(system, options.seeds ?? [], slicesOf(programs));
+    return new Machine(system, options.seeds ?? [], slicesOf(programs));
 }

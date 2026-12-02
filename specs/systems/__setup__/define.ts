@@ -15,7 +15,7 @@ import { json } from './slice.ts';
 
 // value: a slice of state as a program's answer holds it: read a copy, write a value the slice takes.
 
-export interface Handle<T> {
+export interface SliceHandle<T> {
     readonly read: () => T;
     readonly write: (value: T) => void;
 }
@@ -23,8 +23,8 @@ export interface Handle<T> {
 // value: what an extension's claim is handed for one run: the words its shape named, what it reads on its input, and
 // a handle on each slice its program declares, never the state itself.
 
-export interface Run {
-    readonly slice: <T>(slice: Slice<T>) => Handle<T>;
+export interface Invocation {
+    readonly slice: <T>(slice: Slice<T>) => SliceHandle<T>;
     readonly stdin: string;
     readonly words: Readonly<Record<string, string>>;
 }
@@ -37,8 +37,8 @@ interface Shaped {
 
 // value: a claim as an extension writes it: its shape, and its answer through the handles of its slices.
 
-export interface Answering extends Shaped {
-    readonly answer: (run: Run) => Partial<Answer>;
+export interface ProgramClaim extends Shaped {
+    readonly answer: (run: Invocation) => Partial<Answer>;
 }
 
 // value: a claim of the package's own programs, over the flat state they read until each of its fields is a slice
@@ -60,7 +60,7 @@ export interface Declared {
 // each system that has it, and either who declared it or the folder of the ledgers it is held to.
 
 export interface ProgramDefinition {
-    readonly claims: readonly (Answering | Responding)[];
+    readonly claims: readonly (ProgramClaim | Responding)[];
     readonly declared?: Declared;
     readonly env?: readonly string[];
     readonly ledgers?: string;
@@ -105,8 +105,12 @@ export function defineState<T>(definition: {
     return Object.freeze({ ...definition });
 }
 
-function handed(program: string, slices: readonly Slice<unknown>[], next: State): Run['slice'] {
-    return <T>(slice: Slice<T>): Handle<T> => {
+function handed(
+    program: string,
+    slices: readonly Slice<unknown>[],
+    next: State,
+): Invocation['slice'] {
+    return <T>(slice: Slice<T>): SliceHandle<T> => {
         if (!slices.some((declared) => declared.name === slice.name)) {
             throw new RefusedError(
                 `\`${program}\` reaches the slice ${slice.name}, which it does not declare: a program declares every slice it reads or writes`,
@@ -124,7 +128,7 @@ function handed(program: string, slices: readonly Slice<unknown>[], next: State)
 function claimOf(
     program: string,
     slices: readonly Slice<unknown>[],
-    claim: Answering | Responding,
+    claim: ProgramClaim | Responding,
 ): Claim {
     if ('respond' in claim) {
         return claim;

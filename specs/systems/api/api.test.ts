@@ -13,11 +13,21 @@ import {
     settled,
     ubuntu,
 } from '@spwn/specs/systems';
+import type { Machine, MachineOptions } from '@spwn/specs/systems';
 
 import { refusal } from '../__setup__/proof.ts';
 
 describe('api', () => {
     afterEach(settled);
+
+    test('a machine is made from a system and its options, and named a Machine', () => {
+        // Given - the options of a machine with no seed, and the machine made of them
+        const options: MachineOptions = { seeds: [] };
+        const machine: Machine = createMachine(ubuntu, options);
+
+        // Then - it is a machine of that system
+        expect(machine.snapshot().system).toBe('ubuntu-24.04');
+    });
 
     test('a snapshot is JSON alone: its format, its system, its slices and its files', () => {
         // Given - a fresh Ubuntu machine

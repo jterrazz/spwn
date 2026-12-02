@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 
 import { cases, fixture, programOf, read } from './case.ts';
 import type { Case, Run, Tree } from './case.ts';
-import { Machine } from './machine.ts';
+import { Fake } from './machine.ts';
 import { name as claimName, quote } from './program.ts';
 import type { Model } from './program.ts';
 import { messageOf } from './refused.ts';
@@ -14,8 +14,8 @@ const home = 'HOME=$WORKDIR';
 // value: a machine held to no attestation, which only the checks of the cases boot, since what is attested is read
 // from them.
 
-function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Machine {
-    return new Machine(system, system.laid(ground), false);
+function bootUnheld(system: System, ground: Readonly<Record<string, string>>): Fake {
+    return new Fake(system, system.laid(ground), false);
 }
 
 function envOf(program: string, systems: readonly System[]): string[] {
@@ -73,7 +73,7 @@ function differences(where: string, run: Run, answer: Run, system: System): stri
     ].filter((finding) => finding !== '');
 }
 
-function started(machine: Machine, path: string, program: string, c: Case): string | undefined {
+function started(machine: Fake, path: string, program: string, c: Case): string | undefined {
     try {
         for (const entry of c.serve) {
             const words = Object.entries(entry);
@@ -90,7 +90,7 @@ function started(machine: Machine, path: string, program: string, c: Case): stri
     return undefined;
 }
 
-function runsOf(machine: Machine, system: System, path: string, c: Case): string[] {
+function runsOf(machine: Fake, system: System, path: string, c: Case): string[] {
     const program = programOf(path);
     const refused = started(machine, path, program, c);
     if (refused !== undefined) {

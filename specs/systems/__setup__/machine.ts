@@ -51,7 +51,7 @@ function printed(env: Readonly<Record<string, string>>): string {
 // value: one fake machine of a system: its state as runs leave it, the claims they answered by, those no real run
 // attested, those of programs a proof made up, and the runs it refused.
 
-export class Machine {
+export class Fake {
     readonly declared: string[] = [];
     readonly ran: string[] = [];
     readonly refused: string[] = [];

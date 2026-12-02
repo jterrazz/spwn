@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { SystemDefinition } from './define.ts';
 import { macosSystem, ubuntuSystem } from './definitions.ts';
 import { declaredList, declaredNames, hostNames } from './hosts.ts';
-import { Machine } from './machine.ts';
+import { Fake } from './machine.ts';
 import type { Found, Ledger } from './machine.ts';
 import { modelled } from './modelled.ts';
 import { State } from './program.ts';
@@ -122,8 +122,8 @@ export class System {
         );
     }
 
-    boot(ground: Readonly<Record<string, string>> = {}): Machine {
-        return new Machine(this, this.laid(ground), true);
+    boot(ground: Readonly<Record<string, string>> = {}): Fake {
+        return new Fake(this, this.laid(ground), true);
     }
 
     laid(ground: Readonly<Record<string, string>>): State {

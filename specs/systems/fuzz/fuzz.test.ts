@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { Machine } from '../__setup__/machine.ts';
+import { Fake } from '../__setup__/machine.ts';
 import { messageOf } from '../__setup__/refused.ts';
 import { settled } from '../__setup__/settle.ts';
 import { grounds, macOS, ubuntu } from '../__setup__/systems.ts';
@@ -31,7 +31,7 @@ interface Sequence {
     readonly system: string;
 }
 
-function asked(machine: Machine, step: Step): Pick<Step, 'error' | 'exit' | 'stderr' | 'stdout'> {
+function asked(machine: Fake, step: Step): Pick<Step, 'error' | 'exit' | 'stderr' | 'stdout'> {
     try {
         if (step.serve !== undefined) {
             machine.serve(step.serve[0] ?? '', step.serve[1] ?? '', step.env ?? {});
@@ -79,7 +79,7 @@ function replay(file: string): string[] {
         .filter((each) => each !== '')
         .map(parsed)) {
         const system = said.system === 'macos' ? macOS() : ubuntu();
-        const machine = new Machine(system, system.laid(all[said.ground] ?? {}), false);
+        const machine = new Fake(system, system.laid(all[said.ground] ?? {}), false);
         for (const [at, step] of said.steps.entries()) {
             const got = JSON.stringify(asked(machine, step));
             const want = JSON.stringify({
