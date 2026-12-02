@@ -11,6 +11,7 @@ import {
     rmSync,
     statSync,
     symlinkSync,
+    utimesSync,
     writeFileSync,
     writeSync,
 } from 'node:fs';
@@ -100,6 +101,9 @@ function full(fd: number, given: Uint8Array): number {
     writeSync(fd, given.subarray(0, 10));
     throw Object.assign(new Error('full'), { code: 'ENOSPC' });
 }
+
+// value: the instant a door is placed at, in seconds since the epoch.
+const instant = 1_764_633_600;
 
 const listed = `${process.platform}: the folder holds link; the link is refused as a link\n`;
 
@@ -367,16 +371,25 @@ describe('placed', () => {
         expect(readdirSync(join(state, 'door'))).toStrictEqual([]);
     });
 
-    test('a door left in its folder is taken away before the door is loaded, and nothing else is', () => {
-        // Given - a door folder holding a door left by an earlier start and a file of another name
+    test('a door left over a minute ago is taken away before a door is placed; a younger one, maybe being loaded, is not', () => {
+        // Given - doors written 61 s and 59 s before the door is placed, one 120 s after, and a file of another name
         const state = ground();
         mkdirSync(join(state, 'door'), { mode: 0o700 });
-        writeFileSync(join(state, 'door/door-leftover'), planted());
         writeFileSync(join(state, 'door/other'), 'other');
-        const told = opened(state);
+        for (const [name, seconds] of [
+            ['door-61', 61],
+            ['door-59', 59],
+            ['door-ahead', -120],
+        ] as const) {
+            writeFileSync(join(state, 'door', name), planted());
+            utimesSync(join(state, 'door', name), instant - seconds, instant - seconds);
+        }
+        const where = placed(state, bytes, digest, instant * 1000);
+        const mine = 'path' in where ? basename(where.path) : where.refused;
 
-        // Then - the door loads, the leftover is gone, and the other file is left
-        expect('door' in told).toBe(true);
-        expect(readdirSync(join(state, 'door'))).toStrictEqual(['other']);
+        // Then - the door is placed, the 61 s door and the one from the future are gone, the 59 s door and the file left
+        expect(readdirSync(join(state, 'door')).toSorted()).toStrictEqual(
+            ['door-59', mine, 'other'].toSorted(),
+        );
     });
 });
