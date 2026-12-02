@@ -43,6 +43,10 @@ export async function connected(
             client.end();
             reject(handshakeFailed(new Error('the context ended')));
         };
+        if (context.signal.aborted) {
+            cut();
+            return;
+        }
         context.signal.addEventListener('abort', cut, { once: true });
         client.on('handshake', (negotiated) => {
             if (!agreed(negotiated, config.algorithms.serverHostKey)) {
@@ -114,6 +118,10 @@ export class Way implements Transport {
         };
         context.signal.addEventListener('abort', cut, { once: true });
         try {
+            if (context.signal.aborted) {
+                cut();
+                throw new Error('the context ended');
+            }
             this.#channel.write(write(op, body));
             const next = await this.#replies.next();
             if (next.done === true) {

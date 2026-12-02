@@ -1,4 +1,4 @@
-import { background } from '../../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../../../device/contract/device.ts';
 import { dial, opened } from '../dial.ts';
 import { answer } from '../door.ts';
@@ -246,6 +246,37 @@ describe('door', () => {
         expect(said).toBe('the peer did not ask for the strict key exchange');
         expect(dialed).toBeInstanceOf(Error);
         expect(served).toStrictEqual([]);
+    });
+
+    // invariant: a context that already ended ends what is asked of it at once, since no abort event fires for a signal
+    // spent before its listener: a dial never connects on it, and a send on it is cut and refused.
+    test('a dial on a context that already ended is refused, and a send on one ends the connection', async () => {
+        // Given - a door that serves, one dialed link, and a context that ended before anything is asked of it
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const door: Door = {
+            key: mini.key,
+            recognize: book(studio),
+            serve: async () => await Promise.resolve(Buffer.from('served')),
+        };
+        const [near, far] = await pair();
+        const answered = outcome(answer(door, context, far));
+        const way = await dial(context, near, studio.key, mini.fingerprint);
+        const [ended, cancel] = withCancel(context);
+        cancel();
+        const [spent, others] = await pair();
+        const refusedDial = refusal(dial(ended, spent, studio.key, mini.fingerprint));
+
+        // When - the ended context sends a frame on the link, and dials a second one
+        const refusedSend = await refusal(way.send(ended, Buffer.from('a frame')));
+        const dialed = await refusedDial;
+        others.destroy();
+        await answered;
+
+        // Then - each was refused for the context
+        expect(refusedSend).toBe('the context ended');
+        expect(dialed).toContain('the context ended');
     });
 
     // invariant: a Mac is dialed only to the key this Mac paired for it: a door that answers with another key is refused
