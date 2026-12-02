@@ -10,8 +10,13 @@ import type { Tree } from './tree.ts';
 
 // value: one line of a plan: a suite whose pass is reused, one placed on a host, or one no host of its class can take.
 export type Line =
+    | {
+          readonly heavy: boolean;
+          readonly host: string;
+          readonly kind: 'run';
+          readonly suite: string;
+      }
     | { readonly kind: 'hit'; readonly saved: number; readonly suite: string }
-    | { readonly heavy: boolean; readonly host: string; readonly kind: 'run'; readonly suite: string }
     | { readonly kind: 'unplaced'; readonly suite: string };
 
 export interface Asked {
@@ -32,9 +37,15 @@ export function planOf(asked: Asked): Line[] {
     const jobs: Job[] = [];
     for (const suite of asked.suites) {
         const fixed = fixedKey(facts, suite.id, suite.command);
-        const hit = asked.cache ? lookup(asked.store, suite.id, fixed, asked.tree, suite.flaky) : undefined;
+        const shelf = { fixed, store: asked.store, suite: suite.id };
+        const hit = asked.cache ? lookup(shelf, asked.tree, suite.flaky) : undefined;
         if (hit === undefined) {
-            jobs.push({ class: suite.class, heavy: suite.heavy, id: suite.id, seconds: last[suite.id] ?? suite.seconds });
+            jobs.push({
+                class: suite.class,
+                heavy: suite.heavy,
+                id: suite.id,
+                seconds: last[suite.id] ?? suite.seconds,
+            });
         } else {
             lines.push({ kind: 'hit', saved: hit.seconds, suite: suite.id });
         }
@@ -53,7 +64,9 @@ export function lineText(line: Line): string {
     if (line.kind === 'hit') {
         return `hit ${line.suite} ${line.saved}`;
     }
-    return line.kind === 'run' ? `run ${line.host} ${line.suite} ${line.heavy ? 1 : 0}` : `unplaced ${line.suite}`;
+    return line.kind === 'run'
+        ? `run ${line.host} ${line.suite} ${line.heavy ? 1 : 0}`
+        : `unplaced ${line.suite}`;
 }
 
 export function lineOf(text: string): Line | undefined {
@@ -78,40 +91,56 @@ export function keep(store: string, tree: Tree, commit: string, result: Result):
         return `${result.suite}: not kept, ${result.unkeyable[0] ?? 'unkeyed'}`;
     }
     const outcome = { inputs: result.inputs, passed: result.exit === 0, seconds: result.seconds };
-    const digest = record(store, result.suite, result.fixed, tree, outcome);
+    const digest = record({ fixed: result.fixed, store, suite: result.suite }, tree, outcome);
     return `${result.suite}: ${result.exit === 0 ? 'pass' : 'failure'} kept under ${digest.slice(0, 12)}, ${result.inputs.length} inputs`;
 }
 
 function row(cells: readonly string[]): string {
     const widths = [20, 24, 6, 9];
-    return cells.map((cell, at) => cell.padEnd(widths[at] ?? 0)).join(' ').trimEnd();
+    return cells
+        .map((cell, at) => cell.padEnd(widths[at] ?? 0))
+        .join(' ')
+        .trimEnd();
 }
 
 // invariant: the report has one line per suite of the plan, and the gate is green only when every suite run exited 0
 // and none was left unplaced; a hit counts as the pass it reuses, and a suite with no result is red.
-export function report(lines: readonly Line[], results: ReadonlyMap<string, Result>): { exit: number; text: string[] } {
-    const text = [row(['suite', 'host', 'exit', 'seconds', 'how'])];
-    let red = 0;
-    for (const line of lines) {
-        if (line.kind === 'hit') {
-            text.push(row([line.suite, '-', '0', '0', `reused, ${line.saved} s saved`]));
-            continue;
-        }
-        const result = results.get(line.suite);
-        const exit = line.kind === 'unplaced' ? 'none' : String(result?.exit ?? 'none');
-        red += exit === '0' ? 0 : 1;
-        const how = line.kind === 'unplaced' ? 'no host of its class' : keptHow(result);
-        text.push(row([line.suite, line.kind === 'run' ? line.host : '-', exit, String(result?.seconds ?? '-'), how]));
-    }
-    text.push(`gate=${red === 0 ? 0 : 1} suites=${lines.length} reused=${lines.filter((one) => one.kind === 'hit').length} red=${red}`);
+export function report(
+    lines: readonly Line[],
+    results: ReadonlyMap<string, Result>,
+): { exit: number; text: string[] } {
+    const cells = lines.map((line) => cellsOf(line, results.get(line.suite)));
+    const text = [row(['suite', 'host', 'exit', 'seconds', 'how']), ...cells.map(row)];
+    const red = cells.filter((one) => one[2] !== '0').length;
+    text.push(
+        `gate=${red === 0 ? 0 : 1} suites=${lines.length} reused=${lines.filter((one) => one.kind === 'hit').length} red=${red}`,
+    );
     return { exit: red === 0 ? 0 : 1, text };
+}
+
+function cellsOf(line: Line, result: Result | undefined): string[] {
+    if (line.kind === 'hit') {
+        return [line.suite, '-', '0', '0', `reused, ${line.saved} s saved`];
+    }
+    if (line.kind === 'unplaced') {
+        return [line.suite, '-', 'none', '-', 'no host of its class'];
+    }
+    return [
+        line.suite,
+        line.host,
+        String(result?.exit ?? 'none'),
+        String(result?.seconds ?? '-'),
+        keptHow(result),
+    ];
 }
 
 function keptHow(result: Result | undefined): string {
     if (result === undefined) {
         return 'no result came back';
     }
-    return result.digest === undefined ? `ran, not kept: ${result.unkeyable[0] ?? ''}` : 'ran, keyed';
+    return result.digest === undefined
+        ? `ran, not kept: ${result.unkeyable[0] ?? ''}`
+        : 'ran, keyed';
 }
 
 export function marked(): boolean {

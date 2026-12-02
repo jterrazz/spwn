@@ -1,12 +1,22 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    closeSync,
+    existsSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { fixedKey, toolchain } from './facts.ts';
 import { observe } from './observe.ts';
 import type { Input } from './observe.ts';
+import { inputsOf, isRecord } from './store.ts';
 import type { Suite } from './suites.ts';
-import { traceOf, traced } from './trace.ts';
+import { traced, traceOf } from './trace.ts';
 import { digestOf, keyed, treeOf } from './tree.ts';
 import type { Tree } from './tree.ts';
 
@@ -29,7 +39,11 @@ export interface Result {
 export const kept = ['node_modules', '/.artifacts/packages', '/.artifacts/door/target'];
 
 function git(root: string, args: readonly string[]): string {
-    return Bun.spawnSync(['git', ...args], { cwd: root, stderr: 'pipe', stdout: 'pipe' }).stdout.toString();
+    return Bun.spawnSync(['git', ...args], {
+        cwd: root,
+        stderr: 'pipe',
+        stdout: 'pipe',
+    }).stdout.toString();
 }
 
 export function clean(root: string): void {
@@ -60,7 +74,21 @@ function resolver(): (path: string) => string {
 // value: strace's arguments: follow every process, filter the calls in the kernel, print each descriptor's path and
 // each name whole, and print no signal or exit.
 function tracing(file: string): string[] {
-    return ['strace', '-f', '--seccomp-bpf', '-y', '-qq', '-s', '65536', '-e', `trace=${traced.join(',')}`, '-e', 'signal=none', '-o', file];
+    return [
+        'strace',
+        '-f',
+        '--seccomp-bpf',
+        '-y',
+        '-qq',
+        '-s',
+        '65536',
+        '-e',
+        `trace=${traced.join(',')}`,
+        '-e',
+        'signal=none',
+        '-o',
+        file,
+    ];
 }
 
 function traceable(): boolean {
@@ -75,7 +103,11 @@ interface Read {
 
 function readTrace(root: string, tree: Tree, file: string, cleanAtStart: boolean): Read {
     const trace = traceOf(readFileSync(file, 'utf8'));
-    const observation = keyed(observe(trace.accesses, realpathSync(root), resolver()), tree, trace.cut);
+    const observation = keyed(
+        observe(trace.accesses, realpathSync(root), resolver()),
+        tree,
+        trace.cut,
+    );
     const unkeyable = cleanAtStart
         ? observation.unkeyable
         : ['the clone differed from its commit when the run began', ...observation.unkeyable];
@@ -88,7 +120,12 @@ function readTrace(root: string, tree: Tree, file: string, cleanAtStart: boolean
 
 // invariant: a run is keyed only when it began in a clone equal to its commit and ran under strace; a run anywhere
 // else (no strace, macOS, the cache off) still gives its exit, and is never kept.
-export async function runJob(root: string, suite: Suite, out: string, cache: boolean): Promise<Result> {
+export async function runJob(
+    root: string,
+    suite: Suite,
+    out: string,
+    cache: boolean,
+): Promise<Result> {
     mkdirSync(out, { recursive: true });
     const cleanAtStart = git(root, ['status', '--porcelain']).trim() === '';
     const tree = treeOf(root);
@@ -108,7 +145,11 @@ export async function runJob(root: string, suite: Suite, out: string, cache: boo
     closeSync(log);
     const read: Read = watched
         ? readTrace(root, tree, traceFile, cleanAtStart)
-        : { digest: undefined, inputs: [], unkeyable: [cache ? 'no strace on this host' : 'the cache is off'] };
+        : {
+              digest: undefined,
+              inputs: [],
+              unkeyable: [cache ? 'no strace on this host' : 'the cache is off'],
+          };
     rmSync(traceFile, { force: true });
     const result: Result = {
         commit: git(root, ['rev-parse', 'HEAD']).trim(),
@@ -123,6 +164,43 @@ export async function runJob(root: string, suite: Suite, out: string, cache: boo
     return result;
 }
 
+function resultOf(value: unknown): Result | undefined {
+    if (!isRecord(value)) {
+        return undefined;
+    }
+    const { commit, digest, exit, fixed, host, seconds, suite } = value;
+    const inputs = inputsOf(value.inputs);
+    const unkeyable = Array.isArray(value.unkeyable)
+        ? value.unkeyable.filter((one): one is string => typeof one === 'string')
+        : undefined;
+    const texts = [commit, fixed, host, suite];
+    if (
+        !texts.every((one) => typeof one === 'string') ||
+        inputs === undefined ||
+        unkeyable === undefined
+    ) {
+        return undefined;
+    }
+    if (typeof exit !== 'number' || typeof seconds !== 'number') {
+        return undefined;
+    }
+    return {
+        commit: String(commit),
+        digest: typeof digest === 'string' ? digest : undefined,
+        exit,
+        fixed: String(fixed),
+        host: String(host),
+        inputs,
+        seconds,
+        suite: String(suite),
+        unkeyable,
+    };
+}
+
 export function resultAt(file: string): Result | undefined {
-    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Result) : undefined;
+    if (!existsSync(file)) {
+        return undefined;
+    }
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    return resultOf(parsed);
 }

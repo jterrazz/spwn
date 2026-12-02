@@ -2,19 +2,19 @@
 
 The merger's gate as one command: its suites cut over the new Mac mini's guests by their load, at most one heavy suite at a time on the mini, each pass reused while nothing it read has changed.
 
-| File                  | Holds                                                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `__setup__/suites.ts` | the gate's suites: the merger's commands, one per exit code its gate writes, each with its host class, heavy or not, flaky or not            |
-| `__setup__/trace.ts`  | strace's lines read as accesses: each path a process read, listed, looked for, wrote or ran                                                  |
-| `__setup__/observe.ts`| the inputs of a run: every path of the tree it read before writing it, and what its git commands asked                                       |
-| `__setup__/tree.ts`   | the commit's tree as git holds it, each input valued from it, and the refusal of a run that read what git does not hold                      |
-| `__setup__/facts.ts`  | the fixed part of every key: the toolchain, the oracle, the runner's own tree and the epoch                                                  |
-| `__setup__/store.ts`  | the kept passes, by suite, fixed key and digest of the inputs, with the flaky rule                                                           |
-| `__setup__/shard.ts`  | the cut of the suites over the hosts: the heavy ones as one chain, the light ones in the gaps                                                |
-| `__setup__/run.ts`    | the program: `plan`, `job`, `record`, `report`, and `local`, which `make run` runs                                                           |
-| `guest.sh`            | its half on one guest: the clone, its install, and one verb of the program                                                                   |
-| `hub.sh`              | its half on the mini's host: ssh, scp and the heavy-run lock, nothing installed                                                              |
-| `epoch`               | the number to bump by hand to drop every kept pass at once                                                                                   |
+| File                   | Holds                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `__setup__/suites.ts`  | the gate's suites: the merger's commands, one per exit code its gate writes, each with its host class, heavy or not, flaky or not |
+| `__setup__/trace.ts`   | strace's lines read as accesses: each path a process read, listed, looked for, wrote or ran                                       |
+| `__setup__/observe.ts` | the inputs of a run: every path of the tree it read before writing it, and what its git commands asked                            |
+| `__setup__/tree.ts`    | the commit's tree as git holds it, each input valued from it, and the refusal of a run that read what git does not hold           |
+| `__setup__/facts.ts`   | the fixed part of every key: the toolchain, the oracle, the runner's own tree and the epoch                                       |
+| `__setup__/store.ts`   | the kept passes, by suite, fixed key and digest of the inputs, with the flaky rule                                                |
+| `__setup__/shard.ts`   | the cut of the suites over the hosts: the heavy ones as one chain, the light ones in the gaps                                     |
+| `__setup__/run.ts`     | the program: `plan`, `job`, `record`, `report`, and `local`, which `make run` runs                                                |
+| `guest.sh`             | its half on one guest: the clone, its install, and one verb of the program                                                        |
+| `hub.sh`               | its half on the mini's host: ssh, scp and the heavy-run lock, nothing installed                                                   |
+| `epoch`                | the number to bump by hand to drop every kept pass at once                                                                        |
 
 ## What a key holds
 

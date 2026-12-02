@@ -34,10 +34,17 @@ function speedOf(host: Host): number {
     return Math.max(1, host.cores - host.load) / measuredOn;
 }
 
+const hostClasses = new Set<string>(['linux-any', 'linux-marked', 'macos-marked']);
+
 // value: a host string as the hub writes it, `<name>:<cores>:<load1>:<class>[+<class>]`.
 export function hostOf(text: string): Host {
     const [name = '', cores = '0', load = '0', classes = ''] = text.split(':');
-    return { classes: classes.split('+').filter((one) => one !== '') as HostClass[], cores: Number(cores), load: Number(load), name };
+    return {
+        classes: classes.split('+').filter((one): one is HostClass => hostClasses.has(one)),
+        cores: Number(cores),
+        load: Number(load),
+        name,
+    };
 }
 
 interface Slot {
@@ -57,8 +64,12 @@ function firstGap(slot: Slot, after: number, length: number): number {
     return start;
 }
 
-function best(slots: readonly Slot[], job: Job, after: number): { end: number; slot: Slot; start: number } | undefined {
-    let chosen: { end: number; slot: Slot; start: number } | undefined;
+function best(
+    slots: readonly Slot[],
+    job: Job,
+    after: number,
+): undefined | { end: number; slot: Slot; start: number } {
+    let chosen: undefined | { end: number; slot: Slot; start: number };
     for (const slot of slots.filter((one) => one.host.classes.includes(job.class))) {
         const length = job.seconds / speedOf(slot.host);
         const start = firstGap(slot, after, length);
@@ -78,7 +89,10 @@ export function shard(jobs: readonly Job[], hosts: readonly Host[]): Plan {
     const placed: Placed[] = [];
     const unplaced: string[] = [];
     let heavyFree = 0;
-    const ordered = [...jobs].toSorted((a, b) => Number(b.heavy) - Number(a.heavy) || b.seconds - a.seconds || a.id.localeCompare(b.id));
+    const ordered = [...jobs].toSorted(
+        (a, b) =>
+            Number(b.heavy) - Number(a.heavy) || b.seconds - a.seconds || a.id.localeCompare(b.id),
+    );
     for (const job of ordered) {
         const chosen = best(slots, job, job.heavy ? heavyFree : 0);
         if (chosen === undefined) {
@@ -87,7 +101,16 @@ export function shard(jobs: readonly Job[], hosts: readonly Host[]): Plan {
         }
         chosen.slot.busy.push({ end: chosen.end, start: chosen.start });
         heavyFree = job.heavy ? chosen.end : heavyFree;
-        placed.push({ end: chosen.end, heavy: job.heavy, host: chosen.slot.host.name, id: job.id, start: chosen.start });
+        placed.push({
+            end: chosen.end,
+            heavy: job.heavy,
+            host: chosen.slot.host.name,
+            id: job.id,
+            start: chosen.start,
+        });
     }
-    return { placed: placed.toSorted((a, b) => a.start - b.start || a.host.localeCompare(b.host)), unplaced };
+    return {
+        placed: placed.toSorted((a, b) => a.start - b.start || a.host.localeCompare(b.host)),
+        unplaced,
+    };
 }

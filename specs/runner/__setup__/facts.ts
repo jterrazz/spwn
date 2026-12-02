@@ -12,6 +12,9 @@ const oracle = '__legacy__/go';
 const runner = 'specs/runner';
 const epoch = 'specs/runner/epoch';
 
+const pretty = /^PRETTY_NAME="?(?<name>[^"\n]*)"?$/mu;
+const trailing = /\/$/u;
+
 function said(command: readonly string[], cwd: string): string {
     try {
         const run = Bun.spawnSync([...command], { cwd, stderr: 'pipe', stdout: 'pipe' });
@@ -23,7 +26,7 @@ function said(command: readonly string[], cwd: string): string {
 
 function release(): string {
     if (existsSync('/etc/os-release')) {
-        return /^PRETTY_NAME="?([^"\n]*)"?$/m.exec(readFileSync('/etc/os-release', 'utf8'))?.[1] ?? 'unknown';
+        return pretty.exec(readFileSync('/etc/os-release', 'utf8'))?.groups?.name ?? 'unknown';
     }
     return said(['sw_vers', '-productVersion'], '/');
 }
@@ -37,7 +40,12 @@ function tarballs(root: string): string[] {
     return readdirSync(folder)
         .filter((name) => name.endsWith('.tgz'))
         .toSorted()
-        .map((name) => `tarball ${name} ${createHash('sha256').update(readFileSync(join(folder, name))).digest('hex')}`);
+        .map(
+            (name) =>
+                `tarball ${name} ${createHash('sha256')
+                    .update(readFileSync(join(folder, name)))
+                    .digest('hex')}`,
+        );
 }
 
 // value: the paths of the root the oracle reads, each a line of its `.gitignore` that starts at its root.
@@ -49,7 +57,7 @@ function shared(root: string): string[] {
     return readFileSync(file, 'utf8')
         .split('\n')
         .filter((line) => line.startsWith('/'))
-        .map((line) => line.slice(1).replace(/\/$/, ''));
+        .map((line) => line.slice(1).replace(trailing, ''));
 }
 
 // invariant: the toolchain's part of every key: the Bun that runs and the one `.bun-version` pins, Go, Node, the root
@@ -75,6 +83,13 @@ export function toolchain(root: string, tree: Tree): string[] {
     ];
 }
 
-export function fixedKey(toolchainLines: readonly string[], suite: string, command: readonly string[]): string {
-    return sumOf([...toolchainLines, `suite ${suite}`, `command ${JSON.stringify(command)}`]).slice(0, 32);
+export function fixedKey(
+    toolchainLines: readonly string[],
+    suite: string,
+    command: readonly string[],
+): string {
+    return sumOf([...toolchainLines, `suite ${suite}`, `command ${JSON.stringify(command)}`]).slice(
+        0,
+        32,
+    );
 }

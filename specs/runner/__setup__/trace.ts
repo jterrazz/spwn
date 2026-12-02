@@ -36,8 +36,14 @@ export const traced = [
     'execveat',
 ] as const;
 
-const writing = /O_WRONLY|O_RDWR|O_CREAT|O_TRUNC/;
-const decoded = /^-?\d+<(.*)>$/;
+const writing = /O_WRONLY|O_RDWR|O_CREAT|O_TRUNC/u;
+const replacing = /O_CREAT|O_TRUNC|O_WRONLY/u;
+const decoded = /^-?\d+<(?<path>.*)>$/u;
+const cwd = /^AT_FDCWD/u;
+
+function pathIn(text: string): string | undefined {
+    return decoded.exec(text)?.groups?.path;
+}
 
 interface Call {
     readonly args: readonly string[];
@@ -95,28 +101,44 @@ function argsOf(text: string): string[] {
     return args;
 }
 
-const whole = /^(\d+) (\w+)\((.*)\) += (.*)$/;
-const started = /^(\d+) (\w+)\((.*) <unfinished \.\.\.>$/;
-const resumed = /^(\d+) <\.\.\. (\w+) resumed>(.*)\) += (.*)$/;
+const whole = /^(?<pid>\d+) (?<name>\w+)\((?<args>.*)\) += (?<result>.*)$/u;
+const started = /^(?<pid>\d+) (?<name>\w+)\((?<args>.*) <unfinished \.\.\.>$/u;
+const resumed = /^(?<pid>\d+) <\.\.\. (?<name>\w+) resumed>(?<args>.*)\) += (?<result>.*)$/u;
 
+type Groups = Record<'args' | 'name' | 'pid' | 'result', string>;
+
+function groupsOf(pattern: RegExp, line: string): Groups | undefined {
+    const found = pattern.exec(line)?.groups;
+    if (found === undefined) {
+        return undefined;
+    }
+    const { args = '', name = '', pid = '', result = '' } = found;
+    return { args, name, pid, result };
+}
+
+// invariant: a call strace split in two, `<unfinished ...>` then `<... resumed>`, is one call of the process that
+// began it, its arguments the two halves joined.
 function callsOf(text: string): Call[] {
-    const open = new Map<number, string>();
+    const open = new Map<string, string>();
     const calls: Call[] = [];
     for (const line of text.split('\n')) {
-        const begun = started.exec(line);
-        if (begun !== null) {
-            open.set(Number(begun[1]), begun[3] ?? '');
+        const begun = groupsOf(started, line);
+        if (begun !== undefined) {
+            open.set(begun.pid, begun.args);
             continue;
         }
-        const ended = resumed.exec(line);
-        const done = ended ?? whole.exec(line);
-        if (done === null) {
-            continue;
+        const ended = groupsOf(resumed, line);
+        const done = ended ?? groupsOf(whole, line);
+        if (done !== undefined) {
+            const head = ended === undefined ? '' : (open.get(done.pid) ?? '');
+            calls.push({
+                args: argsOf(head + done.args),
+                name: done.name,
+                pid: Number(done.pid),
+                result: done.result,
+            });
+            open.delete(done.pid);
         }
-        const pid = Number(done[1]);
-        const head = ended === null ? '' : (open.get(pid) ?? '');
-        open.delete(pid);
-        calls.push({ args: argsOf(head + (done[3] ?? '')), name: done[2] ?? '', pid, result: done[4] ?? '' });
     }
     return calls;
 }
@@ -129,7 +151,7 @@ function stringOf(arg: string | undefined): string | undefined {
 }
 
 function folderOf(arg: string | undefined): string | undefined {
-    return arg === undefined ? undefined : decoded.exec(arg.replace(/^AT_FDCWD/, '0'))?.[1];
+    return arg === undefined ? undefined : pathIn(arg.replace(cwd, '0'));
 }
 
 // value: the path a call named, from the folder of its descriptor and its name: undefined when strace cut the name
@@ -159,7 +181,7 @@ interface Named {
 function opened(call: Call): Named[] {
     const flags = call.args[2] ?? '';
     const path = named(folderOf(call.args[0]), stringOf(call.args[1]));
-    const landed = decoded.exec(call.result)?.[1];
+    const landed = pathIn(call.result);
     const at = landed ?? path;
     if (!succeeded(call.result)) {
         return [{ act: 'probe', path }];
@@ -170,7 +192,7 @@ function opened(call: Call): Named[] {
     if (flags.includes('O_PATH')) {
         return [{ act: 'probe', path: at }];
     }
-    const reads: Named[] = /O_CREAT|O_TRUNC|O_WRONLY/.test(flags) ? [] : [{ act: 'read', path: at }];
+    const reads: Named[] = replacing.test(flags) ? [] : [{ act: 'read', path: at }];
     return writing.test(flags) ? [...reads, { act: 'write', path: at }] : reads;
 }
 
@@ -212,7 +234,9 @@ function namedBy(call: Call): Named[] {
     if (call.name === 'execveat') {
         return [{ act: 'exec', path: named(folderOf(call.args[0]), stringOf(call.args[1])) }];
     }
-    if (call.name in { linkat: 1, mkdirat: 1, renameat: 1, renameat2: 1, symlinkat: 1, unlinkat: 1 }) {
+    if (
+        call.name in { linkat: 1, mkdirat: 1, renameat: 1, renameat2: 1, symlinkat: 1, unlinkat: 1 }
+    ) {
         return made(call);
     }
     return [{ act: 'probe', path: named(folderOf(call.args[0]), stringOf(call.args[1])) }];
@@ -236,7 +260,10 @@ export function traceOf(text: string): Traced {
                 accesses.push({
                     act: one.act,
                     argv: argvs.get(call.pid) ?? none,
-                    found: succeeded(call.result), path: one.path, pid: call.pid });
+                    found: succeeded(call.result),
+                    path: one.path,
+                    pid: call.pid,
+                });
             }
         }
     }

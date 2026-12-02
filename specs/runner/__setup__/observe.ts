@@ -29,10 +29,18 @@ const installed = (path: string): boolean =>
 export const prepared = new Set(['.artifacts', '.artifacts/door']);
 
 // value: the git commands whose answer is the tree's at the paths they name, or the whole tree's with none.
+const trailing = /\/$/u;
+
 const treeCommands = new Set(['check-ignore', 'clean', 'ls-files', 'status']);
 
 // value: the flags of `rev-parse` that answer where the repository is, which no commit changes.
-const placeFlags = new Set(['--git-dir', '--is-inside-work-tree', '--show-cdup', '--show-prefix', '--show-toplevel']);
+const placeFlags = new Set([
+    '--git-dir',
+    '--is-inside-work-tree',
+    '--show-cdup',
+    '--show-prefix',
+    '--show-toplevel',
+]);
 
 function inTree(root: string, path: string): string | undefined {
     const rel = relative(root, path);
@@ -56,12 +64,12 @@ function commandOf(argv: readonly string[]): { args: readonly string[]; name: st
 
 function pathspecs(args: readonly string[]): string[] {
     const dash = args.indexOf('--');
-    return dash === -1 ? [] : args.slice(dash + 1).map((one) => one.replace(/\/$/, ''));
+    return dash === -1 ? [] : args.slice(dash + 1).map((one) => one.replace(trailing, ''));
 }
 
 function revision(arg: string): Input | undefined {
     if (arg.startsWith('HEAD:')) {
-        return { kind: 'tree', path: arg.slice('HEAD:'.length).replace(/\/$/, '') };
+        return { kind: 'tree', path: arg.slice('HEAD:'.length).replace(trailing, '') };
     }
     if (arg === 'HEAD^{tree}') {
         return { kind: 'tree', path: '' };
@@ -132,8 +140,17 @@ function took(seen: Seen, access: Access, rel: string): void {
 // invariant: the inputs of a run are every path of the tree it read, listed or asked about before writing it, each
 // once; a path the run wrote first, or one under a folder it made, is its own output and no input; git's own reads of
 // `.git` are keyed by the command that made them; any other read of `.git` keys the run on the commit and every ref.
-export function observe(accesses: readonly Access[], root: string, real: (path: string) => string): Observation {
-    const seen: Seen = { gits: new Set(), inputs: new Map(), present: new Set(), produced: new Set() };
+export function observe(
+    accesses: readonly Access[],
+    root: string,
+    real: (path: string) => string,
+): Observation {
+    const seen: Seen = {
+        gits: new Set(),
+        inputs: new Map(),
+        present: new Set(),
+        produced: new Set(),
+    };
     for (const access of accesses) {
         const rel = inTree(root, real(access.path));
         if (rel === undefined || installed(rel)) {

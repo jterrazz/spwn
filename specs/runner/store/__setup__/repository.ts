@@ -12,8 +12,24 @@ export interface Repository {
 
 function git(root: string, args: readonly string[]): void {
     const run = Bun.spawnSync(
-        ['git', '-c', 'user.name=runner', '-c', 'user.email=runner@example.invalid', '-c', 'commit.gpgsign=false', ...args],
-        { cwd: root, env: { GIT_AUTHOR_DATE: '2026-12-02T00:00:00Z', GIT_COMMITTER_DATE: '2026-12-02T00:00:00Z', PATH: '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin' } },
+        [
+            'git',
+            '-c',
+            'user.name=runner',
+            '-c',
+            'user.email=runner@example.invalid',
+            '-c',
+            'commit.gpgsign=false',
+            ...args,
+        ],
+        {
+            cwd: root,
+            env: {
+                GIT_AUTHOR_DATE: '2026-12-02T00:00:00Z',
+                GIT_COMMITTER_DATE: '2026-12-02T00:00:00Z',
+                PATH: '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin',
+            },
+        },
     );
     if (run.exitCode !== 0) {
         throw new Error(`git ${args.join(' ')}: ${run.stderr.toString()}`);
@@ -32,5 +48,8 @@ export function repository(files: Readonly<Record<string, string>>): Repository 
         git(root, ['commit', '-q', '--allow-empty', '-m', 'change']);
     };
     commit(files);
-    return { commit, remove: () => rmSync(root, { force: true, recursive: true }), root };
+    const remove = (): void => {
+        rmSync(root, { force: true, recursive: true });
+    };
+    return { commit, remove, root };
 }

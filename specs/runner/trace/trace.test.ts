@@ -1,5 +1,5 @@
-import { observe } from './__setup__/observe.ts';
-import { traceOf } from './__setup__/trace.ts';
+import { observe } from '../__setup__/observe.ts';
+import { traceOf } from '../__setup__/trace.ts';
 
 // value: what strace printed of a run rooted at /r: make, a split call, a probe, a written file read back, a listing,
 // git's own reads, a stray read of `.git`, an installed package, a file outside the tree and a name cut short.
@@ -21,6 +21,9 @@ const printed = [
 ].join('\n');
 
 const identity = (path: string): string => path;
+
+// value: the real path of a probe through the workspace link of `@spwn/core` in node_modules.
+const throughLink = (path: string): string => path.replace('/r/node_modules/@spwn/core', '/r/core');
 
 describe('trace', () => {
     test('reads each path a run named, the split call joined', () => {
@@ -48,7 +51,9 @@ describe('trace', () => {
 
     test('names a probe whose path strace cut short, which no key may hold', () => {
         // Given - a probe of a name longer than strace printed
-        const trace = traceOf('110 newfstatat(AT_FDCWD</r>, "lo"..., 0xffff, 0) = -1 ENOENT (No such file or directory)');
+        const trace = traceOf(
+            '110 newfstatat(AT_FDCWD</r>, "lo"..., 0xffff, 0) = -1 ENOENT (No such file or directory)',
+        );
 
         // Then - it is no access, and it is named
         expect(trace.accesses).toStrictEqual([]);
@@ -62,8 +67,7 @@ describe('trace', () => {
         // When - its accesses are observed from the root /r
         const observed = observe(trace.accesses, '/r', identity);
 
-        // Then - its inputs are the tree's paths it read, probed and listed, and git's command, never what it wrote,
-        // what pnpm installed or what lies outside the tree
+        // Then - its inputs are what it read of the tree and git's command, never its own output or the installed
         expect(observed.inputs.map((one) => `${one.kind} ${one.path}`).toSorted()).toStrictEqual([
             'entry Makefile',
             'entry a/b.ts',
@@ -76,10 +80,14 @@ describe('trace', () => {
 
     test('keys a read of .git by a program other than git on the commit and every ref', () => {
         // Given - a program that is not git opens a ref file
-        const trace = traceOf('106 openat(AT_FDCWD</r>, ".git/refs/heads/main", O_RDONLY) = 3</r/.git/refs/heads/main>');
+        const trace = traceOf(
+            '106 openat(AT_FDCWD</r>, ".git/refs/heads/main", O_RDONLY) = 3</r/.git/refs/heads/main>',
+        );
 
         // Then - the run is keyed on the refs
-        expect(observe(trace.accesses, '/r', identity).inputs).toStrictEqual([{ kind: 'refs', path: '' }]);
+        expect(observe(trace.accesses, '/r', identity).inputs).toStrictEqual([
+            { kind: 'refs', path: '' },
+        ]);
     });
 
     test('keys a path reached through a link at the path it lands on', () => {
@@ -87,9 +95,10 @@ describe('trace', () => {
         const trace = traceOf(
             '111 newfstatat(AT_FDCWD</r>, "node_modules/@spwn/core/x.ts", 0xffff, 0) = -1 ENOENT (No such file or directory)',
         );
-        const real = (path: string): string => path.replace('/r/node_modules/@spwn/core', '/r/core');
 
         // Then - the probe is an input at the folder the link reaches
-        expect(observe(trace.accesses, '/r', real).inputs).toStrictEqual([{ kind: 'entry', path: 'core/x.ts' }]);
+        expect(observe(trace.accesses, '/r', throughLink).inputs).toStrictEqual([
+            { kind: 'entry', path: 'core/x.ts' },
+        ]);
     });
 });

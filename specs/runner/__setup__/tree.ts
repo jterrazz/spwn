@@ -33,7 +33,9 @@ function parentOf(path: string): string {
 export function treeOf(root: string, commit = 'HEAD'): Tree {
     const entries = new Map<string, Entry>();
     const children = new Map<string, string[]>();
-    for (const line of git(root, ['ls-tree', '-r', '-t', '-z', '--full-tree', commit]).split('\0')) {
+    for (const line of git(root, ['ls-tree', '-r', '-t', '-z', '--full-tree', commit]).split(
+        '\0',
+    )) {
         const tab = line.indexOf('\t');
         if (tab === -1) {
             continue;
@@ -48,7 +50,12 @@ export function treeOf(root: string, commit = 'HEAD'): Tree {
     }
     const head = git(root, ['rev-parse', commit]).trim();
     const refs = git(root, ['for-each-ref', '--format=%(refname) %(objectname)']).trim();
-    return { children, entries, refs: `HEAD ${head}\n${refs}`, root: git(root, ['rev-parse', `${commit}^{tree}`]).trim() };
+    return {
+        children,
+        entries,
+        refs: `HEAD ${head}\n${refs}`,
+        root: git(root, ['rev-parse', `${commit}^{tree}`]).trim(),
+    };
 }
 
 // invariant: an input's value is read from git alone, so a run's inputs are valued the same on every host that holds
@@ -87,7 +94,10 @@ export function digestOf(tree: Tree, inputs: readonly Input[]): string {
 export function keyed(observation: Observation, tree: Tree, cut: readonly string[]): Observation {
     const strays = [...observation.present]
         .filter((path) => path !== '' && !tree.entries.has(path) && !prepared.has(path))
-        .map((path) => `read ${path}, which is no file of git at the commit and which the run did not write`);
+        .map(
+            (path) =>
+                `read ${path}, which is no file of git at the commit and which the run did not write`,
+        );
     const shortened = cut.map((line) => `a call named a path strace did not print whole: ${line}`);
     return { ...observation, unkeyable: [...observation.unkeyable, ...strays, ...shortened] };
 }
