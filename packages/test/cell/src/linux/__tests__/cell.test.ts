@@ -63,12 +63,9 @@ describe('cell', () => {
         // Given - a listing folder of the run, and two programs started in it, each bounded in time
         const folder = join(currentRun(), 'ran', 'probe', listingFolder);
         mkdirSync(folder, { recursive: true });
-        const declared = join(
-            import.meta.dir,
-            '../../../../specs/cell/declared/declared.real.test.ts',
-        );
+        const declared = join(import.meta.dir, '../../../../specs/cell/declared/declared.spec.ts');
         const listed = Bun.spawnSync(
-            [process.execPath, 'test', declared, '-t', '^spwn-sandbox-listing$'],
+            [process.execPath, 'test', declared, '-t', `^${listingFolder}$`],
             { cwd: folder, timeout: 30_000 },
         );
         const asked = Bun.spawnSync([process.execPath, opensSubject], {
@@ -79,7 +76,7 @@ describe('cell', () => {
         // Then - the listing ended by itself having run no test, and the ask is refused before any cell
         expect(listed.signalCode).toBeUndefined();
         expect(listed.stderr.toString()).toContain(
-            'matched 0 tests. Searched 1 file (skipping 2 tests)',
+            'matched 0 tests. Searched 1 file (skipping 3 tests)',
         );
         expect(asked.signalCode).toBeUndefined();
         expect(asked.stderr.toString()).toContain(

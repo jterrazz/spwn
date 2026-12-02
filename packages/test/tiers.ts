@@ -28,8 +28,10 @@ export const tiers = [
     readonly tier: Tier;
 }[];
 
-// value: the services a specification may import of the cell part, which alone change its tier.
-const cellFace = /import\s*\{(?<names>[^}]*)\}\s*from\s*'@spwn\/test\/cell'/u;
+// value: the services a specification may import of the cell part, which alone change its tier: by the part's name,
+// or, in the package's own specifications, by the path of the file that defines them.
+const cellFace =
+    /import\s*\{(?<names>[^}]*)\}\s*from\s*'(?:@spwn\/test\/cell|(?:\.{1,2}\/)+cell\/src\/service\.ts)'/u;
 
 // invariant: the tier of a specification is read from the services it declares: a cell() makes it of the cell tier, a
 // contract() of the contract tier, and only <system>.compose() of the emulated one; a specification that declares both
@@ -55,9 +57,9 @@ export function tierOf(file: string, text: string): Tier {
     return called('contract') ? 'contract' : 'emulated';
 }
 
-const specificationImport = /from\s*'(?<path>\.{1,2}\/[^']*\.specification\.ts)'/gu;
+const specificationImport = /^import\s[^;]*?from\s*'(?<path>\.{1,2}\/[^']*\.specification\.ts)'/gmu;
 
-// value: the specifications a test file imports, by the paths it names them with.
+// value: the specifications a test file imports, by the paths it names them with, read from its import lines alone.
 export function specificationsOf(text: string): readonly string[] {
     return [...text.matchAll(specificationImport)].map((found) => found.groups?.path ?? '');
 }

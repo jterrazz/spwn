@@ -34,6 +34,12 @@ describe('route', () => {
             tierOf('b.specification.ts', celled),
             tierOf('c.specification.ts', contracted),
         ]).toStrictEqual(['emulated', 'cell', 'contract']);
+        expect(
+            tierOf(
+                'e.specification.ts',
+                "import { cell } from '../../cell/src/service.ts';\nspecification.integration({ services: { cell: cell() } });\n",
+            ),
+        ).toBe('cell');
         expect(() => tierOf('d.specification.ts', both)).toThrow(
             'refused: d.specification.ts declares a cell() and a contract()',
         );
@@ -48,6 +54,9 @@ describe('route', () => {
                 "import { ground } from '../__setup__/grounds.ts';\nimport { cli } from '../../fleet.specification.ts';\n",
             ),
         ).toStrictEqual(['../../fleet.specification.ts']);
+        expect(
+            specificationsOf('const said = "from \'../../fleet.specification.ts\'";\n'),
+        ).toStrictEqual([]);
     });
 
     test('a test is asked for by its whole name, every sign of a pattern escaped', () => {
