@@ -12,6 +12,7 @@ export const fileVerbs = [
     'isatty',
     'linkat',
     'open-file',
+    'pipe',
     'read',
     'readdir',
     'realpath',

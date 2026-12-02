@@ -173,6 +173,18 @@ export function fsync(way: Doorway, fd: number): void {
     }
 }
 
+// invariant: nothing is ever written into a pipe here (a write at a place is refused), so a pipe read is at its end
+// while no descriptor writes to it, and would wait while one does: refused at once, as nothing waits (EAGAIN).
+function piped(way: Doorway, inode: number): Uint8Array {
+    const writer = Object.values(way.files.state.descriptions).some(
+        (each) => each.inode === inode && each.writable,
+    );
+    if (writer) {
+        refuse('EAGAIN');
+    }
+    return new Uint8Array();
+}
+
 export function read(way: Doorway, fd: number, count: number): Uint8Array {
     const asked = whole(count, mostRead);
     if (asked === 0) {
@@ -187,7 +199,7 @@ export function read(way: Doorway, fd: number, count: number): Uint8Array {
         refuse('EISDIR');
     }
     if (node.kind === 'fifo') {
-        return new Uint8Array();
+        return piped(way, description.inode);
     }
     const bytes = node.bytes.slice(description.offset, description.offset + asked);
     description.offset += bytes.length;
@@ -198,17 +210,21 @@ export function read(way: Doorway, fd: number, count: number): Uint8Array {
 // a write of no byte is asked, and past the end it makes the file no longer.
 
 // invariant: a write puts every byte at the place it is given, the gap before it filled with zeros, and moves no read; a
-// file opened to append is never written at a place (EINVAL), as the real kernel refuses it on both systems.
+// file opened to append is never written at a place (EINVAL), as the real kernel refuses it on both systems; a pipe has
+// no place (ESPIPE), which Linux says before it asks whether the descriptor writes, Darwin after.
 export function write(way: Doorway, fd: number, bytes: Uint8Array, at: number): number {
     const place = whole(at, Number.MAX_SAFE_INTEGER);
     if (way.descriptors.has(fd) && way.descriptors.description(fd).append) {
         refuse('EINVAL');
     }
     const description = way.descriptors.description(fd);
+    const node = way.files.inode(description.inode);
+    if (node.kind === 'fifo' && way.files.state.system === 'linux') {
+        refuse('ESPIPE');
+    }
     if (!description.writable) {
         refuse('EBADF');
     }
-    const node = way.files.inode(description.inode);
     if (node.kind === 'fifo') {
         refuse('ESPIPE');
     }

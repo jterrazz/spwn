@@ -48,8 +48,8 @@ function permitted(files: Files, inode: number, asking: Asking): void {
     }
 }
 
-// invariant: a pipe opened to write with no reader is refused at once, and one opened without O_NONBLOCK waits, which
-// no case has proven.
+// invariant: a pipe opened to write alone with no reader is refused at once, one opened to read and write is its own
+// reader, and one opened without O_NONBLOCK waits, which no case has proven.
 function piped(files: Files, numbers: Numbers, inode: number, flags: number): void {
     if (files.inode(inode).kind !== 'fifo') {
         return;
@@ -60,7 +60,8 @@ function piped(files: Files, numbers: Numbers, inode: number, flags: number): vo
     const reader = Object.values(files.state.descriptions).some(
         (each) => each.inode === inode && each.readable,
     );
-    if (access(flags).write && !reader) {
+    const asked = access(flags);
+    if (asked.write && !asked.read && !reader) {
         refuse('ENXIO');
     }
 }
@@ -145,7 +146,8 @@ export class Descriptors {
     }
 
     // invariant: a lock is held by a file opened, never by a process: a second file opened on the same file is refused
-    // a lock the first holds as it would be in another process, and is told at once, the door never waiting.
+    // a lock the first holds as it would be in another process, and is told at once, the door never waiting. Darwin locks
+    // no pipe (ENOTSUP), and its letting go of one no case has proven.
     flock(fd: number, operation: number): void {
         const numbers = this.#numbers;
         const known = [
@@ -157,6 +159,15 @@ export class Descriptors {
             refuse('EINVAL');
         }
         const description = this.description(fd);
+        const darwinPipe =
+            this.#files.state.system === 'darwin' &&
+            this.#files.inode(description.inode).kind === 'fifo';
+        if (darwinPipe && operation === numbers.LOCK_UN) {
+            unproven('a pipe let go of a lock on Darwin');
+        }
+        if (darwinPipe) {
+            refuse('ENOTSUP');
+        }
         if (operation === numbers.LOCK_UN) {
             description.lock = '';
             return;
