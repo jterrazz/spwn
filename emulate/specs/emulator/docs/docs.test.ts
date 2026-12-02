@@ -1,14 +1,23 @@
 import { defineProgram, settled } from '@spwn/emulate';
 
-import { reference } from '../../src/reference.ts';
-import { documented, generated, held, stale } from '../__setup__/reference.ts';
+import { reference } from '../../../src/reference.ts';
+import { documented, generated, held, stale } from '../../__setup__/reference.ts';
 
-const index = 'docs/reference/emulator/README.md';
-const bellsPage =
-    'emulate/specs/emulator/extension/__fixtures__/bells/specs/programs/README.md';
+const folder = 'specs/systems/docs/reference';
+const index = `${folder}/README.md`;
+const bellsPage = 'emulate/specs/emulator/extension/__fixtures__/bells/specs/programs/README.md';
 
 function page(path: string): string {
     return generated()[path] ?? '';
+}
+
+function staleWith(files: Readonly<Record<string, string>>): string[] {
+    const { data } = documented();
+    const made = reference({
+        ...documented(),
+        data: { ...data, files: { ...data.files, ...files } },
+    });
+    return stale(made, held()).filter((line) => /zz|\/rm\.md|README/u.test(line));
 }
 
 describe('docs', () => {
@@ -22,38 +31,29 @@ describe('docs', () => {
     });
 
     test('a case added without its page is stale, whether its program has a page or not', () => {
-        // Given - the package's data with a case more for rm, and one for a program with no page
-        const { data } = documented();
-        const added = {
-            ...data,
-            files: {
-                ...data.files,
-                'programs/rm/cases/zz-added.spec.yaml':
-                    'description: a case nobody generated\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -f zz\n      exit: 0\n',
-                'programs/zzprobe/cases/zz-first.spec.yaml':
-                    'description: the first case of a program\nruns:\n    - command: zz\n      exit: 0\n',
-            },
-        };
+        // Given - a case more for rm, and a case for a program with no page
+        const lines = staleWith({
+            'programs/rm/cases/zz-added.spec.yaml':
+                'description: a case nobody generated\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -f zz\n      exit: 0\n',
+            'programs/zzprobe/cases/zz-first.spec.yaml':
+                'description: the first case of a program\nruns:\n    - command: zz\n      exit: 0\n',
+        });
 
         // Then - the page of rm differs, and the page of the new program is missing
-        expect(
-            stale(reference({ ...documented(), data: added }), held()).filter((line) =>
-                line.includes('zz') || line.includes('/rm.md') || line.includes('README'),
-            ),
-        ).toStrictEqual([
-            'docs/reference/emulator/README.md: differs',
-            'docs/reference/emulator/programs/rm.md: differs',
-            'docs/reference/emulator/programs/zzprobe.md: missing',
+        expect(lines).toStrictEqual([
+            `${folder}/README.md: differs`,
+            `${folder}/programs/rm.md: differs`,
+            `${folder}/programs/zzprobe.md: missing`,
         ]);
     });
 
     test('a page no case, program or slice makes is stale', () => {
         // Given - the pages the repository holds, and a page more under the same folder
-        const kept = { ...held(), 'docs/reference/emulator/programs/gone.md': '# gone\n' };
+        const kept = { ...held(), [`${folder}/programs/gone.md`]: '# gone\n' };
 
         // Then - it is named
         expect(stale(generated(), kept)).toStrictEqual([
-            'docs/reference/emulator/programs/gone.md: no case, program or slice makes it',
+            `${folder}/programs/gone.md: no case, program or slice makes it`,
         ]);
     });
 
@@ -70,8 +70,8 @@ describe('docs', () => {
 
         // Then - 34 programs (33 models and the sudo of a run as root), the 6 slices, the index and the bells' page
         expect([
-            paths.filter((path) => path.startsWith('docs/reference/emulator/programs/')).length,
-            paths.filter((path) => path.startsWith('docs/reference/emulator/slices/')).length,
+            paths.filter((path) => path.startsWith(`${folder}/programs/`)).length,
+            paths.filter((path) => path.startsWith(`${folder}/slices/`)).length,
             paths.includes(index),
             paths.includes(bellsPage),
             paths.length,
@@ -80,7 +80,7 @@ describe('docs', () => {
 
     test("a program's page says each case's ground, command and answer, and who attested it, when", () => {
         // Given - the page of apt-get, one of whose cases a real run attested on Ubuntu
-        const text = page('docs/reference/emulator/programs/apt-get.md');
+        const text = page(`${folder}/programs/apt-get.md`);
 
         // Then - it says the claim, the command and its answer, and the row that attested it
         expect([
@@ -109,12 +109,13 @@ describe('docs', () => {
 
     test('a slice page says which programs declare it', () => {
         // Given - the page of the clock, which date declares
-        const text = page('docs/reference/emulator/slices/clock.md');
+        const text = page(`${folder}/slices/clock.md`);
 
         // Then - it names date and starts from the first moment
-        expect([text.includes('[date](../programs/date.md)'), text.includes('"moment"')]).toStrictEqual(
-            [true, true],
-        );
+        expect([
+            text.includes('[date](../programs/date.md)'),
+            text.includes('"moment"'),
+        ]).toStrictEqual([true, true]);
     });
 
     test('a stand-in declared is named in the index, by whom and when', () => {
@@ -126,10 +127,11 @@ describe('docs', () => {
             path: { 'ubuntu-24.04': '/usr/local/bin/probe' },
             program: 'probe',
         });
+        const made = reference({ ...documented(), declared: [probe] });
 
         // Then - the index lists it with its declaration
         expect(
-            reference({ ...documented(), declared: [probe] })[index]?.includes(
+            made[index]?.includes(
                 '`probe`, by EMULATE-DOCS on 2026-12-02: a stand-in no system has',
             ),
         ).toBe(true);
