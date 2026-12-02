@@ -151,17 +151,29 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
     files.unnamed(inode);
 }
 
-function replaceable(way: Doorway, moved: number, replaced: number): void {
-    const { files } = way;
-    const from = files.inode(moved).kind === 'folder';
-    const to = files.inode(replaced).kind === 'folder';
+function kindsAgree(way: Doorway, moved: number, replaced: number): void {
+    const from = way.files.inode(moved).kind === 'folder';
+    const to = way.files.inode(replaced).kind === 'folder';
     if (from && !to) {
         refuse('ENOTDIR');
     }
     if (!from && to) {
         refuse('EISDIR');
     }
-    if (to && Object.keys(files.inode(replaced).entries).length > 0) {
+}
+
+// invariant: on Darwin a folder put in place of another needs leave to write both, asked before the other is judged
+// empty; Linux asks neither when the two names are in one folder.
+function replaceable(way: Doorway, moved: number, replaced: number): void {
+    const { files } = way;
+    kindsAgree(way, moved, replaced);
+    if (files.inode(replaced).kind !== 'folder') {
+        return;
+    }
+    if (files.caseless && (!files.may(moved, way.actor, 2) || !files.may(replaced, way.actor, 2))) {
+        refuse('EACCES');
+    }
+    if (Object.keys(files.inode(replaced).entries).length > 0) {
         refuse('ENOTEMPTY');
     }
 }
@@ -237,7 +249,7 @@ export function renameat(way: Doorway, dir: number, written: readonly [string, s
         return;
     }
     if (files.caseless && flags !== numbers.RENAME_SWAP && replaced !== undefined) {
-        replaceable(way, moved, replaced);
+        kindsAgree(way, moved, replaced);
     }
     if (!files.may(folder, way.actor, 2)) {
         refuse('EACCES');
