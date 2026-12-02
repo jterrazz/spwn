@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
     chmodSync,
     closeSync,
@@ -16,10 +17,13 @@ import {
     writeSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-import {
+import type { Answer } from '../door.ts';
+import { loadedDoor } from './__setup__/door.ts';
+
+const { door, state } = loadedDoor();
+const {
     constants,
     fchdir,
     fchmodat,
@@ -33,8 +37,7 @@ import {
     readlinkat,
     renameat,
     unlinkat,
-} from '../door.ts';
-import type { Answer } from '../door.ts';
+} = door;
 
 let root = '';
 let dir = -1;
@@ -50,21 +53,17 @@ function descriptor(answer: Answer<number>): number {
     return fd;
 }
 
-function doors(metafile: string): readonly string[] {
-    const meta: unknown = JSON.parse(readFileSync(metafile, 'utf8'));
-    const inputs: unknown =
-        typeof meta === 'object' && meta !== null ? Reflect.get(meta, 'inputs') : undefined;
-    return Object.keys(typeof inputs === 'object' && inputs !== null ? inputs : {})
-        .filter((input) => input.endsWith('.door'))
-        .map((input) => basename(input));
-}
-
 function kind(mode: number): number {
     return mode - (mode % 0o1_0000);
 }
 
 function permissions(name: string): number {
     return statSync(at(name)).mode % 0o1000;
+}
+
+// value: what a shell answers when asked whether its descriptor of that number is open.
+function seen(fd: number): string {
+    return `test -e /dev/fd/${String(fd)} && echo open || echo closed`;
 }
 
 const noLink = (): number => constants.O_RDONLY + constants.O_NOFOLLOW + constants.O_NONBLOCK;
@@ -91,6 +90,10 @@ afterEach(() => {
         closeSync(fd);
     }
     rmSync(root, { force: true, recursive: true });
+});
+
+afterAll(() => {
+    rmSync(state, { force: true, recursive: true });
 });
 
 describe('door', () => {
@@ -344,28 +347,19 @@ describe('door', () => {
         ]);
     });
 
-    test('a compiled program carries the door of its system alone, and the door works from inside it', () => {
-        // Given - a program that goes through the door, compiled into one file in a folder away from the tree
+    test('a descriptor node:fs opens is never left to a program started', () => {
+        // Given - a folder opened by node:fs, then asked of a shell started by Bun and by node, and handed to a third
         ground();
-        const program = join(root, 'program');
-        const entry = fileURLToPath(new URL('__fixtures__/program.ts', import.meta.url));
-        const build = Bun.spawnSync([
-            process.execPath,
-            'build',
-            '--compile',
-            `--metafile=${program}.json`,
-            `--outfile=${program}`,
-            entry,
-        ]);
-        const run = Bun.spawnSync([program, at('')], { cwd: root, env: {} });
-        const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
+        const fd = descriptor({ value: openSync(at(''), folder()) });
+        const told = [
+            Bun.spawnSync(['/bin/sh', '-c', seen(fd)]).stdout.toString(),
+            spawnSync('/bin/sh', ['-c', seen(fd)]).stdout.toString(),
+            Bun.spawnSync(['/bin/sh', '-c', seen(3)], {
+                stdio: ['ignore', 'pipe', 'pipe', fd],
+            }).stdout.toString(),
+        ];
 
-        // Then - it was built from the one door of this system, and with an empty environment it lists and is refused
-        expect([build.exitCode, doors(`${program}.json`)]).toStrictEqual([0, [`${system}.door`]]);
-        expect([run.stdout.toString(), run.stderr.toString(), run.exitCode]).toStrictEqual([
-            `${process.platform}: the folder holds folder,link,real,way; the link is refused as a link\n`,
-            '',
-            0,
-        ]);
+        // Then - neither program sees it, and the one it was handed to sees it, so the shell's question can tell
+        expect(told).toStrictEqual(['closed\n', 'closed\n', 'open\n']);
     });
 });
