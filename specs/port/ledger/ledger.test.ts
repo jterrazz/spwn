@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { divergences, engines, lots, untranslated } from '../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../__setup__/lots.ts';
-import { held, owed } from '../__setup__/owing.ts';
+import { commandBy, held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -224,6 +224,33 @@ describe('ledger', () => {
             declared: droppedAndDeclared(dropped, declared),
             drops: first !== '',
         }).toStrictEqual({ brought: [first], declared: [], drops: true });
+    });
+
+    test('every command of the Agent and OS spaces is a dropped line, and none of them is declared by the engine the port serves', () => {
+        // Given - the commands app/cli/commands.yaml still declares for the two spaces, the commands the ledger drops, the calls the shipped engine declares, and a declaration that would bring one back
+        const declaredCommands = [
+            ...readFileSync(join(root, 'app/cli/commands.yaml'), 'utf8').matchAll(
+                /name: (?<family>[a-z]+) (?<verb>[a-z]+), group: (?:agent|os)\b/gu,
+            ),
+        ].map((one) => `${one.groups?.family ?? ''}.${one.groups?.verb ?? ''}`);
+        const dropped = untranslated(read('untranslated.txt'))
+            .lines.filter((one) => one.path === commandBy && one.dropped !== '')
+            .map((one) => one.name);
+        const declared = calls({ pid: 0, since: '', socket: '' }).map(
+            (handler) => handler.meta().name,
+        );
+        const first = dropped[0] ?? '';
+
+        // Then - the two lists are one, no dropped command is declared, and the same check names one that is
+        expect({
+            brought: droppedAndDeclared(dropped, [...declared, first]),
+            declared: droppedAndDeclared(dropped, declared),
+            ledger: dropped.toSorted(),
+        }).toStrictEqual({
+            brought: [first],
+            declared: [],
+            ledger: declaredCommands.toSorted(),
+        });
     });
 
     test('the kept source sum never moves from the base branch', () => {
