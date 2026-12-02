@@ -31,28 +31,40 @@ describe('rank', () => {
             when: 'the machine is stopped',
         });
         const notRead = unread('lab', 'welcomed', stopped.of('lab'));
-        const given = [
-            need({ check: 'disk', from: here, machine: 'dev', tone: warn }),
-            notRead,
-            need({ from: 'Mac mini', machine: 'Mac mini', tone: warn }),
-            need({ from: 'Mac mini', machine: 'mini-dev', tone: warn }),
-            need({ check: 'permissions', from: here, machine: here, tone: bad }),
-            need({ from: 'Mac studio', machine: 'Mac studio', tone: warn }),
-            need({ check: 'disk', from: here, machine: 'lab', tone: warn }),
-            need({ from: 'Mac mini', machine: 'mini-dev', tone: bad }),
-        ];
+        const found = need({ check: 'disk', from: here, machine: 'dev', tone: warn });
+        const miniWarn = need({ from: 'Mac mini', machine: 'Mac mini', tone: warn });
+        const miniDevWarn = need({ from: 'Mac mini', machine: 'mini-dev', tone: warn });
+        const refused = need({ check: 'permissions', from: here, machine: here, tone: bad });
+        const studio = need({ from: 'Mac studio', machine: 'Mac studio', tone: warn });
+        const foundLab = need({ check: 'disk', from: here, machine: 'lab', tone: warn });
+        const miniDevBad = need({ from: 'Mac mini', machine: 'mini-dev', tone: bad });
+        const given = [found, notRead, miniWarn, miniDevWarn, refused, studio, foundLab, miniDevBad];
 
         // When - they are ranked
         const got = ranked(given);
 
         // Then - bad first, then found, then unread; this Mac's before another's, each in the order it was given
-        expect(got).toStrictEqual([given[4], given[7], given[0], given[6], given[2], given[3], given[5], notRead]);
-        expect([notRead.says, notRead.unread, notRead.from, notRead.tone]).toStrictEqual([
-            'this check could not be read: the machine is stopped',
-            true,
-            here,
-            warn,
+        expect(got).toStrictEqual([
+            refused,
+            miniDevBad,
+            found,
+            foundLab,
+            miniWarn,
+            miniDevWarn,
+            studio,
+            notRead,
         ]);
+        expect({
+            from: notRead.from,
+            says: notRead.says,
+            tone: notRead.tone,
+            unread: notRead.unread,
+        }).toStrictEqual({
+            from: here,
+            says: 'this check could not be read: the machine is stopped',
+            tone: warn,
+            unread: true,
+        });
     });
 
     test('testEveryMachineIsCountedANeedlessOneToo', () => {
@@ -88,12 +100,12 @@ describe('rank', () => {
 
         // When - each is judged runnable
         const got = cases.map(([fix, mac]) => {
-            const refused = runnable(need({ fix, from: mac }));
+            const refused = runnable(need({ ...(fix === undefined ? {} : { fix }), from: mac }));
             return refused === undefined ? '' : from(refused).mode.code;
         });
 
         // Then - a call no one put on the list is refused even here, and the list is the one call
-        expect(got).toStrictEqual(cases.map(([, , want]) => want));
+        expect(got).toStrictEqual(cases.map((one) => one[2]));
         expect(fixes).toStrictEqual(['permissions.ask']);
     });
 });

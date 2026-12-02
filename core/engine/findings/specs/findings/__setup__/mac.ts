@@ -30,7 +30,9 @@ export function checks(): readonly Check[] {
                 if (machine === 'lab') {
                     throw stopped.of(machine);
                 }
-                return await Promise.resolve([{ repair: 'free some space', says: `${machine} is full` }]);
+                return await Promise.resolve([
+                    { repair: 'free some space', says: `${machine} is full` },
+                ]);
             },
         },
         { name: 'calm', read: async () => await Promise.resolve([]) },
@@ -49,7 +51,7 @@ export const unlisted: Machines = async () => {
 // made, in order, and the devices its book lets in, none unless named.
 export type Mac = {
     readonly asked: string[];
-    readonly fails?: Error;
+    readonly fails?: Error | undefined;
     readonly listed: readonly Permission[];
     readonly paired?: readonly Row[];
 };
@@ -57,14 +59,16 @@ export type Mac = {
 export function router(mac: Mac): Router {
     const routed = new Router();
     routed.list(
-        bind(devicesList, async () =>
-            await Promise.resolve({
-                broken: [],
-                changed: false,
-                devices: mac.paired ?? [],
-                fingerprint: '',
-                unchecked: false,
-            }),
+        bind(
+            devicesList,
+            async () =>
+                await Promise.resolve({
+                    broken: [],
+                    changed: false,
+                    devices: mac.paired ?? [],
+                    fingerprint: '',
+                    unchecked: false,
+                }),
         ),
         bind(permissionsList, async () => {
             if (mac.fails !== undefined) {
@@ -119,7 +123,10 @@ export async function invoke(
     context: Context = background(),
 ): Promise<readonly [written: string, error: unknown]> {
     try {
-        return [marshal(await handlerOf(compose(given).calls, name).invoke(context, input)), undefined];
+        return [
+            marshal(await handlerOf(compose(given).calls, name).invoke(context, input)),
+            undefined,
+        ];
     } catch (error) {
         return ['', error];
     }
@@ -146,6 +153,18 @@ export async function listed(given: Given): Promise<Needs> {
     return await needsOf(compose(given).calls);
 }
 
+// value: the first need a list holds, or an empty one when it holds none, so a proof that finds none fails on what it
+// compares.
+export async function firstNeed(given: Given): Promise<Need> {
+    const { needs } = await listed(given);
+    return needs[0] ?? need({});
+}
+
+// value: the input of a call that names one need, as the wire carries it.
+export function id(of: Need): string {
+    return `{"id":"${of.id}"}`;
+}
+
 export function code(error: unknown): string {
     return error === undefined ? '' : from(error).mode.code;
 }
@@ -166,16 +185,15 @@ export function need(given: Partial<Need>): Need {
 }
 
 // value: a Mac of the proofs that reports what a far Mac may report, the worst it can.
-export function reporter(name: string, ...said: readonly Need[]): Reporter {
-    return { mac: name, read: async () => await Promise.resolve(said) };
+export function reporter(name: string, ...reports: readonly Need[]): Reporter {
+    return { mac: name, read: async () => await Promise.resolve(reports) };
 }
 
 export function reporting(...reporters: readonly Reporter[]): () => readonly Reporter[] {
     return () => reporters;
 }
 
-// value: a book of the proofs: the devices it lets in, by name and fingerprint, as `devices.list` answers them, on a
-// Mac whose permissions are all given.
+// value: a book of the proofs: the devices it lets in, on a Mac whose permissions are all given.
 export function book(...rows: readonly Row[]): Router {
     return router({ asked: [], listed: states('granted', 'granted'), paired: rows });
 }
@@ -191,7 +209,9 @@ export function said(needs: Needs): readonly string[] {
 
 // value: what a list says of each need this Mac read of what a device tried, as "tone: says".
 export function intrusions(needs: Needs): readonly string[] {
-    return needs.needs.filter((one) => one.check === 'link').map((one) => `${one.tone}: ${one.says}`);
+    return needs.needs
+        .filter((one) => one.check === 'link')
+        .map((one) => `${one.tone}: ${one.says}`);
 }
 
 // value: a memory whose stores cannot be listed.

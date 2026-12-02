@@ -71,10 +71,9 @@ export type Count = { readonly machine: string; readonly needs: number };
 
 export type Needs = { readonly counts: readonly Count[]; readonly needs: readonly Need[] };
 
-const needs = wire.document('Needs', {
-    needs: wire.list(need),
-    counts: wire.list(wire.document('Count', { machine: wire.text(), needs: wire.integer() })),
-});
+const count = wire.document('Count', { machine: wire.text(), needs: wire.integer() });
+
+const needs = wire.document('Needs', { needs: wire.list(need), counts: wire.list(count) });
 
 // value: a need fixed: the call that ran, and what it answered in words.
 export type Fixed = { readonly call: string; readonly need: string; readonly says: string };
@@ -83,6 +82,10 @@ const fixed = wire.document('Fixed', { need: wire.text(), call: wire.text(), say
 
 const labelled = string(nonEmpty());
 
+const sentence = string();
+
+const framesCounted = string(pattern('^[1-9][0-9]{0,17}$', 'a whole number, one or more'));
+
 // value: a clear as the memory keeps it, under the id of the need: what the need said when the owner cleared it, and
 // the Mac that read it, the machine it is about and the check that found it, which its id is drawn from with what it
 // says; a clear kept before a clear named them names none.
@@ -90,7 +93,7 @@ export const clearanceDocument = new Document({
     address: 'core/engine/findings/README.md',
     kind: 'clearance',
     root: object('a clear', 'One need the owner cleared at this Mac, kept under its id.', {
-        says: required(string(), 'what the need said when it was cleared', label),
+        says: required(sentence, 'what the need said when it was cleared', label),
         from: optional(
             labelled,
             'the Mac that read the need; none in a clear kept before a clear named it',
@@ -119,7 +122,7 @@ export const triedDocument = new Document({
         'How many frames one device sent this Mac that named a call answered here alone.',
         {
             frames: required(
-                string(pattern('^[1-9][0-9]{0,17}$', 'a whole number, one or more')),
+                framesCounted,
                 'the frames it sent that named a call answered here alone',
                 label,
             ),
@@ -143,7 +146,7 @@ export const noNeed = new Mode({
 
 export const far = new Mode({
     code: 'findings.far',
-    repair: "fix it on the Mac the need names as `from`",
+    repair: 'fix it on the Mac the need names as `from`',
     type: refused,
     when: 'the need was read on another Mac, and nothing of it runs on this one',
 });
@@ -152,7 +155,7 @@ export const byHand = new Mode({
     code: 'findings.by-hand',
     repair: "do what the need's repair says, then list what needs you again",
     type: refused,
-    when: "the need has no call that fixes it: its repair is said in words",
+    when: 'the need has no call that fixes it: its repair is said in words',
 });
 
 export const list: Reads<typeof listInput, Needs> = {

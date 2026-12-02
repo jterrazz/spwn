@@ -21,10 +21,7 @@ function far(need: Need): number {
     return need.from === thisMac ? 0 : 1;
 }
 
-// invariant: what stops a part of the work ranks first, then what was found, then a check that could not be read,
-// since a found need carries a repair the owner can make now; then what this Mac read before what another Mac
-// reported, each Mac followed by its own machines; within each, the needs keep the order of the machines, then of the
-// checks, as they were given.
+// invariant: what stops the work ranks first, then what was found, then what could not be read; this Mac's first.
 export function ranked(needs: readonly Need[]): readonly Need[] {
     return needs.toSorted((a, b) => toned(a) - toned(b) || read(a) - read(b) || far(a) - far(b));
 }
@@ -66,7 +63,16 @@ export function identified(need: Omit<Need, 'id'> & { readonly id?: string }): N
 // invariant: what a check found on this Mac or one of its machines is a need read here, of the tone `warn`: a check
 // says what is wrong and its repair in words, and carries no call.
 export function found(machine: string, check: string, says: string, repair: string): Need {
-    return identified({ check, cleared: false, from: thisMac, machine, repair, says, tone: warn, unread: false });
+    return identified({
+        check,
+        cleared: false,
+        from: thisMac,
+        machine,
+        repair,
+        says,
+        tone: warn,
+        unread: false,
+    });
 }
 
 // invariant: a check that cannot be read is itself a need of its machine: it never fails the list, and never hides
@@ -105,7 +111,9 @@ const machined = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 // invariant: a word another Mac gave is said as one line of printable letters: every control character, the escape
 // that opens a terminal sequence and every line break included, becomes one space, and the spaces at its ends go.
 function plain(said: string): string {
-    return Array.from(said, (letter) => (/^[\p{L}\p{M}\p{N}\p{P}\p{S} ]$/u.test(letter) ? letter : ' '))
+    return Array.from(said, (letter) =>
+        /^[\p{L}\p{M}\p{N}\p{P}\p{S} ]$/u.test(letter) ? letter : ' ',
+    )
         .join('')
         .trim();
 }
