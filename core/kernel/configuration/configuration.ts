@@ -1,5 +1,6 @@
 import { refused as refusedType } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
+import type { Variable } from './place.ts';
 
 // value: the configuration is how the PROGRAM runs: where it finds what it needs, how much it says. It is read once,
 // when the program starts, from the defaults its units declare, then one file, then the environment.
@@ -47,7 +48,7 @@ export type Values = ReadonlyMap<string, string>;
 // a variable not set answering nothing.
 export type Source = {
     readonly file?: ReadonlyMap<string, ReadonlyMap<string, string>>;
-    readonly variable?: (name: string) => string | undefined;
+    readonly variable?: Variable;
 };
 
 export const refused = new Mode({
