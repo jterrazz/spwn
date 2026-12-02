@@ -38,6 +38,14 @@ function environmentOf(command: Command): Readonly<Record<string, string>> {
     return environment;
 }
 
+// value: the folders a bare name is looked for in: those of each `PATH=` line of the command's environment, in the
+// order the lines are written, as the Go looks.
+function paths(command: Command): readonly string[] {
+    return (command.env ?? [])
+        .filter((line) => line.startsWith('PATH='))
+        .flatMap((line) => line.slice('PATH='.length).split(':'));
+}
+
 // value: whether a mode lets someone run the file: any of its three bits of running.
 function runnable(mode: number): boolean {
     return [1, 8, 64].some((bit) => Math.floor(mode / bit) % 2 === 1);
@@ -76,13 +84,10 @@ export class Runner implements Runs {
     // invariant: a command is resolved on its own PATH, started in a session of its own, whose process group it leads,
     // with its environment alone, its input and nothing more to read, and no controlling terminal; and the group is
     // ended when its leader exits, when its context ends, and when it says more than its bound; so it answers with
-    // nothing it started left, even a child that holds its pipes. A context ended before the start runs nothing.
+    // nothing it started left, even a child that holds its pipes.
     async run(context: Context, command: Command): Promise<Ran> {
         const environment = environmentOf(command);
-        const program = await this.#resolve(command.program, environment.PATH);
-        if (context.signal.aborted) {
-            throw interrupted.of(command.program);
-        }
+        const program = await this.#resolve(command.program, paths(command));
         const started = await this.#kernel.spawn({
             args: [...(command.args ?? [])],
             environment,
@@ -165,10 +170,10 @@ export class Runner implements Runs {
         }
     }
 
-    // invariant: a bare name is found on the PATH the command is given, never on the engine's, each folder of it taken
+    // invariant: a bare name is found on the PATHs the command is given, never on the engine's, each folder of them taken
     // only from the root; a name with a `/` is taken only whole, from the root; `.`, `..` and an empty name are no
     // program; what is found is a plain file, its links followed, that someone may run.
-    async #resolve(name: string, path: string | undefined): Promise<string> {
+    async #resolve(name: string, folders: readonly string[]): Promise<string> {
         if (name.includes('/')) {
             if (!name.startsWith('/') || !(await this.#runs(name))) {
                 throw noProgram.of(name);
@@ -176,7 +181,7 @@ export class Runner implements Runs {
             return name;
         }
         if (name !== '' && name !== '.' && name !== '..') {
-            for (const folder of (path ?? '').split(':')) {
+            for (const folder of folders) {
                 const candidate = cleaned(`${folder}/${name}`);
                 if (folder.startsWith('/') && (await this.#runs(candidate))) {
                     return candidate;
