@@ -31,7 +31,14 @@ function headerOf(name: string, flag: string, size: number): Uint8Array {
     field(148, 8, '        ');
     field(156, 1, flag);
     field(257, 8, 'ustar\u000000');
-    field(148, 8, octal(header.reduce((sum, one) => sum + one, 0), 7));
+    field(
+        148,
+        8,
+        octal(
+            header.reduce((sum, one) => sum + one, 0),
+            7,
+        ),
+    );
     return header;
 }
 
@@ -119,7 +126,12 @@ function extendedPath(body: Uint8Array): string | undefined {
         const space = rest.indexOf(' ');
         const length = Number.parseInt(rest.slice(0, space), 10);
         const record = rest.slice(space + 1, length);
-        if (space < 1 || !Number.isSafeInteger(length) || length > rest.length || !record.endsWith('\n')) {
+        if (
+            space < 1 ||
+            !Number.isSafeInteger(length) ||
+            length > rest.length ||
+            !record.endsWith('\n')
+        ) {
             throw hostile('an extended header is not one');
         }
         if (record.startsWith('path=')) {
@@ -130,66 +142,87 @@ function extendedPath(body: Uint8Array): string | undefined {
     return path;
 }
 
-// invariant: each entry of an archive is handed by its clean path below the folder, a folder to the first, a file to
-// the second; its root is skipped, and a link, a device, or a path absolute or that climbs out refuses it whole. An
-// extended header and a long name are carried to the entry after them, never taken as entries.
-export function entered(
-    archive: Uint8Array,
-    folder: (name: string) => void,
-    file: (name: string, bytes: Uint8Array) => void,
-): void {
-    let at = 0;
-    let carried: string | undefined;
-    while (at + block <= archive.length) {
-        const header = archive.subarray(at, at + block);
-        if (header.every((byte) => byte === 0)) {
-            return;
-        }
-        summed(header);
-        const size = numeric(header, 124, 12);
-        const body = archive.subarray(at + block, at + block + size);
-        if (body.length < size) {
-            throw hostile('it ends before an entry does');
-        }
-        at += block + size + ((block - (size % block)) % block);
-        const flag = String.fromCodePoint(header[156] ?? 0);
-        if (flag === 'x' || flag === 'L') {
-            carried = flag === 'x' ? (extendedPath(body) ?? carried) : text(body, 0, body.length);
-            continue;
-        }
-        if (flag === 'g') {
-            continue;
-        }
-        const prefix = text(header, 257, 6) === 'ustar' ? text(header, 345, 155) : '';
-        const raw = carried ?? (prefix === '' ? text(header, 0, 100) : `${prefix}/${text(header, 0, 100)}`);
-        carried = undefined;
-        landed(raw, flag, body, folder, file);
+// value: what an archive read hands each of its entries to: a folder by its name, a file by its name and its bytes.
+export type Handed = {
+    readonly file: (name: string, bytes: Uint8Array) => void;
+    readonly folder: (name: string) => void;
+};
+
+// value: one header of an archive, the bytes after it, and where the next one begins.
+type Stored = {
+    readonly body: Uint8Array;
+    readonly flag: string;
+    readonly header: Uint8Array;
+    readonly next: number;
+};
+
+function recordAt(archive: Uint8Array, at: number): Stored {
+    const header = archive.subarray(at, at + block);
+    summed(header);
+    const size = numeric(header, 124, 12);
+    const body = archive.subarray(at + block, at + block + size);
+    if (body.length < size) {
+        throw hostile('it ends before an entry does');
     }
-    if (at !== archive.length) {
-        throw hostile('it ends within a header');
-    }
+    const flag = String.fromCodePoint(header[156] ?? 0);
+    return { body, flag, header, next: at + block + size + padded(size).length };
 }
 
-function landed(
-    raw: string,
-    flag: string,
-    body: Uint8Array,
-    folder: (name: string) => void,
-    file: (name: string, bytes: Uint8Array) => void,
-): void {
+// value: the name an extended header or a long name carries to the entry after it.
+function carriedBy(record: Stored, carried: string | undefined): string | undefined {
+    if (record.flag === 'x') {
+        return extendedPath(record.body) ?? carried;
+    }
+    return record.flag === 'L' ? text(record.body, 0, record.body.length) : carried;
+}
+
+function nameOf(header: Uint8Array, carried: string | undefined): string {
+    const prefix = text(header, 257, 6) === 'ustar' ? text(header, 345, 155) : '';
+    const name = text(header, 0, 100);
+    return carried ?? (prefix === '' ? name : `${prefix}/${name}`);
+}
+
+function landed(raw: string, record: Stored, handed: Handed): void {
     const name = clean(raw.replace(/\/$/u, ''));
     if (isAbsolute(name) || name === '..' || name.startsWith('../') || name.includes('\0')) {
         throw badPath.of(`${raw}: climbs out of the folder`);
     }
-    const kind = flag === '\0' ? (raw.endsWith('/') ? '5' : '0') : flag;
+    const kind = record.flag === '\0' ? (raw.endsWith('/') ? '5' : '0') : record.flag;
     if (kind === '5') {
         if (name !== '.') {
-            folder(name);
+            handed.folder(name);
         }
         return;
     }
     if (kind !== '0') {
         throw badPath.of(`${raw}: neither a folder nor a file, a link or a device`);
     }
-    file(name, body);
+    handed.file(name, record.body);
+}
+
+function ended(archive: Uint8Array, at: number): boolean {
+    return (
+        at + block > archive.length || archive.subarray(at, at + block).every((byte) => byte === 0)
+    );
+}
+
+// invariant: each entry of an archive is handed by its clean path below the folder; its root is skipped, and a link, a
+// device, or a path absolute or that climbs out refuses it whole. An extended header and a long name are carried to
+// the entry after them, never taken as entries.
+export function entered(archive: Uint8Array, handed: Handed): void {
+    let at = 0;
+    let carried: string | undefined;
+    while (!ended(archive, at)) {
+        const record = recordAt(archive, at);
+        at = record.next;
+        if (['x', 'L', 'g'].includes(record.flag)) {
+            carried = carriedBy(record, carried);
+        } else {
+            landed(nameOf(record.header, carried), record, handed);
+            carried = undefined;
+        }
+    }
+    if (at < archive.length && at + block > archive.length) {
+        throw hostile('it ends within a header');
+    }
 }

@@ -12,7 +12,8 @@ export type Reaching = {
 
 // value: the way in of a fleet whose machines the engine did not make: none is pinned, so none is reached.
 export const unreachable: Reaching = {
-    address: async () => await Promise.reject(new Error('this engine reaches no machine it did not make')),
+    address: async () =>
+        await Promise.reject(new Error('this engine reaches no machine it did not make')),
     config: '',
     pinned: async () => await Promise.resolve(''),
     spell: async () => {

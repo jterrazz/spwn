@@ -21,7 +21,7 @@ import type { Guests, Shell } from '../../../internal/application/gateway/guest.
 import { Machines } from '../../../internal/application/machines.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from './host.adapter.ts';
-import { Sshd } from './sshd.adapter.ts';
+import { Sshd } from './shell.adapter.ts';
 
 let scratch: string | undefined;
 let opening: Promise<Local> | undefined;
@@ -30,7 +30,8 @@ let opening: Promise<Local> | undefined;
 // process and taken away with it; never the owner's home.
 function scratchFolder(): string {
     if (scratch === undefined) {
-        const made = mkdtempSync(join(realpathSync(tmpdir()), 'machine-copy-'));
+        const temporary = realpathSync(tmpdir());
+        const made = mkdtempSync(join(temporary, 'machine-copy-'));
         process.once('exit', () => {
             rmSync(made, { force: true, recursive: true });
         });
@@ -51,7 +52,8 @@ async function opened(): Promise<Local> {
 export async function fresh(): Promise<readonly [Files, string]> {
     const at = mkdtempSync(join(scratchFolder(), 'home-'));
     opening ??= opened();
-    return [await (await opening).files(at), at];
+    const local = await opening;
+    return [await local.files(at), at];
 }
 
 // value: bytes of every value, a zero and a line's end among them, that end on no line's end.
@@ -71,7 +73,7 @@ export const ownTree: Readonly<Record<string, string>> = {
     '.local/state/spwn-next/vault.json': '{"secrets":[]}\n',
     '.ssh/config': 'Host *\n',
     '.tart/vms/dev/config.json': '{"os":"linux"}\n',
-    'Library/x': 'the Mac\'s own\n',
+    'Library/x': "the Mac's own\n",
 };
 
 // value: two running machines Spwn made and pinned, each with its own home, a stopped one, one never pinned, and one
@@ -107,7 +109,8 @@ export async function copying(): Promise<Copying> {
     mkdirSync(join(mac, 'Downloads'), { recursive: true });
     symlinkSync('../.ssh', join(mac, 'Documents/keys'));
     opening ??= opened();
-    const files = await (await opening).files(mac);
+    const local = await opening;
+    const files = await local.files(mac);
     const host = new Host(
         { name: 'build', state: 'running' },
         { name: 'lab', state: 'running' },

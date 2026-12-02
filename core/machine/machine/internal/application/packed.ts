@@ -78,12 +78,15 @@ export function held(archive: Uint8Array): number {
             throw badPath.of(`past ${String(mostEntries)} files and folders`);
         }
     };
-    entered(archive, counted, (_name, bytes) => {
-        counted();
-        size += bytes.length;
-        if (size > mostCopied) {
-            throw badPath.of(`past ${String(mostCopied / 1024 / 1024)} MB`);
-        }
+    entered(archive, {
+        file: (_name, bytes) => {
+            counted();
+            size += bytes.length;
+            if (size > mostCopied) {
+                throw badPath.of(`past ${String(mostCopied / 1024 / 1024)} MB`);
+            }
+        },
+        folder: counted,
     });
     return size;
 }
@@ -92,17 +95,24 @@ export function held(archive: Uint8Array): number {
 // folder itself left out, and how many entries it holds.
 function repacked(archive: Uint8Array): [Uint8Array, number] {
     const entries: Entry[] = [];
-    entered(
-        archive,
-        (name) => entries.push({ bytes: new Uint8Array(), folder: true, name }),
-        (name, bytes) => entries.push({ bytes, folder: false, name }),
-    );
+    entered(archive, {
+        file: (name, bytes) => {
+            entries.push({ bytes, folder: false, name });
+        },
+        folder: (name) => {
+            entries.push({ bytes: new Uint8Array(), folder: true, name });
+        },
+    });
     return [archived(entries), entries.length];
 }
 
+// value: the door of the home a copy writes through, in the context it is asked in.
+export type Door = { readonly context: Context; readonly files: Files };
+
 // value: a file or a folder landed whole at a name: a file written over the one seen, or where none is when nothing
 // was seen; a folder unpacked at a name nothing holds, the folder above it made first.
-async function land(context: Context, files: Files, at: string, carried: Load, seen: Seen): Promise<void> {
+async function land(door: Door, at: string, carried: Load, seen: Seen): Promise<void> {
+    const { context, files } = door;
     if (!carried.folder) {
         try {
             await files.write(context, at, { data: carried.bytes, mode: 0o600, seen });
@@ -121,7 +131,11 @@ async function land(context: Context, files: Files, at: string, carried: Load, s
         return;
     }
     try {
-        await files.unpack(context, archive, at, { entries: mostEntries, most: mostCopied, mostEach: mostCopied });
+        await files.unpack(context, archive, at, {
+            entries: mostEntries,
+            most: mostCopied,
+            mostEach: mostCopied,
+        });
     } catch (error) {
         throw is(error, taken) ? exists.of(at) : error;
     }
@@ -129,7 +143,8 @@ async function land(context: Context, files: Files, at: string, carried: Load, s
 
 // value: what stands beside the destination taken away: what was replaced, once what came traded places with it, or
 // what came, when the trade failed; a folder whole, a file only as it is read now.
-async function gone(context: Context, files: Files, at: string, folder: boolean): Promise<void> {
+async function gone(door: Door, at: string, folder: boolean): Promise<void> {
+    const { context, files } = door;
     if (folder) {
         await files.erase(context, at);
         return;
@@ -139,10 +154,16 @@ async function gone(context: Context, files: Files, at: string, folder: boolean)
 }
 
 function random(): string {
-    return [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    return [...crypto.getRandomValues(new Uint8Array(8))]
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
 }
 
-async function there(context: Context, files: Files, at: string): Promise<{ readonly error?: unknown; readonly seen: Seen }> {
+async function there(
+    context: Context,
+    files: Files,
+    at: string,
+): Promise<{ readonly error?: unknown; readonly seen: Seen }> {
     try {
         const read = await files.read(context, at, mostCopied);
         return { seen: read.seen };
@@ -158,38 +179,40 @@ async function there(context: Context, files: Files, at: string): Promise<{ read
 // leaves the old one whole where it was. An archive is judged whole before the first write, so a folder that holds a
 // link writes nothing.
 export async function unpacked(
-    context: Context,
-    files: Files,
+    door: Door,
     at: string,
     carried: Load,
     overwrite: boolean,
 ): Promise<void> {
+    const { context, files } = door;
     if (carried.folder) {
         held(carried.bytes);
     }
     const folder = await isFolder(context, files, at);
     const found = await there(context, files, at);
     if (!folder && found.error !== undefined && absent(found.error)) {
-        await land(context, files, at, carried, unseen);
+        await land(door, at, carried, unseen);
         return;
     }
     if (!overwrite) {
         throw exists.of(at);
     }
     if (!folder && found.error !== undefined) {
-        throw found.error;
+        throw found.error instanceof Error
+            ? found.error
+            : new Error('what is there could not be read');
     }
     if (!folder && !carried.folder) {
-        await land(context, files, at, carried, found.seen);
+        await land(door, at, carried, found.seen);
         return;
     }
     const beside = joined(folderOf(at), `.${base(at)}.spwn-copy-${random()}`);
-    await land(context, files, beside, carried, unseen);
+    await land(door, beside, carried, unseen);
     try {
         await files.exchange(context, beside, at);
     } catch (error) {
-        await gone(context, files, beside, carried.folder).catch(() => undefined);
+        await gone(door, beside, carried.folder).catch(() => undefined);
         throw error;
     }
-    await gone(context, files, beside, folder);
+    await gone(door, beside, folder);
 }

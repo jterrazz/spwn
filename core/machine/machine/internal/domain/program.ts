@@ -11,14 +11,18 @@ export function hello(): readonly string[] {
     return [programPath, '--version'];
 }
 
-// value: the words that write what the command is handed on its input to the staged copy, its folder made first and
-// the copy made runnable; the path is handed to the script as an argument, never written into it.
+// value: the words that write the input to the staged copy, its path the script's argument, never a word of it.
 export function write(): readonly string[] {
-    return ['sh', '-c', 'mkdir -p "$(dirname "$1")" && cat > "$1" && chmod 0755 "$1"', 'sh', staged];
+    return [
+        'sh',
+        '-c',
+        'mkdir -p "$(dirname "$1")" && cat > "$1" && chmod 0755 "$1"',
+        'sh',
+        staged,
+    ];
 }
 
-// value: the words that sum the staged copy in the machine, by the program its system has: `shasum` on macOS,
-// `sha256sum` on Linux.
+// value: the words that sum the staged copy: `shasum` on macOS, `sha256sum` on Linux.
 export function sum(system: string): readonly string[] {
     return system === macOS ? ['shasum', '-a', '256', staged] : ['sha256sum', staged];
 }
@@ -37,8 +41,7 @@ export function swap(): readonly string[] {
     ];
 }
 
-// value: the words that put the staged copy in the program's place in one rename, the copy before left as it is: for a
-// program in place that answered no version, which never becomes the way back.
+// value: the staged copy put in place over a program that answered no version, which never becomes the way back.
 export function replace(): readonly string[] {
     return ['mv', '-f', staged, programPath];
 }

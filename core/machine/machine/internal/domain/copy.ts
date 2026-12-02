@@ -15,7 +15,7 @@ export const taken = 21;
 export const aFile = 23;
 
 // value: one end of a copy, as it is written: a machine and a path in it, or a path of this Mac.
-export type End = { readonly machine: string; readonly path: string } | { readonly mac: string };
+export type End = { readonly mac: string } | { readonly machine: string; readonly path: string };
 
 // invariant: an end is a machine's when it holds a colon and no slash before its first one, as the oracle reads it
 // (`copy.go:97`): its machine is then named by the machines' grammar, so `Dev:.` is a bad name. Every other end is a
@@ -55,7 +55,14 @@ export function landed(machine: string, said: string): string {
 // never under a folder whose name starts with a dot or Library at its top, in any case, where keys and the files of
 // each Spwn live.
 export function copied(below: string): boolean {
-    if (below === '' || clean(below) !== below || isAbsolute(below) || below === '.' || below === '..' || below.startsWith('../')) {
+    if (
+        below === '' ||
+        clean(below) !== below ||
+        isAbsolute(below) ||
+        below === '.' ||
+        below === '..' ||
+        below.startsWith('../')
+    ) {
         return false;
     }
     const first = below.split('/')[0] ?? '';
@@ -66,7 +73,9 @@ export function copied(below: string): boolean {
 // nothing a copy may read.
 export function readName(machine: string, path: string, name: string): string {
     if (['.', '~', '/', '..'].includes(name)) {
-        throw badPath.of(`${machine}:${path}: a copy names what it reads, never the home or the root whole`);
+        throw badPath.of(
+            `${machine}:${path}: a copy names what it reads, never the home or the root whole`,
+        );
     }
     return name;
 }

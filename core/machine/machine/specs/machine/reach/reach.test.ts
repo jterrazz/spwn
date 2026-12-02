@@ -4,7 +4,8 @@ import { over } from '../../../composition.ts';
 import type { Reaching } from '../../../composition.ts';
 import { unreached } from '../../../contract/modes.ts';
 import { programPath } from '../../../internal/domain/program.ts';
-import { Guest, Guests, built } from '../__setup__/guest.adapter.ts';
+import { built, Guest } from '../__setup__/guest.ts';
+import { Guests } from '../__setup__/guests.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
@@ -28,7 +29,7 @@ function reaching(asked: string[]): Reaching {
 describe('reach', () => {
     test('testAFleetTheEngineDidNotMakeIsNeverDialed', async () => {
         // Given - a fleet composed with no way into its machines
-        const guests = over(new Host({ name: 'dev', state: 'running' }), []).guests;
+        const { guests } = over(new Host({ name: 'dev', state: 'running' }), []);
 
         // When - a machine's pin is read and it is dialed
         const pinned = await guests.pinned(context, 'dev');
@@ -40,7 +41,10 @@ describe('reach', () => {
         }
 
         // Then - none is pinned, and the dial is refused
-        expect([pinned, dialed]).toStrictEqual(['', 'this engine dials no machine it did not make']);
+        expect([pinned, dialed]).toStrictEqual([
+            '',
+            'this engine dials no machine it did not make',
+        ]);
     });
 
     test('a start whose program cannot be kept stops the machine, and says so after its name', async () => {
@@ -48,7 +52,9 @@ describe('reach', () => {
         const host = new Host({ name: 'dev', state: 'stopped', system: 'linux' });
         const program = new Program({
             calls: over(host, [], {
-                keep: async () => await Promise.reject(unreached.of('dev')),
+                keep: async () => {
+                    await Promise.reject(unreached.of('dev'));
+                },
             }).calls,
             name: 'spwn',
         });
@@ -81,11 +87,12 @@ describe('reach', () => {
                 ['mac', mac],
             ]),
         );
+        const shipped = { bytes: built('0.2.0'), version: '0.2.0' };
         const program = new Program({
             calls: over(host, [], {
                 guests: guests.port(),
                 made: async () => await Promise.resolve(true),
-                programs: new Map([['linux', { bytes: built('0.2.0'), version: '0.2.0' }]]),
+                programs: new Map([['linux', shipped]]),
             }).calls,
             name: 'spwn',
         });
@@ -97,7 +104,12 @@ describe('reach', () => {
         ];
 
         // Then - each runs; the Linux machine holds this build's program, the macOS one is left as it is
-        expect([told, linux.files()[programPath], mac.files()[programPath], mac.asked]).toStrictEqual([
+        expect([
+            told,
+            linux.files()[programPath],
+            mac.files()[programPath],
+            mac.asked,
+        ]).toStrictEqual([
             [
                 [0, '{"name":"dev","state":"running"}\n', ''],
                 [0, '{"name":"mac","state":"running"}\n', ''],
@@ -112,7 +124,9 @@ describe('reach', () => {
         // Given - a stopped machine of a fleet the engine reaches
         const asked: string[] = [];
         const program = new Program({
-            calls: over(new Host({ name: 'dev', state: 'stopped' }), [], { reaching: reaching(asked) }).calls,
+            calls: over(new Host({ name: 'dev', state: 'stopped' }), [], {
+                reaching: reaching(asked),
+            }).calls,
             name: 'spwn',
         });
 
@@ -126,18 +140,29 @@ describe('reach', () => {
     test('a machine named as an option of ssh is refused by its name before any pin is read', async () => {
         // Given - a fleet the engine reaches, which holds a machine
         const asked: string[] = [];
-        const calls = over(new Host({ name: 'box', state: 'running' }), [], { reaching: reaching(asked) }).calls;
+        const { calls } = over(new Host({ name: 'box', state: 'running' }), [], {
+            reaching: reaching(asked),
+        });
         const program = new Program({ calls, name: 'spwn' });
 
         // When - ssh and exec are asked of names ssh would read as its options, and of commands no shell carries
         const told = [
             await program.told(context, ['machines', 'ssh', '--', '-oProxyCommand=touch']),
-            await program.told(context, ['machines', 'exec', '--', '-oProxyCommand=touch', 'uname']),
+            await program.told(context, [
+                'machines',
+                'exec',
+                '--',
+                '-oProxyCommand=touch',
+                'uname',
+            ]),
             await program.told(context, ['machines', 'exec', 'box', '--', 'a\0b']),
         ];
 
         // Then - each is refused, and nothing of the machines was read
-        expect([told.map(([exit, , refused]) => [exit, refused.split(':')[0]]), asked]).toStrictEqual([
+        expect([
+            told.map(([exit, , refused]) => [exit, refused.split(':')[0]]),
+            asked,
+        ]).toStrictEqual([
             [
                 [2, 'machine.bad-name'],
                 [2, 'machine.bad-name'],

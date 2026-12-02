@@ -94,7 +94,11 @@ export const copied = wire.document('Copied', {
 
 // value: the guest's own program as a keep left it in a machine: the machine, the version of this build, and whether
 // it was written there or found already answering that version.
-export type Program = { readonly machine: string; readonly version: string; readonly written: boolean };
+export type Program = {
+    readonly machine: string;
+    readonly version: string;
+    readonly written: boolean;
+};
 
 // value: how the owner's ssh reaches a machine of this Mac: its name, the host it is written as in Spwn's own ssh
 // configuration, that file, and the address of the machine now, which `internal pipe` carries a session to.

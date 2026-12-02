@@ -22,6 +22,9 @@ describe('place', () => {
         const document = place(detail);
 
         // Then - the gestures of its state, each asking what its declaration asks, and it says its name and state
-        expect([JSON.stringify(document.actions), document.says]).toStrictEqual([want, `lab · ${state}`]);
+        expect([JSON.stringify(document.actions), document.says]).toStrictEqual([
+            want,
+            `lab · ${state}`,
+        ]);
     });
 });

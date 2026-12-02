@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Guests as Port, Said, Shell } from '../../../internal/application/gateway/guest.ts';
+import type { Said } from '../../../internal/application/gateway/guest.ts';
 import {
     back,
     before,
@@ -16,8 +16,7 @@ import {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// value: a program as the model of a guest runs one: bytes that begin with `spwn-next ` answer the version after it,
-// any other bytes are no program it can run.
+// value: a program as the model of a guest runs one: its bytes answer the version after `spwn-next `.
 export function built(version: string): Uint8Array {
     return encoder.encode(`spwn-next ${version}\n`);
 }
@@ -31,23 +30,26 @@ function same(one: readonly string[], other: readonly string[]): boolean {
 }
 
 async function digest(bytes: Uint8Array): Promise<string> {
-    const summed = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const summed = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)));
     return [...summed].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// value: a guest held in memory: the files of the home the engine logs in as, the host key print it answers with,
-// and what it was asked. `cut` keeps only the first half of what a write is handed, as a connection dropped midway;
-// `lies` answers a sum of other bytes; `breaks` names the steps that exit 1, `swap` or `back`; `mute` answers no hello
-// from a program put in place, as one that hangs; `leave` is called when a program put in place is asked its version,
-// as the caller giving up then, and a command asked under a context that ended is refused.
-export class Guest implements Shell {
+// value: a guest held in memory, the shell a keep is handed: the files of the home the engine logs in as, the host key
+// print it answers with, and what it was asked. `cut` keeps only the first half of what a write is handed, as a
+// connection dropped midway; `lies` answers a sum of other bytes; `breaks` names the steps that exit 1, `swap` or
+// `back`; `mute` answers no hello from a program put in place, as one that hangs; `leave` is called when a program put
+// in place is asked its version, as the caller giving up then, and a command asked under a context that ended is
+// refused. Any other command exits 127, as a shell does for a program it does not have.
+export class Guest {
     breaks = new Set<string>();
+    // value: how many times a keep closed its session.
+    closed = 0;
     cut = false;
     leave: (() => void) | undefined;
     lies = false;
     mute = false;
-    readonly print: string;
     readonly asked: (readonly string[])[] = [];
+    readonly print: string;
     readonly ran: string[] = [];
     readonly #files = new Map<string, Uint8Array>();
     #swapped = false;
@@ -71,41 +73,41 @@ export class Guest implements Shell {
     }
 
     async close(): Promise<void> {
+        this.closed += 1;
         await Promise.resolve();
     }
 
-    // invariant: the model answers the words of the program's steps alone, as `domain` writes them; any other command
-    // exits 127, as a shell does for a program it does not have.
     async run(context: Context, words: readonly string[], input?: Uint8Array): Promise<Said> {
         if (context.signal.aborted) {
             throw new Error('context canceled');
         }
         this.asked.push([...words]);
-        if (same(words, hello())) {
-            return this.#hello();
-        }
-        if (same(words, write())) {
-            const given = input ?? new Uint8Array();
-            this.#files.set(staged, this.cut ? given.slice(0, Math.floor(given.length / 2)) : given.slice());
-            return said(0);
-        }
         if (same(words, sum('linux')) || same(words, sum('macos'))) {
             return await this.#summed();
         }
-        if (same(words, swap())) {
-            return this.#swap(true);
-        }
-        if (same(words, replace())) {
-            return this.#swap(false);
-        }
-        if (same(words, back())) {
-            return this.#back();
-        }
-        if (same(words, discard())) {
-            this.#files.delete(staged);
-            return said(0);
-        }
-        return said(127, '', `sh: ${words[0] ?? ''}: not found\n`);
+        const steps: readonly (readonly [readonly string[], () => Said])[] = [
+            [hello(), () => this.#hello()],
+            [write(), () => this.#write(input ?? new Uint8Array())],
+            [swap(), () => this.#swap(true)],
+            [replace(), () => this.#swap(false)],
+            [back(), () => this.#back()],
+            [discard(), () => this.#discard()],
+        ];
+        const step = steps.find(([asked]) => same(words, asked));
+        return step === undefined ? said(127, '', `sh: ${words[0] ?? ''}: not found\n`) : step[1]();
+    }
+
+    #write(given: Uint8Array): Said {
+        this.#files.set(
+            staged,
+            this.cut ? given.slice(0, Math.floor(given.length / 2)) : given.slice(),
+        );
+        return said(0);
+    }
+
+    #discard(): Said {
+        this.#files.delete(staged);
+        return said(0);
     }
 
     async #summed(): Promise<Said> {
@@ -159,45 +161,8 @@ export class Guest implements Shell {
             throw new Error('context canceled');
         }
         const text = decoder.decode(program);
-        if (!text.startsWith('spwn-next ')) {
-            return said(126, '', 'exec format error\n');
-        }
-        return said(0, text.slice('spwn-next '.length));
-    }
-}
-
-// value: the guests of a Mac held in memory, by the machine's name: the print pinned for each on this Mac, and each
-// guest answering with its own print; the pins read and the dials made, by name.
-export class Guests {
-    pins: ReadonlyMap<string, string>;
-    readonly dialed: string[] = [];
-    readonly pinned: string[] = [];
-    readonly #of: ReadonlyMap<string, Guest>;
-
-    constructor(pins: ReadonlyMap<string, string>, of: ReadonlyMap<string, Guest>) {
-        this.pins = pins;
-        this.#of = of;
-    }
-
-    // invariant: a dial is answered only when the guest of that name answers with the print dialed under, as ssh holds
-    // the host key to its pin; any other answer is refused before anything runs there.
-    port(): Port {
-        return {
-            dial: async (_context, name, fingerprint) => {
-                this.dialed.push(name);
-                const guest = this.#of.get(name);
-                if (guest === undefined) {
-                    throw new Error('no route to the guest');
-                }
-                if (guest.print !== fingerprint) {
-                    throw new Error('the guest answered with another host key than the one pinned for it');
-                }
-                return await Promise.resolve(guest);
-            },
-            pinned: async (_context, name) => {
-                this.pinned.push(name);
-                return await Promise.resolve(this.pins.get(name) ?? '');
-            },
-        };
+        return text.startsWith('spwn-next ')
+            ? said(0, text.slice('spwn-next '.length))
+            : said(126, '', 'exec format error\n');
     }
 }

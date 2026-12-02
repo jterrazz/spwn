@@ -20,7 +20,9 @@ async function refusal(act: () => Promise<void>): Promise<string> {
         await act();
     } catch (error) {
         const known = held(error);
-        return known === undefined ? `not a failure: ${String(error)}` : `${known.mode.code}: ${known.subject}`;
+        return known === undefined
+            ? `not a failure: ${String(error)}`
+            : `${known.mode.code}: ${known.subject}`;
     }
     return 'none';
 }

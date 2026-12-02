@@ -148,9 +148,15 @@ export class Machines {
     // failure says so after the machine's name, beside why.
     private async unkept(context: Context, name: string, why: unknown): Promise<unknown> {
         try {
-            await this.host.stop({ signal: new AbortController().signal, values: context.values }, name);
+            await this.host.stop(
+                { signal: new AbortController().signal, values: context.values },
+                name,
+            );
         } catch (error) {
-            return new AggregateError([why, hostFailed.because(name, error)], `${String(why)}; ${String(error)}`);
+            return new AggregateError(
+                [why, hostFailed.because(name, error)],
+                `${String(why)}; ${String(error)}`,
+            );
         }
         const known = held(why);
         return known === undefined

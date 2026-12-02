@@ -158,7 +158,9 @@ const reachedBox = '{"machine":"box","address":"192.168.64.9","config":"/state/s
 
 // value: the calls of a fleet whose machines the engine made, reached under the pins handed, at one address: `box`
 // and `off` are pinned, `loose` never is.
-function reachable(pinned: (context: Context, name: string) => Promise<string>): readonly Handler[] {
+function reachable(
+    pinned: (context: Context, name: string) => Promise<string>,
+): readonly Handler[] {
     const host = new Host(
         { name: 'box', state: 'running' },
         { name: 'off', state: 'stopped' },
@@ -214,8 +216,13 @@ describe('machines', () => {
         const calls = {
             ...hosts(),
             onCopy: [bind(copy, async (context, input) => await c.copier.copy(context, input))],
-            onReach: reachable(async (_context, name) => await Promise.resolve(name === 'loose' ? '' : `SHA256:${name}`)),
-            onUnreached: reachable(async () => await Promise.reject(new Error('the records are unreadable'))),
+            onReach: reachable(
+                async (_context, name) =>
+                    await Promise.resolve(name === 'loose' ? '' : `SHA256:${name}`),
+            ),
+            onUnreached: reachable(
+                async () => await Promise.reject(new Error('the records are unreadable')),
+            ),
         };
         const outcomes = outcomesOf(calls, [...reachLines(c.mac), ...lines]);
 

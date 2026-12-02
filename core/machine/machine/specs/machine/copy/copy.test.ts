@@ -6,9 +6,9 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
 import { Copier } from '../../../internal/application/copy.ts';
-import { Host } from '../__setup__/host.adapter.ts';
 import { bytesOf, copying, names, ownTree, spread, text } from '../__setup__/copying.ts';
 import type { Copying } from '../__setup__/copying.ts';
+import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 
@@ -50,12 +50,14 @@ describe('copy', () => {
         const first = await copied(c, `${c.mac}/Documents/report.pdf`, 'build:~/Documents/');
         const firstHeld = text(landed);
         writeFileSync(landed, "the owner's own\n");
-        const over = await refusal(async () => await copied(c, 'report.pdf', 'build:~/Documents/report.pdf'));
+        const unasked = await refusal(
+            async () => await copied(c, 'report.pdf', 'build:~/Documents/report.pdf'),
+        );
         const kept = text(landed);
         await copied(c, 'report.pdf', 'build:Documents', true);
 
         // Then - it lands under its own name, is never written over unless asked, and is then replaced
-        expect([first, firstHeld, over, kept, text(landed)]).toStrictEqual([
+        expect([first, firstHeld, unasked, kept, text(landed)]).toStrictEqual([
             {
                 bytes: 11,
                 destination: 'build:~/Documents/report.pdf',
@@ -77,14 +79,21 @@ describe('copy', () => {
         // When - it comes to the home, over a file there unasked then asked, and goes to another machine
         const first = await copied(c, 'build:~/big.bin', `${c.mac}/Downloads`);
         const came = bytesOf(join(c.mac, 'Downloads/big.bin'));
-        const over = await refusal(async () => await copied(c, 'build:~/big.bin', `${c.mac}/Documents/report.pdf`));
+        const unasked = await refusal(
+            async () => await copied(c, 'build:~/big.bin', `${c.mac}/Documents/report.pdf`),
+        );
         const kept = text(join(c.mac, 'Documents/report.pdf'));
         await copied(c, 'build:~/big.bin', `${c.mac}/Documents/report.pdf`, true);
         await copied(c, 'build:big.bin', 'lab:~/');
+        const atLab = bytesOf(join(homeOf(c, 'lab'), 'big.bin'));
 
         // Then - byte for byte, kept unless asked, and between machines
-        expect([first, came, over, kept, bytesOf(join(homeOf(c, 'lab'), 'big.bin'))]).toStrictEqual([
-            { bytes: big.length, destination: `${c.mac}/Downloads/big.bin`, source: 'build:~/big.bin' },
+        expect([first, came, unasked, kept, atLab]).toStrictEqual([
+            {
+                bytes: big.length,
+                destination: `${c.mac}/Downloads/big.bin`,
+                source: 'build:~/big.bin',
+            },
             big,
             'machine.exists',
             'the report\n',
@@ -99,8 +108,14 @@ describe('copy', () => {
 
         // When - it goes to a machine, again unasked, then asked over a changed one, to another machine and back
         const first = await copied(c, `${c.mac}/Projects/site`, 'build:~/');
-        const landed = [text(join(site, 'index.html')), bytesOf(join(site, 'assets/logo.bin')), names(site)];
-        const again = await refusal(async () => await copied(c, `${c.mac}/Projects/site`, 'build:~/'));
+        const landed = [
+            text(join(site, 'index.html')),
+            bytesOf(join(site, 'assets/logo.bin')),
+            names(site),
+        ];
+        const again = await refusal(
+            async () => await copied(c, `${c.mac}/Projects/site`, 'build:~/'),
+        );
         writeFileSync(join(site, 'kept.txt'), 'kept\n');
         writeFileSync(join(site, 'index.html'), 'changed\n');
         await copied(c, `${c.mac}/Projects/site`, 'build:~/', true);
@@ -108,15 +123,32 @@ describe('copy', () => {
         await copied(c, 'build:~/site', 'lab:~/');
         const between = bytesOf(join(homeOf(c, 'lab'), 'site/assets/logo.bin'));
         const back = await copied(c, 'lab:site', `${c.mac}/Downloads`);
-        const home = [text(join(c.mac, 'Downloads/site/index.html')), bytesOf(join(c.mac, 'Downloads/site/assets/logo.bin'))];
+        const home = [
+            text(join(c.mac, 'Downloads/site/index.html')),
+            bytesOf(join(c.mac, 'Downloads/site/assets/logo.bin')),
+        ];
         const twice = await refusal(async () => await copied(c, 'lab:site', `${c.mac}/Downloads`));
         lay(c.mac, 'Backups/site/other.txt', 'other\n');
         const merged = await refusal(async () => await copied(c, 'lab:site', `${c.mac}/Backups`));
         symlinkSync('/etc', join(homeOf(c, 'lab'), 'site', 'etc'));
         const linked = await refusal(async () => await copied(c, 'lab:site', `${c.mac}/Documents`));
+        const backups = names(join(c.mac, 'Backups/site'));
+        const documents = names(join(c.mac, 'Documents'));
 
         // Then - whole, byte for byte, never over one unasked, replaced whole when asked, a link writing nothing
-        expect({ back: back.destination, between, first, home, landed, linked, merged, replaced, twice }).toStrictEqual({
+        expect({
+            again,
+            back: back.destination,
+            between,
+            first,
+            home,
+            landed,
+            linked,
+            merged,
+            replaced,
+            twice,
+        }).toStrictEqual({
+            again: 'machine.exists',
             back: `${c.mac}/Downloads/site`,
             between: spread(3000),
             first: { bytes: 3012, destination: 'build:~/site', source: `${c.mac}/Projects/site` },
@@ -127,10 +159,7 @@ describe('copy', () => {
             replaced: ['<p>site</p>\n', ['assets', 'empty', 'index.html']],
             twice: 'machine.exists',
         });
-        expect([names(join(c.mac, 'Backups/site')), names(join(c.mac, 'Documents')).includes('site')]).toStrictEqual([
-            ['other.txt'],
-            false,
-        ]);
+        expect([backups, documents.includes('site')]).toStrictEqual([['other.txt'], false]);
     });
 
     test('testAnOverwriteReplacesWhatIsThereWhole', async () => {
@@ -214,7 +243,9 @@ describe('copy', () => {
                 await Promise.resolve({
                     files: {
                         ...c.files,
-                        exchange: async () => await Promise.reject(new Error('the Mac lost power')),
+                        exchange: async () => {
+                            await Promise.reject(new Error('the Mac lost power'));
+                        },
                     },
                     path: c.mac,
                 }),
@@ -223,14 +254,16 @@ describe('copy', () => {
         });
 
         // When - a folder is copied over the one there, asked to overwrite
-        const cut = await refusal(async () => await copied(c, 'build:~/site', `${c.mac}/Archive`, true));
+        const cut = await refusal(
+            async () => await copied(c, 'build:~/site', `${c.mac}/Archive`, true),
+        );
 
         // Then - the copy fails, and the folder there is whole with nothing beside it
-        expect([cut === 'none', names(join(c.mac, 'Archive')), names(join(c.mac, 'Archive/site'))]).toStrictEqual([
-            false,
-            ['site'],
-            ['other.txt'],
-        ]);
+        expect([
+            cut === 'none',
+            names(join(c.mac, 'Archive')),
+            names(join(c.mac, 'Archive/site')),
+        ]).toStrictEqual([false, ['site'], ['other.txt']]);
     });
 
     test('testACopyIsRefusedOutsideWhatItMayReach', async () => {
@@ -259,27 +292,41 @@ describe('copy', () => {
         ];
 
         // When - each copy is asked, with --overwrite
-        const said = [];
+        const said: (readonly [string, string, string])[] = [];
         for (const [source, destination] of refusals) {
-            said.push([source, destination, await refusal(async () => await copied(c, source, destination, true))]);
+            said.push([
+                source,
+                destination,
+                await refusal(async () => await copied(c, source, destination, true)),
+            ]);
         }
+        const tree = Object.keys(ownTree).map((name) => text(join(c.mac, name)));
 
-        // Then - each is refused in its mode, the program's own tree is as it was, and nothing unpinned or stopped is
-        // dialed
-        expect(said).toStrictEqual(refusals);
-        expect(Object.keys(ownTree).map((name) => text(join(c.mac, name)))).toStrictEqual(Object.values(ownTree));
+        // Then - each is refused in its mode, the program's own tree as it was, nothing unpinned or stopped dialed
+        expect(said).toStrictEqual([...refusals]);
+        expect(tree).toStrictEqual(Object.values(ownTree));
         expect(c.dialed.filter((name) => name === 'raw' || name === 'off')).toStrictEqual([]);
     });
 
     test('an end of a copy is read as the oracle reads it: a machine named as no machine may be, or a path that climbs, is refused', async () => {
         // Given - ends that name a machine wrongly, a path of a machine that climbs out of its home, or reads as a URL
         const c = await copying();
-        const ends = ['Dev:.', 'This Mac:/etc/passwd', '-oProxyCommand=x:.', 'build:../x', 'build:a/../../x', 'build:..', 'build://x'];
+        const ends = [
+            'Dev:.',
+            'This Mac:/etc/passwd',
+            '-oProxyCommand=x:.',
+            'build:../x',
+            'build:a/../../x',
+            'build:..',
+            'build://x',
+        ];
 
         // When - a file of the home is copied to each
         const said = [];
         for (const end of ends) {
-            said.push(await refusal(async () => await copied(c, `${c.mac}/Documents/report.pdf`, end)));
+            said.push(
+                await refusal(async () => await copied(c, `${c.mac}/Documents/report.pdf`, end)),
+            );
         }
 
         // Then - a bad name is a bad name, a climbing path a bad path, and no machine is dialed
@@ -301,7 +348,8 @@ describe('copy', () => {
         const program = new Program({
             calls: over(new Host({ name: 'build', state: 'running' }), [], {
                 guests: c.guests,
-                home: async () => await Promise.resolve({ account: c.mac, files: c.files, path: c.mac }),
+                home: async () =>
+                    await Promise.resolve({ account: c.mac, files: c.files, path: c.mac }),
             }).reaching(`${c.mac}/Documents`).calls,
             name: 'spwn',
         });
@@ -310,11 +358,7 @@ describe('copy', () => {
         const told = await program.told(background(), ['machines', 'cp', 'report.pdf', 'Dev:.']);
 
         // Then - it is refused by the name, never read as a path of this Mac
-        expect(told).toStrictEqual([
-            2,
-            '',
-            'machine.bad-name: Dev',
-        ]);
+        expect(told).toStrictEqual([2, '', 'machine.bad-name: Dev']);
     });
 
     test('each path a copy hands a machine is a parameter of a fixed script, never a word of it nor an option', async () => {
@@ -327,22 +371,28 @@ describe('copy', () => {
         await copied(c, `${c.mac}/Documents/-zz`, 'build:-oo');
         await copied(c, 'build:-oo/-zz', `${c.mac}/Downloads`);
 
-        // Then - each script is `sh -c <script> sh <parameters>`, no name is a word of its script, and the file landed
-        // under its own name
-        const scripts = c.shells.flatMap((shell) => shell.asked).filter((words) => words[0] === 'sh');
-        expect(
-            scripts.length > 0 &&
-                scripts.every(
-                    (words) =>
-                        words[1] === '-c' &&
-                        words[3] === 'sh' &&
-                        !(words[2] ?? '').includes('-zz') &&
-                        !(words[2] ?? '').includes('-oo'),
-                ),
-        ).toBe(true);
-        expect([text(join(homeOf(c, 'build'), '-oo/-zz')), text(join(c.mac, 'Downloads/-zz'))]).toStrictEqual([
-            'dash\n',
-            'dash\n',
+        const scripts = c.shells
+            .flatMap((shell) => shell.asked)
+            .filter((words) => words[0] === 'sh');
+        const fixed = scripts.every((words) => {
+            const script = words[2] ?? '';
+            return (
+                words[1] === '-c' &&
+                words[3] === 'sh' &&
+                !script.includes('-zz') &&
+                !script.includes('-oo')
+            );
+        });
+        const landed = [
+            text(join(homeOf(c, 'build'), '-oo/-zz')),
+            text(join(c.mac, 'Downloads/-zz')),
+        ];
+
+        // Then - each script is `sh -c <script> sh <parameters>`, no name a word of it, the file under its own name
+        expect([scripts.length > 0, fixed, landed]).toStrictEqual([
+            true,
+            true,
+            ['dash\n', 'dash\n'],
         ]);
     });
 });

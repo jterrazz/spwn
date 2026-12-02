@@ -13,8 +13,8 @@ import {
     mostCopied,
     noFile,
     packer,
-    readName,
     reader,
+    readName,
     taken,
     writer,
 } from '../domain/copy.ts';
@@ -38,6 +38,23 @@ function words(said: Said): Error {
     return new Error(said.errors.trim());
 }
 
+// value: a command run in a machine through its shell: one that could not run is the machine unreached.
+async function ran(
+    context: Context,
+    shell: Shell,
+    asked: {
+        readonly input?: Uint8Array;
+        readonly machine: string;
+        readonly words: readonly string[];
+    },
+): Promise<Said> {
+    try {
+        return await shell.run(context, asked.words, asked.input);
+    } catch (error) {
+        throw unreached.because(asked.machine, error);
+    }
+}
+
 function joinedBytes(one: Uint8Array, other: Uint8Array): Uint8Array {
     const whole = new Uint8Array(one.length + other.length);
     whole.set(one);
@@ -45,8 +62,76 @@ function joinedBytes(one: Uint8Array, other: Uint8Array): Uint8Array {
     return whole;
 }
 
+// value: a file of a machine, read whole in parts of 512 KiB, held to the bound of a copy.
+async function chunks(
+    context: Context,
+    shell: Shell,
+    machine: string,
+    at: string,
+): Promise<Uint8Array> {
+    let read: Uint8Array = new Uint8Array();
+    for (let part = 0; ; part += 1) {
+        const said = await ran(context, shell, {
+            machine,
+            words: ['sh', '-c', reader, 'sh', at, String(part)],
+        });
+        if (said.exit === noFile) {
+            throw badPath.of(`${machine}:${at}`);
+        }
+        if (said.exit !== 0) {
+            throw hostFailed.because(machine, words(said));
+        }
+        read = joinedBytes(read, said.output);
+        if (read.length > mostCopied) {
+            throw badPath.of(`${machine}:${at}: past ${String(mostCopied / 1024 / 1024)} MB`);
+        }
+        if (said.output.length < chunk) {
+            return read;
+        }
+    }
+}
+
+// value: what a machine's path holds, read whole: a file as it is, a folder through the archive a script made of it
+// in the machine, taken away once read.
+async function fetched(context: Context, shell: Shell, from: End, name: string): Promise<Load> {
+    const { machine, path } = from;
+    const said = await ran(context, shell, { machine, words: ['sh', '-c', packer, 'sh', path] });
+    if (said.exit === noFile) {
+        throw badPath.of(`${machine}:${path}`);
+    }
+    if (said.exit === aFile) {
+        const read = await chunks(context, shell, machine, path);
+        return { bytes: read, folder: false, name, size: read.length };
+    }
+    if (said.exit !== 0) {
+        throw hostFailed.because(machine, words(said));
+    }
+    const archive = decoder.decode(said.output);
+    let read: Uint8Array;
+    try {
+        read = await chunks(context, shell, machine, archive);
+    } finally {
+        await ran(context, shell, { machine, words: ['rm', '-f', '--', archive] });
+    }
+    try {
+        return { bytes: read, folder: true, name, size: held(read) };
+    } catch (error) {
+        throw badPath.because(`${machine}:${path}`, error);
+    }
+}
+
 // value: what a copy needs: the machines, to find the ones it names; the way into them, under the host key pinned for
 // each; the owner's home; and the folder a path of this Mac that is not absolute is read from.
+//
+// invariant: a copy reads its source whole, a file or a folder, held to its bounds, then writes it at its destination,
+// and never touches what is there unless it is asked (`--overwrite`), when what is there, a file or a folder, is
+// replaced whole, never merged, and only once what came has landed whole beside it: a file of this Mac is written
+// through the door of the home; a file of a machine by its user `admin`, never root. A folder carries folders and
+// files alone, each by a clean path below it: a link, a device or a path that climbs out refuses the whole copy before
+// anything is written on this Mac. A machine is reached only running, through the dial under the host key pinned for
+// it, each path handed to a fixed script as its parameter and never written into it; this Mac only below the home,
+// never a link, the home whole, or a folder whose name starts with a dot or Library at its top, where keys and the
+// files of each Spwn live.
 export class Copier {
     readonly guests: Guests;
     readonly home: ((context: Context) => Promise<Home>) | undefined;
@@ -65,15 +150,6 @@ export class Copier {
         this.project = given.project;
     }
 
-    // invariant: a copy reads its source whole, a file or a folder, held to its bounds, then writes it at its
-    // destination, and never touches what is there unless it is asked (`--overwrite`), when what is there, a file or a
-    // folder, is replaced whole, never merged, and only once what came has landed whole beside it: a file of this Mac
-    // is written through the door of the home; a file of a machine by its user `admin`, never root. A folder carries
-    // folders and files alone, each by a clean path below it: a link, a device or a path that climbs out refuses the
-    // whole copy before anything is written on this Mac. A machine is reached only running, through the dial under the
-    // host key pinned for it, each path handed to a fixed script as its parameter and never written into it; this Mac
-    // only below the home, never a link, the home whole, or a folder whose name starts with a dot or Library at its
-    // top, where keys and the files of each Spwn live.
     async copy(context: Context, input: CopyInput): Promise<Copied> {
         const from = await this.end(context, input.source);
         const to = await this.end(context, input.destination);
@@ -141,87 +217,49 @@ export class Copier {
         const name = readName(from.machine, from.path, base(from.path.replace(/\/$/u, '')));
         const shell = await this.dial(context, from.machine);
         try {
-            return await this.#fetched(context, shell, from, name);
+            return await fetched(context, shell, from, name);
         } finally {
             await shell.close();
         }
     }
 
-    async #fetched(context: Context, shell: Shell, from: End, name: string): Promise<Load> {
-        const said = await this.#run(shell, context, from.machine, ['sh', '-c', packer, 'sh', from.path]);
-        if (said.exit === noFile) {
-            throw badPath.of(`${from.machine}:${from.path}`);
-        }
-        if (said.exit === aFile) {
-            const read = await this.chunks(context, shell, from.machine, from.path);
-            return { bytes: read, folder: false, name, size: read.length };
-        }
-        if (said.exit !== 0) {
-            throw hostFailed.because(from.machine, words(said));
-        }
-        const archive = decoder.decode(said.output);
-        let read: Uint8Array;
-        try {
-            read = await this.chunks(context, shell, from.machine, archive);
-        } finally {
-            await this.#run(shell, context, from.machine, ['rm', '-f', '--', archive]);
-        }
-        try {
-            return { bytes: read, folder: true, name, size: held(read) };
-        } catch (error) {
-            throw badPath.because(`${from.machine}:${from.path}`, error);
-        }
-    }
-
-    async #run(shell: Shell, context: Context, machine: string, command: readonly string[], input?: Uint8Array): Promise<Said> {
-        try {
-            return await shell.run(context, command, input);
-        } catch (error) {
-            throw unreached.because(machine, error);
-        }
-    }
-
-    // value: a file of a machine, read whole in parts of 512 KiB, held to the bound of a copy.
-    private async chunks(context: Context, shell: Shell, machine: string, at: string): Promise<Uint8Array> {
-        let read = new Uint8Array();
-        for (let part = 0; ; part += 1) {
-            const said = await this.#run(shell, context, machine, ['sh', '-c', reader, 'sh', at, String(part)]);
-            if (said.exit === noFile) {
-                throw badPath.of(`${machine}:${at}`);
-            }
-            if (said.exit !== 0) {
-                throw hostFailed.because(machine, words(said));
-            }
-            read = joinedBytes(read, said.output);
-            if (read.length > mostCopied) {
-                throw badPath.of(`${machine}:${at}: past ${String(mostCopied / 1024 / 1024)} MB`);
-            }
-            if (said.output.length < chunk) {
-                return read;
-            }
-        }
-    }
-
-    private async write(context: Context, to: End, carried: Load, overwrite: boolean): Promise<string> {
+    private async write(
+        context: Context,
+        to: End,
+        carried: Load,
+        overwrite: boolean,
+    ): Promise<string> {
         if (to.machine === '') {
             const home = await this.#opened(context, to.path);
-            const at = (await isFolder(context, home.files, to.path)) ? joined(to.path, carried.name) : to.path;
+            const at = (await isFolder(context, home.files, to.path))
+                ? joined(to.path, carried.name)
+                : to.path;
             try {
-                await unpacked(context, home.files, at, carried, overwrite);
+                await unpacked({ context, files: home.files }, at, carried, overwrite);
             } catch (error) {
-                throw is(error, exists) ? exists.of(joined(home.path, at)) : badPath.because(joined(home.path, at), error);
+                throw is(error, exists)
+                    ? exists.of(joined(home.path, at))
+                    : badPath.because(joined(home.path, at), error);
             }
             return joined(home.path, at);
         }
         const shell = await this.dial(context, to.machine);
         try {
-            const said = await this.#run(
-                shell,
-                context,
-                to.machine,
-                ['sh', '-c', writer, 'sh', to.path, carried.name, overwrite ? 'replace' : 'keep', carried.folder ? 'folder' : 'file'],
-                carried.bytes,
-            );
+            const keep = overwrite ? 'replace' : 'keep';
+            const said = await ran(context, shell, {
+                input: carried.bytes,
+                machine: to.machine,
+                words: [
+                    'sh',
+                    '-c',
+                    writer,
+                    'sh',
+                    to.path,
+                    carried.name,
+                    keep,
+                    carried.folder ? 'folder' : 'file',
+                ],
+            });
             if (said.exit === taken) {
                 throw exists.of(landed(to.machine, decoder.decode(said.output)));
             }

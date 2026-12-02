@@ -14,8 +14,7 @@ export type Places = {
 const plainName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 const plainKey = /^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$/u;
 
-// invariant: ssh hands a ProxyCommand to a shell, and reads an option's value whole only in double quotes, so a path
-// with a space is one word only once quoted; a quote, a backslash, a dollar or a backtick in it is escaped.
+// invariant: a path is one word of ssh only in double quotes, its quote, backslash, dollar and backtick escaped.
 function quoted(text: string): string {
     return `"${text.replaceAll(/[\\"$`]/gu, (one) => `\\${one}`)}"`;
 }
@@ -68,9 +67,11 @@ export function knownHosts(machines: readonly Reachable[]): string {
         .join('');
 }
 
-// value: the machines whose name the owner's file does not declare: those the file his `Include` reads holds a block
-// of, so a name he declares keeps his settings for his own ssh.
-export function undeclared(machines: readonly Reachable[], his: readonly string[]): readonly Reachable[] {
+// value: the machines his file declares no `Host` of, the only ones his `Include` gets a block for.
+export function undeclared(
+    machines: readonly Reachable[],
+    his: readonly string[],
+): readonly Reachable[] {
     return machines.filter((one) => !his.includes(one.name));
 }
 

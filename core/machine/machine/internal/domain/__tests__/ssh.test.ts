@@ -27,14 +27,15 @@ describe('ssh', () => {
             'Host lab',
             'Host *',
         ]);
-        expect(written).toContain('  ProxyCommand "/Applications/Spwn \\"Next\\".app/spwn\\$\\`x\\`" internal pipe %h\n');
+        expect(written).toContain(
+            '  ProxyCommand "/Applications/Spwn \\"Next\\".app/spwn\\$\\`x\\`" internal pipe %h\n',
+        );
         expect(written).toContain('  StrictHostKeyChecking yes\n  UpdateHostKeys no\n');
         expect(knownHosts(machines)).toBe(`build ${key}\nlab ${key}\n`);
     });
 
     test('a record whose name or host key could write a line of its own, or an option, gets no block and no pin', () => {
-        // Given - records as a tampered memory could hold them: a name with a line of its own, a name ssh reads as an
-        // option, a host key with a line of its own, and a host key of another type
+        // Given - records a tampered memory could hold: lines of their own, an option, a key of another type
         const machines = [
             { hostKey: key, name: 'dev\n  ProxyCommand sh -c "touch /pwned"' },
             { hostKey: key, name: '-oProxyCommand=touch' },
@@ -47,7 +48,10 @@ describe('ssh', () => {
         const written = config(machines, places);
 
         // Then - only the plain record is written
-        expect(written.split('\n').filter((line) => line.startsWith('Host '))).toStrictEqual(['Host build', 'Host *']);
+        expect(written.split('\n').filter((line) => line.startsWith('Host '))).toStrictEqual([
+            'Host build',
+            'Host *',
+        ]);
         expect(written).not.toContain('pwned');
         expect(knownHosts(machines)).toBe(`build ${key}\n`);
     });
@@ -60,10 +64,16 @@ describe('ssh', () => {
         const names = declared(his);
 
         // Then - each name a Host line declares, and the machines he does not declare
-        expect([names, undeclared([{ hostKey: key, name: 'build' }, { hostKey: key, name: 'dev' }], names)]).toStrictEqual([
-            ['build', 'lab', '*.corp'],
-            [{ hostKey: key, name: 'dev' }],
-        ]);
+        expect([
+            names,
+            undeclared(
+                [
+                    { hostKey: key, name: 'build' },
+                    { hostKey: key, name: 'dev' },
+                ],
+                names,
+            ),
+        ]).toStrictEqual([['build', 'lab', '*.corp'], [{ hostKey: key, name: 'dev' }]]);
         expect(include('/state/ssh/included')).toBe('Include "/state/ssh/included"');
     });
 });

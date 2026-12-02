@@ -23,17 +23,27 @@ function header(name: string, flag: string, link = ''): Uint8Array {
     field(156, 1, flag);
     field(157, 100, link);
     field(257, 8, 'ustar\u000000');
-    field(148, 8, octal(block.reduce((sum, one) => sum + one, 0), 7));
+    field(
+        148,
+        8,
+        octal(
+            block.reduce((sum, one) => sum + one, 0),
+            7,
+        ),
+    );
     return block;
 }
 
 function read(archive: Uint8Array): readonly string[] {
     const seen: string[] = [];
-    entered(
-        archive,
-        (name) => seen.push(`${name}/`),
-        (name, bytes) => seen.push(`${name} ${new TextDecoder().decode(bytes)}`),
-    );
+    entered(archive, {
+        file: (name, bytes) => {
+            seen.push(`${name} ${new TextDecoder().decode(bytes)}`);
+        },
+        folder: (name) => {
+            seen.push(`${name}/`);
+        },
+    });
     return seen;
 }
 
@@ -84,6 +94,8 @@ describe('archive', () => {
         const said = archives.map((archive) => refusal(archive));
 
         // Then - each is a bad path
-        expect(said).toStrictEqual(Array.from({ length: archives.length }, () => 'machine.bad-path'));
+        expect(said).toStrictEqual(
+            Array.from({ length: archives.length }, () => 'machine.bad-path'),
+        );
     });
 });

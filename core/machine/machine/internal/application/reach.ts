@@ -35,14 +35,23 @@ export async function reach(machines: Machines, context: Context, raw: string): 
     return { machine: machine.name, address, config: r.config };
 }
 
-export async function ssh(machines: Machines, context: Context, input: MachineInput): Promise<Reached> {
+export async function ssh(
+    machines: Machines,
+    context: Context,
+    input: MachineInput,
+): Promise<Reached> {
     return await reach(machines, context, input.machine);
 }
 
 // invariant: a command reaches no machine when it is empty or a word of it holds a NUL, which no shell carries; its
 // words are never read here, and cross to the machine one word each.
-export async function exec(machines: Machines, context: Context, input: ExecInput): Promise<Reached> {
-    if (input.command.length === 0 || input.command.some((word) => word.includes('\0'))) {
+export async function exec(
+    machines: Machines,
+    context: Context,
+    input: ExecInput,
+): Promise<Reached> {
+    const command = input.command ?? [];
+    if (command.length === 0 || command.some((word) => word.includes('\0'))) {
         throw badCommand.of(input.machine);
     }
     return await reach(machines, context, input.machine);

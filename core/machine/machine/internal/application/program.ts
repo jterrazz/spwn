@@ -39,7 +39,10 @@ const stepTime = 60_000;
 const decoder = new TextDecoder();
 
 function within(context: Context, milliseconds: number): Context {
-    return { signal: AbortSignal.any([context.signal, AbortSignal.timeout(milliseconds)]), values: context.values };
+    return {
+        signal: AbortSignal.any([context.signal, AbortSignal.timeout(milliseconds)]),
+        values: context.values,
+    };
 }
 
 // value: the same context, which the caller giving up does not end.
@@ -53,7 +56,12 @@ function exited(program: string, said: Said): Error {
 }
 
 // value: a step run in the machine within its time: one that exited other than zero is an error, with what it said.
-async function run(context: Context, shell: Shell, words: readonly string[], input?: Uint8Array): Promise<Said> {
+async function run(
+    context: Context,
+    shell: Shell,
+    words: readonly string[],
+    input?: Uint8Array,
+): Promise<Said> {
     const said = await shell.run(within(context, stepTime), words, input);
     if (said.exit !== 0) {
         throw exited(words[0] ?? '', said);
@@ -61,8 +69,15 @@ async function run(context: Context, shell: Shell, words: readonly string[], inp
     return said;
 }
 
+// value: the staged copy taken away, whatever the caller does meanwhile; a failure of it is left unsaid.
+async function discarded(context: Context, shell: Shell): Promise<void> {
+    await run(kept(context), shell, discard()).catch(() => undefined);
+}
+
 async function digest(bytes: Uint8Array): Promise<string> {
-    const summedBytes = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const summedBytes = new Uint8Array(
+        await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)),
+    );
     return [...summedBytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -136,29 +151,34 @@ export class Keeper {
         }
     }
 
-    async #write(context: Context, shell: Shell, machine: Machine, answered: boolean): Promise<void> {
-        const name = machine.name;
+    async #write(
+        context: Context,
+        shell: Shell,
+        machine: Machine,
+        answered: boolean,
+    ): Promise<void> {
+        const { name } = machine;
         try {
             await run(context, shell, write(), this.program.bytes);
         } catch (error) {
-            await this.#discard(context, shell);
+            await discarded(context, shell);
             throw unreached.because(name, error);
         }
-        let sums = '';
+        let printed: Said;
         try {
-            sums = summed(decoder.decode((await run(context, shell, sum(machine.system ?? ''))).output));
+            printed = await run(context, shell, sum(machine.system ?? ''));
         } catch (error) {
-            await this.#discard(context, shell);
+            await discarded(context, shell);
             throw unverified.because(name, error);
         }
-        if (sums !== (await digest(this.program.bytes))) {
-            await this.#discard(context, shell);
+        if (summed(decoder.decode(printed.output)) !== (await digest(this.program.bytes))) {
+            await discarded(context, shell);
             throw unverified.of(name);
         }
         try {
             await run(context, shell, answered ? swap() : replace());
         } catch (error) {
-            await this.#discard(context, shell);
+            await discarded(context, shell);
             throw unreached.because(name, error);
         }
         const now = await this.#hello(context, shell);
@@ -175,7 +195,10 @@ export class Keeper {
 
     // value: what the program in its place says of its version: nothing when it answers this build's, else what it
     // said; an error when it answered no version at all, by its status, its words never reached, or its silence.
-    async #hello(context: Context, shell: Shell): Promise<{ readonly error?: Error; readonly said: string }> {
+    async #hello(
+        context: Context,
+        shell: Shell,
+    ): Promise<{ readonly error?: Error; readonly said: string }> {
         try {
             const said = await shell.run(within(context, this.hello), hello());
             if (said.exit !== 0) {
@@ -186,11 +209,10 @@ export class Keeper {
                 ? { said: '' }
                 : { said: `the program in its place says it is ${output.trim()}` };
         } catch (error) {
-            return { error: held(error) ?? (error instanceof Error ? error : new Error(String(error))), said: '' };
+            return {
+                error: held(error) ?? (error instanceof Error ? error : new Error(String(error))),
+                said: '',
+            };
         }
-    }
-
-    async #discard(context: Context, shell: Shell): Promise<void> {
-        await run(kept(context), shell, discard()).catch(() => undefined);
     }
 }

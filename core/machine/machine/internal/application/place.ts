@@ -6,8 +6,23 @@ import { remove, start, stop } from '../../contract/machines.ts';
 const running = 'running';
 const stopped = 'stopped';
 
-function gesture(call: string, label: string, target: string, asks: Ask['asks'], weight: string): Ask {
-    return { kind: 'call', asks, call, label, target, weight };
+function gesture(
+    target: string,
+    given: {
+        readonly asks: Ask['asks'];
+        readonly call: string;
+        readonly label: string;
+        readonly weight: string;
+    },
+): Ask {
+    return {
+        kind: 'call',
+        asks: given.asks,
+        call: given.call,
+        label: given.label,
+        target,
+        weight: given.weight,
+    };
 }
 
 // invariant: the presenter is pure: it folds what `machines.show` answered into the page of the machine's place, and
@@ -18,12 +33,33 @@ function gesture(call: string, label: string, target: string, asks: Ask['asks'],
 export function place(detail: Detail): Document {
     const actions: Ask[] = [];
     if (detail.state === stopped) {
-        actions.push(gesture(start.name, 'Start', detail.name, { kind: 'none' }, 'primary'));
+        actions.push(
+            gesture(detail.name, {
+                asks: { kind: 'none' },
+                call: start.name,
+                label: 'Start',
+                weight: 'primary',
+            }),
+        );
     }
     if (detail.state === running) {
-        actions.push(gesture(stop.name, 'Stop', detail.name, { kind: 'yes' }, 'plain'));
+        actions.push(
+            gesture(detail.name, {
+                asks: { kind: 'yes' },
+                call: stop.name,
+                label: 'Stop',
+                weight: 'plain',
+            }),
+        );
     }
-    actions.push(gesture(remove.name, 'Delete', detail.name, { kind: 'name', input: remove.names }, 'danger'));
+    actions.push(
+        gesture(detail.name, {
+            asks: { kind: 'name', input: remove.names },
+            call: remove.name,
+            label: 'Delete',
+            weight: 'danger',
+        }),
+    );
     return {
         actions,
         blocks: [

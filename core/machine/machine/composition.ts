@@ -1,9 +1,9 @@
 import type { Files } from '../../engine/system/contract/files.ts';
 import { bind, bindWatch } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
-import type { Context } from '../../kernel/confirmation/context.ts';
 import { leaf } from '../../kernel/configuration/place.ts';
-import type { Page, Program as Kept, Ran } from './contract/documents.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Program as Kept, Page, Ran } from './contract/documents.ts';
 import {
     cleanup,
     copy,
@@ -42,10 +42,9 @@ export type { Paired } from './internal/domain/mac.ts';
 // value: what runs the machines of a host, which whoever composes the fleet hands in.
 export type { Host } from './internal/application/gateway/host.ts';
 
-// value: the way into the machines of this Mac, each under the host key pinned for it; a machine's sshd as it is
-// dialed, and what a command run there said; the guest's own program of this build; how the owner's ssh reaches a
-// machine.
-export type { Guests, Said, Shell } from './internal/application/gateway/guest.ts';
+// value: the way into the machines of this Mac, each under the host key pinned for it; the guest's own program of
+// this build; how the owner's ssh reaches a machine.
+export type { Guests } from './internal/application/gateway/guest.ts';
 export type { Program } from './internal/application/program.ts';
 export type { Reaching } from './internal/application/reaching.ts';
 
@@ -110,7 +109,12 @@ export type Fleet = {
     readonly calls: readonly Handler[];
     readonly find: (context: Context, name: string) => Promise<void>;
     readonly guests: Guests;
-    readonly keep: (context: Context, name: string, guests: Guests, program: Program) => Promise<Kept>;
+    readonly keep: (
+        context: Context,
+        name: string,
+        guests: Guests,
+        program: Program,
+    ) => Promise<Kept>;
     readonly made: (context: Context, name: string) => Promise<boolean>;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly reaching: (project: string) => Fleet;
@@ -121,7 +125,8 @@ export type Fleet = {
 
 // value: the way in of a fleet whose machines the engine did not make: none is pinned, and a dial is refused.
 const undialed: Guests = {
-    dial: async () => await Promise.reject(new Error('this engine dials no machine it did not make')),
+    dial: async () =>
+        await Promise.reject(new Error('this engine dials no machine it did not make')),
     pinned: async () => await Promise.resolve(''),
 };
 

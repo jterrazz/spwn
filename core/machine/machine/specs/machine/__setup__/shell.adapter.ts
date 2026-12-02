@@ -44,7 +44,14 @@ function header(name: string, flag: string, size: number, link = ''): Uint8Array
     field(156, 1, flag);
     field(157, 100, link);
     field(257, 8, 'ustar\u000000');
-    field(148, 8, octal(block.reduce((sum, one) => sum + one, 0), 7));
+    field(
+        148,
+        8,
+        octal(
+            block.reduce((sum, one) => sum + one, 0),
+            7,
+        ),
+    );
     return block;
 }
 
@@ -74,8 +81,11 @@ function tarred(root: string): Uint8Array {
                 walk(inner);
             } else {
                 const data = readFileSync(at);
-                parts.push(header(`./${inner}`, '0', data.length), data);
-                parts.push(new Uint8Array((512 - (data.length % 512)) % 512));
+                parts.push(
+                    header(`./${inner}`, '0', data.length),
+                    data,
+                    new Uint8Array((512 - (data.length % 512)) % 512),
+                );
             }
         }
     };
@@ -85,15 +95,14 @@ function tarred(root: string): Uint8Array {
 }
 
 function unpacked(into: string, archive: Uint8Array): void {
-    entered(
-        archive,
-        (name) => {
-            mkdirSync(join(into, name), { recursive: true });
-        },
-        (name, bytes) => {
+    entered(archive, {
+        file: (name, bytes) => {
             writeFileSync(join(into, name), bytes, { mode: 0o644 });
         },
-    );
+        folder: (name) => {
+            mkdirSync(join(into, name), { recursive: true });
+        },
+    });
 }
 
 function there(at: string): ReturnType<typeof lstatSync> | undefined {
@@ -101,6 +110,41 @@ function there(at: string): ReturnType<typeof lstatSync> | undefined {
         return lstatSync(at);
     } catch {
         return undefined;
+    }
+}
+
+// value: one write a copy asks of a guest: where, under what name, keeping what is there or replacing it, a folder or
+// a file, and its bytes.
+type Write = {
+    readonly at: string;
+    readonly bytes: Uint8Array;
+    readonly folder: boolean;
+    readonly keep: boolean;
+    readonly name: string;
+};
+
+function landedNew(at: string, write: Write): void {
+    if (write.folder) {
+        mkdirSync(at);
+        unpacked(at, write.bytes);
+        return;
+    }
+    writeFileSync(at, write.bytes, { flag: 'wx', mode: 0o644 });
+}
+
+// value: what came landed beside the name first, then put in its place, what was there moved aside and taken away.
+function replaced(at: string, write: Write): void {
+    const held = there(at);
+    const aside = mkdtempSync(join(dirname(at), '.spwn-copy.'));
+    try {
+        const landing = join(aside, 'new');
+        landedNew(landing, write);
+        if (held !== undefined && (write.folder || !held.isFile())) {
+            renameSync(at, join(aside, 'old'));
+        }
+        renameSync(landing, at);
+    } finally {
+        rmSync(aside, { force: true, recursive: true });
     }
 }
 
@@ -125,30 +169,36 @@ export class Sshd implements Shell {
     async run(_context: Context, words: readonly string[], input?: Uint8Array): Promise<Said> {
         this.asked.push([...words]);
         if (words.length > 2 && words[0] === 'rm') {
-            for (const name of words.slice(2)) {
-                if (name !== '--') {
-                    rmSync(name, { force: true, recursive: true });
-                }
+            for (const name of words.slice(2).filter((one) => one !== '--')) {
+                rmSync(name, { force: true, recursive: true });
             }
             return await Promise.resolve(said(0));
         }
         if (words.length < 5 || words[0] !== 'sh' || words[1] !== '-c' || words[3] !== 'sh') {
             throw new Error('this guest answers the scripts of a copy alone');
         }
-        const [path = '', name = '', keep = '', kind = ''] = words.slice(4);
+        return await Promise.resolve(this.#script(words.slice(4), input ?? new Uint8Array()));
+    }
+
+    #script(parameters: readonly string[], bytes: Uint8Array): Said {
+        const [path = '', name = '', keep = '', kind = ''] = parameters;
         const at = this.#placed(path);
-        switch (words.length - 4) {
-            case 1:
-                return await Promise.resolve(this.#packed(at));
-            case 2:
-                return await Promise.resolve(this.#read(at, Number(name)));
-            case 4:
-                return await Promise.resolve(
-                    this.#written(at, name, keep === 'keep', kind === 'folder', input),
-                );
-            default:
-                throw new Error('no script of a copy is handed these words');
+        if (parameters.length === 1) {
+            return this.#packed(at);
         }
+        if (parameters.length === 2) {
+            return this.#read(at, Number(name));
+        }
+        if (parameters.length === 4) {
+            return this.#written({
+                at,
+                bytes,
+                folder: kind === 'folder',
+                keep: keep === 'keep',
+                name,
+            });
+        }
+        throw new Error('no script of a copy is handed these words');
     }
 
     #placed(path: string): string {
@@ -175,8 +225,7 @@ export class Sshd implements Shell {
     }
 
     #read(at: string, number: number): Said {
-        const held = there(at);
-        if (held?.isFile() !== true) {
+        if (there(at)?.isFile() !== true) {
             return said(20);
         }
         const data = readFileSync(at);
@@ -187,48 +236,23 @@ export class Sshd implements Shell {
         };
     }
 
-    #written(
-        given: string,
-        name: string,
-        keep: boolean,
-        folder: boolean,
-        input: Uint8Array | undefined,
-    ): Said {
-        const at = there(given)?.isDirectory() === true ? `${given.replace(/\/$/u, '')}/${name}` : given;
+    #written(write: Write): Said {
+        const at =
+            there(write.at)?.isDirectory() === true
+                ? `${write.at.replace(/\/$/u, '')}/${write.name}`
+                : write.at;
         const spoken = at.startsWith(`${this.home}/`) ? at.slice(this.home.length + 1) : at;
-        const held = there(at);
-        if (keep && held !== undefined) {
+        if (write.keep && there(at) !== undefined) {
             return said(21, spoken);
         }
-        const bytes = input ?? new Uint8Array();
         try {
-            if (folder) {
+            if (write.folder) {
                 mkdirSync(dirname(at), { recursive: true });
             }
-            if (keep) {
-                if (folder) {
-                    mkdirSync(at);
-                    unpacked(at, bytes);
-                } else {
-                    writeFileSync(at, bytes, { flag: 'wx', mode: 0o644 });
-                }
-                return said(0, spoken);
-            }
-            const aside = mkdtempSync(join(dirname(at), '.spwn-copy.'));
-            try {
-                const landing = join(aside, 'new');
-                if (folder) {
-                    mkdirSync(landing);
-                    unpacked(landing, bytes);
-                } else {
-                    writeFileSync(landing, bytes, { mode: 0o644 });
-                }
-                if (held !== undefined && (folder || !held.isFile())) {
-                    renameSync(at, join(aside, 'old'));
-                }
-                renameSync(landing, at);
-            } finally {
-                rmSync(aside, { force: true, recursive: true });
+            if (write.keep) {
+                landedNew(at, write);
+            } else {
+                replaced(at, write);
             }
             return said(0, spoken);
         } catch (error) {
