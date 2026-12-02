@@ -1,0 +1,83 @@
+import { brick, verb } from '../call/call.ts';
+import type { Meta } from '../call/call.ts';
+import { usage, written } from '../command/usage.ts';
+import { exit } from '../failure/failure.ts';
+
+const ask = 'ask the person first';
+
+function inputLines(meta: Meta): string {
+    let lines = '';
+    for (const input of meta.inputs) {
+        const name = input.short === '' ? written(input) : `${written(input)}\`, \`-${input.short}`;
+        lines += `- \`${name}\`: ${input.help}\n`;
+    }
+    return lines;
+}
+
+function confirmLine(meta: Meta): string {
+    if (meta.names !== '') {
+        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`;
+    }
+    if (meta.when !== '') {
+        return `- \`--confirm\`: with \`--${meta.when} ${meta.word}\`, type \`${meta.word}\` again to confirm what it opens. Without it the call lists what it opens and stops: ${ask}.\n`;
+    }
+    if (meta.word !== '') {
+        return `- \`--confirm\`: type \`${meta.word}\` again to confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`;
+    }
+    if (meta.erases !== '') {
+        return `- \`--yes\`: confirm what the call changes. Without it the call lists the change and stops: ${ask}.\n- \`--confirm\`: with \`--${meta.erases}\`, type the machine's name again to confirm what it erases there; \`--yes\` does not. Ask the person first.\n`;
+    }
+    return meta.confirms
+        ? `- \`--yes\`: confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`
+        : '';
+}
+
+function errorLines(meta: Meta): string {
+    if (meta.errors.length === 0) {
+        return '';
+    }
+    let lines = '\nWhen it fails:\n\n';
+    for (const mode of meta.errors) {
+        lines += `- \`${mode.code}\` (${mode.type}, exit ${exit(mode.type)}): ${mode.when}. Repair: ${mode.repair}.\n`;
+    }
+    return lines;
+}
+
+function section(program: string, meta: Meta): string {
+    let text = `\n## ${brick(meta)} ${verb(meta)}\n\n${meta.summary}\n\n\`\`\`sh\n${program} ${meta.example}\n\`\`\`\n\n`;
+    text += `Usage: \`${usage(program, meta)}\`\n`;
+    if (meta.inputs.length > 0 || meta.confirms || meta.plans) {
+        text += '\n';
+    }
+    text += inputLines(meta);
+    if (meta.plans) {
+        text +=
+            '- `--plan`: say the steps it would take and the files it would write, and change nothing.\n';
+    }
+    text += confirmLine(meta);
+    if (meta.watch) {
+        text +=
+            '\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n';
+    }
+    if (meta.follows) {
+        text +=
+            '\nWhen it follows, it keeps answering, each new part as it comes, until it is interrupted.\n';
+    }
+    return text + errorLines(meta);
+}
+
+// value: the SKILL.md an agent reads to use one brick, built from the same declarations its commands are derived from.
+export function skill(
+    program: string,
+    name: string,
+    purpose: string,
+    calls: readonly Meta[],
+): string {
+    let text = `---\nname: ${name}\ndescription: ${purpose}\n---\n\n# ${name}\n\n${purpose}\n\n`;
+    text +=
+        'Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n';
+    for (const meta of calls) {
+        text += section(program, meta);
+    }
+    return text;
+}
