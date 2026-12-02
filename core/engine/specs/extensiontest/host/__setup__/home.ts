@@ -40,7 +40,7 @@ export function shut(name: string, base: Handle): Handle {
 
 // invariant: the owner a file of the proof's folder has for a machine whose user is `self`: none when the disk says it
 // is that user's, `root` when it is root's, and a refusal for any other, whom no account of the machine names.
-function ownerOf(at: string, uid: number, self: number): string | undefined {
+export function ownerOf(at: string, uid: number, self: number): string | undefined {
     if (uid === self) {
         return undefined;
     }

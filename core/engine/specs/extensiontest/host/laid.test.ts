@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { example } from '../__fixtures__/example.ts';
-import { laid } from './__setup__/home.ts';
+import { laid, ownerOf } from './__setup__/home.ts';
 import { newMachine } from './__setup__/machine.adapter.ts';
 import { systemOf, systems } from './__setup__/systems.ts';
 
@@ -71,6 +71,25 @@ describe('laid', () => {
         expect(modes).toStrictEqual([
             { exit: 0, output: '600\n' },
             { exit: 0, output: '640\n' },
+        ]);
+    });
+
+    test('the owner of a file is none for the machine user, root for root, and a refusal for any other user', () => {
+        // Given - a machine whose user is 501
+        const self = 501;
+
+        // When - the owner is read for a file of that user, of root, and of another user
+        const owners = [
+            attempt(() => ownerOf('a', self, self)),
+            attempt(() => ownerOf('a', 0, self)),
+            attempt(() => ownerOf('a', 502, self)),
+        ];
+
+        // Then - the machine's user has none of its own, root is root, and any other is refused
+        expect(owners).toStrictEqual([
+            undefined,
+            'root',
+            'a: owned by the user 502, whom the machine has no account for',
         ]);
     });
 
