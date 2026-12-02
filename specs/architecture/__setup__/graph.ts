@@ -1,6 +1,8 @@
 import ts from 'typescript';
 
 import { globalReached } from './globals.ts';
+import { literal, membersAt } from './member.ts';
+import type { Member } from './member.ts';
 import { coreFile, isScript, walk, zoneScripts } from './place.ts';
 import { resolved } from './resolve.ts';
 import type { Target } from './resolve.ts';
@@ -14,22 +16,16 @@ export type Edge = {
 
 // value: what one file says of the world: its edges, the imports of a value the graph cannot read, the functions it
 // calls by an imported name, the globals of the runtime it reaches, the members of a namespace it holds as values,
-// and the modules it exports again.
+// the members of an imported value it reaches, and the modules it exports again.
 export type Facts = {
     readonly calls: readonly { readonly module: string; readonly name: string }[];
     readonly edges: readonly Edge[];
     readonly globals: readonly string[];
     readonly held: readonly { readonly module: string; readonly name: string }[];
+    readonly members: readonly Member[];
     readonly reexports: readonly Target[];
     readonly unread: readonly string[];
 };
-
-function literal(node: ts.Node | undefined): string | undefined {
-    return node !== undefined &&
-        (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
-        ? node.text
-        : undefined;
-}
 
 type Reading = {
     readonly bindings: Map<string, { readonly module: string; readonly name: string }>;
@@ -37,6 +33,7 @@ type Reading = {
     readonly exported: string[];
     readonly globals: string[];
     readonly held: { readonly module: string; readonly name: string }[];
+    readonly members: Member[];
     readonly reexported: string[];
     readonly said: Said[];
     readonly source: ts.SourceFile;
@@ -183,6 +180,7 @@ function visited(reading: Reading, node: ts.Node): void {
     if (ts.isPropertyAccessExpression(node)) {
         held(reading, node);
     }
+    reading.members.push(...membersAt(reading.bindings, node));
     if (ts.isIdentifier(node)) {
         reached(reading, node);
     }
@@ -215,6 +213,7 @@ export function factsOf(tree: Tree, file: string): Facts {
         exported: [],
         globals: [],
         held: [],
+        members: [],
         reexported: [],
         said: [],
         source,
@@ -234,6 +233,7 @@ export function factsOf(tree: Tree, file: string): Facts {
         })),
         globals: reading.globals,
         held: reading.held,
+        members: reading.members,
         reexports: [...reading.reexported, ...again].map((specifier) =>
             resolved(tree, file, specifier),
         ),
