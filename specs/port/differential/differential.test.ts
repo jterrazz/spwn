@@ -1,5 +1,6 @@
 import { calls } from '@spwn/core/engine/engine';
 import { settled, ubuntu } from '@spwn/emulate';
+import { packageData } from '@spwn/emulate/data';
 import { world } from '@spwn/emulate/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -31,14 +32,6 @@ import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts'
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
-
-// value: the emulator's data, which it reads no file to have: the cases, the attested rows and the ledgers at
-// `specs/systems/`, read here and handed to the world (PLAN-TS amendment 43).
-const systems = join(root, 'specs/systems');
-const data: Record<string, string> = {};
-for (const file of [...new Bun.Glob('**').scanSync({ cwd: systems, dot: true })].toSorted()) {
-    data[file] = readFileSync(join(systems, file), 'utf8');
-}
 
 // value: the oracle's module, the Go of the rework under `__legacy__/go` with the paths it had at the root, the data
 // it reads copied there from the root by `make oracle-shared`, which `make port-differential` runs first.
@@ -247,7 +240,7 @@ describe('differential', () => {
         const oracle = mode === 'frozen' ? '' : goOracle();
         const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
         const composed = oracleCalls();
-        const held = { data: { files: data, path: 'specs/systems' } };
+        const held = { data: packageData() };
         const ours = await world(ubuntu, held);
         const theirs = await world(ubuntu, held);
         // invariant: each home is its owner's alone, as a real home is whatever the guest's umask: the port refuses any other

@@ -143,12 +143,46 @@ export interface Kit {
 
 const kits = new WeakMap<Folder, Kit>();
 
+function listing(items: readonly string[]): string {
+    return `[${items.join(', ')}]`;
+}
+
+function same(a: readonly string[], b: readonly string[]): boolean {
+    return listing(a.toSorted()) === listing(b.toSorted());
+}
+
+// invariant: a folder of ledgers is what its cases say when its `unattested.txt` is the answers its cases leave
+// unattested and its `pending.txt` the cases no real run attested; a line, or a row, no case stands behind is a
+// disagreement, whoever wrote the folder.
+
+export function disagreements(held: Attestation): string[] {
+    return [
+        ...(same(held.listed, held.unattested)
+            ? []
+            : [
+                  `its unattested.txt says ${listing(held.listed)}, and its cases leave ${listing(held.unattested)} unattested`,
+              ]),
+        ...(same(held.waiting, held.pending)
+            ? []
+            : [
+                  `its pending.txt says ${listing(held.waiting)}, and the cases pending are ${listing(held.pending)}`,
+              ]),
+    ];
+}
+
 export function kitOf(data: Folder): Kit {
     const found = kits.get(data);
     if (found !== undefined) {
         return found;
     }
-    const { claims, listed } = attestation(treeOf(data));
+    const attested = attestation(treeOf(data));
+    const wrong = disagreements(attested);
+    if (wrong.length > 0) {
+        throw new RefusedError(
+            `the ledgers of ${data.path} are not what its cases say: ${wrong.join('; ')}`,
+        );
+    }
+    const { claims, listed } = attested;
     const made: Kit = {
         declared: declaring(data),
         ledger: { held: { claims, listed }, list: `${data.path}/unattested.txt` },

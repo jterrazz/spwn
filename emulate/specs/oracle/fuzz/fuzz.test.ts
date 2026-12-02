@@ -141,7 +141,7 @@ describe('fuzz', () => {
                 '-n',
                 '2000',
                 '-kit',
-                join(root, 'specs', 'systems'),
+                join(root, packageData().path),
                 '-out',
                 out,
             ],

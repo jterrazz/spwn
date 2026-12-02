@@ -7,6 +7,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./cases": "./src/cases.ts",
+        "./data": "./specs/__setup__/data.ts",
         "./shim": "./src/face.ts"
     },
     "devDependencies": {

@@ -1,3 +1,5 @@
+import ts from 'typescript';
+
 import { factsOf } from '../graph.ts';
 import type { Edge } from '../graph.ts';
 import {
@@ -11,6 +13,7 @@ import {
     zoneScripts,
 } from '../place.ts';
 import type { Rule } from '../rule.ts';
+import { lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
 
 // value: the name the emulator is imported by, the name of its member.
@@ -73,6 +76,103 @@ export const throughItsApi: Rule = {
     name: 'the emulator is reached through its public API',
     protects:
         "an extension's programs and slices are written against the package's primitives alone, so the package can change its machine without breaking one",
+};
+
+// value: the one file that reads the package's data into a folder, and where that data stays, which the Go oracle reads
+// too.
+export const dataLoader = 'emulate/specs/__setup__/data.ts';
+const dataSteps = ['specs', 'systems'] as const;
+const dataFolder = dataSteps.join('/');
+
+function isText(node: ts.Node): node is ts.NoSubstitutionTemplateLiteral | ts.StringLiteral {
+    return ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
+}
+
+function loaded(expression: ts.Expression, names: ReadonlySet<string>): boolean {
+    let at = expression;
+    while (
+        ts.isPropertyAccessExpression(at) ||
+        ts.isElementAccessExpression(at) ||
+        ts.isParenthesizedExpression(at) ||
+        ts.isNonNullExpression(at)
+    ) {
+        at = at.expression;
+    }
+    if (ts.isCallExpression(at)) {
+        return ts.isIdentifier(at.expression) && at.expression.text === 'packageData';
+    }
+    return ts.isIdentifier(at) && names.has(at.text);
+}
+
+function bound(name: ts.BindingName): readonly string[] {
+    if (ts.isIdentifier(name)) {
+        return [name.text];
+    }
+    return name.elements.flatMap((element) =>
+        ts.isOmittedExpression(element) ? [] : bound(element.name),
+    );
+}
+
+// value: the names a file binds to what the loader handed it: the package's data, or a part of it.
+function handed(source: ts.SourceFile): ReadonlySet<string> {
+    const names = new Set<string>();
+    for (const node of nodesOf(source)) {
+        if (
+            ts.isVariableDeclaration(node) &&
+            node.initializer !== undefined &&
+            loaded(node.initializer, names)
+        ) {
+            for (const name of bound(node.name)) {
+                names.add(name);
+            }
+        }
+    }
+    return names;
+}
+
+function joined(call: ts.CallExpression): boolean {
+    const texts = call.arguments.map((argument) => (isText(argument) ? argument.text : undefined));
+    return texts.some((text, index) => text === dataSteps[0] && texts[index + 1] === dataSteps[1]);
+}
+
+function builds(file: string, source: ts.SourceFile): readonly string[] {
+    const names = handed(source);
+    return nodesOf(source).flatMap((node) => {
+        const at = `${file}: line ${String(lineOf(node))}`;
+        if (isText(node) && node.text === dataFolder) {
+            return [`${at} names ${dataFolder}: ${one}`];
+        }
+        if (ts.isCallExpression(node) && joined(node)) {
+            return [`${at} joins ${dataFolder}: ${one}`];
+        }
+        if (
+            (ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) &&
+            loaded(node.expression, names)
+        ) {
+            return [`${at} spreads the package's data: ${one}`];
+        }
+        return [];
+    });
+}
+
+const one =
+    'the package data has one loader, emulate/specs/__setup__/data.ts, which a proof imports as @spwn/emulate/data: a folder built from it by hand can attest or declare what no real run did';
+
+// invariant: the package's data, the cases, rows and ledgers of `specs/systems/`, is read into a folder by one loader
+// alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader
+// handed it into a folder of its own. An extension reads its own folder with its own loader, and a folder a proof
+// writes in memory names none of the package's. What no syntax holds: a path built from parts that are not texts, and
+// data copied through a function.
+export const loadedOnce: Rule = {
+    check(tree) {
+        return [...new Set([...outside(tree), ...walk(tree, emulatorFolder, isScript)])]
+            .filter((file) => file !== dataLoader)
+            .flatMap((file) => builds(file, sourceOf(tree, file)));
+    },
+    id: 'I-28',
+    name: "the package's data has one loader",
+    protects:
+        'a machine is held to what real runs attested of the package: no proof can hand it data it wrote itself, a row or a stand-in no real run gave',
 };
 
 // invariant: the emulator imports nothing of a zone: no extension and nothing of the product. An extension extends it

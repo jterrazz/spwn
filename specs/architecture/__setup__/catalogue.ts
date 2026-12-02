@@ -4,7 +4,7 @@ import { apart } from './rules/apart.ts';
 import { composed } from './rules/composed.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { doors, homed } from './rules/doors.ts';
-import { proved, standsAlone, throughItsApi } from './rules/emulator.ts';
+import { loadedOnce, proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
@@ -46,4 +46,5 @@ export const rules: readonly Rule[] = [
     unscheduled,
     kernelOnly,
     rooted,
+    loadedOnce,
 ];

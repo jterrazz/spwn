@@ -15,9 +15,9 @@ const answers =
 
 const file = 'programs/true/cases/answers.spec.yaml';
 
-function row(bytes: string): string {
+function row(bytes: string, at = file): string {
     const hash = createHash('sha256').update(bytes).digest('hex');
-    return `- case: ${file}\n  hash: sha256:${hash}\n  host: bench\n  runner: 0000000\n  at: '2026-12-01T00:00:00Z'\n`;
+    return `- case: ${at}\n  hash: sha256:${hash}\n  host: bench\n  runner: 0000000\n  at: '2026-12-01T00:00:00Z'\n`;
 }
 
 describe('strict', () => {
@@ -92,32 +92,71 @@ describe('strict', () => {
 
     test('an answer beyond its attested row, which no line declares, is refused', () => {
         // Given - a Mac held to files that attest nothing and list nothing
-        const bare = macOS({ files: {}, path: 'specs/systems' });
+        const bare = macOS({ files: {}, path: 'a folder in memory' });
 
         // Then - its answer is refused
         expect(refusal(() => bare.boot({}).run(['true']))).toBe(
-            'nobody attested what `true` answers on macos, and no line of specs/systems/unattested.txt waits for it: attest it on macos, or list it there',
+            'nobody attested what `true` answers on macos, and no line of a folder in memory/unattested.txt waits for it: attest it on macos, or list it there',
         );
     });
 
     test('a row whose case changed since its run attests it no more', () => {
-        // Given - a row of the case's bytes, and a row of other bytes
+        // Given - a row of the case's bytes, and a row of other bytes whose answer the folder lists as unattested
+        const linux = { 'attested/ubuntu-24.04.yaml': row(answers) };
         const held = macOS({
-            files: { [file]: answers, 'attested/macos.yaml': row(answers) },
-            path: 'specs/systems',
+            files: { [file]: answers, 'attested/macos.yaml': row(answers), ...linux },
+            path: 'a folder in memory',
         });
         const stale = macOS({
-            files: { [file]: answers, 'attested/macos.yaml': row(`${answers}\n`) },
-            path: 'specs/systems',
+            files: {
+                [file]: answers,
+                'attested/macos.yaml': row(`${answers}\n`),
+                'pending.txt': `${file}\n`,
+                'unattested.txt': 'macos: true\n',
+                ...linux,
+            },
+            path: 'a folder in memory',
         });
 
-        // Then - the first attests the answer, the second does not
+        // Then - the first attests the answer, the second answers it unattested
         expect([
             held.boot({}).run(['true']).attested,
-            refusal(() => stale.boot({}).run(['true'])).startsWith(
-                'nobody attested what `true` answers on macos',
-            ),
-        ]).toStrictEqual([true, true]);
+            stale.boot({}).run(['true']).attested,
+        ]).toStrictEqual([true, false]);
+    });
+
+    test('a row a caller adds, with its case own hash, is refused: the ledgers no longer say what the cases leave', () => {
+        // Given - ledgers that attest nothing, the same with a hand-made row for the case, and with a line no case stands behind
+        const ledgers = {
+            [file]: answers,
+            'pending.txt': `${file}\n`,
+            'unattested.txt': 'macos: true\nubuntu-24.04: true\n',
+        };
+        const path = 'a folder in memory';
+        const forged = {
+            files: {
+                ...ledgers,
+                'attested/macos.yaml': row(answers),
+                'attested/ubuntu-24.04.yaml': row(answers),
+            },
+            path,
+        };
+        const edited = {
+            files: { ...ledgers, 'unattested.txt': `${ledgers['unattested.txt']}macos: uname\n` },
+            path,
+        };
+
+        // Then - the honest folder is taken, and each of the others is refused naming the list it leaves false
+        expect(refusal(() => macOS({ files: ledgers, path }))).toBe('answered');
+        const refused = refusal(() => macOS(forged));
+        expect(refused).toContain(`the ledgers of ${path} are not what its cases say`);
+        expect(refused).toContain(
+            'its unattested.txt says [macos: true, ubuntu-24.04: true], and its cases leave [] unattested',
+        );
+        expect(refused).toContain(`its pending.txt says [${file}], and the cases pending are []`);
+        expect(refusal(() => ubuntu(edited))).toContain(
+            'its unattested.txt says [macos: true, ubuntu-24.04: true, macos: uname]',
+        );
     });
 
     test('a run refused inside a proof fails it, though the code that ran it caught the refusal', () => {

@@ -1,4 +1,4 @@
-import { attestation } from './attested.ts';
+import { attestation, disagreements } from './attested.ts';
 import type { Attestation } from './attested.ts';
 import { treeOf } from './case.ts';
 import type { Extension, Program } from './define.ts';
@@ -54,14 +54,6 @@ export function ledger(extension: Extension): Ledgers {
     };
 }
 
-function said(lines: readonly string[]): string {
-    return `[${lines.join(', ')}]`;
-}
-
-function same(a: readonly string[], b: readonly string[]): boolean {
-    return said(a.toSorted()) === said(b.toSorted());
-}
-
 const held = new WeakMap<Extension, Ledger>();
 
 // invariant: a machine holds an extension's programs to its ledgers only when they are what its cases say: no case
@@ -76,19 +68,7 @@ export function heldBy(extension: Extension): Ledger {
     }
     const { path } = extension.folder;
     const read = ledger(extension);
-    const wrong = [
-        ...read.findings,
-        ...(same(read.listed, read.unattested)
-            ? []
-            : [
-                  `its unattested.txt says ${said(read.listed)}, and its cases leave ${said(read.unattested)} unattested`,
-              ]),
-        ...(same(read.waiting, read.pending)
-            ? []
-            : [
-                  `its pending.txt says ${said(read.waiting)}, and the cases pending are ${said(read.pending)}`,
-              ]),
-    ];
+    const wrong = [...read.findings, ...disagreements(read)];
     if (wrong.length > 0) {
         throw new RefusedError(
             `the ledgers of ${path} are not what its cases say: ${wrong.join('; ')}`,

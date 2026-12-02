@@ -42,6 +42,46 @@ export const fixturesI20: readonly Fixture[] = [
     },
 ];
 
+const loader =
+    'the package data has one loader, emulate/specs/__setup__/data.ts, which a proof imports as @spwn/emulate/data: a folder built from it by hand can attest or declare what no real run did';
+
+export const fixturesI28: readonly Fixture[] = [
+    {
+        rule: 'I-28',
+        breaks: "a proof that adds a row of its own to the package's data",
+        patch: {
+            'emulate/specs/emulator/forged.test.ts':
+                "import { packageData } from '@spwn/emulate/data';\nconst data = packageData();\nexport const forged = { files: { ...data.files, 'attested/macos.yaml': 'row' }, path: data.path };\n",
+        },
+        says: [`emulate/specs/emulator/forged.test.ts: line 3 spreads the package's data: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: "a proof that adds a stand-in to the package's declared.txt",
+        patch: {
+            'specs/port/declared.test.ts':
+                "import { packageData } from '@spwn/emulate/data';\nconst { files } = packageData();\nexport const forged = { files: { ...files, 'declared.txt': 'zzprobe\\n' }, path: 'in memory' };\n",
+        },
+        says: [`specs/port/declared.test.ts: line 3 spreads the package's data: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that reads specs/systems by its own path',
+        patch: {
+            'specs/port/reads.test.ts': "const systems = join(root, 'specs/systems');\n",
+        },
+        says: [`specs/port/reads.test.ts: line 1 names specs/systems: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: 'a proof that joins the path of specs/systems from its parts',
+        patch: {
+            'emulate/specs/oracle/joins.test.ts': "const systems = join(root, 'specs', 'systems');\n",
+        },
+        says: [`emulate/specs/oracle/joins.test.ts: line 1 joins specs/systems: ${loader}`],
+    },
+];
+
 export const fixturesI21: readonly Fixture[] = [
     {
         rule: 'I-21',
