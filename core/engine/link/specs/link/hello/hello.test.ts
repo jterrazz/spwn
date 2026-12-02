@@ -201,6 +201,24 @@ describe('hello', () => {
         expect(b.ran.names()).toStrictEqual([]);
     });
 
+    // invariant: a Mac whose device key says one line and signs under another while it signs its hello dials none: the
+    // dial is refused, naming the change, before the hello reaches the door.
+    test('testAMacWhoseDeviceKeyChangesWhileItSignsDialsNone', async () => {
+        // Given - a whose key signs under the line of another key, and b paired with it
+        const other = await newMacOf('laptop', '0.42.0');
+        const a = await newMacOf('studio', '0.42.0', { swaps: other.line });
+        const b = await newMacOf('mini', '0.42.0');
+        await pairOf(a, b);
+        await pairOf(b, a);
+
+        // When - a dials b
+        const dialed = await dialOf(a, b);
+
+        // Then - the dial is refused naming the change, and no peer is held
+        expect([code(dialed.refused), dialed.peer]).toStrictEqual([refused.code, undefined]);
+        expect(said(dialed.refused)).toContain('device key changed while it signed its hello');
+    });
+
     // invariant: a device paired for some channels reaches those alone, through the book's door behind the link.
     test('testADeviceReachesTheChannelsItWasPairedForAlone', async () => {
         // Given - b lets a in for the weather alone

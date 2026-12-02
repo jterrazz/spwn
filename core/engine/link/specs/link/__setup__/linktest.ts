@@ -71,6 +71,7 @@ export async function newMacOf(name: string, version: string, ...options: Option
     const build: Build = { commit: '', version };
     const tried = newTried();
     const { brick } = device;
+    const swapped = options.find((one) => one.swaps !== undefined)?.swaps;
     const link = compose({
         broke: (error) => {
             for (const one of options) {
@@ -84,7 +85,10 @@ export async function newMacOf(name: string, version: string, ...options: Option
         own: brick.own,
         proves: brick.proves,
         recognize: brick.recognize,
-        sign: brick.sign,
+        sign: async (context, message) => {
+            const [said, signature] = await brick.sign(context, message);
+            return [swapped ?? said, signature];
+        },
         tried: (context, row) => {
             tried.add(row);
             for (const one of options) {

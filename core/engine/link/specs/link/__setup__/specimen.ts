@@ -34,7 +34,7 @@ export type Lie = { readonly out: unknown };
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
 // composed beside it, as an engine answers its own, tell that brick what a device tried, as an engine does, and hear
-// what broke at its door.
+// what broke at its door, or have a device key that signs under another line than the one it said.
 export type Option = {
     readonly adds?: readonly Handler[];
     readonly alters?: string;
@@ -42,6 +42,7 @@ export type Option = {
     readonly lacks?: string;
     readonly lieWith?: Lie;
     readonly lies?: string;
+    readonly swaps?: string;
     readonly tells?: (context: Context, device: Row) => void;
 };
 
