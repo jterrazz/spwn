@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 
 import { RefusedError } from './refused.ts';
 
@@ -10,52 +10,90 @@ export interface Folder {
     readonly path: string;
 }
 
-const packages = new WeakSet<Folder>();
-const extensions = new WeakSet<Folder>();
+type Kind = 'extension' | 'package';
 
-function read(at: string, label: string): Folder {
+// invariant: a folder is the package's own only when it holds a private field no code outside this module can write or
+// patch: `#kind in value` is syntax, so a literal, a copy, a spread and a value whose prototype or sets were changed all
+// lack it, and the field says whether the folder is the package's data or an extension's.
+
+class Made implements Folder {
+    readonly #kind: Kind;
+    readonly files: Readonly<Record<string, string>>;
+    readonly path: string;
+
+    constructor(kind: Kind, files: Readonly<Record<string, string>>, path: string) {
+        this.#kind = kind;
+        this.files = Object.freeze({ ...files });
+        this.path = path;
+        Object.freeze(this);
+    }
+
+    static of(value: Folder, kind: Kind): boolean {
+        return typeof value === 'object' && #kind in value && value.#kind === kind;
+    }
+}
+
+function read(at: string): Record<string, string> {
     const files: Record<string, string> = {};
-    const found = readdirSync(at, { recursive: true, encoding: 'utf8' }).toSorted();
-    for (const file of found) {
+    for (const file of readdirSync(at, { encoding: 'utf8', recursive: true }).toSorted()) {
         if (statSync(join(at, file)).isFile()) {
             files[file] = readFileSync(join(at, file), 'utf8');
         }
     }
-    return Object.freeze({ files: Object.freeze(files), path: label });
+    return files;
 }
 
 // invariant: nothing exported seals a value handed in: a seal is had by the package reading the files at a path its
 // caller names, so a folder whose files a caller wrote in a literal, a spread or a copy is no folder the package took,
-// and a forged one exists on disk, where a diff shows it. The seals are two: the package's data, which a machine is
-// held to, and an extension's folder, which `defineExtension` takes; neither stands for the other.
+// and a forged one exists on disk. The seals are two: the package's data, which a machine is held to, and an
+// extension's folder, which `defineExtension` takes; neither stands for the other.
 
 export function loadPackageData(at: string, label: string): Folder {
-    const made = read(at, label);
-    packages.add(made);
-    return made;
+    return new Made('package', read(at), label);
 }
 
+// value: where an extension's ledgers may be read from: its own `extensions/<name>/specs/programs`, or the folder of a
+// fixture of the emulator's own tests; the real path, symlinks followed, inside the root of the repository.
+
+const root = join(import.meta.dir, '..', '..');
+const homes = [
+    /^extensions\/[^/]+\/specs\/programs$/u,
+    /^emulate\/specs\/emulator\/extension\/__fixtures__\/[^/]+\/specs\/programs$/u,
+];
+
+// invariant: an extension's folder is read from a folder of the repository, where a diff shows what it holds: the real
+// path of what the caller names, symlinks followed, is inside the root and is one of the extension homes, so a folder
+// written in a temporary place, or one linked to it, is refused.
+
 export function loadExtensionFolder(at: string, label: string): Folder {
-    const made = read(at, label);
-    extensions.add(made);
-    return made;
+    const real = realpathSync(at);
+    const inside = relative(realpathSync(root), real).split(sep).join('/');
+    if (inside.startsWith('..') || inside === '') {
+        throw new RefusedError(
+            `loadExtensionFolder refuses ${real}: it is outside the repository, and an extension's ledgers are files of it, where a diff shows them`,
+        );
+    }
+    if (!homes.some((home) => home.test(inside))) {
+        throw new RefusedError(
+            `loadExtensionFolder refuses ${inside}: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests`,
+        );
+    }
+    return new Made('extension', read(real), label);
 }
 
 // value: the package's data written in memory, for the package's own proofs of its strictness alone: it is reached by a
 // relative import from `emulate/specs/emulator/`, and the package's API does not export it.
 
 export function memoryPackageData(files: Readonly<Record<string, string>>, label: string): Folder {
-    const made: Folder = Object.freeze({ files: Object.freeze({ ...files }), path: label });
-    packages.add(made);
-    return made;
+    return new Made('package', files, label);
 }
 
 export function isPackageData(folder: Folder): boolean {
-    return packages.has(folder);
+    return Made.of(folder, 'package');
 }
 
 export function requireExtensionFolder(folder: Folder): void {
-    if (!extensions.has(folder)) {
+    if (!Made.of(folder, 'extension')) {
         throw new RefusedError(
             `the folder of an extension, ${folder.path}, was not read by the package: loadExtensionFolder reads it from a path, and a literal, a copy or the package's data is refused`,
         );

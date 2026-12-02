@@ -10,6 +10,8 @@ import {
 } from '@spwn/emulate';
 import type { Folder } from '@spwn/emulate';
 import { ledger } from '@spwn/emulate/cases';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { mapTree } from '../../../src/case.ts';
@@ -172,6 +174,31 @@ describe('extension', () => {
             true,
             own,
             `the data of ${stale.path} was not read by the package: a machine takes the package's data a loader read from a path, and a copy, a spread, a literal or an extension's folder is refused`,
+        ]);
+    });
+
+    test('a forged folder in a temporary place, or a link to one, is no extension folder: the loader reads the repository alone', () => {
+        // Given - a folder shaped as an extension's, written in a temporary place, a link to it, and a link to a folder of the repository that is no extension's
+        const place = mkdtempSync(join(tmpdir(), 'forged-'));
+        const forged = join(place, 'extensions', 'forged', 'specs', 'programs');
+        mkdirSync(forged, { recursive: true });
+        writeFileSync(join(forged, 'unattested.txt'), 'ubuntu-24.04: zzprobe\n');
+        const linked = join(place, 'linked');
+        symlinkSync(forged, linked);
+        const here = join(place, 'here');
+        symlinkSync(import.meta.dir, here);
+        const outside = `it is outside the repository, and an extension's ledgers are files of it, where a diff shows them`;
+
+        // Then - each is refused with the sentence of what it is
+        const refused = [forged, linked, here].map((at) =>
+            refusal(() => loadExtensionFolder(at, 'forged')),
+        );
+        const real = realpathSync(forged);
+        rmSync(place, { force: true, recursive: true });
+        expect(refused).toStrictEqual([
+            `loadExtensionFolder refuses ${real}: ${outside}`,
+            `loadExtensionFolder refuses ${real}: ${outside}`,
+            "loadExtensionFolder refuses emulate/specs/emulator/extension: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests",
         ]);
     });
 

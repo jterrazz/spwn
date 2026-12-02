@@ -14,6 +14,7 @@ import {
     fixturesI18,
     namedPatch,
 } from './__fixtures__/borders.ts';
+import { fixturesI29 } from './__fixtures__/builtins.ts';
 import {
     fixturesI01,
     fixturesI02,
@@ -53,6 +54,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI26,
     ...fixturesI27,
     ...fixturesI28,
+    ...fixturesI29,
     ...fixturesV01,
 ];
 
