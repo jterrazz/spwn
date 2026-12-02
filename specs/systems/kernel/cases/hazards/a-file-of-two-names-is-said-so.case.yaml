@@ -16,3 +16,4 @@ calls:
 then:
     folders: { home: [authorized_keys, other] }
     texts: { home/authorized_keys: theirs, home/other: theirs }
+branches: [boot.fstat/done, linkat/done, openat/opened]

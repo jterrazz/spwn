@@ -1,4 +1,5 @@
 import { linkMode } from '../fs/modes.ts';
+import { pathKnown } from '../fs/names.ts';
 import { refuse } from '../fs/refusal.ts';
 import { entry, path } from './checks.ts';
 import { absent, searched } from './way.ts';
@@ -15,6 +16,7 @@ export function readlinkat(way: Doorway, dir: number, written: string): string {
 export function symlinkat(way: Doorway, dir: number, written: string, target: string): void {
     const name = entry(written);
     const text = path(target);
+    pathKnown(text, "a link's text");
     const folder = searched(way, dir);
     absent(way, folder, name);
     const perm = linkMode(way.files.state.system, way.actor.umask);

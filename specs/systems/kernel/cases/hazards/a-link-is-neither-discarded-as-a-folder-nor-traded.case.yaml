@@ -41,3 +41,4 @@ calls:
 then:
     folders: { home: [Spwn.app, linked], outside/folder: [config] }
     texts: { home/Spwn.app/version: '1', outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/ENOTDIR, openat/opened, unlinkat/ENOTDIR]

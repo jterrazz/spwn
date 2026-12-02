@@ -16,3 +16,4 @@ calls:
       }
 then:
     names: []
+branches: [boot.fstat/done, openat/opened, unlinkat/folder]

@@ -7,3 +7,4 @@ calls:
     - { verb: read, fd: fd, count: 10, answer: { text: eXY } }
     - { verb: write, fd: fd, text: '!', at: 6, answer: { value: 1 } }
     - { verb: fstat, fd: fd, answer: { value: { size: 7 } } }
+branches: [boot.fstat/done, boot.read/done, boot.write/done, openat/opened]

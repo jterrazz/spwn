@@ -37,13 +37,15 @@ function dialled(run: Run, name: unknown): Dialled {
 }
 
 // value: a kernel a case runs on: the kernel, its door, the folder the case stands in and its descriptor, the words its
-// answers are read with, and the system whose answers it is held to.
+// answers are read with, the system whose answers it is held to, and, for the emulated kernel, the branches its answers
+// went through so far.
 export type Grounded = {
     readonly door: Door;
     readonly held: number;
     readonly kernel: Kernel;
     readonly root: string;
     readonly system: KernelSystem;
+    readonly taken?: () => readonly string[];
     readonly words: Readonly<Record<string, string>>;
 };
 
@@ -145,6 +147,13 @@ export const verbs: Readonly<Record<string, Verb>> = {
         connection?.close();
         return connection === undefined ? { value: null } : { value: {} };
     },
+    bootClose: async (run, call) => await run.kernel.boot.close(fd(run, call)),
+    bootReaddir: async (run, call) => {
+        const told = await run.kernel.boot.readdir(join(run.root, named(call, 'path')));
+        return 'errno' in told ? told : { value: told.value.toSorted() };
+    },
+    chmod: async (run, call) =>
+        await run.kernel.boot.chmod(join(run.root, named(call, 'path')), number(call, 'mode')),
     close: async (run, call) => await run.door.close(fd(run, call)),
     dial: async (run, call) => await run.kernel.dial(join(run.root, named(call, 'path'))),
     dup: async (run, call) => await run.door.dup(fd(run, call)),
@@ -190,6 +199,8 @@ export const verbs: Readonly<Record<string, Verb>> = {
             number(call, 'mode', 0o600),
         ),
     lstat: async (run, call) => await run.kernel.boot.lstat(join(run.root, named(call, 'path'))),
+    mkdir: async (run, call) =>
+        await run.kernel.boot.mkdir(join(run.root, named(call, 'path')), number(call, 'mode')),
     mkdirat: async (run, call) =>
         await run.door.mkdirat(fd(run, call, 'dir'), named(call, 'name'), number(call, 'mode')),
     openat: async (run, call) =>
@@ -198,6 +209,11 @@ export const verbs: Readonly<Record<string, Verb>> = {
             named(call, 'name'),
             flags(run, call),
             number(call, 'mode', 0),
+        ),
+    openExclusive: async (run, call) =>
+        await run.kernel.boot.openExclusive(
+            join(run.root, named(call, 'path')),
+            number(call, 'mode'),
         ),
     openFile: async (run, call) =>
         await run.kernel.boot.openFile(join(run.root, named(call, 'path'))),
@@ -222,6 +238,7 @@ export const verbs: Readonly<Record<string, Verb>> = {
             named(call, 'to'),
             flags(run, call),
         ),
+    rm: async (run, call) => await run.kernel.boot.rm(join(run.root, named(call, 'path'))),
     spawn: async (run, call) =>
         await run.kernel.spawn({
             args: Array.isArray(call.args) ? call.args.map(String) : [],

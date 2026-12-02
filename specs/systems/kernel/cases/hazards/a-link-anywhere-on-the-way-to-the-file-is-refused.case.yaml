@@ -28,3 +28,4 @@ calls:
 then:
     folders: { home/.config: [git], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, mkdirat/EEXIST, openat/ENOTDIR, openat/opened]

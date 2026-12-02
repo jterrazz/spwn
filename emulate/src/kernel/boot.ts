@@ -1,5 +1,5 @@
 import type { Files } from '../fs/files.ts';
-import { without } from '../fs/modes.ts';
+import { lowBits, without } from '../fs/modes.ts';
 import { RefusalError, refuse } from '../fs/refusal.ts';
 import { chmodded } from './chmod.ts';
 import { unfollowed } from './open.ts';
@@ -70,10 +70,10 @@ export function mkdir(way: Doorway, path: string, mode: number): void {
         refuse('EEXIST');
     }
     files.addable(folder, actor);
-    const perm = mode % 0o1_0000;
+    const perm = lowBits(mode % 0o1_0000);
     const made = files.made(
         'folder',
-        without(perm, actor.umask) % 0o1000,
+        without(perm, actor.umask),
         descriptors.owner(folder, actor),
         folder,
     );
@@ -87,7 +87,7 @@ export function openExclusive(way: Doorway, path: string, mode: number): number 
         refuse('EEXIST');
     }
     files.addable(folder, actor);
-    const perm = without(mode % 0o1_0000, actor.umask);
+    const perm = without(lowBits(mode % 0o1_0000), actor.umask);
     return descriptors.created({ actor, flags: numbers.O_WRONLY, folder, name, perm });
 }
 
@@ -143,6 +143,7 @@ export function removed(way: Doorway, path: string): void {
     if (inode === undefined) {
         return;
     }
+    files.unsticky(folder, 'a name taken away');
     if (files.inode(inode).kind === 'folder') {
         throw new RefusalError('ERR_FS_EISDIR');
     }
@@ -155,12 +156,13 @@ export function removed(way: Doorway, path: string): void {
 
 // invariant: Bun's `chmodSync` hands the system any mode, and the system keeps its twelve bits alone.
 export function chmod(way: Doorway, path: string, mode: number): void {
+    const perm = lowBits(mode % 0o1_0000);
     const found = way.files.walk(way.files.state.root, path, true, way.actor);
-    chmodded(way, found.inode, mode % 0o1_0000);
+    chmodded(way, found.inode, perm);
 }
 
 export function fchmod(way: Doorway, fd: number, mode: number): void {
-    const perm = whole(mode, 0o7777);
+    const perm = lowBits(whole(mode, 0o7777));
     chmodded(way, way.descriptors.description(fd).inode, perm);
 }
 

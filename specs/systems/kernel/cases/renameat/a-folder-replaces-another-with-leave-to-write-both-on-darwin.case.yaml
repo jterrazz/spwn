@@ -27,3 +27,6 @@ calls:
       }
 then:
     texts: { full/kept: kept }
+branches:
+    linux: [renameat/ENOTEMPTY, renameat/replaced]
+    darwin: [renameat/EACCES]

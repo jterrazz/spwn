@@ -22,11 +22,11 @@ import type { Doorway } from './way.ts';
 
 async function loaded<Door>(
     way: Doorway,
-    { answered }: Answers,
+    { carried }: Answers,
     theDoor: Door,
     where: { readonly fd: number; readonly path: string },
 ) {
-    const told = await answered(() => {
+    const told = await carried(() => {
         const node = way.files.inode(way.descriptors.description(where.fd).inode);
         return {
             same: stillAt(way, where.fd, where.path),
@@ -44,29 +44,32 @@ async function loaded<Door>(
     return told.value.whole ? { door: theDoor } : ({ unloaded: true } as const);
 }
 
-// value: the boot's verbs that take a path, each answered as a promise.
+// value: the boot's verbs that take a path, each answered as a promise through a branch named `boot.<verb>/...`.
 function pathsOf(way: Doorway, { answered, done }: Answers) {
     return {
         chmod: async (path: string, mode: number) =>
-            await done(() => {
+            await done('boot.chmod', () => {
                 chmod(way, path, mode);
             }),
-        lstat: async (path: string) => await answered(() => lstat(way, path)),
+        lstat: async (path: string) => await answered('boot.lstat', () => lstat(way, path)),
         mkdir: async (path: string, mode: number) =>
-            await done(() => {
+            await done('boot.mkdir', () => {
                 mkdir(way, path, mode);
             }),
         openExclusive: async (path: string, mode: number) =>
-            await answered(() => openExclusive(way, path, mode)),
-        openFile: async (path: string) => await answered(() => openFile(way, path)),
-        openFolder: async (path: string) => await answered(() => openFolder(way, path)),
-        readdir: async (path: string) => await answered(() => listed(way, path)),
-        realpath: async (path: string) => await answered(() => realpath(way, path)),
+            await answered('boot.openExclusive', () => openExclusive(way, path, mode)),
+        openFile: async (path: string) =>
+            await answered('boot.openFile', () => openFile(way, path)),
+        openFolder: async (path: string) =>
+            await answered('boot.openFolder', () => openFolder(way, path)),
+        readdir: async (path: string) => await answered('boot.readdir', () => listed(way, path)),
+        realpath: async (path: string) =>
+            await answered('boot.realpath', () => realpath(way, path)),
         rm: async (path: string) =>
-            await done(() => {
+            await done('boot.rm', () => {
                 removed(way, path);
             }),
-        stat: async (path: string) => await answered(() => stat(way, path)),
+        stat: async (path: string) => await answered('boot.stat', () => stat(way, path)),
     };
 }
 
@@ -77,27 +80,28 @@ export function bootOf<Door>(
     closed: (fd: number) => void,
     theDoor: Door,
 ) {
-    const { answered, done } = answers;
+    const { answered, carried, done } = answers;
     return {
         ...pathsOf(way, answers),
         carried: async () =>
-            await answered(() => ({ bytes: doorBytes.slice(), digest: doorDigest })),
+            await carried(() => ({ bytes: doorBytes.slice(), digest: doorDigest })),
         close: async (fd: number) =>
-            await done(() => {
+            await done('boot.close', () => {
                 closed(fd);
             }),
         fchmod: async (fd: number, mode: number) =>
-            await done(() => {
+            await done('boot.fchmod', () => {
                 fchmod(way, fd, mode);
             }),
-        fstat: async (fd: number) => await answered(() => described(way, fd)),
+        fstat: async (fd: number) => await answered('boot.fstat', () => described(way, fd)),
         fsync: async (fd: number) =>
-            await done(() => {
+            await done('boot.fsync', () => {
                 fsync(way, fd);
             }),
         load: async (fd: number, path: string) => await loaded(way, answers, theDoor, { fd, path }),
-        read: async (fd: number, count: number) => await answered(() => read(way, fd, count)),
+        read: async (fd: number, count: number) =>
+            await answered('boot.read', () => read(way, fd, count)),
         write: async (fd: number, bytes: Uint8Array, at: number) =>
-            await answered(() => write(way, fd, bytes, at)),
+            await answered('boot.write', () => write(way, fd, bytes, at)),
     };
 }

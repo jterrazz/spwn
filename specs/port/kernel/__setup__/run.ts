@@ -71,15 +71,34 @@ async function listedAt(run: Run, path: string): Promise<unknown> {
     return 'value' in names ? names.value.toSorted() : { errno: run.kernel.named(names.errno) };
 }
 
+// invariant: on the emulated kernel the branches a case's calls went through are exactly the ones it names for the
+// system, so a case proves which branch answers it, and an answer moved to another branch fails it.
+function branchesWrong(run: Run, laid: KernelCase, from: number): string | undefined {
+    if (run.taken === undefined) {
+        return undefined;
+    }
+    const went = [...new Set(run.taken().slice(from))].toSorted();
+    const listed = laid.branches?.[run.system];
+    const named = listed === undefined ? [] : [...new Set(listed)].toSorted();
+    return said(went) === said(named)
+        ? undefined
+        : `the calls went through ${said(went)}, the case names ${said(named)}`;
+}
+
 // value: what a case's calls and its tree after them disagree with, the first first; none when the kernel answered as
 // the case says.
 async function ran(run: Run, laid: KernelCase): Promise<readonly string[]> {
     const found: string[] = [];
+    const from = run.taken?.().length ?? 0;
     for (const [at, call] of laid.calls.entries()) {
         const wrong = await called(run, call, at);
         if (wrong !== undefined) {
             found.push(wrong);
         }
+    }
+    const branched = branchesWrong(run, laid, from);
+    if (branched !== undefined) {
+        found.push(branched);
     }
     const folders = { ...(laid.after === undefined ? {} : { '.': laid.after }), ...laid.folders };
     for (const [path, names] of Object.entries(folders)) {

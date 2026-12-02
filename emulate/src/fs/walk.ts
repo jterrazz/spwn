@@ -1,4 +1,5 @@
 import type { Files } from './files.ts';
+import { pathKnown } from './names.ts';
 import { refuse } from './refusal.ts';
 import type { Actor, Found, Inode } from './types.ts';
 
@@ -31,6 +32,7 @@ function entered(files: Files, walking: Walking, at: Inode, step: string): void 
     const inode = at.entries[name] ?? refuse('ENOENT');
     const child = files.looked(inode, name);
     if (child.kind === 'link' && (walking.steps.length > 0 || walking.follow)) {
+        files.unsticky(folder, 'a link followed');
         through(files, walking, child.target, folder);
         return;
     }
@@ -68,6 +70,7 @@ export function walked(
     path: string,
     how: { readonly actor: Actor; readonly follow: boolean },
 ): Found {
+    pathKnown(path);
     const rooted = path.startsWith('/');
     const from = rooted ? files.state.root : start;
     const walking: Walking = {
