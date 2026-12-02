@@ -37,7 +37,8 @@ describe('parsing', () => {
             'a\0b',
         ]) {
             const [exit, , said] = await dev.command('machinefile', 'plan', '--on', 'dev', file);
-            refused.push([exit, said.slice(0, said.indexOf(':', said.indexOf(':') + 1) + 1)]);
+            const codes = said.split(':', 2).join(':');
+            refused.push([exit, `${codes}:`]);
         }
 
         // Then - each is refused as a file the project's folder does not give, and nothing ran

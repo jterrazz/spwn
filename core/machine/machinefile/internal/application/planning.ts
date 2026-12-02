@@ -22,6 +22,9 @@ export type Keyed = {
     readonly carry?: Prepared['carry'];
 };
 
+// value: what a key's owner is asked with: the context, the machine, and the owner itself.
+type Ask = { readonly context: Context; readonly machine: Machine; readonly owner: Key };
+
 export function flat(keys: readonly Keyed[]): readonly Planned[] {
     return keys.flatMap((k) => [
         ...k.steps.map((step) => ({ key: k.key, removes: false, step })),
@@ -59,18 +62,13 @@ export function errorOf(thrown: unknown): Error {
 // invariant: a key is handed for removal only the items of the document its record keeps that the wanted one no longer
 // lists, and is never asked with none; of what it answers, only the removals of those items are kept, so nothing the
 // record does not list is ever taken back, whatever the key answers.
-async function removes(
-    context: Context,
-    machine: Machine,
-    owner: Key,
-    recorded: string,
-    wanted: string,
-): Promise<readonly Step[]> {
+async function removes(ask: Ask, recorded: string, wanted: string): Promise<readonly Step[]> {
+    const { owner } = ask;
     const items = goneOf(owner, recorded, wanted);
     if (items.length === 0 || owner.remove === undefined) {
         return [];
     }
-    const removals = await owner.remove(context, machine, items);
+    const removals = await owner.remove(ask.context, ask.machine, items);
     return removals
         .filter((removal) => items.includes(removal.item))
         .flatMap((removal) => removal.steps);
@@ -80,14 +78,8 @@ async function removes(
 // wanted document no longer does, as any key is; a removal it answers of any other item refuses its whole plan, since
 // the core cannot take one removal out of an act the key carries out itself. The steps kept are the core's own copy,
 // taken here, so what the key still holds of them never changes what was shown, digested and authorized.
-async function prepared(
-    context: Context,
-    machine: Machine,
-    owner: Key,
-    k: Keyed,
-    recorded: string,
-    remove: boolean,
-): Promise<Keyed> {
+async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promise<Keyed> {
+    const { owner } = ask;
     const { prepare } = owner;
     if (prepare === undefined) {
         return k;
@@ -95,8 +87,8 @@ async function prepared(
     let items: readonly string[] = [];
     let plan: Prepared;
     try {
-        items = remove ? goneOf(owner, recorded, k.wanted) : [];
-        plan = await prepare(context, machine, k.held ? k.wanted : '', items);
+        items = recorded === undefined ? [] : goneOf(owner, recorded, k.wanted);
+        plan = await prepare(ask.context, ask.machine, k.held ? k.wanted : '', items);
     } catch (error) {
         throw keyRefused.because(k.key, error);
     }
@@ -136,28 +128,39 @@ export function ownersOf(keys: readonly Key[]): Owners {
     };
 }
 
-async function keyedOf(
-    context: Context,
-    machine: Machine,
-    owner: Key,
-    k: Keyed,
-    remove: boolean,
-    recorded: string,
-): Promise<Keyed> {
+// value: the steps of one key, and, when the record of the file is handed (`recorded`, its document for the key, empty
+// for none), the steps that take back what it lists and the file no longer does.
+async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promise<Keyed> {
+    const { context, machine, owner } = ask;
     if (owner.prepare !== undefined) {
-        return await prepared(context, machine, owner, k, recorded, remove);
+        return await prepared(ask, k, recorded);
     }
     try {
         const steps =
             k.held && owner.plan !== undefined ? await owner.plan(context, machine, k.wanted) : [];
         const taken =
-            remove && owner.remove !== undefined
-                ? await removes(context, machine, owner, recorded, k.wanted)
+            recorded !== undefined && owner.remove !== undefined
+                ? await removes(ask, recorded, k.wanted)
                 : [];
         return { ...k, removes: [...taken], steps: [...steps] };
     } catch (error) {
         throw keyRefused.because(k.key, error);
     }
+}
+
+// value: the names a plan reads, in the file's order: asked to remove, every key whose owner takes back what it
+// installed too, the ones the file no longer holds included.
+function namesOf(declared: Declared, owners: Owners, removing: boolean): readonly string[] {
+    const names = [...ordered([...declared.keys()], owners.owned)];
+    const takers = owners.keys.filter(
+        (key) => key.remove !== undefined || key.prepare !== undefined,
+    );
+    for (const key of removing ? takers : []) {
+        if (!names.includes(key.name)) {
+            names.push(key.name);
+        }
+    }
+    return names;
 }
 
 // invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
@@ -174,17 +177,7 @@ export async function planned(
     },
 ): Promise<readonly Keyed[]> {
     const { declared, owners, part, recorded } = given;
-    const names = [...ordered([...declared.keys()], owners.owned)];
-    if (recorded !== undefined) {
-        for (const key of owners.keys) {
-            if (
-                (key.remove !== undefined || key.prepare !== undefined) &&
-                !names.includes(key.name)
-            ) {
-                names.push(key.name);
-            }
-        }
-    }
+    const names = namesOf(declared, owners, recorded !== undefined);
     const keys: Keyed[] = [];
     for (const name of waiting(names, owners.waits)) {
         const owner = owners.owner(name);
@@ -199,14 +192,8 @@ export async function planned(
             steps: [],
             wanted: wanted ?? '',
         };
-        const read = await keyedOf(
-            context,
-            machine,
-            owner,
-            k,
-            recorded !== undefined,
-            recorded?.get(name) ?? '',
-        );
+        const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
+        const read = await keyedOf({ context, machine, owner }, k, kept);
         if (read.held || read.removes.length > 0) {
             keys.push(read);
         }

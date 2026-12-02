@@ -6,16 +6,17 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
+import { Carrier } from '../__setup__/carrier.ts';
 import {
     admin,
-    Carrier,
     greeting,
-    Held,
     machineOf,
     projectOf,
+    refusedOf,
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
+import { Held } from '../__setup__/root.adapter.ts';
 
 async function digestOf(machine: Machine): Promise<string> {
     const [exit, answered, refused] = await machine.command(
@@ -86,13 +87,8 @@ describe('root', () => {
         const root = new Held();
         root.unsupervised = 'apt-get install loose';
         const dev = machineOf('dev', compose(project.files, [admin, words], root.port));
-        const [, , shown] = await dev.command(
-            'machinefile',
-            'apply',
-            '--on',
-            'dev',
-            'Machinefile',
-            '--yes',
+        const shown = refusedOf(
+            await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes'),
         );
 
         // When - its plan is applied
@@ -106,6 +102,7 @@ describe('root', () => {
             '--seen',
             shownDigest(shown),
         );
+        const kept = await historyOf(record, background(), dev, applies);
 
         // Then - it fails as unsupervised, no step ran after it, the rights were given back, and nothing was recorded
         expect(told).toStrictEqual([
@@ -113,8 +110,12 @@ describe('root', () => {
             '',
             'machinefile.root-unsupervised: dev: system.root-unsupervised: apt-get',
         ]);
-        expect([root.ran, dev.ran, root.ended]).toStrictEqual([['apt-get install loose'], [], 1]);
-        await expect(historyOf(record, background(), dev, applies)).resolves.toStrictEqual([]);
+        expect([root.ran, dev.ran, root.ended, kept]).toStrictEqual([
+            ['apt-get install loose'],
+            [],
+            1,
+            [],
+        ]);
     });
 
     test('a carried key whose admin step had its guard killed stops the whole plan as unsupervised too', async () => {
@@ -126,13 +127,8 @@ describe('root', () => {
             'dev',
             compose(project.files, [new Carrier().key(), words], root.port),
         );
-        const [, , shown] = await dev.command(
-            'machinefile',
-            'apply',
-            '--on',
-            'dev',
-            'Machinefile',
-            '--yes',
+        const shown = refusedOf(
+            await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes'),
         );
 
         // When - its plan is applied

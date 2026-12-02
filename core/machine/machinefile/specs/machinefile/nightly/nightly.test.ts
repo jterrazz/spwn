@@ -9,16 +9,16 @@ import {
     chores,
     fails,
     greeting,
-    Held,
     machineOf,
     projectOf,
+    refusedOf,
     words,
 } from '../__setup__/proofs.ts';
+import { Held } from '../__setup__/root.adapter.ts';
 
-// value: a time of the day the engine runs in, as its clock would tell it: the days and hours are this computer's own,
-// as the hour of a nightly update is.
-function at(year: number, month: number, day: number, hour: number, minute = 0): Date {
-    return new Date(year, month - 1, day, hour, minute);
+// value: a time with no offset is this computer's own, as the hour of a nightly update is.
+function at(local: string): Date {
+    return new Date(local);
 }
 
 // value: the beat of the job `nightly` at a time: what ran on the machine, and what the job threw, if anything.
@@ -45,38 +45,42 @@ describe('nightly', () => {
         const project = await projectOf({ Machinefile: 'words: [hello]\n' });
         const part = compose(project.files, [words], undefined);
         const dev = machineOf('dev', part);
-        const unfollowed = await beat(part, dev, at(2026, 12, 1, 3, 30));
+        const unfollowed = await beat(part, dev, at('2026-12-01T03:30'));
 
         // When - it follows the file with an hour, then beats come, then the hour is stopped and a beat comes
-        const [, , followed] = await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            'Machinefile',
-            '--nightly',
-            '03:00',
+        const followed = refusedOf(
+            await dev.command(
+                'machinefile',
+                'follow',
+                '--on',
+                'dev',
+                'Machinefile',
+                '--nightly',
+                '03:00',
+            ),
         );
         const beats = [];
         for (const when of [
-            at(2026, 12, 1, 15),
-            at(2026, 12, 2, 2, 59),
-            at(2026, 12, 2, 3),
-            at(2026, 12, 2, 3, 30),
-            at(2026, 12, 5, 10),
-            at(2026, 12, 5, 11),
+            '2026-12-01T15:00',
+            '2026-12-02T02:59',
+            '2026-12-02T03:00',
+            '2026-12-02T03:30',
+            '2026-12-05T10:00',
+            '2026-12-05T11:00',
         ]) {
-            beats.push(await beat(part, dev, when));
+            beats.push(await beat(part, dev, at(when)));
         }
-        const [, , stopped] = await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            'Machinefile',
-            '--no-nightly',
+        const stopped = refusedOf(
+            await dev.command(
+                'machinefile',
+                'follow',
+                '--on',
+                'dev',
+                'Machinefile',
+                '--no-nightly',
+            ),
         );
-        const after = await beat(part, dev, at(2026, 12, 7, 4));
+        const after = await beat(part, dev, at('2026-12-07T04:00'));
 
         // Then - the plan of the file ran at the night that came and at the first beat after nights were missed alone
         expect([unfollowed, followed, stopped, after]).toStrictEqual([[[], ''], '', '', [[], '']]);
@@ -95,26 +99,28 @@ describe('nightly', () => {
         const project = await projectOf({ Machinefile: 'chores: shout\n' });
         const part = compose(project.files, [chores], undefined);
         const dev = machineOf('dev', part);
-        const [, , followed] = await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            'Machinefile',
-            '--nightly',
-            '03:00',
+        const followed = refusedOf(
+            await dev.command(
+                'machinefile',
+                'follow',
+                '--on',
+                'dev',
+                'Machinefile',
+                '--nightly',
+                '03:00',
+            ),
         );
 
         // When - beats come through two nights
         const ran = [];
         for (const when of [
-            at(2026, 12, 1, 12),
-            at(2026, 12, 2, 3),
-            at(2026, 12, 2, 3, 30),
-            at(2026, 12, 2, 9),
-            at(2026, 12, 3, 3),
+            '2026-12-01T12:00',
+            '2026-12-02T03:00',
+            '2026-12-02T03:30',
+            '2026-12-02T09:00',
+            '2026-12-03T03:00',
         ]) {
-            const [said] = await beat(part, dev, when);
+            const [said] = await beat(part, dev, at(when));
             ran.push(said);
         }
 
@@ -139,8 +145,8 @@ describe('nightly', () => {
         );
 
         // When - the night comes
-        await beat(part, dev, at(2026, 12, 1, 12));
-        const [ran, refused] = await beat(part, dev, at(2026, 12, 2, 3));
+        await beat(part, dev, at('2026-12-01T12:00'));
+        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
 
         // Then - it is refused, nothing ran and no right was asked
         expect([

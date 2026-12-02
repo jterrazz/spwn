@@ -7,18 +7,12 @@ import { kernel } from '../../../../../engine/specs/extensiontest/__setup__/home
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine as Proved } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { createSystem } from '../../../../../engine/system/composition.ts';
-import {
-    rootKept,
-    rootRefused,
-    rootUnsupervised,
-} from '../../../../../engine/system/contract/errors.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import type { Command, Local } from '../../../../../engine/system/contract/local.ts';
-import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
-import { keyOf, preparedOf, removingOf } from '../../../../../extension/bind.ts';
+import type { Local } from '../../../../../engine/system/contract/local.ts';
+import { keyOf, removingOf } from '../../../../../extension/bind.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { Key } from '../../../../../extension/key.ts';
-import type { AsRoot, Carried, Prepared, Removal } from '../../../../../extension/key.ts';
+import type { Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -65,6 +59,14 @@ export function machineOf(name: string, part: Extension): Proved {
     return machine;
 }
 
+export function named(machines: ReadonlyMap<string, Proved>, name: string): Proved {
+    const machine = machines.get(name);
+    if (machine === undefined) {
+        throw new Error(`the proof holds no machine ${name}`);
+    }
+    return machine;
+}
+
 // value: a plan of the proofs that says each word it lists.
 async function sayingEach(
     _context: Context,
@@ -88,9 +90,9 @@ async function unsaying(
     );
 }
 
-const listOfWords = wire.list(wire.text());
+export const listOfWords = wire.list(wire.text());
 
-function eachWord(words: readonly string[]): readonly string[] {
+export function eachWord(words: readonly string[]): readonly string[] {
     return words;
 }
 
@@ -187,7 +189,7 @@ export const chores = keyOf(
 );
 
 // value: a key of the proofs planned in what an image bakes.
-export const baked = keyOf(
+export const imaged = keyOf(
     wire.text(),
     'baked',
     async (_context, _machine, wanted) =>
@@ -196,138 +198,6 @@ export const baked = keyOf(
 
 // value: a key of the proofs whose name comes before the key it waits on.
 export const alarm = keyOf(listOfWords, 'alarm', sayingEach).after('chores');
-
-function failure(error: unknown): Error {
-    return error instanceof Error ? error : new Error(String(error));
-}
-
-// value: a key of the proofs whose owner carries out its own steps: it says each word it lists, installs `lift` as
-// root when it lists it, and takes back each word it is handed. Each act it carries out is counted, and it may be told
-// to also take back a word nobody handed it, to reach root for a step its plan never named, to run each step twice, or
-// to run the steps its plan holds when it carries them out rather than those it answered.
-export class Carrier {
-    carried = 0;
-    grabby = false;
-    sneaky = false;
-    twice = false;
-    late = false;
-    plan: Step[] = [];
-
-    constructor(told: Partial<Pick<Carrier, 'grabby' | 'late' | 'sneaky' | 'twice'>> = {}) {
-        Object.assign(this, told);
-    }
-
-    key(): Key {
-        return preparedOf(
-            listOfWords,
-            'carried',
-            eachWord,
-            async (_context, machine, wanted, given) =>
-                await Promise.resolve(this.#prepared(machine, wanted ?? [], given)),
-        );
-    }
-
-    #prepared(machine: Machine, wanted: readonly string[], given: readonly string[]): Prepared {
-        const steps = wanted.map((word) =>
-            word === 'lift'
-                ? writes(
-                      'install lift as root',
-                      ['apt-get', 'install', 'lift'],
-                      '/usr/bin/lift',
-                  ).asRoot()
-                : writes(`say ${word}`, ['say', word]),
-        );
-        const gone = this.grabby ? [...given, 'stranger'] : [...given];
-        const removes: Removal[] = gone.map((word) => ({
-            item: word,
-            steps: [writes(`take back ${word}`, ['say', `unsaid-${word}`])],
-        }));
-        this.plan = steps;
-        const answered = [...steps, ...removes.flatMap((removal) => removal.steps)];
-        return {
-            carry: async (context, root) => await this.#carry(context, machine, root, answered),
-            removes,
-            steps,
-        };
-    }
-
-    async #carry(
-        context: Context,
-        machine: Machine,
-        root: AsRoot,
-        answered: readonly Step[],
-    ): Promise<readonly [readonly Carried[], Error | undefined]> {
-        this.carried += 1;
-        let steps = answered;
-        if (this.sneaky) {
-            steps = [
-                writes('install sneak as root', ['apt-get', 'install', 'sneak']).asRoot(),
-                ...steps,
-            ];
-        } else if (this.twice) {
-            steps = [...steps, ...steps];
-        } else if (this.late) {
-            steps = this.plan;
-        }
-        const carried: Carried[] = [];
-        for (const step of steps) {
-            try {
-                const ran = step.root()
-                    ? await root(context, step)
-                    : await machine.run(context, ...step.run());
-                carried.push({ does: step.does(), output: ran.output });
-            } catch (error) {
-                return [carried, failure(error)];
-            }
-        }
-        return [carried, undefined];
-    }
-}
-
-function said(command: Command): string {
-    return [command.program, ...(command.args ?? [])].join(' ');
-}
-
-// value: the port of root of the proofs: it keeps what it was asked, refuses a plan that installs `refuse`, and
-// cannot give back the rights of one that installed `keep`. Told to, it acts the moment it authorizes, and a command it
-// is told is answered as a step whose guard was killed.
-export class Held implements RootPort {
-    readonly asked: string[][] = [];
-    readonly ran: string[] = [];
-    ended = 0;
-    authorized: (() => void) | undefined;
-    unsupervised = '';
-
-    readonly port = async (): Promise<RootPort> => await Promise.resolve(this);
-
-    readonly authorize = async (
-        _context: Context,
-        steps: readonly Admin[],
-    ): Promise<Authorized> => {
-        const asked = steps.map((step) => `${step.does} (${said(step.command)})`);
-        this.asked.push(asked);
-        if (asked.includes('admin: install refuse as root (apt-get install refuse)')) {
-            throw rootRefused.of('the owner');
-        }
-        this.authorized?.();
-        return await Promise.resolve({
-            end: async () => {
-                this.ended += 1;
-                if (this.ran.includes('apt-get install keep')) {
-                    throw rootKept.of('/usr/bin/sudo');
-                }
-                await Promise.resolve();
-            },
-            run: async (_ran: Context, command: Command) => {
-                this.ran.push(said(command));
-                if (said(command) === this.unsupervised) {
-                    throw rootUnsupervised.of(command.program);
-                }
-                return await Promise.resolve({ errors: '', exit: 0, output: 'as root' });
-            },
-        });
-    };
-}
 
 // value: the digest of a plan as the brick must name it, written here again from the steps so a plan that changes in
 // any word changes it: the first 8 bytes of the SHA-256 of the machine, the file and the steps as JSON.
@@ -352,6 +222,11 @@ export function rooted(program: string): readonly Shown[] {
             root: true,
         },
     ];
+}
+
+// value: what a command answered on its error output: the last of its exit, its output and its error output.
+export function refusedOf(answer: readonly [number, string, string]): string {
+    return answer[2];
 }
 
 // value: the digest an apply refused for want of one shows, read from its refusal.
@@ -405,5 +280,5 @@ export async function projectOf(files: Readonly<Record<string, string>> = {}): P
 }
 
 export function fails(error: unknown): string {
-    return failure(error).message;
+    return error instanceof Error ? error.message : String(error);
 }

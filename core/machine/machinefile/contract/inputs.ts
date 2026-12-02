@@ -92,7 +92,5 @@ export type ApplyInput = InputOf<typeof applyInput>;
 export type UpdateInput = InputOf<typeof updateInput>;
 export type DiffInput = InputOf<typeof diffInput>;
 export type FollowInput = InputOf<typeof followInput>;
-export type UnfollowInput = InputOf<typeof unfollowInput>;
-export type ListInput = InputOf<typeof listInput>;
 export type ExplainInput = InputOf<typeof explainInput>;
 export type ValidateInput = InputOf<typeof validateInput>;

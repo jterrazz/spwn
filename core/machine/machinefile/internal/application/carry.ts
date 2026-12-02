@@ -1,21 +1,14 @@
 import { rootUnsupervised as unsupervisedBySystem } from '../../../../engine/system/contract/errors.ts';
-import type { Command } from '../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
-import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { Step } from '../../../../kernel/step/step.ts';
 import type { Applied, Done } from '../../contract/documents.ts';
 import { rootKept, rootRefused, rootUnsupervised, stepFailed } from '../../contract/modes.ts';
 import type { Root } from './gateway/root.ts';
 import { errorOf, flat } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
-
-function command(step: Step): Command {
-    const [program = '', ...args] = step.run();
-    return { args, program };
-}
+import { command, rights } from './rights.ts';
 
 // invariant: a plan with no admin step asks nothing; one with some names each, in its order, with its exact command,
 // to the port of the machine, which is asked once. A plan whose port is not handed, or refuses, runs no step.
@@ -23,10 +16,10 @@ export async function authorize(
     context: Context,
     machine: Machine,
     root: Root | undefined,
-    steps: readonly Planned[],
+    planned: readonly Planned[],
 ): Promise<Authorized | undefined> {
     const admin: Admin[] = [];
-    for (const p of steps.filter((one) => one.step.root())) {
+    for (const p of planned.filter((one) => one.step.root())) {
         if (p.step.run().length === 0) {
             throw rootRefused.of(`${p.key}: ${p.step.does()}`);
         }
@@ -44,36 +37,6 @@ export async function authorize(
     } catch (error) {
         throw rootRefused.because(machine.name(), error);
     }
-}
-
-// invariant: a key that carries out its own steps runs an admin step only through the authorization the plan holds,
-// and only one of its own key's admin steps that plan named, with its exact command, once each: the authorization
-// covers the steps shown, as many times as they were shown. Any other is refused, a step already run is refused, and
-// so is every one when the plan named none.
-function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
-    const named = [...k.steps, ...k.removes]
-        .filter((step) => step.root())
-        .map((step) => step.run());
-    const spent: string[][] = [];
-    const same = (run: readonly string[]) => (one: readonly string[]) =>
-        one.length === run.length && one.every((word, at) => word === run[at]);
-    return async (context, admin) => {
-        const run = admin.run();
-        const at = named.findIndex(same(run));
-        if (authorized === undefined || !admin.root() || (at === -1 && !spent.some(same(run)))) {
-            throw rootRefused.of(
-                `${k.key}: ${admin.does()}: no admin step of the plan that was read`,
-            );
-        }
-        if (at === -1) {
-            throw rootRefused.of(
-                `${k.key}: ${admin.does()}: it ran once already, as the plan named it`,
-            );
-        }
-        spent.push(...named.splice(at, 1));
-        const ran = await authorized.run(context, command(admin));
-        return { exit: ran.exit, output: ran.output };
-    };
 }
 
 // value: whether a failure says the guard of an admin step was killed before it ended what the step started.
@@ -112,10 +75,10 @@ class Carrying {
         }
     }
 
-    told(steps: readonly Planned[]): string {
+    told(planned: readonly Planned[]): string {
         let said = this.failed.join('; ');
         const waited = new Map(this.waited);
-        for (const { key } of steps) {
+        for (const { key } of planned) {
             const count = waited.get(key) ?? 0;
             if (count === 0) {
                 continue;
@@ -160,8 +123,8 @@ type Given = {
 async function carried(context: Context, given: Given, k: Keyed): Promise<void> {
     const { authorized, carrying } = given;
     const count = k.steps.length + k.removes.length;
-    const { carry } = k;
-    if (count === 0 || carry === undefined) {
+    const own = k.carry;
+    if (count === 0 || own === undefined) {
         return;
     }
     const on = carrying.waiting(k.key, given.waits(k.key));
@@ -171,7 +134,7 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         carrying.waited.set(k.key, count);
         return;
     }
-    const [did, error] = await carry(context, rights(authorized, k));
+    const [did, error] = await own(context, rights(authorized, k));
     carrying.done.push(
         ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
     );
@@ -226,7 +189,7 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
 // authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
 // key that waits on it, and the rest run; a step whose guard was killed stops them all. Asked to keep, the record of
 // what was applied is written for the keys whose steps all ran.
-async function steps(
+async function ranAll(
     context: Context,
     given: Given,
     keep: ((stopped: ReadonlySet<string>) => Promise<void>) | undefined,
@@ -281,7 +244,7 @@ export async function carry(
     const authorized = await authorize(context, machine, given.root, flat(keys));
     let applied: Applied;
     try {
-        applied = await steps(
+        applied = await ranAll(
             context,
             { authorized, carrying: new Carrying(), keys, machine, waits: given.waits },
             given.keep,

@@ -109,6 +109,23 @@ class Resolver {
         }
         const [own, parents] = extending(file, await this.#read(file));
         this.#done.set(file, undefined);
+        const given = await this.#inherited(file, parents, path);
+        const resolved = new Map<string, Given>();
+        for (const key of sorted(given.keys())) {
+            resolved.set(key, this.#merged(key, given.get(key) ?? []));
+        }
+        for (const [key, document] of own) {
+            resolved.set(key, { document, file });
+        }
+        this.#done.set(file, resolved);
+        return resolved;
+    }
+
+    async #inherited(
+        file: string,
+        parents: readonly string[],
+        path: readonly string[],
+    ): Promise<ReadonlyMap<string, readonly Given[]>> {
         const given = new Map<string, Given[]>();
         for (const parent of parents) {
             const inherited = await this.walk(parent, [...path, file]);
@@ -121,15 +138,7 @@ class Resolver {
                 given.set(key, [...(given.get(key) ?? []), one]);
             }
         }
-        const resolved = new Map<string, Given>();
-        for (const key of sorted(given.keys())) {
-            resolved.set(key, this.#merged(key, given.get(key) ?? []));
-        }
-        for (const [key, document] of own) {
-            resolved.set(key, { document, file });
-        }
-        this.#done.set(file, resolved);
-        return resolved;
+        return given;
     }
 
     // invariant: of what parents give a key, what a file below another one gives is left out, the same file's counts
@@ -162,6 +171,7 @@ class Resolver {
 // another giving it over that other; two parents neither of which extends the other give it alike or the chain is
 // refused, by both their names. A file is read once however many files extend it; a loop is refused around itself, a
 // line deeper than eight files or a chain of more than thirty-two is refused, and nothing of a refused chain is given.
+
 export async function resolve(file: string, read: Read): Promise<ReadonlyMap<string, Given>> {
     return await new Resolver(read).walk(file, []);
 }
@@ -216,12 +226,14 @@ export function under(document: string, path: string): string | undefined {
 
 // invariant: a key that names no phase is planned in apply. Go's `In`, named `inPhase` here since `in` is a word of the
 // language.
+
 export function inPhase(phase: string | undefined, part: string): boolean {
     return (phase ?? lastPhase) === part;
 }
 
 // invariant: what a removal may take back is what the record lists and the wanted document does not, each item once,
 // in the order of their names.
+
 export function gone(recorded: readonly string[], wanted: readonly string[]): readonly string[] {
     return sorted(new Set(recorded.filter((item) => !wanted.includes(item))));
 }
@@ -229,6 +241,7 @@ export function gone(recorded: readonly string[], wanted: readonly string[]): re
 // invariant: the digest names one plan: the machine, the file and every step in its order, each by its key, its
 // words, its command and whether it runs as root. Two plans that differ in any of them never share it, and the same
 // plan read twice gives it twice. These are the bytes it is the sum of.
+
 export function digested(machine: string, file: string, steps: readonly Step[]): string {
     return marshal({ machine, file, steps });
 }

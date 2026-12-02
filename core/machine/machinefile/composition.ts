@@ -1,5 +1,7 @@
 import type { Files as Door } from '../../engine/system/contract/files.ts';
 import { bind } from '../../extension/bind.ts';
+import type { Call } from '../../extension/command.ts';
+import type { History } from '../../extension/concepts.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import type { Key } from '../../extension/key.ts';
@@ -19,6 +21,7 @@ import {
     validate,
 } from './contract/machinefile.ts';
 import type { Root } from './internal/application/gateway/root.ts';
+import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { projectOf, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
@@ -30,6 +33,62 @@ export type { Root } from './internal/application/gateway/root.ts';
 // value: the machine of a name, through the handle of this brick there.
 type Open = (context: Context, machine: string) => Promise<Machine>;
 
+const histories: readonly History[] = [
+    {
+        name: follows,
+        description:
+            'The Machinefile a machine follows, by its path, the last one it was made to follow.',
+        keeps: 1,
+    },
+    {
+        name: applies,
+        description:
+            'What an apply of a Machinefile last brought under each key, the bound of a removal.',
+        keeps: 1,
+    },
+    {
+        name: nights,
+        description:
+            'The last night the nightly update of a followed Machinefile took, and the hour it was set to then.',
+        keeps: 1,
+    },
+];
+
+function callsOf(machinefiles: Machinefiles): readonly Call[] {
+    return [
+        bind(
+            planOf,
+            async (context, machine, input) => await machinefiles.plan(context, machine, input),
+        ),
+        bind(
+            apply,
+            async (context, machine, input) => await machinefiles.apply(context, machine, input),
+        ),
+        bind(
+            update,
+            async (context, machine, input) => await machinefiles.update(context, machine, input),
+        ),
+        bind(
+            diffOf,
+            async (context, machine, input) => await machinefiles.diff(context, machine, input),
+        ),
+        bind(
+            follow,
+            async (context, machine, input) => await machinefiles.follow(context, machine, input),
+        ),
+        bind(unfollow, async (context, machine) => await unfollowed(context, machine)),
+        bind(
+            validate,
+            async (context, machine, input) => await machinefiles.validate(context, machine, input),
+        ),
+        bind(
+            explain,
+            async (context, machine, input) => await machinefiles.explain(context, machine, input),
+        ),
+        bind(list, async (context, machine) => await machinefiles.list(context, machine)),
+    ];
+}
+
 // invariant: the brick gives its calls through the same API an extension does, and is handed every key the program
 // was given, the files of the project, through the door below its folder, and the port of root of each machine; it
 // reaches for none of them. With no port, a plan with an admin step is refused.
@@ -39,46 +98,7 @@ export function compose(project: Door, keys: readonly Key[], root: Root | undefi
         name: 'machinefile',
         summary: 'The file that declares a machine, read key by key, planned and applied.',
         grants: [runOnMachine],
-        calls: [
-            bind(
-                planOf,
-                async (context, machine, input) => await machinefiles.plan(context, machine, input),
-            ),
-            bind(
-                apply,
-                async (context, machine, input) =>
-                    await machinefiles.apply(context, machine, input),
-            ),
-            bind(
-                update,
-                async (context, machine, input) =>
-                    await machinefiles.update(context, machine, input),
-            ),
-            bind(
-                diffOf,
-                async (context, machine, input) => await machinefiles.diff(context, machine, input),
-            ),
-            bind(
-                follow,
-                async (context, machine, input) =>
-                    await machinefiles.follow(context, machine, input),
-            ),
-            bind(
-                unfollow,
-                async (context, machine) => await machinefiles.unfollow(context, machine),
-            ),
-            bind(
-                validate,
-                async (context, machine, input) =>
-                    await machinefiles.validate(context, machine, input),
-            ),
-            bind(
-                explain,
-                async (context, machine, input) =>
-                    await machinefiles.explain(context, machine, input),
-            ),
-            bind(list, async (context, machine) => await machinefiles.list(context, machine)),
-        ],
+        calls: callsOf(machinefiles),
         pages: [
             {
                 id: 'machinefile',
@@ -99,32 +119,14 @@ export function compose(project: Door, keys: readonly Key[], root: Root | undefi
                 },
             },
         ],
-        histories: [
-            {
-                name: follows,
-                description:
-                    'The Machinefile a machine follows, by its path, the last one it was made to follow.',
-                keeps: 1,
-            },
-            {
-                name: applies,
-                description:
-                    'What an apply of a Machinefile last brought under each key, the bound of a removal.',
-                keeps: 1,
-            },
-            {
-                name: nights,
-                description:
-                    'The last night the nightly update of a followed Machinefile took, and the hour it was set to then.',
-                keeps: 1,
-            },
-        ],
+        histories,
     };
 }
 
 // value: each key a file declares, its chain resolved, read with no machine in mind: what a brick that reads a key of
 // the file, and owns it, is handed. This brick names none. A file is named by a path of the project or by a Library
 // name, which library reads.
+
 export function resolved(
     project: Door,
     library: Library | undefined,
@@ -133,19 +135,26 @@ export function resolved(
     return async (context, file) => await machinefiles.resolved(context, file);
 }
 
-// value: the image phase of a file carried out on a machine, through the handle of this brick there, which `open`
-// answers, with the keys and the port of root of an apply: its plan read and run at once, its admin steps authorized
+// value: what an image build hands the brick: the files of the project and the Library that name a file, the keys and
+// the port of root of an apply, and `open`, which answers the handle of this brick on a machine.
+export type Bake = {
+    readonly project: Door;
+    readonly library: Library | undefined;
+    readonly keys: readonly Key[];
+    readonly root: Root | undefined;
+    readonly open: Open;
+};
+
+// value: the image phase of a file carried out on a machine: its plan read and run at once, its admin steps authorized
 // once, as an apply's are. The file is named as `resolved` reads it.
 export function baked(
-    project: Door,
-    library: Library | undefined,
-    keys: readonly Key[],
-    root: Root | undefined,
-    open: Open,
+    given: Bake,
 ): (context: Context, machine: string, file: string) => Promise<void> {
-    const machinefiles = new Machinefiles(sourced(projectOf(project), library), keys, root);
+    const files = sourced(projectOf(given.project), given.library);
+    const machinefiles = new Machinefiles(files, given.keys, given.root);
     return async (context, machine, file) => {
-        await machinefiles.bake(context, await open(context, machine), file);
+        const opened = await given.open(context, machine);
+        await machinefiles.bake(context, opened, file);
     };
 }
 
@@ -161,6 +170,8 @@ export function declared(
     key: string,
 ) => Promise<readonly [file: string, wanted: string, follows: boolean]> {
     const machinefiles = new Machinefiles(projectOf(project), [], undefined);
-    return async (context, machine, key) =>
-        await machinefiles.declared(context, await open(context, machine), key);
+    return async (context, machine, key) => {
+        const opened = await open(context, machine);
+        return await machinefiles.declared(context, opened, key);
+    };
 }

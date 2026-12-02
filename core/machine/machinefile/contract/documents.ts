@@ -1,4 +1,3 @@
-import type { Raw } from '../../../kernel/call/json.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: one thing a plan would do: the key that asked for it, the words a person approves, the command, and whether
@@ -85,7 +84,7 @@ export type Listing = { readonly machine: string; readonly files: readonly Liste
 export const listing = wire.document('Listing', { machine: wire.text(), files: wire.list(listed) });
 
 // value: one value a file ends up with, as it is written, and the file it comes from: the one named, or one it extends.
-export type Value = { readonly key: string; readonly value: Raw; readonly from: string };
+export type Value = { readonly key: string; readonly value: unknown; readonly from: string };
 
 const value = wire.document('Value', { key: wire.text(), value: wire.any(), from: wire.text() });
 
@@ -135,9 +134,11 @@ export type Writes = {
     readonly unknown?: string;
 };
 
+const paths = wire.list(wire.text());
+
 const writes = wire.document('Writes', {
     does: wire.text(),
-    files: wire.sometimes(wire.list(wire.text())),
+    files: wire.sometimes(paths),
     unknown: wire.sometimes(wire.text()),
 });
 

@@ -7,7 +7,9 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { applied, applies, record } from '../../../contract/documents.ts';
-import { Carrier, Held, machineOf, projectOf, shownDigest } from '../__setup__/proofs.ts';
+import { Carrier } from '../__setup__/carrier.ts';
+import { machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
+import { Held } from '../__setup__/root.adapter.ts';
 
 async function applying(
     machine: Machine,
@@ -18,7 +20,7 @@ async function applying(
 
 // value: the apply of the plan the machine shows, its digest read from the apply that showed it.
 async function approved(machine: Machine): Promise<readonly [number, string, string]> {
-    const [, , shown] = await applying(machine, '--yes');
+    const shown = refusedOf(await applying(machine, '--yes'));
     return await applying(machine, '--yes', '--seen', shownDigest(shown));
 }
 
@@ -38,9 +40,10 @@ describe('carried', () => {
         const dev = machineOf('dev', compose(project.files, [key.key()], root.port));
 
         // When - its plan is shown, then applied
-        const [, , shown] = await applying(dev, '--yes');
+        const shown = refusedOf(await applying(dev, '--yes'));
         const carriedBefore = key.carried;
         const [exit, answered] = await applying(dev, '--yes', '--seen', shownDigest(shown));
+        const kept = await recorded(dev);
 
         // Then - the plan names both steps, the act is carried once with the one authorization, and the record is written
         expect(
@@ -53,13 +56,13 @@ describe('carried', () => {
             0,
             { key: 'carried', does: 'install lift as root', output: 'as root' },
         ]);
-        expect([key.carried, root.asked, root.ran, root.ended]).toStrictEqual([
+        expect([key.carried, root.asked, root.ran, root.ended, kept]).toStrictEqual([
             1,
             [['carried: install lift as root (apt-get install lift)']],
             ['apt-get install lift'],
             1,
+            [{ carried: ['hello', 'lift'] }],
         ]);
-        await expect(recorded(dev)).resolves.toStrictEqual([{ carried: ['hello', 'lift'] }]);
     });
 
     test('testACarriedKeyReachesRootOnlyForTheStepsItsPlanNamed: one it never named is refused before it runs', async () => {
@@ -141,7 +144,7 @@ describe('carried', () => {
         key.grabby = true;
         const grabbing = await applying(dev, '--remove', '--confirm', 'dev');
         key.grabby = false;
-        const [, , removal] = await applying(dev, '--remove', '--confirm', 'dev');
+        const removal = refusedOf(await applying(dev, '--remove', '--confirm', 'dev'));
 
         // Then - the first plan is refused whole, the second takes back the recorded word, and the act ran once
         expect([first, grabbing[2]]).toStrictEqual([

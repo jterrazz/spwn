@@ -6,24 +6,20 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
+import { Carrier } from '../__setup__/carrier.ts';
 import {
     alarm,
-    Carrier,
     chores,
     machineOf,
     projectOf,
+    refusedOf,
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
 
 async function approved(machine: Machine): Promise<readonly [number, string, string]> {
-    const [, , shown] = await machine.command(
-        'machinefile',
-        'apply',
-        '--on',
-        'dev',
-        '--yes',
-        'Machinefile',
+    const shown = refusedOf(
+        await machine.command('machinefile', 'apply', '--on', 'dev', '--yes', 'Machinefile'),
     );
     return await machine.command(
         'machinefile',

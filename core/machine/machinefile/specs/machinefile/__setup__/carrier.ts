@@ -1,0 +1,96 @@
+import { preparedOf } from '../../../../../extension/bind.ts';
+import type { AsRoot, Carried, Key, Prepared, Removal } from '../../../../../extension/key.ts';
+import type { Machine } from '../../../../../extension/machine.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
+import type { Step } from '../../../../../kernel/step/step.ts';
+import { eachWord, listOfWords } from './proofs.ts';
+
+function failure(error: unknown): Error {
+    return error instanceof Error ? error : new Error(String(error));
+}
+
+function planOf(word: string): Step {
+    return word === 'lift'
+        ? writes('install lift as root', ['apt-get', 'install', 'lift'], '/usr/bin/lift').asRoot()
+        : writes(`say ${word}`, ['say', word]);
+}
+
+// value: a key of the proofs whose owner carries out its own steps: it says each word it lists, installs `lift` as
+// root when it lists it, and takes back each word it is handed. Each act it carries out is counted, and it may be told
+// to also take back a word nobody handed it, to reach root for a step its plan never named, to run each step twice, or
+// to run the steps its plan holds when it carries them out rather than those it answered.
+export class Carrier {
+    carried = 0;
+    grabby = false;
+    sneaky = false;
+    twice = false;
+    late = false;
+    plan: Step[] = [];
+
+    constructor(told: Partial<Pick<Carrier, 'grabby' | 'late' | 'sneaky' | 'twice'>> = {}) {
+        Object.assign(this, told);
+    }
+
+    key(): Key {
+        return preparedOf(
+            listOfWords,
+            'carried',
+            eachWord,
+            async (_context, machine, wanted, given) =>
+                await Promise.resolve(this.#prepared(machine, wanted ?? [], given)),
+        );
+    }
+
+    #prepared(machine: Machine, wanted: readonly string[], given: readonly string[]): Prepared {
+        const steps = wanted.map((word) => planOf(word));
+        const gone = this.grabby ? [...given, 'stranger'] : [...given];
+        const removes: Removal[] = gone.map((word) => ({
+            item: word,
+            steps: [writes(`take back ${word}`, ['say', `unsaid-${word}`])],
+        }));
+        this.plan = steps;
+        const answered = [...steps, ...removes.flatMap((removal) => removal.steps)];
+        return {
+            carry: async (context, root) => await this.#carry(context, { answered, machine, root }),
+            removes,
+            steps,
+        };
+    }
+
+    #chosen(answered: readonly Step[]): readonly Step[] {
+        if (this.sneaky) {
+            return [
+                writes('install sneak as root', ['apt-get', 'install', 'sneak']).asRoot(),
+                ...answered,
+            ];
+        }
+        if (this.twice) {
+            return [...answered, ...answered];
+        }
+        return this.late ? this.plan : answered;
+    }
+
+    async #carry(
+        context: Context,
+        given: {
+            readonly answered: readonly Step[];
+            readonly machine: Machine;
+            readonly root: AsRoot;
+        },
+    ): Promise<readonly [readonly Carried[], Error | undefined]> {
+        this.carried += 1;
+        const carried: Carried[] = [];
+        for (const step of this.#chosen(given.answered)) {
+            try {
+                const ran = step.root()
+                    ? await given.root(context, step)
+                    : await given.machine.run(context, ...step.run());
+                carried.push({ does: step.does(), output: ran.output });
+            } catch (error) {
+                return [carried, failure(error)];
+            }
+        }
+        return [carried, undefined];
+    }
+}

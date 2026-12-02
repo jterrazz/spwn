@@ -28,6 +28,8 @@ export function plan(answer: string): Document {
             ? badge({ text: 'Admin', tone: warn })
             : badge({ text: 'User', tone: plain }),
     ]);
+    const file = text({ text: read.file });
+    const digest = text({ text: read.digest });
     return document({
         actions:
             read.steps.length === 0
@@ -45,8 +47,8 @@ export function plan(answer: string): Document {
         blocks: [
             facts({
                 facts: [
-                    fact({ label: 'File', value: text({ text: read.file }) }),
-                    fact({ label: 'Digest', value: text({ text: read.digest }) }),
+                    fact({ label: 'File', value: file }),
+                    fact({ label: 'Digest', value: digest }),
                 ],
                 title: 'Plan',
             }),

@@ -7,15 +7,16 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
+import { baked, compose } from '../../../composition.ts';
 import { applies, plan, record } from '../../../contract/documents.ts';
 import {
-    baked,
     chores,
     fails,
     grabby,
+    imaged,
     machineOf,
     projectOf,
+    refusedOf,
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
@@ -62,13 +63,13 @@ describe('remove', () => {
         // Given - a machine that applied a file whose key lists one word, then the file lists none
         const project = await projectOf({ Machinefile: 'grabby: [hello]\n' });
         const dev = machineOf('dev', compose(project.files, [grabby], undefined));
-        const [, , shown] = await applying(dev, '--yes');
+        const shown = refusedOf(await applying(dev, '--yes'));
         const [first] = await applying(dev, '--yes', '--seen', shownDigest(shown));
         project.lay('Machinefile', 'grabby: []\n');
         const before = dev.ran.length;
 
         // When - it is asked to remove, its plan read, then given back
-        const [, , removal] = await applying(dev, '--remove', '--confirm', 'dev');
+        const removal = refusedOf(await applying(dev, '--remove', '--confirm', 'dev'));
         const [removed] = await applying(
             dev,
             '--remove',
@@ -89,7 +90,7 @@ describe('remove', () => {
         const project = await projectOf({ Machinefile: 'words: [hello, there]\n' });
         const part = compose(project.files, [words], undefined);
         const dev = machineOf('dev', part);
-        const [, , shown] = await applying(dev, '--yes');
+        const shown = refusedOf(await applying(dev, '--yes'));
         const [first] = await applying(dev, '--seen', shownDigest(shown), '--yes');
         project.lay('Machinefile', 'words: [hello]\n');
         const before = dev.ran.length;
@@ -105,45 +106,38 @@ describe('remove', () => {
         const ranUnconfirmed = dev.ran.slice(before);
 
         // Then - each is refused and nothing runs
-        expect(first).toBe(0);
-        expect([yesAlone[0], yesAlone[2].startsWith('command.bad-usage')]).toStrictEqual([2, true]);
         expect([
+            first,
+            yesAlone[0],
+            yesAlone[2].startsWith('command.bad-usage'),
             noWord[0],
             noWord[2].startsWith('confirmation.name-needed: nothing yet'),
-        ]).toStrictEqual([2, true]);
+            surface.startsWith('confirmation.name-needed'),
+            ranUnconfirmed,
+        ]).toStrictEqual([0, 2, true, 2, true, true, []]);
         expect(another).toStrictEqual([2, '', 'confirmation.mismatch: lab']);
-        expect(surface.startsWith('confirmation.name-needed')).toBe(true);
-        expect(ranUnconfirmed).toStrictEqual([]);
 
         // When - the machine's name is typed again, its plan read and given back, then asked again
-        const [, , removal] = await applying(dev, '--remove', '--confirm', 'dev');
-        const [removed] = await applying(
-            dev,
-            '--remove',
-            '--confirm',
-            'dev',
-            '--seen',
-            shownDigest(removal),
-        );
-        const [, , again] = await applying(dev, '--remove', '--confirm', 'dev');
+        const removing = ['--remove', '--confirm', 'dev'];
+        const removal = refusedOf(await applying(dev, ...removing));
+        const [removed] = await applying(dev, ...removing, '--seen', shownDigest(removal));
+        const again = refusedOf(await applying(dev, ...removing));
 
         // Then - the plan says the word kept and the word taken back, only those run, and nothing is taken back twice
-        expect(removal.startsWith('machinefile.unseen: ')).toBe(true);
-        expect(
+        expect([
+            removal.startsWith('machinefile.unseen: '),
             removal.endsWith(
                 'words: say hello (say hello); words, taken back: take back there (say unsaid-there)',
             ),
-        ).toBe(true);
-        expect([removed, dev.ran.slice(before), again.includes('taken back')]).toStrictEqual([
-            0,
-            ['say hello', 'say unsaid-there'],
-            false,
-        ]);
+            removed,
+            dev.ran.slice(before),
+            again.includes('taken back'),
+        ]).toStrictEqual([true, true, 0, ['say hello', 'say unsaid-there'], false]);
 
         // When - a machine no apply touched is asked to remove
         const lab = machineOf('lab', part);
         project.lay('Machinefile', 'words: []\n');
-        const [, , empty] = await applying(lab, '--remove', '--confirm', 'lab');
+        const empty = refusedOf(await applying(lab, '--remove', '--confirm', 'lab'));
 
         // Then - it has nothing taken back, whatever it holds
         expect([empty.endsWith('on lab: nothing to do'), lab.ran]).toStrictEqual([true, []]);
@@ -159,7 +153,7 @@ describe('remove', () => {
         // When - its removal is confirmed by another name, by This Mac, then by its name
         const other = await applying(mac, '--remove', '--confirm', 'lab');
         const itself = await applying(mac, '--remove', '--confirm', thisMac);
-        const [, , shown] = await applying(mac, '--remove', '--confirm', 'macbook');
+        const shown = refusedOf(await applying(mac, '--remove', '--confirm', 'macbook'));
         const [ran] = await applying(
             mac,
             '--remove',
@@ -181,10 +175,11 @@ describe('remove', () => {
         // Given - a file whose first key fails at its first step
         const project = await projectOf({ Machinefile: 'chores: shout\nwords: [hi]\n' });
         const dev = machineOf('dev', compose(project.files, [chores, words], undefined));
-        const [, , shown] = await applying(dev, '--yes');
+        const shown = refusedOf(await applying(dev, '--yes'));
 
         // When - its plan is applied
         const failed = await applying(dev, '--yes', '--seen', shownDigest(shown));
+        const kept = await recorded(dev);
 
         // Then - the step after the failed one waits, the other key goes on and is recorded alone
         expect(failed).toStrictEqual([
@@ -193,7 +188,7 @@ describe('remove', () => {
             'machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; 1 other step(s) ran',
         ]);
         expect(dev.ran).toStrictEqual(['say shout', 'say hi']);
-        await expect(recorded(dev)).resolves.toStrictEqual([['Machinefile', { words: ['hi'] }]]);
+        expect(kept).toStrictEqual([['Machinefile', { words: ['hi'] }]]);
     });
 
     test.each([
@@ -204,7 +199,7 @@ describe('remove', () => {
     ])('testAPlanReadsOnePhase: the plan of phase "%s"', async (phase, want) => {
         // Given - a file with a key baked in an image and a key of apply
         const project = await projectOf({ Machinefile: 'baked: crust\nwords: [hi]\n' });
-        const dev = machineOf('dev', compose(project.files, [baked, words], undefined));
+        const dev = machineOf('dev', compose(project.files, [imaged, words], undefined));
 
         // When - its plan is read for one phase
         const [exit, answered] = await dev.command(
@@ -218,5 +213,25 @@ describe('remove', () => {
 
         // Then - it holds the keys of that phase alone
         expect([exit, strict(answered, plan).steps]).toStrictEqual([0, want]);
+    });
+
+    test('an image build carries out the image phase of a file at once: its plan read and run, nothing of another phase', async () => {
+        // Given - a file with a key baked in an image and a key of apply, and a build that opens `dev`
+        const project = await projectOf({ Machinefile: 'baked: crust\nwords: [hi]\n' });
+        const keys = [imaged, words];
+        const dev = machineOf('dev', compose(project.files, keys, undefined));
+        const bake = baked({
+            keys,
+            library: undefined,
+            open: async () => await Promise.resolve(dev),
+            project: project.files,
+            root: undefined,
+        });
+
+        // When - the build bakes the file into `dev`
+        await bake(background(), 'dev', 'Machinefile');
+
+        // Then - the step of the image phase ran alone, and nothing asked a digest
+        expect(dev.ran).toStrictEqual(['say crust']);
     });
 });

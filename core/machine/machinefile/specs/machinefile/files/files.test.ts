@@ -15,6 +15,7 @@ import {
     fails,
     greeting,
     machineOf,
+    named,
     projectOf,
     tools,
     words,
@@ -132,6 +133,10 @@ describe('files', () => {
         for (const word of ['@studio/dev', 'dev', 'machines/dev.yaml', './dev']) {
             found.push([...(await read(background(), word))]);
         }
+        const plugin = await refusal(async () => await read(background(), '@spwn/git'));
+        const none = await refusal(async () => await read(background(), '@studio/none'));
+        const unread = resolved(project.files, undefined);
+        const noLibrary = await refusal(async () => await unread(background(), 'dev'));
 
         // Then - each is read where its word says, its Library words left out; another kind and a name no Library holds are refused
         expect(found).toStrictEqual([
@@ -140,21 +145,11 @@ describe('files', () => {
             [['plugins', '["git"]']],
             [['plugins', '["node"]']],
         ]);
-        expect(await refusal(async () => await read(background(), '@spwn/git'))).toContain(
-            'kind: machinefile',
-        );
-        expect(
-            (await refusal(async () => await read(background(), '@studio/none'))).startsWith(
-                noFile.code,
-            ),
-        ).toBe(true);
-        expect(
-            (
-                await refusal(
-                    async () => await resolved(project.files, undefined)(background(), 'dev'),
-                )
-            ).startsWith(noFile.code),
-        ).toBe(true);
+        expect([
+            plugin.includes('kind: machinefile'),
+            none.startsWith(noFile.code),
+            noLibrary.startsWith(noFile.code),
+        ]).toStrictEqual([true, true, true]);
     });
 
     test('testWhatTheFileAMachineFollowsDeclaresUnderAKey: read from the real file it follows, under a key the brick never heard of', async () => {
@@ -172,11 +167,11 @@ describe('files', () => {
             ['fen', '../Machinefile'],
             ['heath', ''],
         ] as const) {
-            await remember(background(), machines.get(name) as Machine, follows, { file });
+            await remember(background(), named(machines, name), follows, { file });
         }
         const read = declared(
             project.files,
-            async (_context, name) => await Promise.resolve(machines.get(name) as Machine),
+            async (_context, name) => await Promise.resolve(named(machines, name)),
         );
 
         // When - each machine is read under a key
