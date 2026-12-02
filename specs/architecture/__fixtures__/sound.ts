@@ -30,7 +30,20 @@ export const workspace = members(
     'primitives/*/package',
     'app/engine',
     'app/cli',
+    'emulate',
 );
+
+// value: the emulator, a member of its own at the root: its public API, the ledgers an extension reads, and one file
+// of its source.
+const emulator = {
+    'emulate/package.json': member('@spwn/emulate', {
+        exports: { '.': './src/index.ts', './cases': './src/cases.ts' },
+    }),
+    'emulate/src/index.ts': "export { State } from './state.ts';\n",
+    'emulate/src/cases.ts': 'export const ledger = 0;\n',
+    'emulate/src/state.ts': 'export class State {}\n',
+    'emulate/specs/state.test.ts': "import { test } from 'bun:test';\nimport { State } from '../src/state.ts';\n",
+};
 
 // value: what the zone of the core hands the others: a contract or a composition of a brick, a brick of the kernel,
 // the API, the composed core, and the suite every extension runs.
@@ -188,7 +201,7 @@ const extensions = {
     [localAdapter]: "import { constants } from 'node:fs';\n",
     'extensions/accounts/specs/fake/fake.ts': 'export const fake = 0;\n',
     'extensions/accounts/__tests__/accounts.test.ts':
-        "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
+        "import { test } from 'bun:test';\nimport '@spwn/core/engine/specs/extensiontest';\nimport { State } from '@spwn/emulate';\nimport '../extension.ts';\nimport '../specs/fake/fake.ts';\n",
     'extensions/accounts/display/contract.ts': 'export interface SignIns {}\n',
     'extensions/accounts/display/signins.ts':
         "import { api } from '@spwn/extension';\nimport type { SignIns } from './contract.ts';\n",
@@ -223,6 +236,7 @@ export function sound(): Record<string, string> {
         ...core,
         ...primitives,
         ...extensions,
+        ...emulator,
         'ui/zone.yaml': zone('ui'),
         'ui/theme/brick.yaml': brick('theme', 'living'),
         'ui/theme/package/src/tone.ts': "export const tone = 'calm';\n",

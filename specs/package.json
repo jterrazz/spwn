@@ -5,14 +5,11 @@
     "description": "The proofs of the whole repository that no zone owns, on Bun: the check of what a shipped program was built from, and the rules, the systems, the adapters and the acceptance to come.",
     "type": "module",
     "exports": {
-        "./systems": "./systems/__setup__/index.ts",
-        "./systems/cases": "./systems/__setup__/cases.ts",
-        "./systems/kernel": "./systems/kernel/__setup__/case.ts",
-        "./systems/kit": "./systems/__setup__/kit.ts",
-        "./systems/shim": "./systems/__setup__/world.ts"
+        "./systems/kernel": "./systems/kernel/__setup__/case.ts"
     },
     "devDependencies": {
         "@spwn/core": "workspace:*",
+        "@spwn/emulate": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5",
         "ssh2": "1.17.0",

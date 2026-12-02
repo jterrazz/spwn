@@ -1,5 +1,13 @@
 import { factsOf } from '../graph.ts';
-import { isScript, proof, underSpecs, zoneOf, zoneScripts } from '../place.ts';
+import {
+    emulatorFolder,
+    isScript,
+    proof,
+    underSpecs,
+    within,
+    zoneOf,
+    zoneScripts,
+} from '../place.ts';
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
@@ -10,9 +18,14 @@ export function entries(tree: Tree): readonly string[] {
     );
 }
 
-// value: a proof as every rule reads one, a file under any `specs` folder, the kit among them, or a test's fixtures.
+// value: a proof as every rule reads one, a file under any `specs` folder, a test's fixtures, or a file of the emulator.
 function proofs(tree: Tree, path: string): boolean {
-    return proof(tree, path) || underSpecs(path) || /\.fixtures\.[cm]?tsx?$/u.test(path);
+    return (
+        proof(tree, path) ||
+        underSpecs(path) ||
+        /\.fixtures\.[cm]?tsx?$/u.test(path) ||
+        within(path, emulatorFolder)
+    );
 }
 
 // value: every file an entry reaches by a value it imports, at any depth, each with the file that imports it; a type

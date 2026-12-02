@@ -1,0 +1,69 @@
+import type { Database } from 'bun:sqlite';
+
+import { damaged } from '../../../../../kernel/record/record.ts';
+import type { Row } from '../../../../../kernel/record/record.ts';
+import type { Rows } from '../../../contract/memory.ts';
+
+// value: the one statement each act of the memory runs, as the oracle runs it; a row's store and key are read as their
+// bytes, so a name that is no UTF-8 is never read as another.
+export const statements = {
+    all: 'SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, document FROM row ORDER BY store, key',
+    delete: 'DELETE FROM row WHERE store = ? AND key = ?',
+    get: 'SELECT document FROM row WHERE store = ? AND key = ?',
+    list: 'SELECT CAST(store AS BLOB) AS store, CAST(key AS BLOB) AS key, document FROM row WHERE store = ? ORDER BY key',
+    table: 'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
+    tables: "SELECT count(*) AS tables FROM sqlite_schema WHERE name = 'row'",
+    upsert: 'INSERT INTO row (store, key, document) VALUES (?, ?, ?) ON CONFLICT (store, key) DO UPDATE SET document = excluded.document',
+} as const;
+
+// value: a row as the database answers it, its store and its key as their bytes.
+export type Kept = {
+    readonly document: Uint8Array;
+    readonly key: Uint8Array;
+    readonly store: Uint8Array;
+};
+
+const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+function hex(bytes: Uint8Array): string {
+    return Buffer.from(bytes).toString('hex');
+}
+
+// invariant: a row whose store or key is no UTF-8, which no build of this program writes, is never read as a name it
+// is not: the act that reaches it is refused naming both in hexadecimal, and every other act of the memory goes on.
+// Each document is copied as it goes out.
+export function named(rows: readonly Kept[]): Row[] {
+    return rows.map((row) => {
+        try {
+            return {
+                document: row.document.slice(),
+                key: strict.decode(row.key),
+                store: strict.decode(row.store),
+            };
+        } catch {
+            throw damaged.of(
+                `${hex(row.store)}/${hex(row.key)}: a store or a key that is no UTF-8, written by no build of this program`,
+            );
+        }
+    });
+}
+
+// value: the rows of the memory read and written on one connection, inside whatever step it is in.
+export function rowsOf(database: Database): Rows {
+    return {
+        delete: (store, key) => {
+            database.run(statements.delete, [store, key]);
+        },
+        list: (store) => named(database.query<Kept, [string]>(statements.list).all(store)),
+        put: (store, key, document) => {
+            database.run(statements.upsert, [store, key, document]);
+        },
+    };
+}
+
+// value: the shape a memory holds, and how many tables of rows it has: none for a file made and never given its table.
+export function shapeOf(database: Database): { readonly number: number; readonly tables: number } {
+    const shape = database.query<{ user_version: number }, []>('PRAGMA user_version').get();
+    const counted = database.query<{ tables: number }, []>(statements.tables).get();
+    return { number: shape?.user_version ?? 0, tables: counted?.tables ?? 0 };
+}
