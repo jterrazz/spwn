@@ -1,3 +1,5 @@
+import { linkSync } from 'node:fs';
+
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { bytes, code, context, kernels, settled, text } from '../__setup__/disk.ts';
 import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
@@ -172,6 +174,34 @@ describe('real', () => {
                 'system.not-a-file',
                 'system.not-a-file',
                 'ours',
+            ]);
+        },
+    );
+
+    test.each(kernels({ real: true }))(
+        'real-only: a second name of a file outside the home is neither read nor written, and the file outside is untouched (%s)',
+        async (_name, open) => {
+            // Given - a name in the home that is a second name of a file outside it
+            const [files, home, outside] = await hazardous(open);
+            linkSync(outside.at('target'), home.at('authorized_keys'));
+
+            // When - it is read and written
+            const told = [
+                await code(async () => await files.read(context, 'authorized_keys', 1024)),
+                await code(async () => {
+                    await files.write(context, 'authorized_keys', {
+                        data: bytes('ours'),
+                        mode: 0o600,
+                        seen: none,
+                    });
+                }),
+            ];
+
+            // Then - both are refused, and nothing outside changed
+            expect([...told, ...(await untouched(outside))]).toStrictEqual([
+                'system.two-names',
+                'system.two-names',
+                ...asLaid,
             ]);
         },
     );
