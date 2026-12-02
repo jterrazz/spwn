@@ -7,7 +7,7 @@ import { createTart, own } from '../../../internal/infrastructure/tart/own.ts';
 import { code } from '../__setup__/contract.ts';
 import { disk, realInstalls } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, configured, data } from '../__setup__/model.adapter.ts';
+import { binary, configured, data } from '../__setup__/places.ts';
 import { Runner } from '../__setup__/runner.adapter.ts';
 import {
     argsOf,

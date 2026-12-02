@@ -4,7 +4,7 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import { taken } from '../../../contract/modes.ts';
 import { code } from '../__setup__/contract.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/model.adapter.ts';
+import { configured } from '../__setup__/places.ts';
 import { argsOf, told } from '../__setup__/told.ts';
 
 const context = background();

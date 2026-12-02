@@ -5,7 +5,7 @@ import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Hosting } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
 import type { Disk } from './disk.adapter.ts';
-import { binary, data } from './model.adapter.ts';
+import { binary, data } from './places.ts';
 import { Runner } from './runner.adapter.ts';
 
 // value: a Mac as a proof hosts `tart` on it: its system, and a wait between two looks of a boot that only lets what is

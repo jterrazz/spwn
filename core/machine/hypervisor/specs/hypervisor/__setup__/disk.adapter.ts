@@ -13,15 +13,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { createSystem, realKernel } from '../../../../../engine/system/composition.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Installs, Local } from '../../../../../engine/system/contract/local.ts';
-
-// value: the real kernel as the shipped engine composes it, but for the process's end: a proof's process is not ended,
-// it throws what its end was asked with.
-const kernel = realKernel((code) => {
-    throw new Error('the process was asked to end', { cause: code });
-});
+import { realSystem } from '../../../../../engine/system/specs/__setup__/installed.ts';
 
 let opening: Promise<Local> | undefined;
 const made: string[] = [];
@@ -37,7 +31,7 @@ function scratchFolder(prefix: string): string {
 async function opened(): Promise<Local> {
     const scratch = scratchFolder('hypervisor-door-');
     made.push(scratch);
-    const told = await createSystem(kernel).opened(join(scratch, 'state'), scratch);
+    const told = await realSystem().opened(join(scratch, 'state'), scratch);
     if ('refused' in told) {
         throw new Error(told.refused);
     }
@@ -99,7 +93,7 @@ export class Disk {
 
 // value: the door of installs of this computer, as the shipped engine reads a program before it runs it.
 export function realInstalls(): Installs {
-    return createSystem(kernel).installs;
+    return realSystem().installs;
 }
 
 // value: a fresh disk, its root a folder nothing else holds.

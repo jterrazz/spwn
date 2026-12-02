@@ -1,5 +1,5 @@
 import { packageData } from '@spwn/test/data';
-import { grounds } from '@spwn/test/double';
+import { grounds, settled } from '@spwn/test/double';
 
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -8,7 +8,8 @@ import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
 import { code } from '../__setup__/contract.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
-import { binary, configured, data, Model } from '../__setup__/model.adapter.ts';
+import { Model } from '../__setup__/model.adapter.ts';
+import { binary, configured, data } from '../__setup__/places.ts';
 import { argsOf, hosting, listing, none, told } from '../__setup__/told.ts';
 
 const context = background();
@@ -56,6 +57,8 @@ function failing(clone: 'exists' | 'exits' | 'floods'): Ran {
 }
 
 describe('clone', () => {
+    afterEach(settled);
+
     test('testAnImageIsFetchedByTartCloneOfItsDigest', async () => {
         // Given - a `tart` that lists none, and the configuration `tart` writes for the guest
         const [technology, runner] = told(none);

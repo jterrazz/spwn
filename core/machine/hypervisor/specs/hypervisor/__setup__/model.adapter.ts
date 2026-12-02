@@ -3,23 +3,8 @@ import { composeMachine, defineSeed, macos } from '@spwn/test/double';
 import type { Machine } from '@spwn/test/double';
 
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
+import { binary, guests, laid } from './places.ts';
 import { Runner } from './runner.adapter.ts';
-
-// value: the engine's own folder of data in a home no proof reaches, the folder of its machines inside it, and its own
-// `tart`.
-export const data = '/proof/someone/.local/share/spwn-next';
-export const guests = `${data}/vms`;
-export const binary = `${data}/tart/tart.app/Contents/MacOS/tart`;
-
-// value: where the double of `tart` keeps a guest's configuration, from the home of its machine.
-export function laid(name: string): string {
-    return `.tart/vms/${name}/config.json`;
-}
-
-// value: where `tart` writes a guest's configuration, from the engine's folder of data.
-export function configured(name: string): string {
-    return `vms/${laid(name).slice('.tart/'.length)}`;
-}
 
 // value: a door whose `tart` is the double of `packages/test`, on a Mac of its systems: a run is answered by the double
 // only when it is told the engine's own folder of guests and nothing else of its environment, and any other run, or
