@@ -127,7 +127,8 @@ async function ranSteps(served: Served, plan: readonly Admin[], lined: Lined): P
     }
 }
 
-// invariant: the child reads the plan's admin steps first and asks for the rights once with `sudo -A -v`, its question
+// invariant: the child reads the plan's admin steps first, refuses the plan before any question when the guard's bytes
+// are not the build's, and asks for the rights once with `sudo -A -v`, its question
 // built here from the steps it will run and the guard they run under; then it runs one admin step a line behind
 // `sudo -n --` and the guard, and only one of those steps, word for word, until what it reads ends.
 async function servedPlan(served: Served, pipes: Pipes, hungUp: () => void): Promise<void> {
@@ -139,7 +140,7 @@ async function servedPlan(served: Served, pipes: Pipes, hungUp: () => void): Pro
     const asked = request(first);
     const plan = fromWire(asked.steps ?? []);
     const askpass = asked.askpass ?? '';
-    if (!soundly(plan) || askpass === '' || plan.length === 0) {
+    if (!soundly(plan) || askpass === '' || plan.length === 0 || !(await served.guard.checked())) {
         await answered(pipes.output, { refused: true });
         return;
     }

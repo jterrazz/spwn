@@ -247,12 +247,26 @@ describe('child', () => {
             undefined,
         );
 
-        // Then - it said why, and only asked for the rights and gave them back
-        expect([answered.said(), lines(mac.asked()).length, lines(mac.asked())[1]]).toStrictEqual([
-            '{}\n{"error":"the guard of the steps is not the one this program was built with, so no step runs as root"}\n',
-            2,
-            '/usr/bin/sudo -k',
+        // Then - it refused the plan before the owner was asked anything, and only gave the rights back
+        expect([answered.said(), lines(mac.asked())]).toStrictEqual([
+            '{"refused":true}\n',
+            ['/usr/bin/sudo -k'],
         ]);
+    });
+
+    test("the question shows a guard's path that is not plain quoted, as a step's words are", async () => {
+        // Given - a guard whose path holds a space
+        const { mac } = host(0, 0);
+        const guard = { ...guarded(), path: '/Applications/Spwn Next.app/spwn-supervise' };
+        const pipes = { input: text(plan), output: collected().writer };
+
+        // When - the child asks for the rights
+        await serveRoot({ context, guard, programs: mac }, pipes, undefined);
+
+        // Then - the question shows the path in quotes, so where it ends is plain
+        expect(mac.asked()[0]?.args?.[2]).toContain(
+            `Spwn's guard "/Applications/Spwn Next.app/spwn-supervise", which ends`,
+        );
     });
 
     test('a step whose sudo ends 137 is answered unsupervised', async () => {

@@ -172,7 +172,7 @@ export function question(steps: readonly Admin[], guard?: string): string {
     const guarded =
         guard === undefined
             ? ''
-            : ` Each step runs under Spwn's guard ${guard}, which ends the processes a step started and left, at its end or when the plan is interrupted; a service handed to the system is not ended.`;
+            : ` Each step runs under Spwn's guard ${plain.test(guard) ? guard : quote(guard)}, which ends the processes a step started and left, at its end or when the plan is interrupted; a service handed to the system is not ended.`;
     return `Spwn asks the rights of an administrator for this plan alone, to run ${said.join('; ')}.${guarded} Password: `.replaceAll(
         '%',
         '%%',
