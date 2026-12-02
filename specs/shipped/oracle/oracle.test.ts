@@ -13,7 +13,9 @@ describe('oracle', () => {
         'testEveryBuildOfTheMakefileChecksWhatItBuilt: make %s',
         (target) => {
             // Given - the recipe of the target, printed and not run
-            const run = Bun.spawnSync(['make', '--no-print-directory', '-n', target], { cwd: tree });
+            const run = Bun.spawnSync(['make', '--no-print-directory', '-n', target], {
+                cwd: tree,
+            });
             const lines = run.stdout.toString().split('\n');
             const programs = lines.flatMap((line, at) => {
                 const program = built.exec(line)?.groups?.program;

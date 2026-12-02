@@ -7,10 +7,10 @@ import { describe, expect, test } from 'vitest';
 const runner = 'cli.specification.ts';
 const runnerHome = "HOME: '$WORKDIR/.home'";
 
-const stories = fileURLToPath(new URL('../stories', import.meta.url));
-const extensions = fileURLToPath(new URL('../../../../extensions', import.meta.url));
+const stories = fileURLToPath(new URL('../../stories', import.meta.url));
+const extensions = fileURLToPath(new URL('../../../../../extensions', import.meta.url));
 
-const escapes = 'which wins over the runner\'s, so its runs escape the home the runner hands';
+const escapes = "which wins over the runner's, so its runs escape the home the runner hands";
 const builds =
     'runs a process in every worker, where two story files build the program at once; the global setup builds it once a run';
 
@@ -51,7 +51,9 @@ function strays(folder: Stories): readonly string[] {
                 .map((key) => `${path}: names \`${key}\`, ${escapes}`);
         }
         if (['.ts', '.mts', '.js', '.mjs'].some((suffix) => path.endsWith(suffix))) {
-            return [`${path}: is code beside the runner, and could run the program with no home of its own`];
+            return [
+                `${path}: is code beside the runner, and could run the program with no home of its own`,
+            ];
         }
         return [];
     });
@@ -73,11 +75,14 @@ function bypassing(folder: Stories): readonly string[] {
 function sound(): Map<string, string | undefined> {
     return new Map([
         [runner, `defaults: {\n    ${runnerHome},\n}\n`],
-        ['machinefile/a.spec.yaml', 'description: a\nruns:\n    - command: machines list\n      exit: 0\n'],
+        [
+            'machinefile/a.spec.yaml',
+            'description: a\nruns:\n    - command: machines list\n      exit: 0\n',
+        ],
     ]);
 }
 
-describe('runner', () => {
+describe('stories', () => {
     test('testEveryStoryRunsThroughTheOneRunner: the stories of the face and of every extension', () => {
         // Given - the stories of the command line, and those of each extension that has some
         const folders = readdirSync(extensions)
@@ -87,9 +92,9 @@ describe('runner', () => {
         // Then - each one runs through the one runner
         expect(folders.length).toBeGreaterThan(0);
         expect(bypassing(read(stories))).toStrictEqual([]);
-        expect(folders.flatMap((folder) => strays(read(folder)).map((one) => `${folder}/${one}`))).toStrictEqual(
-            [],
-        );
+        expect(
+            folders.flatMap((folder) => strays(read(folder)).map((one) => `${folder}/${one}`)),
+        ).toStrictEqual([]);
     });
 
     test.each([
