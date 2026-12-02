@@ -1,6 +1,6 @@
-import { subject } from './node.ts';
 import { always, fallback, joined, typed } from './shape.ts';
 import type { Across, Choice, Field, Limit, Meaning, Shape } from './shape.ts';
+import { subject } from './wording.ts';
 
 // value: what differs, as a closed list of words.
 export type Difference =
@@ -25,7 +25,7 @@ export type Difference =
 // value: one difference between two descriptions of a document, at the path of keys it is found, with what it does
 // to a document written for either side: `older` whether a document written for the description before is still read
 // by the one after, `newer` whether a document written for the one after is still read by the one before.
-export type Change = {
+type Change = {
     readonly is: string;
     readonly newer: boolean;
     readonly older: boolean;
@@ -60,11 +60,17 @@ const sentences: Record<Difference, (at: string, c: Change) => string> = {
 };
 
 // value: the change as a person reads it, at its key.
-export function says(change: Change): string {
+function says(change: Change): string {
     return sentences[change.what](subject(change.path), change);
 }
 
-type Add = (what: Difference, was: string, is: string, older: boolean, newer: boolean) => void;
+type Add = (change: Omit<Change, 'path'>) => void;
+
+function adder(changes: Change[], path: string): Add {
+    return (change) => {
+        changes.push({ ...change, path });
+    };
+}
 
 function limitSaid(limit: Limit): string {
     if (limit.pattern !== '') {
@@ -77,14 +83,20 @@ function limits(add: Add, before: readonly Limit[], after: readonly Limit[]): vo
     for (const now of after) {
         const was = before.find((one) => one.rule === now.rule);
         if (was === undefined) {
-            add('limit-added', '', limitSaid(now), false, true);
+            add({ is: limitSaid(now), newer: true, older: false, was: '', what: 'limit-added' });
         } else if (was.pattern !== now.pattern || was.min !== now.min) {
-            add('limit-changed', limitSaid(was), limitSaid(now), false, false);
+            add({
+                is: limitSaid(now),
+                newer: false,
+                older: false,
+                was: limitSaid(was),
+                what: 'limit-changed',
+            });
         }
     }
     for (const old of before) {
         if (!after.some((one) => one.rule === old.rule)) {
-            add('limit-removed', limitSaid(old), '', true, false);
+            add({ is: '', newer: false, older: true, was: limitSaid(old), what: 'limit-removed' });
         }
     }
 }
@@ -97,33 +109,38 @@ function wordsOf(add: Add, before: readonly Meaning[], after: readonly Meaning[]
     const was = values(before);
     const is = values(after);
     for (const word of is.filter((one) => !was.includes(one))) {
-        add('word-added', '', word, true, false);
+        add({ is: word, newer: false, older: true, was: '', what: 'word-added' });
     }
     for (const word of was.filter((one) => !is.includes(one))) {
-        add('word-removed', word, '', false, true);
+        add({ is: '', newer: true, older: false, was: word, what: 'word-removed' });
     }
 }
 
+function armsOf(groups: readonly Choice[]): string[] {
+    return groups.flatMap((group) => group.arms.map((one) => `${group.id}.${one}`));
+}
+
+function armWord(arm: string): string {
+    return arm.slice(arm.indexOf('.') + 1);
+}
+
 function arms(add: Add, before: readonly Choice[], after: readonly Choice[]): void {
-    const all = (groups: readonly Choice[]): string[] =>
-        groups.flatMap((group) => group.arms.map((one) => `${group.id}.${one}`));
-    const was = all(before);
-    const is = all(after);
-    const word = (arm: string): string => arm.slice(arm.indexOf('.') + 1);
+    const was = armsOf(before);
+    const is = armsOf(after);
     for (const arm of is.filter((one) => !was.includes(one))) {
-        add('arm-added', '', word(arm), true, false);
+        add({ is: armWord(arm), newer: false, older: true, was: '', what: 'arm-added' });
     }
     for (const arm of was.filter((one) => !is.includes(one))) {
-        add('arm-removed', word(arm), '', false, true);
+        add({ is: '', newer: true, older: false, was: armWord(arm), what: 'arm-removed' });
     }
 }
 
 function rules(add: Add, before: readonly Across[], after: readonly Across[]): void {
     for (const rule of after.filter((one) => !before.some((other) => other.id === one.id))) {
-        add('rule-added', '', rule.id, false, true);
+        add({ is: rule.id, newer: true, older: false, was: '', what: 'rule-added' });
     }
     for (const rule of before.filter((one) => !after.some((other) => other.id === one.id))) {
-        add('rule-removed', rule.id, '', true, false);
+        add({ is: '', newer: false, older: true, was: rule.id, what: 'rule-removed' });
     }
 }
 
@@ -137,35 +154,46 @@ function keysOf(before: readonly Field[], after: readonly Field[]): string[] {
     return [...new Set([...before, ...after].map((one) => one.key))].toSorted(byBytes);
 }
 
-function presented(field: Field): string {
-    return `${typed(field.shape)}, ${field.presence}`;
+function presented(one: Field): string {
+    return `${typed(one.shape)}, ${one.presence}`;
 }
 
-function field(changes: Change[], at: string, old: Field, now: Field): void {
-    const add: Add = (what, was, is, older, newer) =>
-        changes.push({ is, newer, older, path: at, was, what });
+function presence(changes: Change[], at: string, old: Field, now: Field): void {
+    const add = adder(changes, at);
     if (old.presence !== always && now.presence === always) {
-        add('made-required', old.presence, now.presence, false, true);
+        add({
+            is: now.presence,
+            newer: true,
+            older: false,
+            was: old.presence,
+            what: 'made-required',
+        });
     } else if (old.presence === always && now.presence !== always) {
-        add('made-optional', old.presence, now.presence, true, false);
+        add({
+            is: now.presence,
+            newer: false,
+            older: true,
+            was: old.presence,
+            what: 'made-optional',
+        });
     } else if (
         old.presence === fallback &&
         now.presence === fallback &&
         old.default !== now.default
     ) {
-        add('default', old.default, now.default, false, false);
+        add({ is: now.default, newer: false, older: false, was: old.default, what: 'default' });
     }
-    differ(changes, at, old.shape, now.shape);
 }
 
-function variants(changes: Change[], path: string, add: Add, before: Shape, after: Shape): void {
+function variants(changes: Change[], path: string, before: Shape, after: Shape): void {
+    const add = adder(changes, path);
     for (const word of keysOf(before.fields, after.fields)) {
         const old = before.fields.find((one) => one.key === word);
         const now = after.fields.find((one) => one.key === word);
         if (old === undefined) {
-            add('variant-added', '', word, true, false);
+            add({ is: word, newer: false, older: true, was: '', what: 'variant-added' });
         } else if (now === undefined) {
-            add('variant-removed', word, '', false, true);
+            add({ is: '', newer: true, older: false, was: word, what: 'variant-removed' });
         } else {
             differ(changes, joined(path, word), old.shape, now.shape);
         }
@@ -196,16 +224,16 @@ function keys(changes: Change[], path: string, before: Shape, after: Shape): voi
                 what: 'key-removed',
             });
         } else if (old !== undefined && now !== undefined) {
-            field(changes, at, old, now);
+            presence(changes, at, old, now);
+            differ(changes, at, old.shape, now.shape);
         }
     }
 }
 
 function differ(changes: Change[], path: string, before: Shape, after: Shape): void {
-    const add: Add = (what, was, is, older, newer) =>
-        changes.push({ is, newer, older, path, was, what });
+    const add = adder(changes, path);
     if (before.form !== after.form) {
-        add('form', typed(before), typed(after), false, false);
+        add({ is: typed(after), newer: false, older: false, was: typed(before), what: 'form' });
         return;
     }
     limits(add, before.limits, after.limits);
@@ -214,7 +242,7 @@ function differ(changes: Change[], path: string, before: Shape, after: Shape): v
         differ(changes, path, before.of, after.of);
     }
     if (before.form === 'one-of') {
-        variants(changes, path, add, before, after);
+        variants(changes, path, before, after);
         return;
     }
     if (before.form !== 'object') {

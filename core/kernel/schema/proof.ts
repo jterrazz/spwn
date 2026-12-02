@@ -25,7 +25,9 @@ function swap(property: Property): readonly [Swap, string] | undefined {
 
 function swapped(node: unknown, other: Swap): void {
     if (isSeq(node)) {
-        node.items.forEach((item) => swapped(item, other));
+        for (const item of node.items) {
+            swapped(item, other);
+        }
     } else if (isScalar(node)) {
         node.value = other(String(node.value));
     }

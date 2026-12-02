@@ -62,22 +62,21 @@ function parsedIn(digits: string, base: number): bigint | null {
     return BigInt(prefix + digits);
 }
 
+const prefixBases: Record<string, number> = { '0b': 2, '0o': 8, '0x': 16 };
+
+function baseOf(body: string): readonly [string, number] {
+    const base = prefixBases[body.slice(0, 2).toLowerCase()];
+    if (base !== undefined) {
+        return [body.slice(2), base];
+    }
+    return body.length > 1 && body.startsWith('0') ? [body.slice(1), 8] : [body, 10];
+}
+
 // value: Go's `strconv.ParseInt(text, 0, 64)` and `ParseUint`, as a yes or no: a sign for the first alone, then a
 // `0x`, `0o` or `0b` prefix, a leading `0` for octal, or decimal digits, within 64 bits.
 function goInteger(written: string, signed: boolean): boolean {
     const sign = signed && (written.startsWith('-') || written.startsWith('+')) ? written[0] : '';
-    const body = written.slice(sign?.length ?? 0);
-    const lower = body.slice(0, 2).toLowerCase();
-    const [digits, base] =
-        lower === '0x'
-            ? [body.slice(2), 16]
-            : lower === '0o'
-              ? [body.slice(2), 8]
-              : lower === '0b'
-                ? [body.slice(2), 2]
-                : body.length > 1 && body.startsWith('0')
-                  ? [body.slice(1), 8]
-                  : [body, 10];
+    const [digits, base] = baseOf(written.slice(sign?.length ?? 0));
     const magnitude = parsedIn(digits, base);
     if (magnitude === null) {
         return false;
@@ -86,7 +85,7 @@ function goInteger(written: string, signed: boolean): boolean {
     return signed ? value >= int64.low && value <= int64.high : value <= uint64;
 }
 
-const yamlStyleFloat = /^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$/u;
+const yamlStyleFloat = /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?$/u;
 
 // value: Go's `underscoreOK` for a number with no base prefix: an underscore only between two digits.
 function underscored(written: string): boolean {
@@ -152,7 +151,7 @@ export function resolve(written: string): string {
     }
     if (hint === '.') {
         const plain = written.replaceAll('_', '');
-        const decimal = /^\.[0-9]+([eE][-+]?[0-9]+)?$/u.test(plain);
+        const decimal = /^\.[0-9]+(?:[eE][-+]?[0-9]+)?$/u.test(plain);
         return decimal && underscored(written) && goFloat(plain) ? '!!float' : '!!str';
     }
     return hint === 'D' || hint === 'S' ? numbered(written) : '!!str';

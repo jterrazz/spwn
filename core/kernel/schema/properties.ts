@@ -1,5 +1,6 @@
 import { sequence } from './node.ts';
-import type { Node, Refusals } from './node.ts';
+import type { Node } from './node.ts';
+import type { Refusals } from './refusals.ts';
 import { always, effect, fallback, joined, typed } from './shape.ts';
 import type { Hint, Presence, Role, Shape } from './shape.ts';
 
@@ -123,6 +124,31 @@ function whole(obligation: string, refusals: Refusals, holds: boolean, what: str
     return holds ? '' : `\`${obligation}\` is proved by a document ${what}`;
 }
 
+function accepts(
+    path: string,
+    obligation: string,
+    refusals: Refusals,
+    written: readonly Node[],
+): string | undefined {
+    if (obligation === 'accepted') {
+        return whole(obligation, refusals, written.length > 0, `that writes \`${path}\``);
+    }
+    if (obligation === 'absent' || obligation === 'default') {
+        return whole(obligation, refusals, written.length === 0, `that leaves \`${path}\` out`);
+    }
+    if (obligation === 'one' || obligation === 'empty') {
+        const count = obligation === 'one' ? 1 : 0;
+        const holds = written.some((n) => n.form === sequence && n.items.length === count);
+        return whole(obligation, refusals, holds, `whose \`${path}\` holds ${String(count)}`);
+    }
+    if (obligation.startsWith('word.')) {
+        const word = obligation.slice('word.'.length);
+        const holds = written.some((n) => n.opened().some((item) => item.text === word));
+        return whole(obligation, refusals, holds, `that writes \`${word}\` at \`${path}\``);
+    }
+    return undefined;
+}
+
 // invariant: a case proves an obligation only when its document exercises it: a refusal owed is the refusal read, at
 // that property; an acceptance owed is a document read whole, which writes the property, or leaves it out, as the
 // obligation says. A claim the document does not exercise is refused in a sentence; one it exercises answers nothing.
@@ -136,25 +162,12 @@ export function exercises(
     if (!property.owes.includes(obligation)) {
         return `\`${path}\` owes no \`${obligation}\``;
     }
-    const written = root?.at(path) ?? [];
-    const word = obligation.startsWith('word.') ? obligation.slice('word.'.length) : undefined;
     if (obligation === onASystem) {
         return `\`${obligation}\` is proved on a system, never by a document alone`;
     }
-    if (obligation === 'accepted') {
-        return whole(obligation, refusals, written.length > 0, `that writes \`${path}\``);
-    }
-    if (obligation === 'absent' || obligation === 'default') {
-        return whole(obligation, refusals, written.length === 0, `that leaves \`${path}\` out`);
-    }
-    if (obligation === 'one' || obligation === 'empty') {
-        const count = obligation === 'one' ? 1 : 0;
-        const holds = written.some((n) => n.form === sequence && n.items.length === count);
-        return whole(obligation, refusals, holds, `whose \`${path}\` holds ${String(count)}`);
-    }
-    if (word !== undefined) {
-        const holds = written.some((n) => n.opened().some((item) => item.text === word));
-        return whole(obligation, refusals, holds, `that writes \`${word}\` at \`${path}\``);
+    const accepted = accepts(path, obligation, refusals, root?.at(path) ?? []);
+    if (accepted !== undefined) {
+        return accepted;
     }
     return refusals.list.some((one) => one.rule === obligation && one.property() === path)
         ? ''

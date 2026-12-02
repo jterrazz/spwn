@@ -29,7 +29,7 @@ class Parser {
     at: number;
 
     constructor(expression: string) {
-        this.source = [...expression];
+        this.source = Array.from(expression);
         this.at = 0;
     }
 

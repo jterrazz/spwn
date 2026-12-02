@@ -1,7 +1,9 @@
-import { Fault, mapping, nearest, Reading, subject, text, wrong } from './node.ts';
-import type { Node, Refusals, Words } from './node.ts';
-import { properties } from './properties.ts';
+import { Fault } from './fault.ts';
+import { mapping } from './node.ts';
+import type { Node } from './node.ts';
 import type { Property } from './properties.ts';
+import type { Reading } from './reading.ts';
+import type { Refusals } from './refusals.ts';
 import { always, fielded, joined, shaped } from './shape.ts';
 import type {
     Across,
@@ -14,9 +16,9 @@ import type {
     Shape,
     sometimes,
 } from './shape.ts';
-import { tree } from './tree.ts';
 import { missing, reads, typeOf } from './types.ts';
 import type { Bound, Read, Type } from './types.ts';
+import { nearest, subject, wrong } from './wording.ts';
 
 // value: the keys an object declares, each bound to what it holds, in the order a document lists them.
 export type Fields = Readonly<Record<string, Bound<unknown, Presence>>>;
@@ -92,14 +94,14 @@ type Bind = {
     readonly read: Map<string, unknown>;
 };
 
-function bindOne(
-    key: string,
-    bound: Bound<unknown, Presence>,
-    n: Node,
-    path: string,
-    r: Reading,
-    into: Bind,
-): boolean {
+type Site = {
+    readonly n: Node;
+    readonly path: string;
+    readonly r: Reading;
+};
+
+function bindOne(key: string, bound: Bound<unknown, Presence>, site: Site, into: Bind): boolean {
+    const { n, path, r } = site;
     into.known.push(key);
     const [, held] = n.key(key);
     if (held !== null) {
@@ -111,7 +113,7 @@ function bindOne(
         return one !== missing;
     }
     if (bound.presence === always) {
-        r.refuse(n, joined(path, key), 'missing', `${subject(path)} has no \`${key}\``, '');
+        r.refuse(n, joined(path, key), 'missing', `${subject(path)} has no \`${key}\``);
         return false;
     }
     if (bound.fallback !== undefined) {
@@ -120,13 +122,8 @@ function bindOne(
     return true;
 }
 
-function grouped(
-    n: Node,
-    path: string,
-    r: Reading,
-    shape: Shape,
-    has: Map<string, string[]>,
-): void {
+function grouped(site: Site, shape: Shape, has: Map<string, string[]>): void {
+    const { n, path, r } = site;
     for (const group of shape.groups) {
         const written = has.get(group.id) ?? [];
         if (written.length === 0) {
@@ -148,13 +145,8 @@ function grouped(
     }
 }
 
-function strangers(
-    n: Node,
-    path: string,
-    r: Reading,
-    noun: string,
-    known: readonly string[],
-): void {
+function strangers(site: Site, noun: string, known: readonly string[]): void {
+    const { n, path, r } = site;
     for (const key of n.keys) {
         if (known.includes(key.text)) {
             continue;
@@ -162,10 +154,9 @@ function strangers(
         const gone = joined(path, key.text).replaceAll(/\[\d+\]/gu, '');
         const hint = r.retired.find((one) => one.path === gone);
         if (hint === undefined) {
-            r.refuse(
+            r.refused(
                 key,
-                path,
-                'unknown-key',
+                new Fault({ path, rule: 'unknown-key' }),
                 `\`${joined(path, key.text)}\` is no key of ${noun}`,
                 nearest(key.text, known),
             );
@@ -175,18 +166,18 @@ function strangers(
                 '',
                 `retired.${gone}`,
                 `\`${joined(path, key.text)}\` is no key of ${noun} now: ${hint.says}`,
-                '',
             );
         }
     }
 }
 
-function checked<T>(n: Node, path: string, r: Reading, checks: readonly Check<T>[], read: T): void {
+function checked<T>(site: Site, checks: readonly Check<T>[], read: T): void {
+    const { n, path, r } = site;
     for (const check of checks) {
         const says = check.check(read);
         if (says !== '') {
             const [at] = n.key(check.at);
-            r.refuse(at ?? n, path, `rule.${check.id}`, says, '');
+            r.refuse(at ?? n, path, `rule.${check.id}`, says);
         }
     }
 }
@@ -207,7 +198,7 @@ export function object<const F extends Fields>(
     const shape = described(noun, says, fields, checks);
     return typeOf(shape, (n, path, r): Read<ReadOf<F>> => {
         if (n.form !== mapping) {
-            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a map of keys'), '');
+            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a map of keys'));
             return missing;
         }
         const before = r.refusals.length;
@@ -216,16 +207,17 @@ export function object<const F extends Fields>(
             known: path === '' && r.head !== '' ? [r.head] : [],
             read: new Map(),
         };
+        const site: Site = { n, path, r };
         for (const [key, bound] of Object.entries(fields)) {
-            bindOne(key, bound, n, path, r, into);
+            bindOne(key, bound, site, into);
         }
-        grouped(n, path, r, shape, into.has);
-        strangers(n, path, r, noun, into.known);
+        grouped(site, shape, into.has);
+        strangers(site, noun, into.known);
         const read = Object.fromEntries(into.read);
         if (r.refusals.length > before || !isRead(read, fields)) {
             return missing;
         }
-        checked(n, path, r, checks, read);
+        checked(site, checks, read);
         return r.refusals.length > before ? missing : read;
     });
 }
@@ -239,95 +231,3 @@ export type Described = {
     readonly page: () => string;
     readonly properties: () => readonly Property[];
 };
-
-// value: one kind of document: the word its file opens with, the page that lists its keys, its root, the keys it no
-// longer has, each with the words it is refused with, and its own sentence for a refusal it keeps words for, or
-// nothing, for the reading's own.
-// invariant: a file says its kind and no number: one shape per kind is read, and a file that does not fit is told
-// what to change, never rewritten.
-export class Document<T> implements Described {
-    readonly kind: string;
-    readonly address: string;
-    readonly root: Type<T>;
-    readonly retired: readonly Hint[];
-    readonly sentences: undefined | Words;
-
-    constructor(given: {
-        readonly address?: string;
-        readonly kind: string;
-        readonly retired?: readonly Hint[];
-        readonly root: Type<T>;
-        readonly sentences?: Words;
-    }) {
-        this.kind = given.kind;
-        this.address = given.address ?? '';
-        this.root = given.root;
-        this.retired = given.retired ?? [];
-        this.sentences = given.sentences;
-    }
-
-    // invariant: a key is described or retired, never both.
-    whole(): Property[] {
-        const listed = properties(this.kind, this.root.shape(), this.retired);
-        for (const hint of this.retired) {
-            if (listed.some((one) => one.path === hint.path)) {
-                throw new TypeError(
-                    `schema: ${this.kind}: the key \`${hint.path}\` is retired and bound: a retired key is the words of a refusal alone`,
-                );
-            }
-        }
-        return listed;
-    }
-
-    named(): string {
-        return this.kind;
-    }
-
-    page(): string {
-        return this.address;
-    }
-
-    describe(): Shape {
-        return this.root.shape();
-    }
-
-    gone(): readonly Hint[] {
-        return this.retired;
-    }
-
-    properties(): readonly Property[] {
-        return this.whole();
-    }
-
-    // invariant: the kind is judged first, then every key; a reading answers the value, the tree it was read from,
-    // and every refusal of the file at once, in the order of the file. The value is there only when nothing is refused.
-    parse(file: string, raw: string | Uint8Array): readonly [T | undefined, Node | null, Refusals] {
-        this.whole();
-        const r = new Reading(file, this.address, 'kind', this.retired, this.sentences);
-        const root = tree(raw, r);
-        if (root === null) {
-            return [undefined, null, r.sorted()];
-        }
-        const { noun } = this.root.shape();
-        const [key, kind] = root.key('kind');
-        if (root.form === mapping && kind === null) {
-            r.refuse(
-                root,
-                '',
-                'no-kind',
-                `it has no \`kind\`: ${noun} opens with \`kind: ${this.kind}\``,
-                '',
-            );
-        } else if (root.form === mapping && (kind?.form !== text || kind.text !== this.kind)) {
-            r.refuse(key, '', 'other-kind', `its kind is not \`${this.kind}\``, '');
-        }
-        const read = this.root[reads](root, '', r);
-        const refusals = r.sorted();
-        return [read === missing || refusals.length > 0 ? undefined : read, root, refusals];
-    }
-
-    judge(file: string, raw: string | Uint8Array): readonly [Node | null, Refusals] {
-        const [, root, refusals] = this.parse(file, raw);
-        return [root, refusals];
-    }
-}

@@ -1,7 +1,10 @@
-import { Fault, nearest, sequence, subject, text, wrong, yesNo } from './node.ts';
-import type { Node, Reading } from './node.ts';
+import { Fault } from './fault.ts';
+import { sequence, text, yesNo } from './node.ts';
+import type { Node } from './node.ts';
+import type { Reading } from './reading.ts';
 import { always, fallback, limited, oneOf, shaped, sometimes } from './shape.ts';
 import type { Hint, Limit, Meaning, Presence, Role, Shape } from './shape.ts';
+import { nearest, subject, wrong } from './wording.ts';
 
 // value: what a reading answers where it refused: no value, so nothing refused is ever handed on as read.
 export const missing: unique symbol = Symbol('missing');
@@ -51,15 +54,15 @@ export function string(...rules: readonly StringRule[]): Type<string> {
     }
     return typeOf(shaped('text', { limits: t.limits }), (n, path, r) => {
         if (n.form !== text) {
-            r.refuse(n, path, 'wrong-type', wrong(path, n, 'text'), '');
+            r.refuse(n, path, 'wrong-type', wrong(path, n, 'text'));
             return missing;
         }
         if (t.filled && n.text === '') {
-            r.refuse(n, path, 'empty-text', `${subject(path)} is empty`, '');
+            r.refuse(n, path, 'empty-text', `${subject(path)} is empty`);
             return missing;
         }
         if (t.pattern !== undefined && !t.pattern.test(n.text)) {
-            r.refuse(n, path, 'does-not-fit', `${subject(path)} is not ${t.fits}`, '');
+            r.refuse(n, path, 'does-not-fit', `${subject(path)} is not ${t.fits}`);
             return missing;
         }
         return n.text;
@@ -69,7 +72,7 @@ export function string(...rules: readonly StringRule[]): Type<string> {
 export function bool(): Type<boolean> {
     return typeOf(shaped('yes-or-no'), (n, path, r) => {
         if (n.form !== yesNo) {
-            r.refuse(n, path, 'wrong-type', wrong(path, n, '`true` or `false`'), '');
+            r.refuse(n, path, 'wrong-type', wrong(path, n, '`true` or `false`'));
             return missing;
         }
         return n.text === 'true';
@@ -84,7 +87,7 @@ export function enumOf<const E extends string>(...words: readonly Word<E>[]): Ty
     const known: readonly string[] = words.map((word) => word.value);
     return typeOf(shaped('word', { words: meanings }), (n, path, r) => {
         if (n.form !== text) {
-            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a word'), '');
+            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a word'));
             return missing;
         }
         const found = words.find((word) => word.value === n.text);
@@ -121,20 +124,13 @@ function listLimits(n: Node, path: string, r: Reading, limits: readonly Limit[])
                 path,
                 'too-few',
                 `${subject(path)} holds ${String(n.items.length)}, and it holds ${limit.says}`,
-                '',
             );
         }
         if (limit.rule === 'twice') {
             const seen = new Set<string>();
             for (const item of n.items) {
                 if (item.form === text && seen.has(item.text)) {
-                    r.refuse(
-                        item,
-                        path,
-                        'twice',
-                        `${subject(path)} holds \`${item.text}\` twice`,
-                        '',
-                    );
+                    r.refuse(item, path, 'twice', `${subject(path)} holds \`${item.text}\` twice`);
                 }
                 seen.add(item.text);
             }
@@ -147,7 +143,7 @@ export function list<T>(of: Type<T>, ...rules: readonly ListRule[]): Type<readon
     const limits = rules.map((rule) => rule());
     return typeOf(shaped('list', { limits, of: of.shape() }), (n, path, r) => {
         if (n.form !== sequence) {
-            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a list'), '');
+            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a list'));
             return missing;
         }
         const read: T[] = [];
@@ -224,11 +220,7 @@ export function arm<V>(
     return { group, of, presence: oneOf, role, says };
 }
 
-// value: a key a document no longer has, by its path, kept as the words of its refusal and as nothing else: a
-// kindness to whoever still writes it.
-// invariant: a retired key is bound to no field and its value is never read: a hint takes no type, a document that
-// binds a key it also retires is refused when it is described, and a file that writes one is refused whatever it holds
-// under it. The hints of a document are one list, in one file beside its description, never a line of the description.
+// invariant: a retired key is bound to no field and its value is never read: it is the words of a refusal alone.
 export function retired(path: string, sentence: string): Hint {
     return { path, says: sentence };
 }
