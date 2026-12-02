@@ -9,7 +9,7 @@ describe('races', () => {
     afterEach(settled);
 
     test.each(systems)(
-        'a script that never says it forked its sleeps is refused on %s',
+        'a script that never says it forked its sleeps is refused on $name',
         async (system) => {
             // Given - a machine, its door loaded
             const { kernel } = await grounded(system);

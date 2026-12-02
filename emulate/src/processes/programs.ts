@@ -85,14 +85,10 @@ const scripts: Readonly<Record<string, Modelled>> = {
         await running.complain('said\n');
         return 3;
     },
-    'sleep 30 & sleep 30': async (running) => {
+    'sleep 30 & echo forked; exec sleep 30': async (running) => {
         void running.start('/bin/sleep', ['30']);
-        return await running.start('/bin/sleep', ['30']);
-    },
-    'sleep 30 & sleep 30 & echo forked; wait': async (running) => {
-        const sleeps = [running.start('/bin/sleep', ['30']), running.start('/bin/sleep', ['30'])];
         await running.say('forked\n');
-        await Promise.all(sleeps);
+        await running.sleep(30);
         return 0;
     },
     'test "$(ps -o pgid= -p $$ | tr -d " ")" = "$$" && echo leads || echo follows': async (
