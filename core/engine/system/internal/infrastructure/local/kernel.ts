@@ -6,6 +6,7 @@ import type {
     Kernel,
     KernelClock,
     KernelSelf,
+    Listener,
     Releasable,
     Signal,
 } from '../../../contract/kernel.ts';
@@ -38,11 +39,24 @@ function release(handle: Releasable): void {
     }
 }
 
-function dropped(releasing: Releasable[], fd: number): void {
-    const at = releasing.findIndex((each) => 'fd' in each && each.fd === fd);
+function dropped(releasing: Releasable[], held: (handle: Releasable) => boolean): void {
+    const at = releasing.findIndex(held);
     if (at !== -1) {
         releasing.splice(at, 1);
     }
+}
+
+// value: a listener that leaves the list of what the exit lets go once its owner lets it go, so that an exit never
+// lets it go again, in a folder its descriptor may no longer name.
+function forgotten(releasing: Releasable[], inner: Listener): Listener {
+    const listener: Listener = {
+        accept: async () => await inner.accept(),
+        stop: () => {
+            dropped(releasing, (each) => 'listener' in each && each.listener === listener);
+            inner.stop();
+        },
+    };
+    return listener;
 }
 
 type Loading = { native: Native | undefined };
@@ -108,11 +122,14 @@ export function realKernel(ending: Ending): Kernel {
     const loading: Loading = { native: undefined };
     return {
         boot: booted(loading, (fd) => {
-            dropped(releasing, fd);
+            dropped(releasing, (each) => 'fd' in each && each.fd === fd);
         }),
         clock,
         dial: dialled,
-        listen: async (dir, name, mode) => await listening(loading.native, { dir, mode, name }),
+        listen: async (dir, name, mode) => {
+            const told = await listening(loading.native, { dir, mode, name });
+            return 'errno' in told ? told : { value: forgotten(releasing, told.value) };
+        },
         named,
         random: (count) => new Uint8Array(randomBytes(count)),
         self: processed(releasing, ending),

@@ -321,6 +321,41 @@ describe('kernel', () => {
         await kernel.boot.close(fd);
     });
 
+    test('a listener its owner let go is forgotten, so an exit never lets it go again', async () => {
+        // Given - a socket handed to the kernel and let go by its owner, then the process in a folder it cannot list
+        const kernel = realKernel(ending);
+        const root = ground();
+        const { fd } = await heldBy(kernel, root, 'held');
+        const listened = await kernel.listen(fd, 's.sock', 0o600);
+        if ('value' in listened) {
+            kernel.self.releaseAtExit({ listener: listened.value });
+            listened.value.stop();
+        }
+        const blind = join(root, 'blind');
+        mkdirSync(blind, { mode: 0o300 });
+        process.chdir(blind);
+
+        // When - the process exits
+        let code: number | undefined;
+        try {
+            kernel.self.exit(0);
+        } catch (error) {
+            code = endedWith(error);
+        }
+
+        // Then - it ended, and stands where it stood: a folder it cannot list, never `/`
+        let listed: unknown;
+        try {
+            listed = readdirSync('.');
+        } catch (error) {
+            listed = error instanceof Error && 'code' in error ? error.code : error;
+        }
+        process.chdir(import.meta.dir);
+        chmodSync(blind, 0o700);
+        await kernel.boot.close(fd);
+        expect([code, listed]).toStrictEqual([0, 'EACCES']);
+    });
+
     test('a descriptor closed by its owner through the kernel is forgotten, so an exit never closes its number again', async () => {
         // Given - a descriptor handed over then closed by its owner, and its number given to another file
         const kernel = realKernel(ending);
