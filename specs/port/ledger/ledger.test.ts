@@ -9,8 +9,20 @@ import { sumsOf, unmoved } from '../__setup__/sum.ts';
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
 
-// value: a file as the base branch of the port keeps it, or nothing while the base does not have it yet.
+// value: a file as the base branch of the port keeps it, or nothing while the base does not have that file yet; a
+// base branch the clone lacks is a failure of the proof, never a skip.
 function onBase(path: string): string | undefined {
+    const base = Bun.spawnSync(
+        ['git', 'rev-parse', '--verify', '--quiet', 'origin/rework/skeleton^{commit}'],
+        {
+            cwd: root,
+        },
+    );
+    if (base.exitCode !== 0) {
+        throw new Error(
+            'origin/rework/skeleton is not in this clone: fetch it before the proof runs',
+        );
+    }
     const shown = Bun.spawnSync(['git', 'show', `origin/rework/skeleton:${path}`], { cwd: root });
     return shown.exitCode === 0 ? shown.stdout.toString() : undefined;
 }
