@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
-import { real } from '../index.ts';
+import { real } from '../../../src/index.ts';
 
 // invariant: a test that declares tier R runs inside a box of its own: its first process is the init, its folders
 // are taken from the box on a real file system, and the user it declares is there.
@@ -18,9 +18,9 @@ real.describe('declared', { on: ['linux'], users: [{ name: 'alice' }] }, (box) =
 
     test('a second declared test of the same file runs in a box of its own too', () => {
         // Given - the folders the box's /tmp holds
-        const held = Bun.spawnSync(['ls', '/tmp']).stdout.toString();
+        const held = readdirSync('/tmp');
 
-        // Then - nothing of the first test's box is there
-        expect(held).toBe('home\n');
+        // Then - nothing of the first test's box is there, only the homes of the declared users
+        expect(held).toStrictEqual(['home']);
     });
 });

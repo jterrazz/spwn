@@ -1,0 +1,218 @@
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
+
+import type { Declared } from './linux/box.ts';
+import { currentRun, inBox, markedLinux, openBox, runFile } from './linux/box.ts';
+import { realFolder } from './linux/folder.ts';
+import { contracted, markedMacos } from './macos/contract.ts';
+
+export type Host = 'linux' | 'macos';
+
+export type Declaration = Declared & { readonly on: readonly Host[] };
+
+// value: what a test of tier R is handed: folders on a real file system, its own, and on macOS its keychain file
+// and launchd label.
+export type Box = {
+    readonly folder: (name: string) => string;
+    readonly keychain: () => string;
+    readonly label: () => string;
+};
+
+export type Body = (box: Box) => void;
+
+const special = /[$()*+.?[\\\]^{|}]/gu;
+
+// value: the whole name of one test, every sign escaped, which a box hands bun test.
+export function pattern(described: string, title: string): string {
+    return `^${`${described} ${title}`.replaceAll(special, String.raw`\$&`)}$`;
+}
+
+// value: the pattern a listing run is handed, which no test's name matches: bun test then runs no test and says each
+// one, skipped, in its JUnit report.
+const listing = '^spwn-sandbox-listing$';
+
+const entities: Readonly<Record<string, string>> = {
+    amp: '&',
+    apos: "'",
+    gt: '>',
+    lt: '<',
+    quot: '"',
+};
+const unescaped = (text: string): string =>
+    text.replaceAll(
+        /&(?<entity>amp|apos|gt|lt|quot);/gu,
+        (_all, entity: string) => entities[entity] ?? '',
+    );
+
+// invariant: the names a describe declares, read from the JUnit report of a listing run: each test's name below the
+// describe, its inner describes before it as bun test joins them; two alike are refused, since a box asked for one
+// name could not tell which it ran.
+export function collected(described: string, report: string): readonly string[] {
+    const names: string[] = [];
+    const suites: string[] = [];
+    for (const tag of report.matchAll(
+        /<(?<close>\/?)(?<kind>testsuite|testcase) name="(?<name>[^"]*)"|<\/testsuite>/gu,
+    )) {
+        const { close, kind, name } = tag.groups ?? {};
+        if (kind === undefined) {
+            suites.pop();
+        } else if (kind === 'testsuite' && close === '') {
+            suites.push(unescaped(name ?? ''));
+        } else if (kind === 'testcase' && suites[1] === described) {
+            const title = [...suites.slice(2), unescaped(name ?? '')].join(' ');
+            if (names.includes(title)) {
+                throw new Error(`refused: ${described} declares "${title}" twice`);
+            }
+            names.push(title);
+        }
+    }
+    return names;
+}
+
+const refusedOutside: Box = {
+    folder: () => {
+        throw new Error(
+            'refused: a folder is taken inside a test that runs in a box, never while its names are listed',
+        );
+    },
+    keychain: () => {
+        throw new Error(
+            'refused: a keychain is taken inside a test that runs in a box, never while its names are listed',
+        );
+    },
+    label: () => {
+        throw new Error(
+            'refused: a label is taken inside a test that runs in a box, never while its names are listed',
+        );
+    },
+};
+
+const inLinuxBox: Box = {
+    folder: (name) => realFolder(mkdtempSync(join('/tmp', `${name}-`))),
+    keychain: () => {
+        throw new Error(
+            "refused: a keychain file is the macOS contract tier's, and this box is Linux",
+        );
+    },
+    label: () => {
+        throw new Error(
+            "refused: a launchd label is the macOS contract tier's, and this box is Linux",
+        );
+    },
+};
+
+// value: the file a test of tier R was declared in, read from the stack of the call that declared it.
+function declaringFile(): string {
+    const stack = new Error('where').stack ?? '';
+    const found = /(?<file>\/[^\s():]+\.real\.test\.ts)/u.exec(stack);
+    if (found?.groups?.file === undefined) {
+        throw new Error('refused: real.describe is called from a *.real.test.ts file alone');
+    }
+    return found.groups.file;
+}
+
+// invariant: one count per worker of the names listed and of the boxes run, which `make real` holds equal.
+function counted(kind: 'names' | 'ran', line: string): void {
+    appendFileSync(join(currentRun(), 'ran', `${kind}-${process.pid}.txt`), `${line}\n`);
+}
+
+// value: the folder a listing run is started in, which is how it knows it lists: bun test hands a test file neither
+// the words it was started with nor, by the rule of the port, an environment it may read.
+const listingFolder = 'spwn-sandbox-listing';
+
+const listingRun = (): boolean => basename(process.cwd()) === listingFolder;
+
+function listed(file: string, described: string): readonly string[] {
+    const folder = join(currentRun(), 'ran', listingFolder);
+    mkdirSync(folder, { recursive: true });
+    const report = join(currentRun(), 'ran', `listing-${process.pid}.xml`);
+    Bun.spawnSync(
+        [
+            process.execPath,
+            'test',
+            file,
+            '-t',
+            listing,
+            '--reporter=junit',
+            `--reporter-outfile=${report}`,
+        ],
+        { cwd: folder },
+    );
+    const names = existsSync(report) ? collected(described, readFileSync(report, 'utf8')) : [];
+    rmSync(report, { force: true });
+    return names;
+}
+
+function boxed(
+    file: string,
+    described: string,
+    title: string,
+    declaration: Declaration,
+): () => Promise<void> {
+    return async () => {
+        const opened = await openBox(
+            [
+                process.execPath,
+                'test',
+                file,
+                '-t',
+                pattern(described, title),
+                '--reporter=junit',
+                '--reporter-outfile=/run/spwn-box/junit.xml',
+            ],
+            declaration,
+        );
+        counted('ran', `${file}\t${title}\t${Math.round(opened.ms)}\t${opened.code}`);
+        const ran = opened.junit.match(/<testcase /gu)?.length ?? 0;
+        const skipped = opened.junit.match(/<skipped/gu)?.length ?? 0;
+        if (opened.code !== 0 || ran - skipped !== 1) {
+            throw new Error(
+                `the box of "${title}" ended ${opened.code} with ${ran - skipped} test run, never exactly one:\n${opened.stdout}${opened.stderr}`,
+            );
+        }
+    };
+}
+
+// invariant: a test of tier R declares it here, and its body declares its tests with bun's own `test`. Inside a box,
+// and in a listing run, the body is registered as it is: bun test runs the one test the box was asked for, or none.
+// On a marked Linux guest in a run, the names are listed by a run of the file that runs no test, and each becomes a
+// test that opens a box of its own and requires exactly one test run in it. On the marked macOS VM, a body `on`
+// macOS runs under the contract convention. Anywhere else the body is registered skipped; `make real` fails unless
+// every listed name ran.
+export const real = {
+    describe(described: string, declaration: Declaration, body: Body): void {
+        if (inBox()) {
+            describe(described, () => {
+                body(inLinuxBox);
+            });
+            return;
+        }
+        if (listingRun()) {
+            describe(described, () => {
+                body(refusedOutside);
+            });
+            return;
+        }
+        if (declaration.on.includes('macos') && markedMacos()) {
+            describe(described, () => {
+                body(contracted());
+            });
+            return;
+        }
+        if (!declaration.on.includes('linux') || !markedLinux() || !existsSync(runFile)) {
+            describe.skip(described, () => {
+                body(refusedOutside);
+            });
+            return;
+        }
+        const file = declaringFile();
+        const names = listed(file, described);
+        const limit = ((declaration.limit ?? 60) + 10) * 1000;
+        describe(described, () => {
+            for (const title of names) {
+                counted('names', `${file}\t${title}`);
+                test(title, boxed(file, described, title, declaration), limit);
+            }
+        });
+    },
+};

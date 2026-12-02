@@ -44,8 +44,8 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
-BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./emulate ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/**' --path-ignore-patterns='specs/adapters/ssh-keygen/**'
+BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./emulate ./specs ./sandbox
+VITEST_ONLY := --path-ignore-patterns='**/*.real.test.ts' --path-ignore-patterns='sandbox/src/linux/__tests__/**' --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/**' --path-ignore-patterns='specs/adapters/ssh-keygen/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -87,7 +87,7 @@ KERNEL_CASES := ./specs/port/kernel
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -185,6 +185,13 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 
 oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)
+
+# invariant: tier R on Linux: every `*.real.test.ts` and the box's own rules, each test in a box of its own on a marked
+# Linux guest, by `sandbox/src/linux/real.sh`, which builds the init, begins a run and ends it however the run ends;
+# PATHS narrows it to a brick, WORKERS and SOAK say how many bun test processes and rounds. Every other target leaves
+# those files by their path above.
+real: bun ## On a marked Linux guest alone: every test of tier R, each in a box of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
+	bash sandbox/src/linux/real.sh $(PATHS)
 
 kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case on the real kernel, the door built here
 	bun test $(KERNEL_CASES)

@@ -1,11 +1,26 @@
 import { existsSync, readdirSync, readlinkSync, statfsSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { currentRun, openBox, type Declared } from '../box.ts';
+import type { Declared } from '../box.ts';
+import { currentRun, openBox } from '../box.ts';
 
 // value: the subjects the rules are asked through: a shell's words, and the fixtures beside this file.
-const fixtures = join(import.meta.dir, '__fixtures__');
-const shell = async (script: string, declared?: Declared) => openBox(['/bin/sh', '-c', script], declared);
+const folderSubject = join(import.meta.dir, '__fixtures__/folder.ts');
+const listenSubject = join(import.meta.dir, '__fixtures__/listen.ts');
+const shell = async (script: string, declared?: Declared) =>
+    await openBox(['/bin/sh', '-c', script], declared);
+
+// value: the guest's processes whose pid namespace is the one given.
+const inNamespace = (namespace: string): readonly string[] =>
+    readdirSync('/proc')
+        .filter((name) => /^\d+$/u.test(name))
+        .filter((pid) => {
+            try {
+                return readlinkSync(`/proc/${pid}/ns/pid`) === namespace;
+            } catch {
+                return false;
+            }
+        });
 
 // value: the guest's free bytes on the file system of `/var/tmp`, where a run's image lives.
 const free = (): number => {
@@ -18,9 +33,9 @@ const free = (): number => {
 describe('box', () => {
     test('a folder a test holds is refused on the overlay and on a memory file system, and taken on /tmp', async () => {
         // Given - the bind check asked of the box's /tmp, of /etc on the overlay and of /run on its tmpfs
-        const kept = await openBox([process.execPath, join(fixtures, 'folder.ts'), '/tmp']);
-        const overlaid = await openBox([process.execPath, join(fixtures, 'folder.ts'), '/etc']);
-        const run = await openBox([process.execPath, join(fixtures, 'folder.ts'), '/run']);
+        const kept = await openBox([process.execPath, folderSubject, '/tmp']);
+        const overlaid = await openBox([process.execPath, folderSubject, '/etc']);
+        const run = await openBox([process.execPath, folderSubject, '/run']);
 
         // Then - /tmp is handed back, the two others are refused with the sentence that says why
         expect([kept.code, kept.stdout]).toStrictEqual([0, '/tmp\n']);
@@ -37,7 +52,7 @@ describe('box', () => {
         );
 
         // Then - it is not 1, the first is the init, and the grandchild ignores and blocks nothing
-        const [pid, first, ignored, blocked] = said.stdout.trim().split('\n');
+        const [pid, first, blocked, ignored] = said.stdout.trim().split('\n');
         expect(said.code).toBe(0);
         expect(Number(pid)).not.toBe(1);
         expect(first).toBe('init');
@@ -84,8 +99,12 @@ describe('box', () => {
     test('a box root bounded at 64 MiB fills, and a flood of /tmp leaves the guest its free space', async () => {
         // Given - the guest's free space, a flood of the overlay's root and one of /tmp until each is full
         const before = free();
-        const root = await shell('dd if=/dev/zero of=/var/flood bs=1M count=200 2>&1', { as: 'root' });
-        const held = await shell('dd if=/dev/zero of=/tmp/flood bs=4M 2>&1; echo written');
+        const root = await shell('dd if=/dev/zero of=/var/flood bs=1M count=200 2>&1', {
+            as: 'root',
+        });
+        const held = await shell(
+            'dd if=/dev/zero of=/tmp/flood bs=4M oflag=direct 2>&1; echo written',
+        );
 
         // Then - the root is full at its bound, /tmp at the image's, and the guest has its space back after
         expect(root.code).not.toBe(0);
@@ -97,11 +116,15 @@ describe('box', () => {
     test('two boxes listen on the same port of their own loopback at once, and the guest sees neither', async () => {
         // Given - two boxes at once, each listening on 127.0.0.1:2222 and dialing itself
         const both = Promise.all([
-            openBox([process.execPath, join(fixtures, 'listen.ts'), 'first']),
-            openBox([process.execPath, join(fixtures, 'listen.ts'), 'second']),
+            openBox([process.execPath, listenSubject, 'first']),
+            openBox([process.execPath, listenSubject, 'second']),
         ]);
         await Bun.sleep(800);
-        const guest = await Bun.connect({ hostname: '127.0.0.1', port: 2222, socket: { data: () => undefined } }).then(
+        const guest = await Bun.connect({
+            hostname: '127.0.0.1',
+            port: 2222,
+            socket: { data: () => undefined },
+        }).then(
             (socket) => {
                 socket.end();
                 return 'open';
@@ -118,10 +141,19 @@ describe('box', () => {
 
     test('a declared user and its sudoers live in the box alone, and sudo is refused to whoever is not declared', async () => {
         // Given - a box with alice, her password and her sudoers, and the subject undeclared
-        const said = await shell('id -un alice; sudo -n -u alice sudo -n true && echo alice-may; sudo -n true || echo subject-may-not', {
-            users: [{ name: 'alice', password: 'throwaway', sudoers: 'alice ALL=(ALL) NOPASSWD: ALL\n' }],
-            as: 'user',
-        });
+        const said = await shell(
+            'id -un alice; sudo -n -u alice sudo -n true && echo alice-may; sudo -n true || echo subject-may-not',
+            {
+                users: [
+                    {
+                        name: 'alice',
+                        password: 'throwaway',
+                        sudoers: 'alice ALL=(ALL) NOPASSWD: ALL\n',
+                    },
+                ],
+                as: 'user',
+            },
+        );
         const rooted = await shell('sudo -n -u alice sudo -n true && echo alice-may', {
             users: [{ name: 'alice', sudoers: 'alice ALL=(ALL) NOPASSWD: ALL\n' }],
             as: 'root',
@@ -136,8 +168,14 @@ describe('box', () => {
 
     test('the subject has the environment, mask and limits of the test that opened it, and nothing of sudo', async () => {
         // Given - what the test's own process tree says, and what the subject says
-        const outside = Bun.spawnSync(['/bin/sh', '-c', 'umask; ulimit -Sn; ulimit -Hn; echo "$HOME"']).stdout.toString();
-        const said = await shell('umask; ulimit -Sn; ulimit -Hn; echo "$HOME"; env | grep -c "^SUDO_" || true');
+        const outside = Bun.spawnSync([
+            '/bin/sh',
+            '-c',
+            'umask; ulimit -Sn; ulimit -Hn; echo "$HOME"',
+        ]).stdout.toString();
+        const said = await shell(
+            'umask; ulimit -Sn; ulimit -Hn; echo "$HOME"; env | grep -c "^SUDO_" || true',
+        );
 
         // Then - the same, and no SUDO_ name
         expect(said.stdout).toBe(`${outside}0\n`);
@@ -149,18 +187,10 @@ describe('box', () => {
         const namespace = said.stdout.trim();
 
         // Then - no process of the guest is in that namespace, and the box's folder and group are gone
-        const left = readdirSync('/proc')
-            .filter((name) => /^\d+$/u.test(name))
-            .filter((pid) => {
-                try {
-                    return readlinkSync(`/proc/${pid}/ns/pid`) === namespace;
-                } catch {
-                    return false;
-                }
-            });
         expect(namespace).toMatch(/^pid:\[\d+\]$/u);
-        expect(left).toStrictEqual([]);
+        expect(inNamespace(namespace)).toStrictEqual([]);
         expect(existsSync(said.box)).toBe(false);
-        expect(existsSync(join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.box)))).toBe(false);
+        const group = join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.box));
+        expect(existsSync(group)).toBe(false);
     });
 });

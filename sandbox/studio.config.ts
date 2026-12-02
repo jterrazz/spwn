@@ -9,10 +9,13 @@ export default defineConfig({
         knip: {
             entry: {
                 'src/linux/__tests__/__fixtures__/folder.ts':
-                    "a subject a box runs by its path, which asks the bind check of the folder it is given",
+                    'a subject a box runs by its path, which asks the bind check of the folder it is given',
                 'src/linux/__tests__/__fixtures__/listen.ts':
                     "a subject a box runs by its path, which listens on the box's own loopback",
             },
+        },
+        roots: {
+            native: 'the init a box starts its subject under, in Rust, built by make real alone',
         },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },

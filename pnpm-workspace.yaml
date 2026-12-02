@@ -9,6 +9,7 @@ packages:
     - 'app/desktop'
     - 'app/engine'
     - 'emulate'
+    - 'sandbox'
     - 'specs'
 
 minimumReleaseAgeExclude:

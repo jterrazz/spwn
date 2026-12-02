@@ -2,6 +2,20 @@ import { markerForm } from '../linux/box.ts';
 import { mounted } from '../linux/folder.ts';
 import { collected, pattern } from '../real.ts';
 
+// value: the JUnit report of a listing run of a describe `runner`, an inner describe in it, its last test named as given.
+const report = (last: string): string =>
+    [
+        '<testsuite name="runner.real.test.ts" file="runner.real.test.ts">',
+        '<testsuite name="runner">',
+        '<testcase name="exit &quot;300&quot; &lt;is&gt; refused"><skipped /></testcase>',
+        '<testsuite name="groups">',
+        '<testcase name="a signal ends them"><skipped /></testcase>',
+        '</testsuite>',
+        `<testcase name="${last}"><skipped /></testcase>`,
+        '</testsuite>',
+        '</testsuite>',
+    ].join('\n');
+
 // invariant: what decides a tier is pure and holds on any host: the marker's words, the name a box is asked to run,
 // the names a file declares, and the mount that holds a folder.
 describe('tiers', () => {
@@ -28,20 +42,28 @@ describe('tiers', () => {
         const asked = pattern('runner (bounded)', 'exit 300 is refused? [yes] $HOME ^ |');
 
         // Then - the pattern matches that name alone
-        expect(new RegExp(asked, 'u').test('runner (bounded) exit 300 is refused? [yes] $HOME ^ |')).toBe(true);
-        expect(new RegExp(asked, 'u').test('runner (bounded) exit 300 is refused? [yes] $HOME ^ | too')).toBe(false);
+        expect(
+            new RegExp(asked, 'u').test('runner (bounded) exit 300 is refused? [yes] $HOME ^ |'),
+        ).toBe(true);
+        expect(
+            new RegExp(asked, 'u').test(
+                'runner (bounded) exit 300 is refused? [yes] $HOME ^ | too',
+            ),
+        ).toBe(false);
     });
 
-    test('a file that names two tests alike is refused, since one box could not tell which it ran', () => {
-        // Given - a body that declares the same name twice
-        const twice = () =>
-            collected('runner', () => {
-                test('one', () => undefined);
-                test('one', () => undefined);
-            });
+    test('the names of a describe are read from a listing run, and two alike are refused', () => {
+        // Given - the report of a listing run, with an inner describe, a sign escaped, and a name declared twice
 
-        // Then - it is refused, with the name
-        expect(twice).toThrow('refused: runner declares "one" twice');
+        // Then - each name is said as bun test joins it, and the second report is refused
+        expect(collected('runner', report('a child'))).toStrictEqual([
+            'exit "300" <is> refused',
+            'groups a signal ends them',
+            'a child',
+        ]);
+        expect(() =>
+            collected('runner', report('exit &quot;300&quot; &lt;is&gt; refused')),
+        ).toThrow('refused: runner declares "exit "300" <is> refused" twice');
     });
 
     test('the mount that holds a folder is the longest that leads to it, the last mounted when two stand at one place', () => {
@@ -51,7 +73,7 @@ describe('tiers', () => {
             '23 22 0:21 / /tmp rw - tmpfs spwn-box rw',
             '24 22 7:0 /boxes/box-1/tmp /tmp rw - ext4 /dev/loop0 rw',
             '25 22 0:22 / /run rw - tmpfs spwn-run rw',
-            '26 22 0:23 / /my\\040folder rw - ext4 /dev/vda1 rw',
+            String.raw`26 22 0:23 / /my\040folder rw - ext4 /dev/vda1 rw`,
         ].join('\n');
 
         // Then - each folder is held by the mount that says it
