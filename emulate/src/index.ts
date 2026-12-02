@@ -2,6 +2,11 @@ export { createMachine } from './create.ts';
 export type { Machine, MachineOptions, Run, Serve, Snapshot } from './create.ts';
 export { loadExtensionFolder } from './data.ts';
 export type { Folder } from './data.ts';
+export type { Laid } from './fs/types.ts';
+export type { Account } from './kernel/doors.ts';
+export type { EmulatedKernel } from './kernel/kernel.ts';
+export type { ProcessOptions } from './kernel/process.ts';
+export type { KernelName } from './kernel/numbers.ts';
 export type {
     Accounts,
     Clock,

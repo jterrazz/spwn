@@ -1,0 +1,44 @@
+description: a link is neither discarded as a folder nor traded, since it is seen as a link before either (hazards.go:108)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home:
+            {
+                folder:
+                    {
+                        Spwn.app: { folder: { version: { file: '1' } } },
+                        linked: { link: ../outside/folder },
+                    },
+            }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - {
+          verb: fstatat,
+          dir: h,
+          name: linked,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
+    - {
+          verb: openat,
+          dir: h,
+          name: linked,
+          flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW],
+          answer: { errno: ENOTDIR },
+      }
+    - { verb: unlinkat, dir: h, name: linked, flags: [AT_REMOVEDIR], answer: { errno: ENOTDIR } }
+    - {
+          verb: fstatat,
+          dir: h,
+          name: Spwn.app,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: folder } },
+      }
+then:
+    folders: { home: [Spwn.app, linked], outside/folder: [config] }
+    texts: { home/Spwn.app/version: '1', outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/ENOTDIR, openat/opened, unlinkat/ENOTDIR]

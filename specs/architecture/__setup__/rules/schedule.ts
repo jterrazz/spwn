@@ -27,7 +27,7 @@ export const kernelFace = `${adapterFolder}/kernel.ts`;
 export const simulated = ['core/engine/system/composition.ts', 'app/engine/engine.ts'];
 
 // value: every file a file reaches by a value it imports, itself included; a type is erased and reaches nothing.
-function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {
+export function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {
     const seen = new Set(from.filter((file) => tree.files.read(file) !== undefined));
     const next = [...seen];
     for (let file = next.pop(); file !== undefined; file = next.pop()) {
@@ -46,7 +46,7 @@ function reach(tree: Tree, from: readonly string[]): ReadonlySet<string> {
 
 // value: the real adapter of the system brick: the face that loads the door, and the real kernel with every file of
 // the adapter's folder it reaches.
-function adapter(tree: Tree): ReadonlySet<string> {
+export function adapter(tree: Tree): ReadonlySet<string> {
     return new Set([
         doorFace,
         ...[...reach(tree, [kernelFace])].filter((file) => within(file, adapterFolder)),

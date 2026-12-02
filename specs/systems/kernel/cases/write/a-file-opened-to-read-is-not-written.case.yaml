@@ -4,3 +4,4 @@ calls:
     - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
     - { verb: write, fd: fd, text: other, at: 0, answer: { errno: EBADF } }
     - { verb: read, fd: fd, count: 10, answer: { text: real } }
+branches: [boot.read/done, boot.write/EBADF, openat/opened]

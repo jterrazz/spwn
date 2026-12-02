@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import type { Door, Kernel } from '../../../../contract/kernel.ts';
 import { realKernel } from '../kernel.ts';
 import { endedWith, ending } from './__setup__/ending.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
 
 const user = process.getuid?.() ?? -1;
 const roots: string[] = [];
@@ -68,7 +69,9 @@ async function heldBy(
     return { door, fd: 'value' in folder ? folder.value : -1, path };
 }
 
-describe('kernel', () => {
+onGuest('kernel', () => {
+    afterEach(settled);
+
     test('every verb before the door answers a promise of a value or of the system number for why not', async () => {
         // Given - the real kernel over a folder of the test's own
         const kernel = realKernel(ending);

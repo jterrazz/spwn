@@ -6,3 +6,4 @@ calls:
     - { verb: symlinkat, name: made, target: '', answer: { errno: EINVAL } }
     - { verb: readlinkat, name: real, answer: { errno: EINVAL } }
 then: { names: [folder, real] }
+branches: [readlinkat/EINVAL, symlinkat/EEXIST, symlinkat/EINVAL]

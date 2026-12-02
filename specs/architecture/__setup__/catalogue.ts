@@ -10,6 +10,7 @@ import { extensionImports, handed } from './rules/extensions.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
 import { rooted } from './rules/oracle.ts';
+import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
 import { kernelOnly, unscheduled } from './rules/schedule.ts';
 import { spaces } from './rules/spaces.ts';
@@ -46,6 +47,7 @@ export const rules: readonly Rule[] = [
     stateless,
     unscheduled,
     kernelOnly,
+    kernelAlone,
     rooted,
     loadedOnce,
     unpatched,
