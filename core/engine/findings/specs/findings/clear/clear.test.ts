@@ -1,11 +1,14 @@
+import { thisMac } from '../../../../../extension/machine.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { carried, clearedStore, compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import {
+    book,
     checks,
     code,
+    device,
     firstNeed,
     fleet,
     handlerOf,
@@ -25,6 +28,11 @@ const decoder = new TextDecoder();
 
 const far =
     '{"kind":"clearance","says":"the disk is full","from":"mini","machine":"dev","check":"disk"}';
+
+// value: the words mini searched, 315,866,797 tries, until the first eight letters of their sum are those of the
+// intrusion of old-mini, d326b5cc; and the clear of that need as the memory keeps it.
+const steered = 'the disk is full 315866797';
+const steeredClear = `{"kind":"clearance","says":"${steered}","from":"mini","machine":"mini","check":"disk"}`;
 
 const diskFull = [
     {
@@ -127,5 +135,46 @@ describe('clear', () => {
             fresh: fresh.needs.map((one) => [one.id, one.cleared]),
             left: [found, decoder.decode(kept)],
         }).toStrictEqual({ box: [], fresh: [[first.id, false]], left: [true, far] });
+    });
+
+    test('a need another Mac steered onto the id of an intrusion never clears it, and that id names no need', async () => {
+        // Given - old-mini tried once, and mini reports a need whose words were searched until its id is the intrusion's
+        const shelf = inProcess();
+        const given: Given = {
+            machines: fleet(thisMac),
+            peers: book(device('mini', 'SHA256:mini'), device('old-mini', 'SHA256:other')),
+            reporters: reporting(reporter('mini', need({ check: 'disk', says: steered }))),
+            shelf: () => shelf,
+        };
+        await compose(given).tried(context, device('old-mini', 'SHA256:other'));
+        const both = await listed(given);
+
+        // When - that id is shown and cleared, and the steered need is cleared as the memory keeps a clear
+        const shown = await invoke(given, 'needs.show', '{"id":"d326b5cc"}');
+        const cleared = await invoke(given, 'needs.clear', '{"id":"d326b5cc"}');
+        shelf.plant(clearedStore.name, 'd326b5cc', encoder.encode(steeredClear));
+        const after = await listed(given);
+        const all = await needsOf(compose(given).calls, '{"all":"true"}');
+
+        // Then - both share the id, neither call takes one of them, and the clear hides the steered need alone
+        expect({
+            after: after.needs.map((one) => [one.from, one.check, one.cleared]),
+            all: all.needs.map((one) => [one.from, one.check, one.cleared]),
+            both: both.needs.map((one) => [one.id, one.from, one.check]),
+            cleared: [cleared[0], code(cleared[1])],
+            shown: [shown[0], code(shown[1])],
+        }).toStrictEqual({
+            after: [[thisMac, 'link', false]],
+            all: [
+                [thisMac, 'link', false],
+                ['mini', 'disk', true],
+            ],
+            both: [
+                ['d326b5cc', thisMac, 'link'],
+                ['d326b5cc', 'mini', 'disk'],
+            ],
+            cleared: ['', 'findings.ambiguous'],
+            shown: ['', 'findings.ambiguous'],
+        });
     });
 });

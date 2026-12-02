@@ -5,7 +5,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { admittedFor } from '../../../device/contract/presented.ts';
-import { noNeed, unread as unreadMode } from '../../contract/findings.ts';
+import { ambiguous, noNeed, unread as unreadMode } from '../../contract/findings.ts';
 import type {
     Cleared as ClearedNeed,
     Fixed,
@@ -109,11 +109,19 @@ export class Findings {
         return { needs: ranked(input.all === '' ? left : needs), counts: counted(machines, left) };
     }
 
+    // invariant: an id names one need or none: an id two needs share, however they came to share it, is refused, so a
+    // call never takes one of them for the other.
     async show(context: Context, input: NeedInput): Promise<Need> {
         const listed = await this.list(context, { all: 'true' });
-        const need = listed.needs.find((one) => one.id === input.id);
+        const held = listed.needs.filter((one) => one.id === input.id);
+        const [need] = held;
         if (need === undefined) {
             throw noNeed.of(input.id);
+        }
+        if (held.length > 1) {
+            throw ambiguous.of(
+                `${input.id}: ${held.map((one) => `${one.from} ${one.machine}, ${one.check}`).join('; ')}`,
+            );
         }
         return need;
     }

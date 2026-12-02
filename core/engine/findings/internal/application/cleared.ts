@@ -112,22 +112,35 @@ export class Cleared {
 
     // invariant: a clear that cannot be read hides nothing: a store that cannot be listed, and a row that no longer
     // fits, clear no need, so every need stays listed.
-    async ids(context: Context): Promise<readonly string[]> {
+    async held(context: Context): Promise<ReadonlyMap<string, Clearance>> {
         try {
             const [entries] = await this.#book.list(context);
-            return entries.map((entry) => entry.key);
+            return new Map(entries.map((entry) => [entry.key, entry.document]));
         } catch {
-            return [];
+            return new Map();
         }
     }
 
     async mark(context: Context, needs: readonly Need[]): Promise<readonly Need[]> {
-        const ids = await this.ids(context);
-        return needs.map((need) => ({ ...need, cleared: ids.includes(need.id) }));
+        const held = await this.held(context);
+        return needs.map((need) => ({ ...need, cleared: clears(held, need) }));
     }
 
     async left(context: Context, needs: readonly Need[]): Promise<readonly Need[]> {
-        const ids = await this.ids(context);
-        return needs.filter((need) => !ids.includes(need.id));
+        const held = await this.held(context);
+        return needs.filter((need) => !clears(held, need));
     }
+}
+
+// invariant: a clear hides the need it was made of alone: kept under its id, it names the same Mac, machine and check,
+// and says the same words, so another need that shares its id, whoever steered it there, is never hidden by it.
+function clears(held: ReadonlyMap<string, Clearance>, need: Need): boolean {
+    const clearance = held.get(need.id);
+    return (
+        clearance !== undefined &&
+        clearance.from === need.from &&
+        clearance.machine === need.machine &&
+        clearance.check === need.check &&
+        clearance.says === need.says
+    );
 }

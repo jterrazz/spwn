@@ -144,6 +144,13 @@ export const noNeed = new Mode({
     when: 'nothing needs the owner under that id now',
 });
 
+export const ambiguous = new Mode({
+    code: 'findings.ambiguous',
+    repair: 'run `needs list` and clear or fix what you mean on the Mac and the machine it names',
+    type: refused,
+    when: 'two needs hold that id, so it names neither of them',
+});
+
 export const far = new Mode({
     code: 'findings.far',
     repair: 'fix it on the Mac the need names as `from`',
@@ -172,7 +179,7 @@ export const list: Reads<typeof listInput, Needs> = {
 
 export const show: Reads<typeof needInput, Need> = {
     answers: need,
-    errors: [unread, noNeed],
+    errors: [unread, noNeed, ambiguous],
     example: 'needs show 3f2a9c1e',
     far: true,
     inputs: needInput,
@@ -184,7 +191,7 @@ export const show: Reads<typeof needInput, Need> = {
 
 export const fixing: Plans<typeof needInput, Fixed> = {
     answers: fixed,
-    errors: [unread, noNeed, far, byHand],
+    errors: [unread, noNeed, ambiguous, far, byHand],
     example: 'needs fix 3f2a9c1e',
     inputs: needInput,
     mark: 'plans',
@@ -195,7 +202,7 @@ export const fixing: Plans<typeof needInput, Fixed> = {
 
 export const clear: Plans<typeof needInput, Cleared> = {
     answers: cleared,
-    errors: [unread, noNeed],
+    errors: [unread, noNeed, ambiguous],
     example: 'needs clear 3f2a9c1e',
     inputs: needInput,
     mark: 'plans',
