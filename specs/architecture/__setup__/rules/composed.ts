@@ -44,7 +44,10 @@ export const composed: Rule = {
         return entries(tree).flatMap((entry) =>
             [...reached(tree, entry)]
                 .filter(([file]) => proofs(file))
-                .map(([file, from]) => `${entry}: reaches ${file}, by ${from}: a shipped program composes the real system, and a proof's files are a proof's alone`),
+                .map(
+                    ([file, from]) =>
+                        `${entry}: reaches ${file}, by ${from}: a shipped program composes the real system, and a proof's files are a proof's alone`,
+                ),
         );
     },
     id: 'I-18',
