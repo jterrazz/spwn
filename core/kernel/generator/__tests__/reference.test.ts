@@ -27,4 +27,24 @@ describe('reference', () => {
         );
         expect(page).toContain('- `SPWN_DEPOT_IMAGES`\n- `SPWN_DEPOT_TOKEN`\n');
     });
+
+    test('aSecretDeclaredWithADefaultNeverShowsItsDefault', () => {
+        // Given - a secret declared with a default, which a sound section never has
+        const depot = declare('depot', 'How depot runs.', {
+            token: {
+                default: 'hunter2',
+                help: 'what signs it in',
+                json: 'token',
+                kind: 'text',
+                secret: true,
+            },
+        });
+
+        // When - the reference is built from it
+        const page = reference('demo', 'configuration.yaml', [depot]);
+
+        // Then - the default is nowhere on the page, and the key is a secret never printed
+        expect(page).not.toContain('hunter2');
+        expect(page).toContain('(text, a secret, never printed)');
+    });
 });
