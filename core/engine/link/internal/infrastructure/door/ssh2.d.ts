@@ -75,6 +75,13 @@ declare module 'ssh2' {
             command: string,
             callback: (error: Error | undefined, channel: Channel) => void,
         ) => Dialer;
+        forwardIn: (
+            ...asked: [
+                address: string,
+                port: number,
+                callback: (error: Error | undefined, port: number) => void,
+            ]
+        ) => Dialer;
         forwardOut: (
             ...asked: [
                 source: string,

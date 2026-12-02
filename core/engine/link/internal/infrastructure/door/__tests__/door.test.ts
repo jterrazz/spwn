@@ -45,7 +45,7 @@ describe('door', () => {
         const answered = outcome(answer(door, context, far));
         const way = await dial(context, near, studio.key, mini.fingerprint);
 
-        // When - it asks every other channel type, then sends a frame
+        // When - it asks every other channel type and a remote forward, then sends a frame
         const refused: unknown[] = [];
         for (const kind of [
             'session',
@@ -55,14 +55,20 @@ describe('door', () => {
         ]) {
             refused.push(await outcome(opened(way.conn, kind)));
         }
+        const forwarded = await new Promise<Error | undefined>((resolve) => {
+            way.conn.forwardIn('127.0.0.1', 0, (error) => {
+                resolve(error);
+            });
+        });
         const body = await way.send(context, Buffer.from('a frame'));
         way.close();
         const ended = await answered;
 
-        // Then - each was refused as unknown, and the link still answered
+        // Then - each was refused as unknown, a global request for a remote forward was refused, and the link still answered
         expect(refused).toMatchObject(
             Array.from({ length: 4 }, () => ({ reason: unknownChannelType })),
         );
+        expect(forwarded).toBeInstanceOf(Error);
         expect(Buffer.from(body).toString()).toBe('served');
         expect(ended).toBeUndefined();
     });

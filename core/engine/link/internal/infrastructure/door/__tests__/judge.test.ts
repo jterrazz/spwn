@@ -1,12 +1,19 @@
 import type { OtherContext, PublicKeyContext } from 'ssh2';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Row } from '../../../../../device/contract/device.ts';
 import { judge } from '../judge.ts';
 import type { Judged } from '../judge.ts';
-import { book, Held } from './__setup__/held.ts';
+import { hostKey } from './__setup__/client.ts';
+import { book, Held, row } from './__setup__/held.ts';
 
 const studio = new Held();
 const stranger = new Held();
+
+// value: a book that trusts every key.
+async function trusting(): Promise<Row> {
+    return await Promise.resolve(row('anyone'));
+}
 
 // value: what the door answered each request of a login: `accepted`, `refused` (it goes on), or `hung up`.
 type Said = 'accepted' | 'hung up' | 'refused';
@@ -64,6 +71,35 @@ async function login(
 // refused costs nothing for its first two, a signature refused costs one, the door hangs up at two without the last
 // refusal, and 128 requests of any kind end the connection too.
 describe('judge', () => {
+    // invariant: a key is a device key only when it is a P-256 key offered as one: a book that trusts every line
+    // still has a key of another type, or named as another type, refused.
+    test.each([
+        ['an ed25519 key offered as ed25519', 'ssh-ed25519', hostKey().blob],
+        ['an ed25519 key offered as a P-256 key', 'ecdsa-sha2-nistp256', hostKey().blob],
+        ['a P-256 key offered as ed25519', 'ssh-ed25519', studio.blob],
+    ])('%s is refused though the book trusts it', async (_name, algo, data) => {
+        // Given - a book that trusts every key, and a key offered under that name
+        const said: Said[] = [];
+        const asked: PublicKeyContext = {
+            accept: () => {
+                said.push('accepted');
+            },
+            hashAlgo: 'sha256',
+            key: { algo, data },
+            method: 'publickey',
+            reject: () => {
+                said.push('refused');
+            },
+            username: 'spwn',
+        };
+
+        // When - it is judged
+        const on = await judge(trusting, background(), fresh(), asked);
+
+        // Then - it was refused, and the door went on
+        expect({ on, said }).toStrictEqual({ on: true, said: ['refused'] });
+    });
+
     test('the first none is free, and the door hangs up at the second failure', async () => {
         // Given - a login that asks none twice, then a password
         const asks = [
