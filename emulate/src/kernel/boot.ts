@@ -1,6 +1,6 @@
 import type { Files } from '../fs/files.ts';
 import { lowBits, without } from '../fs/modes.ts';
-import { RefusalError, refuse } from '../fs/refusal.ts';
+import { RefusalError, refuse, unproven } from '../fs/refusal.ts';
 import { chmodded } from './chmod.ts';
 import { unfollowed } from './open.ts';
 import { stated } from './stated.ts';
@@ -212,8 +212,14 @@ export function read(way: Doorway, fd: number, count: number): Uint8Array {
 // invariant: a write puts every byte at the place it is given, the gap before it filled with zeros, and moves no read; a
 // file opened to append is never written at a place (EINVAL), as the real kernel refuses it on both systems; a pipe has
 // no place (ESPIPE), which Linux says before it asks whether the descriptor writes, Darwin after.
+// value: the farthest place a write is proven at, by write/a-write-a-mebibyte-past-the-end-fills-the-gap-with-zeros.
+const farthest = 1_048_576;
+
 export function write(way: Doorway, fd: number, bytes: Uint8Array, at: number): number {
     const place = whole(at, Number.MAX_SAFE_INTEGER);
+    if (place > farthest) {
+        unproven('a write past the farthest place a case writes at (a mebibyte)');
+    }
     if (way.descriptors.has(fd) && way.descriptors.description(fd).append) {
         refuse('EINVAL');
     }
