@@ -118,6 +118,15 @@ describe('box', () => {
         expect(said.code).toBe(130);
     });
 
+    test('a box that outlives the limit it declares is ended, and says so by its code', async () => {
+        // Given - a subject that sleeps far past the two seconds its box declares
+        const said = await shell('sleep 60', { limit: 2 });
+
+        // Then - the time bound ended it with timeout's code, long before the sleep would have
+        expect(said.code).toBe(124);
+        expect(said.ms).toBeLessThan(15_000);
+    });
+
     test('root in a box cannot climb out of it, set the clock or make a device', async () => {
         // Given - a mark on the run's image, which the box's root never mounts, and root climbing out by a second chroot
         const run = currentRun();
