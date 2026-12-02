@@ -21,6 +21,7 @@ import { askings, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
 import { callBy, leftBy } from '../__setup__/owing.ts';
 import { recordings } from '../__setup__/recordings.ts';
+import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -116,43 +117,6 @@ function goOracle(): string {
     }
     return binary;
 }
-
-// value: where both engines answer in a home, as `core/kernel/configuration/place` draws it for each.
-const socketIn = '.local/state/spwn-next/engine.sock';
-
-// value: what one connection to a socket reads back to the line asked on it, until the engine closes it; nothing
-// when no engine answers there.
-async function answerOn(path: string, asking: string): Promise<string> {
-    const decoder = new TextDecoder();
-    const ended = Promise.withResolvers<string>();
-    let read = '';
-    try {
-        const socket = await Bun.connect({
-            socket: {
-                close: () => {
-                    ended.resolve(read);
-                },
-                data: (_socket, chunk) => {
-                    read += decoder.decode(chunk);
-                },
-                end: (one) => {
-                    one.end();
-                },
-                error: () => {
-                    ended.resolve(read);
-                },
-            },
-            unix: path,
-        });
-        socket.write(`${asking}\n`);
-    } catch {
-        return '';
-    }
-    return await ended.promise;
-}
-
-// value: the line every engine answers once it is open, which the differential waits on before it asks anything.
-const opening = '{"call":"engine.status","input":{}}';
 
 // invariant: an engine started for a differential runs from its home with that home and the PATH given alone, and
 // what the proof adds; it is open once its socket answers `opening`, waited on for at most twenty seconds, and it ends

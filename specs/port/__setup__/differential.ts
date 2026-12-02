@@ -26,7 +26,7 @@ export const ownHome = '<home of the proof>';
 
 // value: what two engines never share, said once: the process each runs as and the moment it started, which
 // `engine.status` answers; each is written as the recording of the oracle writes it, with no process of its own.
-const unshared: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+export const unshared: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     'engine.status': { pid: 0, since: '0001-01-01T00:00:00Z' },
 };
 
@@ -50,7 +50,7 @@ export function called(line: string): string {
 
 // value: the shape each field two engines never share must have before it is set aside: a process is a positive
 // integer, a moment is RFC 3339 to the second.
-const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
+export const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
     pid: (value) => Number.isSafeInteger(value) && Number(value) > 0,
     since: (value) =>
         typeof value === 'string' &&

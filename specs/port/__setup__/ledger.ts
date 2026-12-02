@@ -25,6 +25,10 @@ export const engines = 'The two engines';
 // value: the section whose rows the differential reads as paths: each writes the path from the home it lets differ.
 export const filesLeft = 'The files left';
 
+// value: the section whose rows the replay reads as answers: each writes a line of the recording, then the oracle's
+// answer as the recording keeps it and the port's engine's, each exactly as told, the end of its line left out.
+export const recordedRows = 'The recordings';
+
 // value: one line of `untranslated.txt`: the Go test with no twin, the lot of the plan that owes it, and why.
 export type Untranslated = Named & {
     readonly line: number;
@@ -67,21 +71,22 @@ function tests(cell: string): readonly Named[] | undefined {
 function answered(
     said: readonly string[],
     where: string,
+    section: string,
 ): string | { readonly asked: string; readonly now: string; readonly oracle: string } {
     const asked = exact(said[0] ?? '');
     const oracle = exact(said[1] ?? '');
     const now = exact(said[2] ?? '');
     if (asked === undefined || !asked.startsWith('{"call":')) {
-        return `${where}: a row of ${engines} writes the line asked in backticks, alone in its cell`;
+        return `${where}: a row of ${section} writes the line asked in backticks, alone in its cell`;
     }
     if (oracle === undefined || now === undefined) {
-        return `${where}: a row of ${engines} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`;
+        return `${where}: a row of ${section} writes the oracle's answer and the port's, each exactly as told, in backticks, alone in its cell`;
     }
     return { asked, now, oracle };
 }
 
 function ofEngines(row: Row, said: readonly string[], where: string): Divergence | string {
-    const told = answered(said, where);
+    const told = answered(said, where, row.section);
     return typeof told === 'string' ? told : { ...blank, ...told, ...row };
 }
 
@@ -108,7 +113,7 @@ function divergence(section: string, text: string, line: number): Divergence | s
         return `${where}: the row says nothing of what asked for it`;
     }
     const row = { by, line, section, subject: said[0] ?? '', tests: found };
-    if (section === engines) {
+    if (section === engines || section === recordedRows) {
         return ofEngines(row, said, where);
     }
     return section === filesLeft ? ofFiles(row, where) : { ...blank, ...row };
