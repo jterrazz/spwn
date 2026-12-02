@@ -2,6 +2,7 @@ import { bind } from '../../../../extension/bind.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Page } from '../../../../extension/page.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
+import { table } from '../../../../kernel/page/blocks.ts';
 import { document as drawing } from '../../../../kernel/page/document.ts';
 import type { Document } from '../../../../kernel/page/document.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
@@ -18,6 +19,8 @@ const spanned = {
     name: 'shelf.read',
     summary: 'Read the shelf.',
 } as const;
+
+const shelf = table({ columns: ['Shelf'], none: 'Nothing.', title: 'Shelf' });
 
 function listing(blocks: (answer: string) => Document): Page {
     return {
@@ -90,6 +93,30 @@ describe('reads', () => {
         // Then - each is refused in its words
         expect(thrown).toBe('the presenter of the page shelf: boom');
         expect(unsound).toBe('the page shelf: the page does not say its sentence');
+    });
+
+    test('a document the pattern of its page does not hold is refused and reaches no face', async () => {
+        // Given - a page of a gallery whose presenter draws a table, and a page of a table that draws two
+        const gallery: Page = {
+            ...listing(() => drawing({ blocks: [shelf], says: 'one table' })),
+            pattern: 'gallery',
+        };
+        const twice: Page = listing(() => drawing({ blocks: [shelf, shelf], says: 'two tables' }));
+        const open: Open = async () => await Promise.resolve(newMachine('dev', reading(gallery)));
+
+        // When - each is read
+        const stray = await said(
+            reads(reading(gallery), gallery, open)?.(background(), 'dev', '') ?? Promise.resolve(),
+        );
+        const doubled = await said(
+            reads(reading(twice), twice, open)?.(background(), 'dev', '') ?? Promise.resolve(),
+        );
+
+        // Then - each is refused by its pattern
+        expect(stray).toContain(
+            'the page shelf: block 1 is a table, which the pattern gallery does not hold',
+        );
+        expect(doubled).toContain('the pattern table holds one table, and the page has 2');
     });
 
     test('a page whose body is code has no read of blocks', () => {

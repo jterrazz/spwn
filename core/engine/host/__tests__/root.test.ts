@@ -194,4 +194,24 @@ describe('root', () => {
         expect(sudo?.message).toContain('the program sudo reaches root by itself');
         expect(whole).toBeUndefined();
     });
+
+    test('every step of a plan is judged, the undo too: it claims root and runs a bare program that does not reach root by itself', () => {
+        // Given - a step that claims no root, one that runs a path, and an undo that runs sudo
+        const unclaimed = validate(declaring({ does: [writes('warm up', ['up'])], name: 'warm' }));
+        const path = validate(
+            declaring({ does: [writes('warm up', ['/bin/up']).asRoot()], name: 'warm' }),
+        );
+        const undone = validate(
+            declaring({
+                does: [writes('warm up', ['up']).asRoot()],
+                name: 'warm',
+                undo: [writes('cool down', ['sudo', 'down']).asRoot()],
+            }),
+        );
+
+        // Then - each is refused in its own words
+        expect(unclaimed?.message).toContain('the step warm up does not claim root');
+        expect(path?.message).toContain('is no bare name');
+        expect(undone?.message).toContain('the program sudo reaches root by itself');
+    });
 });

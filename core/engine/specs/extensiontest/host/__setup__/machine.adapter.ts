@@ -13,15 +13,7 @@ import type { Values } from '../../../../../kernel/configuration/configuration.t
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Exit } from '../../../../../kernel/failure/failure.ts';
-import {
-    calls,
-    entries,
-    homeless,
-    keeps,
-    noMachine,
-    scoped,
-    section,
-} from '../../../../host/host.ts';
+import { calls, entries, homeless, noMachine, scoped, section } from '../../../../host/host.ts';
 
 // value: a reach of files or of root, which only the system half of the harness holds.
 function unheld(name: string): never {
@@ -161,16 +153,16 @@ export class Machine implements Handle {
         history: string,
         document: string,
     ): Promise<void> => {
-        const most = keeps(this.#of, history);
+        const most =
+            (this.#of.histories ?? []).find((one) => one.name === history)?.keeps ??
+            Number.MAX_SAFE_INTEGER;
         const kept = [...(this.#remembered.get(history) ?? []), document];
         this.#remembered.set(history, kept.slice(Math.max(0, kept.length - most)));
         await Promise.resolve();
     };
 
-    readonly history = async (_context: Context, history: string): Promise<readonly string[]> => {
-        keeps(this.#of, history);
-        return await Promise.resolve([...(this.#remembered.get(history) ?? [])]);
-    };
+    readonly history = async (_context: Context, history: string): Promise<readonly string[]> =>
+        await Promise.resolve([...(this.#remembered.get(history) ?? [])]);
 
     // value: one command of the program an extension would be linked in, run on this machine, as a face is handed it:
     // its exit status, each document it answered as JSON, one a line, and its failure by code, subject and cause.

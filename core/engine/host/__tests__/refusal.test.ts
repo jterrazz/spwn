@@ -43,6 +43,16 @@ const refusals: readonly (readonly [string, Partial<Extension>, string])[] = [
         { grants: [runOnMachine, homeFiles], home: ['../x'] },
         'is no clean path below it',
     ],
+    [
+        'a folder of the home with a part that climbs inside it',
+        { grants: [runOnMachine, homeFiles], home: ['a/../b'] },
+        'is no clean path below it',
+    ],
+    [
+        'a folder of the home with an empty part',
+        { grants: [runOnMachine, homeFiles], home: ['a//b'] },
+        'is no clean path below it',
+    ],
     ['a folder of the home with no grant', { home: ['cache'] }, 'need the grant home-files'],
     [
         'a kind with no name',
@@ -269,6 +279,24 @@ describe('refusal', () => {
         // Then - the second of each is refused
         expect(named?.message).toContain('second: the kind greeting is already given by example');
         expect(tied?.message).toContain('two pages of one space never tie');
+    });
+
+    test('a configuration key that has the name of a key another extension gives is refused', () => {
+        // Given - the specimen, which gives the key example, beside an outline that configures a key of that name
+        const knobs: Extension = {
+            name: 'knobs',
+            outline: { configuration: ['example'] },
+            space: 'machine',
+            summary: 'An extension to come.',
+        };
+
+        // When - the core holds the pair
+        const failure = validate(specimen, knobs);
+
+        // Then - the configuration key is refused
+        expect(failure?.message).toContain(
+            'knobs: the configuration key example has the name of the key example given by example',
+        );
     });
 
     test('the grants the API knows are four, and a grant declared twice is refused as an extension the core cannot hold', () => {

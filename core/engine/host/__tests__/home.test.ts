@@ -114,6 +114,21 @@ describe('home', () => {
         expect(bounds).toStrictEqual([65_536, 65_536, 65_536, 1_048_576, 1_048_576]);
     });
 
+    test('a root of state the door cannot list claims every name, and nothing is made', async () => {
+        // Given - a home whose root of state fails to list, and a door that makes nothing
+        const files = door({
+            list: async () => await Promise.reject(new Error('the door is shut')),
+        });
+        const held = home('/h', files);
+
+        // When - a folder is made below it
+        const refused = await failureOf(held.make(background(), 'mine'));
+
+        // Then - it is refused as claimed, with the failure of the door behind it
+        expect(refused).toContain(claimed.code);
+        expect(refused).toContain('the door is shut');
+    });
+
     test('every reach of a folder another program keeps in the home is claimed before the door is asked', async () => {
         // Given - a home whose door claims every name, and reaches nothing else
         const files = door({

@@ -3,7 +3,7 @@ import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../../exten
 import type { AdminPlan } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { scoped } from '../../../host/host.ts';
+import { keeps, scoped } from '../../../host/host.ts';
 import { example } from '../__fixtures__/example.ts';
 import { newMachine } from './__setup__/machine.adapter.ts';
 
@@ -58,7 +58,7 @@ describe('scoped', () => {
 
         // Then - what it declares is answered, and each other is not granted
         expect(shelf.map((one) => one.name)).toStrictEqual(['hello']);
-        expect(kept).toStrictEqual(['{"at":"now"}']);
+        expect([keeps(e, 'greetings'), kept]).toStrictEqual([2, ['{"at":"now"}']]);
         expect(other).toBe('extension.not-granted: example: the kind other');
         expect(unkept).toBe('extension.not-granted: example: the history other');
         expect(forgotten).toBe('extension.not-granted: example: the history other');
@@ -95,6 +95,8 @@ describe('scoped', () => {
         const empty = await said(handle.remove(background(), 'cache', ''));
         const up = await said(handle.read(background(), 'cache', '..'));
         const here = await said(handle.read(background(), 'cache', '.'));
+        const slashed = await said(handle.read(background(), 'cache', String.raw`a\b`));
+        const nul = await said(handle.remove(background(), 'cache', 'a\0b'));
         const installed = await said(handle.installed(background(), '/usr/bin/tool'));
         const refused = await said(without.read(background(), 'cache', 'a.txt'));
         const unseen = await said(without.installed(background(), '/usr/bin/tool'));
@@ -104,7 +106,9 @@ describe('scoped', () => {
         const grant = 'extension.not-granted: example: home-files';
         expect([read, removed, installed]).toStrictEqual([held, held, held]);
         expect(elsewhere).toBe('extension.not-granted: example: the folder of the home other');
-        expect([path, empty, up, here]).toStrictEqual(['a/b', '', '..', '.'].map(plain));
+        expect([path, empty, up, here, slashed, nul]).toStrictEqual(
+            ['a/b', '', '..', '.', String.raw`a\b`, 'a\0b'].map(plain),
+        );
         expect([refused, unseen]).toStrictEqual([grant, grant]);
     });
 
