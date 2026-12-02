@@ -1,0 +1,63 @@
+import { constants, Database } from 'bun:sqlite';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import type { Place } from '../../../../../contract/memory.ts';
+import { placeOf } from './place.ts';
+
+export { placeOf } from './place.ts';
+
+// value: every folder a proof made, removed after it.
+const made: string[] = [];
+
+afterEach(() => {
+    for (const folder of made.splice(0)) {
+        rmSync(folder, { force: true, recursive: true });
+    }
+});
+
+// value: the folder of this system's own for what passes, read through no link.
+const temporary = realpathSync(tmpdir());
+
+// value: a fresh folder of the proof's own, removed after it.
+export function scratch(): string {
+    const folder = mkdtempSync(join(temporary, 'memory-'));
+    made.push(folder);
+    return folder;
+}
+
+// value: a folder of the engine's own at 0700 in a fresh folder of the proof, held as the engine holds its own.
+export function held(): { readonly dir: string; readonly place: Place } {
+    const dir = join(scratch(), 'spwn-next');
+    mkdirSync(dir, { mode: 0o700 });
+    return { dir, place: placeOf(dir) };
+}
+
+// value: the names a folder holds, sorted, as one line.
+export function names(dir: string): string {
+    return readdirSync(dir).toSorted().join(' ');
+}
+
+// value: a database read from outside, immutable, so the read makes nothing, handed to what reads it, then closed.
+export function outside<T>(path: string, reads: (database: Database) => T): T {
+    const database = new Database(
+        `file:${encodeURI(path)}?mode=ro&immutable=1`,
+        constants.SQLITE_OPEN_READONLY + constants.SQLITE_OPEN_URI,
+    );
+    try {
+        return reads(database);
+    } finally {
+        database.close();
+    }
+}
+
+// value: the number of the shape a memory holds, read from outside.
+export function shapeOf(path: string): number {
+    return outside(
+        path,
+        (database) =>
+            database.query<{ user_version: number }, []>('PRAGMA user_version').get()
+                ?.user_version ?? -1,
+    );
+}

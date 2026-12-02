@@ -41,7 +41,7 @@ differential::.local/share/spwn-next/vms owed by T1-ENGINE-1: the folder the eng
 differential::.local/state/spwn-next/logs owed by T5-LIFE: the folder of the engine's log, which the port's engine writes on its stderr alone; the log is its process life
 differential::.local/state/spwn-next/logs/engine.log owed by T5-LIFE: the engine's log, as above
 differential::.local/state/spwn-next/engine.lock owed by T5-LIFE: the oracle writes its pid in the lock of its place (`__legacy__/go/app/engine/engine.go`), the port's engine of T0-WIRE takes the lock and writes nothing in it, as `__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock` above says; this line excuses that one difference, a pid against nothing, and no other content of the lock
-differential::.local/state/spwn-next/memory.db owed by T1-MEMORY: the engine's memory, which the port's engine does not open yet
+differential::.local/state/spwn-next/memory.db owed by T1-ENGINE-1: the engine's memory, which the port's engine does not open yet; T1-MEMORY ported the brick (core/engine/memory/composition.ts) and the engine's composition opens it in its held folder
 app/desktop/specs/pages/engine.json::automations.remove owed by T4-AUTOMATIONS: the recorded line of an extension's call, which the trial replayed beside the machines' lines; the engine of T0-WIRE composes no extension and the core never names one, so serve.test.ts replays the machines' six lines alone
 call::accounts.list owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
 call::accounts.sign-in owed by T4-ACCOUNTS: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T4-ACCOUNTS
@@ -119,8 +119,8 @@ call::machines.stop owed by T2-MACHINE-1: the oracle composes it and the port's 
 call::machines.unlock owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
 call::machines.wake owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
 call::machines.watch owed by T2-MACHINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T2-MACHINE-1
-call::memory.dump owed by T1-MEMORY: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-MEMORY
-call::memory.reset owed by T1-MEMORY: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-MEMORY
+call::memory.dump owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-MEMORY (core/engine/memory/composition.ts), and the engine's composition declares it
+call::memory.reset owed by T1-ENGINE-1: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-MEMORY (core/engine/memory/composition.ts), and the engine's composition declares it
 call::navigation.read owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
 call::needs.clear owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
 call::needs.fix owed by T1-SMALL: the oracle composes it and the port's engine declares engine.status alone (core/engine/engine/composition.ts); its brick is ported by T1-SMALL
