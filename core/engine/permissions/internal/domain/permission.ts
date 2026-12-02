@@ -70,14 +70,13 @@ export const program: readonly Permission[] = [
     },
 ];
 
-const states: readonly string[] = [granted, missing, notAsked, notRead];
+const states: ReadonlySet<string> = new Set([granted, missing, notAsked, notRead]);
 
 function isState(word: string): word is State {
-    return states.includes(word);
+    return states.has(word);
 }
 
-// invariant: a state is one of the four words, and anything else, the empty word included, is not read: no path
-// leads from an unknown to granted.
+// invariant: anything but the four words, the empty word included, is not read: none leads to granted.
 export function said(state: string): State {
     return isState(state) ? state : notRead;
 }

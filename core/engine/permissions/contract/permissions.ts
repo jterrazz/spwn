@@ -74,7 +74,8 @@ export const list: Reads<typeof noInput, Permissions> = {
     inputs: noInput,
     mark: 'reads',
     name: 'permissions.list',
-    summary: 'List the permissions the program asks of this Mac: why each, whether it is required, how it stands.',
+    summary:
+        'List the permissions the program asks of this Mac: why each, whether it is required, how it stands.',
 };
 
 // invariant: asking changes nothing of a machine: it shows the owner a pane of this Mac's settings and gives nothing,
@@ -86,5 +87,6 @@ export const ask: Reads<typeof permissionInput, Asked> = {
     inputs: permissionInput,
     mark: 'reads',
     name: 'permissions.ask',
-    summary: 'Ask this Mac for a permission: open the place of System Settings where its owner gives it.',
+    summary:
+        'Ask this Mac for a permission: open the place of System Settings where its owner gives it.',
 };

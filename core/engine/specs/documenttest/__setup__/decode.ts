@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { Document as Page } from '../../../kernel/page/page.ts';
+import type { Document as Page } from '../../../../kernel/page/page.ts';
 
 // value: every closed list of a document, by the union it is in the kernel, with each kind of it by the name of its
 // type: what a value of that list is read as, by the word it says under `kind`.
@@ -47,13 +47,15 @@ type Declared = {
     readonly words: ReadonlyMap<string, string>;
 };
 
-const kernelPage = fileURLToPath(new URL('../../../kernel/page', import.meta.url));
+const kernelPage = fileURLToPath(new URL('../../../../kernel/page', import.meta.url));
 
 function fieldsOf(body: string): readonly Field[] {
     return body
         .split(';')
         .map((line) => /readonly (?<key>\w+)\??: (?<type>[^;]+)/u.exec(line.trim())?.groups)
-        .flatMap((one) => (one === undefined ? [] : [{ key: one.key ?? '', type: one.type?.trim() ?? '' }]));
+        .flatMap((one) =>
+            one === undefined ? [] : [{ key: one.key ?? '', type: one.type?.trim() ?? '' }],
+        );
 }
 
 function declaredOf(): Declared {
@@ -62,10 +64,13 @@ function declaredOf(): Declared {
         .map((name) => readFileSync(join(kernelPage, name), 'utf8'))
         .join('\n');
     const types = [...sources.matchAll(/export type (?<name>\w+) = \{(?<body>[^}]*)\};/gu)];
-    const fields = new Map(types.map((one) => [one.groups?.name ?? '', fieldsOf(one.groups?.body ?? '')]));
+    const fields = new Map(
+        types.map((one) => [one.groups?.name ?? '', fieldsOf(one.groups?.body ?? '')]),
+    );
     const words = new Map(
         types.flatMap((one) => {
-            const word = /readonly kind: '(?<word>[^']+)'/u.exec(one.groups?.body ?? '')?.groups?.word;
+            const word = /readonly kind: '(?<word>[^']+)'/u.exec(one.groups?.body ?? '')?.groups
+                ?.word;
             return word === undefined ? [] : [[one.groups?.name ?? '', word] as const];
         }),
     );
@@ -146,6 +151,10 @@ function intoClosed(raw: unknown, union: string, at: string): void {
     intoFields(keys, kind, `${at}.${said}`);
 }
 
+function isKind(type: string): boolean {
+    return Object.values(closed).some((members) => members.includes(type));
+}
+
 // invariant: a value of a closed list held by its own type, as a card holds the switch a setting is changed with,
 // still says its kind: the word is the one of its type, and it is read off before its fields.
 function intoStruct(raw: unknown, type: string, at: string): void {
@@ -153,7 +162,7 @@ function intoStruct(raw: unknown, type: string, at: string): void {
     if (keys === undefined) {
         throw new TypeError(`${at}: json: no object is written where page.${type} is held`);
     }
-    const word = Object.values(closed).some((kinds) => kinds.includes(type)) ? declared.words.get(type) : undefined;
+    const word = isKind(type) ? declared.words.get(type) : undefined;
     if (word !== undefined && keys.kind !== word) {
         throw new TypeError(
             `${at}: says the kind ${JSON.stringify(keys.kind ?? '')}, where its place holds a ${JSON.stringify(word)}`,
@@ -163,22 +172,23 @@ function intoStruct(raw: unknown, type: string, at: string): void {
 }
 
 function intoFields(keys: Readonly<Record<string, unknown>>, type: string, at: string): void {
-    const fields = (declared.fields.get(type) ?? []).filter((field) => field.key !== 'kind' || !isKind(type));
+    const fields = (declared.fields.get(type) ?? []).filter(
+        (field) => field.key !== 'kind' || !isKind(type),
+    );
     for (const field of fields) {
         if (Object.hasOwn(keys, field.key)) {
             into(keys[field.key], field.type, `${at}.${field.key}`);
         }
     }
     const left = Object.keys(keys)
-        .filter((key) => !fields.some((field) => field.key === key) && !(key === 'kind' && isKind(type)))
+        .filter(
+            (key) =>
+                !fields.some((field) => field.key === key) && !(key === 'kind' && isKind(type)),
+        )
         .toSorted();
     if (left.length > 0) {
         throw new TypeError(`${at}: the kernel has no place for [${left.join(' ')}]`);
     }
-}
-
-function isKind(type: string): boolean {
-    return Object.values(closed).some((kinds) => kinds.includes(type));
 }
 
 // invariant: the document read is the one judged: what was written, every key of it given a place by the kernel.

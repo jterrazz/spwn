@@ -33,7 +33,12 @@ export async function run(
 }
 
 // value: one row of the list, as the wire carries it.
-export type Row = { readonly ask: string; readonly name: string; readonly state: string; readonly unread: string };
+export type Row = {
+    readonly ask: string;
+    readonly name: string;
+    readonly state: string;
+    readonly unread: string;
+};
 
 function text(value: unknown, key: string): string {
     if (typeof value !== 'object' || value === null) {

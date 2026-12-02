@@ -9,7 +9,12 @@ describe('permission', () => {
         const required = program.filter((one) => one.required).map((one) => one.name);
 
         // Then - the four of the Permissions page, Local Network alone required
-        expect(names).toStrictEqual(['Local Network', 'Open at login', 'Notifications', 'Touch ID']);
+        expect(names).toStrictEqual([
+            'Local Network',
+            'Open at login',
+            'Notifications',
+            'Touch ID',
+        ]);
         expect(required).toStrictEqual(['Local Network']);
     });
 
@@ -28,9 +33,9 @@ describe('permission', () => {
         ];
 
         // When - each is read
-        const read = cases.map(([state]) => said(state));
+        const read: readonly string[] = cases.map(([state]) => said(state));
 
         // Then - a word of the four is itself, and every other word is not read: none becomes granted
-        expect(read).toStrictEqual(cases.map(([, want]) => want));
+        expect(read).toStrictEqual(cases.map((one) => one[1]));
     });
 });

@@ -2,11 +2,20 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { alreadyGranted, noPermission, notOpened } from '../../contract/permissions.ts';
 import type {
     Asked,
-    Permission as Row,
-    PermissionInput,
     Permissions as Listed,
+    PermissionInput,
+    Permission as Row,
 } from '../../contract/permissions.ts';
-import { asks, granted, named, notRead, program, readByWindow, said, unread } from '../domain/permission.ts';
+import {
+    asks,
+    granted,
+    named,
+    notRead,
+    program,
+    readByWindow,
+    said,
+    unread,
+} from '../domain/permission.ts';
 import type { Permission, State } from '../domain/permission.ts';
 import type { Settings, Told } from './gateway/gateway.ts';
 
@@ -53,7 +62,9 @@ export class Permissions {
                 return row(
                     permission,
                     state,
-                    fails ? 'what the window of Spwn Next told could not be read' : unread(permission),
+                    fails
+                        ? 'what the window of Spwn Next told could not be read'
+                        : unread(permission),
                 );
             }),
         };
@@ -68,7 +79,9 @@ export class Permissions {
             throw noPermission.of(input.permission);
         }
         const listed = await this.list(context);
-        if (listed.permissions.some((one) => one.name === permission.name && one.state === granted)) {
+        if (
+            listed.permissions.some((one) => one.name === permission.name && one.state === granted)
+        ) {
             throw alreadyGranted.of(input.permission);
         }
         await this.#settings.open(context, permission.pane).catch((error: unknown) => {
