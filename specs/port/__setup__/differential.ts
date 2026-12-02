@@ -1,13 +1,6 @@
 import { createHash } from 'node:crypto';
-import {
-    existsSync,
-    lstatSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    writeFileSync,
-} from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 // value: one engine a differential asks: the line it answers, what it left in its home once ended, and its end.
 export interface Side {
@@ -37,7 +30,7 @@ const unshared: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     'engine.status': { pid: 0, since: '0001-01-01T00:00:00Z' },
 };
 
-function document(text: string): unknown {
+export function document(text: string): unknown {
     try {
         return JSON.parse(text);
     } catch {
@@ -45,7 +38,7 @@ function document(text: string): unknown {
     }
 }
 
-function field(of: unknown, name: string): unknown {
+export function field(of: unknown, name: string): unknown {
     return typeof of === 'object' && of !== null ? Reflect.get(of, name) : undefined;
 }
 
@@ -127,9 +120,11 @@ function judged(
             if (one.oracle === one.port) {
                 return row === undefined
                     ? []
-                    : [`${name}: a row lets it differ, and both engines told ${port}: the row is stale`];
+                    : [
+                          `${name}: a row lets it differ, and both engines told ${port}: the row is stale`,
+                      ];
             }
-            if (row !== undefined && row.oracle === oracle && row.now === port) {
+            if (row?.oracle === oracle && row.now === port) {
                 return [];
             }
             const written =
@@ -188,7 +183,10 @@ export function listed(
                 .map((call) => `the port declares ${call}, which the oracle does not compose`),
             ...oracle
                 .filter((call) => !declared.has(call) && !owed.has(call))
-                .map((call) => `the port does not declare ${call}, and no line of untranslated.txt owes it`),
+                .map(
+                    (call) =>
+                        `the port does not declare ${call}, and no line of untranslated.txt owes it`,
+                ),
             ...[...owed]
                 .filter((call) => declared.has(call) || !composed.has(call))
                 .map((call) =>
@@ -236,79 +234,6 @@ export function tree(home: string): readonly string[] {
     return found.toSorted();
 }
 
-// value: where both engines answer in a home, as `core/kernel/configuration/place` draws it for each.
-const socketIn = '.local/state/spwn-next/engine.sock';
-
-// value: what one connection to a socket reads back to the line asked on it, until the engine closes it; nothing
-// when no engine answers there.
-async function asked(path: string, line: string): Promise<string> {
-    const decoder = new TextDecoder();
-    const ended = Promise.withResolvers<string>();
-    let read = '';
-    try {
-        const socket = await Bun.connect({
-            socket: {
-                close: () => {
-                    ended.resolve(read);
-                },
-                data: (_socket, chunk) => {
-                    read += decoder.decode(chunk);
-                },
-                end: (one) => {
-                    one.end();
-                },
-                error: () => {
-                    ended.resolve(read);
-                },
-            },
-            unix: path,
-        });
-        socket.write(`${line}\n`);
-    } catch {
-        return '';
-    }
-    return await ended.promise;
-}
-
-// value: the line every engine answers once it is open, which the differential waits on before it asks anything.
-export const opening = '{"call":"engine.status","input":{}}';
-
-// invariant: an engine started for a differential runs from its home with that home and the PATH given alone, and
-// what the proof adds; it is open once its socket answers `opening`, waited on for at most twenty seconds, and it ends
-// when its stdin closes.
-export async function started(
-    command: readonly string[],
-    on: { readonly home: string; readonly path: string },
-    adds: Readonly<Record<string, string>> = {},
-): Promise<Side> {
-    const engine = Bun.spawn([...command], {
-        cwd: on.home,
-        env: { ...adds, HOME: on.home, PATH: on.path },
-        stderr: 'pipe',
-        stdin: 'pipe',
-        stdout: 'ignore',
-    });
-    const socket = join(on.home, socketIn);
-    let open = false;
-    for (let tries = 0; tries < 200 && !open && engine.exitCode === null; tries += 1) {
-        open = (await asked(socket, opening)) !== '';
-        await Bun.sleep(open ? 0 : 100);
-    }
-    if (!open) {
-        engine.kill();
-        const said = await new Response(engine.stderr).text();
-        throw new Error(`${command.join(' ')} never answered in ${on.home}: ${said}`);
-    }
-    return {
-        ask: async (line) => normalized(line, await asked(socket, line), on.home),
-        end: async () => {
-            await engine.stdin.end();
-            await engine.exited;
-        },
-        left: () => tree(on.home),
-    };
-}
-
 // value: what a world of fake systems kept of an engine once it ended: each program the engine ran, and the kit's last
 // state, each with the world's folder and home written as the recording writes them.
 export type Settled = { readonly ran: readonly string[]; readonly state: string };
@@ -325,7 +250,8 @@ export function settled(world: {
 }): Settled {
     const placed = (text: string): string =>
         text.replaceAll(world.home, ownHome).replaceAll(world.folder, ownWorld);
-    const state = JSON.stringify(field(document(readFileSync(join(world.folder, 'world.json'), 'utf8')), 'state'));
+    const text = readFileSync(join(world.folder, 'world.json'), 'utf8');
+    const state = JSON.stringify(field(document(text), 'state'));
     return { ran: world.close().ran.map(placed), state: placed(state) };
 }
 
@@ -340,92 +266,4 @@ export function settledAlike(oracle: Settled, port: Settled): readonly string[] 
             ? []
             : [`the oracle left the kit in ${oracle.state}, the port in ${port.state}`]),
     ];
-}
-
-type Frozen = {
-    readonly calls: readonly string[];
-    readonly left: readonly string[];
-    readonly settled: Settled;
-    readonly told: Readonly<Record<string, string>>;
-};
-
-function texts(of: unknown): readonly string[] {
-    return Array.isArray(of) ? of.filter((one) => typeof one === 'string') : [];
-}
-
-function thawed(fixture: string): Frozen {
-    const read = document(readFileSync(fixture, 'utf8'));
-    const told = field(read, 'told');
-    const state = field(field(read, 'settled'), 'state');
-    return {
-        calls: texts(field(read, 'calls')),
-        left: texts(field(read, 'left')),
-        settled: {
-            ran: texts(field(field(read, 'settled'), 'ran')),
-            state: typeof state === 'string' ? state : '',
-        },
-        told:
-            typeof told === 'object' && told !== null
-                ? Object.fromEntries(
-                      Object.entries(told).filter(
-                          (one): one is [string, string] => typeof one[1] === 'string',
-                      ),
-                  )
-                : {},
-    };
-}
-
-// value: the calls the oracle composed when its answers were frozen, as the fixture keeps them.
-export function frozenCalls(fixture: string): readonly string[] {
-    return existsSync(fixture) ? thawed(fixture).calls : [];
-}
-
-// value: what the oracle's world kept when its answers were frozen; nothing ran and no state for a fixture that has none.
-export function frozenSettled(fixture: string): Settled {
-    return existsSync(fixture) ? thawed(fixture).settled : { ran: [], state: '' };
-}
-
-// value: a side recorded, which `keep` writes to its fixture, with what its world kept, once the run that asked it is
-// judged green.
-export type Recorded = Side & { readonly keep: (world?: Settled) => void };
-
-// invariant: a side recorded answers as the side it wraps and writes nothing as it ends; `keep`, called once the
-// comparison is green and never before, writes the calls the oracle composes, each line asked with its answer, the
-// files left and what its world kept, to the fixture: the oracle's answers frozen, for the day its Go is gone.
-export function recorded(side: Side, fixture: string, calls: readonly string[] = []): Recorded {
-    const told: Record<string, string> = {};
-    let left: readonly string[] = [];
-    return {
-        ask: async (line) => {
-            const answer = await side.ask(line);
-            told[line] = answer;
-            return answer;
-        },
-        end: async () => {
-            await side.end();
-            left = side.left();
-        },
-        keep: (world = { ran: [], state: '' }) => {
-            const kept: Frozen = { calls, left, settled: world, told };
-            mkdirSync(dirname(fixture), { recursive: true });
-            writeFileSync(fixture, `${JSON.stringify(kept, undefined, 4)}\n`);
-        },
-        left: () => side.left(),
-    };
-}
-
-// invariant: a frozen oracle answers each line as the fixture recorded it, and a line it was never asked as no
-// answer at all, so a line added after the Go is gone cannot pass for one the oracle answered.
-export function frozen(fixture: string): Side {
-    const kept = existsSync(fixture)
-        ? thawed(fixture)
-        : { calls: [], left: [], settled: { ran: [], state: '' }, told: {} };
-    return {
-        ask: async (line) =>
-            await Promise.resolve(kept.told[line] ?? `the frozen oracle was never asked ${line}\n`),
-        end: async () => {
-            await Promise.resolve();
-        },
-        left: () => kept.left,
-    };
 }

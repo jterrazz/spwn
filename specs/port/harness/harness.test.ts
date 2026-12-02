@@ -4,15 +4,14 @@ import { join } from 'node:path';
 
 import {
     compare,
-    frozen,
     listed,
     normalized,
     ownHome,
-    recorded,
     settledAlike,
     tree,
 } from '../__setup__/differential.ts';
 import type { Side, Told } from '../__setup__/differential.ts';
+import { frozen, recorded } from '../__setup__/frozen.ts';
 import { heldTo } from '../__setup__/sum.ts';
 
 const folders: string[] = [];
@@ -45,6 +44,10 @@ const status = '{"call":"engine.status","input":{}}';
 const unknown = '{"call":"no.such","input":{}}';
 const refusal = '{"failure":{"code":"call.unknown"}}\n';
 
+function said(pid: string, since: string): string {
+    return `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
+}
+
 describe('harness', () => {
     test('two engines that tell every line alike and leave the same files differ in nothing', async () => {
         // Given - the same answers and the same files on both sides
@@ -68,7 +71,7 @@ describe('harness', () => {
         const oracle = scripted({ [unknown]: refusal });
         const port = scripted({ [unknown]: '{"failure":{"code":"call.other"}}\n' });
         const found = await compare([unknown], oracle, port, none);
-        const listed = await compare([unknown], oracle, port, {
+        const letThrough = await compare([unknown], oracle, port, {
             left: new Set(),
             lines: new Map([
                 [
@@ -82,7 +85,7 @@ describe('harness', () => {
         });
 
         // Then - named by its call with both answers, and let through by its row alone
-        expect([found.differences, listed.differences]).toStrictEqual([
+        expect([found.differences, letThrough.differences]).toStrictEqual([
             [
                 'no.such: the oracle told {"failure":{"code":"call.unknown"}}, the port told {"failure":{"code":"call.other"}}',
             ],
@@ -91,8 +94,7 @@ describe('harness', () => {
     });
 
     test('a row lets through only the answers it writes, and fails once both engines agree or its line goes unasked', async () => {
-        // Given - a row for the status whose cells are no answer, a port that breaks the status, and a row of a line
-        // both engines tell alike
+        // Given - a row for the status whose cells are no answer, a port that breaks the status, and a row of a line both engines tell alike
         const oracle = scripted({ [status]: '{"answer":{"open":true}}\n', [unknown]: refusal });
         const broken = scripted({ [status]: '{"answer":{"open":false}}\n', [unknown]: refusal });
         const loose = await compare([status], oracle, broken, {
@@ -178,8 +180,6 @@ describe('harness', () => {
 
     test('a status whose process or moment has no shape of its own is compared as it is told', () => {
         // Given - the reader's attack: a port telling a pid of no process and a moment that is no time
-        const said = (pid: string, since: string): string =>
-            `{"answer":{"open":true,"pid":${pid},"since":${since},"socket":"/tmp/h/s"}}\n`;
         const shaped = [
             ['-1', '"2026-12-02T03:00:00Z"'],
             ['"4242"', '"2026-12-02T03:00:00Z"'],
@@ -236,9 +236,10 @@ describe('harness', () => {
     });
 
     test('a file left with the same path and mode and another content differs, its own home written aside', async () => {
-        // Given - the reader's attack: the port leaving a file of other bytes where the oracle left its own; then two
-        // files that differ only by the home each names
-        const homes = [fixture(), fixture(), fixture(), fixture()].map((one) => one.replace(/\/oracle\.json$/u, ''));
+        // Given - the reader's attack: the port leaving a file of other bytes where the oracle left its own; then two files that differ only by the home each names
+        const homes = [fixture(), fixture(), fixture(), fixture()].map((one) =>
+            one.replace(/\/oracle\.json$/u, ''),
+        );
         const [theirs = '', ours = '', placedA = '', placedB = ''] = homes;
         writeFileSync(join(theirs, 'state.yaml'), 'open: true\n', { mode: 0o600 });
         writeFileSync(join(ours, 'state.yaml'), 'open: false\n', { mode: 0o600 });
@@ -254,7 +255,9 @@ describe('harness', () => {
 
         // Then - the other bytes are named on both sides, and the two homes are one
         expect([other.differences.length, placed.differences]).toStrictEqual([2, []]);
-        expect(other.differences[0]).toMatch(/^the oracle left state\.yaml file 600 [0-9a-f]{64}$/u);
+        expect(other.differences[0]).toMatch(
+            /^the oracle left state\.yaml file 600 [0-9a-f]{64}$/u,
+        );
     });
 
     test('two engines that ran other programs, or left the kit in another state, differ', () => {

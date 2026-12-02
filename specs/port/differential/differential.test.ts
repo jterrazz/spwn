@@ -6,19 +6,17 @@ import { join, resolve } from 'node:path';
 
 import {
     compare,
-    frozen,
-    frozenCalls,
-    frozenSettled,
     listed,
-    opening,
+    normalized,
     pathOf,
-    recorded,
     settled,
     settledAlike,
-    started,
+    tree,
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
-import { callBy, divergences, engines, leftBy, untranslated } from '../__setup__/ledger.ts';
+import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
+import { divergences, engines, untranslated } from '../__setup__/ledger.ts';
+import { callBy, leftBy } from '../__setup__/owing.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -95,6 +93,78 @@ function line(call: string): string {
     return JSON.stringify({ call, input: {} });
 }
 
+// value: where both engines answer in a home, as `core/kernel/configuration/place` draws it for each.
+const socketIn = '.local/state/spwn-next/engine.sock';
+
+// value: what one connection to a socket reads back to the line asked on it, until the engine closes it; nothing
+// when no engine answers there.
+async function answerOn(path: string, asking: string): Promise<string> {
+    const decoder = new TextDecoder();
+    const ended = Promise.withResolvers<string>();
+    let read = '';
+    try {
+        const socket = await Bun.connect({
+            socket: {
+                close: () => {
+                    ended.resolve(read);
+                },
+                data: (_socket, chunk) => {
+                    read += decoder.decode(chunk);
+                },
+                end: (one) => {
+                    one.end();
+                },
+                error: () => {
+                    ended.resolve(read);
+                },
+            },
+            unix: path,
+        });
+        socket.write(`${asking}\n`);
+    } catch {
+        return '';
+    }
+    return await ended.promise;
+}
+
+// value: the line every engine answers once it is open, which the differential waits on before it asks anything.
+const opening = '{"call":"engine.status","input":{}}';
+
+// invariant: an engine started for a differential runs from its home with that home and the PATH given alone, and
+// what the proof adds; it is open once its socket answers `opening`, waited on for at most twenty seconds, and it ends
+// when its stdin closes.
+async function started(
+    command: readonly string[],
+    on: { readonly home: string; readonly path: string },
+): Promise<Side> {
+    const engine = Bun.spawn([...command], {
+        cwd: on.home,
+        env: { HOME: on.home, PATH: on.path },
+        stderr: 'pipe',
+        stdin: 'pipe',
+        stdout: 'ignore',
+    });
+    const socket = join(on.home, socketIn);
+    let open = false;
+    for (let tries = 0; tries < 200 && !open && engine.exitCode === null; tries += 1) {
+        open = (await answerOn(socket, opening)) !== '';
+        await Bun.sleep(open ? 0 : 100);
+    }
+    if (!open) {
+        engine.kill();
+        const said = await new Response(engine.stderr).text();
+        throw new Error(`${command.join(' ')} never answered in ${on.home}: ${said}`);
+    }
+    return {
+        ask: async (asking) => normalized(asking, await answerOn(socket, asking), on.home),
+        end: async () => {
+            await engine.stdin.end();
+            await engine.exited;
+        },
+        left: () => tree(on.home),
+    };
+}
+
 // value: what the differential lets differ: the lines a row of the two engines writes with both answers, the paths a
 // row of the files left writes, and the files the port owes, each a line `differential::<path>` of `untranslated.txt`.
 function allowed(): Allowed {
@@ -114,13 +184,15 @@ function allowed(): Allowed {
 }
 
 // value: each path let differ that no engine left otherwise this run: a row or a line that no longer holds.
+function at(entries: readonly string[], path: string): string {
+    return entries.filter((one) => pathOf(one) === path).join('\n');
+}
+
 function stale(
     left: ReadonlySet<string>,
     oracleLeft: readonly string[],
     portLeft: readonly string[],
 ): readonly string[] {
-    const at = (entries: readonly string[], path: string): string =>
-        entries.filter((one) => pathOf(one) === path).join('\n');
     return [...left].filter((path) => at(oracleLeft, path) === at(portLeft, path));
 }
 
@@ -174,8 +246,7 @@ describe('differential', () => {
             keepSums(sumFile, { fixture: fileSum(fixture), source: kept.source });
         }
 
-        // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, the
-        // fixture is the one recorded, and the list of what is compared is the one kept
+        // Then - nothing differs that no divergence lets through, every call the port does not declare is owed, the fixture is the one recorded, and the list of what is compared is the one kept
         expect([fixtureSum, lists.differences, found.differences, unused, worlds]).toStrictEqual([
             [],
             [],

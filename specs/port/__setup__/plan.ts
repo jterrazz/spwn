@@ -10,7 +10,4 @@ const read = (path: string): { readonly name: string; readonly text: string } =>
     name: basename(path),
     text: readFileSync(path, 'utf8'),
 });
-writeFileSync(
-    join(resolve(import.meta.dir, '..'), 'lots.txt'),
-    lotsFile(read(plan), read(merged)),
-);
+writeFileSync(join(resolve(import.meta.dir, '..'), 'lots.txt'), lotsFile(read(plan), read(merged)));

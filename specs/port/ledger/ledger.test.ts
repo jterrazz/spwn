@@ -1,17 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import {
-    divergences,
-    engines,
-    floors,
-    held,
-    lots,
-    owed,
-    ratcheted,
-    untranslated,
-} from '../__setup__/ledger.ts';
+import { divergences, engines, lots, untranslated } from '../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../__setup__/lots.ts';
+import { floors, held, owed, ratcheted } from '../__setup__/owing.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -36,7 +28,9 @@ describe('ledger', () => {
         const ledger = untranslated(read('untranslated.txt'));
         const plan = lots(read('lots.txt'));
         const merged = mergedBy(
-            Bun.spawnSync(['git', 'log', '--merges', '--format=%s', 'HEAD'], { cwd: root }).stdout.toString(),
+            Bun.spawnSync(['git', 'log', '--merges', '--format=%s', 'HEAD'], {
+                cwd: root,
+            }).stdout.toString(),
         );
 
         // Then - each line is read, its test is in its file, and the lot that owes it is a lot of the plan not merged
@@ -46,8 +40,7 @@ describe('ledger', () => {
     });
 
     test('a lot the plan never wrote, a lot merged, and a function that is no Go test owe nothing', () => {
-        // Given - the reader's attack: lots.txt written by hand with a made-up lot, a line owed by a lot already merged,
-        // and `func main(` standing for a Go test; then the lots the plan writes
+        // Given - the reader's attack: lots.txt written by hand with a made-up lot, a line owed by a lot already merged, and `func main(` standing for a Go test; then the lots the plan writes
         const plan = [
             '## 5. The lots',
             '| Id | Sentence |',
@@ -60,14 +53,17 @@ describe('ledger', () => {
             '1. **DOOR-LOAD**: a lot; V-01 and ADR-027 are no lot; T0-GEN is split into T0-GEN-1 and T5-GEN; ML-KEM.',
         ].join('\n');
         const merges = '# merges\n- t0-wire (32c206005) -> cd4f92bbf\n';
-        const written = lotsFile({ name: 'PLAN.md', text: plan }, { name: 'MERGED.md', text: merges });
-        const lines = untranslated(
+        const written = lotsFile(
+            { name: 'PLAN.md', text: plan },
+            { name: 'MERGED.md', text: merges },
+        );
+        const { lines } = untranslated(
             [
                 'specs/port/calls/driver/main.go::main owed by DOOR-LOAD: no test',
                 'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T0-WIRE: merged',
                 'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock owed by T9-MADE-UP: no lot',
             ].join('\n'),
-        ).lines;
+        );
 
         // Then - the plan's lots alone, the merged one out, and each line named with why
         expect(planned(plan, merges).map((one) => one.id)).toStrictEqual([
@@ -76,8 +72,13 @@ describe('ledger', () => {
             'T0-GEN-1',
             'T5-GEN',
         ]);
-        expect([lots('T9-MADE-UP: by hand\n').size, lots(written).has('T5-GEN')]).toStrictEqual([0, true]);
-        expect(owed(root, lines, lots(written), mergedBy('merge(lot/t0-wire): the socket\n'))).toStrictEqual([
+        expect([lots('T9-MADE-UP: by hand\n').size, lots(written).has('T5-GEN')]).toStrictEqual([
+            0,
+            true,
+        ]);
+        expect(
+            owed(root, lines, lots(written), mergedBy('merge(lot/t0-wire): the socket\n')),
+        ).toStrictEqual([
             'specs/port/calls/driver/main.go holds no Go test main',
             'untranslated.txt:2: TestARefusedBindLeavesNoPidInTheLock is owed by T0-WIRE, a lot already merged',
             'untranslated.txt:3: TestARefusedBindLeavesNoPidInTheLock is owed by T9-MADE-UP, which is no lot of the plan',
@@ -133,9 +134,9 @@ describe('ledger', () => {
         const lines = untranslated(read('untranslated.txt')).lines.length;
 
         // Then - neither has moved past its floor, nor away from it
-        expect(typeof kept === 'string' ? [kept] : ratcheted(kept, { compared, untranslated: lines })).toStrictEqual(
-            [],
-        );
+        expect(
+            typeof kept === 'string' ? [kept] : ratcheted(kept, { compared, untranslated: lines }),
+        ).toStrictEqual([]);
     });
 
     test('a call dropped from the comparison, or a line added untranslated, is past its floor', () => {
@@ -160,8 +161,7 @@ describe('ledger', () => {
     });
 
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
-        // Given - the reader's attack: the status let through by cells that are no answer and a test that is the
-        // ledger itself; then a test named by its words alone, in a file that declares no test of that name
+        // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
         const rows = divergences(
             [
                 `## ${engines}`,
