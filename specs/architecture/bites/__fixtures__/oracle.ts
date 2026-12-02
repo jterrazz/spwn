@@ -16,4 +16,14 @@ export const fixturesI27: readonly Fixture[] = [
         patch: { 'main.go': 'package main\n' },
         says: [`main.go: ${outside}`],
     },
+    {
+        rule: 'I-27',
+        breaks: 'a module, its sums and a workspace of Go at the root',
+        patch: {
+            'go.mod': 'module spwn.sh\n',
+            'go.sum': 'golang.org/x/sys v0.1.0 h1:\n',
+            'go.work': 'go 1.27\n',
+        },
+        says: [`go.mod: ${outside}`, `go.sum: ${outside}`, `go.work: ${outside}`],
+    },
 ];

@@ -5,13 +5,17 @@ import { artefact } from '../tree.ts';
 // value: the folder of what the port leaves behind: the oracle's module, `__legacy__/go`, and the old product beside it.
 const leaving = '__legacy__';
 
+// value: the files of a Go module that are no source: its declaration, its sums, and a workspace over modules.
+const modules: ReadonlySet<string> = new Set(['go.mod', 'go.sum', 'go.work']);
+
 function isGo(path: string): boolean {
-    return path.endsWith('.go');
+    return path.endsWith('.go') || modules.has(path.slice(path.lastIndexOf('/') + 1));
 }
 
 // invariant: the root is the port's, TypeScript with the native corner's Rust and Swift: the Go of the rework is the
-// oracle, frozen in `__legacy__/go`, so a file of Go anywhere outside `__legacy__/` is Go the port would have to answer
-// for, and is refused.
+// oracle, frozen in `__legacy__/go`, so a file of Go anywhere outside `__legacy__/`, a source or the `go.mod`, `go.sum`
+// or `go.work` that would make a module or a workspace of the root, is Go the port would have to answer for, and is
+// refused.
 export const rooted: Rule = {
     check: (tree) =>
         tree.files
