@@ -1,66 +1,28 @@
-// value: the hosts a suite may run on: any Linux bench, a marked Linux guest alone, or the marked macOS guest alone.
-export type HostClass = 'linux-any' | 'linux-marked' | 'macos-marked';
+import type { Scope } from './inputs.ts';
+import type { Tree } from './tree.ts';
 
-// value: one suite of the merger's gate: the command it runs from the root of a clone, where it may run, whether it
-// loads a host enough to count as a heavy run on the mini, whether its passes are reused only after two, and the
-// seconds it took when it was last measured on bench 4 (8 vCPU), the cost a new store starts from.
+// value: one suite of the gate: the command it runs from the root of a clone, what its key is declared from, and
+// whether its passes are reused only after two.
 export interface Suite {
-    readonly class: HostClass;
     readonly command: readonly string[];
     readonly flaky: boolean;
-    readonly heavy: boolean;
     readonly id: string;
-    readonly seconds: number;
+    readonly scope: Scope;
 }
 
 const make = (target: readonly string[]): readonly string[] => ['make', ...target];
 
-// invariant: the suites are the merger's gate (`toolkit/t0/merger-t0-gate.sh` and `merger-mac-gate.sh` of the
-// programme), one per exit code it writes, each the same command; the ones that run real engines, browsers or
-// processes on a clock are flaky, and the ones that held a host near its cores for minutes are heavy.
-export const suites: readonly Suite[] = [
+const wholeTree: Scope = { kind: 'tree' };
+
+// invariant: the suites with no brick are the merger's gate (`toolkit/t0/merger-t0-gate.sh` of the programme) less its
+// `test` and `skeleton`, which `rest-test` and one `brick-test` per brick replace: the same `bun test` of the same
+// members, cut by brick; the ones that run real engines, browsers or processes on a clock are flaky.
+const treeSuites: readonly Suite[] = [
+    { command: make(['lint']), flaky: false, id: 'lint', scope: wholeTree },
+    { command: make(['rest-test']), flaky: false, id: 'rest', scope: wholeTree },
+    { command: make(['oracle-skeleton']), flaky: false, id: 'oracle-skeleton', scope: wholeTree },
+    { command: make(['oracle-check']), flaky: false, id: 'oracle-check', scope: wholeTree },
     {
-        class: 'linux-any',
-        command: make(['lint']),
-        flaky: false,
-        heavy: false,
-        id: 'lint',
-        seconds: 40,
-    },
-    {
-        class: 'linux-any',
-        command: make(['test']),
-        flaky: false,
-        heavy: true,
-        id: 'test',
-        seconds: 90,
-    },
-    {
-        class: 'linux-any',
-        command: make(['skeleton']),
-        flaky: false,
-        heavy: true,
-        id: 'skeleton',
-        seconds: 90,
-    },
-    {
-        class: 'linux-any',
-        command: make(['oracle-skeleton']),
-        flaky: false,
-        heavy: true,
-        id: 'oracle-skeleton',
-        seconds: 170,
-    },
-    {
-        class: 'linux-any',
-        command: make(['oracle-check']),
-        flaky: false,
-        heavy: true,
-        id: 'oracle-check',
-        seconds: 170,
-    },
-    {
-        class: 'linux-marked',
         command: [
             'corepack',
             'pnpm',
@@ -71,60 +33,45 @@ export const suites: readonly Suite[] = [
             '--no-file-parallelism',
         ],
         flaky: true,
-        heavy: true,
         id: 'stories',
-        seconds: 140,
+        scope: wholeTree,
     },
+    { command: make(['darwin']), flaky: false, id: 'darwin', scope: wholeTree },
+    { command: make(['oracle-world']), flaky: true, id: 'oracle-world', scope: wholeTree },
     {
-        class: 'linux-any',
-        command: make(['darwin']),
-        flaky: false,
-        heavy: false,
-        id: 'darwin',
-        seconds: 20,
-    },
-    {
-        class: 'linux-marked',
-        command: make(['oracle-world']),
-        flaky: true,
-        heavy: false,
-        id: 'oracle-world',
-        seconds: 60,
-    },
-    {
-        class: 'linux-any',
         command: make(['port-layer', 'LAYER=core/kernel']),
         flaky: false,
-        heavy: false,
         id: 'port-layer',
-        seconds: 40,
+        scope: wholeTree,
     },
     {
-        class: 'linux-marked',
         command: make(['port-differential', 'ORACLE=built']),
         flaky: true,
-        heavy: false,
         id: 'port-differential',
-        seconds: 60,
+        scope: wholeTree,
     },
-    {
-        class: 'linux-any',
-        command: make(['port-stories']),
-        flaky: true,
-        heavy: true,
-        id: 'port-stories',
-        seconds: 120,
-    },
-    {
-        class: 'macos-marked',
-        command: make(['-k', 'mac']),
-        flaky: true,
-        heavy: true,
-        id: 'mac',
-        seconds: 900,
-    },
+    { command: make(['port-stories']), flaky: true, id: 'port-stories', scope: wholeTree },
 ];
 
-export function suiteNamed(id: string): Suite | undefined {
-    return suites.find((suite) => suite.id === id);
+// invariant: a brick that holds a test file has a suite of its own, `make brick-test BRICK=<its folder>`, keyed on its
+// folder and the folders of its transitive needs.
+function brickSuites(tree: Tree, bricks: readonly string[]): Suite[] {
+    const tested = (brick: string): boolean =>
+        [...tree.entries.keys()].some(
+            (path) => path.startsWith(`${brick}/`) && path.endsWith('.test.ts'),
+        );
+    return bricks
+        .filter(tested)
+        .toSorted()
+        .map((brick): Suite => ({
+            command: make(['brick-test', `BRICK=${brick}`]),
+            flaky: false,
+            id: `brick/${brick}`,
+            scope: { kind: 'brick', path: brick },
+        }));
+}
+
+// value: every suite of a tree: the suites of its bricks that hold tests, then the suites with no brick.
+export function suitesOf(tree: Tree, bricks: readonly string[]): Suite[] {
+    return [...brickSuites(tree, bricks), ...treeSuites];
 }

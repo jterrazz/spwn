@@ -19,13 +19,13 @@ function keyOf(repo: Repository): string {
 }
 
 describe('fixed', () => {
-    test('moves with the pinned Bun, a toolchain package, the oracle and the epoch, and with nothing a suite reads', () => {
-        // Given - a clone with a toolchain package, a pinned Bun, an oracle and an epoch
+    test('moves with the pinned Bun, a toolchain package, the lockfile and the epoch, and with nothing a suite reads', () => {
+        // Given - a clone with a toolchain package, a pinned Bun, a lockfile and an epoch
         const repo = repository({
             '.bun-version': '1.4.5\n',
             '.gitignore': '/.artifacts/\n',
-            '__legacy__/go/go.mod': 'module spwn.sh\n',
             'core/a.ts': 'export const a = 1;\n',
+            'pnpm-lock.yaml': 'lockfileVersion: 9\n',
             'specs/runner/epoch': '1\n',
         });
         made.push(repo);
@@ -40,7 +40,7 @@ describe('fixed', () => {
         keys.push(keyOf(repo));
         writeFileSync(join(repo.root, '.artifacts/packages/jterrazz-test-19.2.0.tgz'), 'two');
         keys.push(keyOf(repo));
-        repo.commit({ '__legacy__/go/go.mod': 'module spwn.sh\n\ngo 1.27\n' });
+        repo.commit({ 'pnpm-lock.yaml': 'lockfileVersion: 10\n' });
         keys.push(keyOf(repo));
         repo.commit({ 'specs/runner/epoch': '2\n' });
         keys.push(keyOf(repo));

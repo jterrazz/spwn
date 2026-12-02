@@ -8,9 +8,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Input } from './observe.ts';
 import { digestOf } from './tree.ts';
-import type { Tree } from './tree.ts';
+import type { Input, Tree } from './tree.ts';
 
 // value: what the store keeps of one set of inputs: the inputs, how often a run on them passed and failed, and how
 // long the last run took.
@@ -159,25 +158,4 @@ function contradict(folder: string, tree: Tree, failed: string): void {
             writeFileSync(join(folder, 'flaky'), `${digest}\n`);
         }
     }
-}
-
-// value: the last measured seconds of each suite, which the shards are cut by.
-export function costs(store: string): Record<string, number> {
-    const parsed = parsedAt(join(store, 'costs.json'));
-    if (!isRecord(parsed)) {
-        return {};
-    }
-    return Object.fromEntries(
-        Object.entries(parsed).filter(
-            (entry): entry is [string, number] => typeof entry[1] === 'number',
-        ),
-    );
-}
-
-export function measured(store: string, suite: string, seconds: number): void {
-    mkdirSync(store, { recursive: true });
-    writeAtomically(
-        join(store, 'costs.json'),
-        `${JSON.stringify({ ...costs(store), [suite]: seconds })}\n`,
-    );
 }

@@ -2,12 +2,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Input } from '../__setup__/observe.ts';
-import { observe } from '../__setup__/observe.ts';
 import { repository } from '../__setup__/repository.ts';
 import type { Repository } from '../__setup__/repository.ts';
 import { lookup, record } from '../__setup__/store.ts';
-import { keyed, treeOf } from '../__setup__/tree.ts';
+import { treeOf } from '../__setup__/tree.ts';
+import type { Input } from '../__setup__/tree.ts';
 
 // value: what a suite read: the source it tests, the names of its folder, and a file it looked for and did not find.
 const read: readonly Input[] = [
@@ -146,23 +145,5 @@ describe('store', () => {
 
         // Then - the pass is not reused on that tree
         expect(kept.hit()).toBe(false);
-    });
-
-    test('refuses to key a run that read a file git does not hold', () => {
-        // Given - a run that read a file of the clone that is no file of git
-        const kept = keptRuns();
-        const stray = {
-            act: 'read' as const,
-            argv: [],
-            found: true,
-            path: '/r/core/stray.ts',
-            pid: 1,
-        };
-        const observed = observe([stray], '/r', (path) => path);
-
-        // Then - it is unkeyable, the file named
-        expect(keyed(observed, treeOf(kept.repo.root), []).unkeyable).toStrictEqual([
-            'read core/stray.ts, which is no file of git at the commit and which the run did not write',
-        ]);
     });
 });

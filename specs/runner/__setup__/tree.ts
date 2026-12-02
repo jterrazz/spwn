@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { prepared } from './observe.ts';
-import type { Input, Observation } from './observe.ts';
+// value: one thing a run depends on, valued from git at the commit: what stands at a path (`entry`), the names a folder
+// holds (`names`), a folder's whole tree (`tree`), or the commit and every ref (`refs`).
+export interface Input {
+    readonly kind: 'entry' | 'names' | 'refs' | 'tree';
+    readonly path: string;
+}
 
 interface Entry {
     readonly id: string;
@@ -87,17 +91,4 @@ export function sumOf(lines: readonly string[]): string {
 // value: the digest of a run's inputs valued on a tree: the same inputs valued the same give the same digest.
 export function digestOf(tree: Tree, inputs: readonly Input[]): string {
     return sumOf(inputs.map((input) => `${input.kind}\t${input.path}\t${valueOf(tree, input)}`));
-}
-
-// invariant: a run is keyed only on what git holds: a path it found that is no path of the commit, outside the folders
-// made before the run, makes it unkeyable, since nothing in the key would change when that path did.
-export function keyed(observation: Observation, tree: Tree, cut: readonly string[]): Observation {
-    const strays = [...observation.present]
-        .filter((path) => path !== '' && !tree.entries.has(path) && !prepared.has(path))
-        .map(
-            (path) =>
-                `read ${path}, which is no file of git at the commit and which the run did not write`,
-        );
-    const shortened = cut.map((line) => `a call named a path strace did not print whole: ${line}`);
-    return { ...observation, unkeyable: [...observation.unkeyable, ...strays, ...shortened] };
 }

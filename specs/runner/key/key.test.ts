@@ -24,7 +24,7 @@ const files = {
     'core/d/d.ts': 'export const d = 1;\n',
     'docs/page.md': 'words\n',
     'pnpm-lock.yaml': 'lockfileVersion: 9\n',
-}
+};
 
 const brickA: Scope = { kind: 'brick', path: 'core/a' };
 const brickC: Scope = { kind: 'brick', path: 'core/c' };
@@ -72,7 +72,10 @@ describe('key', () => {
         const before = digest(one, brickC);
 
         // When - d, which c never needs, changes, and a, which needs c, changes
-        one.commit({ 'core/a/a.ts': 'export const a = 2;\n', 'core/d/d.ts': 'export const d = 2;\n' });
+        one.commit({
+            'core/a/a.ts': 'export const a = 2;\n',
+            'core/d/d.ts': 'export const d = 2;\n',
+        });
 
         // Then - the key of c is the same
         expect(digest(one, brickC)).toBe(before);
@@ -89,7 +92,10 @@ describe('key', () => {
         one.commit({ 'core/d/d.ts': 'export const d = 2;\n' });
 
         // Then - the page left the key, the code moved it
-        expect([afterDocs === before, digest(one, wholeTree) === before]).toStrictEqual([true, false]);
+        expect([afterDocs === before, digest(one, wholeTree) === before]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
 
     test('reruns every suite when the lockfile or the pinned Bun changes', () => {
@@ -126,6 +132,9 @@ describe('key', () => {
         one.commit({ 'core/b/b.ts': 'export const b = 2;\n' });
 
         // Then - the first reuses the pass, the second misses
-        expect([afterUnrelated, lookup(shelf, treeOf(one.root), false)]).toStrictEqual([7, undefined]);
+        expect([afterUnrelated, lookup(shelf, treeOf(one.root), false)]).toStrictEqual([
+            7,
+            undefined,
+        ]);
     });
 });
