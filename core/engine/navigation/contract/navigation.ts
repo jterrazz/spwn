@@ -1,28 +1,21 @@
 import type { InputOf, Reads } from '../../../kernel/call/call.ts';
 import { failed } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
-import type { Button } from '../../../kernel/page/button.ts';
 import type { Listed } from '../../../kernel/page/navigation.ts';
-import type { Document, Navigation, Read } from '../../../kernel/page/page.ts';
-import { tones, units } from '../../../kernel/page/words.ts';
+import type { Navigation, Read } from '../../../kernel/page/page.ts';
+import {
+    buttonWire,
+    documentWire,
+    quantityWire,
+    stampWire,
+} from '../../../kernel/page/page.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
-import type { Wired } from '../../../kernel/schema/schema.ts';
-
-const quantity = wire.vocabulary('Quantity', {
-    note: wire.sometimes(wire.text()),
-    of: wire.sometimes(wire.number()),
-    things: wire.sometimes(wire.text()),
-    unit: wire.words(...units),
-    value: wire.number(),
-});
-
-const stamp = wire.vocabulary('Stamp', { text: wire.text(), tone: wire.words(...tones) });
 
 const entry = wire.vocabulary('Entry', {
     label: wire.text(),
     mark: wire.text(),
     nested: wire.bool(),
-    note: wire.sometimes(wire.vocabulary('Note', { amount: quantity, urgent: wire.bool() })),
+    note: wire.sometimes(wire.vocabulary('Note', { amount: quantityWire, urgent: wire.bool() })),
     page: wire.text(),
 });
 
@@ -34,7 +27,7 @@ const group = wire.vocabulary('Group', {
 
 const place = wire.vocabulary('Place', {
     back: wire.vocabulary('Back', { label: wire.text(), page: wire.text() }),
-    badge: wire.sometimes(stamp),
+    badge: wire.sometimes(stampWire),
     entry,
     groups: wire.list(group),
 });
@@ -52,30 +45,22 @@ const navigation = wire.vocabulary('Navigation', {
 
 const listed = wire.vocabulary('Listed', {
     page: wire.text(),
-    reading: wire.sometimes(wire.vocabulary('Line', { says: wire.text(), state: wire.sometimes(stamp) })),
+    reading: wire.sometimes(wire.vocabulary('Line', { says: wire.text(), state: wire.sometimes(stampWire) })),
     title: wire.text(),
 });
-
-// invariant: a document of a page, and a button, are described as `any` here: the kernel's page declares no wire of
-// its document yet, and the read of a page carries one. Two builds that describe the read of a page differ there
-// until the kernel's page declares it.
-function described<T>(): Wired<T> {
-    const any = wire.any();
-    return { described: any.described, holds: any.holds };
-}
 
 const reading = wire.variants('state', {
     absent: wire.vocabulary('Absent', {}),
     loading: wire.vocabulary('Loading', {}),
     read: wire.vocabulary('Answered', {
         at: wire.sometimes(wire.text()),
-        document: described<Document>(),
+        document: documentWire,
         kept: wire.bool(),
     }),
     unanswered: wire.vocabulary('Unanswered', {
         after: wire.integer(),
-        document: wire.sometimes(described<Document>()),
-        remedy: wire.sometimes(described<Button>()),
+        document: wire.sometimes(documentWire),
+        remedy: wire.sometimes(buttonWire),
     }),
     unread: wire.vocabulary('Refusal', {
         marked: wire.sometimes(wire.text()),
