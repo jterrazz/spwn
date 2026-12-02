@@ -228,9 +228,9 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 # the differential is green for the calls it compares, each asked an input the oracle answered, the replay of the recordings against
 # the port's engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
 # what is missing and exits 1 (make reports it as 2).
-port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel
+port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel; MACOS=<JUnit report of bun test of the zone in the macOS VM> counts the twins of Go tests of macOS alone
 	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
-	bun specs/port/__setup__/layer-run.ts $(LAYER) $(VITEST_ONLY)
+	bun specs/port/__setup__/layer-run.ts $(LAYER) $(if $(MACOS),--macos=$(MACOS)) $(VITEST_ONLY)
 
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
