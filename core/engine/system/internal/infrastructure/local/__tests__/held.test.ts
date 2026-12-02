@@ -385,7 +385,7 @@ describe('held', () => {
                 throw new TypeError(folder);
             }
             const before = await folder.here();
-            await ground.rename(state, `${home}/aside`);
+            await ground.rename(state, `${home}/.local/state/aside`);
             await ground.mkdir(state, 0o700);
             const after = await folder.here();
             await folder.close();
