@@ -2,6 +2,8 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import { planning, Router } from '../../../../../kernel/call/call.ts';
 import { marshal } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { admitting } from '../../../../device/contract/presented.ts';
+import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import type { Need } from '../../../contract/findings.ts';
 import {
@@ -10,10 +12,12 @@ import {
     code,
     device,
     fleet,
+    handlerOf,
     id,
     invoke,
     listed,
     need,
+    needsFrom,
     reporter,
     reporting,
     router,
@@ -23,6 +27,15 @@ import {
 } from '../__setup__/mac.ts';
 
 const context = background();
+
+// value: what another Mac reported, as a far Mac that asks over the link is told it.
+async function relayedTo(given: Given): Promise<readonly Need[]> {
+    const afar = await handlerOf(compose(given).calls, 'needs.list').invoke(
+        admitting(context, device('laptop')),
+        '{}',
+    );
+    return needsFrom(afar).needs.filter((one) => one.from !== thisMac);
+}
 
 describe('far', () => {
     test('testNothingAnotherMacReportedRunsOnThisMac', async () => {
@@ -66,6 +79,7 @@ describe('far', () => {
         const ranAfar = [...asked];
         const fixed = await invoke(given, 'needs.fix', id(own));
         const written = marshal([mini, dev]);
+        const relayed = await relayedTo(given);
 
         // Then - this Mac's need ranks first with its fix; the far needs are the reporter's, plain, with no call
         expect({
@@ -76,6 +90,7 @@ describe('far', () => {
             mini: [mini.from, mini.machine, mini.fix, mini.id === lying.id],
             own: [own.from, own.fix === undefined],
             ranAfar,
+            relayed,
             shown,
             spoken: [mini.says, mini.repair],
             written: [written.includes('"fix"'), written.includes('machines.delete')],
@@ -90,6 +105,7 @@ describe('far', () => {
             mini: ['Mac mini', 'Mac mini', undefined, false],
             own: [thisMac, false],
             ranAfar: [],
+            relayed: [],
             shown: [
                 [false, undefined, 'findings.far', 'findings.far'],
                 [false, undefined, 'findings.far', 'findings.far'],

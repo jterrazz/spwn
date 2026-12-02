@@ -75,7 +75,9 @@ describe('tried', () => {
             shelf: () => shelf,
         });
         await compose(at()).tried(context, device('mini', keyOfOther));
+        await compose(at()).tried(context, device('anonymous'));
         const cases = [
+            { rows: [device('anonymous')], want: [] },
             { rows: [device('mini', keyOfStudio)], want: [] },
             { rows: [device('studio', keyOfStudio)], want: [] },
             { rows: [], want: [] },

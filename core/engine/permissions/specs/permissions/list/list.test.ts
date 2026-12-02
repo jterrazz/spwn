@@ -114,10 +114,15 @@ describe('list', () => {
             read.push({ exit, refused, states: states(answered) });
         }
 
+        const closed = told({}, new Error('closed'));
+        const [, failed] = await run(over(mac(0), closed), 'permissions', 'list');
+        const why = rows(failed).find((row) => row.name === 'Open at login')?.unread;
+
         // Then - each lists, and no path leads to granted but `granted` told of a permission the window reads
         expect(read).toStrictEqual(
             cases.map((one) => ({ exit: 0, refused: '', states: one.want })),
         );
+        expect(why).toBe('what the window of Spwn Next told could not be read');
     });
 
     test('testTheTwoListsNeverShareAWord', async () => {

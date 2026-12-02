@@ -120,8 +120,18 @@ describe('ask', () => {
             'Open at login',
         );
 
+        const noDoor = await run(
+            over(undefined, told()),
+            'permissions',
+            'ask',
+            'Open at login',
+        );
+
         // Then - it is a failure to open, never a permission asked
         expect(exit).toBe(1);
         expect(refused.startsWith('permissions.not-opened: General, Login Items: ')).toBe(true);
+        expect(noDoor[2]).toBe(
+            'permissions.not-opened: General, Login Items: the engine was handed no door to this Mac',
+        );
     });
 });
