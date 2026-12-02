@@ -22,15 +22,21 @@ const kernel = realKernel((code) => {
 
 // value: the door of a home that refuses to write the choice of one terminal, as when it is held or changed under it.
 function holding(files: Files, held: string): Files {
-    return {
-        ...files,
-        write: async (context, name, put) => {
-            if (basename(name) === held) {
-                throw new Error('held');
-            }
-            await files.write(context, name, put);
-        },
+    const write: Files['write'] = async (context, name, put) => {
+        if (basename(name) === held) {
+            throw new Error('held');
+        }
+        await files.write(context, name, put);
     };
+    return new Proxy(files, {
+        get: (target, key) => {
+            if (key === 'write') {
+                return write;
+            }
+            const value: unknown = Reflect.get(target, key);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
 }
 
 // value: a home whose four terminals each chose a machine, and the folder of their choices, its door refusing to write

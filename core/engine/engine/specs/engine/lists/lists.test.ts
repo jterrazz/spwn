@@ -1,6 +1,7 @@
 import { example } from '@spwn/extensions/example';
 
 import { bind } from '../../../../../extension/bind.ts';
+import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { listing, plugIcon } from '../../../../../extension/page.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -56,7 +57,7 @@ function tally(declared: string): Spaces['parts'] {
 
 describe('lists', () => {
     test('testAListWhoseDocumentOffersACallIsRefused', async () => {
-        // Given - a list of the OS space whose document offers a button that makes a call
+        // Given - a list of the Machine space, the one space of beta 1.0, whose document offers a button that makes a call
         const pressed = (): ReturnType<typeof document> =>
             document({
                 actions: [
@@ -81,7 +82,7 @@ describe('lists', () => {
                         mark: 'layers',
                         order: 9,
                         pattern: listing,
-                        space: 'os',
+                        space: machineSpace,
                         title: 'Shelf',
                     },
                 ],
@@ -92,7 +93,7 @@ describe('lists', () => {
 
         // When - the list is read as a face reads it
         const refused = await refusedOf(
-            async () => await pages?.invoke(background(), '{"page":"os/shelf"}'),
+            async () => await pages?.invoke(background(), '{"page":"machine/shelf"}'),
         );
 
         // Then - the document is refused before it reaches a face

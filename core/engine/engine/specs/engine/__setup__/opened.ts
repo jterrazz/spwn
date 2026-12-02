@@ -32,9 +32,9 @@ export function scratch(name: string): string {
     return folder;
 }
 
-// value: the door to the files of a folder, opened by the system beside a folder of state of the proof's own.
-export async function doorOf(folder: string): ReturnType<ReturnType<typeof createSystem>['opened']> {
-    return await createSystem(kernel).opened(join(scratch('state'), 'state'), folder);
+// value: the door to the files of a home, opened by the system beside the folder of the engine's state in it.
+export async function doorOf(home: string): ReturnType<ReturnType<typeof createSystem>['opened']> {
+    return await createSystem(kernel).opened(join(home, '.local/state/spwn-next'), home);
 }
 
 export type Run = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
