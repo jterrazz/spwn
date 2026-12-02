@@ -3,7 +3,7 @@ import path from 'node:path';
 import { compact, keys, quote } from '../../call/json.ts';
 import { askedLine, askedOf } from '../asked.ts';
 import { heardOf, toldLine } from '../wire.ts';
-import { judged } from './__setup__/connection.ts';
+import { judged, served } from './__setup__/connection.ts';
 import { erase } from './__setup__/specimens.ts';
 
 // value: lines that write one of their own fields twice in any case, where the oracle read the last written.
@@ -75,6 +75,53 @@ describe('asked', () => {
         );
         expect(recorded).toHaveLength(31);
         expect(written).toStrictEqual(recorded);
+    });
+
+    test('a lone surrogate is read as it was written, where Go reads U+FFFD', async () => {
+        // Given - a name written as a lone surrogate, and U+FFFD typed to confirm it
+        const lone = `\\ud800`;
+        const replacement = `\\ufffd`;
+        const line = `{"call":"specimen.erase","input":{"name":"${lone}"},"typed":"${replacement}"}`;
+        const told = await judged([erase], [[line, '"code":"confirmation.mismatch"']]);
+
+        // Then - the two differ, where the oracle read both as U+FFFD and erased
+        expect(told).toStrictEqual([[line, '"code":"confirmation.mismatch"']]);
+    });
+
+    test('a line is one document on one line, where Go reads one JSON value', async () => {
+        // Given - two documents on one line, and one document spread over two lines
+        const lines = [
+            '{"call":"engine.status"}{"call":"specimen.erase"}',
+            '{"call":\n"specimen.erase"}',
+        ];
+        const refusals = await Promise.all(
+            lines.map(async (line) => {
+                try {
+                    await served([erase], line);
+                    return '';
+                } catch (error) {
+                    return error instanceof Error ? error.name : 'thrown';
+                }
+            }),
+        );
+
+        // Then - neither is read, where the oracle answered the first document and the spread one
+        expect(refusals).toStrictEqual(['TypeError', 'TypeError']);
+    });
+
+    test('a document that crossed keeps the order it was written in, and a failure only the four types', () => {
+        // Given - an answer keyed by numbers, as Go writes a map, and a failure of a type no failure has
+        const keyed = heardOf('{"answer":{"10":"a","2":"b"}}');
+        let odd: unknown;
+        try {
+            heardOf('{"failure":{"code":"x.y","type":"odd","when":"w","repair":"r"}}');
+        } catch (error) {
+            odd = error;
+        }
+
+        // Then - JavaScript puts the keys that are numbers first, and the odd type is refused (engine-lost)
+        expect(toldLine(keyed)).toBe('{"answer":{"2":"b","10":"a"}}');
+        expect(odd instanceof TypeError).toBe(true);
     });
 
     test('a line that writes one of its fields twice in any case is refused before it is read', async () => {
