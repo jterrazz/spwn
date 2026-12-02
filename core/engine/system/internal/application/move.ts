@@ -82,9 +82,23 @@ async function copiedFile(reach: Reach, copy: Copy, walked: Walked, said: string
     return sum;
 }
 
+// invariant: a file of the source goes only when the sum of what landed is known and its bytes still sum to it; one
+// that cannot be read, or whose copy has no sum, stays.
+async function unchanged(
+    reach: Reach,
+    spot: Spot,
+    sums: ReadonlyMap<string, string>,
+): Promise<boolean> {
+    const copy = sums.get(spot.name);
+    if (copy === undefined || (await summedAt(reach, spot.dir, spot.base)) !== copy) {
+        return false;
+    }
+    return !('errno' in (await reach.door.unlinkat(spot.dir, spot.base, 0)));
+}
+
 // invariant: the source goes once its copy landed, whatever the context says since, deepest first: a file only while
 // its bytes still sum to what landed, a folder only once empty. What stays is answered by name.
-async function released(
+export async function released(
     reach: Reach,
     source: number,
     walked: readonly Walked[],
@@ -111,10 +125,7 @@ async function released(
             ) {
                 kept.push(each.name);
             }
-        } else if (
-            (await summedAt(reach, dir.value, base)) !== sums.get(each.name) ||
-            'errno' in (await reach.door.unlinkat(dir.value, base, 0))
-        ) {
+        } else if (!(await unchanged(reach, { base, dir: dir.value, name: each.name }, sums))) {
             kept.push(each.name);
         }
         if (dir.value !== source) {
