@@ -111,7 +111,7 @@ describe('layer', () => {
         const root = repository();
         lay(root, {
             'specs/port/compared.txt':
-                'one.read compared\n  recorded {"call":"one.read","input":{}}\n  unaccepted {"call":"one.read","input":{"x":"spwn"}}\n  refused {"call":"one.read","input":{"x":"spwn","undeclared":true}}\n',
+                'one.read compared\n  recorded-refusal {"call":"one.read","input":{}}\n  unaccepted {"call":"one.read","input":{"x":"spwn"}}\n  refused {"call":"one.read","input":{"x":"spwn","undeclared":true}}\n',
         });
         const bareOnly = facts(root, 'core/one', new Set(['one.read']), [alpha]);
         lay(root, { 'specs/port/compared.txt': 'one.read unknown to the port\n' });
@@ -126,7 +126,7 @@ describe('layer', () => {
             judged(unlisted, green, level).missing,
         ]).toStrictEqual([
             [
-                'the differential compares one.read on no input the oracle answered: record a line of it, or write an input it answers in accepted.txt',
+                'the differential compares one.read on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
             ],
             [
                 'compared.txt does not list one.read as compared with the lines it was asked: run make port-differential ORACLE=record',

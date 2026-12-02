@@ -12,6 +12,7 @@ import {
     writtenAskings,
     writtenInputs,
 } from '../__setup__/lines.ts';
+import type { Asking } from '../__setup__/lines.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
@@ -75,6 +76,11 @@ const stopped: Recorded = {
     call: 'machines.stop',
     told: `{"failure":{"code":"confirmation.needed","says":"a ${lt}word${gt}, ${quote}quoted${quote}"}}`,
 };
+
+// value: what the layer says of `machines.show` compared on the lines given.
+function unanswered(judged: readonly Asking[]): readonly string[] {
+    return askedUnanswered(['machines.show'], new Map([['machines.show', judged]]));
+}
 
 describe('lines', () => {
     test('a compared call is asked its recorded lines, its written inputs, then an input built to be accepted and one to be refused', () => {
@@ -141,12 +147,12 @@ describe('lines', () => {
 
         // Then - the first is a difference and compared on no answered input; the written input carries the call; a refusal answered is named
         expect(refusing.differences).toStrictEqual([
-            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; record a line of machines.show or write an input it answers in accepted.txt`,
+            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; write an accepted input in \`specs/port/accepted.txt\``,
         ]);
         expect(
             askedUnanswered(['machines.show'], new Map([['machines.show', refusing.asked]])),
         ).toStrictEqual([
-            'the differential compares machines.show on no input the oracle answered: record a line of it, or write an input it answers in accepted.txt',
+            'the differential compares machines.show on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
         ]);
         expect([
             rescued.differences,
@@ -154,6 +160,37 @@ describe('lines', () => {
         ]).toStrictEqual([[], []]);
         expect(lax.differences).toStrictEqual([
             'the oracle answers the input built for machines.show to be refused, {"call":"machines.show","input":{"machine":"spwn","undeclared":true}}: {"answer":{}}',
+        ]);
+    });
+
+    test('a recorded line the oracle answers carries a call whose built input it refuses, and one it refuses does not', () => {
+        // Given - the re-reader's case: machines.show recorded once, its built input refused by the oracle; the recorded line answered, then refused
+        const recordedLine = '{"call":"machines.show","input":{"machine":"dev"}}';
+        const { asked } = askings('machines.show', wire.document('', { machine: wire.text() }), {
+            lines: [{ asked: recordedLine, call: 'machines.show', told: '' }],
+            written: [],
+        });
+        const noMachine = '{"failure":{"code":"machine.unknown","subject":"spwn"}}\n';
+        const answeredRecording = judgedAskings('machines.show', asked, (line) =>
+            line === recordedLine ? '{"answer":{"name":"dev"}}\n' : noMachine,
+        );
+        const refusedRecording = judgedAskings('machines.show', asked, () => noMachine);
+
+        // Then - answered, the call is compared at the differential and at the layer alike; refused, both name it
+        expect([answeredRecording.differences, unanswered(answeredRecording.asked)]).toStrictEqual([
+            [],
+            [],
+        ]);
+        expect([
+            refusedRecording.asked.map((one) => one.kind),
+            refusedRecording.differences.length,
+            unanswered(refusedRecording.asked),
+        ]).toStrictEqual([
+            ['recorded-refusal', 'unaccepted', 'refused'],
+            1,
+            [
+                'the differential compares machines.show on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
+            ],
         ]);
     });
 

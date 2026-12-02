@@ -71,10 +71,22 @@ export function built(
     };
 }
 
-// value: what a line asks of a compared call: a line of the recording; an input written in `accepted.txt`; the input
-// built to be accepted, `accepted` once the oracle answered it and `unaccepted` once it refused it; or the input built
-// to be refused.
-export type Kind = 'accepted' | 'recorded' | 'refused' | 'unaccepted' | 'written';
+// value: what a line asks of a compared call: a line of the recording, `recorded` once the oracle answered it and
+// `recorded-refusal` once it refused it; an input written in `accepted.txt`; the input built to be accepted, `accepted`
+// once the oracle answered it and `unaccepted` once it refused it; or the input built to be refused.
+export type Kind =
+    | 'accepted'
+    | 'recorded'
+    | 'recorded-refusal'
+    | 'refused'
+    | 'unaccepted'
+    | 'written';
+
+// value: the kinds of a line the oracle answered, on which a call is compared.
+const answeredKinds: ReadonlySet<Kind> = new Set(['accepted', 'recorded', 'written']);
+
+// value: the repair when a call has no line the oracle answered.
+const repair = 'write an accepted input in `specs/port/accepted.txt`';
 
 export type Asking = { readonly kind: Kind; readonly line: string };
 
@@ -141,19 +153,23 @@ export function answered(told: string): boolean {
     return isDocument(read) && 'answer' in read && !('failure' in read);
 }
 
+function judgedKind(one: Asking, oracle: (line: string) => string): Kind {
+    if (one.kind === 'accepted' && !answered(oracle(one.line))) {
+        return 'unaccepted';
+    }
+    return one.kind === 'recorded' && !answered(oracle(one.line)) ? 'recorded-refusal' : one.kind;
+}
+
 // invariant: the oracle judges the inputs of a call: an input written must be answered, the input built to be refused
-// must be refused, and the input built to be accepted is `accepted` when the oracle answers it; when it refuses it, the
-// call is compared only once it has a recorded line or an input written in `accepted.txt`, never on its built input.
+// must be refused, the input built to be accepted is `accepted` when the oracle answers it, and a recorded line is
+// `recorded` when it answers it; when it refuses the built input, the call is compared only once a recorded line or an
+// input written in `accepted.txt` is answered, never on its built input: the rule `askedUnanswered` holds at the layer.
 export function judgedAskings(
     call: string,
     asked: readonly Asking[],
     oracle: (line: string) => string,
 ): { readonly asked: readonly Asking[]; readonly differences: readonly string[] } {
-    const judged = asked.map((one): Asking =>
-        one.kind === 'accepted' && !answered(oracle(one.line))
-            ? { ...one, kind: 'unaccepted' }
-            : one,
-    );
+    const judged = asked.map((one): Asking => ({ ...one, kind: judgedKind(one, oracle) }));
     const otherwise = judged.some((one) => one.kind === 'recorded' || one.kind === 'written');
     return {
         asked: judged,
@@ -171,16 +187,16 @@ export function judgedAskings(
             }
             return one.kind === 'unaccepted' && !otherwise
                 ? [
-                      `the oracle refuses the input built for ${call}, ${one.line}: ${told}; record a line of ${call} or write an input it answers in accepted.txt`,
+                      `the oracle refuses the input built for ${call}, ${one.line}: ${told}; ${repair}`,
                   ]
                 : [];
         }),
     };
 }
 
-// invariant: a call the differential compares is compared on an input the oracle answered: `compared.txt` lists it with
-// the lines it was asked, and one of them is its built input `accepted` or an input `written` for it; a refusal alone,
-// `{}` refused among them, compares a refusal's wording and no behaviour.
+// invariant: a call the differential compares is compared on a line the oracle answered: `compared.txt` lists it with
+// the lines it was asked, and one of them is a recorded line, its built input `accepted` or an input `written` for it,
+// each answered; a refusal alone, `{}` refused among them, compares a refusal's wording and no behaviour.
 export function askedUnanswered(
     compared: readonly string[],
     asked: ReadonlyMap<string, readonly Asking[]>,
@@ -192,17 +208,16 @@ export function askedUnanswered(
                 `compared.txt does not list ${call} as compared with the lines it was asked: run make port-differential ORACLE=record`,
             ];
         }
-        return lines.some((one) => one.kind === 'accepted' || one.kind === 'written')
+        return lines.some((one) => answeredKinds.has(one.kind))
             ? []
-            : [
-                  `the differential compares ${call} on no input the oracle answered: record a line of it, or write an input it answers in accepted.txt`,
-              ];
+            : [`the differential compares ${call} on no line the oracle answered: ${repair}`];
     });
 }
 
 const kinds: Readonly<Record<string, Kind>> = {
     accepted: 'accepted',
     recorded: 'recorded',
+    'recorded-refusal': 'recorded-refusal',
     refused: 'refused',
     unaccepted: 'unaccepted',
     written: 'written',
@@ -219,7 +234,7 @@ export function comparedOf(text: string): ReadonlyMap<string, readonly Asking[]>
     const read = new Map<string, Asking[]>();
     let current: Asking[] | undefined;
     for (const line of text.split('\n')) {
-        const asking = /^ {2}(?<kind>[a-z]+) (?<line>.+)$/u.exec(line)?.groups;
+        const asking = /^ {2}(?<kind>[a-z-]+) (?<line>.+)$/u.exec(line)?.groups;
         const kind = kinds[asking?.kind ?? ''];
         if (asking !== undefined && kind !== undefined && current !== undefined) {
             current.push({ kind, line: asking.line ?? '' });
