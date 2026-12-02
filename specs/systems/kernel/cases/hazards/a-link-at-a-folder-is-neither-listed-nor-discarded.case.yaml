@@ -1,13 +1,29 @@
 description: a link at a folder is neither listed nor discarded, yet is listed by its name in its folder, and what it names is untouched (hazards.go:372)
 given:
     tree:
-        outside: { folder: { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } } }
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
         home: { folder: { agents: { folder: { neo: { link: ../../outside/folder } } } } }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
-    - { verb: openat, dir: a, name: neo, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ENOTDIR } }
-    - { verb: fstatat, dir: a, name: neo, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link } } }
+    - {
+          verb: openat,
+          dir: a,
+          name: neo,
+          flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW],
+          answer: { errno: ENOTDIR },
+      }
+    - {
+          verb: fstatat,
+          dir: a,
+          name: neo,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
     - { verb: unlinkat, dir: a, name: neo, flags: [AT_REMOVEDIR], answer: { errno: ENOTDIR } }
     - { verb: readdir, fd: a, answer: { value: [neo] } }
 then:

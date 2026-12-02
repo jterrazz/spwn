@@ -20,4 +20,10 @@ export const fileVerbs = [
 
 // value: the folders of cases on processes: they run on the real kernel alone until the emulated kernel holds
 // processes (EMULATE-PROCESS).
-export const processVerbs = ['getpgid', 'getpwuid', 'getsid', 'kill', 'spawn'] as const satisfies readonly string[];
+export const processVerbs = [
+    'getpgid',
+    'getpwuid',
+    'getsid',
+    'kill',
+    'spawn',
+] as const satisfies readonly string[];

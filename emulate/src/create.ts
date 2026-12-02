@@ -1,12 +1,12 @@
 import { kitOf } from './attested.ts';
 import type { Folder } from './data.ts';
 import { definedProgram } from './define.ts';
+import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
 import { Files } from './fs/files.ts';
 import type { Laid } from './fs/files.ts';
 import { emulatedKernel } from './kernel/kernel.ts';
 import type { EmulatedKernel, ProcessOptions } from './kernel/kernel.ts';
 import type { KernelName } from './kernel/numbers.ts';
-import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
 import { heldBy } from './ledgers.ts';
 import { Fake } from './machine.ts';
 import type { Given, Ledger } from './machine.ts';
@@ -234,7 +234,12 @@ export class Machine {
     // where none is and the last one the owner's at 0700 unless it is there; what it holds is the owner's.
     lay(at: string, tree: Readonly<Record<string, Laid>>, owner: ProcessOptions): void {
         const gid = owner.gid ?? owner.uid;
-        const actor = { gid, groups: owner.groups ?? [gid], uid: owner.uid, umask: owner.umask ?? 0o022 };
+        const actor = {
+            gid,
+            groups: owner.groups ?? [gid],
+            uid: owner.uid,
+            umask: owner.umask ?? 0o022,
+        };
         this.#files.lay(this.#files.folderAt(at, actor, 0o700), tree, actor);
     }
 

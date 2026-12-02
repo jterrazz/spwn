@@ -51,12 +51,12 @@ export type Numbers = Readonly<Record<string, number>> & {
 };
 
 const kinds = {
-    S_IFDIR: 0o040000,
-    S_IFIFO: 0o010000,
-    S_IFLNK: 0o120000,
-    S_IFMT: 0o170000,
-    S_IFREG: 0o100000,
-    S_IFSOCK: 0o140000,
+    S_IFDIR: 0o04_0000,
+    S_IFIFO: 0o01_0000,
+    S_IFLNK: 0o12_0000,
+    S_IFMT: 0o17_0000,
+    S_IFREG: 0o10_0000,
+    S_IFSOCK: 0o14_0000,
 };
 
 const locks = { LOCK_EX: 2, LOCK_NB: 4, LOCK_SH: 1, LOCK_UN: 8 };
@@ -65,8 +65,8 @@ const locks = { LOCK_EX: 2, LOCK_NB: 4, LOCK_SH: 1, LOCK_UN: 8 };
 const linux: Numbers = {
     ...kinds,
     ...locks,
-    AT_REMOVEDIR: 0x200,
-    AT_SYMLINK_NOFOLLOW: 0x100,
+    AT_REMOVEDIR: 0x2_00,
+    AT_SYMLINK_NOFOLLOW: 0x1_00,
     EACCES: 13,
     EAGAIN: 11,
     EBADF: 9,
@@ -95,9 +95,9 @@ const linux: Numbers = {
     EXDEV: 18,
     O_APPEND: 0o2000,
     O_CREAT: 0o100,
-    O_DIRECTORY: 0o40000,
+    O_DIRECTORY: 0o4_0000,
     O_EXCL: 0o200,
-    O_NOFOLLOW: 0o100000,
+    O_NOFOLLOW: 0o10_0000,
     O_NONBLOCK: 0o4000,
     O_RDONLY: 0,
     O_RDWR: 2,
@@ -138,10 +138,10 @@ const darwin: Numbers = {
     EWOULDBLOCK: 35,
     EXDEV: 18,
     O_APPEND: 0x8,
-    O_CREAT: 0x200,
-    O_DIRECTORY: 0x100000,
-    O_EXCL: 0x800,
-    O_NOFOLLOW: 0x100,
+    O_CREAT: 0x2_00,
+    O_DIRECTORY: 0x10_00_00,
+    O_EXCL: 0x8_00,
+    O_NOFOLLOW: 0x1_00,
     O_NONBLOCK: 0x4,
     O_RDONLY: 0,
     O_RDWR: 2,

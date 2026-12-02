@@ -23,9 +23,11 @@ function rooted(path: string): string {
 // value: the path from the root a folder is at, climbing from it by the names its folders hold it by.
 function placeOf(files: Files, folder: number): string {
     const names: string[] = [];
-    for (let at = folder; at !== files.state.root; ) {
+    for (let at = folder; at !== files.state.root;) {
         const above = files.inode(at).parent;
-        const name = Object.entries(files.inode(above).entries).find(([, each]) => each === at)?.[0];
+        const name = Object.entries(files.inode(above).entries).find(
+            ([, each]) => each === at,
+        )?.[0];
         if (name === undefined) {
             refuse('ENOENT');
         }
@@ -68,7 +70,7 @@ export function mkdir(way: Doorway, path: string, mode: number): void {
         refuse('EEXIST');
     }
     files.addable(folder, actor);
-    const perm = mode % 0o10000;
+    const perm = mode % 0o1_0000;
     const made = files.made(
         'folder',
         (perm - (perm & actor.umask)) % 0o1000,
@@ -85,7 +87,7 @@ export function openExclusive(way: Doorway, path: string, mode: number): number 
         refuse('EEXIST');
     }
     files.addable(folder, actor);
-    const perm = mode % 0o10000;
+    const perm = mode % 0o1_0000;
     return descriptors.created(folder, name, perm - (perm & actor.umask), numbers.O_WRONLY, actor);
 }
 
@@ -154,7 +156,7 @@ export function removed(way: Doorway, path: string): void {
 // invariant: Bun's `chmodSync` hands the system any mode, and the system keeps its twelve bits alone.
 export function chmod(way: Doorway, path: string, mode: number): void {
     const found = way.files.walk(way.files.state.root, path, true, way.actor);
-    chmodded(way, found.inode, mode % 0o10000);
+    chmodded(way, found.inode, mode % 0o1_0000);
 }
 
 export function fchmod(way: Doorway, fd: number, mode: number): void {

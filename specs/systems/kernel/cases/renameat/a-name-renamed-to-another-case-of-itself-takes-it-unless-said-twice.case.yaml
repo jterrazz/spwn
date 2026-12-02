@@ -5,7 +5,13 @@ given:
 calls:
     - { verb: openat, name: h, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: renameat, dir: h, from: A, to: a, flags: [RENAME_EXCLUSIVE], answer: { value: null } }
-    - { verb: renameat, dir: h, from: b, to: b, answer: { linux: { errno: ENOENT }, darwin: { value: null } } }
+    - {
+          verb: renameat,
+          dir: h,
+          from: b,
+          to: b,
+          answer: { linux: { errno: ENOENT }, darwin: { value: null } },
+      }
     - { verb: readdir, fd: h, answer: { value: [B, a] } }
 then:
     folders: { h: [B, a] }

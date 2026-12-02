@@ -8,10 +8,25 @@ calls:
     - { by: writer, verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { by: writer, verb: flock, fd: h, flags: [LOCK_EX, LOCK_NB], answer: { errno: EAGAIN } }
     - { by: writer, verb: flock, fd: h, flags: [LOCK_SH, LOCK_NB], answer: { errno: EAGAIN } }
-    - { by: writer, verb: fstatat, dir: h, name: config, flags: [AT_SYMLINK_NOFOLLOW], answer: { errno: ENOENT } }
+    - {
+          by: writer,
+          verb: fstatat,
+          dir: h,
+          name: config,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { errno: ENOENT },
+      }
     - { by: holder, verb: flock, fd: held, flags: [LOCK_UN], answer: { value: null } }
     - { by: writer, verb: flock, fd: h, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
-    - { by: writer, verb: openat, dir: h, name: config, flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW], mode: 420, as: w }
+    - {
+          by: writer,
+          verb: openat,
+          dir: h,
+          name: config,
+          flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW],
+          mode: 420,
+          as: w,
+      }
     - { by: writer, verb: write, fd: w, text: ours, at: 0, answer: { value: 4 } }
     - { by: holder, verb: flock, fd: held, flags: [LOCK_SH, LOCK_NB], answer: { errno: EAGAIN } }
     - { by: writer, verb: close, fd: h, answer: { value: null } }

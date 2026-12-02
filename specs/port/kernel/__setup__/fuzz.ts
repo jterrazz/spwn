@@ -5,23 +5,26 @@ import type { Door, Kernel } from './ground.ts';
 // value: one verb a sequence calls: its name and its arguments, each a name under the run's folder, a handle (the folder
 // held, 0, or the n-th descriptor the sequence opened), a mode, a set of flags by their names, or a count.
 export type Step =
-    | { readonly verb: 'boot.chmod' | 'boot.mkdir' | 'boot.openExclusive'; readonly mode: number; readonly path: string }
     | {
-          readonly verb:
-              | 'boot.lstat'
-              | 'boot.openFile'
-              | 'boot.openFolder'
-              | 'boot.readdir'
-              | 'boot.realpath'
-              | 'boot.rm'
-              | 'boot.stat';
+          readonly verb: 'boot.chmod' | 'boot.mkdir' | 'boot.openExclusive';
+          readonly mode: number;
           readonly path: string;
       }
     | { readonly verb: 'close' | 'dup' | 'fstat' | 'fsync' | 'readdir'; readonly fd: number }
     | { readonly verb: 'fchmod'; readonly fd: number; readonly mode: number }
-    | { readonly verb: 'fchmodat' | 'mkdirat'; readonly dir: number; readonly mode: number; readonly name: string }
+    | {
+          readonly verb: 'fchmodat' | 'mkdirat';
+          readonly dir: number;
+          readonly mode: number;
+          readonly name: string;
+      }
     | { readonly verb: 'flock'; readonly fd: number; readonly flags: readonly string[] }
-    | { readonly verb: 'fstatat' | 'unlinkat'; readonly dir: number; readonly flags: readonly string[]; readonly name: string }
+    | {
+          readonly verb: 'fstatat' | 'unlinkat';
+          readonly dir: number;
+          readonly flags: readonly string[];
+          readonly name: string;
+      }
     | { readonly verb: 'linkat'; readonly dir: number; readonly from: string; readonly to: string }
     | {
           readonly verb: 'openat';
@@ -32,9 +35,31 @@ export type Step =
       }
     | { readonly verb: 'read'; readonly count: number; readonly fd: number }
     | { readonly verb: 'readlinkat'; readonly dir: number; readonly name: string }
-    | { readonly verb: 'renameat'; readonly dir: number; readonly flags: readonly string[]; readonly from: string; readonly to: string }
-    | { readonly verb: 'symlinkat'; readonly dir: number; readonly name: string; readonly target: string }
-    | { readonly verb: 'write'; readonly at: number; readonly fd: number; readonly text: string };
+    | {
+          readonly verb: 'renameat';
+          readonly dir: number;
+          readonly flags: readonly string[];
+          readonly from: string;
+          readonly to: string;
+      }
+    | {
+          readonly verb: 'symlinkat';
+          readonly dir: number;
+          readonly name: string;
+          readonly target: string;
+      }
+    | { readonly verb: 'write'; readonly at: number; readonly fd: number; readonly text: string }
+    | {
+          readonly verb:
+              | 'boot.lstat'
+              | 'boot.openFile'
+              | 'boot.openFolder'
+              | 'boot.readdir'
+              | 'boot.realpath'
+              | 'boot.rm'
+              | 'boot.stat';
+          readonly path: string;
+      };
 
 // invariant: the fuzz draws from a domain fixed before any run: names of one step, some case-twins and one that holds
 // a separator; paths of up to three of them; link texts among the same, relative, so nothing is ever named from the
@@ -44,9 +69,18 @@ export type Step =
 const names = ['a', 'b', 'c', 'A', 'x', 'a/b'];
 const pathSteps = ['a', 'b', 'c', 'A', 'x', '.'];
 const targets = ['a', 'b', 'c', 'x', 'a/b', 'missing', '.'];
-const modes = [0, 0o100, 0o200, 0o300, 0o400, 0o500, 0o600, 0o644, 0o700, 0o755, 0o777, 0o10000];
+const modes = [0, 0o100, 0o200, 0o300, 0o400, 0o500, 0o600, 0o644, 0o700, 0o755, 0o777, 0o1_0000];
 const accesses = [['O_RDONLY'], ['O_WRONLY'], ['O_RDWR']];
-const extras = [[], ['O_NOFOLLOW'], ['O_DIRECTORY'], ['O_DIRECTORY', 'O_NOFOLLOW'], ['O_APPEND'], ['O_CREAT', 'O_NOFOLLOW'], ['O_CREAT', 'O_EXCL', 'O_NOFOLLOW'], ['O_CREAT']];
+const extras = [
+    [],
+    ['O_NOFOLLOW'],
+    ['O_DIRECTORY'],
+    ['O_DIRECTORY', 'O_NOFOLLOW'],
+    ['O_APPEND'],
+    ['O_CREAT', 'O_NOFOLLOW'],
+    ['O_CREAT', 'O_EXCL', 'O_NOFOLLOW'],
+    ['O_CREAT'],
+];
 const locks = [['LOCK_EX', 'LOCK_NB'], ['LOCK_SH', 'LOCK_NB'], ['LOCK_UN'], ['LOCK_EX']];
 const texts = ['', 'x', 'hello'];
 
@@ -92,15 +126,38 @@ function drawn(draw: Draw, random: () => number, opened: number): Step {
     const fd = handle(random, opened);
     const name = draw(names);
     const verbs: readonly (() => Step)[] = [
-        () => ({ dir, flags: ['O_NONBLOCK', ...draw(accesses), ...draw(extras)], mode: draw(modes), name, verb: 'openat' }),
-        () => ({ dir, flags: ['O_NONBLOCK', ...draw(accesses), ...draw(extras)], mode: draw(modes), name, verb: 'openat' }),
+        () => ({
+            dir,
+            flags: ['O_NONBLOCK', ...draw(accesses), ...draw(extras)],
+            mode: draw(modes),
+            name,
+            verb: 'openat',
+        }),
+        () => ({
+            dir,
+            flags: ['O_NONBLOCK', ...draw(accesses), ...draw(extras)],
+            mode: draw(modes),
+            name,
+            verb: 'openat',
+        }),
         () => ({ fd, verb: 'close' }),
         () => ({ fd, verb: 'dup' }),
-        () => ({ dir, flags: draw([[], ['AT_SYMLINK_NOFOLLOW']]), name: pathOf(draw, random), verb: 'fstatat' }),
+        () => ({
+            dir,
+            flags: draw([[], ['AT_SYMLINK_NOFOLLOW']]),
+            name: pathOf(draw, random),
+            verb: 'fstatat',
+        }),
         () => ({ dir, mode: draw(modes), name, verb: 'mkdirat' }),
         () => ({ dir, mode: draw(modes), name, verb: 'mkdirat' }),
         () => ({ dir, flags: draw([[], ['AT_REMOVEDIR']]), name, verb: 'unlinkat' }),
-        () => ({ dir, flags: draw([[], [], ['RENAME_EXCLUSIVE'], ['RENAME_SWAP']]), from: name, to: draw(names), verb: 'renameat' }),
+        () => ({
+            dir,
+            flags: draw([[], [], ['RENAME_EXCLUSIVE'], ['RENAME_SWAP']]),
+            from: name,
+            to: draw(names),
+            verb: 'renameat',
+        }),
         () => ({ dir, mode: draw(modes), name, verb: 'fchmodat' }),
         () => ({ dir, name, verb: 'readlinkat' }),
         () => ({ dir, name, target: draw(targets), verb: 'symlinkat' }),
@@ -130,7 +187,8 @@ function drawn(draw: Draw, random: () => number, opened: number): Step {
 // value: the sequence a seed draws, of `length` verbs, the same on every host.
 export function sequenceOf(seed: number, length: number): readonly Step[] {
     const random = prng(seed);
-    const draw: Draw = (among) => among[Math.floor(random() * among.length)] as (typeof among)[number];
+    const draw: Draw = (among) =>
+        among[Math.floor(random() * among.length)] as (typeof among)[number];
     const steps: Step[] = [];
     let opened = 0;
     for (let at = 0; at < length; at += 1) {
@@ -240,68 +298,122 @@ function told(kernel: Kernel, said: Said, step: Step, answer: unknown): string {
     return typeof value === 'string' ? value : String(value);
 }
 
-async function called(kernel: Kernel, door: Door, run: { held: number; root: string; said: Said }, step: Step): Promise<unknown> {
+async function called(
+    kernel: Kernel,
+    door: Door,
+    run: { held: number; root: string; said: Said },
+    step: Step,
+): Promise<unknown> {
     const { held, root, said } = run;
     const at = (path: string): string => `${root}/${path}`;
     switch (step.verb) {
-        case 'boot.chmod':
+        case 'boot.chmod': {
             return await kernel.boot.chmod(at(step.path), step.mode);
-        case 'boot.lstat':
+        }
+        case 'boot.lstat': {
             return await kernel.boot.lstat(at(step.path));
-        case 'boot.mkdir':
+        }
+        case 'boot.mkdir': {
             return await kernel.boot.mkdir(at(step.path), step.mode);
-        case 'boot.openExclusive':
+        }
+        case 'boot.openExclusive': {
             return await kernel.boot.openExclusive(at(step.path), step.mode);
-        case 'boot.openFile':
+        }
+        case 'boot.openFile': {
             return await kernel.boot.openFile(at(step.path));
-        case 'boot.openFolder':
+        }
+        case 'boot.openFolder': {
             return await kernel.boot.openFolder(at(step.path));
-        case 'boot.readdir':
+        }
+        case 'boot.readdir': {
             return await kernel.boot.readdir(at(step.path));
+        }
         case 'boot.realpath': {
             const real = await kernel.boot.realpath(at(step.path));
             return 'value' in real ? { value: real.value.replace(root, '$root') } : real;
         }
-        case 'boot.rm':
+        case 'boot.rm': {
             return await kernel.boot.rm(at(step.path));
-        case 'boot.stat':
+        }
+        case 'boot.stat': {
             return await kernel.boot.stat(at(step.path));
-        case 'close':
+        }
+        case 'close': {
             return await door.close(said.handleOf(step.fd, held));
-        case 'dup':
+        }
+        case 'dup': {
             return await door.dup(said.handleOf(step.fd, held));
-        case 'fchmod':
+        }
+        case 'fchmod': {
             return await kernel.boot.fchmod(said.handleOf(step.fd, held), step.mode);
-        case 'fchmodat':
+        }
+        case 'fchmodat': {
             return await door.fchmodat(said.handleOf(step.dir, held), step.name, step.mode);
-        case 'flock':
+        }
+        case 'flock': {
             return await door.flock(said.handleOf(step.fd, held), flagsOf(door, step.flags));
-        case 'fstat':
+        }
+        case 'fstat': {
             return await kernel.boot.fstat(said.handleOf(step.fd, held));
-        case 'fstatat':
-            return await door.fstatat(said.handleOf(step.dir, held), step.name, flagsOf(door, step.flags));
-        case 'fsync':
+        }
+        case 'fstatat': {
+            return await door.fstatat(
+                said.handleOf(step.dir, held),
+                step.name,
+                flagsOf(door, step.flags),
+            );
+        }
+        case 'fsync': {
             return await kernel.boot.fsync(said.handleOf(step.fd, held));
-        case 'linkat':
+        }
+        case 'linkat': {
             return await door.linkat(said.handleOf(step.dir, held), step.from, step.to);
-        case 'mkdirat':
+        }
+        case 'mkdirat': {
             return await door.mkdirat(said.handleOf(step.dir, held), step.name, step.mode);
-        case 'openat':
-            return await door.openat(said.handleOf(step.dir, held), step.name, flagsOf(door, step.flags), step.mode);
-        case 'read':
+        }
+        case 'openat': {
+            return await door.openat(
+                said.handleOf(step.dir, held),
+                step.name,
+                flagsOf(door, step.flags),
+                step.mode,
+            );
+        }
+        case 'read': {
             return await kernel.boot.read(said.handleOf(step.fd, held), step.count);
-        case 'readdir':
+        }
+        case 'readdir': {
             return await door.readdir(said.handleOf(step.fd, held));
-        case 'readlinkat':
+        }
+        case 'readlinkat': {
             return await door.readlinkat(said.handleOf(step.dir, held), step.name);
-        case 'renameat':
-            return await door.renameat(said.handleOf(step.dir, held), step.from, step.to, flagsOf(door, step.flags));
-        case 'symlinkat':
+        }
+        case 'renameat': {
+            return await door.renameat(
+                said.handleOf(step.dir, held),
+                step.from,
+                step.to,
+                flagsOf(door, step.flags),
+            );
+        }
+        case 'symlinkat': {
             return await door.symlinkat(said.handleOf(step.dir, held), step.name, step.target);
-        case 'unlinkat':
-            return await door.unlinkat(said.handleOf(step.dir, held), step.name, flagsOf(door, step.flags));
-        case 'write':
-            return await kernel.boot.write(said.handleOf(step.fd, held), new TextEncoder().encode(step.text), step.at);
+        }
+        case 'unlinkat': {
+            return await door.unlinkat(
+                said.handleOf(step.dir, held),
+                step.name,
+                flagsOf(door, step.flags),
+            );
+        }
+        case 'write': {
+            return await kernel.boot.write(
+                said.handleOf(step.fd, held),
+                new TextEncoder().encode(step.text),
+                step.at,
+            );
+        }
     }
 }
 
@@ -383,5 +495,7 @@ export function parted(real: Told, emulated: Told, steps: readonly Step[]): stri
     }
     const tree = real.tree.join('\n');
     const other = emulated.tree.join('\n');
-    return tree === other ? undefined : `the tree after: the real kernel holds\n${tree}\nthe emulated one\n${other}`;
+    return tree === other
+        ? undefined
+        : `the tree after: the real kernel holds\n${tree}\nthe emulated one\n${other}`;
 }

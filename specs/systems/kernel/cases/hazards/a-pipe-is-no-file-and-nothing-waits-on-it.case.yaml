@@ -4,11 +4,23 @@ given:
         home: { folder: { pipe: { fifo: true }, folder: { fifo: true } } }
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
-    - { verb: openat, dir: h, name: pipe, flags: [O_WRONLY, O_NOFOLLOW, O_NONBLOCK], answer: { errno: ENXIO } }
+    - {
+          verb: openat,
+          dir: h,
+          name: pipe,
+          flags: [O_WRONLY, O_NOFOLLOW, O_NONBLOCK],
+          answer: { errno: ENXIO },
+      }
     - { verb: openat, dir: h, name: pipe, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: p }
     - { verb: fstat, fd: p, answer: { value: { kind: other } } }
     - { verb: read, fd: p, count: 10, answer: { text: '' } }
     - { verb: fstatat, dir: h, name: folder/inside, flags: [], answer: { errno: ENOTDIR } }
-    - { verb: openat, dir: h, name: folder, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW, O_NONBLOCK], answer: { errno: ENOTDIR } }
+    - {
+          verb: openat,
+          dir: h,
+          name: folder,
+          flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW, O_NONBLOCK],
+          answer: { errno: ENOTDIR },
+      }
 then:
     folders: { home: [folder, pipe] }

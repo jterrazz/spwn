@@ -27,12 +27,16 @@ describe('fuzz', () => {
 
     test('no drawn sequence names a path from the root or one that climbs', () => {
         // Given - the sequences of a thousand seeds
-        const steps = Array.from({ length: 1000 }, (_each, at) => sequenceOf(at + 1, longest)).flat();
+        const steps = Array.from({ length: 1000 }, (_each, at) =>
+            sequenceOf(at + 1, longest),
+        ).flat();
 
         // Then - every name they hand a kernel is one under the run's folder
         const named = steps.flatMap((step) =>
             Object.entries(step)
-                .filter(([key, value]) => typeof value === 'string' && key !== 'verb' && key !== 'text')
+                .filter(
+                    ([key, value]) => typeof value === 'string' && key !== 'verb' && key !== 'text',
+                )
                 .map(([, value]) => refusedName(String(value))),
         );
         expect(named.filter((each) => each !== undefined)).toStrictEqual([]);
@@ -42,7 +46,13 @@ describe('fuzz', () => {
         // Given - a file given a second name and both stated, no step between them able to free a file, on a door that
         // tells the truth and on one that says the second name holds another file
         const steps: readonly Step[] = [
-            { dir: 0, flags: ['O_NONBLOCK', 'O_RDWR', 'O_CREAT', 'O_NOFOLLOW'], mode: 0o644, name: 'a', verb: 'openat' },
+            {
+                dir: 0,
+                flags: ['O_NONBLOCK', 'O_RDWR', 'O_CREAT', 'O_NOFOLLOW'],
+                mode: 0o644,
+                name: 'a',
+                verb: 'openat',
+            },
             { dir: 0, from: 'a', to: 'b', verb: 'linkat' },
             { dir: 0, flags: [], name: 'a', verb: 'fstatat' },
             { dir: 0, flags: [], name: 'b', verb: 'fstatat' },
@@ -59,7 +69,9 @@ describe('fuzz', () => {
             ...door,
             fstatat: async (dir, name, flags) => {
                 const told = await door.fstatat(dir, name, flags);
-                return name === 'b' && 'value' in told ? { value: { ...told.value, ino: told.value.ino + 1n } } : told;
+                return name === 'b' && 'value' in told
+                    ? { value: { ...told.value, ino: told.value.ino + 1n } }
+                    : told;
             },
         };
         machine.lay(`${root}-lying`, {}, owner);

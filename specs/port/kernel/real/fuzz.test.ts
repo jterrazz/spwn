@@ -3,7 +3,14 @@ import { guest, guestMarker } from '@spwn/emulate/shim';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { differs, longest, realOnce, seedsOf, sequenceOf, shrunk } from '../__setup__/differential.ts';
+import {
+    differs,
+    longest,
+    realOnce,
+    seedsOf,
+    sequenceOf,
+    shrunk,
+} from '../__setup__/differential.ts';
 import { hostSystem } from '../__setup__/run.ts';
 
 // value: the gate's seeds: a fixed list per system, so the gate is the same on every run; a long run asks for more by

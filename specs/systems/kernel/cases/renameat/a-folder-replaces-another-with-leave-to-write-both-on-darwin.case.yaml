@@ -7,8 +7,23 @@ given:
         unwritten: { folder: {}, mode: 320 }
         full: { folder: { kept: { file: kept } }, mode: 448 }
 calls:
-    - { verb: renameat, from: unwritable, to: full, answer: { linux: { errno: ENOTEMPTY }, darwin: { errno: EACCES } } }
-    - { verb: renameat, from: unwritable, to: empty, answer: { linux: { value: null }, darwin: { errno: EACCES } } }
-    - { verb: renameat, from: written, to: unwritten, answer: { linux: { value: null }, darwin: { errno: EACCES } } }
+    - {
+          verb: renameat,
+          from: unwritable,
+          to: full,
+          answer: { linux: { errno: ENOTEMPTY }, darwin: { errno: EACCES } },
+      }
+    - {
+          verb: renameat,
+          from: unwritable,
+          to: empty,
+          answer: { linux: { value: null }, darwin: { errno: EACCES } },
+      }
+    - {
+          verb: renameat,
+          from: written,
+          to: unwritten,
+          answer: { linux: { value: null }, darwin: { errno: EACCES } },
+      }
 then:
     texts: { full/kept: kept }

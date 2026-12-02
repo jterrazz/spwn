@@ -13,7 +13,12 @@ describe('emulated', () => {
     test.each(
         kernelCases(fileVerbs).flatMap((laid) =>
             (['linux', 'darwin'] as const).map(
-                (system) => [`${system}: ${laid.path.split('/cases/')[1] ?? laid.path}`, system, laid] as const,
+                (system) =>
+                    [
+                        `${system}: ${laid.path.split('/cases/')[1] ?? laid.path}`,
+                        system,
+                        laid,
+                    ] as const,
             ),
         ),
     )('%s', async (_name, system, laid) => {

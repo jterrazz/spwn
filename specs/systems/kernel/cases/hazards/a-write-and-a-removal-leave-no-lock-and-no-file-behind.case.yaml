@@ -5,7 +5,14 @@ given:
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: flock, fd: h, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
-    - { verb: openat, dir: h, name: .zshrc.spwn, flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW], mode: 420, as: w }
+    - {
+          verb: openat,
+          dir: h,
+          name: .zshrc.spwn,
+          flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW],
+          mode: 420,
+          as: w,
+      }
     - { verb: write, fd: w, text: "export A=2\n", at: 0, answer: { value: 11 } }
     - { verb: fsync, fd: w, answer: { value: null } }
     - { verb: close, fd: w, answer: { value: null } }

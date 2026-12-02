@@ -4,9 +4,9 @@ import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel'
 import { join } from 'node:path';
 
 import { runEmulatedCase } from '../__setup__/emulated.ts';
-import { runKernelCase } from '../__setup__/real.ts';
 import { hostSystem } from '../__setup__/run.ts';
 import { fileVerbs, processVerbs } from '../__setup__/verbs.ts';
+import { runKernelCase } from './__setup__/real.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
 const alone = join(import.meta.dir, '..', '__fixtures__/alone.ts');

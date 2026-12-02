@@ -62,7 +62,13 @@ export function linkMode(system: string, umask: number): number {
     return system === 'darwin' ? 0o777 - (0o777 & umask) : 0o777;
 }
 
-export function openat(way: Doorway, dir: number, name: string, flags: number, mode: number): number {
+export function openat(
+    way: Doorway,
+    dir: number,
+    name: string,
+    flags: number,
+    mode: number,
+): number {
     const { actor, descriptors, files, numbers } = way;
     const making = has(flags, numbers.O_CREAT);
     if (making && !has(flags, numbers.O_NOFOLLOW)) {
@@ -116,7 +122,12 @@ export function mkdirat(way: Doorway, dir: number, written: string, mode: number
     const folder = searched(way, dir);
     absent(way, folder, name);
     const owner = way.descriptors.owner(folder, way.actor);
-    const made = way.files.made('folder', (perm - (perm & way.actor.umask)) % 0o1000, owner, folder);
+    const made = way.files.made(
+        'folder',
+        (perm - (perm & way.actor.umask)) % 0o1000,
+        owner,
+        folder,
+    );
     way.files.add(folder, name, made);
 }
 
@@ -131,7 +142,7 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
     }
     const folder = searched(way, dir);
     const inode = files.entry(folder, name) ?? refuse('ENOENT');
-    const kind = files.inode(inode).kind;
+    const { kind } = files.inode(inode);
     if (flags === 0 && kind === 'folder' && files.caseless) {
         refuse('EPERM');
     }
@@ -224,7 +235,12 @@ function renamedOnDarwin(
 // invariant: a rename is between two names of the one folder held: it never replaces when asked to be exclusive, trades
 // the two when asked to swap, and otherwise puts the file at the new name, in place of what was there when the kinds
 // agree; a rename of a file onto a name of its own changes nothing but, on Darwin, the case of that name.
-export function renameat(way: Doorway, dir: number, written: readonly [string, string], flags: number): void {
+export function renameat(
+    way: Doorway,
+    dir: number,
+    written: readonly [string, string],
+    flags: number,
+): void {
     const from = entry(written[0]);
     const to = entry(written[1]);
     const { files, numbers } = way;
@@ -279,7 +295,8 @@ export function chmodded(way: Doorway, inode: number, mode: number): void {
     if (way.actor.uid !== 0 && node.uid !== way.actor.uid) {
         refuse('EPERM');
     }
-    const grouped = has(mode, 0o2000) && way.actor.uid !== 0 && !way.actor.groups.includes(node.gid);
+    const grouped =
+        has(mode, 0o2000) && way.actor.uid !== 0 && !way.actor.groups.includes(node.gid);
     node.perm = grouped ? mode - 0o2000 : mode;
 }
 
@@ -287,7 +304,13 @@ export function fchmodat(way: Doorway, dir: number, written: string, mode: numbe
     const name = entry(written);
     const perm = bits(mode);
     const { numbers } = way;
-    const fd = openat(way, dir, name, numbers.O_RDONLY + numbers.O_NOFOLLOW + numbers.O_NONBLOCK, 0);
+    const fd = openat(
+        way,
+        dir,
+        name,
+        numbers.O_RDONLY + numbers.O_NOFOLLOW + numbers.O_NONBLOCK,
+        0,
+    );
     const { inode } = way.descriptors.description(fd);
     try {
         chmodded(way, inode, perm);

@@ -308,7 +308,11 @@ export class Files {
 
     collected(inode: number): void {
         const at = this.state.inodes[String(inode)];
-        if (at === undefined || (at.kind !== 'folder' && at.nlink > 0) || (at.kind === 'folder' && !at.removed)) {
+        if (
+            at === undefined ||
+            (at.kind !== 'folder' && at.nlink > 0) ||
+            (at.kind === 'folder' && !at.removed)
+        ) {
             return;
         }
         const open = Object.values(this.state.descriptions).some((each) => each.inode === inode);

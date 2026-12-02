@@ -151,9 +151,11 @@ export function emulatedKernel(
     return {
         boot: {
             carried: async () => await answered(() => ({ bytes: doorBytes.slice(), digest })),
-            chmod: async (path: string, mode: number) => await done(() => boot.chmod(way, path, mode)),
+            chmod: async (path: string, mode: number) =>
+                await done(() => boot.chmod(way, path, mode)),
             close: async (fd: number) => await done(() => closed(fd)),
-            fchmod: async (fd: number, mode: number) => await done(() => boot.fchmod(way, fd, mode)),
+            fchmod: async (fd: number, mode: number) =>
+                await done(() => boot.fchmod(way, fd, mode)),
             fstat: async (fd: number) => await answered(() => boot.described(way, fd)),
             fsync: async (fd: number) => await done(() => boot.fsync(way, fd)),
             load: async (fd: number, path: string) => {
@@ -161,7 +163,9 @@ export function emulatedKernel(
                     const node = files.inode(descriptors.description(fd).inode);
                     return {
                         same: boot.stillAt(way, fd, path),
-                        whole: node.bytes.length === doorBytes.length && node.bytes.every((byte, at) => byte === doorBytes[at]),
+                        whole:
+                            node.bytes.length === doorBytes.length &&
+                            node.bytes.every((byte, at) => byte === doorBytes[at]),
                     };
                 });
                 if ('errno' in told) {
@@ -173,12 +177,14 @@ export function emulatedKernel(
                 return told.value.whole ? { door: theDoor } : ({ unloaded: true } as const);
             },
             lstat: async (path: string) => await answered(() => boot.lstat(way, path)),
-            mkdir: async (path: string, mode: number) => await done(() => boot.mkdir(way, path, mode)),
+            mkdir: async (path: string, mode: number) =>
+                await done(() => boot.mkdir(way, path, mode)),
             openExclusive: async (path: string, mode: number) =>
                 await answered(() => boot.openExclusive(way, path, mode)),
             openFile: async (path: string) => await answered(() => boot.openFile(way, path)),
             openFolder: async (path: string) => await answered(() => boot.openFolder(way, path)),
-            read: async (fd: number, count: number) => await answered(() => boot.read(way, fd, count)),
+            read: async (fd: number, count: number) =>
+                await answered(() => boot.read(way, fd, count)),
             readdir: async (path: string) => await answered(() => boot.listed(way, path)),
             realpath: async (path: string) => await answered(() => boot.realpath(way, path)),
             rm: async (path: string) => await done(() => boot.removed(way, path)),

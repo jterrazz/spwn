@@ -1,7 +1,11 @@
 description: a link is unlinked only when it holds the target said, read first, and what it points to stays (hazards.go:123)
 given:
     tree:
-        outside: { folder: { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } } }
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
         home:
             {
                 folder:

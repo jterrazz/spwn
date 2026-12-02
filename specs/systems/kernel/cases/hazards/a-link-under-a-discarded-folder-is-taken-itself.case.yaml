@@ -1,7 +1,11 @@
 description: a link under a discarded folder is taken itself, as a name, and what it names is untouched (hazards.go:398)
 given:
     tree:
-        outside: { folder: { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } } }
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
         home:
             {
                 folder:
@@ -15,7 +19,8 @@ given:
                                                 folder:
                                                     {
                                                         agent.yaml: { file: x },
-                                                        playbooks: { link: ../../../outside/folder },
+                                                        playbooks:
+                                                            { link: ../../../outside/folder },
                                                         SOUL.md: { link: ../../../outside/target },
                                                     },
                                             },
@@ -28,7 +33,13 @@ calls:
     - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
     - { verb: openat, dir: a, name: neo, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: n }
     - { verb: readdir, fd: n, answer: { value: [SOUL.md, agent.yaml, playbooks] } }
-    - { verb: fstatat, dir: n, name: playbooks, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link } } }
+    - {
+          verb: fstatat,
+          dir: n,
+          name: playbooks,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
     - { verb: unlinkat, dir: n, name: playbooks, answer: { value: null } }
     - { verb: unlinkat, dir: n, name: SOUL.md, answer: { value: null } }
     - { verb: unlinkat, dir: n, name: agent.yaml, answer: { value: null } }

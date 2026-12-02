@@ -255,7 +255,9 @@ async function holds(run: Run, path: string): Promise<string> {
     }
     const read = await run.kernel.boot.read(opened.value, 65_536);
     await run.kernel.boot.close(opened.value);
-    return 'errno' in read ? `errno ${run.kernel.named(read.errno)}` : Buffer.from(read.value).toString('utf8');
+    return 'errno' in read
+        ? `errno ${run.kernel.named(read.errno)}`
+        : Buffer.from(read.value).toString('utf8');
 }
 
 async function listedAt(run: Run, path: string): Promise<unknown> {

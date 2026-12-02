@@ -6,7 +6,19 @@ calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: openat, dir: h, name: agents, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: a }
     - { verb: readdir, fd: a, answer: { value: [pipe] } }
-    - { verb: openat, dir: a, name: pipe, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW, O_NONBLOCK], answer: { errno: ENOTDIR } }
-    - { verb: fstatat, dir: a, name: pipe, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: other } } }
+    - {
+          verb: openat,
+          dir: a,
+          name: pipe,
+          flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW, O_NONBLOCK],
+          answer: { errno: ENOTDIR },
+      }
+    - {
+          verb: fstatat,
+          dir: a,
+          name: pipe,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: other } },
+      }
 then:
     folders: { home/agents: [pipe] }

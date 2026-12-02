@@ -3,7 +3,7 @@ import { guest, guestMarker } from '@spwn/emulate/shim';
 import { kernelCases } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
-import { runKernelCase } from '../__setup__/real.ts';
+import { runKernelCase } from './__setup__/real.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
 const alone = join(import.meta.dir, '..', '__fixtures__/alone.ts');
