@@ -3,7 +3,7 @@ import { createHash, createPublicKey, timingSafeEqual, verify } from 'node:crypt
 import type { Crypto } from '../../domain/key.ts';
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 
 function unpadded(bytes: Uint8Array): string {
     return Buffer.from(bytes).toString('base64url');

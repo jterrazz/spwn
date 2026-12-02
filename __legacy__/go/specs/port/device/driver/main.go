@@ -83,6 +83,8 @@ func printed(dir, line string, n int) string {
 	return fields[1]
 }
 
+const bom = "\xef\xbb\xbf"
+
 func field(out, value []byte) []byte {
 	out = binary.BigEndian.AppendUint32(out, uint32(len(value)))
 	return append(out, value...)
@@ -122,6 +124,9 @@ func hostile(ed, ec string) [][2]string {
 		{"an ed25519 key after a no-break space", "ssh-ed25519 " + edEncoded},
 		{"an ed25519 key after an ideographic space", "ssh-ed25519　" + edEncoded},
 		{"an ed25519 key with its type alone", "ssh-ed25519"},
+		{"an ed25519 key whose type carries a byte order mark", "ssh-ed25519 " + base64.StdEncoding.EncodeToString(field(field(nil, []byte(bom+"ssh-ed25519")), edBlob[len(edBlob)-32:]))},
+		{"an enclave key whose type carries a byte order mark", "ecdsa-sha2-nistp256 " + base64.StdEncoding.EncodeToString(field(field(field(nil, []byte(bom+"ecdsa-sha2-nistp256")), []byte("nistp256")), point))},
+		{"an enclave key whose curve name carries a byte order mark", "ecdsa-sha2-nistp256 " + base64.StdEncoding.EncodeToString(field(field(field(nil, []byte("ecdsa-sha2-nistp256")), []byte(bom+"nistp256")), point))},
 		{"an enclave key with a byte left over", "ecdsa-sha2-nistp256 " + base64.StdEncoding.EncodeToString(append(bytes.Clone(ecBlob), 0))},
 		{"an enclave key off its curve", enclave(offCurve)},
 		{"an enclave key past the prime", enclave(pastPrime)},

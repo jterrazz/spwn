@@ -192,6 +192,24 @@
     "oracle": "device.bad-key"
   },
   {
+    "why": "an ed25519 key whose type carries a byte order mark",
+    "line": "ssh-ed25519 AAAADu+7v3NzaC1lZDI1NTE5AAAAIH6MV/J9+AYNNqXx+NrWG8OIdRVq4Q463pEV2B6Po+Rb",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key whose type carries a byte order mark",
+    "line": "ecdsa-sha2-nistp256 AAAAFu+7v2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFi20Z9MgGHuK63LK0Qd5VUCpgXGeWqwHAv4yx7DownKSHopp+6MSVoSyrvP8RfpHY+UP0qYW4GAwXQgmaYHkBQ=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
+    "why": "an enclave key whose curve name carries a byte order mark",
+    "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAL77u/bmlzdHAyNTYAAABBBFi20Z9MgGHuK63LK0Qd5VUCpgXGeWqwHAv4yx7DownKSHopp+6MSVoSyrvP8RfpHY+UP0qYW4GAwXQgmaYHkBQ=",
+    "ssh": "",
+    "oracle": "device.bad-key"
+  },
+  {
     "why": "an enclave key with a byte left over",
     "line": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBB34ZA7HI3gojN5PQqlJvOH7VAdHAY1f7xDOna2A6Cb9Z7S+b1mOXoWGFVvltHeNF1E+hwUdjst+Vr/w1ufR18kA",
     "ssh": "",
