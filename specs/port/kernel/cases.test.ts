@@ -1,4 +1,5 @@
-import { processBranches, settled } from '@spwn/emulate';
+import { settled } from '@spwn/emulate';
+import { processBranches } from '@spwn/emulate/cases';
 import { kernelCases } from '@spwn/specs/systems/kernel';
 
 import { runEmulatedCase } from './__setup__/emulated.ts';
