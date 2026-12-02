@@ -3,10 +3,11 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { ask, asks } from '../../../../kernel/page/button.ts';
-import * as page from '../../../../kernel/page/document.ts';
+import { document as drawing } from '../../../../kernel/page/document.ts';
+import type { Document } from '../../../../kernel/page/document.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
-import { reads, validate } from '../../../host/host.ts';
-import { Probe } from '../__setup__/conforms.ts';
+import { offers, reads, unanswered, validate } from '../../../host/host.ts';
+import { newMachine } from './__setup__/machine.adapter.ts';
 
 const shelf = wire.document('', { machine: wire.text() });
 
@@ -30,21 +31,25 @@ const emptied = {
 const read = async (): Promise<{ readonly machine: string }> =>
     await Promise.resolve({ machine: 'dev' });
 
+// value: a document whose head offers a button that makes the call `pressed`.
+function pressing(pressed: string): Document {
+    return drawing({
+        actions: [
+            ask({
+                asks: asks({ kind: 'none' }),
+                call: pressed,
+                label: 'Empty',
+                target: 'dev',
+                weight: 'plain',
+            }),
+        ],
+        says: 'dev · the shelf',
+    });
+}
+
 // value: an extension of one page whose head offers the call `pressed`, and that declares `declared` as its acts.
 function offering(pressed: string, ...declared: readonly string[]): Extension {
-    const drawn = (): page.Document =>
-        page.document({
-            actions: [
-                ask({
-                    asks: asks({ kind: 'none' }),
-                    call: pressed,
-                    label: 'Empty',
-                    target: 'dev',
-                    weight: 'plain',
-                }),
-            ],
-            says: 'dev · the shelf',
-        });
+    const drawn = (): Document => pressing(pressed);
     return {
         calls: [bind(shelved, read), bind(emptied, read)],
         commands: [
@@ -70,7 +75,7 @@ function offering(pressed: string, ...declared: readonly string[]): Extension {
 }
 
 async function unopened(): Promise<Machine> {
-    return await Promise.resolve(new Probe());
+    return await Promise.resolve(newMachine('dev', offering(emptied.name)));
 }
 
 async function refusalOf(promise: Promise<unknown>): Promise<string> {
@@ -147,5 +152,43 @@ describe('acts', () => {
         expect(noCall?.message).toContain(
             'tally: the page tally offers the act "burn", which is no call named <brick>.<verb>',
         );
+    });
+
+    test('a document offers the calls of the acts its page declares and no other', () => {
+        // Given - a document whose button makes one call
+        const document = pressing(emptied.name);
+
+        // When - it is held against the acts of its page, declared and not
+        const declared = offers('shelf', [emptied.name], document);
+        const undeclared = offers('shelf', [], document);
+
+        // Then - the declared act lets it through, and the missing one names the call
+        expect(declared).toBeUndefined();
+        expect(undeclared?.message).toBe(
+            'the page shelf offers the call shelf.empty, which is none of the acts it declares',
+        );
+    });
+
+    test('an act a part of the core declares is a call the program answers, held once every call is composed', () => {
+        // Given - a part of the core that offers `needs.fix`, and the calls the program composed, with and without it
+        const part = core('needs.fix');
+        const machine = newMachine('dev', part);
+        const composed = (part.calls ?? []).map((bound) => bound(machine));
+        const fixing = bind(
+            { ...shelved, example: 'needs fix dev', name: 'needs.fix', summary: 'Fix it.' },
+            read,
+        )(machine);
+
+        // When - the acts are judged against each, and an extension of a space is judged by neither
+        const missing = unanswered([part], composed);
+        const answered = unanswered([part], [...composed, fixing]);
+        const spaced = unanswered([offering(emptied.name, 'x.y')], []);
+
+        // Then - only the part whose act no call answers is refused
+        expect(missing).toBe(
+            'tally: the page tally offers the act "needs.fix", which no brick of the program answers',
+        );
+        expect(answered).toBe('');
+        expect(spaced).toBe('');
     });
 });

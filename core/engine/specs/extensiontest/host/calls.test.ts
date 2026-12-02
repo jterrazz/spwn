@@ -1,7 +1,18 @@
-import { background } from '../../../kernel/confirmation/context.ts';
-import { example } from '../../specs/extensiontest/__fixtures__/example.ts';
-import { newMachine } from '../../specs/extensiontest/__setup__/machine.ts';
-import { calls } from '../host.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import {
+    calls,
+    machine as machineInput,
+    noMachine,
+    notGranted,
+    unreachable,
+} from '../../../host/host.ts';
+import type { Here, Open } from '../../../host/host.ts';
+import { example } from '../__fixtures__/example.ts';
+import { newMachine } from './__setup__/machine.adapter.ts';
+
+const nowhereOpen: Open = async () => await Promise.reject(noMachine.of('dev'));
+
+const nameless: Here = async () => await Promise.resolve(['', false] as const);
 
 async function refusalOf(promise: Promise<unknown>): Promise<string> {
     try {
@@ -36,7 +47,7 @@ describe('calls', () => {
         const e = example();
         const ungranted = { ...e, grants: [] };
         const machine = newMachine('dev', ungranted).answer('hi there\n', 0, 'motd');
-        const open = async (): Promise<typeof machine> => await Promise.resolve(machine);
+        const open: Open = async () => await Promise.resolve(machine);
         const [read] = calls(e, open, undefined);
         const [bare] = calls(ungranted, open, undefined);
 
@@ -53,6 +64,20 @@ describe('calls', () => {
         expect(reached).toBe(
             'example.unanswered: dev: extension.not-granted: example: run-on-machine',
         );
+        expect(reached).toContain(notGranted.code);
         expect(machine.ran).toStrictEqual([]);
+    });
+
+    test('a call declares the machine it acts on first, and the two refusals of reaching one, whatever its extension declared', () => {
+        // Given - the specimen's call, bound to no machine
+        const [read] = calls(example(), nowhereOpen, nameless);
+
+        // When - the declaration of its call is read
+        const meta = read?.meta();
+
+        // Then - the machine is its first input, and its errors end with the two of the host
+        expect(meta?.inputs[0]?.name).toBe(machineInput);
+        expect(meta?.inputs[0]?.on).toBe(true);
+        expect(meta?.errors.slice(-2)).toStrictEqual([noMachine, unreachable]);
     });
 });
