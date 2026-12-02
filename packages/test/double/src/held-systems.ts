@@ -14,3 +14,9 @@ export function ubuntu(data: Folder): System {
 export function macOS(data: Folder): System {
     return bareMacOS().heldTo(holdingOf(data));
 }
+
+// value: every system a proof boots, the order it runs them in: Ubuntu, then the Mac.
+
+export function systems(data: Folder): System[] {
+    return [ubuntu(data), macOS(data)];
+}

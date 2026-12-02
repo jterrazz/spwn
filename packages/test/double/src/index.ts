@@ -30,7 +30,11 @@ export type {
     StateHandle,
     SystemDefinition,
 } from './define.ts';
+export { grounds, systems } from './held-systems.ts';
+export type { Computer } from './machine.ts';
 export type { Answer, State } from './program.ts';
+export { messageOf } from './refused.ts';
 export { settled } from './settle.ts';
+export type { System } from './systems.ts';
 export { states } from './states.ts';
 export { macosSystem as macos, ubuntuSystem as ubuntu } from './definitions.ts';
