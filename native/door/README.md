@@ -50,10 +50,14 @@ A path is opened, and a descriptor described, by `node:fs` too: the door holds n
 - **A number is taken only whole**: an argument that is no number, has a fraction, or does not fit is refused, never rounded to a descriptor or a flag nobody gave.
 - **A name that is no text is no name**, both ways, and answers `EILSEQ`: a folder holding one lists nothing, and a string of JavaScript that holds half a character is refused, never read as the character that stands for what could not be read, which is another file's name.
 
+## The guard
+
+The crate builds one program beside the addon, `spwn-supervise` (`src/supervise/`), the guard every confirmed step of a plan runs under as root: `sudo -n -- <guard> -- <program> [words]`, the program named from the root and run by `execv`. On Linux it is the subreaper of the step's tree and dies with sudo (`PDEATHSIG`); on macOS the step stands in a fresh audit session, and the tree is that session with the ppid-descendants of its members and of the guard itself, so a step that joins another audit session as it starts (`su -l`, `launchctl asuser`) is still swept. Every signal sudo relays, the end of sudo and the step's own end sweep the tree: each process stopped before it is signalled, SIGTERM, one second, then SIGKILL round after round. At a normal end it says on its stream of errors how many processes it ended; a call it holds the step by that fails starts nothing and exits 125. Not swept: what a step hands to a running daemon (systemd, launchd, cron), on Linux an orphan in another pid namespace, on macOS a process that left the session and whose parent ended. `make door` builds it beside the door with its sha256, which the program carries; where it ships is T5-LIFE's. The macOS one is linked on a Linux bench against its own list of calls, `darwin/supervise.tbd`.
+
 ## Never
 
 - A rule of the product: no path is judged, no owner compared, no folder called held.
-- A call that is not in `src/verbs.rs`. For macOS the linker holds it: the addon binds the names `darwin/libSystem.tbd` lists, and a call it does not list fails the build.
+- A call that is not in `src/verbs.rs`, for the addon, or in `src/supervise/`, for the guard. For macOS the linker holds it: each binds the names its own list names, `darwin/libSystem.tbd` or `darwin/supervise.tbd`, and a call its list does not name fails the build.
 - The standard library, a second crate, or a thread.
 
 ## How it is built

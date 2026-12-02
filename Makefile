@@ -67,6 +67,10 @@ VITEST_ONLY := --path-ignore-patterns='**/*.real.test.ts' --path-ignore-patterns
 #
 # invariant: each door is written with its sha256 beside it, `<door>.sha256`, which the program embeds with the door
 # and holds the door's bytes to before it writes them anywhere to load them (`core/engine/system`'s `placed.ts`).
+#
+# invariant: the crate's one program, the guard each confirmed step runs under as root, is built beside the door for
+# the same systems, `<system>.supervise` with its sha256, which the program carries and holds the guard's bytes to
+# before each step (`core/engine/system`'s real `kernel.ts`); where it ships is T5-LIFE's.
 DOOR        := native/door
 DOOR_SUM    := $(if $(filter Darwin,$(shell uname -s)),shasum -a 256,sha256sum)
 door-sum     = $(DOOR_SUM) $(1) | cut -c1-64 > $(1).sha256
@@ -119,9 +123,13 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 		(cd $(DOOR) && $(DOOR_CROSS) $(DOOR_CARGO) build --quiet --release --locked --target $(DOOR_DARWIN)) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/libdoor.so $(DOOR_BUILT)/linux-arm64.door || exit 1; \
 		$(call door-sum,$(DOOR_BUILT)/linux-arm64.door) || exit 1; \
+		cp $(DOOR_BUILT)/target/$(DOOR_LINUX)/release/spwn-supervise $(DOOR_BUILT)/linux-arm64.supervise || exit 1; \
+		$(call door-sum,$(DOOR_BUILT)/linux-arm64.supervise) || exit 1; \
 		mkdir -p $(DOOR_SHIPPED) || exit 1; \
 		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_SHIPPED)/darwin-arm64.door || exit 1; \
 		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.door) || exit 1; \
+		cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/spwn-supervise $(DOOR_SHIPPED)/darwin-arm64.supervise || exit 1; \
+		$(call door-sum,$(DOOR_SHIPPED)/darwin-arm64.supervise) || exit 1; \
 		{ test -z "$$(git status --porcelain --untracked-files=all -- $(DOOR))" && git rev-parse HEAD:$(DOOR) || echo uncommitted; } > $(DOOR_SHIPPED)/tree || exit 1;; \
 	Darwin) \
 		echo "cargo build --release --locked --target $(DOOR_DARWIN)"; \
@@ -130,6 +138,8 @@ door: ## Build the door, the engine's one native addon: for Linux and for macOS 
 	esac
 	cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door
 	$(call door-sum,$(DOOR_BUILT)/darwin-arm64.door)
+	cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/spwn-supervise $(DOOR_BUILT)/darwin-arm64.supervise
+	$(call door-sum,$(DOOR_BUILT)/darwin-arm64.supervise)
 
 door-test: ## cargo test of the door, on the system that runs it: its verbs on real sockets and real folders of a temporary one
 	cd $(DOOR) && $(DOOR_CARGO) test --locked

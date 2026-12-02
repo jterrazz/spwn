@@ -1,6 +1,4 @@
-import { packageData } from '@spwn/test/data';
-import { composeMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
-import type { SystemDefinition } from '@spwn/test/double';
+import { settled, ubuntu } from '@spwn/test/double';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,37 +7,7 @@ import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { example } from '../__fixtures__/example.ts';
 import { newMachine } from './__setup__/machine.adapter.ts';
-import type { System } from './__setup__/machine.adapter.ts';
-
-// invariant: a system of the harness is a machine of the emulator composed at each boot, held to what real runs
-// attested of the package; a ground moves its user's home to the folder it names and lays its files there, and every
-// other part of the account is the system's.
-function systemOf(definition: SystemDefinition): System {
-    return {
-        boot: (ground) => {
-            const seeds =
-                ground === undefined
-                    ? []
-                    : [
-                          defineSeed({
-                              files: ground.files,
-                              states: {
-                                  accounts: {
-                                      home: ground.home,
-                                      uid: definition.ground.uid ?? 0,
-                                      users: definition.ground.users ?? [],
-                                  },
-                              },
-                          }),
-                      ];
-            const machine = composeMachine(definition, { data: packageData(), seeds });
-            return { run: (argv) => machine.run({ argv }) };
-        },
-        name: definition.name,
-    };
-}
-
-const systems = [systemOf(ubuntu), systemOf(macos)];
+import { systemOf, systems } from './__setup__/systems.ts';
 
 // value: how the proof ends: what its end says of the refusals it left unread, `settled` when it says nothing.
 function ended(): string {

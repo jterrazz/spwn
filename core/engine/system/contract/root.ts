@@ -52,5 +52,14 @@ export type Root = {
     readonly hostOf: (start: Start | undefined, askpass: string) => RootPort;
 };
 
+// value: the guard the child of a plan runs every confirmed step under: its absolute path, resolved by the child from
+// its own program and never handed by the engine; whether its bytes are the ones the build fixed, asked before each
+// sudo; and the program a step names, resolved from the root before it runs as root.
+export type Guard = {
+    readonly checked: () => Promise<boolean>;
+    readonly path: string;
+    readonly resolved: (command: Command) => Promise<string>;
+};
+
 // value: a guest's own run of a command's words, over the machine's own way in.
 export type GuestRun = (context: Context, argv: readonly string[]) => Promise<Ran>;

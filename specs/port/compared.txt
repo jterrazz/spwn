@@ -35,7 +35,7 @@ engine.status compared
   accepted {"call":"engine.status","input":{}}
   refused {"call":"engine.status","input":{"undeclared":true}}
 engine.uninstall unknown to the port
-engine.upgrade unknown to the port
+engine.upgrade dropped by a decision
 extensions.list unknown to the port
 extensions.off unknown to the port
 extensions.on unknown to the port

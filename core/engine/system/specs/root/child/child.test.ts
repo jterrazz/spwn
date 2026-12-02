@@ -1,8 +1,9 @@
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { serveRoot } from '../../../composition.ts';
 import { interrupted } from '../../../contract/errors.ts';
 import type { Signal as Ending } from '../../../contract/kernel.ts';
 import type { Runner } from '../../../contract/local.ts';
-import { collected, context, host, pipe, text } from '../../__setup__/plan.ts';
+import { collected, context, guarded, heldOpen, host, pipe, text } from '../../__setup__/plan.ts';
 import { code, lines, thrown } from '../../__setup__/runner.adapter.ts';
 
 const plan =
@@ -17,7 +18,7 @@ async function signalled(
     const { promise, resolve } = Promise.withResolvers<Ending>();
     const pipes = { input: toChild.reader, output: collected().writer };
     const ended = code(async () => {
-        await serveRoot(context, mac, pipes, promise);
+        await serveRoot({ context, guard: guarded(), programs: mac }, pipes, promise);
     });
     await toChild.writer.write(new TextEncoder().encode(plan));
     resolve(signal);
@@ -39,14 +40,18 @@ describe('child', () => {
         const answered = collected();
 
         // When - the child reads them to their end
-        await serveRoot(context, mac, { input: text(written), output: answered.writer }, undefined);
+        await serveRoot(
+            { context, guard: guarded(), programs: mac },
+            { input: heldOpen(written, answered), output: answered.writer },
+            undefined,
+        );
 
         // Then - it gave the rights, refused the other command, ran its step, and gave the rights back
         expect(answered.said()).toBe('{}\n{"refused":true}\n{"output":"done"}\n');
         const ran = lines(mac.asked());
         expect([ran.length, ran[1], ran[2]]).toStrictEqual([
             3,
-            '/usr/bin/sudo -n -- apt-get install git',
+            '/usr/bin/sudo -n -- /opt/spwn/spwn-supervise -- /usr/bin/apt-get install git',
             '/usr/bin/sudo -k',
         ]);
     });
@@ -71,11 +76,11 @@ describe('child', () => {
         const pipes = { input: text(`${JSON.stringify(asked)}\n`), output: collected().writer };
 
         // When - the child asks for the rights
-        await serveRoot(context, mac, pipes, undefined);
+        await serveRoot({ context, guard: guarded(), programs: mac }, pipes, undefined);
 
-        // Then - the question shows the word as Go does, and every `%` doubled
+        // Then - the question shows the word as Go does, every `%` doubled, then the guard the step runs under
         expect(mac.asked()[0]?.args?.[2]).toBe(
-            `Spwn asks the rights of an administrator for this plan alone, to run say it (printf ${fromGo} "100%%"). Password: `,
+            `Spwn asks the rights of an administrator for this plan alone, to run say it (printf ${fromGo} "100%%"). Each step runs under Spwn's guard /opt/spwn/spwn-supervise, which ends the processes a step started and left, at its end or when the plan is interrupted; a service handed to the system is not ended. Password: `,
         );
     });
 
@@ -88,8 +93,7 @@ describe('child', () => {
         // When - the child reads them
         const told = await thrown(async () => {
             await serveRoot(
-                context,
-                mac,
+                { context, guard: guarded(), programs: mac },
                 { input: text(written), output: answered.writer },
                 undefined,
             );
@@ -122,8 +126,7 @@ describe('child', () => {
 
             // When - it reads the plan
             await serveRoot(
-                context,
-                mac,
+                { context, guard: guarded(), programs: mac },
                 { input: text(written), output: answered.writer },
                 undefined,
             );
@@ -163,7 +166,7 @@ describe('child', () => {
         const { promise: signals, resolve: signal } = Promise.withResolvers<Ending>();
         const pipes = { input: toChild.reader, output: collected().writer };
         const ended = code(async () => {
-            await serveRoot(context, programs, pipes, signals);
+            await serveRoot({ context, guard: guarded(), programs }, pipes, signals);
         });
         await toChild.writer.write(
             new TextEncoder().encode(`${plan}{"run":["apt-get","install","git"]}\n`),
@@ -180,6 +183,107 @@ describe('child', () => {
             interrupted.code,
             ['asked', 'step', 'step ended', 'given back'],
         ]);
+    });
+
+    test('the input ending while a step runs interrupts the plan with hangup: the step is ended and the rights given back', async () => {
+        // Given - a child whose step runs until its context ends
+        const said: string[] = [];
+        const { promise: running, resolve: started } = Promise.withResolvers<undefined>();
+        const programs: Runner = {
+            run: async (asked, command) => {
+                const args = command.args ?? [];
+                if (args.includes('-v') || args.includes('-k')) {
+                    said.push(args.includes('-v') ? 'asked' : 'given back');
+                    return await Promise.resolve({ errors: '', exit: 0, output: '' });
+                }
+                said.push('step');
+                started(undefined);
+                const { promise: aborted, resolve } = Promise.withResolvers<undefined>();
+                asked.signal.addEventListener('abort', () => {
+                    resolve(undefined);
+                });
+                await aborted;
+                said.push('step ended');
+                throw new Error('ended');
+            },
+        };
+        const toChild = pipe();
+        const answered = collected();
+        const ended = thrown(async () => {
+            await serveRoot(
+                { context, guard: guarded(), programs },
+                { input: toChild.reader, output: answered.writer },
+                undefined,
+            );
+        });
+        await toChild.writer.write(
+            new TextEncoder().encode(`${plan}{"run":["apt-get","install","git"]}\n`),
+        );
+
+        // When - the engine's end of its input closes while the step runs
+        await running;
+        await toChild.writer.close();
+        const told = held(await ended);
+
+        // Then - a hang-up interrupted the plan, the step ended before the rights went back, and was never answered
+        expect([told?.mode.code, told?.message, said.slice(0, 4), answered.said()]).toStrictEqual([
+            interrupted.code,
+            interrupted.of('hangup').message,
+            ['asked', 'step', 'step ended', 'given back'],
+            '{}\n',
+        ]);
+    });
+
+    test('a guard whose bytes are not the ones the build fixed runs no step as root', async () => {
+        // Given - a plan of one step, and a guard whose digest does not match
+        const { mac } = host(0, 0);
+        const answered = collected();
+        const written = `${plan}{"run":["apt-get","install","git"]}\n`;
+
+        // When - the child reads the plan and the step
+        await serveRoot(
+            { context, guard: guarded(false), programs: mac },
+            { input: heldOpen(written, answered), output: answered.writer },
+            undefined,
+        );
+
+        // Then - it refused the plan before the owner was asked anything, and only gave the rights back
+        expect([answered.said(), lines(mac.asked())]).toStrictEqual([
+            '{"refused":true}\n',
+            ['/usr/bin/sudo -k'],
+        ]);
+    });
+
+    test("the question shows a guard's path that is not plain quoted, as a step's words are", async () => {
+        // Given - a guard whose path holds a space
+        const { mac } = host(0, 0);
+        const guard = { ...guarded(), path: '/Applications/Spwn Next.app/spwn-supervise' };
+        const pipes = { input: text(plan), output: collected().writer };
+
+        // When - the child asks for the rights
+        await serveRoot({ context, guard, programs: mac }, pipes, undefined);
+
+        // Then - the question shows the path in quotes, so where it ends is plain
+        expect(mac.asked()[0]?.args?.[2]).toContain(
+            `Spwn's guard "/Applications/Spwn Next.app/spwn-supervise", which ends`,
+        );
+    });
+
+    test('a step whose sudo ends 137 is answered unsupervised', async () => {
+        // Given - a host whose sudo answers each step 137, as when its guard was killed
+        const { mac } = host(0, 0, 137);
+        const answered = collected();
+
+        // When - the child runs the step
+        const written = `${plan}{"run":["apt-get","install","git"]}\n`;
+        await serveRoot(
+            { context, guard: guarded(), programs: mac },
+            { input: heldOpen(written, answered), output: answered.writer },
+            undefined,
+        );
+
+        // Then - the answer says the guard was killed
+        expect(answered.said()).toBe('{}\n{"output":"done","exit":137,"unsupervised":true}\n');
     });
 
     test('testASignalGivesTheRightsBackBeforeTheChildExits: an interrupt', async () => {
