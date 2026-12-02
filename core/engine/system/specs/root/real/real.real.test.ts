@@ -351,6 +351,22 @@ real.describe(
             // Then - nothing that names the step is left, what su started included
             expect(left).toStrictEqual(interrupted);
         }, 30_000);
+
+        test('a step whose su -l starts a grandchild that ignores SIGTERM is ended with its plan, the grandchild included', async () => {
+            // Given - a step that runs, as the plan's account through a login shell, a shell that ignores SIGTERM
+            const owner = new Owner(box);
+            const marker = join(owner.folder, 'su-stubborn-marker');
+            const word = 'sleep 61.9';
+            const step = ['/usr/bin/su', '-l', owner.name, '-c', `/bin/sh -c "trap '' TERM; /bin/${word}"`];
+            const held = await holding(owner, [step]);
+            await ran(held, step);
+
+            // When - the plan is terminated one second into the step
+            const left = await terminated(held, marker, word);
+
+            // Then - nothing that names the step is left: su's grandchild did not outlive su
+            expect(left).toStrictEqual(interrupted);
+        }, 30_000);
     },
 );
 
@@ -369,6 +385,23 @@ real.describe('real root on macOS', { on: ['macos'] }, (box) => {
         const left = await terminated(held, marker, word);
 
         // Then - nothing that names the step is left, what launchctl started included
+        expect(left).toStrictEqual(interrupted);
+    }, 30_000);
+
+    test('a step whose launchctl asuser starts a grandchild that ignores SIGTERM is ended with its plan, the grandchild included', async () => {
+        // Given - a step that runs, in the user's launchd domain, a shell that ignores SIGTERM
+        const owner = new Owner(box);
+        const marker = join(owner.folder, 'asuser-stubborn-marker');
+        const word = 'sleep 62.9';
+        const uid = String(process.getuid?.() ?? 0);
+        const step = ['/bin/launchctl', 'asuser', uid, '/bin/sh', '-c', `trap '' TERM; /bin/${word}`];
+        const held = await holding(owner, [step]);
+        await ran(held, step);
+
+        // When - the plan is terminated one second into the step
+        const left = await terminated(held, marker, word);
+
+        // Then - nothing that names the step is left: launchctl's grandchild did not outlive it
         expect(left).toStrictEqual(interrupted);
     }, 30_000);
 });

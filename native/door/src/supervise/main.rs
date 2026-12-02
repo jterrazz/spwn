@@ -43,9 +43,9 @@ pub const INTERRUPTS: [c_int; 7] = [
     libc::SIGALRM,
 ];
 
-// value: how long the processes of a step are given to end on SIGTERM before they are killed, in rounds of 20 ms; then
-// how many rounds of killing a sweep makes before it says it could not empty the tree.
-const GRACE: u32 = 50;
+// value: how long the processes of a step are given to end on SIGTERM before they are killed, in milliseconds of the
+// monotonic clock; then how many rounds of killing a sweep makes before it says it could not empty the tree.
+const GRACE: u64 = 1000;
 const ROUNDS: u32 = 1000;
 
 // value: how a helper's run ended: the step ended by itself with its status, or the helper was told a signal (the
@@ -88,6 +88,22 @@ pub fn exit_after(ran: Result<Told, &'static str>) -> c_int {
     }
 }
 
+// invariant: once the step started, a call that fails, the sweep that gives up among them, leaves the step's processes
+// unproved: the helper ends as a killed one does, 128 plus SIGKILL, never as one that started nothing.
+pub fn started(ran: Result<Told, &'static str>) -> Result<Told, &'static str> {
+    ran.or_else(|why| {
+        say(&[b"spwn-supervise: ", why.as_bytes(), b"\n"]);
+        Ok(Told::Signal(libc::SIGKILL))
+    })
+}
+
+// value: the time of the monotonic clock, in milliseconds.
+pub fn now() -> u64 {
+    let mut time: libc::timespec = unsafe { mem::zeroed() };
+    unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut time) };
+    u64::try_from(time.tv_sec).unwrap_or(0) * 1000 + u64::try_from(time.tv_nsec).unwrap_or(0) / 1_000_000
+}
+
 fn say(parts: &[&[u8]]) {
     for part in parts {
         unsafe {
@@ -96,28 +112,30 @@ fn say(parts: &[&[u8]]) {
     }
 }
 
-fn pause(ms: libc::c_long) {
+pub fn pause(ms: libc::c_long) {
     let time = libc::timespec { tv_sec: 0, tv_nsec: ms * 1_000_000 };
     unsafe {
         libc::nanosleep(&time, ptr::null_mut());
     }
 }
 
-// invariant: every signal sudo relays, and the end of a child, wait for the helper, blocked, and SIGPIPE is ignored,
-// before anything is started; either call that fails starts nothing.
+// invariant: every signal is blocked before anything is started, so none ends the helper but SIGKILL; the ones sudo
+// relays, and the end of a child, are the ones it waits on, and SIGPIPE is ignored; a call that fails starts nothing.
 fn blocked() -> Result<libc::sigset_t, &'static str> {
     unsafe {
-        let mut mask: libc::sigset_t = mem::zeroed();
-        libc::sigemptyset(&mut mask);
+        let mut all: libc::sigset_t = mem::zeroed();
+        let mut waited: libc::sigset_t = mem::zeroed();
+        libc::sigfillset(&mut all);
+        libc::sigemptyset(&mut waited);
         for signal in INTERRUPTS.into_iter().chain([libc::SIGCHLD]) {
-            libc::sigaddset(&mut mask, signal);
+            libc::sigaddset(&mut waited, signal);
         }
-        if libc::sigprocmask(libc::SIG_BLOCK, &mask, ptr::null_mut()) != 0
+        if libc::sigprocmask(libc::SIG_BLOCK, &all, ptr::null_mut()) != 0
             || libc::signal(libc::SIGPIPE, libc::SIG_IGN) == libc::SIG_ERR
         {
             return Err("the signals cannot be set aside");
         }
-        Ok(mask)
+        Ok(waited)
     }
 }
 
@@ -171,25 +189,38 @@ fn signalled(tree: &[libc::pid_t], signal: c_int) {
     }
 }
 
-// invariant: the sweep: the step's tree stopped and pinned, sent SIGTERM and given its grace; then, round after round,
-// stopped, pinned and killed until none of it is left. It answers how many processes it ended, the step aside.
+fn counted(mut ended: Vec<libc::pid_t>, step: libc::pid_t) -> usize {
+    ended.retain(|&pid| pid != step);
+    ended.sort_unstable();
+    ended.dedup();
+    ended.len()
+}
+
+// invariant: the sweep: the step's tree stopped and pinned (what the system ends at once there is counted), sent
+// SIGTERM and given its grace on the monotonic clock; then, round after round, stopped, pinned and killed until none of
+// it is left. It answers how many processes it ended, the step aside.
 fn swept(held: &system::Held, step: libc::pid_t) -> Result<usize, &'static str> {
-    let mut ended = system::tree(held, true)?;
-    signalled(&ended, libc::SIGTERM);
-    for round in 0..GRACE + ROUNDS {
+    let mut ended = Vec::new();
+    let first = system::tree(held, true, &mut ended)?;
+    signalled(&first, libc::SIGTERM);
+    ended.extend_from_slice(&first);
+    let grace = now() + GRACE;
+    while now() < grace {
         reaped(step);
-        let tree = system::tree(held, round >= GRACE)?;
+        if system::tree(held, false, &mut ended)?.is_empty() {
+            return Ok(counted(ended, step));
+        }
+        pause(20);
+    }
+    for _ in 0..ROUNDS {
+        reaped(step);
+        let tree = system::tree(held, true, &mut ended)?;
         if tree.is_empty() {
-            ended.retain(|&pid| pid != step);
-            ended.sort_unstable();
-            ended.dedup();
-            return Ok(ended.len());
+            return Ok(counted(ended, step));
         }
-        if round >= GRACE {
-            signalled(&tree, libc::SIGKILL);
-            ended.extend_from_slice(&tree);
-        }
-        pause(if round < GRACE { 20 } else { 5 });
+        signalled(&tree, libc::SIGKILL);
+        ended.extend_from_slice(&tree);
+        pause(5);
     }
     Err("the processes of the step could not all be ended")
 }
@@ -198,10 +229,14 @@ fn run(argv: *const *const c_char) -> Result<Told, &'static str> {
     let parent = unsafe { libc::getppid() };
     let mask = blocked()?;
     let held = system::held(mask, parent)?;
-    system::tree(&held, false)?;
+    system::tree(&held, false, &mut Vec::new())?;
     let step = start(argv)?;
-    let told = system::waited(&held, step)?;
-    let count = swept(&held, step)?;
+    started(supervised_step(&held, step))
+}
+
+fn supervised_step(held: &system::Held, step: libc::pid_t) -> Result<Told, &'static str> {
+    let told = system::waited(held, step)?;
+    let count = swept(held, step)?;
     if count > 0 && matches!(told, Told::Ended(_)) {
         let mut digits = [0u8; 20];
         let mut at = digits.len();

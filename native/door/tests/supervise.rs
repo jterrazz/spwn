@@ -44,6 +44,14 @@ fn a_helper_that_cannot_open_its_audit_session_starts_nothing_and_exits_125() {
 }
 
 #[cfg(target_os = "linux")]
+#[test]
+fn a_signal_sudo_does_not_relay_neither_ends_the_helper_nor_its_step() {
+    let ran = supervised(&["--", "/bin/sh", "-c", "kill -VTALRM $PPID; kill -XCPU $PPID; sleep 0.2; echo alive"]);
+
+    assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).into_owned()), (Some(0), String::from("alive\n")));
+}
+
+#[cfg(target_os = "linux")]
 fn gone(pid: i32) -> bool {
     unsafe { libc::kill(pid, 0) != 0 }
 }

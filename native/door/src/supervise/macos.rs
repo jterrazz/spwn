@@ -107,12 +107,9 @@ pub fn waited(held: &Held, step: pid_t) -> Result<Told, &'static str> {
     Ok(Told::Ended(status))
 }
 
-// invariant: the step's tree, recomputed at each call: every live process of the helper's audit session, and every
-// live ppid-descendant of one or of the helper itself, which is aside: a step that joins another audit session as it
-// starts (`su -l`, `launchctl asuser`) is still the helper's child. Asked to stop them, each is stopped then read
-// again, and kept only while it is still in the session or still a child of a member or of the helper: one that no
-// longer is is continued, so a pid given to another process meanwhile is never signalled but SIGSTOP and SIGCONT.
-pub fn tree(held: &Held, stop: bool) -> Result<Vec<pid_t>, &'static str> {
+// value: the members of the step's tree as the system lists them now: every live process of the helper's audit
+// session, and every live ppid-descendant of one, of the helper itself, or of a process already held.
+fn members(held: &Held, kept: &[pid_t]) -> Result<Vec<pid_t>, &'static str> {
     let own = unsafe { libc::getpid() };
     let count = usize::try_from(unsafe { libc::proc_listallpids(ptr::null_mut(), 0) }).map_err(|_| "no pid list")?;
     let mut pids: Vec<pid_t> = vec![0; count + 64];
@@ -130,22 +127,55 @@ pub fn tree(held: &Held, stop: bool) -> Result<Vec<pid_t>, &'static str> {
     while grown {
         grown = false;
         for &(pid, parent) in &alive {
-            if (parent == own || members.contains(&parent)) && !members.contains(&pid) {
+            let held_parent = parent == own || members.contains(&parent) || kept.contains(&parent);
+            if held_parent && !members.contains(&pid) {
                 members.push(pid);
                 grown = true;
             }
         }
     }
-    if stop {
-        let among = members.clone();
-        members.retain(|&pid| {
-            unsafe { libc::kill(pid, libc::SIGSTOP) };
-            let still = session_of(pid) == Some(held.asid) || parent_of(pid).is_some_and(|up| up == own || among.contains(&up));
-            if !still {
-                unsafe { libc::kill(pid, libc::SIGCONT) };
-            }
-            still
-        });
-    }
     Ok(members)
+}
+
+// invariant: the step's tree, recomputed at each call. Asked to stop it, every member is stopped, pass after pass,
+// until a pass finds no member it has not stopped, so no member forks or exits while the rest are read; each is then
+// read again and kept only while it is still in the session or a child of a member or of the helper, and one that no
+// longer is is continued, so a pid given to another process meanwhile is never signalled but SIGSTOP and SIGCONT. A
+// member outside the session (what `su -l` or `launchctl asuser` started) is killed there and then, while its parent
+// is stopped, never sent SIGTERM: ended by it, its own children would go to launchd, out of the session and out of
+// reach. Those are counted in `ended` and not returned.
+pub fn tree(held: &Held, stop: bool, ended: &mut Vec<pid_t>) -> Result<Vec<pid_t>, &'static str> {
+    if !stop {
+        return members(held, &[]);
+    }
+    let own = unsafe { libc::getpid() };
+    let mut stopped: Vec<pid_t> = Vec::new();
+    loop {
+        let found: Vec<pid_t> = members(held, &stopped)?.into_iter().filter(|pid| !stopped.contains(pid)).collect();
+        if found.is_empty() {
+            break;
+        }
+        for &pid in &found {
+            unsafe { libc::kill(pid, libc::SIGSTOP) };
+        }
+        stopped.extend_from_slice(&found);
+    }
+    let among = stopped.clone();
+    let parented = |pid: pid_t| parent_of(pid).is_some_and(|up| up == own || among.contains(&up));
+    let mut inside = Vec::new();
+    let mut outside = Vec::new();
+    for &pid in &stopped {
+        if session_of(pid) == Some(held.asid) {
+            inside.push(pid);
+        } else if parented(pid) {
+            outside.push(pid);
+        } else {
+            unsafe { libc::kill(pid, libc::SIGCONT) };
+        }
+    }
+    for &pid in &outside {
+        unsafe { libc::kill(pid, libc::SIGKILL) };
+    }
+    ended.extend_from_slice(&outside);
+    Ok(inside)
 }
