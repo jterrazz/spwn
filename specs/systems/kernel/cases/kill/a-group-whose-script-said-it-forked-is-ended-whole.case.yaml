@@ -1,0 +1,14 @@
+description: a script that starts two sleeps and says so once both are forked; its group, signalled once that word is read, ends whole
+given: { tree: {} }
+calls:
+    - {
+          verb: spawn,
+          program: /bin/sh,
+          args: ['-c', 'sleep 30 & sleep 30 & echo forked; wait'],
+          environment: { PATH: '/usr/bin:/bin' },
+          session: true,
+          as: started,
+      }
+    - { verb: heard, child: started, text: "forked\n", answer: { value: "forked\n" } }
+    - { verb: kill, pid: started, group: true, signal: SIGTERM, answer: { value: null } }
+    - { verb: wait, child: started, answer: { value: { output: '', exit: { signal: SIGTERM } } } }
