@@ -74,17 +74,6 @@ export function lines(report: Report): readonly string[] {
     });
 }
 
-// value: the file the floor is held in: the count of stories that pass and of those run, one `name=count` a line.
-export function written(passing: number, runs: number): string {
-    return `passing=${String(passing)}\nruns=${String(runs)}\n`;
-}
-
-// value: the count of stories the floor holds, or zero for a file that holds none.
-export function held(text: string): number {
-    const found = /^passing=(?<count>\d+)$/mu.exec(text);
-    return Number(found?.groups?.count ?? 0);
-}
-
 // invariant: the floor only rises: a run that passes fewer stories than it holds is refused and writes nothing.
 export function settled(floor: number, passing: number): string | undefined {
     return passing < floor

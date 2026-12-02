@@ -166,14 +166,14 @@ port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the po
 # invariant: the stories of the command line, unchanged, run against the TypeScript program: a marker under
 # .artifacts/port tells the stories' global setup to build `app/cli/spwn.bin.ts` for the length of the run, and is
 # removed after it. The runner's failures are the stories' own and never this target's; the report names each story,
-# and `specs/port/stories.txt` holds the count that passes, a floor that only rises.
+# and the `stories` line of `specs/port/floors.txt` holds the count that passes, a floor that only rises.
 port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the floor of passing stories
 	mkdir -p .artifacts/port
 	rm -f .artifacts/port/stories.json
 	echo typescript > .artifacts/port/stories-build
 	pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
 	rm -f .artifacts/port/stories-build
-	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories.txt $(CURDIR)
+	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/floors.txt $(CURDIR)
 
 # invariant: a zone meets the gate of a layer when its Go tests have their twins or their lines of untranslated.txt, its
 # bun test is green, each recorded line of its calls replays, the differential is green for its calls and no ceiling is

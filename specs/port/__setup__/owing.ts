@@ -58,9 +58,17 @@ export const leftBy = 'differential';
 // yet: `call::<name>`, which the differential holds to both lists, never a file of the repository.
 export const callBy = 'call';
 
-// value: the floors of the port: the calls the differential compares may only rise, and the lines of
-// `untranslated.txt` only fall, each written as `<what> <count>` in `floors.txt`.
-export type Floors = { readonly compared: number; readonly untranslated: number };
+// value: the floors of the port: the calls the differential compares may only rise, the lines of `untranslated.txt`
+// only fall, and the stories of the command line that pass on the TypeScript program only rise, each written as
+// `<what> <count>` in `floors.txt`.
+export type Floors = {
+    readonly compared: number;
+    readonly stories: number;
+    readonly untranslated: number;
+};
+
+// value: the two floors a test measures by reading the ledgers, the stories being measured by a run alone.
+export type Counted = Omit<Floors, 'stories'>;
 
 export function floors(text: string): Floors | string {
     const read = new Map(
@@ -74,14 +82,24 @@ export function floors(text: string): Floors | string {
     );
     const compared = read.get('compared') ?? Number.NaN;
     const owing = read.get('untranslated') ?? Number.NaN;
-    return read.size === 2 && Number.isInteger(compared) && Number.isInteger(owing)
-        ? { compared, untranslated: owing }
-        : 'floors.txt is two lines, `compared <count>` and `untranslated <count>`';
+    const stories = read.get('stories') ?? Number.NaN;
+    return read.size === 3 &&
+        Number.isInteger(compared) &&
+        Number.isInteger(owing) &&
+        Number.isInteger(stories)
+        ? { compared, stories, untranslated: owing }
+        : 'floors.txt is three lines, `compared <count>`, `stories <count>` and `untranslated <count>`';
+}
+
+// value: floors.txt as it is written: the three lines, in the order of the reader.
+export function written(kept: Floors): string {
+    return `compared ${String(kept.compared)}\nstories ${String(kept.stories)}\nuntranslated ${String(kept.untranslated)}\n`;
 }
 
 // invariant: a ratchet only tightens: fewer calls compared, or more lines untranslated, than the floors fail; more
-// calls compared, or fewer lines untranslated, fail too until the floors are written again at the new count.
-export function ratcheted(kept: Floors, now: Floors): readonly string[] {
+// calls compared, or fewer lines untranslated, fail too until the floors are written again at the new count. The
+// stories are not here: a run measures them, and `make port-stories` keeps them.
+export function ratcheted(kept: Floors, now: Counted): readonly string[] {
     return [
         ...(now.compared < kept.compared
             ? [
@@ -106,10 +124,15 @@ export function ratcheted(kept: Floors, now: Floors): readonly string[] {
     ];
 }
 
-// invariant: the floors only ratchet from the base branch: the calls compared never fall below what the base keeps, and
-// the lines untranslated never rise above it.
+// invariant: the floors only ratchet from the base branch: the calls compared and the stories passing never fall below
+// what the base keeps, and the lines untranslated never rise above it.
 export function loosened(base: Floors, now: Floors): readonly string[] {
     return [
+        ...(now.stories < base.stories
+            ? [
+                  `the floor of stories passing fell from ${String(base.stories)} to ${String(now.stories)}`,
+              ]
+            : []),
         ...(now.compared < base.compared
             ? [
                   `the floor of calls compared fell from ${String(base.compared)} to ${String(now.compared)}`,

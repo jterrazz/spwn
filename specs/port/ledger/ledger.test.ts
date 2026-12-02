@@ -164,14 +164,14 @@ describe('ledger', () => {
 
     test('a call dropped from the comparison, or a line added untranslated, is past its floor', () => {
         // Given - the reader's attack: the port answering a call it compared `call.unknown`, then a new debt
-        const kept = { compared: 2, untranslated: 10 };
+        const kept = { compared: 2, stories: 4, untranslated: 10 };
 
         // Then - each is named, and so is a gain left unwritten
         expect([
             ratcheted(kept, { compared: 1, untranslated: 10 }),
             ratcheted(kept, { compared: 2, untranslated: 11 }),
             ratcheted(kept, { compared: 3, untranslated: 9 }),
-            floors('compared 1\n'),
+            floors('compared 1\nuntranslated 2\n'),
         ]).toStrictEqual([
             ['1 calls are compared, below the floor of 2'],
             ['11 lines are untranslated, above the floor of 10'],
@@ -179,7 +179,7 @@ describe('ledger', () => {
                 '3 calls are compared: raise the floor of 2 to them',
                 '9 lines are untranslated: lower the floor of 10 to them',
             ],
-            'floors.txt is two lines, `compared <count>` and `untranslated <count>`',
+            'floors.txt is three lines, `compared <count>`, `stories <count>` and `untranslated <count>`',
         ]);
     });
 
@@ -214,11 +214,11 @@ describe('ledger', () => {
 
     test('the floors and the kept source sum never move the wrong way from the base branch', () => {
         // Given - the reader's attack: a floor of compared calls lowered, one of untranslated lines raised, and the oracle's source sum rewritten; then each as the base branch keeps it
-        const base = { compared: 2, untranslated: 10 };
+        const base = { compared: 2, stories: 4, untranslated: 10 };
         const sums = { fixture: 'f', source: 'a' };
         const wrong = [
-            loosened(base, { compared: 1, untranslated: 11 }),
-            loosened(base, { compared: 3, untranslated: 9 }),
+            loosened(base, { compared: 1, stories: 3, untranslated: 11 }),
+            loosened(base, { compared: 3, stories: 5, untranslated: 9 }),
             unmoved(sums, { fixture: 'g', source: 'b' }),
             unmoved(sums, { fixture: 'g', source: 'a' }),
             unmoved({ fixture: '', source: '' }, sums),
@@ -232,6 +232,7 @@ describe('ledger', () => {
         // Then - each wrong move is named, a right one is not, and this tree moves neither from its base
         expect(wrong).toStrictEqual([
             [
+                'the floor of stories passing fell from 4 to 3',
                 'the floor of calls compared fell from 2 to 1',
                 'the floor of untranslated lines rose from 10 to 11',
             ],

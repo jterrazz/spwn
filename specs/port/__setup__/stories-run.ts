@@ -1,4 +1,5 @@
-import { held, lines, read, settled, written } from './stories.ts';
+import { floors, written } from './owing.ts';
+import { lines, read, settled } from './stories.ts';
 
 const [report, floor, root] = process.argv.slice(2);
 
@@ -9,7 +10,11 @@ async function text(path: string): Promise<string> {
 
 async function refusal(): Promise<string | undefined> {
     if (report === undefined || floor === undefined || root === undefined) {
-        return 'refused: the run is given the runner report, the floor file and the root of the repository';
+        return 'refused: the run is given the runner report, the floors file and the root of the repository';
+    }
+    const kept = floors(await text(floor));
+    if (typeof kept === 'string') {
+        return `refused: ${kept}`;
     }
     const told = read(await text(report), root);
     if (typeof told === 'string') {
@@ -21,9 +26,9 @@ async function refusal(): Promise<string | undefined> {
     process.stdout.write(
         `${String(told.passing)} of ${String(told.stories.length)} stories pass on the TypeScript program\n`,
     );
-    const fell = settled(held(await text(floor)), told.passing);
-    if (fell === undefined) {
-        await Bun.write(floor, written(told.passing, told.stories.length));
+    const fell = settled(kept.stories, told.passing);
+    if (fell === undefined && told.passing > kept.stories) {
+        await Bun.write(floor, written({ ...kept, stories: told.passing }));
     }
     return fell;
 }

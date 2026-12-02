@@ -1,4 +1,5 @@
-import { held, lines, read, settled, written } from '../__setup__/stories.ts';
+import { floors, written } from '../__setup__/owing.ts';
+import { lines, read, settled } from '../__setup__/stories.ts';
 
 const root = '/work/spwn';
 
@@ -82,25 +83,33 @@ describe('stories', () => {
         );
     });
 
-    test('the floor is written as a count and read back, and a count under it is refused', () => {
-        // Given - a floor of 5 held, then runs that passed 7 and 4
-        const text = written(5, 278);
+    test('the stories floor is a line of floors.txt, written back with the others kept, and a count under it is refused', () => {
+        // Given - floors of 5 stories held, then runs that passed 7 and 4
+        const kept = floors('compared 1\nstories 5\nuntranslated 9\n');
 
-        // Then - 7 raises it, 4 is refused naming both
-        expect([text, held(text), settled(5, 7), settled(5, 4), settled(5, 5)]).toStrictEqual([
-            'passing=5\nruns=278\n',
-            5,
+        // Then - 7 raises it, 4 is refused naming both, and the file keeps its two other lines
+        expect([
+            kept,
+            typeof kept === 'string' ? kept : written({ ...kept, stories: 7 }),
+            settled(5, 7),
+            settled(5, 4),
+            settled(5, 5),
+        ]).toStrictEqual([
+            { compared: 1, stories: 5, untranslated: 9 },
+            'compared 1\nstories 7\nuntranslated 9\n',
             undefined,
             'refused: 4 stories pass, and the floor holds 5: a floor only rises',
             undefined,
         ]);
     });
 
-    test('a floor file that holds no count is read as no floor', () => {
-        // Given - a file of prose
-        const count = held('nothing\n');
+    test('a floors file that holds no stories line is refused, never read as a floor of zero', () => {
+        // Given - the two lines the base held before the stories had one
+        const kept = floors('compared 1\nuntranslated 9\n');
 
-        // Then - the floor is zero
-        expect(count).toBe(0);
+        // Then - it is refused
+        expect(kept).toBe(
+            'floors.txt is three lines, `compared <count>`, `stories <count>` and `untranslated <count>`',
+        );
     });
 });
