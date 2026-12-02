@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { reported } from '../../../packages/test/route/names.ts';
 import { facts, judged, withMac } from '../__setup__/layer.ts';
 import type { Facts } from '../__setup__/layer.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
@@ -282,6 +283,27 @@ describe('layer', () => {
         expect(lacking).toStrictEqual([
             '__legacy__/go/core/four/four_darwin_test.go::TestMac has no twin `testMac` that ran and passed in core/four on macOS, and no line of untranslated.txt',
         ]);
+    });
+
+    test('a test the router ran in a cell and passed is a twin that passed, beside the tests of bun test', () => {
+        // Given - the zone `core/one`, its twin of TestAlpha run by the router in a cell, one cell's report beside bun's
+        const root = repository();
+        const file = 'core/one/__tests__/one.test.ts';
+        const cell = `<testsuites><testsuite name="${file}"><testcase name="testAlpha: a" assertions="2" /></testsuite></testsuites>`;
+        const plain = junit([{ assertions: 1, file: `${root}/core/one/__tests__/two.test.ts`, name: 'other' }]);
+        const found = facts(
+            root,
+            'core/one',
+            new Set(['one.read']),
+            passed(`${plain}\n${reported(file, 'testAlpha: a', cell)}`, root),
+        );
+        if (typeof found === 'string') {
+            throw new TypeError(found);
+        }
+
+        // Then - the cell's test is counted with its assertions, and the zone matches
+        expect(found.passed).toContainEqual({ assertions: 2, file, name: 'testAlpha: a' });
+        expect(judged(found, green, level).missing).toStrictEqual([]);
     });
 
     test('a zone that is no folder of the repository is refused', () => {
