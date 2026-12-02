@@ -19,7 +19,7 @@ import {
     tripped,
     verify,
 } from '../channel.ts';
-import { buildA, described, hello, meta, named, told } from './__setup__/build.ts';
+import { buildA, described, hello, meta, named, refusal, told } from './__setup__/build.ts';
 
 // value: what the oracle wrote of build A, its moods, its hello and its frames, printed by a Go test made once on a
 // bench beside `core/kernel/channel/channel_test.go` and never committed (`t0-channel-proof.txt`, step 4).
@@ -67,15 +67,6 @@ function oracleOf(): Oracle {
 const oracle = oracleOf();
 
 const linkPin = 'f3f4df35262a05b879631284bf021085acbb735c9c39071ef28a97da97fd5de2';
-
-function refusal(read: () => unknown): string {
-    try {
-        read();
-        return '';
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
-}
 
 function raising(committed: string): string {
     return refusal(() => {

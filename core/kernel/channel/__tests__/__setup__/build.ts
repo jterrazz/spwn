@@ -102,6 +102,16 @@ export function hello(version: string, metas: readonly Meta[]): Hello {
     return greet({ commit: `c0ffee${version.slice(-1)}`, version }, described(metas));
 }
 
+// value: what a read refuses with, and nothing when it reads.
+export function refusal(read: () => unknown): string {
+    try {
+        read();
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
 // value: a hello with some of its words changed, the others as they were.
 export function changed(
     base: Hello,
