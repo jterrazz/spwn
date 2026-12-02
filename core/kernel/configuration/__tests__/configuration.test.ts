@@ -41,9 +41,7 @@ describe('configuration', () => {
         });
 
         // Then - it is accepted, and read as the nearest number JavaScript holds, where Go reads it whole
-        expect(read(declared, values.get('depot') ?? new Map<string, string>()).full).toBe(
-            2 ** 53,
-        );
+        expect(read(declared, values.get('depot') ?? new Map<string, string>()).full).toBe(2 ** 53);
     });
 
     test('testAValueIsItsDefaultThenTheFileThenTheEnvironment', () => {
