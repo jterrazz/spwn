@@ -48,8 +48,14 @@ engine.status compared
 engine.uninstall unknown to the port
 engine.upgrade dropped by a decision
 extensions.list unknown to the port
-extensions.off unknown to the port
-extensions.on unknown to the port
+extensions.off compared
+  refusal {"call":"extensions.off","input":{"extension":"example","machine":"dev"}}
+  unaccepted {"call":"extensions.off","input":{"extension":"spwn","machine":"spwn"}}
+  refused {"call":"extensions.off","input":{"extension":"spwn","machine":"spwn","undeclared":true}}
+extensions.on compared
+  refusal {"call":"extensions.on","input":{"extension":"example","machine":"dev"}}
+  unaccepted {"call":"extensions.on","input":{"extension":"spwn","machine":"spwn"}}
+  refused {"call":"extensions.on","input":{"extension":"spwn","machine":"spwn","undeclared":true}}
 extensions.show unknown to the port
 images.build unknown to the port
 images.delete unknown to the port
