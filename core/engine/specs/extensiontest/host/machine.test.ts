@@ -2,13 +2,27 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { settled } from '@spwn/test/double';
+
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { example } from '../__fixtures__/example.ts';
 import { newMachine } from './__setup__/machine.adapter.ts';
 import { all, ubuntu } from './__setup__/systems.adapter.ts';
 
+// value: how the proof ends: what its end says of the refusals it left unread, none when it says nothing.
+function ended(): string {
+    try {
+        settled();
+        return 'settled';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
 describe('machine', () => {
+    afterEach(settled);
+
     test('testAMachineOnASystemAnswersWhatItsModelsSayFromTheStateItsRunsLeave: a key set by one run is the key the next run reads, on every system', async () => {
         for (const system of all()) {
             // Given - a machine of the harness on a system
@@ -70,7 +84,12 @@ describe('machine', () => {
             (error: unknown) => (error instanceof Error ? error.message : String(error)),
         );
 
-        // Then - the run is refused in the sentence that names what would lift it
-        expect(refused).toBe('nobody has proven what `motd` answers on ubuntu-24.04: add a case');
+        // Then - the run is refused in the sentence that names what would lift it, and the refusal fails the proof at
+        // its end even though the proof caught it
+        const unproven = 'nobody has proven what `motd` answers on ubuntu-24.04: add a case';
+        expect([refused, ended()]).toStrictEqual([
+            unproven,
+            `a proof ended with 0 world(s) never closed and 1 refusal(s) it never read: ${unproven}`,
+        ]);
     });
 });
