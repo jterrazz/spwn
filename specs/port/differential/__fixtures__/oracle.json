@@ -154,7 +154,7 @@
         ".local/state/spwn-next folder 700",
         ".local/state/spwn-next/engine.lock file 600 264b302d7ac264f3dcaad91e535db5b549b19d3d49b61b4a9db18e1569aa8acd",
         ".local/state/spwn-next/logs folder 700",
-        ".local/state/spwn-next/logs/engine.log file 600 2adb8d7d76428004a49a6799e7c13486d9db623cb2d51537cdc6caf971817834",
+        ".local/state/spwn-next/logs/engine.log file 600 7fd9f174888186ab9ca207b030111acc8bcd97a1bd8bd94dfa95587e6d71bff3",
         ".local/state/spwn-next/memory.db file 600 7d5f4731e81a51c70667c6effa1bd4eb042ddf22ca59547fd8f14ab69ae2ac39"
     ],
     "settled": {
@@ -166,6 +166,7 @@
         "{\"call\":\"no.such\",\"input\":{}}": "{\"failure\":{\"code\":\"call.unknown\",\"type\":\"not-found\",\"when\":\"the program lists no brick that answers this call\",\"repair\":\"list the brick that owns the call in the program's composition\",\"subject\":\"no.such\"}}\n",
         "not a line of JSON": "",
         "{\"input\":{}}": "{\"failure\":{\"code\":\"call.unknown\",\"type\":\"not-found\",\"when\":\"the program lists no brick that answers this call\",\"repair\":\"list the brick that owns the call in the program's composition\"}}\n",
-        "{\"call\":\"engine.status\",\"input\":{\"extra\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.status\",\"said\":\"json: unknown field \\\"extra\\\"\"}}\n"
+        "{\"call\":\"engine.status\",\"input\":{\"extra\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.status\",\"said\":\"json: unknown field \\\"extra\\\"\"}}\n",
+        "{\"call\":\"engine.status\",\"input\":{\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.status\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n"
     }
 }

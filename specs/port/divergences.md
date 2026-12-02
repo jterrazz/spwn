@@ -8,6 +8,7 @@ The file is read by a machine, `specs/port/__setup__/ledger.ts`, and held by `sp
 - the last cell names each test as `` `<path>` › <name> ``, several joined by `<br>`: the path is the file of the repository that holds the test, and the name is written in that file as it is, so a test renamed or moved turns the ledger red;
 - each test is declared in a test file, never in a ledger: `test('<name>'` (or `it`, `test.each(...)`) in TypeScript, `func Test<Name>(` in Go, `#[test] fn <name>(` in Rust, or the rule a fixture of `specs/architecture/bites/__fixtures__/` `breaks`;
 - in the section "The two engines", the first three cells are each one span in backticks: the line asked, the oracle's answer and the port's, exactly as each engine tells it, the end of its line left out and a bar written `\|`. The differential (`specs/port/differential/`) asks that line of both engines, lets the port's answer differ only when both answers are those of the row, and fails on a row whose answers are no longer those told, or whose two engines now agree;
+- in the section "The recordings", the first three cells are written as in "The two engines": a line of the recording as the desktop asks it, the oracle's answer as the recording keeps it with no space outside its strings, and the port's engine's, its home written as the recording writes it. The replay (`specs/port/replay/`) asks every recorded line of a call the port declares of the port's own engine, lets its answer differ only when both answers are those of the row, and fails on a row no longer told so;
 - in the section "The files left", the first cell is the path from the engine's home in backticks, and the differential lets that path alone be left by one engine and not the other, and fails once both engines leave it alike.
 
 ## The door
@@ -37,6 +38,13 @@ What the port's built engine answers on its socket otherwise than the oracle's, 
 
 | Line asked | The oracle at `c4ea7bd6c` | Now | Asked by | Red on the oracle's answer |
 | ---------- | ------------------------- | --- | -------- | -------------------------- |
+
+## The recordings
+
+What the port's engine answers to a line of the oracle's recording (`app/desktop/specs/pages/engine.json`, which `app/specs/recorded_test.go` writes) otherwise than the recording holds, line for line. None yet.
+
+| Line asked | The recording | Now | Asked by | Red on the oracle's answer |
+| ---------- | ------------- | --- | -------- | -------------------------- |
 
 ## The call's reading
 

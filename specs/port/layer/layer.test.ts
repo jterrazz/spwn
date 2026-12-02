@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { facts, judged, passed } from '../__setup__/layer.ts';
 import type { Case, Facts } from '../__setup__/layer.ts';
+import { oracleFile } from '../__setup__/oracle.ts';
 
 const folders: string[] = [];
 
@@ -53,6 +54,8 @@ function repository(): string {
             { call: 'two.show', input: {}, told: {} },
             { call: 'two.show', input: { x: 1 }, told: {} },
         ]),
+        [oracleFile('app/specs/recorded_test.go')]:
+            'const recording = "app/desktop/specs/pages/engine.json"\n\t{call: "one.read", input: `{}`},\n\t{call: "two.show", input: `{}`},\n\t{call: "two.show", input: `{"x":1}`},\n',
         'core/multi/a/a_test.go': 'func TestAa(t *testing.T) {}\n',
         'core/one/__tests__/one.test.ts': "const stray = 'testGamma';\n",
         'core/one/one.go': 'var read = call.Declaration{\n\tName: "one.read",\n}\n',
@@ -61,6 +64,8 @@ function repository(): string {
         'core/three/three.go': 'var show = call.Declaration{\n\tName: "three.show",\n}\n',
         'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
         'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
+        'specs/port/compared.txt':
+            'one.read compared\n  recorded {"call":"one.read","input":{}}\n  accepted {"call":"one.read","input":{}}\n  refused {"call":"one.read","input":{"undeclared":true}}\nthree.show unknown to the port\n',
         'specs/port/divergences.md':
             "## The kernel's port\n\n| Case | The oracle | Now | Asked by | Red |\n| --- | --- | --- | --- | --- |\n| a delta | it writes one | it writes none | a plan row | `core/one/one_test.go` › TestDelta |\n",
         'specs/port/untranslated.txt':
@@ -78,7 +83,7 @@ function zone(name: string, ran: readonly Case[] = []): Facts {
 }
 
 const alpha: Case = { assertions: 1, file: 'core/one/__tests__/one.test.ts', name: 'testAlpha: a' };
-const green = { differential: 0, tests: 0 };
+const green = { differential: 0, replay: 0, tests: 0 };
 const level = {
     stories: { base: 0, now: 0 },
     untranslated: { base: 1, now: 1 },
@@ -94,8 +99,53 @@ describe('layer', () => {
         expect(told.missing).toStrictEqual([]);
         expect(told.lines).toContain('core/one matches');
         expect(told.lines).toContain(
-            'not held by a machine: bun test in the macOS VM, the replay of recorded lines (the recordings of app/specs/recorded_test.go are not read), the guards seen red, the reads, typescript check',
+            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines, its built inputs and an input the oracle answered',
         );
+        expect(told.lines).toContain(
+            'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
+        );
+    });
+
+    test('a compared call asked no input the oracle answered, or not listed with its lines, stops the zone', () => {
+        // Given - the zone `core/one`, its call compared on refusals alone (its built input refused by the oracle, a refusal built, a non-JSON input refused), then missing from compared.txt
+        const root = repository();
+        lay(root, {
+            'specs/port/compared.txt':
+                'one.read compared\n  recorded-refusal {"call":"one.read","input":{}}\n  unaccepted {"call":"one.read","input":{"x":"spwn"}}\n  refused {"call":"one.read","input":{"x":"spwn","undeclared":true}}\n',
+        });
+        const bareOnly = facts(root, 'core/one', new Set(['one.read']), [alpha]);
+        lay(root, { 'specs/port/compared.txt': 'one.read unknown to the port\n' });
+        const unlisted = facts(root, 'core/one', new Set(['one.read']), [alpha]);
+        if (typeof bareOnly === 'string' || typeof unlisted === 'string') {
+            throw new TypeError('core/one is a folder of the repository');
+        }
+
+        // Then - each is named
+        expect([
+            judged(bareOnly, green, level).missing,
+            judged(unlisted, green, level).missing,
+        ]).toStrictEqual([
+            [
+                'the differential compares one.read on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
+            ],
+            [
+                'compared.txt does not list one.read as compared with the lines it was asked: run make port-differential ORACLE=record',
+            ],
+        ]);
+    });
+
+    test('a red replay of the recordings stops a zone that compares a call', () => {
+        // Given - the zone `core/one`, its replay red, then never run
+        const found = zone('core/one', [alpha]);
+
+        // Then - each is named
+        expect([
+            judged(found, { ...green, replay: 1 }, level).missing,
+            judged(found, { ...green, replay: undefined }, level).missing,
+        ]).toStrictEqual([
+            ['the replay of the recordings exited 1'],
+            ['the replay of the recordings exited none: it was not run'],
+        ]);
     });
 
     test('a zone with a Go test with no twin, a call the port does not know and a recorded line of it does not match, naming each', () => {
@@ -177,7 +227,7 @@ describe('layer', () => {
         // Then - each is named
         const told = judged(
             found,
-            { differential: 1, tests: 1 },
+            { differential: 1, replay: 0, tests: 1 },
             { stories: { base: 9, now: 4 }, untranslated: { base: 0, now: 1 } },
         );
         expect(told.missing).toStrictEqual([

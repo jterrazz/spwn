@@ -108,6 +108,27 @@ describe('ledger', () => {
         ]);
     });
 
+    test('a line dropped by a decision is read with its citation and owes no lot, and one dropped by no citation is refused', () => {
+        // Given - a Go test dropped by a section of DECISIONS, one by a section of STATE.md, and one dropped with no section named
+        const { lines, refused } = untranslated(
+            [
+                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by DECISIONS "the vision wins over the Go": no place in the vision',
+                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by STATE.md "The engine": the lock holds no pid',
+                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named',
+            ].join('\n'),
+        );
+
+        // Then - the first two are read with what they cite, owe no lot of the plan, and the third is refused
+        expect(lines.map((one) => [one.dropped, one.owner])).toStrictEqual([
+            ['DECISIONS "the vision wins over the Go"', ''],
+            ['STATE.md "The engine"', ''],
+        ]);
+        expect(owed(root, lines, new Set())).toStrictEqual([]);
+        expect(refused).toStrictEqual([
+            'untranslated.txt:3: `app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
+        ]);
+    });
+
     test('a row of four cells, a row with no test, a test no file holds and a line no lot owes are each refused', () => {
         // Given - a ledger of each kind with one defect a row
         const rows = divergences(
@@ -139,7 +160,7 @@ describe('ledger', () => {
             'specs/port/divergences.md is no test file a ledger may name',
         ]);
         expect(lines.refused).toStrictEqual([
-            'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`',
+            'untranslated.txt:2: `no path and no owner` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
         ]);
         const plan = lots(read('lots.txt'));
         expect(owed(root, lines.lines, plan)).toStrictEqual([

@@ -26,7 +26,7 @@ export const ownHome = '<home of the proof>';
 
 // value: what two engines never share, said once: the process each runs as and the moment it started, which
 // `engine.status` answers; each is written as the recording of the oracle writes it, with no process of its own.
-const unshared: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+export const unshared: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     'engine.status': { pid: 0, since: '0001-01-01T00:00:00Z' },
 };
 
@@ -50,7 +50,7 @@ export function called(line: string): string {
 
 // value: the shape each field two engines never share must have before it is set aside: a process is a positive
 // integer, a moment is RFC 3339 to the second.
-const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
+export const shapes: Readonly<Record<string, (value: unknown) => boolean>> = {
     pid: (value) => Number.isSafeInteger(value) && Number(value) > 0,
     since: (value) =>
         typeof value === 'string' &&
@@ -171,13 +171,30 @@ export async function compare(
     return { differences: [...answers, ...files], told };
 }
 
+function staleOf(
+    verb: string,
+    lines: ReadonlySet<string>,
+    composed: ReadonlySet<string>,
+    declared: ReadonlySet<string>,
+): readonly string[] {
+    return [...lines]
+        .filter((call) => declared.has(call) || !composed.has(call))
+        .map((call) =>
+            declared.has(call)
+                ? `untranslated.txt ${verb} ${call}, which the port declares: the line is stale`
+                : `untranslated.txt ${verb} ${call}, which the oracle does not compose`,
+        );
+}
+
 // invariant: the calls compared are those the oracle composes and the port declares; a call the port declares that
 // the oracle does not compose differs, a call the oracle composes that the port does not declare passes only by a line
-// `call::<name>` the port owes, and such a line for a call the port declares, or the oracle does not compose, is stale.
+// `call::<name>` the port owes or drops by a decision, held apart, never both; such a line for a call the port
+// declares, or the oracle does not compose, is stale.
 export function listed(
     oracle: readonly string[],
     port: readonly string[],
     owed: ReadonlySet<string>,
+    dropped: ReadonlySet<string> = new Set(),
 ): { readonly compared: readonly string[]; readonly differences: readonly string[] } {
     const composed = new Set(oracle);
     const declared = new Set(port);
@@ -188,18 +205,16 @@ export function listed(
                 .filter((call) => !composed.has(call))
                 .map((call) => `the port declares ${call}, which the oracle does not compose`),
             ...oracle
-                .filter((call) => !declared.has(call) && !owed.has(call))
+                .filter((call) => !declared.has(call) && !owed.has(call) && !dropped.has(call))
                 .map(
                     (call) =>
                         `the port does not declare ${call}, and no line of untranslated.txt owes it`,
                 ),
             ...[...owed]
-                .filter((call) => declared.has(call) || !composed.has(call))
-                .map((call) =>
-                    declared.has(call)
-                        ? `untranslated.txt owes ${call}, which the port declares: the line is stale`
-                        : `untranslated.txt owes ${call}, which the oracle does not compose`,
-                ),
+                .filter((call) => dropped.has(call))
+                .map((call) => `untranslated.txt both owes and drops ${call}`),
+            ...staleOf('owes', owed, composed, declared),
+            ...staleOf('drops', dropped, composed, declared),
         ],
     };
 }

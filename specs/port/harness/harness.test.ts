@@ -147,6 +147,26 @@ describe('harness', () => {
         ]);
     });
 
+    test('a call dropped by a decision is held apart from one owed: not compared, named as dropped, and stale once declared', () => {
+        // Given - `engine.quit` dropped by a decision, then declared while its line still drops it, then dropped and owed at once
+        const oracle = ['engine.quit', 'engine.status'];
+        const apart = listed(oracle, ['engine.status'], new Set(), new Set(['engine.quit']));
+        const stale = listed(oracle, oracle, new Set(), new Set(['engine.quit']));
+        const twice = listed(
+            oracle,
+            ['engine.status'],
+            new Set(['engine.quit']),
+            new Set(['engine.quit']),
+        );
+
+        // Then - the dropped call is neither compared nor missing, its line is stale once declared, and one call is not both owed and dropped
+        expect([apart, stale.differences, twice.differences]).toStrictEqual([
+            { compared: ['engine.status'], differences: [] },
+            ['untranslated.txt drops engine.quit, which the port declares: the line is stale'],
+            ['untranslated.txt both owes and drops engine.quit'],
+        ]);
+    });
+
     test('a file one engine left and the other did not fails, unless the port owes it', async () => {
         // Given - the oracle leaving its memory, the port a lock of its own
         const oracle = scripted({}, ['memory.db file 600']);
