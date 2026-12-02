@@ -7,7 +7,7 @@ import { macOS, ubuntu } from '../../../double/src/kit.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { unseen } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const kit = mapTree(packageData().files);
 

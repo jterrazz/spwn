@@ -6,7 +6,7 @@ import { attest } from '../../../double/src/attest.ts';
 import type { Ask } from '../../../double/src/attest.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { guest, guestMarker } from '../../../double/src/world.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 // value: where a run on a guest is asked for and answered: `ask.txt` holds a case a line, `rows.yaml` and
 // `transcript.txt` are what the real run said; none outside a guest asked.

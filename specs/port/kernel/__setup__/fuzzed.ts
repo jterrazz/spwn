@@ -1,4 +1,4 @@
-import type { KernelSystem } from '@spwn/specs/systems/kernel';
+import type { KernelSystem } from '@spwn/test/kernel';
 
 import { drawerOf, gateSeeds, longest } from './draw.ts';
 import { caseRoot, machineOf, processOf } from './emulated.ts';

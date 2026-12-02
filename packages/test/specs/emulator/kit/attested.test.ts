@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { attestation } from '../../../double/src/attested.ts';
 import { mapTree } from '../../../double/src/case.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const kit = mapTree(packageData().files);
 

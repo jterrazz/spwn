@@ -1,7 +1,7 @@
 import { attest } from '../../../double/src/attest.ts';
 import type { Ask, Marks } from '../../../double/src/attest.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const marks: Marks = {
     at: '2026-12-02T10:00:00Z',

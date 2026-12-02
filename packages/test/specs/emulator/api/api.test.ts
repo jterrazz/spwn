@@ -13,7 +13,7 @@ import type { Machine, MachineOptions, Program, Slice } from '@spwn/test/double'
 
 import { modelled } from '../../../double/src/modelled.ts';
 import { refusal } from '../../../double/src/proof.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const data = packageData();
 

@@ -5,7 +5,7 @@ import { macOS } from '../../../../double/src/kit.ts';
 import { RefusedError } from '../../../../double/src/refused.ts';
 import { world } from '../../../../double/src/world.ts';
 import type { World } from '../../../../double/src/world.ts';
-import { packageData } from '../../../__setup__/data.ts';
+import { packageData } from '../../../../systems/own.ts';
 import { mirrored } from './mirror.ts';
 
 const standIn = join(import.meta.dir, 'own-tart.ts');

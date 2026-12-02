@@ -3,7 +3,7 @@ import { Fake } from '../../../double/src/machine.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { macOS } from '../../../double/src/systems.ts';
 import { same, verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const kit = mapTree(packageData().files);
 

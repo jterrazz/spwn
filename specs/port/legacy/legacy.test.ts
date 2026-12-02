@@ -105,7 +105,25 @@ describe('legacy', () => {
         expect(cleaned(run.lines)).toStrictEqual([]);
     });
 
-    test('what a real run left under __legacy__/go is the root again, the files it removed removed', () => {
+    test('the data of specs/systems the Go embeds is copied from the package that owns it, to the path the Go reads', () => {
+        // Given - the recipe of make oracle-shared, printed
+        const run = printed('oracle-shared');
+        const copy = run.lines.find((line) => line.includes('cp -R')) ?? '';
+
+        // Then - the cases, the rows and the pending list come from packages/test/systems, each to its own path under the oracle
+        expect(run.code).toBe(0);
+        expect(
+            [
+                'cp -R packages/test/systems/programs __legacy__/go/specs/systems/',
+                'cp -R packages/test/systems/attested __legacy__/go/specs/systems/',
+                'cp -R packages/test/systems/pending.txt __legacy__/go/specs/systems/',
+                'cp -R store/agents __legacy__/go/store/',
+            ].filter((one) => !copy.includes(one)),
+        ).toStrictEqual([]);
+        expect(copy).not.toContain('cp -R specs/systems');
+    });
+
+    test('what a real run left under __legacy__/go is the package data again, the files it removed removed', () => {
         // Given - a root whose copy under the oracle a run changed: rows rewritten, written and removed, a case removed
         const root = folder({
             '__legacy__/go/specs/systems/attested/kept.json': 'after\n',
@@ -113,11 +131,11 @@ describe('legacy', () => {
             '__legacy__/go/specs/systems/pending.txt': 'one\n',
             '__legacy__/go/specs/systems/programs/ssh/case.yaml': 'kept\n',
             '__legacy__/go/specs/systems/programs/ssh/ssh.go': 'package ssh\n',
-            'specs/systems/attested/kept.json': 'before\n',
-            'specs/systems/attested/removed.json': 'old\n',
-            'specs/systems/pending.txt': 'one\ntwo\n',
-            'specs/systems/programs/ssh/case.yaml': 'kept\n',
-            'specs/systems/programs/ssh/gone.yaml': 'old\n',
+            'packages/test/systems/attested/kept.json': 'before\n',
+            'packages/test/systems/attested/removed.json': 'old\n',
+            'packages/test/systems/pending.txt': 'one\ntwo\n',
+            'packages/test/systems/programs/ssh/case.yaml': 'kept\n',
+            'packages/test/systems/programs/ssh/gone.yaml': 'old\n',
         });
 
         // When - the run's data is written back
@@ -129,22 +147,22 @@ describe('legacy', () => {
         expect(run.code).toBe(0);
         expect(
             [
-                'specs/systems/attested/kept.json',
-                'specs/systems/attested/written.json',
-                'specs/systems/attested/removed.json',
-                'specs/systems/pending.txt',
-                'specs/systems/programs/ssh/case.yaml',
-                'specs/systems/programs/ssh/gone.yaml',
-                'specs/systems/programs/ssh/ssh.go',
+                'packages/test/systems/attested/kept.json',
+                'packages/test/systems/attested/written.json',
+                'packages/test/systems/attested/removed.json',
+                'packages/test/systems/pending.txt',
+                'packages/test/systems/programs/ssh/case.yaml',
+                'packages/test/systems/programs/ssh/gone.yaml',
+                'packages/test/systems/programs/ssh/ssh.go',
             ].map((path) => [path, at(path)]),
         ).toStrictEqual([
-            ['specs/systems/attested/kept.json', 'after\n'],
-            ['specs/systems/attested/written.json', 'new\n'],
-            ['specs/systems/attested/removed.json', undefined],
-            ['specs/systems/pending.txt', 'one\n'],
-            ['specs/systems/programs/ssh/case.yaml', 'kept\n'],
-            ['specs/systems/programs/ssh/gone.yaml', undefined],
-            ['specs/systems/programs/ssh/ssh.go', undefined],
+            ['packages/test/systems/attested/kept.json', 'after\n'],
+            ['packages/test/systems/attested/written.json', 'new\n'],
+            ['packages/test/systems/attested/removed.json', undefined],
+            ['packages/test/systems/pending.txt', 'one\n'],
+            ['packages/test/systems/programs/ssh/case.yaml', 'kept\n'],
+            ['packages/test/systems/programs/ssh/gone.yaml', undefined],
+            ['packages/test/systems/programs/ssh/ssh.go', undefined],
         ]);
     });
 
@@ -152,18 +170,18 @@ describe('legacy', () => {
         // Given - a root whose copy under the oracle was never made
         const root = folder({
             '__legacy__/go/specs/systems/programs/ssh/ssh.go': 'package ssh\n',
-            'specs/systems/attested/kept.json': 'before\n',
+            'packages/test/systems/attested/kept.json': 'before\n',
         });
 
         // When - the run's data is written back
         const run = back(root);
 
-        // Then - make refuses it in one sentence, and the root keeps its rows
+        // Then - make refuses it in one sentence, and the package keeps its rows
         expect(run.code).toBe(2);
         expect(run.err).toContain(
             'holds no copy of the rows, so no run left anything to write back',
         );
-        expect(readFileSync(join(root, 'specs/systems/attested/kept.json'), 'utf8')).toBe(
+        expect(readFileSync(join(root, 'packages/test/systems/attested/kept.json'), 'utf8')).toBe(
             'before\n',
         );
     });

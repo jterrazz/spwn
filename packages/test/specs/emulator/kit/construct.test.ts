@@ -4,7 +4,7 @@ import type { Folder } from '@spwn/test/double';
 import { ubuntu } from '../../../double/src/kit.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 function isFolder(value: unknown): value is Folder {
     return typeof value === 'object' && value !== null && 'files' in value && 'path' in value;

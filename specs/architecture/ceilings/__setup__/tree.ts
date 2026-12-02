@@ -85,8 +85,8 @@ export function tree(
         'specs/port/stories-passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
         'specs/port/divergences.md': divergenceRows,
         'specs/port/untranslated.txt': 'a_test.go::TestA owed by T1-HOST: why\n',
-        'specs/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
-        'specs/systems/pending.txt': 'a\nb\n',
+        'packages/test/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
+        'packages/test/systems/pending.txt': 'a\nb\n',
         ...more,
     };
 }
@@ -110,6 +110,6 @@ export const written = [
     'specs/port/untranslated.txt:calls ceiling 0',
     'specs/port/untranslated.txt:dropped ceiling 0',
     'specs/port/untranslated.txt:tests ceiling 1',
-    'specs/systems/pending.txt ceiling 2',
+    'packages/test/systems/pending.txt ceiling 2',
     '',
 ].join('\n');

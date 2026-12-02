@@ -1,5 +1,5 @@
-import type { Call, KernelCase, KernelSystem } from '@spwn/specs/systems/kernel';
-import { answerFor, isRecord, matches } from '@spwn/specs/systems/kernel';
+import type { Call, KernelCase, KernelSystem } from '@spwn/test/kernel';
+import { answerFor, isRecord, matches } from '@spwn/test/kernel';
 import { join } from 'node:path';
 
 import { child, isChild, isDialled, isListener, verbs } from './calls.ts';

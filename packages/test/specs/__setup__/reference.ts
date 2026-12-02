@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path';
 
 import { reference, referenceFolder } from '../../double/src/reference.ts';
 import type { Documented } from '../../double/src/reference.ts';
+import { packageData } from '../../systems/own.ts';
 import { bells } from '../emulator/extension/__fixtures__/bells/specs/__setup__/extension.ts';
-import { packageData } from './data.ts';
 
 // value: the root of the repository, which every page of the reference is written from.
 

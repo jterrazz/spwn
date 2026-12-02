@@ -10,6 +10,11 @@ extensions/awake/specs/stories/pending.txt ceiling 20
 extensions/ports/specs/stories/pending.txt ceiling 32
 extensions/servers/specs/stories/pending.txt ceiling 16
 extensions/storage/specs/stories/pending.txt ceiling 24
+packages/test/systems/declared.txt ceiling 1
+packages/test/systems/dropped.txt ceiling 5
+packages/test/systems/pending.txt ceiling 57
+packages/test/systems/typed.txt ceiling 3
+packages/test/systems/unattested.txt ceiling 56
 plugin-api ceiling 7
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
@@ -21,8 +26,3 @@ specs/port/stories-passing.txt floor 0
 specs/port/untranslated.txt:calls ceiling 111
 specs/port/untranslated.txt:dropped ceiling 130
 specs/port/untranslated.txt:tests ceiling 45
-specs/systems/declared.txt ceiling 1
-specs/systems/dropped.txt ceiling 5
-specs/systems/pending.txt ceiling 57
-specs/systems/typed.txt ceiling 3
-specs/systems/unattested.txt ceiling 56

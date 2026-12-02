@@ -1,5 +1,5 @@
-import type { Call, KernelSystem } from '@spwn/specs/systems/kernel';
-import { folderGiven, isRecord, refusedName } from '@spwn/specs/systems/kernel';
+import type { Call, KernelSystem } from '@spwn/test/kernel';
+import { folderGiven, isRecord, refusedName } from '@spwn/test/kernel';
 import { join } from 'node:path';
 
 import type { Door, Kernel } from './ground.ts';

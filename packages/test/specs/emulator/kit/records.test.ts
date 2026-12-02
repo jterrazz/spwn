@@ -3,7 +3,7 @@ import { State } from '../../../double/src/program.ts';
 import type { Fields } from '../../../double/src/program.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const hostile = ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty'];
 

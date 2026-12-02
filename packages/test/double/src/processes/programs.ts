@@ -57,7 +57,7 @@ async function env(running: Running): Promise<number> {
 }
 
 // invariant: the emulated kernel runs no shell (PLAN-TS amendment 63): a program is modelled only on the starts the
-// kernel cases hand it, each taken from `specs/systems/kernel/cases` word for word (spawn/a-program-copies-what-reaches-
+// kernel cases hand it, each taken from `packages/test/systems/kernel/cases` word for word (spawn/a-program-copies-what-reaches-
 // its-input-to-its-output, kill/a-terminate-ends-*, getpgid/*, kill/*, spawn/a-program-runs-in-the-folder-it-is-given,
 // spawn/a-program-is-given-its-environment-whole), in the session the case says, outside one when it says none; anything
 // else is refused.

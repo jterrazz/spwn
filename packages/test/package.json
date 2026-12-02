@@ -7,8 +7,9 @@
     "exports": {
         "./cases": "./double/src/cases.ts",
         "./cell": "./cell/src/index.ts",
-        "./data": "./specs/__setup__/data.ts",
+        "./data": "./systems/own.ts",
         "./double": "./double/src/index.ts",
+        "./kernel": "./systems/kernel/__setup__/case.ts",
         "./shim": "./double/src/face.ts"
     },
     "devDependencies": {

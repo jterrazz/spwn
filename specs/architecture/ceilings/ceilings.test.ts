@@ -53,7 +53,7 @@ describe('ceilings', () => {
         // Given - the reader's attack: a line added to a list, then the file loosened by one each way
         const grownTree = tree({
             'specs/port/compared.txt': 'engine.status owed\n',
-            'specs/systems/pending.txt': 'a\nb\nc\n',
+            'packages/test/systems/pending.txt': 'a\nb\nc\n',
         });
         const grown = measure(filesOf(grownTree));
         const standing = measure(filesOf(tree()));
@@ -66,10 +66,10 @@ describe('ceilings', () => {
         // Then - the debt above its ceiling and the gain below its floor fail, and so does each loosened line
         expect(held(kept, grown)).toStrictEqual([
             'compared counts 0, below its floor of 1',
-            'specs/systems/pending.txt counts 3, above its ceiling of 2',
+            'packages/test/systems/pending.txt counts 3, above its ceiling of 2',
         ]);
         expect(held(raised, standing)).toStrictEqual([
-            'specs/systems/pending.txt counts 2: lower its ceiling of 3 to it',
+            'packages/test/systems/pending.txt counts 2: lower its ceiling of 3 to it',
         ]);
         expect(held(lowered, standing)).toStrictEqual([
             'compared counts 1: raise its floor of 0 to it',
@@ -103,7 +103,7 @@ describe('ceilings', () => {
                 'compared floor 0',
                 'specs/architecture/baseline.txt ceiling 7',
                 'specs/port/untranslated.txt:tests ceiling 0',
-                'specs/systems/pending.txt ceiling 2',
+                'packages/test/systems/pending.txt ceiling 2',
                 '',
             ].join('\n'),
         ).counts;
@@ -120,12 +120,14 @@ describe('ceilings', () => {
 
     test('a list renamed and grown, or a new list, cannot grow the debt from the base branch', () => {
         // Given - the reader's attack: `declared.txt` moved to `kit/declared.txt` and grown from 1 to 6, its old line gone with its file; then a new ledger whose lines another list gave up
-        const base = countsOf(`${written}specs/systems/declared.txt ceiling 1\n`).counts;
-        const renamed = countsOf(`${written}specs/systems/kit/declared.txt ceiling 6\n`).counts;
+        const base = countsOf(`${written}packages/test/systems/declared.txt ceiling 1\n`).counts;
+        const renamed = countsOf(
+            `${written}packages/test/systems/kit/declared.txt ceiling 6\n`,
+        ).counts;
         const traded = countsOf(
             `${written.replace('pending.txt ceiling 2', 'pending.txt ceiling 0')}extensions/ports/specs/programs/pending.txt ceiling 3\n`,
         ).counts;
-        const counted = new Set(['specs/systems/kit/declared.txt']);
+        const counted = new Set(['packages/test/systems/kit/declared.txt']);
 
         // Then - the rename is red on the sum alone, the trade within the sum is not
         expect(loosened(base, renamed, counted)).toStrictEqual([
@@ -242,21 +244,22 @@ describe('ceilings', () => {
     test('a case the emulator drops is DROPPED debt: counted, risen by a line that cites its amendment alone', () => {
         // Given - the tree as written with a cited line, and the same with a line that cites nothing
         const cited = 'programs/id/cases/user.spec.yaml: dropped by amendment 42\n';
-        const sound = tree({ 'specs/systems/dropped.txt': cited });
+        const sound = tree({ 'packages/test/systems/dropped.txt': cited });
         const loose = tree({
-            'specs/systems/dropped.txt': `${cited}programs/df/cases/root.spec.yaml: dropped by the vision\n`,
+            'packages/test/systems/dropped.txt': `${cited}programs/df/cases/root.spec.yaml: dropped by the vision\n`,
         });
 
         // Then - the cited line counts and passes, the other is named, and the list may rise
         expect([
             unformed(filesOf(sound)),
             unformed(filesOf(loose)),
-            measure(filesOf(sound)).find((one) => one.name === 'specs/systems/dropped.txt')?.count,
-            mayRise.has('specs/systems/dropped.txt'),
+            measure(filesOf(sound)).find((one) => one.name === 'packages/test/systems/dropped.txt')
+                ?.count,
+            mayRise.has('packages/test/systems/dropped.txt'),
         ]).toStrictEqual([
             [],
             [
-                'specs/systems/dropped.txt: `programs/df/cases/root.spec.yaml: dropped by the vision` cites no amendment',
+                'packages/test/systems/dropped.txt: `programs/df/cases/root.spec.yaml: dropped by the vision` cites no amendment',
             ],
             1,
             true,
@@ -310,7 +313,7 @@ describe('ceilings', () => {
         // Then - the rise is no loosening, a debt raised beside it still is, and the count is held to its lines
         expect(loosened(base, risen, counted)).toStrictEqual([]);
         expect(loosened(base, raised, counted)).toStrictEqual([
-            'the ceiling of specs/systems/pending.txt rose from 2 to 3',
+            'the ceiling of packages/test/systems/pending.txt rose from 2 to 3',
             'the ceilings sum to 17, above the 16 of the base branch: no list, renamed or new, grows the debt',
         ]);
         expect(held(risen, measured)).toStrictEqual([]);
@@ -372,14 +375,14 @@ describe('ceilings', () => {
     test('a line of ceilings.txt that is no count, or a name written twice, is refused', () => {
         // Given - a line with no direction, one with a count that is no number, and a name twice
         const read = countsOf(
-            'api 31\napi ceiling many\nspecs/systems/pending.txt ceiling 2\nspecs/systems/pending.txt ceiling 2\n',
+            'api 31\napi ceiling many\npackages/test/systems/pending.txt ceiling 2\npackages/test/systems/pending.txt ceiling 2\n',
         );
 
         // Then - each is refused with its line
         expect(read.refused).toStrictEqual([
             'ceilings.txt:1: `api 31` is no `<name> <ceiling|floor> <count>`',
             'ceilings.txt:2: `api ceiling many` is no `<name> <ceiling|floor> <count>`',
-            'ceilings.txt:4: specs/systems/pending.txt is written twice',
+            'ceilings.txt:4: packages/test/systems/pending.txt is written twice',
         ]);
     });
 });

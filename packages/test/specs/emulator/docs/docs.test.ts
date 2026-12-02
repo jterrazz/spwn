@@ -3,7 +3,7 @@ import { defineProgram, settled } from '@spwn/test/double';
 import { reference } from '../../../double/src/reference.ts';
 import { documented, generated, held, stale } from '../../__setup__/reference.ts';
 
-const folder = 'specs/systems/docs/reference';
+const folder = 'packages/test/docs/reference';
 const index = `${folder}/README.md`;
 const bellsPage =
     'packages/test/specs/emulator/extension/__fixtures__/bells/specs/programs/README.md';

@@ -25,6 +25,10 @@ export default defineConfig({
         roots: {
             cell: "tier R's harness: the box a test of real programs runs in, and the init it starts a subject under, in Rust, built by make real alone",
             double: 'the emulator: the systems a machine runs, in memory and on a PATH, every answer held to what a real run attested',
+            systems: {
+                reason: "the package's data beside its code, kept byte for byte: the cases of its programs and the grounds they stand on (`__fixtures__/` folders), what real runs attested of them by the hash of those bytes, and its ledgers, which the Go oracle reads through a copy",
+                verbatim: true,
+            },
         },
         tsconfig: {
             compilerOptions: { types: ['bun', 'bun-types/test-globals'] },

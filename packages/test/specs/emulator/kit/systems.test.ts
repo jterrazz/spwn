@@ -5,7 +5,7 @@ import type { Answer } from '../../../double/src/program.ts';
 import { refusal, unproven, words } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { same, verify } from '../../../double/src/verify.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const kit = mapTree(packageData().files);
 

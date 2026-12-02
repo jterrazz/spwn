@@ -3,7 +3,7 @@ import { account, enabled, inactive, machineUser } from '../../../double/src/pro
 import type { Answer, Model } from '../../../double/src/program.ts';
 import { refusal, unproven, words } from '../../../double/src/proof.ts';
 import { settled } from '../../../double/src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../../systems/own.ts';
 
 const okay: Model['claims'][number]['respond'] = (state) => [
     { exit: 0, stderr: '', stdout: 'ok\n', unproven: false },
@@ -203,7 +203,9 @@ describe('machines', () => {
         // Then - it is refused for standing for the kit's own
         expect(
             refusal(() => ubuntu(packageData()).with(git).boot({}).run(words('git status'))),
-        ).toBe('`git` is modelled by specs/systems: a proof models only a program it makes up');
+        ).toBe(
+            '`git` is modelled by packages/test/systems: a proof models only a program it makes up',
+        );
     });
 
     test('a stand-in never takes the name of a program the host keeps, and is a line of declared.txt', () => {
@@ -217,7 +219,7 @@ describe('machines', () => {
             refusal(() => ubuntu(packageData()).with(gong)),
         ]).toStrictEqual([
             '`sh` is a program this host keeps: a proof declares only a program no system has',
-            '`gong` is no line of specs/systems/declared.txt: a stand-in a proof declares is listed there',
+            '`gong` is no line of packages/test/systems/declared.txt: a stand-in a proof declares is listed there',
         ]);
     });
 

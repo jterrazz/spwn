@@ -1,6 +1,6 @@
 import type { realKernel } from '@spwn/core/engine/system';
-import type { Laid } from '@spwn/specs/systems/kernel';
-import { refusedName } from '@spwn/specs/systems/kernel';
+import type { Laid } from '@spwn/test/kernel';
+import { refusedName } from '@spwn/test/kernel';
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
