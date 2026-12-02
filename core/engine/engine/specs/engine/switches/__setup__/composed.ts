@@ -1,0 +1,218 @@
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { bind } from '../../../../../../extension/bind.ts';
+import { machineSpace } from '../../../../../../extension/extension.ts';
+import type { Extension } from '../../../../../../extension/extension.ts';
+import type { Key } from '../../../../../../extension/key.ts';
+import { Program } from '../../../../../../kernel/command/command.ts';
+import { background } from '../../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../../kernel/schema/schema.ts';
+import { noMachine } from '../../../../../host/host.ts';
+import { example } from '../../../../../specs/extensiontest/__fixtures__/example.ts';
+import { createSystem, realKernel } from '../../../../../system/composition.ts';
+import { over } from '../../../../composition.ts';
+import type { Spaces } from '../../../../composition.ts';
+
+// value: whether a probe is on for the machine it is asked of, as its handle says.
+const turned = wire.document('', { on: wire.bool() });
+
+// value: the file that decided in place of the switch an extension turned for itself, empty when none did.
+const owned = wire.document('', { file: wire.text() });
+
+const asked = {
+    answers: turned,
+    errors: [],
+    example: 'probe turned dev',
+    inputs: {},
+    mark: 'reads',
+    name: 'probe.turned',
+    summary: 'Say whether the probe is on for a machine.',
+} as const;
+
+// value: a probe that answers, for the machine it is asked of, whether it is on there, as its handle says.
+function probe(): Extension {
+    return {
+        calls: [
+            bind(asked, async (context, machine) => ({ on: await machine.turnedOn(context) })),
+        ],
+        commands: [{ call: asked.name, on: 'machine', refuses: [] }],
+        name: 'probe',
+        space: machineSpace,
+        summary: 'A part of the proofs that says whether it is on.',
+    };
+}
+
+const chosenTurned = {
+    ...asked,
+    example: 'chosen turned --on dev',
+    name: 'chosen.turned',
+    summary: 'Say whether the chosen probe is on for a machine.',
+} as const;
+
+const chosenEnable = {
+    answers: owned,
+    confirm: () => ({ consequence: 'the machine, which the probe now reaches' }),
+    errors: [],
+    example: 'chosen enable --on dev',
+    inputs: {},
+    mark: 'confirm',
+    name: 'chosen.enable',
+    summary: 'Turn the chosen probe on for a machine.',
+} as const;
+
+// value: a probe off on every machine until its owner turns it on there, which turns its own switch once the name of
+// the machine is typed again, and answers the file that decides in its place.
+function chosen(): Extension {
+    return {
+        calls: [
+            bind(chosenTurned, async (context, machine) => ({
+                on: await machine.turnedOn(context),
+            })),
+            bind(chosenEnable, async (context, machine) => ({
+                file: await machine.turn(context, true),
+            })),
+        ],
+        commands: [
+            { call: chosenTurned.name, on: 'machine', refuses: [] },
+            {
+                call: chosenEnable.name,
+                names: true,
+                on: 'machine',
+                question: {
+                    detail: 'The probe reaches the machine.',
+                    loses: 'Nothing.',
+                    title: 'Turn the probe on?',
+                },
+                refuses: [],
+            },
+        ],
+        name: 'chosen',
+        opt: true,
+        space: machineSpace,
+        summary: 'A part of the proofs that is off until it is turned on.',
+    };
+}
+
+const reached = {
+    ...asked,
+    answers: wire.document('', { output: wire.text() }),
+    example: 'reach run dev',
+    name: 'reach.run',
+    summary: 'Run a command on a machine, granted nothing.',
+} as const;
+
+// value: a part granted nothing, off until it is turned on, that runs a command on the machine it is asked of.
+function reach(): Extension {
+    return {
+        calls: [
+            bind(reached, async (context, machine) => ({
+                output: (await machine.run(context, 'uname')).output,
+            })),
+        ],
+        commands: [{ call: reached.name, on: 'machine', refuses: [] }],
+        name: 'reach',
+        opt: true,
+        space: machineSpace,
+        summary: 'A part of the proofs granted nothing.',
+    };
+}
+
+// value: one machine, `dev`, and what the file it follows declares: nothing when `follows` is empty.
+export type Ground = { follows: string; declared: string };
+
+export type Run = (...args: readonly string[]) => Promise<readonly [number, string, string]>;
+
+// value: every memory a proof opened, closed after it, and every folder it made, removed then.
+const opened: (() => Promise<void>)[] = [];
+const made: string[] = [];
+
+afterEach(async () => {
+    for (const closed of opened.splice(0)) {
+        await closed();
+    }
+    for (const folder of made.splice(0)) {
+        rmSync(folder, { force: true, recursive: true });
+    }
+});
+
+const kernel = realKernel((code) => {
+    throw new Error('the process was asked to end', { cause: code });
+});
+
+// value: the space the proofs hand the engine: one machine, `dev`, and the file it follows as the ground says.
+function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
+    return {
+        declared: () => async (_context, _machine, key) =>
+            await Promise.resolve(
+                on.follows === '' || key !== 'extensions'
+                    ? (['', '', on.follows !== ''] as const)
+                    : ([on.follows, on.declared, true] as const),
+            ),
+        fleet: () => ({
+            find: async (_context, name) => {
+                if (name !== 'dev') {
+                    throw noMachine.of(name);
+                }
+                await Promise.resolve();
+            },
+            names: async () => await Promise.resolve(['dev']),
+        }),
+        parts: (given) => {
+            keys(given.keys);
+            return [];
+        },
+    };
+}
+
+// invariant: the engine is composed over the specimen, the probe and the chosen probe, its memory opened in a folder
+// of the proof's own, and asked as the command line asks it.
+export async function composed(on: Ground): Promise<{
+    readonly key: () => Key;
+    readonly run: Run;
+}> {
+    let keys: readonly Key[] = [];
+    const core = over(
+        { started: { pid: 0, since: '', socket: '' } },
+        spacesOf(on, (given) => {
+            keys = given;
+        }),
+        example(),
+        probe(),
+        chosen(),
+        reach(),
+    );
+    const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'switches-'));
+    made.push(scratch);
+    const state = join(scratch, 'state');
+    const told = await createSystem(kernel).opened(state, scratch);
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    const folder = await told.local.held(state);
+    opened.push(await core.remember(folder, told.local.uid));
+    const program = new Program({ calls: core.calls, name: 'spwn' });
+    return {
+        key: () => {
+            const found = keys.find((one) => one.name === 'extensions');
+            if (found === undefined) {
+                throw new Error('the engine gives no key `extensions` to the file');
+            }
+            return found;
+        },
+        run: async (...args) => {
+            const [exit, answered, refused] = await program.told(background(), args);
+            return [exit, answered.trim(), refused] as const;
+        },
+    };
+}
+
+// value: whether the tree lists the page on a machine.
+export async function listedOn(run: Run, page: string): Promise<boolean> {
+    const [exit, answered, refused] = await run('navigation', 'read');
+    if (exit !== 0) {
+        throw new Error(`navigation read: exit ${String(exit)}, refused ${refused}`);
+    }
+    return answered.includes(`"page":"${page}"`);
+}
