@@ -192,6 +192,31 @@ describe('engine.bin', () => {
         ]).toStrictEqual([0, 0, ['door', 'engine.lock'], 3]);
     }, 20_000);
 
+    test('an engine sent SIGTERM ends well at once, its socket and its lock let go', async () => {
+        // Given - the engine's entry started in a home, its stdin held, answering
+        const home = homed();
+        const opened = startedIn(home, home);
+        const said = await answered(home);
+
+        // When - it is sent SIGTERM, its stdin still held
+        opened.kill('SIGTERM');
+        const ended = await endedWithin(opened);
+        const left = readdirSync(stateOf(home));
+
+        // Then - it ended with 0, its socket is gone, and its lock is free: a new engine answers in the home
+        const next = startedIn(home, home);
+        const again = await answered(home);
+        await next.stdin.end();
+        const last = await endedWithin(next);
+        expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock'],
+            0,
+            0,
+        ]);
+    }, 20_000);
+
     test('two engines started at once in one home: one answers, the other is refused as held and ends', async () => {
         // Given - two engines' entries started together in one fresh home, their stdins held
         const home = homed();

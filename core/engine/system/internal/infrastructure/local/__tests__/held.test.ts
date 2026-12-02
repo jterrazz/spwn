@@ -166,6 +166,21 @@ describe('held', () => {
         expect(told).toStrictEqual([undefined, undefined]);
     });
 
+    test('a socket that cannot be bound is refused in the system brick sentence, naming the system number', async () => {
+        // Given - a held folder whose socket name a file already holds
+        const { home, state } = homed();
+        await trusted(state, home);
+        writeFileSync(join(state, 'engine.sock'), '', { mode: 0o600 });
+        const folder = await held(state);
+        const told = typeof folder === 'string' ? folder : await folder.listen('engine.sock');
+        if (typeof folder !== 'string') {
+            await folder.close();
+        }
+
+        // Then - refused, the place and the system's word named
+        expect(told).toBe(`refused: ${state}/engine.sock could not be listened on: EADDRINUSE`);
+    });
+
     test('a lock whose name is swapped while it is taken is refused, and let go', async () => {
         // Given - a held folder whose lock file is moved aside and replaced just before it is locked
         const { home, state } = homed();
