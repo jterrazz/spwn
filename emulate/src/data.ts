@@ -14,14 +14,23 @@ type Kind = 'extension' | 'package';
 
 // invariant: a folder is the package's own only when it holds a private field no code outside this module can write or
 // patch: `#kind in value` is syntax, so a literal, a copy, a spread and a value whose prototype or sets were changed all
-// lack it, and the field says whether the folder is the package's data or an extension's.
+// lack it, and the field says whether the folder is the package's data or an extension's. Nothing outside this module
+// constructs one: the constructor takes a key only this module holds, so a subclass or a call through an instance's
+// `constructor` is refused, and the instance does not reach its class by `constructor` at all.
+
+const key = Symbol('made');
 
 class Made implements Folder {
     readonly #kind: Kind;
     readonly files: Readonly<Record<string, string>>;
     readonly path: string;
 
-    constructor(kind: Kind, files: Readonly<Record<string, string>>, path: string) {
+    constructor(token: symbol, kind: Kind, files: Readonly<Record<string, string>>, path: string) {
+        if (token !== key) {
+            throw new RefusedError(
+                'a folder is made by the package reading files at a path: the class that holds one is constructed by its own module alone',
+            );
+        }
         this.#kind = kind;
         this.files = Object.freeze({ ...files });
         this.path = path;
@@ -32,6 +41,8 @@ class Made implements Folder {
         return typeof value === 'object' && #kind in value && value.#kind === kind;
     }
 }
+
+Object.defineProperty(Made.prototype, 'constructor', { value: undefined });
 
 function read(at: string): Record<string, string> {
     const files: Record<string, string> = {};
@@ -49,7 +60,7 @@ function read(at: string): Record<string, string> {
 // extension's folder, which `defineExtension` takes; neither stands for the other.
 
 export function loadPackageData(at: string, label: string): Folder {
-    return new Made('package', read(at), label);
+    return new Made(key, 'package', read(at), label);
 }
 
 // value: where an extension's ledgers may be read from: its own `extensions/<name>/specs/programs`, or the folder of a
@@ -78,14 +89,14 @@ export function loadExtensionFolder(at: string, label: string): Folder {
             `loadExtensionFolder refuses ${inside}: an extension's folder is extensions/<name>/specs/programs, or the folder of a fixture of the emulator's own tests`,
         );
     }
-    return new Made('extension', read(real), label);
+    return new Made(key, 'extension', read(real), label);
 }
 
 // value: the package's data written in memory, for the package's own proofs of its strictness alone: it is reached by a
 // relative import from `emulate/specs/emulator/`, and the package's API does not export it.
 
 export function memoryPackageData(files: Readonly<Record<string, string>>, label: string): Folder {
-    return new Made('package', files, label);
+    return new Made(key, 'package', files, label);
 }
 
 export function isPackageData(folder: Folder): boolean {
