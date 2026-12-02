@@ -25,7 +25,7 @@ import {
 import { fixturesI23, fixturesI24, fixturesI25, fixturesI26 } from './__fixtures__/determinism.ts';
 import { fixturesI06, fixturesI16, fixturesI17 } from './__fixtures__/doors.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
-import { fixturesI22, fixturesI29 } from './__fixtures__/kernel.ts';
+import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 
 const fixtures: readonly Fixture[] = [
@@ -55,6 +55,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI27,
     ...fixturesI28,
     ...fixturesI29,
+    ...fixturesI30,
     ...fixturesV01,
 ];
 
@@ -154,7 +155,7 @@ describe('bites', () => {
         };
 
         // Then - the rule says nothing of either
-        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-29', says: [] })).toStrictEqual(
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-30', says: [] })).toStrictEqual(
             [],
         );
     });

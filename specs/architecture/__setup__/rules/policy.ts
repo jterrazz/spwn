@@ -31,7 +31,7 @@ export const kernelAlone: Rule = {
                     ),
             );
     },
-    id: 'I-29',
+    id: 'I-30',
     name: "the system brick's policy imports no real kernel",
     protects:
         'the policy of the system brick runs unchanged over the real kernel and over the emulated one, so no file of it can name the real kernel or its door',
