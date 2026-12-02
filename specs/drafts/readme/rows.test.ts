@@ -117,11 +117,19 @@ function unheld(
     ];
 }
 
-// value: every file under `__drafts__/`, by its path from the repository's root.
+// value: a folder a run leaves, never a draft: a dot name, a `node_modules`, a build's `dist`.
+function artefact(path: string): boolean {
+    return path
+        .split('/')
+        .some((part) => part.startsWith('.') || part === 'node_modules' || part === 'dist');
+}
+
+// value: every file under `__drafts__/` but what a run left, by its path from the repository's root.
 function drafted(): readonly string[] {
     return readdirSync(join(root, '__drafts__'), { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
-        .map((entry) => `${entry.parentPath.slice(root.length + 1)}/${entry.name}`);
+        .map((entry) => `${entry.parentPath.slice(root.length + 1)}/${entry.name}`)
+        .filter((path) => !artefact(path));
 }
 
 const head = [

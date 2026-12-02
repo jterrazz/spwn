@@ -7,7 +7,7 @@ import {
     standsFor,
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
-import { mayRise, patchedCeilings, portCeilings } from './debts.ts';
+import { mayRise, patchedCeilings, portCeilings, storiesDropped } from './debts.ts';
 import { lines, portFloors } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
@@ -216,7 +216,7 @@ function storiesBeyond(files: Files, list: string, text: string): readonly strin
     return standsFor(list, {
         commands: commandsOf(page, extensions),
         pending: lines(text),
-        runs: runsOf(files, folder),
+        runs: runsOf(files, folder, storiesDropped(files)),
         sentence: notOpenSentence(messages),
     });
 }
