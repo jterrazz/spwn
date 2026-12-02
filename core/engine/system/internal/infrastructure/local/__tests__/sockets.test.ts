@@ -13,14 +13,11 @@ import { join } from 'node:path';
 import { listened } from '../listened.ts';
 import { kept } from '../sockets.ts';
 import { loadedDoor } from './__setup__/door.ts';
+import { onGuest, settled } from './__setup__/guest.ts';
 
-const came = process.cwd();
+onGuest('sockets', () => {
+    afterEach(settled);
 
-afterEach(() => {
-    process.chdir(came);
-});
-
-describe('sockets', () => {
     test('a listener let go where neither its folder nor `/` can be entered stops, and leaves every name alone', async () => {
         // Given - a socket in its folder, the process where a file has its name, and no folder to enter at its end
         const { door, state } = loadedDoor();

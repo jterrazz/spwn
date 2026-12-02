@@ -1,11 +1,33 @@
-import type { Kernel } from './contract/kernel.ts';
-import type { System } from './contract/local.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Files } from './contract/files.ts';
+import type { Git as Typed } from './contract/git.ts';
+import type { Door, Kernel, Signal } from './contract/kernel.ts';
+import type { Runner as Runs, System } from './contract/local.ts';
+import type { GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
+import type { Signatures } from './contract/signatures.ts';
+import type { Attended as Attends, Sessions as Read } from './contract/terminal.ts';
+import { account as accountOf } from './internal/application/account.ts';
+import { Attended } from './internal/application/attended.ts';
+import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
+import { readOnlyFiles } from './internal/application/readonly.ts';
+import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
+import { Guest } from './internal/application/root/guest.ts';
+import { Held } from './internal/application/root/held.ts';
+import { Host } from './internal/application/root/host.ts';
+import { startOf as started } from './internal/application/root/started.ts';
+import {
+    confined as confinedOf,
+    escalates as escalatesOf,
+} from './internal/application/root/steps.ts';
 import { Runner } from './internal/application/runner.ts';
+import { Sessions } from './internal/application/sessions.ts';
+import { Codesign } from './internal/application/signatures.ts';
 import { opened } from './internal/infrastructure/local/local.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
+export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
 
 // invariant: the system is built over the kernel it is handed, and the one kernel this brick ships is the real one:
 // the folders of the state judged and the door loaded from them, by the local adapter alone; the programs run, and a
@@ -17,4 +39,99 @@ export function createSystem(kernel: Kernel): System {
         opened: async (state, home) => await opened(kernel, state, home),
         programs: new Runner(kernel),
     };
+}
+
+// value: the files of a machine that is only read, named by the machine: read and listed as the files under them, and
+// every write, removal, folder made and archive refused in the words of the door, naming the machine.
+export function readOnly(files: Files, machine: string): Files {
+    return readOnlyFiles(files, machine);
+}
+
+// value: the programs of this computer run at the terminal of this process, through the one door.
+export function terminal(kernel: Kernel): Attends {
+    return new Attended(kernel);
+}
+
+// value: the sessions of the terminals of this computer, read through the one door.
+export function sessions(kernel: Kernel, door: Door): Read {
+    return new Sessions(kernel, door);
+}
+
+// value: the home the system's list of users gives the account this process runs as, whatever HOME says; empty when
+// the list names none.
+export async function account(door: Door): Promise<string> {
+    return await accountOf(door);
+}
+
+// value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the machine
+// says Spwn made it.
+export function guest(name: string, made: boolean, run: GuestRun | undefined): RootPort {
+    return new Guest(name, made, run);
+}
+
+// value: the start of the child of one plan: the program its words name, given nothing of the engine's environment,
+// its question and its answers on its two pipes.
+export function startOf(kernel: Kernel, argv: readonly string[]): ReturnType<typeof started> {
+    return started(kernel, argv);
+}
+
+// invariant: root on the hosts of one engine is held by one plan at a time: every host it makes shares one hold, made
+// here, once per composition, never by a module of its own. On this host, the child of a plan is this same program,
+// `internal root-plan`, started for that plan alone; a host made of a start starts the child that start names.
+export function createRoot(kernel: Kernel): Root {
+    const held = new Held();
+    return {
+        host: (askpass) =>
+            new Host(
+                held,
+                started(kernel, [kernel.self.executable, 'internal', 'root-plan']),
+                askpass,
+            ),
+        hostOf: (start, askpass) => new Host(held, start, askpass),
+    };
+}
+
+// value: the process `internal root-plan` of this computer: the child of one plan, reading the engine on its input and
+// answering on its output, which gives the rights back however it ends, a signal included.
+export async function rootPlan(kernel: Kernel): Promise<void> {
+    await served(kernel);
+}
+
+// value: the child of one plan over the programs it is handed, ended by the signal `signals` settles with, if any.
+export async function serveRoot(
+    context: Context,
+    programs: Runs,
+    pipes: Pipes,
+    signals: Promise<Signal> | undefined,
+): Promise<void> {
+    await childProcess(context, programs, pipes, signals);
+}
+
+// value: gives back whatever rights of an administrator the user holds on this computer, which the engine does once
+// when it starts, for a child of a plan that was killed before its end.
+export async function forgetRoot(kernel: Kernel): Promise<void> {
+    await forget(new Runner(kernel));
+}
+
+// value: whether a program reaches root by itself, which only an admin step may run, through the port of root.
+export function escalates(program: string): boolean {
+    return escalatesOf(program);
+}
+
+// value: the words of a command that is no admin step, confined on a Mac by macOS's own sandbox so that nothing it
+// starts reaches root or draws a password dialog: `/usr/bin/sandbox-exec` and its profile before them.
+export function confined(argv: readonly string[]): readonly string[] {
+    return confinedOf(argv);
+}
+
+// value: git, run by the runner it is handed as a typed program: found on path, with home as its home, never looking
+// for a repository above ceiling, the folder of its copies, and none of the owner's configuration, hooks or prompts.
+export function git(runner: Runs, path: string, home: string, ceiling: string): Typed {
+    return new Git(runner, path, home, ceiling);
+}
+
+// value: codesign of macOS, run by the runner it is handed as a typed program: the signature of code verified strictly,
+// then its team read.
+export function codesign(runner: Runs): Signatures {
+    return new Codesign(runner);
 }

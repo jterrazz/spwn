@@ -1,15 +1,21 @@
 import { kitOf } from './attested.ts';
 import type { Folder } from './data.ts';
-import { definedProgram } from './define.ts';
 import type { Extension, Program, Seed, SystemDefinition } from './define.ts';
-import { heldBy } from './ledgers.ts';
+import { Files } from './fs/files.ts';
+import type { Laid } from './fs/types.ts';
+import { emulatedKernel } from './kernel/kernel.ts';
+import type { EmulatedKernel } from './kernel/kernel.ts';
+import type { KernelName } from './kernel/numbers.ts';
+import type { ProcessOptions } from './kernel/process.ts';
 import { Fake } from './machine.ts';
-import type { Given, Ledger } from './machine.ts';
+import type { Given } from './machine.ts';
+import { Sockets } from './processes/sockets.ts';
+import { Processes } from './processes/table.ts';
 import { clean, State } from './program.ts';
 import type { Fields, Slice } from './program.ts';
+import { admitted, ledgersOf, slicesOf, standIns } from './programs.ts';
 import { RefusedError } from './refused.ts';
-import { known } from './slice.ts';
-import { packageSlices } from './slices.ts';
+import { random } from './slices.ts';
 import { systemOf } from './systems.ts';
 import type { System } from './systems.ts';
 
@@ -58,57 +64,6 @@ export interface MachineOptions {
     readonly seeds?: readonly Seed[];
 }
 
-function admitted(program: Program): void {
-    if (!definedProgram(program)) {
-        throw new RefusedError(
-            `\`${program.program}\` was not made by defineProgram: a machine takes an extension's program as the package's primitive made it, answering through the slices it declares`,
-        );
-    }
-}
-
-function ledgersOf(extensions: readonly Extension[]): ReadonlyMap<string, Ledger> {
-    const ledgers = new Map<string, Ledger>();
-    for (const extension of extensions) {
-        const ledger = heldBy(extension);
-        for (const program of extension.programs) {
-            ledgers.set(program.program, ledger);
-        }
-    }
-    return ledgers;
-}
-
-function standIns(programs: readonly Program[]): readonly Program[] {
-    for (const program of programs) {
-        admitted(program);
-        if (program.declared === undefined) {
-            throw new RefusedError(
-                `\`${program.program}\` is neither declared nor held to ledgers: a stand-in says who declared it, and a program held to ledgers comes in by its extension`,
-            );
-        }
-    }
-    return programs;
-}
-
-function slicesOf(programs: readonly Program[]): readonly Slice<unknown>[] {
-    const found = new Map<string, Slice<unknown>>(
-        packageSlices.map((slice) => [slice.name, slice]),
-    );
-    for (const slice of programs.flatMap((each) => each.slices)) {
-        if (!known(slice)) {
-            throw new RefusedError(
-                `the slice ${slice.name} was not made by defineState: a machine holds the slices the package's primitive made`,
-            );
-        }
-        if (found.get(slice.name) !== undefined && found.get(slice.name) !== slice) {
-            throw new RefusedError(
-                `two slices are named ${slice.name}: a slice has one owner, and one definition`,
-            );
-        }
-        found.set(slice.name, slice);
-    }
-    return [...found.values()].toSorted((a, b) => (a.name < b.name ? -1 : 1));
-}
-
 // value: one emulated machine of a system: it runs argv as the system's programs answer them, held to what real runs
 // attested, and is taken as a snapshot, restored from one, and reset to its system and its seeds.
 
@@ -118,10 +73,15 @@ export class Machine {
     readonly #slices: readonly Slice<unknown>[];
     readonly #system: System;
 
+    #files: Files;
+    #processes: Processes | undefined;
+    #sockets = new Sockets();
+
     constructor(system: System, seeds: readonly Seed[], slices: readonly Slice<unknown>[]) {
         this.#system = system;
         this.#seeds = seeds;
         this.#slices = slices;
+        this.#files = Files.fresh(this.kernelName);
         for (const name of seeds.flatMap((seed) => Object.keys(seed.slices))) {
             if (!slices.some((slice) => slice.name === name)) {
                 throw new RefusedError(
@@ -214,6 +174,63 @@ export class Machine {
 
     reset(): void {
         this.#machine.state = this.laid();
+        this.#files = Files.fresh(this.kernelName);
+        this.#processes = undefined;
+        this.#sockets = new Sockets();
+    }
+
+    // value: the kernel the machine's system speaks for: Darwin on macOS, Linux otherwise.
+    get kernelName(): KernelName {
+        return this.#system.name === 'macos' ? 'darwin' : 'linux';
+    }
+
+    // invariant: a tree is laid in the machine's files at a folder from the root, every folder on the way made for root
+    // where none is and the last one the owner's at 0700 unless it is there; what it holds is the owner's.
+    lay(at: string, tree: Readonly<Record<string, Laid>>, owner: ProcessOptions): void {
+        const gid = owner.gid ?? owner.uid;
+        const actor = {
+            gid,
+            groups: owner.groups ?? [gid],
+            uid: owner.uid,
+            umask: owner.umask ?? 0o022,
+        };
+        this.#files.owned(owner.uid);
+        this.#files.lay(this.#files.folderAt(at, actor, 0o700), tree, actor);
+    }
+
+    // value: one process of the machine, as the kernel the system brick stands on: its files are the machine's, its
+    // descriptors its own, its account the one the machine's list of users holds for its user.
+    process(options: ProcessOptions): EmulatedKernel {
+        this.#files.owned(options.uid);
+        return emulatedKernel(this.#files, options, {
+            account: (uid) => {
+                const user = this.#machine.state.users.find((each) => each.uid === uid);
+                return user === undefined ? undefined : { home: user.home, name: user.name };
+            },
+            processes: this.#running(),
+            seed: this.read(random).seed,
+            sockets: this.#sockets,
+        });
+    }
+
+    // value: host I/O a run hands the machine, counted while in flight: the machine's time refuses to jump meanwhile.
+    async hosted<Value>(work: Promise<Value>): Promise<Value> {
+        return await this.#running().scheduler.hosted(work);
+    }
+
+    #running(): Processes {
+        this.#processes ??= new Processes(this.read(random).seed, {
+            move: (at) => {
+                this.#files.state.clock = Math.max(this.#files.state.clock, at);
+            },
+            now: () => this.#files.state.clock,
+        });
+        return this.#processes;
+    }
+
+    // value: the branches the machine's process verbs answered by, since it was made or last reset.
+    get processBranches(): readonly string[] {
+        return [...(this.#processes?.branches ?? [])].toSorted();
     }
 
     // invariant: a seed's file is laid under the home at its clean path, with its mode and its owner when it says them.

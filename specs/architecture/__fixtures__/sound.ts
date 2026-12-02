@@ -100,6 +100,7 @@ const engine = {
     'core/engine/specs/extensiontest/suite.ts': "import type { Api } from '../../../extension/extension.ts';\n",
     'core/engine/link/README.md': '# link\n',
     'core/engine/link/brick.yaml': brick('link', 'outline'),
+    'core/engine/link/internal/infrastructure/door/door.ts': "import { Server } from 'ssh2';\n",
     'core/engine/engine/brick.yaml': brick('engine', 'living', 'composes: true\nneeds: [core/kernel/call]\n'),
     'core/engine/engine/contract/extensions.ts': 'export type Extensions = readonly string[];\n',
     'core/engine/engine/composition.ts': engineComposition,
@@ -111,7 +112,7 @@ const engine = {
     'core/engine/system/internal/infrastructure/local/door.ts':
         "const file = await import('../../../../../../.artifacts/door/linux-arm64.door', { with: { type: 'file' } });\nprocess.dlopen({ exports: {} }, String(file));\nexport const constants = {};\n",
     'core/engine/system/internal/infrastructure/local/peer.ts':
-        "import { constants } from './door.ts';\nexport const peer = constants;\n",
+        "import type { constants } from './door.ts';\nexport const peer: typeof constants = {};\n",
     'core/engine/system/internal/infrastructure/local/__tests__/peer.test.ts':
         "import { test } from 'bun:test';\nimport { mkdtempSync } from 'node:fs';\nimport { constants } from '../door.ts';\n",
 };

@@ -45,7 +45,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./emulate ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -73,20 +73,25 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 
 # invariant: the proofs that hand a world of fake programs to a built engine run in a marked throwaway guest alone
 # (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
-# world shadows. Every other target leaves them by their path above.
-GUEST_TESTS := ./emulate/specs/oracle/engine
+# world shadows; so do the device's fingerprints held to the real ssh-keygen, and the vault's keychain held to the real
+# security in keychains of the run's own home, which only such a guest may run. Every other target leaves them by
+# their path above.
+GUEST_TESTS := ./emulate/specs/oracle/engine ./specs/adapters/ssh-keygen ./specs/adapters/security
 PORT_GUEST  := ./specs/port/differential
 
 # invariant: the kernel cases are tier C: each behaviour of a verb of the kernel, run on the real kernel in a temporary
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
-# target; they are the cases the emulated kernel is held to. Every other target leaves them by their path above.
-KERNEL_CASES := ./specs/port/kernel
+# target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; their tests are
+# `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
+# the same cases on the emulated kernels of both systems. It runs the system brick's own tests too: those on the real
+# kernel are skipped outside a marked guest, so this run is the one that holds them.
+KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 
 # value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests fix lint test stories check generate skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -182,11 +187,16 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
 	bun test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
-oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs
+oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs, and the device's fingerprints against the real ssh-keygen
 	bun test $(GUEST_TESTS)
 
-kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case on the real kernel, the door built here
+kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: every kernel case and the system brick's tests on the real kernel, the door built here
 	bun test $(KERNEL_CASES)
+
+kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
+	mkdir -p .artifacts/kernel-fuzz
+	echo "$(or $(COUNT),10000) $(or $(SEED),100001)" > .artifacts/kernel-fuzz/long
+	bun test --timeout 86400000 ./specs/port/kernel/fuzz.guest.test.ts; status=$$?; rm -rf .artifacts/kernel-fuzz; exit $$status
 
 # invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's: both in a
 # world of their own, in a marked guest alone, asked the same lines. ORACLE says how the oracle is had: `built` (the
@@ -227,9 +237,9 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 # the differential is green for the calls it compares, each asked an input the oracle answered, the replay of the recordings against
 # the port's engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
 # what is missing and exits 1 (make reports it as 2).
-port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel
+port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel; MACOS=<JUnit report of bun test ./<zone> run from the root of a clone in the macOS VM> counts the twins of Go tests of macOS alone
 	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
-	bun specs/port/__setup__/layer-run.ts $(LAYER) $(VITEST_ONLY)
+	bun specs/port/__setup__/layer-run.ts $(LAYER) $(if $(MACOS),--macos=$(MACOS)) $(VITEST_ONLY)
 
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }

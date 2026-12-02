@@ -1,0 +1,7 @@
+description: a program started outside a session of its own leads no group, so its number names no group to signal, while the program itself is signalled
+given: { tree: {} }
+calls:
+    - { verb: spawn, program: /bin/sleep, args: ['30'], session: false, as: started }
+    - { verb: kill, pid: started, group: true, signal: 0, answer: { errno: ESRCH } }
+    - { verb: kill, pid: started, signal: SIGKILL, answer: { value: null } }
+    - { verb: wait, child: started, answer: { value: { output: '', exit: { signal: SIGKILL } } } }

@@ -4,5 +4,6 @@ imports:
     - core/kernel
 api: true
 holds:
+    - __tests__
     - specs
 decided-by: chair, to confirm

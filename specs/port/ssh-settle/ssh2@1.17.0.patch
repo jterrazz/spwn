@@ -64,6 +64,107 @@ index 7302488102161b5b627f6f089d502caa6df0f356..66d0f2663b6e06f4637e751be1b6ace1
    windowChange(chan, rows, cols, height, width) {
      if (this._server)
        throw new Error('Client-only method called in server mode');
+diff --git a/lib/protocol/kex.js b/lib/protocol/kex.js
+index 811e631b8ab78d32776e540919d25aae56d628f7..eb4bd68679c7a0cf94418b558139afa6867f68df 100644
+--- a/lib/protocol/kex.js
++++ b/lib/protocol/kex.js
+@@ -135,6 +135,47 @@ function kexinit(self) {
+   }
+ }
+ 
++function signingFatal(kex) {
++  kex._signing = false;
++  return doFatalError(
++    kex._protocol,
++    'Received a key exchange packet while the host key signs',
++    'handshake',
++    DISCONNECT_REASON.KEY_EXCHANGE_FAILED
++  );
++}
++
++function signLater(kex, pending, scOnly) {
++  const protocol = kex._protocol;
++  kex._signing = true;
++  kex._finished = false;
++  const settle = (signed) => {
++    if (!kex._signing || !protocol._destruct || protocol._kex !== kex)
++      return;
++    kex._signing = false;
++    kex._signed = (Buffer.isBuffer(signed) || signed instanceof Error
++                   ? signed
++                   : new Error('the host key resolved no signature'));
++    try {
++      kex.finish(scOnly);
++    } catch (ex) {
++      if (protocol._destruct) {
++        doFatalError(
++          protocol,
++          `Handshake failed: ${ex instanceof Error ? ex.message : ex}`,
++          'handshake',
++          DISCONNECT_REASON.KEY_EXCHANGE_FAILED
++        );
++      }
++    }
++  };
++  pending.then(
++    settle,
++    (ex) => settle(ex instanceof Error ? ex : new Error(String(ex)))
++  );
++  return false;
++}
++
+ function handleKexInit(self, payload) {
+   /*
+     byte         SSH_MSG_KEXINIT
+@@ -557,6 +598,8 @@ const createKeyExchange = (() => {
+       this._sig = undefined;
+     }
+     finish(scOnly) {
++      if (this._signing)
++        return signingFatal(this);
+       if (this._finished)
+         return false;
+       this._finished = true;
+@@ -728,7 +771,20 @@ const createKeyExchange = (() => {
+           'Generating signature ...'
+         );
+ 
+-        let signature = this._hostKey.sign(exchangeHash, hashAlgo);
++        let signature = this._signed;
++        this._signed = undefined;
++        if (signature === undefined) {
++          try {
++            signature = this._hostKey.sign(exchangeHash, hashAlgo);
++          } catch (ex) {
++            signature = (ex instanceof Error ? ex : new Error(String(ex)));
++          }
++          if (signature !== null
++              && typeof signature === 'object'
++              && typeof signature.then === 'function') {
++            return signLater(this, signature, scOnly);
++          }
++        }
+         if (signature instanceof Error) {
+           return doFatalError(
+             this._protocol,
+@@ -1073,6 +1129,8 @@ const createKeyExchange = (() => {
+       }
+     }
+     parse(payload) {
++      if (this._signing)
++        return signingFatal(this);
+       const type = payload[0];
+       switch (this._step) {
+         case 1:
+@@ -1423,6 +1481,8 @@ const createKeyExchange = (() => {
+       }
+     }
+     parse(payload) {
++      if (this._signing)
++        return signingFatal(this);
+       const type = payload[0];
+       switch (this._step) {
+         case 1: {
 diff --git a/lib/server.js b/lib/server.js
 index 306d6584c2514fd5238136049f02725fce09f91e..ff0dc5a9c22d72bbc90b17dba190f7754732a21d 100644
 --- a/lib/server.js

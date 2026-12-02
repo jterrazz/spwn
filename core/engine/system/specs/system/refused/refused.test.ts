@@ -3,7 +3,14 @@ import { join } from 'node:path';
 
 import { failed, noProgram } from '../../../contract/errors.ts';
 import type { Command } from '../../../contract/local.ts';
-import { code, context, install, installed, Places, realSystem } from '../__setup__/installed.ts';
+import {
+    code,
+    context,
+    install,
+    installed,
+    Places,
+    realSystem,
+} from '../../__setup__/installed.ts';
 
 const places = new Places();
 
@@ -31,7 +38,7 @@ describe('refused', () => {
     });
 
     test('a name that climbs, a path that is not from the root, and a folder are no program', async () => {
-        // Given - the suite's programs, a folder on the path, and names that climb out of it
+        // Given - the suite's programs, a folder on the path, names that climb out of it, and a path not from the root
         const place = installed(places);
         const env = [`PATH=${place}/first`];
         const commands: readonly Command[] = [
@@ -41,6 +48,7 @@ describe('refused', () => {
             { env, program: '../first/greets' },
             { env, program: `${place}/first` },
             { env: [`PATH=${place}`], program: 'first' },
+            { env: [`PATH=${place.slice(1)}/first`], program: 'greets' },
         ];
 
         // When - each is run
@@ -152,6 +160,24 @@ describe('refused', () => {
             [failed.code, failed.code],
             false,
         ]);
+    });
+
+    test('a variable of any name the shell allows reaches the child, `__proto__` among them', async () => {
+        // Given - a program that says `__proto__` and `constructor`
+        const place = places.place();
+        install(
+            join(place, 'says'),
+            `#!/bin/sh\nprintf '%s %s' "\${__proto__-unset}" "\${constructor-unset}"\n`,
+        );
+
+        // When - it is given both
+        const ran = await realSystem().programs.run(context, {
+            env: ['__proto__=x', 'constructor=y'],
+            program: join(place, 'says'),
+        });
+
+        // Then - it said both
+        expect(ran.output).toBe('x y');
     });
 
     test('a folder not from the root is refused before anything runs', async () => {

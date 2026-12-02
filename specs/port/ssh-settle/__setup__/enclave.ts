@@ -1,6 +1,7 @@
 import { createPrivateKey, generateKeyPairSync, sign } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 
+import type { Key } from '../../../../core/engine/link/internal/infrastructure/door/key.ts';
 import { fingerprintOf, lineOf, marshal, mpint } from './wire.ts';
 
 // value: a device key of the harness, made for the run and held in its memory, signing as an enclave does: the
@@ -41,6 +42,25 @@ export const deviceKey = (pem?: string): DeviceKey => {
     };
 };
 
+const later = async (): Promise<void> => {
+    await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+    });
+};
+
+// value: the device key as the link's door and dial hold it: its line and its signature, each answered by a Promise
+// that settles a few milliseconds later, as an enclave does, so no signature of a proof is synchronous.
+export const asynchronous = (key: DeviceKey): Key => ({
+    own: async () => {
+        await later();
+        return key.line;
+    },
+    sign: async (_context, message) => {
+        await later();
+        return [key.line, key.sign(Buffer.from(message))];
+    },
+});
+
 const integer = (der: Buffer, at: number): { end: number; value: Buffer } => {
     const size = der[at + 1] ?? 0;
     return { end: at + 2 + size, value: der.subarray(at + 2, at + 2 + size) };
@@ -52,6 +72,3 @@ export const ecdsaBlob = (der: Buffer): Buffer => {
     const s = integer(der, r.end);
     return Buffer.concat([mpint(r.value), mpint(s.value)]);
 };
-
-// value: an ASN.1 ECDSA signature as ssh words one: the format, then its blob.
-export const sshSignature = (der: Buffer): Buffer => marshal('ecdsa-sha2-nistp256', ecdsaBlob(der));
