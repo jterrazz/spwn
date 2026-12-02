@@ -1,5 +1,9 @@
-import type { Entry, Machine } from '../../extension.ts';
-import { Released } from '../../extension.ts';
+import { Released } from '../../machine.ts';
+import type { Entry, Machine } from '../../machine.ts';
+
+async function refused(): Promise<never> {
+    throw new Error('the machine in memory reaches nothing else');
+}
 
 // value: a machine a handler is called for, in memory: its entries by kind, the values of its section, and the
 // histories it is told to remember, each kept whole; every other reach of the handle is refused.
@@ -11,9 +15,6 @@ export function machineOf(
     } = {},
 ): Machine {
     const histories = new Map<string, string[]>();
-    const refused = async (): Promise<never> => {
-        throw new Error('the machine in memory reaches nothing else');
-    };
     return {
         configuration: () => given.configuration ?? new Map(),
         engine: () => 0,

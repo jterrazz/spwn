@@ -3,7 +3,11 @@
 // interface, none for any other type.
 export type Declared =
     | { readonly kind: 'type'; readonly members: readonly string[]; readonly name: string }
-    | { readonly kind: 'value'; readonly literal: number | string | undefined; readonly name: string };
+    | {
+          readonly kind: 'value';
+          readonly literal: number | string | undefined;
+          readonly name: string;
+      };
 
 const opened = /^type (?<name>\w+)(?:\[[^\]]*\])? (?:struct|interface) \{$/u;
 const typed = /^type (?<name>\w+)(?:\[[^\]]*\])? /u;
@@ -11,73 +15,70 @@ const valued = /^(?:const|func|var) (?<name>\w+)(?:\[[^\]]*\])?[ (](?:.*= (?<lit
 const listed = /^\t(?<name>\w+)(?:\[[^\]]*\])?\t+(?:(?:\w+\t+)?= (?<literal>.+))?/u;
 const member = /^\t(?<name>\w+)[\t(]/u;
 
-function literalOf(written: string | undefined): number | string | undefined {
-    if (written === undefined) {
-        return undefined;
+function literalOf(said: string | undefined): number | string | undefined {
+    if (said !== undefined && /^"[^"]*"$/u.test(said)) {
+        return said.slice(1, -1);
     }
-    if (/^"[^"]*"$/u.test(written)) {
-        return written.slice(1, -1);
+    return said !== undefined && /^\d+$/u.test(said) ? Number(said) : undefined;
+}
+
+// value: the blocks of `api.txt`, each a declaration with the lines inside its braces or its parentheses.
+function blocks(api: string): readonly (readonly string[])[] {
+    const found: string[][] = [];
+    let open: string[] | undefined;
+    for (const line of api.split('\n')) {
+        if (open === undefined) {
+            open = [line];
+        } else {
+            open.push(line);
+        }
+        if (!line.endsWith('{') && !line.endsWith('(')) {
+            const closes = open.length === 1 || line === '}' || line === ')';
+            if (closes) {
+                found.push(open);
+                open = undefined;
+            }
+        }
     }
-    return /^\d+$/u.test(written) ? Number(written) : undefined;
+    return found.filter((one) => one[0] !== '' && !/^api: \d+$/u.test(one[0] ?? ''));
+}
+
+function grouped(lines: readonly string[]): readonly Declared[] {
+    const isType = lines[0] === 'type (';
+    return lines.slice(1, -1).flatMap((line): Declared[] => {
+        const one = listed.exec(line)?.groups;
+        if (one?.name === undefined) {
+            return [];
+        }
+        return isType
+            ? [{ kind: 'type', members: [], name: one.name }]
+            : [{ kind: 'value', literal: literalOf(one.literal), name: one.name }];
+    });
+}
+
+function single(lines: readonly string[]): Declared {
+    const [head = ''] = lines;
+    const struct = opened.exec(head)?.groups?.name;
+    if (struct !== undefined) {
+        const members = lines.slice(1, -1).flatMap((line) => member.exec(line)?.groups?.name ?? []);
+        return { kind: 'type', members, name: struct };
+    }
+    const value = valued.exec(head)?.groups;
+    if (value?.name !== undefined) {
+        return { kind: 'value', literal: literalOf(value.literal), name: value.name };
+    }
+    const type = typed.exec(head)?.groups?.name;
+    if (type === undefined) {
+        throw new Error(`api.txt: a line no declaration reads: ${head}`);
+    }
+    return { kind: 'type', members: [], name: type };
 }
 
 // invariant: every declaration `api.txt` writes is read, in its order: a line it does not read is said, never skipped.
 export function declarations(api: string): readonly Declared[] {
-    const found: Declared[] = [];
-    let group: 'type' | 'value' | undefined;
-    let open: { readonly members: string[]; readonly name: string } | undefined;
-    for (const line of api.split('\n')) {
-        if (open !== undefined) {
-            if (line === '}') {
-                found.push({ kind: 'type', members: open.members, name: open.name });
-                open = undefined;
-            } else {
-                const name = member.exec(line)?.groups?.name;
-                if (name !== undefined) {
-                    open.members.push(name);
-                }
-            }
-            continue;
-        }
-        if (group !== undefined) {
-            if (line === ')') {
-                group = undefined;
-                continue;
-            }
-            const one = listed.exec(line)?.groups;
-            if (one?.name !== undefined) {
-                found.push(
-                    group === 'type'
-                        ? { kind: 'type', members: [], name: one.name }
-                        : { kind: 'value', literal: literalOf(one.literal), name: one.name },
-                );
-            }
-            continue;
-        }
-        if (line === '' || /^api: \d+$/u.test(line)) {
-            continue;
-        }
-        if (line === 'const (' || line === 'var (' || line === 'type (') {
-            group = line === 'type (' ? 'type' : 'value';
-            continue;
-        }
-        const struct = opened.exec(line)?.groups?.name;
-        if (struct !== undefined) {
-            open = { members: [], name: struct };
-            continue;
-        }
-        const value = valued.exec(line)?.groups;
-        if (value?.name !== undefined) {
-            found.push({ kind: 'value', literal: literalOf(value.literal), name: value.name });
-            continue;
-        }
-        const type = typed.exec(line)?.groups?.name;
-        if (type === undefined) {
-            throw new Error(`api.txt: a line no declaration reads: ${line}`);
-        }
-        found.push({ kind: 'type', members: [], name: type });
-    }
-    return found;
+    return blocks(api).flatMap((lines) =>
+        ['const (', 'type (', 'var ('].includes(lines[0] ?? '') ? grouped(lines) : [single(lines)],
+    );
 }
 
 // value: a Go name in camelCase, as the port names an exported value or a field: its leading capitals lowered, the
@@ -92,8 +93,8 @@ export function camel(name: string): string {
 }
 
 // value: one exported type of the port as its source writes it: its name, whether it is a class, and the fields it
-// declares, each a `readonly` line of its body; a type that is no object declares none.
-export type Written = {
+// declares, each a `readonly` line of its body; a type that is no object, or that is given from the kernel, has none.
+export type Ported = {
     readonly members: readonly string[];
     readonly name: string;
     readonly runs: boolean;
@@ -101,32 +102,34 @@ export type Written = {
 
 const exported = /^export (?<what>type|class) (?<name>\w+)/u;
 const field = /^ {4}readonly (?<name>\w+)\??:/u;
+const given = /^export type \{(?<names>[^}]*)\} from/gmu;
 
-export function written(source: string): readonly Written[] {
-    const found: Written[] = [];
-    const lines = source.split('\n');
-    for (const [at, line] of lines.entries()) {
-        const head = exported.exec(line)?.groups;
-        if (head?.name === undefined) {
-            continue;
-        }
-        const members: string[] = [];
-        const opens = line.endsWith('{') || line.endsWith('= {');
-        for (const inside of opens ? lines.slice(at + 1) : []) {
-            if (inside === '}' || inside === '};') {
-                break;
-            }
-            const name = field.exec(inside)?.groups?.name;
-            if (name !== undefined) {
-                members.push(name);
-            }
-        }
-        found.push({ members, name: head.name, runs: head.what === 'class' });
-    }
-    return found;
+function body(lines: readonly string[], from: number): readonly string[] {
+    const end = lines.findIndex((line, at) => at > from && (line === '}' || line === '};'));
+    return lines.slice(from + 1, end);
 }
 
-// value: the modules a source imports, by the path it writes.
+export function ported(source: string): readonly Ported[] {
+    const lines = source.split('\n');
+    const declared = lines.flatMap((line, at): Ported[] => {
+        const head = exported.exec(line)?.groups;
+        if (head?.name === undefined) {
+            return [];
+        }
+        const inside = line.endsWith('{') ? body(lines, at) : [];
+        const members = inside.flatMap((one) => field.exec(one)?.groups?.name ?? []);
+        return [{ members, name: head.name, runs: head.what === 'class' }];
+    });
+    const handed = [...source.matchAll(given)].flatMap((one) =>
+        (one.groups?.names ?? '').split(',').map((name) => name.trim()),
+    );
+    return [
+        ...declared,
+        ...handed.filter((name) => name !== '').map((name) => ({ members: [], name, runs: false })),
+    ];
+}
+
+// value: the modules a source imports or gives again, by the path it writes.
 export function imported(source: string): readonly string[] {
     return [...source.matchAll(/ from '(?<path>[^']+)';/gu)].map((one) => one.groups?.path ?? '');
 }

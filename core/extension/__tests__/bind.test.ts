@@ -12,8 +12,10 @@ import {
     remember,
     removingOf,
 } from '../bind.ts';
-import { phaseImage, writes } from '../extension.ts';
-import type { Step } from '../extension.ts';
+import { phaseImage } from '../key.ts';
+import type { Key } from '../key.ts';
+import { writes } from '../vocabulary.ts';
+import type { Step } from '../vocabulary.ts';
 import { machineOf } from './__setup__/machine.ts';
 
 const wanted = wire.document('', {
@@ -23,7 +25,24 @@ const wanted = wire.document('', {
     pinned: wire.sometimes(wire.bool()),
 });
 
-const said = (steps: readonly Step[]): readonly string[] => steps.map((one) => one.does());
+function said(steps: readonly Step[] | undefined): readonly string[] {
+    return (steps ?? []).map((one) => one.does());
+}
+
+// value: the words a promise is refused with, or none when it is answered.
+async function refusalOf(promise: Promise<unknown> | undefined): Promise<string> {
+    try {
+        await promise;
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+async function planned(key: Key, raw: string): Promise<readonly string[]> {
+    const steps = await key.plan?.(background(), machineOf(), raw);
+    return said(steps);
+}
 
 describe('bind', () => {
     test('a wanted document that is not the key own is refused before the plan is asked', async () => {
@@ -34,26 +53,17 @@ describe('bind', () => {
             return document.packages.map((one) => writes(`install ${one}`, ['apt', one]));
         });
 
-        // Then - a document of the key is planned, one key read in any case, the others left empty
-        expect(
-            said(
-                await key.plan?.(
-                    background(),
-                    machineOf(),
-                    '{"Packages":["git","jq"],"name":"x"}',
-                ) ?? [],
-            ),
-        ).toStrictEqual(['install git', 'install jq']);
-        expect(key.accepts?.('{"name":"x","count":2}')).toBeUndefined();
-
-        // Then - one with a key the document does not hold, or a value of another kind, is refused and never planned
-        expect(key.accepts?.('{"name":"x","colour":"red"}')?.message).toBe(
-            'json: unknown field "colour"',
+        // When - a document of the key is planned, one key read in any case, then one of another kind
+        const steps = await planned(key, '{"Packages":["git","jq"],"name":"x"}');
+        const refused = await refusalOf(planned(key, '{"count":"two"}'));
+        const accepted = ['{"name":"x","count":2}', '{"name":"x","colour":"red"}', ''].map(
+            (raw) => key.accepts?.(raw)?.message,
         );
-        await expect(
-            key.plan?.(background(), machineOf(), '{"count":"two"}'),
-        ).rejects.toThrow('json: count holds a text, not a number');
-        expect(key.accepts?.('')?.message).toBe('EOF');
+
+        // Then - it is planned, and one with a key the document does not hold, or a value of another kind, never is
+        expect(steps).toStrictEqual(['install git', 'install jq']);
+        expect(accepted).toStrictEqual([undefined, 'json: unknown field "colour"', 'EOF']);
+        expect(refused).toBe('json: count holds a text, not a number');
         expect(asked).toBe(1);
     });
 
@@ -65,10 +75,10 @@ describe('bind', () => {
             return [];
         });
 
-        // When - it plans a document that gives one key
+        // When - it plans a document that gives one key, and leaves one that may be left out null
         await key.plan?.(background(), machineOf(), '{"name":"x","pinned":null}');
 
-        // Then - the keys it does not give are empty, and one that may be left out is absent
+        // Then - the keys it does not give are empty, and the one that may be left out is absent
         expect(read).toStrictEqual({ count: 0, name: 'x', packages: [] });
     });
 
@@ -98,16 +108,17 @@ describe('bind', () => {
                 items.map((item) => ({ item, steps: [writes(`remove ${item}`, ['apt', item])] })),
         );
 
+        // When - it is asked to take back a package
+        const removals = await key.remove?.(background(), machineOf(), ['git']);
+
         // Then - the items are read from a document, and a document not the key own is refused
         expect(key.items?.('{"packages":["git"]}')).toStrictEqual(['git']);
         expect(() => key.items?.('{"package":["git"]}')).toThrow('json: unknown field "package"');
-        expect(
-            (await key.remove?.(background(), machineOf(), ['git']))?.map((one) => one.item),
-        ).toStrictEqual(['git']);
+        expect(removals?.map((one) => one.item)).toStrictEqual(['git']);
     });
 
     test('a prepared key hands its owner no document when the file no longer holds the key', async () => {
-        // Given - a key that prepares one step per package, and remembers what it was handed
+        // Given - a key that prepares one step per package, and keeps what it was handed
         const handed: unknown[] = [];
         const key = preparedOf(
             wanted,
@@ -115,29 +126,26 @@ describe('bind', () => {
             (document) => document.packages,
             async (_context, _machine, document, gone) => {
                 handed.push([document, gone]);
-                return {
-                    removes: [],
-                    steps: (document?.packages ?? []).map((one) => writes(`add ${one}`, ['add'])),
-                };
+                const steps = (document?.packages ?? []).map((one) =>
+                    writes(`add ${one}`, ['add']),
+                );
+                return { removes: [], steps };
             },
         );
 
-        // When - it is planned with a document, prepared with none, and its items read
-        const planned = await key.plan?.(background(), machineOf(), '{"packages":["git"]}');
+        // When - it is planned with a document, then prepared with none
+        const steps = await planned(key, '{"packages":["git"]}');
         await key.prepare?.(background(), machineOf(), 'null', ['jq']);
         await key.prepare?.(background(), machineOf(), '', []);
 
         // Then - the plan is the steps prepared for the document alone, and no document is handed as none
-        expect(said(planned ?? [])).toStrictEqual(['add git']);
+        expect(steps).toStrictEqual(['add git']);
         expect(handed).toStrictEqual([
             [{ count: 0, name: '', packages: ['git'] }, []],
             [undefined, ['jq']],
             [undefined, []],
         ]);
-        expect([key.items?.('null'), key.items?.('{"packages":["a"]}')]).toStrictEqual([
-            [],
-            ['a'],
-        ]);
+        expect([key.items?.('null'), key.items?.('{"packages":["a"]}')]).toStrictEqual([[], ['a']]);
         expect(key.accepts?.('{"packages":1}')?.message).toBe(
             'json: packages holds a number, not a list',
         );
@@ -148,29 +156,25 @@ describe('bind', () => {
         const kind = kindOf(wanted, 'recipe', new Map());
 
         // Then - its own document is accepted, another refused
-        expect([kind.name, kind.accepts?.('{"name":"x"}')]).toStrictEqual(['recipe', undefined]);
-        expect(kind.accepts?.('[]')?.message).toBe('json: the document holds a list, not a document');
+        expect([kind.name, kind.accepts('{"name":"x"}')]).toStrictEqual(['recipe', undefined]);
+        expect(kind.accepts('[]')?.message).toBe('json: the document holds a list, not a document');
     });
 
     test('the entries of a kind are read by its declaration, one that is not named by its entry', async () => {
         // Given - a machine with two entries of a kind, the second not one of it
-        const machine = machineOf({
-            entries: new Map([
-                [
-                    'recipe',
-                    [
-                        { document: '{"name":"one"}', name: 'one' },
-                        { document: '{"names":"two"}', name: 'two' },
-                    ],
-                ],
-            ]),
-        });
+        const entries = [
+            { document: '{"name":"one"}', name: 'one' },
+            { document: '{"names":"two"}', name: 'two' },
+        ];
+        const machine = machineOf({ entries: new Map([['recipe', entries]]) });
 
-        // Then - the whole read is refused, naming the entry
-        await expect(entriesOf(wanted, background(), machine, 'recipe')).rejects.toThrow(
-            'two: json: unknown field "names"',
-        );
-        expect(await entriesOf(wanted, background(), machineOf(), 'recipe')).toStrictEqual([]);
+        // When - the entries are read, and those of a machine with none
+        const refused = await refusalOf(entriesOf(wanted, background(), machine, 'recipe'));
+        const none = await entriesOf(wanted, background(), machineOf(), 'recipe');
+
+        // Then - the whole read is refused, naming the entry, and a kind with no entry reads none
+        expect(refused).toBe('two: json: unknown field "names"');
+        expect(none).toStrictEqual([]);
     });
 
     test('a document is remembered in the shape its history is read back in', async () => {
@@ -178,19 +182,16 @@ describe('bind', () => {
         const machine = machineOf();
         await remember(background(), machine, 'runs', { count: 2, name: 'a<b', packages: ['git'] });
 
-        // Then - it is written as Go writes it, and read back whole
-        expect(await machine.history(background(), 'runs')).toStrictEqual([
-            String.raw`{"count":2,"name":"a<b","packages":["git"]}`,
-        ]);
-        expect(await historyOf(wanted, background(), machine, 'runs')).toStrictEqual([
-            { count: 2, name: 'a<b', packages: ['git'] },
-        ]);
-
-        // Then - a document the history does not read is refused, naming the history
+        // When - a document of another shape is remembered after it
+        const kept = await machine.history(background(), 'runs');
+        const read = await historyOf(wanted, background(), machine, 'runs');
         await remember(background(), machine, 'runs', { other: true });
-        await expect(historyOf(wanted, background(), machine, 'runs')).rejects.toThrow(
-            'runs: json: unknown field "other"',
-        );
+        const refused = await refusalOf(historyOf(wanted, background(), machine, 'runs'));
+
+        // Then - the first is written as Go writes it and read back whole, the second refuses the history
+        expect(kept).toStrictEqual([String.raw`{"count":2,"name":"a\u003cb","packages":["git"]}`]);
+        expect(read).toStrictEqual([{ count: 2, name: 'a<b', packages: ['git'] }]);
+        expect(refused).toBe('runs: json: unknown field "other"');
     });
 
     test('a section declared by its shape is named after no unit, and read back in that shape', () => {
@@ -199,12 +200,11 @@ describe('bind', () => {
             { every: { help: 'How often it runs, in minutes.', json: 'every', kind: 'number' } },
             'How the extension runs.',
         );
+        const machine = machineOf({ configuration: new Map([['every', '15']]) });
 
         // Then - it is named by the core, and the machine's values are read in its shape
         expect([section.name, section.summary]).toStrictEqual(['', 'How the extension runs.']);
-        expect(
-            configurationOf(section, machineOf({ configuration: new Map([['every', '15']]) })),
-        ).toStrictEqual({ every: 15 });
+        expect(configurationOf(section, machine)).toStrictEqual({ every: 15 });
     });
 
     test('a handler reads a document and the machine it is called for', async () => {
@@ -222,15 +222,12 @@ describe('bind', () => {
             async (_context, machine, input) => ({ machine: machine.name(), said: input.words }),
         );
 
-        // Then - each handler answers for its own machine
-        expect(
-            await Promise.all(
-                ['dev', 'ci'].map(
-                    async (name) =>
-                        await call(machineOf({ name })).invoke(background(), '{"words":"hi"}'),
-                ),
-            ),
-        ).toStrictEqual([
+        // When - each machine's handler is asked the same words
+        const dev = await call(machineOf({ name: 'dev' })).invoke(background(), '{"words":"hi"}');
+        const ci = await call(machineOf({ name: 'ci' })).invoke(background(), '{"words":"hi"}');
+
+        // Then - each answers for its own machine
+        expect([dev, ci]).toStrictEqual([
             { machine: 'dev', said: 'hi' },
             { machine: 'ci', said: 'hi' },
         ]);
