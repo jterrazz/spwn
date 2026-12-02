@@ -142,11 +142,13 @@ export class Book<T> {
     // invariant: a document is judged before it is written, and one that does not fit is refused with every sentence
     // of its refusal and leaves the store as it was.
     async put(context: Context, key: string, document: Uint8Array): Promise<void> {
+        this.#keyed(key);
         this.#judged(key, document);
         await this.#shelf.put(context, this.store.name, key, document);
     }
 
     async get(context: Context, key: string): Promise<readonly [T | undefined, boolean]> {
+        this.#keyed(key);
         const [raw, found] = await this.#shelf.get(context, this.store.name, key);
         return found ? [this.#read(key, raw), true] : [undefined, false];
     }
@@ -175,6 +177,7 @@ export class Book<T> {
         key: string,
         change: (current: T | undefined, found: boolean) => Uint8Array,
     ): Promise<void> {
+        this.#keyed(key);
         await this.#shelf.amend(context, this.store.name, key, (raw, found) => {
             const next = change(found ? this.#read(key, raw) : undefined, found);
             this.#judged(key, next);
@@ -183,7 +186,15 @@ export class Book<T> {
     }
 
     async delete(context: Context, key: string): Promise<void> {
+        this.#keyed(key);
         await this.#shelf.delete(context, this.store.name, key);
+    }
+
+    // invariant: a key is well-formed text, so no two keys a shelf keeps as UTF-8 are one, and a key sorts by its bytes.
+    #keyed(key: string): void {
+        if (!key.isWellFormed()) {
+            throw unfit.of(`${this.store.name}/${key.toWellFormed()}: its key is not well-formed text`);
+        }
     }
 
     // invariant: a document is written only when it reads to a value: one refused, or read to no value with no

@@ -205,6 +205,29 @@ describe('record', () => {
     });
 
 
+    test('aKeyThatIsNotWellFormedTextIsRefused', async () => {
+        // Given - a key that holds a lone surrogate, put, read, amended and deleted through a book
+        const context = background();
+        const [b, shelf] = book();
+        const lone = 'a\uD800';
+        const answers = [
+            await code(async () => {
+                await b.put(context, lone, bytes('kind: probe\nsays: hi\n'));
+            }),
+            await code(async () => await b.get(context, lone)),
+            await code(async () => {
+                await b.amend(context, lone, () => bytes('kind: probe\nsays: hi\n'));
+            }),
+            await code(async () => {
+                await b.delete(context, lone);
+            }),
+        ];
+        const left = await shelf.list(context, store.name);
+
+        // Then - each is refused as unfit, and nothing is written
+        expect([answers, left]).toStrictEqual([[unfit.code, unfit.code, unfit.code, unfit.code], []]);
+    });
+
     test('aRekeyThatNamesAStoreTwiceIsRefusedWhole', async () => {
         // Given - a store with a row, and a rekey that names it twice
         const context = background();
