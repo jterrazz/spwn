@@ -134,9 +134,10 @@ describe('box', () => {
 
     test('root in a box that signals the init is ignored by it, as by any first process', async () => {
         // Given - root sending the init the signals it forwards when they come from outside
-        const said = await shell('kill -TERM 1; kill -INT 1; kill -HUP 1; kill -QUIT 1; sleep 0.3; echo alive', {
-            as: 'root',
-        });
+        const said = await shell(
+            'kill -TERM 1; kill -INT 1; kill -HUP 1; kill -QUIT 1; sleep 0.3; echo alive',
+            { as: 'root' },
+        );
 
         // Then - the subject lives on and ends by itself
         expect([said.code, said.stdout]).toStrictEqual([0, 'alive\n']);

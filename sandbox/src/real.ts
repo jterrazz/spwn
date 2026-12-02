@@ -48,9 +48,23 @@ const entities: Readonly<Record<string, string>> = {
 };
 const unescaped = (text: string): string =>
     text.replaceAll(
-        /&(?<entity>amp|apos|gt|lt|quot);/gu,
-        (_all, entity: string) => entities[entity] ?? '',
+        /&(?:(?<entity>amp|apos|gt|lt|quot)|#(?<code>\d+));/gu,
+        (_all: string, entity: string | undefined, code: string | undefined) =>
+            entity === undefined ? String.fromCodePoint(Number(code)) : (entities[entity] ?? ''),
     );
+
+// value: a sign a name may not hold: a tab or a line ends the lines make real counts names and boxes by, and no
+// other control sign reads in a report.
+const control = /\p{Cc}/u;
+
+function plainName(name: string, where: string): string {
+    if (control.test(name)) {
+        throw new Error(
+            `refused: ${where} names ${JSON.stringify(name)}, which holds a tab, a line break or another control sign: a name of tier R is one line`,
+        );
+    }
+    return name;
+}
 
 // invariant: the names a describe declares, read from the JUnit report of a listing run: each test's name below the
 // describe, its inner describes before it as bun test joins them; two alike are refused, since a box asked for one
@@ -67,7 +81,10 @@ export function collected(described: string, report: string): readonly string[] 
         } else if (kind === 'testsuite' && close === '') {
             suites.push(unescaped(name ?? ''));
         } else if (kind === 'testcase' && suites[1] === described) {
-            const title = [...suites.slice(2), unescaped(name ?? '')].join(' ');
+            const title = plainName(
+                [...suites.slice(2), unescaped(name ?? '')].join(' '),
+                described,
+            );
             if (names.includes(title)) {
                 throw new Error(`refused: ${described} declares "${title}" twice`);
             }
@@ -200,6 +217,7 @@ function boxed(
 // every listed name ran.
 export const real = {
     describe(described: string, declaration: Declaration, body: Body): void {
+        plainName(described, 'real.describe');
         if (declaration.on.length === 0) {
             throw new Error(
                 `refused: ${described} is declared on no system, and would be skipped everywhere: on names linux, macos or both`,

@@ -22,8 +22,13 @@ describe('tiers', () => {
     test('the marker of R takes the guests the owner named and the runner of real.yaml, and no other words', () => {
         // Given - each marker a guest or a runner holds, and words that are not one
         const taken = ['tmp-bench3', 'tmp-bench4', 'tmp-bench5', 'tmp-bench6', 'tmp-desktop1-build']
-            .map((guest) => `${guest} throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01`)
-            .concat('github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-02');
+            .map(
+                (guest) =>
+                    `${guest} throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01`,
+            )
+            .concat(
+                'github-actions throwaway runner, marked for TIER-R by amendment 61, 2026-12-02',
+            );
         const refused = [
             'development-linux throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
             'tmp-bench2 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01',
@@ -63,6 +68,21 @@ describe('tiers', () => {
         expect(() =>
             collected('runner', report('exit &quot;300&quot; &lt;is&gt; refused')),
         ).toThrow('refused: runner declares "exit "300" <is> refused" twice');
+    });
+
+    test('a name of tier R that holds a tab or a line break is refused, in a describe or a test', () => {
+        // Given - a report whose test names hold a tab and a line break, as bun test escapes them
+
+        // Then - each is refused with the sentence, and so is a describe named with a tab
+        expect(() => collected('runner', report('a&#9;tab'))).toThrow(
+            String.raw`refused: runner names "a\ttab"`,
+        );
+        expect(() => collected('runner', report('a&#10;line'))).toThrow(
+            'a name of tier R is one line',
+        );
+        expect(() => {
+            real.describe('run\tner', { on: ['linux'] }, () => undefined);
+        }).toThrow(String.raw`refused: real.describe names "run\tner"`);
     });
 
     test('a describe of tier R declared on no system is refused on any host', () => {
