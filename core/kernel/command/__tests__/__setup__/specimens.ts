@@ -14,6 +14,30 @@ const listen = wire.document('Listen', { rank: wire.number(), who: wire.text() }
 
 export const greeting = wire.document('Greeting', { heard: wire.list(listen), text: wire.text() });
 
+// value: a watch that answers once and listens until its context ends, and whether it ended.
+export function listeningWatch(): { readonly ended: () => boolean; readonly watch: Handler } {
+    let ended = false;
+    const watch = bindWatch(
+        {
+            answers: greeting,
+            errors: [],
+            example: 'specimen listen',
+            inputs: {},
+            mark: 'reads',
+            name: 'specimen.listen',
+            summary: 'Listen until asked to stop.',
+        },
+        async (context, _input, each: (document: Greeting) => void) => {
+            each({ text: 'listening', heard: null });
+            await new Promise((resolve) => {
+                context.signal.addEventListener('abort', resolve, { once: true });
+            });
+            ended = true;
+        },
+    );
+    return { ended: () => ended, watch };
+}
+
 type Count = { readonly seen: number };
 
 const count = wire.document('Count', { seen: wire.number() });

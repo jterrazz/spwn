@@ -1,11 +1,11 @@
-import { bind, bindWatch } from '../../call/call.ts';
+import { bind } from '../../call/call.ts';
 import { given } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
 import { wire } from '../../schema/schema.ts';
 import { lines } from '../lines.ts';
 import { lost } from '../modes.ts';
 import { remote } from '../wire.ts';
-import { across, judged, pipe, servedOn } from './__setup__/connection.ts';
+import { across, breaking, judged, pipe, servedOn } from './__setup__/connection.ts';
 import {
     drink,
     empty,
@@ -13,6 +13,7 @@ import {
     greet,
     greeting,
     greetInputs,
+    listeningWatch,
     machined,
     shred,
     status,
@@ -58,6 +59,8 @@ const drop = machined(
         },
     ),
 );
+
+const listened = '{"each":{"text":"listening","heard":null}}';
 
 const opened = String.raw`0 "{\"text\":\"open\",\"heard\":null}\n" "" []`;
 
@@ -237,25 +240,7 @@ describe('wire', () => {
 
     test('testAWatchEndsWhenItsReaderGoes', async () => {
         // Given - a watch that answers once and listens until its context ends, served on one end of a connection
-        let ended = false;
-        const watch = bindWatch(
-            {
-                answers: greeting,
-                errors: [],
-                example: 'specimen listen',
-                inputs: {},
-                mark: 'reads',
-                name: 'specimen.listen',
-                summary: 'Listen until asked to stop.',
-            },
-            async (context, _input, each: (document: Greeting) => void) => {
-                each({ text: 'listening', heard: null });
-                await new Promise((resolve) => {
-                    context.signal.addEventListener('abort', resolve, { once: true });
-                });
-                ended = true;
-            },
-        );
+        const { ended, watch } = listeningWatch();
         const [here, there] = pipe();
         const served = servedOn(there, [watch]);
         here.write(new TextEncoder().encode('{"call":"specimen.listen"}\n'));
@@ -264,7 +249,20 @@ describe('wire', () => {
         await served;
 
         // Then - the first document was read, and the watch ended when its reader went
-        expect([first, ended]).toStrictEqual(['{"each":{"text":"listening","heard":null}}', true]);
+        expect([first, ended()]).toStrictEqual([listened, true]);
+    });
+
+    test('a watch whose reader fails to read ends as one whose reader went', async () => {
+        // Given - the same watch, served on a connection whose reads fail once the call is read
+        const { ended, watch } = listeningWatch();
+        const [here, there] = pipe();
+        const served = servedOn(breaking(there), [watch]);
+        here.write(new TextEncoder().encode('{"call":"specimen.listen"}\n'));
+        const first = await lines(here).next();
+        await served;
+
+        // Then - the first document was read, and the failed read ended the watch
+        expect([first, ended()]).toStrictEqual([listened, true]);
     });
 
     test('testTheEngineJudgesTheNameAFaceTyped', async () => {

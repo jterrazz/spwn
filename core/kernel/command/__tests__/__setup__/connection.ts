@@ -55,6 +55,21 @@ export function pipe(): readonly [Dialled, Dialled] {
     return [end(toHere, toThere), end(toThere, toHere)];
 }
 
+// value: an end of a connection whose reads after the first fail, as a reader that broke.
+export function breaking(end: Dialled): Dialled {
+    let reads = 0;
+    return {
+        close: end.close,
+        read: async () => {
+            reads += 1;
+            return reads === 1
+                ? await end.read()
+                : await Promise.reject(new Error('the reader broke'));
+        },
+        write: end.write,
+    };
+}
+
 // value: one connection served to its end by `serve`, its end closed after, whatever the serving answered.
 export async function servedOn(
     there: Connection & { readonly close: () => void },
