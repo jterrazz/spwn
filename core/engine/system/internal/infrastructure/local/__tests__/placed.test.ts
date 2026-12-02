@@ -136,7 +136,7 @@ describe('placed', () => {
         expect([readdirSync(at('temporary')), sha(left)]).toStrictEqual([names, sha(planted())]);
     }, 60_000);
 
-    test('a compiled program whose embedded digest is not its door's refuses to load it', () => {
+    test('a compiled program whose embedded digest is another door than its own refuses to load it', () => {
         // Given - the loader and the program copied into a tree of their own, beside this door and another's sum
         const state = ground();
         const local = 'core/engine/system/internal/infrastructure/local';
@@ -209,9 +209,9 @@ describe('placed', () => {
         const [first = '', second = ''] = places;
 
         // Then - each name is new and unguessable, and the file is the door's bytes, readable by this user alone
-        expect(places.map((path) => basename(path))).toStrictEqual([
-            expect.stringMatching(/^door-[0-9a-f]{32}$/u),
-            expect.stringMatching(/^door-[0-9a-f]{32}$/u),
+        expect(places.map((path) => /^door-[0-9a-f]{32}$/u.test(basename(path)))).toStrictEqual([
+            true,
+            true,
         ]);
         expect(first === second).toBe(false);
         expect([statSync(second).mode % 0o1000, sha(readFileSync(second))]).toStrictEqual([0o600, digest]);
