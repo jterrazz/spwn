@@ -33,15 +33,35 @@ function refusal(act: () => unknown): string {
     return 'nothing refused';
 }
 
-describe('configuration', () => {
-    test('aNumberPastWhatJavaScriptHoldsWholeIsReadAsTheNearestNumberItHolds', () => {
-        // Given - a number the oracle accepts and holds whole on 64 bits, past 2^53
+// value: what a number given by the environment is read as, or the sentence it is refused in.
+function number(value: string): number | string {
+    try {
         const values = resolve([declared], {
-            variable: variables({ SPWN_DEPOT_NEARLY_FULL: '9007199254740993' }),
+            variable: variables({ SPWN_DEPOT_NEARLY_FULL: value }),
         });
+        return read(declared, values.get('depot') ?? new Map<string, string>()).full;
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
 
-        // Then - it is accepted, and read as the nearest number JavaScript holds, where Go reads it whole
-        expect(read(declared, values.get('depot') ?? new Map<string, string>()).full).toBe(2 ** 53);
+describe('configuration', () => {
+    test('aNumberPastWhatJavaScriptHoldsWholeIsRefusedNamingTheKey', () => {
+        // Given - numbers the oracle accepts and holds whole on 64 bits, past 2^53 on either side, and the last ones held
+        const values = [
+            '9007199254740992',
+            '-9223372036854775808',
+            '9007199254740991',
+            '-9007199254740991',
+        ];
+
+        // Then - each past is refused naming the key, never rounded, and the last ones held are read whole
+        expect(values.map((value) => number(value))).toStrictEqual([
+            `configuration.refused: depot.nearly-full, from the variable SPWN_DEPOT_NEARLY_FULL: "9007199254740992" is past the numbers the program holds whole, from -9007199254740991 to 9007199254740991`,
+            `configuration.refused: depot.nearly-full, from the variable SPWN_DEPOT_NEARLY_FULL: "-9223372036854775808" is past the numbers the program holds whole, from -9007199254740991 to 9007199254740991`,
+            9_007_199_254_740_991,
+            -9_007_199_254_740_991,
+        ]);
     });
 
     test('testAValueIsItsDefaultThenTheFileThenTheEnvironment', () => {

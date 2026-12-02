@@ -119,14 +119,17 @@ function parseBool(text: string): readonly [boolean, boolean] {
     return [yes.has(text), yes.has(text) || no.has(text)];
 }
 
+// invariant: a number is one JavaScript holds whole, or refused: never rounded to the nearest it holds.
 function accepts(key: Key, value: string): string | undefined {
+    const [number, isNumber] = atoi(value);
     const fits =
-        key.kind === 'number'
-            ? atoi(value)[1]
-            : key.kind === 'yes-or-no'
-              ? parseBool(value)[1]
-              : true;
-    return fits ? undefined : `${quoted(value)} is not a ${key.kind}`;
+        key.kind === 'number' ? isNumber : key.kind === 'yes-or-no' ? parseBool(value)[1] : true;
+    if (!fits) {
+        return `${quoted(value)} is not a ${key.kind}`;
+    }
+    return key.kind === 'number' && !Number.isSafeInteger(number)
+        ? `${quoted(value)} is past the numbers the program holds whole, from ${String(-Number.MAX_SAFE_INTEGER)} to ${String(Number.MAX_SAFE_INTEGER)}`
+        : undefined;
 }
 
 // value: the section of one unit: every key it reads, declared by the unit and by nobody else.
