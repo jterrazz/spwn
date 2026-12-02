@@ -123,7 +123,9 @@ export type Carried = { readonly bytes: Uint8Array; readonly digest: string };
 // value: the verbs a program has with no door, before it is loaded and after, each on a path or a descriptor it was
 // answered: a descriptor of the door's is read, written, flushed, changed and closed through them as well. A read
 // answers what follows the place the last one left, nothing at the end; a write puts its bytes at the place it is
-// given; `stat` and `realpath` follow every link, `lstat` and `openFile` none at the end of the path.
+// given, so a descriptor opened to append, or a copy of one, is never written: EINVAL, on both systems, where Linux
+// would append and macOS write at the place; `stat` and `realpath` follow every link, `lstat` and `openFile` none at
+// the end of the path.
 export type Boot = {
     readonly carried: () => Promise<Answer<Carried>>;
     readonly chmod: (path: string, mode: number) => Promise<Answer<undefined>>;

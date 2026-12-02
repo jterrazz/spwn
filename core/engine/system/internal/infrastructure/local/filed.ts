@@ -42,10 +42,18 @@ function read(fd: number, count: number): Uint8Array {
     return bytes.subarray(0, readSync(fd, bytes, 0, count, null));
 }
 
+// invariant: a write puts its bytes at the place it is given, so a descriptor opened to append, which `appending`
+// holds, is never written: Linux would append the bytes and macOS put them at the place, and the kernel answers one
+// thing on both, EINVAL.
+function appended(fd: number, appending: ReadonlySet<number>): Answer<never> | undefined {
+    return appending.has(fd) ? { errno: system.errno.EINVAL } : undefined;
+}
+
 // value: the verbs on a descriptor that need no door, the door's own descriptors among them, each run at once and
 // answered as a promise settled with it.
 export function described(
     numbered: Numbering['numbered'],
+    appending: ReadonlySet<number>,
 ): Pick<Boot, 'fchmod' | 'fstat' | 'fsync' | 'read' | 'write'> {
     return {
         fchmod: async (fd, mode) =>
@@ -62,6 +70,7 @@ export function described(
             refused(count, mostRead) ?? (await settled(numbered, () => read(fd, count))),
         write: async (fd, bytes, at) =>
             refused(at, Number.MAX_SAFE_INTEGER) ??
+            appended(fd, appending) ??
             (await settled(numbered, () => writeSync(fd, bytes, 0, bytes.length, at))),
     };
 }

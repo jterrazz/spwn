@@ -62,20 +62,27 @@ function forgotten(releasing: Releasable[], inner: Listener): Listener {
     return listener;
 }
 
-// value: the door once it is loaded, and how a thrown error is numbered, for every verb of this kernel.
-type Loading = { native: Native | undefined; readonly numbered: Numbering['numbered'] };
+// value: the door once it is loaded, how a thrown error is numbered, for every verb of this kernel, and the
+// descriptors open to append, which no write at a place is made through.
+type Loading = {
+    readonly appending: Set<number>;
+    native: Native | undefined;
+    readonly numbered: Numbering['numbered'];
+};
 
 function booted(loading: Loading, closed: (fd: number) => void): Boot {
-    const { numbered } = loading;
+    const { appending, numbered } = loading;
     return {
         ...filed(closed, numbered),
-        ...described(numbered),
+        ...described(numbered, appending),
         carried: async () => await settled(numbered, carried),
         load: async (fd, path) => {
             const told = loaded(fd, path);
             if ('door' in told) {
                 loading.native = told.door;
-                return await Promise.resolve({ door: promised(told.door, closed, numbered) });
+                return await Promise.resolve({
+                    door: promised(told.door, closed, numbered, appending),
+                });
             }
             return await Promise.resolve(
                 'thrown' in told ? { errno: numbered(told.thrown) } : told,
@@ -120,9 +127,10 @@ function processed(releasing: Releasable[], ending: Ending): KernelSelf {
 export function realKernel(ending: Ending): Kernel {
     const releasing: Releasable[] = [];
     const { named, numbered } = numbering();
-    const loading: Loading = { native: undefined, numbered };
+    const loading: Loading = { appending: new Set(), native: undefined, numbered };
     return {
         boot: booted(loading, (fd) => {
+            loading.appending.delete(fd);
             dropped(releasing, (each) => 'fd' in each && each.fd === fd);
         }),
         clock,
