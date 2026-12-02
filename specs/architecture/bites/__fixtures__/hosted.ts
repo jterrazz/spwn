@@ -17,8 +17,54 @@ function awaiting(breaks: string, lines: string, says: readonly [number, string]
     };
 }
 
+const declared = 'packages/test/specs/emulator/kernel/held.specification.ts';
+const declaring =
+    "import { specification } from '@spwn/test/specification';\nimport { ubuntu } from '@spwn/test/systems';\nexport const { cleanup, integration } = specification.integration({ services: { machine: ubuntu.compose() } });\n";
+const chained = 'packages/test/specs/emulator/kernel/slept/slept.spec.ts';
+
 export const fixturesI31: readonly Fixture[] = [
-    awaiting('a proof that composes a machine and sleeps on the host', 'await Bun.sleep(10);\n', [
+    {
+        breaks: 'a spec whose chain, on a specification that composes a machine, sleeps on the host in its act',
+        patch: {
+            [chained]:
+                "import { integration } from '../held.specification.ts';\nexport const slept = await integration.call(async () => {\n    await Bun.sleep(1);\n});\n",
+            [declared]: declaring,
+        },
+        rule: 'I-31',
+        says: [`${chained}: line 3 awaits Bun.sleep(1): ${why}`],
+    },
+    {
+        breaks: "a spec whose chain, on a specification that composes a machine by its file's path, reads a file of the host in its act",
+        patch: {
+            [chained]:
+                "import { integration } from '../held.specification.ts';\nexport const read = await integration.call(async ({ machine }) => [machine, await Bun.file('/etc/hosts').text()]);\n",
+            [declared]:
+                "import { ubuntu } from '../../../double/src/services.ts';\nimport { specification } from '../../../specification/specification.ts';\nexport const { cleanup, integration } = specification.integration({ services: { machine: ubuntu.compose() } });\n",
+        },
+        rule: 'I-31',
+        says: [`${chained}: line 2 awaits Bun.file('/etc/hosts').text(): ${why}`],
+    },
+    {
+        breaks: 'a spec whose chain is handed a named act that sleeps on the host',
+        patch: {
+            [chained]:
+                "import { integration } from '../held.specification.ts';\nasync function act() {\n    await Bun.sleep(1);\n}\nexport const slept = await integration.call(act);\n",
+            [declared]: declaring,
+        },
+        rule: 'I-31',
+        says: [`${chained}: line 5 hands on act, which waits on what the machine does not hand: ${why}`],
+    },
+    {
+        breaks: 'a spec whose chain is handed an act that is a member of a record, and sleeps on the host',
+        patch: {
+            [chained]:
+                "import { integration } from '../held.specification.ts';\nconst acts = {\n    async act() {\n        await Bun.sleep(1);\n    },\n};\nexport const slept = await integration.call(acts.act);\n",
+            [declared]: declaring,
+        },
+        rule: 'I-31',
+        says: [`${chained}: line 7 hands on acts.act, which waits on what the machine does not hand: ${why}`],
+    },
+    awaiting('a proof that composes a machine and sleeps on the host','await Bun.sleep(10);\n', [
         [3, 'awaits Bun.sleep(10)'],
     ]),
     {
@@ -105,8 +151,12 @@ export const fixturesI31: readonly Fixture[] = [
 ];
 
 // value: a proof that hands its host I/O to the machine, one that follows the machine's values through names, helpers,
-// callbacks and joins, and one that composes none: the rule says nothing of any.
+// callbacks and joins, one that composes none, and a spec on a specification that awaits its chain and the host
+// outside the chain's act: the rule says nothing of any.
 export const hostedKept: Readonly<Record<string, string>> = {
+    [declared]: declaring,
+    [chained]:
+        "import { integration } from '../held.specification.ts';\nawait Bun.sleep(1);\nexport const ended = await integration.call(({ machine }) => machine);\n",
     [proofFile]: `${machine}${composed}export const text = await machine.hosted(Bun.file('/etc/hosts').text());\nawait machine.hosted(Bun.sleep(10));\n`,
     'packages/test/specs/emulator/kernel/alone.test.ts': 'await Bun.sleep(10);\n',
     'packages/test/specs/emulator/kernel/followed.test.ts': `${machine}const systems = [{ name: 'linux', system: ubuntu }] as const;\nasync function started(at: (typeof systems)[number]) {\n    const made = composeMachine(at.system, {});\n    const { clock } = made.process({ gid: 20, uid: 501, umask: 0o022 });\n    await clock.timer(clock.now() + 10);\n    return { clock, made };\n}\ntest.each(systems)('%s', async (at) => {\n    const { clock, made } = await started(at);\n    let now = clock.now();\n    now = await Promise.all([clock.timer(now + 1), made.hosted(Bun.sleep(1))]).then(() => clock.now());\n    await expect(made.hosted(Promise.reject(new Error(String(now))))).rejects.toThrow('1');\n});\n`,

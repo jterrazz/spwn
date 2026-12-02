@@ -44,8 +44,9 @@ const declarations = {
     'packages/ssh2-types/tsconfig.json': '{}\n',
 };
 
-// value: tier R's harness, a part of the test package: the public API of the package, the folder of the box it reads,
-// the marker's predicate, and one test of tier R that declares two names and takes a folder from its box.
+// value: the cell's harness, a part of the test package: the public API of the package, the folder of the cell it
+// reads, the marker's predicate, and one suite of a cell specification that declares two names and takes a folder
+// from its cell.
 const harness = {
     'packages/test/package.json': member('@spwn/test', {
         exports: {
@@ -54,13 +55,17 @@ const harness = {
             './double': './double/src/index.ts',
         },
     }),
-    'packages/test/cell/src/index.ts': "export { real } from './real.ts';\n",
-    'packages/test/cell/src/real.ts':
-        "import { existsSync } from 'node:fs';\nexport const real = { describe: (name: string) => existsSync(`/run/spwn-box/${name}`) };\n",
+    'packages/test/cell/src/index.ts': "export { cell } from './service.ts';\n",
+    'packages/test/cell/src/service.ts':
+        "import { existsSync } from 'node:fs';\nexport const cell = () => ({ folder: (name: string) => existsSync(`/run/spwn-box/${name}`) });\n",
     'packages/test/cell/src/linux/marker.regex':
         'github-actions throwaway runner, marked for TIER-R by amendment 61, [0-9]{4}\n',
-    'packages/test/specs/cell/box.real.test.ts':
-        "import { real } from '../../cell/src/index.ts';\n\nconst said = 'a box';\n\nreal.describe('box', { on: ['linux'] }, (box) => {\n    test('one', () => {\n        box.folder(said);\n    });\n    test('two', () => {});\n});\n",
+    'packages/test/specification/specification.ts':
+        'export const specification = { integration: (options: object) => ({ integration: options }) };\n',
+    'packages/test/specs/cell/cell.specification.ts':
+        "import { cell } from '../../cell/src/service.ts';\nimport { specification } from '../../specification/specification.ts';\n\nexport const { integration } = specification.integration({ services: { cell: cell() } });\n",
+    'packages/test/specs/cell/box/box.spec.ts':
+        "import { integration } from '../cell.specification.ts';\n\nconst said = 'a box';\n\ndescribe('box', () => {\n    test('one', () => {\n        integration.cell.folder(said);\n    });\n    test('two', () => {});\n});\n",
 };
 
 // value: the emulator, a part of the test package: its public API, the ledgers an extension reads, and one file of

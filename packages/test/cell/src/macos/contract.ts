@@ -41,38 +41,64 @@ export function launchdDomain(): string {
     return gui.exitCode === 125 ? `user/${uid}` : `gui/${uid}`;
 }
 
-// invariant: the contract convention, one test at a time: a folder of the test's own under /private/tmp, a keychain
-// file in it never in the search list, a launchd label in the VM user's domain; all of it removed after the test
-// however it ended, and the keychains the VM searches held to what they were before it, read each time.
-export function contracted(): {
+// value: what a contract chain is handed: a folder of its own, a keychain file, a launchd label, a run of a program of
+// the VM with its whole answer; and the sweep its end runs.
+export interface Contracted {
     readonly folder: (name: string) => string;
     readonly keychain: () => string;
     readonly label: () => string;
-} {
-    let own = '';
-    let count = 0;
+    readonly run: (argv: readonly string[]) => {
+        readonly exitCode: number;
+        readonly stderr: string;
+        readonly stdout: string;
+    };
+    readonly sweep: () => void;
+}
+
+let chains = 0;
+
+// invariant: the contract convention, one chain at a time: a folder of the chain's own under /private/tmp, a keychain
+// file in it never in the search list, a launchd label in the VM user's domain; the sweep removes all of them however
+// the chain ended, and refuses the chain when the keychains the VM searches are not what they were before it.
+export function contracted(): Contracted {
+    const own = mkdtempSync('/private/tmp/spwn-m-');
+    chains += 1;
+    const label = `${token}.${String(chains)}`;
     const domain = launchdDomain();
-    let before = keychains();
-    beforeEach(() => {
-        own = mkdtempSync('/private/tmp/spwn-m-');
-        count += 1;
-        before = keychains();
-    });
-    afterEach(() => {
-        Bun.spawnSync(['/bin/launchctl', 'bootout', `${domain}/${token}.${String(count)}`]);
-        Bun.spawnSync(['/usr/bin/security', 'delete-keychain', join(own, 'test.keychain-db')]);
-        rmSync(own, { force: true, recursive: true });
-        expect(before.searched).toMatch(/^0:\s+"\//u);
-        expect(keychains()).toStrictEqual(before);
-    });
+    const before = keychains();
+    const keychain = join(own, 'test.keychain-db');
     return {
         folder: (name) => mkdtempSync(join(own, `${name}-`)),
         keychain: () => {
-            const file = join(own, 'test.keychain-db');
-            const secret = crypto.randomUUID();
-            Bun.spawnSync(['/usr/bin/security', 'create-keychain', '-p', secret, file]);
-            return file;
+            if (!existsSync(keychain)) {
+                const secret = crypto.randomUUID();
+                Bun.spawnSync(['/usr/bin/security', 'create-keychain', '-p', secret, keychain]);
+            }
+            return keychain;
         },
-        label: () => `${token}.${String(count)}`,
+        label: () => label,
+        run: (argv) => {
+            const done = Bun.spawnSync([...argv]);
+            return {
+                exitCode: done.exitCode,
+                stderr: done.stderr.toString(),
+                stdout: done.stdout.toString(),
+            };
+        },
+        sweep: () => {
+            Bun.spawnSync(['/bin/launchctl', 'bootout', `${domain}/${label}`]);
+            Bun.spawnSync(['/usr/bin/security', 'delete-keychain', keychain]);
+            rmSync(own, { force: true, recursive: true });
+            const after = keychains();
+            if (
+                !/^0:\s+"\//u.test(before.searched) ||
+                after.searched !== before.searched ||
+                after.user !== before.user
+            ) {
+                throw new Error(
+                    `refused: the keychains the VM searches changed under a contract chain, or could not be read: ${JSON.stringify({ after, before })}`,
+                );
+            }
+        },
     };
 }
