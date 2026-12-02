@@ -55,13 +55,10 @@ export class Owner {
     // value: a program compiled from a fixture into the folder every account reads, beside the guard.
     compiled(fixture: string, name: string): string {
         const program = join(this.folder, name);
-        const ran = Bun.spawnSync([
-            process.execPath,
-            'build',
-            '--compile',
-            `--outfile=${program}`,
-            fixture,
-        ]);
+        const ran = Bun.spawnSync(
+            [process.execPath, 'build', '--compile', `--outfile=${program}`, fixture],
+            { cwd: this.folder, env: { ...process.env, TMPDIR: this.folder } },
+        );
         if (ran.exitCode !== 0) {
             throw new Error(`${name} could not be compiled: ${ran.stderr.toString()}`);
         }
