@@ -140,7 +140,7 @@ describe('machine', () => {
         const unproven = 'nobody has proven what `motd` answers on ubuntu-24.04: add a case';
         expect([refused, ended()]).toStrictEqual([
             unproven,
-            `a proof ended with 0 world(s) never closed and 1 refusal(s) it never read: ${unproven}`,
+            `a proof ended with 0 bin(s) never closed and 1 refusal(s) it never read: ${unproven}`,
         ]);
     });
 });
