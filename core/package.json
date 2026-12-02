@@ -12,6 +12,7 @@
         "./engine/system/contract": "./engine/system/contract/local.ts"
     },
     "devDependencies": {
+        "@spwn/emulate": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"
     }
