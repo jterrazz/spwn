@@ -1,4 +1,5 @@
 import type { Files } from '../../../__setup__/files.ts';
+import { listFile } from '../../__setup__/rules/oldprogram.ts';
 import { patchedFile } from '../../__setup__/rules/patched.ts';
 import { lines, untranslated } from './port.ts';
 
@@ -46,6 +47,23 @@ export const mayRise: ReadonlySet<string> = new Set([
     excusedLines,
     patchedFile,
 ]);
+
+// value: the files that still name the old program, each a line of `specs/port/station-words.txt` with the lot that
+// clears it (plan amendment 71): a count of its own that only falls and stands outside the debt sum, since the list is
+// new with the rule and no list of the base it could replace; rule I-33 reads the lines, and the file leaves with the
+// lots that clear them.
+export const oldProgramList = listFile;
+
+export function oldProgramCeilings(files: Files): readonly {
+    readonly count: number;
+    readonly direction: 'ceiling';
+    readonly name: string;
+}[] {
+    const listed = files.read(listFile);
+    return listed === undefined
+        ? []
+        : [{ count: lines(listed).length, direction: 'ceiling', name: listFile }];
+}
 
 // value: the patched dependencies, a count while the file is in the tree; the file is the rule's, and may be absent.
 export function patchedCeilings(files: Files): readonly {

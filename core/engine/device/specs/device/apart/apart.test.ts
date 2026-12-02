@@ -149,7 +149,7 @@ describe('apart', () => {
         // Given - a home that holds the owner's keys, each a pipe that holds whoever opens it, and his two agents
         const home = scratch();
         const ssh = join(home, '.ssh');
-        const state = join(home, '.local/state/station');
+        const state = join(home, '.local/state/other-agent');
         mkdirSync(ssh, { recursive: true });
         mkdirSync(state, { recursive: true });
         const keys = ['id_ed25519', 'id_ecdsa', 'id_rsa', 'id_ed25519.pub'].map((one) =>
@@ -160,7 +160,7 @@ describe('apart', () => {
         });
         writeFileSync(
             join(ssh, 'config'),
-            'Host *\n    IdentityAgent ~/.local/state/station/agent.sock\n',
+            'Host *\n    IdentityAgent ~/.local/state/other-agent/agent.sock\n',
         );
         let asked = 0;
         const agents = [join(home, 'agent'), join(state, 'agent.sock')].map((unix) =>

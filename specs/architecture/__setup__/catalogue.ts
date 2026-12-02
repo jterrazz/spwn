@@ -11,6 +11,7 @@ import { extensionImports, handed } from './rules/extensions.ts';
 import { hostAwaited } from './rules/hosted.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
+import { unnamed } from './rules/oldprogram.ts';
 import { rooted } from './rules/oracle.ts';
 import { kernelAlone } from './rules/policy.ts';
 import { awaited } from './rules/promises.ts';
@@ -26,7 +27,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // the Go's shell layers. I-18 is the port's own (PLAN-TS amendment 19), I-23 to I-26 hold the determinism the
 // simulated tier stands on (TEST-SYSTEM 3.5), I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment 36)
 // or among the drafts, I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS
-// amendments 59 (b) and 63 (b)), and I-32 keeps the drafts unread (PLAN-TS amendment 66). The family R holds the
+// amendments 59 (b) and 63 (b)), I-32 keeps the drafts unread (PLAN-TS amendment 66), and I-33 keeps the old program out
+// of every file but the ones a lot owes (PLAN-TS amendment 71). The family R holds the
 // borders of tier R's harness (PLAN-TS amendment 61, TIER-R c7, c9, c10, c11).
 export const rules: readonly Rule[] = [
     zoneOrder,
@@ -66,4 +68,5 @@ export const rules: readonly Rule[] = [
     foldersFromTheBox,
     markedOnce,
     unread,
+    unnamed,
 ];

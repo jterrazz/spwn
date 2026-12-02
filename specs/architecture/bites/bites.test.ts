@@ -28,6 +28,7 @@ import { fixturesI32 } from './__fixtures__/drafts.ts';
 import { fixturesI19, fixturesI20, fixturesI21, fixturesI28 } from './__fixtures__/emulator.ts';
 import { fixturesI31, hostedKept } from './__fixtures__/hosted.ts';
 import { fixturesI22, fixturesI30 } from './__fixtures__/kernel.ts';
+import { fixturesI33 } from './__fixtures__/oldprogram.ts';
 import { fixturesI27 } from './__fixtures__/oracle.ts';
 import {
     fixturesR01,
@@ -69,6 +70,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI30,
     ...fixturesI31,
     ...fixturesI32,
+    ...fixturesI33,
     ...fixturesV01,
     ...fixturesR01,
     ...fixturesR02,
