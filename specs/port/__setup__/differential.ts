@@ -394,6 +394,7 @@ export type Recorded = Side & { readonly keep: (world?: Settled) => void };
 // files left and what its world kept, to the fixture: the oracle's answers frozen, for the day its Go is gone.
 export function recorded(side: Side, fixture: string, calls: readonly string[] = []): Recorded {
     const told: Record<string, string> = {};
+    let left: readonly string[] = [];
     return {
         ask: async (line) => {
             const answer = await side.ask(line);
@@ -402,9 +403,10 @@ export function recorded(side: Side, fixture: string, calls: readonly string[] =
         },
         end: async () => {
             await side.end();
+            left = side.left();
         },
         keep: (world = { ran: [], state: '' }) => {
-            const kept: Frozen = { calls, left: side.left(), settled: world, told };
+            const kept: Frozen = { calls, left, settled: world, told };
             mkdirSync(dirname(fixture), { recursive: true });
             writeFileSync(fixture, `${JSON.stringify(kept, undefined, 4)}\n`);
         },
