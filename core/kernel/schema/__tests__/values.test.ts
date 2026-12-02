@@ -40,6 +40,31 @@ describe('values', () => {
         );
     });
 
+    test('a scalar with a tag written on it is refused, whatever the tag and wherever the scalar stands', () => {
+        // Given - tags on a value, on a nested key and on a key of the document, and a value with none
+        const tagged = [
+            'a: !!binary aGVsbG8=\n',
+            'a: !!float 9007199254740993\n',
+            'a: !!int 1.5\n',
+            'a: !!null x\n',
+            'a: !!str 12\n',
+            'm: {!!int 7: x}\n',
+            '!!str a: 1\n',
+        ];
+
+        // When - each is read
+        const refusals = tagged.map((one) => refusalOf(one));
+
+        // Then - each is refused by its tag, and the same value written plain is read
+        expect(
+            refusals.map((one) => one.includes('a scalar is read as it is written, with no tag')),
+        ).toStrictEqual(tagged.map(() => true));
+        expect(refusals[0]).toBe(
+            '`a` is tagged `!!binary`: a scalar is read as it is written, with no tag',
+        );
+        expect(refusalOf('a: 12\n')).toBe('');
+    });
+
     test('a text that holds no document is nothing, and what the strict tree refuses is an error that says where', () => {
         // Given - an empty text, a comment alone, and an anchor
         const texts = ['', '# a comment\n'];

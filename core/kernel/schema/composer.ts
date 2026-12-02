@@ -6,12 +6,14 @@ import { HaltError, origin, scanOf } from './scan.ts';
 import type { Scan } from './scan.ts';
 
 // value: one node of a document as go-yaml's `yaml.Node` holds it: its kind, its short tag, its text, its anchor,
-// whether it is a scalar written plain and with no tag, which alone go-yaml reads as a time, where it begins counted
+// whether a tag is written on it, whether it is a scalar written plain and with no tag, which alone go-yaml reads as a
+// time, where it begins counted
 // from 1, and what it holds.
 export type Yaml = {
     readonly anchor: string;
     readonly column: number;
     readonly content: Yaml[];
+    readonly explicit: boolean;
     readonly kind: 'alias' | 'document' | 'mapping' | 'scalar' | 'sequence';
     readonly line: number;
     readonly plain: boolean;
@@ -99,6 +101,7 @@ function node(c: Composer, kind: Yaml['kind'], fallback: string): Yaml {
         anchor: kind === 'alias' ? '' : event.anchor,
         column: event.start.column + 1,
         content: [],
+        explicit: event.tag !== '' && event.tag !== '!',
         kind,
         line: event.start.line + 1,
         plain: kind === 'scalar' && event.style === 'plain' && event.tag === '',

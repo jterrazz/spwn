@@ -79,6 +79,14 @@ const documents: readonly Case[] = [
     written('key-in-list', 'kind: probe\nl: [{2: x}]\n'),
     written('key-twice-as-number', 'kind: probe\nm: {16: a, 0x10: b}\n'),
     written('key-top-null-only', 'kind: probe\n~: a\nnull: b\n'),
+    written('tag-binary', 'kind: probe\na: !!binary aGVsbG8=\n'),
+    written('tag-binary-bad', 'kind: probe\na: !!binary "@@@"\n'),
+    written('tag-float-big', 'kind: probe\na: !!float 9007199254740993\n'),
+    written('tag-int-fraction', 'kind: probe\na: !!int 1.5\n'),
+    written('tag-null-text', 'kind: probe\na: !!null x\n'),
+    written('tag-bool', 'kind: probe\na: !!bool yes\n'),
+    written('tag-key-nested', 'kind: probe\nm: {!!int 7: x}\n'),
+    written('tag-key-top', 'kind: probe\n!!str a: 1\n'),
     written('quoted', 'kind: probe\na: "1"\nb: \'true\'\nc: "a\\tb"\n'),
     written('escaped', 'kind: probe\nsays: "<&> \\u2028 \\u00e9"\n'),
     written('tagged', 'kind: probe\na: !!str 12\nb: !!float 1\n'),
@@ -106,8 +114,19 @@ const documents: readonly Case[] = [
 ];
 
 // value: what the port refuses and the oracle reads, each a row of `specs/port/divergences.md`, "The host's entries":
-// an anchor, an alias, a merge key and a second document, which the strict tree refuses in every file.
-const diverging = new Set(['anchor', 'merge', 'second-document']);
+// an anchor, an alias, a merge key and a second document, which the strict tree refuses in every file, and an explicit
+// tag on a scalar, which the port refuses whatever it tags.
+const diverging = new Set([
+    'anchor',
+    'merge',
+    'second-document',
+    'tagged',
+    'timestamp-tagged',
+    'tag-binary',
+    'tag-float-big',
+    'tag-key-nested',
+    'tag-key-top',
+]);
 
 // value: the refusals whose words are the host's own, said alike by both.
 const owned = [

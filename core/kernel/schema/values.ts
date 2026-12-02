@@ -18,7 +18,18 @@ export type Plain =
 
 const encoder = new TextEncoder();
 
+// invariant: a scalar carries no tag of its own writing: go-yaml reads `!!binary`, `!!float`, `!!int`, `!!null` and the
+// rest by rules this port does not carry, so every one is refused, whatever it tags.
+function untagged(y: Yaml, path: string): void {
+    if (y.explicit) {
+        throw new Error(
+            `\`${path}\` is tagged \`${y.tag}\`: a scalar is read as it is written, with no tag`,
+        );
+    }
+}
+
 function scalarOf(y: Yaml, path: string): Plain {
+    untagged(y, path);
     switch (y.tag) {
         case '!!null': {
             return null;
@@ -60,6 +71,7 @@ function scalarOf(y: Yaml, path: string): Plain {
 // map below it, every key a text holds its words; once one is not, the map is `map[any]any`, where a text stays its
 // words, an integer is written as its number, and any other key is no name of a JSON object, an error.
 function keyOf(y: Yaml, top: boolean, texts: boolean, path: string): string | undefined {
+    untagged(y, path);
     if (top) {
         return y.tag === '!!null' ? undefined : y.value;
     }
