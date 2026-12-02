@@ -81,6 +81,10 @@ export const throughItsApi: Rule = {
 // value: the one file that reads the package's data into a folder, and where that data stays, which the Go oracle reads
 // too.
 export const dataLoader = 'emulate/specs/__setup__/data.ts';
+// value: the files that may seal a folder, the loader and the definition of an extension, and the folder whose tests
+// may write one in memory; a machine takes a sealed folder alone, so no other file makes the package's data.
+const sealers: ReadonlySet<string> = new Set([dataLoader, 'emulate/src/define.ts']);
+const inMemoryFolder = 'emulate/specs/emulator/';
 const dataSteps = ['specs', 'systems'] as const;
 const dataFolder = dataSteps.join('/');
 
@@ -135,6 +139,18 @@ function joined(call: ts.CallExpression): boolean {
     return texts.some((text, index) => text === dataSteps[0] && texts[index + 1] === dataSteps[1]);
 }
 
+// value: the name of the function that seals a folder, when a call names it where it may not be named.
+function sealedBy(file: string, call: ts.CallExpression): string | undefined {
+    if (!ts.isIdentifier(call.expression)) {
+        return undefined;
+    }
+    const { text } = call.expression;
+    const lawless =
+        (text === 'seal' && !sealers.has(file)) ||
+        (text === 'inMemory' && !file.startsWith(inMemoryFolder));
+    return lawless ? text : undefined;
+}
+
 function builds(file: string, source: ts.SourceFile): readonly string[] {
     const names = handed(source);
     return nodesOf(source).flatMap((node) => {
@@ -144,6 +160,10 @@ function builds(file: string, source: ts.SourceFile): readonly string[] {
         }
         if (ts.isCallExpression(node) && joined(node)) {
             return [`${at} joins ${dataFolder}: ${one}`];
+        }
+        const sealing = ts.isCallExpression(node) ? sealedBy(file, node) : undefined;
+        if (sealing !== undefined) {
+            return [`${at} calls ${sealing}: ${one}`];
         }
         if (
             (ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) &&
@@ -161,7 +181,8 @@ const one =
 // invariant: the package's data, the cases, rows and ledgers of `specs/systems/`, is read into a folder by one loader
 // alone: no other file of a proof or of the emulator names that folder, joins its path, or copies what the loader
 // handed it into a folder of its own. An extension reads its own folder with its own loader, and a folder a proof
-// writes in memory names none of the package's. What no syntax holds: a path built from parts that are not texts, and
+// writes in memory names none of the package's. This is the second line: the first is the seal, which a machine
+// requires at runtime. What no syntax holds: a path built from parts that are not texts, and
 // data copied through a function.
 export const loadedOnce: Rule = {
     check(tree) {

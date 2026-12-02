@@ -74,6 +74,24 @@ export const fixturesI28: readonly Fixture[] = [
     },
     {
         rule: 'I-28',
+        breaks: 'a proof that seals a folder of its own',
+        patch: {
+            'specs/port/seals.test.ts':
+                "import { seal } from '../../emulate/src/data.ts';\nexport const forged = seal({ 'declared.txt': 'zzprobe\\n' }, 'in memory');\n",
+        },
+        says: [`specs/port/seals.test.ts: line 2 calls seal: ${loader}`],
+    },
+    {
+        rule: 'I-28',
+        breaks: "a proof outside the emulator's own tests that writes a sealed folder in memory",
+        patch: {
+            'specs/port/memory.test.ts':
+                "import { inMemory } from '@spwn/emulate/data';\nexport const forged = inMemory({ 'declared.txt': 'zzprobe\\n' }, 'in memory');\n",
+        },
+        says: [`specs/port/memory.test.ts: line 2 calls inMemory: ${loader}`],
+    },
+    {
+        rule: 'I-28',
         breaks: 'a proof that joins the path of specs/systems from its parts',
         patch: {
             'emulate/specs/oracle/joins.test.ts': "const systems = join(root, 'specs', 'systems');\n",

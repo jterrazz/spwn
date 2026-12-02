@@ -27,7 +27,7 @@ emulate/
                                the Go oracle built as it ships on a world, which `make oracle-world` alone runs
 ```
 
-Its data stays where the Go oracle reads it too: the cases, the attested rows and the ledgers of the package's programs are [`specs/systems/`](../specs/systems/README.md), which says what each program answers. The package reads no file of the repository: its one loader, `packageData()` of `specs/__setup__/data.ts`, reads that folder and a proof hands the value in, a `Folder` (its path and its files). A proof builds no folder of its own from that data (I-28), and the package refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
+Its data stays where the Go oracle reads it too: the cases, the attested rows and the ledgers of the package's programs are [`specs/systems/`](../specs/systems/README.md), which says what each program answers. The package reads no file of the repository: its one loader, `packageData()` of `specs/__setup__/data.ts`, reads that folder and a proof hands the value in, a `Folder` (its path and its files). That folder is sealed, frozen and known to the package alone: a machine, a world and each face take a sealed folder and refuse a copy, a spread, an assigned copy or a literal, and `defineExtension` seals an extension's folder the same way. A proof builds no folder of its own from that data (I-28, the second line), and the package refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
 
 ## The API, and what an extension adds to it
 

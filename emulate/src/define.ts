@@ -1,3 +1,4 @@
+import { seal } from './data.ts';
 import type { Folder } from './data.ts';
 import { said } from './program.ts';
 import type {
@@ -221,10 +222,7 @@ export function defineExtension(definition: Extension): Extension {
         }
     }
     return Object.freeze({
-        folder: Object.freeze({
-            files: Object.freeze({ ...definition.folder.files }),
-            path: definition.folder.path,
-        }),
+        folder: seal(definition.folder.files, definition.folder.path),
         programs: Object.freeze([...definition.programs]),
     });
 }

@@ -6,7 +6,7 @@ import { macOS, ubuntu } from '../../../src/kit.ts';
 import { refusal } from '../../../src/proof.ts';
 import { unseen } from '../../../src/refused.ts';
 import { settled } from '../../../src/settle.ts';
-import { packageData } from '../../__setup__/data.ts';
+import { inMemory, packageData } from '../../__setup__/data.ts';
 
 const kit = mapTree(packageData().files);
 
@@ -92,7 +92,7 @@ describe('strict', () => {
 
     test('an answer beyond its attested row, which no line declares, is refused', () => {
         // Given - a Mac held to files that attest nothing and list nothing
-        const bare = macOS({ files: {}, path: 'a folder in memory' });
+        const bare = macOS(inMemory({}, 'a folder in memory'));
 
         // Then - its answer is refused
         expect(refusal(() => bare.boot({}).run(['true']))).toBe(
@@ -103,20 +103,24 @@ describe('strict', () => {
     test('a row whose case changed since its run attests it no more', () => {
         // Given - a row of the case's bytes, and a row of other bytes whose answer the folder lists as unattested
         const linux = { 'attested/ubuntu-24.04.yaml': row(answers) };
-        const held = macOS({
-            files: { [file]: answers, 'attested/macos.yaml': row(answers), ...linux },
-            path: 'a folder in memory',
-        });
-        const stale = macOS({
-            files: {
-                [file]: answers,
-                'attested/macos.yaml': row(`${answers}\n`),
-                'pending.txt': `${file}\n`,
-                'unattested.txt': 'macos: true\n',
-                ...linux,
-            },
-            path: 'a folder in memory',
-        });
+        const held = macOS(
+            inMemory(
+                { [file]: answers, 'attested/macos.yaml': row(answers), ...linux },
+                'a folder in memory',
+            ),
+        );
+        const stale = macOS(
+            inMemory(
+                {
+                    [file]: answers,
+                    'attested/macos.yaml': row(`${answers}\n`),
+                    'pending.txt': `${file}\n`,
+                    'unattested.txt': 'macos: true\n',
+                    ...linux,
+                },
+                'a folder in memory',
+            ),
+        );
 
         // Then - the first attests the answer, the second answers it unattested
         expect([
@@ -133,21 +137,21 @@ describe('strict', () => {
             'unattested.txt': 'macos: true\nubuntu-24.04: true\n',
         };
         const path = 'a folder in memory';
-        const forged = {
-            files: {
+        const forged = inMemory(
+            {
                 ...ledgers,
                 'attested/macos.yaml': row(answers),
                 'attested/ubuntu-24.04.yaml': row(answers),
             },
             path,
-        };
-        const edited = {
-            files: { ...ledgers, 'unattested.txt': `${ledgers['unattested.txt']}macos: uname\n` },
+        );
+        const edited = inMemory(
+            { ...ledgers, 'unattested.txt': `${ledgers['unattested.txt']}macos: uname\n` },
             path,
-        };
+        );
 
         // Then - the honest folder is taken, and each of the others is refused naming the list it leaves false
-        expect(refusal(() => macOS({ files: ledgers, path }))).toBe('answered');
+        expect(refusal(() => macOS(inMemory(ledgers, path)))).toBe('answered');
         const refused = refusal(() => macOS(forged));
         expect(refused).toContain(`the ledgers of ${path} are not what its cases say`);
         expect(refused).toContain(
@@ -157,6 +161,33 @@ describe('strict', () => {
         expect(refusal(() => ubuntu(edited))).toContain(
             'its unattested.txt says [macos: true, ubuntu-24.04: true, macos: uname]',
         );
+    });
+
+    test('a folder no loader sealed is refused, whatever it holds: a literal, a spread, an assigned copy', () => {
+        // Given - a literal that declares a stand-in, a literal with a consistent forged row for `true`, and two copies of a sealed folder
+        const path = 'a folder in memory';
+        const sealed = inMemory({ 'declared.txt': 'zzprobe\n' }, path);
+        const declared = { files: { 'declared.txt': 'zzprobe\n' }, path };
+        const attested = {
+            files: {
+                [file]: answers,
+                'attested/macos.yaml': row(answers),
+                'attested/ubuntu-24.04.yaml': row(answers),
+            },
+            path,
+        };
+        const spread = { ...sealed };
+        const assigned = { ...sealed };
+
+        // Then - each is refused by the same sentence, and the sealed folder itself is taken
+        const sentence = `the data of ${path} was not made by the package's loader: a machine takes the folder a loader sealed, and a copy, a spread or a literal of its files is refused`;
+        expect([
+            refusal(() => macOS(declared)),
+            refusal(() => macOS(attested)),
+            refusal(() => ubuntu(spread)),
+            refusal(() => ubuntu(assigned)),
+            refusal(() => ubuntu(sealed)),
+        ]).toStrictEqual([sentence, sentence, sentence, sentence, 'answered']);
     });
 
     test('a run refused inside a proof fails it, though the code that ran it caught the refusal', () => {
