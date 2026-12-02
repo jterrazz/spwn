@@ -64,22 +64,50 @@ const named = /^[a-z_][a-z0-9_-]{0,30}$/u;
 const sized = /^\d{1,5}[km]$/u;
 const bounded = /^\d{1,5}[kmg]$/u;
 
+// value: a bound as enter.sh takes it, in KiB.
+const units: Readonly<Record<string, number>> = { g: 1024 * 1024, k: 1, m: 1024 };
+const kib = (given: string): number =>
+    Number.parseInt(given, 10) * (units[given.slice(-1)] ?? Number.POSITIVE_INFINITY);
+
+// value: whether a declared bound is written as enter.sh reads it and stays under its ceiling.
+const within = (given: string, form: RegExp, ceiling: string): boolean =>
+    form.test(given) && kib(given) <= kib(ceiling);
+
+// value: the default and the ceiling of a box's root or memory, in `bounds`, which `real.sh` reads too to size its
+// workers: `<bound> <default> <ceiling>` per line.
+function bound(name: 'memory' | 'size'): { readonly given: string; readonly ceiling: string } {
+    const line = readFileSync(join(import.meta.dir, 'bounds'), 'utf8')
+        .split('\n')
+        .find((said) => said.startsWith(`${name} `));
+    const [, given, ceiling] = line?.split(' ') ?? [];
+    if (given === undefined || ceiling === undefined) {
+        throw new Error(`refused: sandbox/src/linux/bounds says no default and ceiling of ${name}`);
+    }
+    return { ceiling, given };
+}
+const memoryBound = bound('memory');
+const sizeBound = bound('size');
+
 function checked(
     declared: Declared,
 ): Required<Omit<Declared, 'users'>> & { users: readonly User[] } {
     const settings = {
         as: declared.as ?? 'user',
         limit: declared.limit ?? 60,
-        memory: declared.memory ?? '1g',
-        size: declared.size ?? '64m',
+        memory: declared.memory ?? memoryBound.given,
+        size: declared.size ?? sizeBound.given,
         users: declared.users ?? [],
     };
     const wrong = [
         ...settings.users
             .filter((user) => !named.test(user.name))
             .map((user) => `the user name ${user.name}`),
-        ...(sized.test(settings.size) ? [] : [`the size ${settings.size}`]),
-        ...(bounded.test(settings.memory) ? [] : [`the memory ${settings.memory}`]),
+        ...(within(settings.size, sized, sizeBound.ceiling)
+            ? []
+            : [`the size ${settings.size}, at most ${sizeBound.ceiling}`]),
+        ...(within(settings.memory, bounded, memoryBound.ceiling)
+            ? []
+            : [`the memory ${settings.memory}, at most ${memoryBound.ceiling}`]),
         ...(Number.isInteger(settings.limit) && settings.limit > 0 && settings.limit <= 600
             ? []
             : ['the limit']),

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # invariant: what `make real` runs, from the repository's root, on a marked Linux guest: the init built, one run
 # begun, every test of tier R under the paths it is given (each `*.real.test.ts`, and the box's own rules) on WORKERS
-# bun test processes over disjoint sets of files, SOAK times, never retried; the run ended however it ends. It fails
+# bun test processes over disjoint sets of files, SOAK times, never retried; the run ended however it ends. Its workers
+# are as many as a quarter of the guest's memory holds boxes of the largest root and memory the files declare, or the
+# defaults of `bounds`, and no more than the cores but one. It fails
 # when a worker fails, when no test passed, when the files that declare tier R listed no name, or when the boxes run
 # differ from the names the files declared.
 set -euo pipefail
 
-workers=${WORKERS:-$(($(nproc) - 1))}
 soak=${SOAK:-1}
 paths=("$@")
 [[ ${#paths[@]} -gt 0 ]] || paths=(.)
@@ -15,12 +16,31 @@ refuse() {
 	exit 2
 }
 
-total=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
-(((workers * 80 * 1024) * 4 <= total)) ||
-	refuse "$workers workers of 80 MiB of bounded memory each pass a quarter of this guest's $((total / 1024)) MiB: ask fewer by WORKERS"
-
 mapfile -t files < <(git ls-files -- "${paths[@]}" | grep -E '(\.real\.test\.ts|^sandbox/src/linux/__tests__/[^/]+\.test\.ts)$' || true)
 [[ ${#files[@]} -gt 0 ]] || refuse "no test of tier R stands under ${paths[*]}"
+
+kib() {
+	local number=${1%[kmg]}
+	case ${1: -1} in
+	k) echo "$number" ;;
+	m) echo $((number * 1024)) ;;
+	g) echo $((number * 1024 * 1024)) ;;
+	esac
+}
+largest() {
+	local bound=$1 most given
+	most=$(kib "$(awk -v bound="$bound" '$1 == bound { print $2 }' sandbox/src/linux/bounds)")
+	for given in $(grep -ohE "$bound: '[0-9]+[kmg]'" "${files[@]}" | grep -oE '[0-9]+[kmg]'); do
+		(($(kib "$given") > most)) && most=$(kib "$given")
+	done
+	echo "$most"
+}
+each=$(($(largest size) + 16 * 1024 + $(largest memory)))
+quarter=$(($(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) / 4))
+fit=$((quarter / each))
+workers=${WORKERS:-$((fit < $(nproc) - 1 ? fit : $(nproc) - 1))}
+((workers >= 1 && workers <= fit)) ||
+	refuse "$workers workers of $((each / 1024)) MiB each (the largest root and memory these files declare, and /dev/shm) pass a quarter of this guest's memory, $((quarter / 1024)) MiB: at most $fit"
 
 (cd sandbox/native/init && CARGO_TARGET_DIR="$PWD/../../../.artifacts/sandbox/target" cargo build --quiet --release --locked)
 install -m 0755 .artifacts/sandbox/target/release/init .artifacts/sandbox/init

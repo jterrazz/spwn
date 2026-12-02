@@ -1,4 +1,4 @@
-import { markerForm } from '../linux/box.ts';
+import { markerForm, openBox } from '../linux/box.ts';
 import { mounted } from '../linux/folder.ts';
 import { collected, pattern, real } from '../real.ts';
 
@@ -73,6 +73,27 @@ describe('tiers', () => {
         expect(() => {
             real.describe('nowhere', { on: [] }, () => undefined);
         }).toThrow('refused: nowhere is declared on no system');
+    });
+
+    test('a box declared past the ceiling of its root or its memory is refused before it opens', async () => {
+        // Given - a root of 513 MiB, a memory of 3 GiB, and a memory of 2048 MiB, each asked of openBox
+        const told = await Promise.all(
+            [{ size: '513m' }, { memory: '3g' }, { memory: '2048m' }].map(
+                async (declared) =>
+                    await openBox(['true'], declared).then(
+                        () => 'opened',
+                        (error: unknown) =>
+                            error instanceof Error ? error.message : String(error),
+                    ),
+            ),
+        );
+
+        // Then - the first two are refused with their ceiling; the third is under it, and wants only a run
+        expect(told).toStrictEqual([
+            'refused: a box is declared with the size 513m, at most 512m, which enter.sh cannot take',
+            'refused: a box is declared with the memory 3g, at most 2g, which enter.sh cannot take',
+            'refused: a box opens inside a run that make real began, and none is going on',
+        ]);
     });
 
     test('the mount that holds a folder is the longest that leads to it, the last mounted when two stand at one place', () => {
