@@ -29,3 +29,4 @@ calls:
 then:
     folders: { home/bin: [theirs], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [openat/opened, readlinkat/done, unlinkat/file]

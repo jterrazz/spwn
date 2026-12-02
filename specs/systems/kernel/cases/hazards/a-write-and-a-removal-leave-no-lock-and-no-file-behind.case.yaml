@@ -23,3 +23,4 @@ calls:
 then:
     folders: { home: [.zshrc] }
     texts: { home/.zshrc: "export A=2\n" }
+branches: [boot.fsync/done, boot.write/done, close/done, flock/done, openat/created, openat/opened, renameat/replaced]

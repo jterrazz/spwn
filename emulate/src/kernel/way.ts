@@ -1,6 +1,7 @@
 import type { Files } from '../fs/files.ts';
 import { refuse } from '../fs/refusal.ts';
 import type { Actor } from '../fs/types.ts';
+import type { Branching } from './branches.ts';
 import type { Numbers } from './numbers.ts';
 import type { Descriptors } from './opened.ts';
 
@@ -8,9 +9,15 @@ import type { Descriptors } from './opened.ts';
 // numbers of its system.
 export interface Doorway {
     readonly actor: Actor;
+    readonly branching: Branching;
     readonly descriptors: Descriptors;
     readonly files: Files;
     readonly numbers: Numbers;
+}
+
+// value: the branch a verb answers through when it gives a value, named by the verb at the place it decides it.
+export function took(way: Doorway, tag: string): void {
+    way.branching.tag = tag;
 }
 
 // value: the folder a descriptor holds, searched with leave to enter it.

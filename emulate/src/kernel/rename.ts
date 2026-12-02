@@ -1,6 +1,6 @@
 import { refuse } from '../fs/refusal.ts';
 import { entry } from './checks.ts';
-import { searched } from './way.ts';
+import { searched, took } from './way.ts';
 import type { Doorway } from './way.ts';
 
 interface Rename {
@@ -57,6 +57,7 @@ function renamedOnDarwin(way: Doorway, rename: Rename): void {
     }
     if (flags === way.numbers.RENAME_SWAP) {
         if (to === from) {
+            took(way, 'same');
             return;
         }
         refuse('ENOENT');
@@ -65,8 +66,10 @@ function renamedOnDarwin(way: Doorway, rename: Rename): void {
         refuse('EACCES');
     }
     if (to === from) {
+        took(way, 'same');
         return;
     }
+    took(way, 'recased');
     files.drop(folder, fromName);
     files.add(folder, to, moved);
     files.calledBy(moved, to);
@@ -82,6 +85,7 @@ function allowed(way: Doorway, rename: Rename): boolean {
         refuse('ENOENT');
     }
     if (replaced === moved) {
+        took(way, 'same');
         return false;
     }
     if (files.caseless && flags !== numbers.RENAME_SWAP && replaced !== undefined) {
@@ -107,11 +111,14 @@ function placed(way: Doorway, rename: Rename): void {
     const { files, numbers } = way;
     const { flags, folder, fromName, moved, replaced, to, toName } = rename;
     if (flags === numbers.RENAME_SWAP && replaced !== undefined && toName !== undefined) {
+        took(way, 'swapped');
         swapped(way, rename, replaced, toName);
         return;
     }
+    took(way, 'moved');
     if (replaced !== undefined && toName !== undefined) {
         replaceable(way, moved, replaced);
+        took(way, 'replaced');
         files.drop(folder, toName);
         files.unnamed(replaced);
     }
@@ -136,6 +143,7 @@ export function renameat(
         refuse('EINVAL');
     }
     const folder = searched(way, dir);
+    files.unsticky(folder, 'a name renamed or replaced');
     const moved = files.entry(folder, from) ?? refuse('ENOENT');
     const held = files.inode(folder);
     const rename: Rename = {

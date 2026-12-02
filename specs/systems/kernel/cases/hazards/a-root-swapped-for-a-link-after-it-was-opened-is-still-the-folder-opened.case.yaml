@@ -36,3 +36,4 @@ then:
     folders:
         { home.moved: [config, made, skill], outside: [folder, target], outside/folder: [config] }
     texts: { home.moved/made: ours, outside/target: theirs, outside/folder/config: theirs }
+branches: [boot.read/done, boot.write/done, mkdirat/done, openat/ENOENT, openat/created, openat/opened, renameat/moved, symlinkat/done, unlinkat/ENOENT]

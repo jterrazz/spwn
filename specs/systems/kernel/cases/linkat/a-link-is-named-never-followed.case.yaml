@@ -16,3 +16,4 @@ calls:
       }
     - { verb: readlinkat, name: linked, answer: { value: real } }
 then: { names: [link, linked, real] }
+branches: [fstatat/done, linkat/done, readlinkat/done]

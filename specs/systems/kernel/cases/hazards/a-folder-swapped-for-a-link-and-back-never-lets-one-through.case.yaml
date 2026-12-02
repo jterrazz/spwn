@@ -69,3 +69,4 @@ calls:
 then:
     folders: { home: [decoy, folder], home/folder: [config, made], home/decoy: [config] }
     texts: { home/decoy/config: theirs }
+branches: [boot.read/done, openat/ENOTDIR, openat/created, openat/opened, renameat/moved, symlinkat/done, unlinkat/file]

@@ -115,6 +115,13 @@ function environment(call: Call): Readonly<Record<string, string>> {
 type Verb = (run: Run, call: Call) => Promise<unknown>;
 
 export const verbs: Readonly<Record<string, Verb>> = {
+    bootClose: async (run, call) => await run.kernel.boot.close(fd(run, call)),
+    bootReaddir: async (run, call) => {
+        const told = await run.kernel.boot.readdir(join(run.root, named(call, 'path')));
+        return 'errno' in told ? told : { value: told.value.toSorted() };
+    },
+    chmod: async (run, call) =>
+        await run.kernel.boot.chmod(join(run.root, named(call, 'path')), number(call, 'mode')),
     close: async (run, call) => await run.door.close(fd(run, call)),
     dup: async (run, call) => await run.door.dup(fd(run, call)),
     fchmod: async (run, call) => await run.kernel.boot.fchmod(fd(run, call), number(call, 'mode')),
@@ -145,6 +152,8 @@ export const verbs: Readonly<Record<string, Verb>> = {
     linkat: async (run, call) =>
         await run.door.linkat(fd(run, call, 'dir'), named(call, 'from'), named(call, 'to')),
     lstat: async (run, call) => await run.kernel.boot.lstat(join(run.root, named(call, 'path'))),
+    mkdir: async (run, call) =>
+        await run.kernel.boot.mkdir(join(run.root, named(call, 'path')), number(call, 'mode')),
     mkdirat: async (run, call) =>
         await run.door.mkdirat(fd(run, call, 'dir'), named(call, 'name'), number(call, 'mode')),
     openat: async (run, call) =>
@@ -154,6 +163,8 @@ export const verbs: Readonly<Record<string, Verb>> = {
             flags(run, call),
             number(call, 'mode', 0),
         ),
+    openExclusive: async (run, call) =>
+        await run.kernel.boot.openExclusive(join(run.root, named(call, 'path')), number(call, 'mode')),
     openFile: async (run, call) =>
         await run.kernel.boot.openFile(join(run.root, named(call, 'path'))),
     openFolder: async (run, call) =>
@@ -177,6 +188,7 @@ export const verbs: Readonly<Record<string, Verb>> = {
             named(call, 'to'),
             flags(run, call),
         ),
+    rm: async (run, call) => await run.kernel.boot.rm(join(run.root, named(call, 'path'))),
     spawn: async (run, call) =>
         await run.kernel.spawn({
             args: Array.isArray(call.args) ? call.args.map(String) : [],

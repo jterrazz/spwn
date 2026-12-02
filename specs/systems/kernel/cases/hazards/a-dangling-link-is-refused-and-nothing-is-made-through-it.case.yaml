@@ -28,3 +28,4 @@ calls:
 then:
     folders: { outside: [folder, target], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [openat/EEXIST, openat/ELOOP, openat/opened]

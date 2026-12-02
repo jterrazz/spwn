@@ -154,6 +154,21 @@ describe('refused', () => {
             ]).toStrictEqual(Array.from({ length: 4 }, () => expect.stringMatching(unprovenWords)));
         });
 
+        test('an answer through a branch no kernel case names is refused with its branch, never given', async () => {
+            // Given - a machine of the system, a pipe opened without waiting
+            const { door, held, kernel } = await grounded(at);
+            const { O_NONBLOCK, O_RDONLY } = door.constants;
+            const pipe = await door.openat(held, 'pipe', O_RDONLY + O_NONBLOCK, 0);
+            if ('errno' in pipe) {
+                throw new Error('the pipe did not open');
+            }
+
+            // Then - a flush of the pipe, whose refusal no case names, is refused with its branch
+            expect(await ending(async () => await kernel.boot.fsync(pipe.value))).toBe(
+                `refused: nobody has proven what boot.fsync answers on ${at.name} here (boot.fsync/EINVAL): add a kernel case`,
+            );
+        });
+
         test('a pipe opened to wait for its other end is refused by the emulator, never thrown plainly', async () => {
             // Given - a machine of the system, its door loaded
             const { door, held } = await grounded(at);

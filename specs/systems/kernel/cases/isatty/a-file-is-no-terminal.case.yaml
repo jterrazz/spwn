@@ -6,3 +6,4 @@ calls:
     - { verb: isatty, answer: { value: false } }
     - { verb: close, fd: fd, answer: { value: null } }
     - { verb: isatty, fd: fd, answer: { value: false } }
+branches: [close/done, isatty/done, openat/opened]

@@ -8,3 +8,4 @@ calls:
     - { verb: symlinkat, name: dangling, target: absent, answer: { value: null } }
     - { verb: fstatat, name: dangling, flags: [], answer: { errno: ENOENT } }
 then: { names: [dangling, made, real] }
+branches: [fstatat/ENOENT, fstatat/done, readlinkat/done, symlinkat/done]

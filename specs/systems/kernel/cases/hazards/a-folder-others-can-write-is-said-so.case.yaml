@@ -15,3 +15,4 @@ calls:
     - { verb: fstat, fd: s, answer: { value: { kind: folder, mode: 16895 } } }
 then:
     texts: { home/shared/file: one }
+branches: [boot.fstat/done, fstatat/done, openat/opened]
