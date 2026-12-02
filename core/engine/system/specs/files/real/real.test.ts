@@ -3,12 +3,14 @@ import { linkSync } from 'node:fs';
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { bytes, code, context, text } from '../__setup__/disk.ts';
 import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
-import { realKernels } from '../__setup__/real.ts';
+import { realKernels, settled } from '../__setup__/real.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
 
 describe('real', () => {
+    afterEach(settled);
+
     test.each(realKernels())(
         `${title}: a pipe is no file, and nothing waits on it (%s)`,
         async (_name, open) => {

@@ -2,8 +2,8 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Files } from '../../../contract/files.ts';
 import { code, context, Disk, fresh } from '../__setup__/disk.ts';
-import { kernels, settled } from '../__setup__/kernels.ts';
 import type { Ground } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 const hazards = 'testTheDoorErasesAndMovesAFolderAsOnlyARealFolderHoldsIt';
 

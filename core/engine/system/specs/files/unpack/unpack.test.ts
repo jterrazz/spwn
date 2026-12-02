@@ -1,8 +1,8 @@
 import { tarGz, zip } from '../__setup__/archives.ts';
 import type { Entry } from '../__setup__/archives.ts';
 import { bytes, code, context, fresh } from '../__setup__/disk.ts';
-import { kernels, settled } from '../__setup__/kernels.ts';
 import type { Ground } from '../__setup__/disk.ts';
+import { kernels, settled } from '../__setup__/kernels.ts';
 
 const title = 'testTheDoorHoldsFilesAsTheContractSays';
 const bounds = { entries: 64, most: 1_048_576, mostEach: 65_536 };
@@ -12,10 +12,6 @@ const plain: readonly Entry[] = [
     { body: '# skill\n', name: 'skill/SKILL.md' },
     { body: '#!/bin/sh\n', name: 'skill/bin/run', runs: true },
 ];
-const forms = [
-    ['zip', zip],
-    ['tar.gz', tarGz],
-] as const;
 const hostiles: readonly (readonly [string, Entry])[] = [
     ['climbs', { body: 'x', name: '../../escaped' }],
     ['is absolute', { body: 'x', name: '/tmp/escaped' }],
@@ -26,179 +22,204 @@ const hostiles: readonly (readonly [string, Entry])[] = [
     ['is under a file', { body: 'x', name: 'skill/SKILL.md/inside' }],
 ];
 
-function formed(): readonly (readonly [
-    string,
-    string,
-    (typeof forms)[number][1],
-    () => Promise<Ground>,
-])[] {
-    return forms.flatMap(([form, write]) =>
-        kernels().map(([name, open]) => [form, name, write, open] as const),
-    );
+// value: the two forms of an archive the door unpacks.
+type Form = 'tar.gz' | 'zip';
+
+// value: an archive of a form, holding the entries given.
+function archived(form: Form, ...entries: readonly Entry[]): Uint8Array {
+    return form === 'zip' ? zip(...entries) : tarGz(...entries);
+}
+
+// value: what a test tells of each form of an archive in turn, each on a ground of its own, the zip's first.
+async function inForms(
+    open: () => Promise<Ground>,
+    act: (form: Form, ground: Ground) => Promise<unknown>,
+): Promise<readonly unknown[]> {
+    const zipped = await act('zip', await open());
+    const tarred = await act('tar.gz', await open());
+    return [zipped, tarred];
 }
 
 describe('unpack', () => {
     afterEach(settled);
 
-    test.each(formed())(
-        `${title}: a %s of plain files lands whole where nothing is (%s)`,
-        async (_form, _name, write, open) => {
-            // Given - a folder for skills
-            const [files, disk] = await fresh(await open());
-            await disk.folder('skills');
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz of plain files land whole where nothing is (%s)`,
+        async (_name, open) => {
+            // Given - a folder for skills, for each form
+            const told = await inForms(open, async (form, ground) => {
+                const [files, disk] = await fresh(ground);
+                await disk.folder('skills');
 
-            // When - the archive is unpacked where nothing is
-            await files.unpack(context, write(...plain), 'skills/review', bounds);
+                // When - the archive is unpacked where nothing is
+                await files.unpack(context, archived(form, ...plain), 'skills/review', bounds);
+                const read = await disk.holds('skills/review/skill/SKILL.md');
+                const runs = await disk.holds('skills/review/skill/bin/run');
+                return [
+                    read.file,
+                    read.data,
+                    read.mode,
+                    runs.file,
+                    runs.mode,
+                    await disk.names('skills'),
+                ];
+            });
 
             // Then - each file landed at its bytes and mode, and it is the only name
-            const read = await disk.holds('skills/review/skill/SKILL.md');
-            const runs = await disk.holds('skills/review/skill/bin/run');
-            expect([
-                read.file,
-                read.data,
-                read.mode,
-                runs.file,
-                runs.mode,
-                await disk.names('skills'),
-            ]).toStrictEqual([true, '# skill\n', 0o644, true, 0o755, ['review']]);
+            const landed = [true, '# skill\n', 0o644, true, 0o755, ['review']];
+            expect(told).toStrictEqual([landed, landed]);
         },
     );
 
-    test.each(formed())(
-        `${title}: a %s entry asked setuid and setgid lands at the bits it runs with alone (%s)`,
-        async (_form, _name, write, open) => {
-            // Given - an archive whose entries ask setuid and setgid
-            const [files, disk] = await fresh(await open());
-            await disk.folder('skills');
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz entry asked setuid and setgid land at the bits they run with alone (%s)`,
+        async (_name, open) => {
+            // Given - an archive whose entries ask setuid and setgid, for each form
             const raised: readonly Entry[] = [
                 { body: '#!/bin/sh\n', name: 'run', runs: true, setuid: true },
                 { body: 'x', name: 'notes', setuid: true },
             ];
+            const told = await inForms(open, async (form, ground) => {
+                const [files, disk] = await fresh(ground);
+                await disk.folder('skills');
 
-            // When - it is unpacked
-            await files.unpack(context, write(...raised), 'skills/review', bounds);
-
-            // Then - each landed at its nine bits alone
-            expect([
-                await disk.modeOf('skills/review/run'),
-                await disk.modeOf('skills/review/notes'),
-            ]).toStrictEqual([0o755, 0o644]);
-        },
-    );
-
-    test.each(formed())(
-        `${title}: a %s never lands over a name taken (%s)`,
-        async (_form, _name, write, open) => {
-            // Given - a name taken by a file of another
-            const [files, disk] = await fresh(await open());
-            await disk.lay('skills/review/mine', 'mine', 0o644);
-
-            // When - the archive is unpacked there
-            const told = await code(async () => {
-                await files.unpack(context, write(...plain), 'skills/review', bounds);
+                // When - it is unpacked
+                await files.unpack(context, archived(form, ...raised), 'skills/review', bounds);
+                return [
+                    await disk.modeOf('skills/review/run'),
+                    await disk.modeOf('skills/review/notes'),
+                ];
             });
 
-            // Then - the name is taken, and the file of another is all that is there
-            expect([told, await disk.names('skills/review')]).toStrictEqual([
-                'system.taken',
-                ['mine'],
+            // Then - each landed at its nine bits alone
+            expect(told).toStrictEqual([
+                [0o755, 0o644],
+                [0o755, 0o644],
             ]);
         },
     );
 
-    test.each(
-        hostiles.flatMap(([does, entry]) =>
-            formed().map(
-                ([form, name, write, open]) =>
-                    [
-                        `${form} with an entry that ${does} is refused, and nothing of it lands (${name})`,
-                        write,
-                        entry,
-                        open,
-                    ] as const,
-            ),
-        ),
-    )(`${title}: a %s`, async (_label, write, entry, open) => {
-        // Given - a folder for skills
-        const [files, disk] = await fresh(await open());
-        await disk.folder('skills');
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz never land over a name taken (%s)`,
+        async (_name, open) => {
+            // Given - a name taken by a file of another, for each form
+            const told = await inForms(open, async (form, ground) => {
+                const [files, disk] = await fresh(ground);
+                await disk.lay('skills/review/mine', 'mine', 0o644);
 
-        // When - an archive with a hostile entry is unpacked
-        const told = await code(async () => {
-            await files.unpack(context, write(...plain, entry), 'skills/review', bounds);
-        });
+                // When - the archive is unpacked there
+                const refused = await code(async () => {
+                    await files.unpack(context, archived(form, ...plain), 'skills/review', bounds);
+                });
+                return [refused, await disk.names('skills/review')];
+            });
 
-        // Then - it is refused, and nothing landed or was left beside it
-        expect([told, await disk.names('skills'), await disk.names('.')]).toStrictEqual([
-            'system.hostile-archive',
-            [],
-            ['skills'],
-        ]);
-    });
+            // Then - the name is taken, and the file of another is all that is there
+            const kept = ['system.taken', ['mine']];
+            expect(told).toStrictEqual([kept, kept]);
+        },
+    );
 
-    test.each(formed())(
-        `${title}: a %s past its bound in all is refused, though each entry is within its own (%s)`,
-        async (_form, _name, write, open) => {
-            // Given - five entries each within its own bound, and the five past the bound in all
-            const [files, disk] = await fresh(await open());
-            await disk.folder('skills');
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz with an entry that climbs, is absolute, climbs from inside, is a link, is written twice, holds a backslash or is under a file are refused, and nothing of them lands (%s)`,
+        async (_name, open) => {
+            // Given - a folder for skills, for each form and each hostile entry
+            const told: unknown[] = [];
+            for (const [does, entry] of hostiles) {
+                told.push(
+                    does,
+                    await inForms(open, async (form, ground) => {
+                        const [files, disk] = await fresh(ground);
+                        await disk.folder('skills');
+
+                        // When - an archive with a hostile entry is unpacked
+                        const refused = await code(async () => {
+                            await files.unpack(
+                                context,
+                                archived(form, ...plain, entry),
+                                'skills/review',
+                                bounds,
+                            );
+                        });
+                        return [refused, await disk.names('skills'), await disk.names('.')];
+                    }),
+                );
+            }
+
+            // Then - each is refused, and nothing landed or was left beside it
+            const refused = ['system.hostile-archive', [], ['skills']];
+            expect(told).toStrictEqual(hostiles.flatMap(([does]) => [does, [refused, refused]]));
+        },
+    );
+
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz past their bound in all are refused, though each entry is within its own (%s)`,
+        async (_name, open) => {
+            // Given - five entries each within its own bound, and the five past the bound in all, for each form
             const many = ['a', 'b', 'c', 'd', 'e'].map((name) => ({
                 body: 'x'.repeat(300),
                 name,
             }));
+            const told = await inForms(open, async (form, ground) => {
+                const [files, disk] = await fresh(ground);
+                await disk.folder('skills');
 
-            // When - they are unpacked
-            const told = await code(async () => {
-                await files.unpack(context, write(...many), 'skills/review', small);
+                // When - they are unpacked
+                const refused = await code(async () => {
+                    await files.unpack(context, archived(form, ...many), 'skills/review', small);
+                });
+                return [refused, await disk.names('skills')];
             });
 
             // Then - it is too large, and nothing landed
-            expect([told, await disk.names('skills')]).toStrictEqual([
-                'system.archive-too-large',
-                [],
-            ]);
+            const large = ['system.archive-too-large', []];
+            expect(told).toStrictEqual([large, large]);
         },
     );
 
-    test.each(formed())(
-        `${title}: a %s with one entry past its own bound is refused (%s)`,
-        async (_form, _name, write, open) => {
-            // Given - an entry past the bound of one entry
-            const [files, disk] = await fresh(await open());
-            await disk.folder('skills');
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz with one entry past its own bound are refused (%s)`,
+        async (_name, open) => {
+            // Given - an entry past the bound of one entry, for each form
+            const told = await inForms(open, async (form, ground) => {
+                const [files, disk] = await fresh(ground);
+                await disk.folder('skills');
 
-            // When - it is unpacked
-            const told = await code(async () => {
-                await files.unpack(
-                    context,
-                    write({ body: 'x'.repeat(401), name: 'big' }),
-                    'skills/review',
-                    small,
-                );
-            });
-
-            // Then - it is too large
-            expect(told).toBe('system.archive-too-large');
-        },
-    );
-
-    test.each(formed())(
-        `${title}: a %s past its count of entries is refused (%s)`,
-        async (_form, _name, write, open) => {
-            // Given - more entries than the bound counts
-            const [files, disk] = await fresh(await open());
-            await disk.folder('skills');
-
-            // When - they are unpacked
-            const told = await code(async () => {
-                await files.unpack(context, write(...plain), 'skills/review', {
-                    ...small,
-                    entries: 2,
+                // When - it is unpacked
+                return await code(async () => {
+                    await files.unpack(
+                        context,
+                        archived(form, { body: 'x'.repeat(401), name: 'big' }),
+                        'skills/review',
+                        small,
+                    );
                 });
             });
 
             // Then - it is too large
-            expect(told).toBe('system.archive-too-large');
+            expect(told).toStrictEqual(['system.archive-too-large', 'system.archive-too-large']);
+        },
+    );
+
+    test.each(kernels())(
+        `${title}: a zip and a tar.gz past their count of entries are refused (%s)`,
+        async (_name, open) => {
+            // Given - more entries than the bound counts, for each form
+            const told = await inForms(open, async (form, ground) => {
+                const [files, disk] = await fresh(ground);
+                await disk.folder('skills');
+
+                // When - they are unpacked
+                return await code(async () => {
+                    await files.unpack(context, archived(form, ...plain), 'skills/review', {
+                        ...small,
+                        entries: 2,
+                    });
+                });
+            });
+
+            // Then - it is too large
+            expect(told).toStrictEqual(['system.archive-too-large', 'system.archive-too-large']);
         },
     );
 

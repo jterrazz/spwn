@@ -1,11 +1,13 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { realKernels } from '../__setup__/real.ts';
+import { realKernels, settled } from '../__setup__/real.ts';
 
 // value: a name of two letters laid as one composed letter, and the same name asked as a letter and its accent.
 const composed = 'café';
 const decomposed = 'café';
 
 describe('names', () => {
+    afterEach(settled);
+
     test.each(realKernels())(
         'real-only: a file is read only by the name it has, never by another case or form of it (%s)',
         async (_name, open) => {

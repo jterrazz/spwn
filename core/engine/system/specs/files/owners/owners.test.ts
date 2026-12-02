@@ -1,7 +1,9 @@
 import { code, context, fresh } from '../__setup__/disk.ts';
-import { realKernels, strangers } from '../__setup__/real.ts';
+import { realKernels, settled, strangers } from '../__setup__/real.ts';
 
 describe('owners', () => {
+    afterEach(settled);
+
     test.each(realKernels())(
         "real-only: a folder that holds a file of another's is not discarded, and nothing of it goes (%s)",
         async (_name, open) => {

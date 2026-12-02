@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { localOf } from '../__setup__/disk.ts';
-import { realKernels } from '../__setup__/real.ts';
+import { realKernels, settled } from '../__setup__/real.ts';
 
 // value: the bytes of a file moved: many times the chunk a copy reads at a time, and few enough to make on a guest.
 const size = 256;
@@ -24,6 +24,8 @@ function descriptors(): number {
 }
 
 describe('memory', () => {
+    afterEach(settled);
+
     test.each(realKernels())(
         'real-only: the files of a root asked 500 times hold one descriptor (%s)',
         async (_name, open) => {

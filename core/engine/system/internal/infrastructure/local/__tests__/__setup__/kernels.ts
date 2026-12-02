@@ -2,11 +2,10 @@ import { createMachine, defineSeed, macos, settled, ubuntu } from '@spwn/emulate
 import { packageData } from '@spwn/emulate/data';
 
 import { ground } from './ground.ts';
-import type { Ground } from './ground.ts';
 import { marked, real } from './real.ts';
 import type { Open, World } from './real.ts';
 
-export type { Ground };
+export type { Ground } from './ground.ts';
 export { settled };
 
 // value: the kernels the system brick's policy is held to, each answering as a system does: the real one, on a marked

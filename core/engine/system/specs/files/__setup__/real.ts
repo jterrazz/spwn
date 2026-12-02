@@ -1,3 +1,5 @@
+export { settled } from '@spwn/emulate';
+
 export {
     realKernels,
     strangers,
