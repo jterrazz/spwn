@@ -61,7 +61,7 @@ What only a Mac runs is `make mac`: the gates run on Linux benches, where `make 
 | `mac-native`    | `cargo test` of the door, the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift                            |
 | `mac-menubar`   | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                                                                      |
 
-The door a Mac links with Apple's linker is not the one that ships: that one is linked on a Linux bench, against the list of calls in `native/door/darwin/libSystem.tbd`. So `mac-door` loads the bench's: `make door` there leaves it in `.artifacts/door/shipped/` beside `tree`, the name git gives `native/door` at the commit it was built from, and the folder is copied to the same path of the VM's clone. The target refuses a folder that is missing, a door built from another `native/door` than the clone holds, and a door that is the Mac's own.
+The door a Mac links with Apple's linker is not the one that ships: that one is linked on a Linux bench, against the list of calls in `native/door/darwin/libSystem.tbd`. So `mac-door` loads the bench's: `make door` there leaves it in `.artifacts/door/shipped/` beside its `sha256` and `tree`, the name git gives `native/door` at the commit it was built from (`uncommitted` when the bench's `native/door` differed from it), and the folder is copied to the same path of the VM's clone. The target refuses a folder that is missing, a `native/door` in the clone that differs from its commit, a door built from another `native/door` than the clone holds, and a door that is the Mac's own.
 
 ### Where it runs
 

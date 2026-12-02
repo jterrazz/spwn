@@ -1,3 +1,8 @@
+import { closeSync, fstatSync, lstatSync, readFileSync } from 'node:fs';
+
+import { fixed } from './digest.ts' with { type: 'macro' };
+import { code, placed, stayed } from './placed.ts';
+
 // invariant: this file is the one place of the program that loads `native/door`, the addon that makes the calls of
 // the system Bun has no stable way to make. Every verb answers a value or the system's own number for why not, and
 // decides nothing: what a held folder is, and what is refused in it, is this brick's to say, above this file. A path
@@ -115,8 +120,31 @@ function isStat(told: unknown): told is Stat {
     );
 }
 
-// invariant: the program carries the door of the system it was built for and no other: each door is named as a file
-// to embed, and the bundler takes the branch of its target alone.
+// value: the door loaded: the numbers of the system, and each verb, answering a value or the system's refusal.
+export type Door = {
+    readonly constants: Numbers;
+    readonly fchdir: (fd: number) => Answer<undefined>;
+    readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
+    readonly flock: (fd: number, operation: number) => Answer<undefined>;
+    readonly fstatat: (dir: number, path: string, flags: number) => Answer<Stat>;
+    readonly getsid: (pid: number) => Answer<number>;
+    readonly mkdirat: (dir: number, name: string, mode: number) => Answer<undefined>;
+    readonly openat: (dir: number, name: string, flags: number, mode: number) => Answer<number>;
+    readonly peercred: (socket: number) => Answer<number>;
+    readonly readdir: (fd: number) => Answer<readonly string[]>;
+    readonly readlinkat: (dir: number, name: string) => Answer<string>;
+    readonly renameat: (dir: number, from: string, to: string, flags: number) => Answer<undefined>;
+    readonly unlinkat: (dir: number, name: string, flags: number) => Answer<undefined>;
+};
+
+// value: the door, or the sentence that says why this program may not load it.
+export type Opened = { readonly door: Door } | { readonly refused: string };
+
+// invariant: the program carries the door of the system it was built for and no other, with the digest its build
+// fixed: the door is named as a file to embed, its digest is text the macro of `digest.ts` reads when the program is
+// bundled, and the bundler takes the branch of its target alone. The door's bytes are
+// read from where the program holds them, and never handed to Bun to load: Bun would write them into the system's
+// temporary folder and load what it finds there (`placed.ts`).
 const embedded: unknown =
     process.platform === 'darwin'
         ? await import('../../../../../../.artifacts/door/darwin-arm64.door', {
@@ -125,97 +153,109 @@ const embedded: unknown =
         : await import('../../../../../../.artifacts/door/linux-arm64.door', {
               with: { type: 'file' },
           });
+const digest = process.platform === 'darwin' ? fixed('darwin-arm64') : fixed('linux-arm64');
 
-// invariant: a door that is not whole, its file, a verb or a number missing, ends the program as it starts.
-function load(file: unknown): { readonly constants: Numbers; readonly native: Native } {
-    const path: unknown =
-        typeof file === 'object' && file !== null ? Reflect.get(file, 'default') : undefined;
-    const addon: { exports: unknown } = { exports: {} };
-    if (typeof path === 'string') {
-        process.dlopen(addon, path);
-    }
-    const loaded = addon.exports;
-    const held: unknown =
-        typeof loaded === 'object' && loaded !== null
-            ? Reflect.get(loaded, 'constants')
+function named(imported: unknown): string {
+    const told: unknown =
+        typeof imported === 'object' && imported !== null
+            ? Reflect.get(imported, 'default')
             : undefined;
-    if (!isNative(loaded) || !isNumbers(held)) {
-        throw new Error('the door of the system did not load whole');
-    }
-    return { constants: held, native: loaded };
+    return typeof told === 'string' ? told : '';
 }
-
-const { constants, native } = load(embedded);
-
-export { constants };
 
 // invariant: a number below zero is the system's refusal, and what no verb is known to answer is a failure too.
-function failed(told: unknown): Refused {
-    return { errno: typeof told === 'number' && told < 0 ? -told : constants.EIO };
+function faced(native: Native, constants: Numbers): Door {
+    const failed = (told: unknown): Refused => ({
+        errno: typeof told === 'number' && told < 0 ? -told : constants.EIO,
+    });
+    const counted = (told: unknown): Answer<number> =>
+        typeof told === 'number' && Number.isInteger(told) && told >= 0
+            ? { value: told }
+            : failed(told);
+    const done = (told: unknown): Answer<undefined> =>
+        told === 0 ? { value: undefined } : failed(told);
+    return {
+        constants,
+        fchdir: (fd) => done(native.fchdir(fd)),
+        fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
+        flock: (fd, operation) => done(native.flock(fd, operation)),
+        fstatat: (dir, path, flags) => {
+            const told = native.fstatat(dir, path, flags);
+            return isStat(told) ? { value: told } : failed(told);
+        },
+        getsid: (pid) => counted(native.getsid(pid)),
+        mkdirat: (dir, name, mode) => done(native.mkdirat(dir, name, mode)),
+        openat: (dir, name, flags, mode) => counted(native.openat(dir, name, flags, mode)),
+        peercred: (socket) => counted(native.peercred(socket)),
+        readdir: (fd) => {
+            const told = native.readdir(fd);
+            return Array.isArray(told) && told.every((name) => typeof name === 'string')
+                ? { value: told }
+                : failed(told);
+        },
+        readlinkat: (dir, name) => {
+            const told = native.readlinkat(dir, name);
+            return typeof told === 'string' ? { value: told } : failed(told);
+        },
+        renameat: (dir, from, to, flags) => done(native.renameat(dir, from, to, flags)),
+        unlinkat: (dir, name, flags) => done(native.unlinkat(dir, name, flags)),
+    };
 }
 
-function counted(told: unknown): Answer<number> {
-    return typeof told === 'number' && Number.isInteger(told) && told >= 0
-        ? { value: told }
-        : failed(told);
+// invariant: the file the door is loaded from is gone once the system has loaded it, whether it loaded or not, and a
+// door that is not whole, a verb or a number missing, is refused.
+function moved(fd: number, path: string): string | undefined {
+    try {
+        const kept = fstatSync(fd, { bigint: true });
+        const found = lstatSync(path, { bigint: true });
+        return kept.dev === found.dev && kept.ino === found.ino
+            ? undefined
+            : `refused: ${path} is no longer the door this program wrote`;
+    } catch (error) {
+        return `refused: ${path} cannot be read: ${code(error)}`;
+    }
 }
 
-function done(told: unknown): Answer<undefined> {
-    return told === 0 ? { value: undefined } : failed(told);
+// invariant: what is at the door's name when it is loaded is the file this program wrote, by its device and its
+// number, compared right before the system loads it by that name.
+export function loaded(where: { readonly fd: number; readonly path: string }): Opened {
+    const { fd, path } = where;
+    const addon: { exports: unknown } = { exports: {} };
+    let refused = moved(fd, path);
+    if (refused === undefined) {
+        try {
+            process.dlopen(addon, path);
+        } catch {
+            refused = 'refused: the door of the system did not load';
+        }
+    }
+    closeSync(fd);
+    const why = stayed(path);
+    if (refused !== undefined || why !== undefined) {
+        return {
+            refused:
+                refused ??
+                `refused: the door was loaded, and ${path} could not be taken away: ${why ?? ''}`,
+        };
+    }
+    const exported = addon.exports;
+    const held: unknown =
+        typeof exported === 'object' && exported !== null
+            ? Reflect.get(exported, 'constants')
+            : undefined;
+    return isNative(exported) && isNumbers(held)
+        ? { door: faced(exported, held) }
+        : { refused: 'refused: the door of the system did not load whole' };
 }
 
-function stated(told: unknown): Answer<Stat> {
-    return isStat(told) ? { value: told } : failed(told);
-}
-
-export function peercred(socket: number): Answer<number> {
-    return counted(native.peercred(socket));
-}
-
-export function openat(dir: number, name: string, flags: number, mode: number): Answer<number> {
-    return counted(native.openat(dir, name, flags, mode));
-}
-
-export function fstatat(dir: number, path: string, flags: number): Answer<Stat> {
-    return stated(native.fstatat(dir, path, flags));
-}
-
-export function mkdirat(dir: number, name: string, mode: number): Answer<undefined> {
-    return done(native.mkdirat(dir, name, mode));
-}
-
-export function unlinkat(dir: number, name: string, flags: number): Answer<undefined> {
-    return done(native.unlinkat(dir, name, flags));
-}
-
-export function renameat(dir: number, from: string, to: string, flags: number): Answer<undefined> {
-    return done(native.renameat(dir, from, to, flags));
-}
-
-export function fchmodat(dir: number, name: string, mode: number): Answer<undefined> {
-    return done(native.fchmodat(dir, name, mode));
-}
-
-export function readlinkat(dir: number, name: string): Answer<string> {
-    const told = native.readlinkat(dir, name);
-    return typeof told === 'string' ? { value: told } : failed(told);
-}
-
-export function readdir(fd: number): Answer<readonly string[]> {
-    const told = native.readdir(fd);
-    return Array.isArray(told) && told.every((name) => typeof name === 'string')
-        ? { value: told }
-        : failed(told);
-}
-
-export function flock(fd: number, operation: number): Answer<undefined> {
-    return done(native.flock(fd, operation));
-}
-
-export function fchdir(fd: number): Answer<undefined> {
-    return done(native.fchdir(fd));
-}
-
-export function getsid(pid: number): Answer<number> {
-    return counted(native.getsid(pid));
+// value: the door this program carries, loaded from the folder `door` of the state folder it is given.
+export function opened(state: string): Opened {
+    let bytes: Uint8Array;
+    try {
+        bytes = readFileSync(named(embedded));
+    } catch (error) {
+        return { refused: `refused: the door this program carries cannot be read: ${code(error)}` };
+    }
+    const where = placed(state, bytes, digest);
+    return 'path' in where ? loaded(where) : where;
 }
