@@ -3,10 +3,12 @@
 # temporary folder, the Go oracle's driver built from the folder the Makefile names, the Go door on a loopback port,
 # the real sshd where the system has one to stand (Linux: a container; macOS: the system's sshd as this user on a
 # loopback port), and the world they make written to the file the proofs read, which is removed however the run ends.
-# Nothing reaches an ssh agent, a configuration of ssh, or a host beyond the loopback. It first asks whether the guest is
-# marked, and exits 2 before it starts a container or an sshd when it is not. Usage: run.sh <driver folder> <world file>,
-# then the proofs' own arguments; a guest with no Go (the macOS build VM) is handed the driver built for it elsewhere, by
-# ORACLE_PROGRAM.
+# Nothing reaches an ssh agent or a configuration of ssh, and the proofs reach no host beyond the loopback; the Linux
+# path alone reaches the network and the guest's Docker: it builds an image from `ubuntu:24.04`, pinned by digest, and
+# runs `apt-get update` and `apt-get install openssh-server` in it, so a guest with no network needs that image built
+# beforehand. It first asks whether the guest is marked, and exits 2 before it starts a container or an sshd when it is
+# not. Usage: run.sh <driver folder> <world file>, then the proofs' own arguments; a guest with no Go (the macOS build
+# VM) is handed the driver built for it elsewhere, by ORACLE_PROGRAM.
 set -uo pipefail
 bun "$(cd "$(dirname "$0")" && pwd)/__setup__/marked.ts" || exit 2
 unset SSH_AUTH_SOCK SSH_AGENT_PID
