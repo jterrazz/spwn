@@ -42,12 +42,12 @@ export function newMac(): Mac {
     const keychain = new Keychain();
     const field = new Field(typed);
     const presence = new Presence();
-    const held: { machines: readonly string[] } = { machines: ['build', 'web'] };
+    const fleet: { machines: readonly string[] } = { machines: ['build', 'web'] };
     const vault = compose({
         clock,
         field,
         keychain,
-        machines: async () => await Promise.resolve(held.machines),
+        machines: async () => await Promise.resolve(fleet.machines),
         presence,
         shelf,
         signIns: signIns({ github: signedIn }),
@@ -56,10 +56,10 @@ export function newMac(): Mac {
         field,
         keychain,
         get machines(): readonly string[] {
-            return held.machines;
+            return fleet.machines;
         },
         set machines(names: readonly string[]) {
-            held.machines = names;
+            fleet.machines = names;
         },
         presence,
         shelf,

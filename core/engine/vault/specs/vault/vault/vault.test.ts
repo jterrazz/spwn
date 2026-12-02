@@ -42,10 +42,10 @@ describe('vault', () => {
             kind: 'token',
             name: 'deploy-token',
         });
-        expect([mac.field.reasons.length, mac.field.reasons[0]?.includes('deploy-token')]).toStrictEqual([
-            1,
-            true,
-        ]);
+        expect([
+            mac.field.reasons.length,
+            mac.field.reasons[0]?.includes('deploy-token'),
+        ]).toStrictEqual([1, true]);
         expect(items).toStrictEqual(['vault.deploy-token']);
         expect(listing.secrets.map((one) => [one.name, one.kind])).toStrictEqual([
             ['deploy-token', 'token'],
@@ -60,13 +60,17 @@ describe('vault', () => {
         await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
 
         // When - it lists, revokes, removes and plans an addition, and its memory is read whole
+        const planned = await ask(mac.vault.calls, planning(given(context)), 'vault.add', {
+            name: 'other',
+        });
         const said = [
             await must(mac, 'vault.list', {}),
             await must(mac, 'vault.revoke', { from: 'build', secret: 'deploy-token' }),
             await must(mac, 'vault.remove', { secret: 'deploy-token' }),
-            (await ask(mac.vault.calls, planning(given(context)), 'vault.add', { name: 'other' })).out,
+            planned.out,
         ].map((one) => JSON.stringify(one));
-        const rows = (await mac.shelf.all(context)).map((one) => decoder.decode(one.document));
+        const all = await mac.shelf.all(context);
+        const rows = all.map((one) => decoder.decode(one.document));
 
         // Then - no answer, no plan and no row of the memory holds the value
         expect([...said, ...rows].filter((one) => one.includes(clear))).toStrictEqual([]);
@@ -74,8 +78,7 @@ describe('vault', () => {
     });
 
     test('testAnAdditionIsRefusedByTheRuleItBreaksAndKeepsNothing', async () => {
-        // Given - a Mac that keeps one secret, one whose keychain is locked, one whose owner types nothing, and a
-        // build that shows no field
+        // Given - Macs that keep one secret, with a keychain locked, whose owner types nothing, or that show no field
         const mac = newMac();
         await must(mac, 'vault.add', { name: 'kept' });
         const locked = newMac();
@@ -96,8 +99,10 @@ describe('vault', () => {
         ] as const;
         const codes: string[] = [];
         for (const [calls, input] of cases) {
-            codes.push(code((await ask(calls, given(context), 'vault.add', input)).error));
+            const { error } = await ask(calls, given(context), 'vault.add', input);
+            codes.push(code(error));
         }
+        const listed = [await list(mac), await list(locked), await list(blank)];
 
         // Then - each is refused by its rule, and nothing refused is kept
         expect(codes).toStrictEqual([
@@ -109,11 +114,7 @@ describe('vault', () => {
             'vault.blank',
             'vault.no-field',
         ]);
-        expect([
-            (await list(mac)).secrets.length,
-            (await list(locked)).secrets.length,
-            (await list(blank)).secrets.length,
-        ]).toStrictEqual([1, 0, 0]);
+        expect(listed.map((one) => one.secrets.length)).toStrictEqual([1, 0, 0]);
     });
 
     test('testTheOwnerIsAskedAtThisMacForEveryGrant', async () => {
@@ -136,8 +137,10 @@ describe('vault', () => {
         const codes: string[] = [];
         for (const [answer, secret, to] of cases) {
             mac.presence.answer = answer;
-            codes.push(code((await asked(mac, 'vault.grant', { secret, to })).error));
+            const { error } = await asked(mac, 'vault.grant', { secret, to });
+            codes.push(code(error));
         }
+        const listing = await list(mac);
 
         // Then - the owner was asked for each grant, each refusal is its own, and none was written
         expect(twice).toBe(2);
@@ -148,7 +151,7 @@ describe('vault', () => {
             'vault.presence-refused',
             'vault.no-presence',
         ]);
-        expect((await list(mac)).secrets[0]?.granted).toStrictEqual(['web']);
+        expect(listing.secrets[0]?.granted).toStrictEqual(['web']);
     });
 
     test('testARevokedGrantStopsTheNextDelivery', async () => {
@@ -157,11 +160,15 @@ describe('vault', () => {
         await must(mac, 'vault.add', { name: 'deploy-token' });
 
         // When - it is delivered before a grant, after it, and after a revoke
-        const before = await thrown(async () => await mac.vault.deliver(context, 'build', 'deploy-token'));
+        const before = await thrown(
+            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
+        );
         await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
         const delivered = await mac.vault.deliver(context, 'build', 'deploy-token');
         await must(mac, 'vault.revoke', { from: 'build', secret: 'deploy-token' });
-        const after = await thrown(async () => await mac.vault.deliver(context, 'build', 'deploy-token'));
+        const after = await thrown(
+            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
+        );
         const again = await asked(mac, 'vault.revoke', { from: 'build', secret: 'deploy-token' });
         const gone = await asked(mac, 'vault.revoke', { from: 'build', secret: 'gone' });
 
@@ -192,10 +199,14 @@ describe('vault', () => {
                 ),
         );
         mac.machines = ['web'];
-        const elsewhere = await thrown(async () => await mac.vault.deliver(context, 'build', 'deploy-token'));
+        const elsewhere = await thrown(
+            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
+        );
         mac.machines = ['build', 'web'];
         mac.keychain.locked = true;
-        const locked = await thrown(async () => await mac.vault.deliver(context, 'build', 'deploy-token'));
+        const locked = await thrown(
+            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
+        );
 
         // Then - each delivery is refused by its own rule
         expect([far, elsewhere, locked]).toStrictEqual([
@@ -215,17 +226,23 @@ describe('vault', () => {
 
         // When - it is removed past the refusing keychain, then once it answers, then delivered and removed again
         const refused = await asked(mac, 'vault.remove', { secret: 'deploy-token' });
-        const kept = (await list(mac)).secrets.length;
+        const before = await list(mac);
         mac.keychain.refusing = false;
         const removed = await must(mac, 'vault.remove', { secret: 'deploy-token' });
-        const delivered = await thrown(async () => await mac.vault.deliver(context, 'build', 'deploy-token'));
+        const delivered = await thrown(
+            async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
+        );
         const again = await asked(mac, 'vault.remove', { secret: 'deploy-token' });
+        const after = await list(mac);
 
         // Then - the refusal changed nothing, and the removal took the value, the entry and both grants
-        expect([code(refused.error), kept]).toStrictEqual(['vault.no-keychain', 1]);
         assertRemoved(removed);
-        expect(removed.ended).toStrictEqual(['build', 'web']);
-        expect([mac.keychain.items(), (await list(mac)).secrets]).toStrictEqual([[], []]);
+        expect([code(refused.error), before.secrets.length, removed.ended]).toStrictEqual([
+            'vault.no-keychain',
+            1,
+            ['build', 'web'],
+        ]);
+        expect([mac.keychain.items(), after.secrets]).toStrictEqual([[], []]);
         expect([delivered, code(again.error)]).toStrictEqual(['vault.unknown', 'vault.unknown']);
     });
 
@@ -240,7 +257,9 @@ describe('vault', () => {
             from: 'build',
             secret: 'deploy-token',
         });
-        const removed = await ask(mac.vault.calls, context, 'vault.remove', { secret: 'deploy-token' });
+        const removed = await ask(mac.vault.calls, context, 'vault.remove', {
+            secret: 'deploy-token',
+        });
         const listing = await list(mac);
 
         // Then - each asks for the word, and the vault is as it was

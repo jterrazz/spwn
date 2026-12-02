@@ -1,8 +1,8 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
-import { noSignIn } from '../../../contract/modes.ts';
 import type { SignIns } from '../../../composition.ts';
+import { noSignIn } from '../../../contract/modes.ts';
 
 // value: a field into which the owner types what a proof says, and the reasons it was shown with.
 export class Field {
