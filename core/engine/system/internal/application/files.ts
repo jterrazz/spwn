@@ -19,7 +19,7 @@ import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
 import { unpacked } from './unpack.ts';
 
-// invariant: a name traded is there, a file or a folder of the owner's, and no link.
+// invariant: a name traded is there by the name it has, a file or a folder of the owner's, and no link.
 async function traded(reach: Reach, spot: Spot): Promise<void> {
     const numbers = reach.door.constants;
     const { base, dir, name } = spot;
@@ -35,6 +35,9 @@ async function traded(reach: Reach, spot: Spot): Promise<void> {
     }
     if (stat.value.uid !== reach.kernel.self.uid) {
         throw notOwner.of(name);
+    }
+    if (!(await reach.exact(dir, base, name))) {
+        throw noFile.of(name);
     }
 }
 
@@ -147,8 +150,8 @@ export class Files implements Door {
     }
 
     // invariant: the two names are judged by their letters, then reached from one folder opened with no link followed;
-    // each must be there, a file or a folder of the owner's and no link, in a folder of the owner's closed to others,
-    // and the system trades them in one rename.
+    // each must be there by the name it has, a file or a folder of the owner's and no link, in a folder of the owner's
+    // closed to others, and the system trades them in one rename.
     async exchange(_context: Context, one: string, other: string): Promise<void> {
         const reach = this.#reach;
         const [dir, base] = await reach.folder(one);

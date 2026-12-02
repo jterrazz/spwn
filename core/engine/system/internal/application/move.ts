@@ -199,11 +199,20 @@ async function placed(
     }
 }
 
-// invariant: the folder a move takes is opened with no link followed.
+// invariant: the folder a move takes is opened with no link followed, and only by the name it has, never by another
+// case or form of it a folder that folds them would answer to.
 async function sourceOf(reach: Reach, spot: Spot): Promise<number> {
     const opened = await reach.door.openat(spot.dir, spot.base, reach.folderFlags, 0);
     if ('errno' in opened) {
         throw await reach.refusal(spot, opened.errno, noFolder);
+    }
+    try {
+        if (!(await reach.exact(spot.dir, spot.base, spot.name))) {
+            throw noFolder.of(spot.name);
+        }
+    } catch (error) {
+        await reach.close(opened.value);
+        throw error;
     }
     return opened.value;
 }

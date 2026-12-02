@@ -37,8 +37,10 @@ export type Bounds = {
 // - `unpack`: the archive lands whole at `into`, a name nothing holds, or nothing lands.
 // - `erase`: a discard, so a folder goes by one path under one rule.
 // - `move`: no file is lost: every file is copied beside `to`, read back and held to its sum, landed in one rename
-//   that never replaces, and only then taken from `from`, each file only while its bytes still sum to what landed.
-// - `exchange`: two names of one folder, each a file or a folder and neither a link, trade places in one step.
+//   that never replaces, and only then taken from `from`, each file only while its bytes still sum to what landed;
+//   `from` is reached only by the name it has, never by another case or form of it.
+// - `exchange`: two names of one folder, each a file or a folder and neither a link, each reached only by the name it
+//   has, trade places in one step.
 // - `unlink`: a name is taken away as a link only when it is a link that holds the target, written as it is said.
 // - `discard`: a folder is removed whole, or nothing of it is, judged before anything goes, and it leaves its name in
 //   one rename before the first file goes; a link under it is removed and never followed.
