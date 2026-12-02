@@ -2,9 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { fixedKey, toolchain } from '../__setup__/facts.ts';
+import { repository } from '../__setup__/repository.ts';
+import type { Repository } from '../__setup__/repository.ts';
 import { treeOf } from '../__setup__/tree.ts';
-import { repository } from './__setup__/repository.ts';
-import type { Repository } from './__setup__/repository.ts';
 
 const made: Repository[] = [];
 

@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 import type { Input } from '../__setup__/observe.ts';
 import { observe } from '../__setup__/observe.ts';
+import { repository } from '../__setup__/repository.ts';
+import type { Repository } from '../__setup__/repository.ts';
 import { lookup, record } from '../__setup__/store.ts';
 import { keyed, treeOf } from '../__setup__/tree.ts';
-import { repository } from './__setup__/repository.ts';
-import type { Repository } from './__setup__/repository.ts';
 
 // value: what a suite read: the source it tests, the names of its folder, and a file it looked for and did not find.
 const read: readonly Input[] = [
