@@ -135,15 +135,21 @@ const chance = new Set([
     'webcrypto',
 ]);
 
+// value: the globals of time, chance and the world; `Intl`'s formatters and `Temporal.Now` read the wall clock, and
+// `Function` and `eval` run text no rule reads.
 const timed = new Set([
     'Date',
+    'Function',
+    'Intl',
     'Math.random',
+    'Temporal',
     'WebSocket',
     'Worker',
     'clearImmediate',
     'clearInterval',
     'clearTimeout',
     'crypto',
+    'eval',
     'fetch',
     'navigator',
     'performance',
@@ -249,7 +255,7 @@ function real(tree: Tree, file: string): readonly string[] {
 // depth, reaches no real timer, clock, chance, process, socket, file or program but through the kernel: the system
 // brick's real adapter, the real kernel's own files, is the one place that does (TEST-SYSTEM 3.5). Of the runtime's
 // own modules it imports `node:path` and `node:crypto` alone, the second never held whole but by a dotted name; it
-// says no global of time or the world, nor reaches one through `globalThis`, `global` or `self`; and it says neither
+// says no global of time or the world (`Intl` and `Temporal` among them) nor `Function` or `eval`, nor reaches one through `globalThis`, `global` or `self`; and it says neither
 // `AbortSignal.timeout` nor `import.meta` but for a name of the module itself. The exemption is by file: a file of
 // the adapter imported by a file it does not own is exempt all the same.
 export const kernelOnly: Rule = {

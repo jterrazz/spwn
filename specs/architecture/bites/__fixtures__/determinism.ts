@@ -329,4 +329,36 @@ export const fixturesI26: readonly Fixture[] = [
         },
         says: [`${engine}: reaches node:crypto destructured: ${kernelled}`],
     },
+    {
+        rule: 'I-26',
+        breaks: 'a function built from text',
+        patch: {
+            [engine]: "export function built(): unknown {\n    return new Function('return 1')();\n}\n",
+        },
+        says: [`${engine}: says Function: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'text run by eval',
+        patch: { [engine]: "export function run(): unknown {\n    return eval('1');\n}\n" },
+        says: [`${engine}: says eval: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'the wall clock read through Intl',
+        patch: {
+            [engine]:
+                "export function shown(): string {\n    return new Intl.DateTimeFormat('en').format();\n}\n",
+        },
+        says: [`${engine}: says Intl: ${kernelled}`],
+    },
+    {
+        rule: 'I-26',
+        breaks: 'the wall clock read through Temporal',
+        patch: {
+            [engine]:
+                'export function now(): string {\n    return Temporal.Now.instant().toString();\n}\n',
+        },
+        says: [`${engine}: says Temporal: ${kernelled}`],
+    },
 ];
