@@ -8,6 +8,14 @@ import { ending } from './__setup__/ending.ts';
 
 const states: string[] = [];
 
+async function drained(next: () => Promise<Uint8Array | undefined>): Promise<string> {
+    const chunks: Uint8Array[] = [];
+    for (let chunk = await next(); chunk !== undefined; chunk = await next()) {
+        chunks.push(chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
+}
+
 afterAll(() => {
     for (const state of states) {
         rmSync(state, { force: true, recursive: true });
@@ -105,6 +113,24 @@ describe('spawned', () => {
 
         // Then - the program it runs from is this process's own
         expect(kernel.self.executable).toBe(process.execPath);
+    });
+
+    test('a program is handed no variable of this process, only the environment it is given', async () => {
+        // Given - a program that prints its environment, handed one variable, while this process has a PATH
+        const kernel = realKernel(ending);
+        const started = await kernel.spawn({
+            args: [],
+            environment: { A: '1' },
+            program: '/usr/bin/env',
+            session: false,
+            streams: 'piped',
+        });
+        const child = 'value' in started ? started.value : undefined;
+        await child?.end();
+        const printed = child === undefined ? '' : await drained(child.output);
+
+        // Then - it holds the one variable, and nothing of this process's own
+        expect([printed, await child?.exited]).toStrictEqual(['A=1\n', { code: 0 }]);
     });
 
     test('a signal is sent to one process or one group, named by a whole number, never to every one', async () => {
