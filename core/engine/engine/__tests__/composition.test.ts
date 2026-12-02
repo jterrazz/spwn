@@ -9,10 +9,13 @@ describe('composition', () => {
             env: { HOME: '/tmp/home', SPWN_SYSTEM: 'emulated', XDG_STATE_HOME: '/tmp/elsewhere' },
         });
 
-        // Then - the composition exports the calls it serves and the home alone, and reads it as it was given
+        // Then - the composition exports its calls, its composition, its channels and guards, the doors of a Mac, and the home read as given
         expect([run.exitCode, JSON.parse(run.stdout.toString())]).toStrictEqual([
             0,
-            { exported: ['calls', 'home'], home: '/tmp/home' },
+            {
+                exported: ['calls', 'channels', 'compose', 'guards', 'home', 'loginOf', 'sheetOf'],
+                home: '/tmp/home',
+            },
         ]);
     });
 });

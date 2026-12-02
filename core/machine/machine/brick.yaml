@@ -143,18 +143,11 @@ publishes:
                 machine.bad-mount,
                 machine.taken,
                 machine.no-image,
-                machine.released,
                 machine.host-failed,
             ]
-        machines.stop: [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
+        machines.stop: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.restart:
-            [
-                machine.bad-name,
-                machine.no-machine,
-                machine.two-macs,
-                machine.released,
-                machine.host-failed,
-            ]
+            [machine.bad-name, machine.no-machine, machine.two-macs, machine.host-failed]
         machines.edit:
             [
                 machine.bad-name,
@@ -163,7 +156,6 @@ publishes:
                 machine.small-disk,
                 machine.taken,
                 machine.running,
-                machine.released,
                 machine.host-failed,
             ]
         machines.cleanup: [machine.bad-name, machine.no-machine, machine.kept, machine.host-failed]
@@ -174,7 +166,6 @@ publishes:
                 machine.elsewhere,
                 machine.not-running,
                 machine.unpinned,
-                machine.released,
                 machine.host-failed,
             ]
         machines.exec:
@@ -185,7 +176,6 @@ publishes:
                 machine.elsewhere,
                 machine.not-running,
                 machine.unpinned,
-                machine.released,
                 machine.host-failed,
             ]
         machines.cp:
@@ -197,27 +187,14 @@ publishes:
                 machine.exists,
                 machine.unpinned,
                 machine.unreached,
-                machine.released,
                 machine.host-failed,
             ]
         machines.logs:
-            [
-                machine.bad-name,
-                machine.no-machine,
-                machine.bad-lines,
-                machine.released,
-                machine.host-failed,
-            ]
+            [machine.bad-name, machine.no-machine, machine.bad-lines, machine.host-failed]
         machines.unlock: [machine.no-mac, machine.unaddressed, machine.host-failed]
         machines.wake: [machine.bad-wake, machine.no-mac, machine.unaddressed, machine.host-failed]
         machines.delete:
-            [
-                machine.bad-name,
-                machine.no-machine,
-                machine.running,
-                machine.released,
-                machine.host-failed,
-            ]
+            [machine.bad-name, machine.no-machine, machine.running, machine.host-failed]
         machines.list: [machine.host-failed]
         machines.show: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.start:
@@ -229,7 +206,6 @@ publishes:
                 machine.unlocked,
                 machine.unpinned,
                 machine.unreached,
-                machine.released,
                 machine.host-failed,
             ]
         machines.watch: [machine.host-failed]
