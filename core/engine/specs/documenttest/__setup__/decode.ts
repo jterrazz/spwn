@@ -43,9 +43,10 @@ export function kinds(): readonly string[] {
 type Field = { readonly key: string; readonly type: string };
 
 // value: what the kernel's page declares, read from its source as Go's reflection read its types: the fields of each
-// type of fields, and the word each kind says under `kind`.
+// type of fields, the word each kind says under `kind`, and the types that are a list of words, each held as text.
 type Declared = {
     readonly fields: ReadonlyMap<string, readonly Field[]>;
+    readonly texts: ReadonlySet<string>;
     readonly words: ReadonlyMap<string, string>;
 };
 
@@ -74,7 +75,12 @@ function declaredOf(): Declared {
             return word === undefined ? [] : [[one.groups?.name ?? '', word] as const];
         }),
     );
-    return { fields, words };
+    const texts = new Set(
+        [...sources.matchAll(/export type (?<name>\w+) = '[^']*'(?: \| '[^']*')*;/gu)].map(
+            (one) => one.groups?.name ?? '',
+        ),
+    );
+    return { fields, texts, words };
 }
 
 const declared = declaredOf();
@@ -106,6 +112,31 @@ function unionOf(type: string): string | undefined {
     return Object.keys(closed).find((name) => name === type);
 }
 
+// value: what JavaScript calls the value a leaf holds, by the type it is declared: a text, a word of a list included, a
+// number, or a yes or no; none for a type that is no leaf.
+function leafOf(type: string): 'boolean' | 'number' | 'string' | undefined {
+    if (type === 'number' || type === 'boolean') {
+        return type;
+    }
+    return type === 'string' || /^'[^']*'$/u.test(type) || declared.texts.has(type)
+        ? 'string'
+        : undefined;
+}
+
+// value: the kind of a value of the JSON a document is written in, in the words a refusal says it.
+function writtenAs(raw: unknown): string {
+    if (Array.isArray(raw)) {
+        return 'a list';
+    }
+    const named: Readonly<Record<string, string>> = {
+        boolean: 'a yes or no',
+        number: 'a number',
+        object: 'an object',
+        string: 'a text',
+    };
+    return named[typeof raw] ?? `a ${typeof raw}`;
+}
+
 function into(raw: unknown, type: string, at: string): void {
     if (raw === null) {
         return;
@@ -128,6 +159,13 @@ function into(raw: unknown, type: string, at: string): void {
     }
     if (declared.fields.has(holds)) {
         intoStruct(raw, holds, at);
+        return;
+    }
+    const leaf = leafOf(holds);
+    if (leaf !== undefined) {
+        if (typeof raw !== leaf) {
+            throw new TypeError(`${at}: json: ${writtenAs(raw)} is written where ${holds} is held`);
+        }
         return;
     }
     if (objectOf(raw) !== undefined && !holds.startsWith('Readonly<Record<')) {
@@ -191,18 +229,16 @@ function intoFields(keys: Readonly<Record<string, unknown>>, type: string, at: s
     }
 }
 
-// invariant: the document read is the one judged: what was written, every key of it given a place by the kernel.
-function isPage(_read: unknown): _read is Page {
-    return true;
+// invariant: the document read is judged whole, or the reading throws and no page is handed.
+function judged(read: unknown): asserts read is Page {
+    intoStruct(read, 'Document', 'document');
 }
 
 // invariant: a document written as the desktop app writes one is read into the kernel's own types, so the kernel
-// judges it: each value of a closed list by the word under its `kind`, and a key the kernel has no place for refused.
+// judges it: each value of a closed list by the word under its `kind`, each text, number and yes or no by its kind, and
+// a key the kernel has no place for refused.
 export function document(raw: string): Page {
     const read: unknown = JSON.parse(raw);
-    intoStruct(read, 'Document', 'document');
-    if (!isPage(read)) {
-        throw new TypeError('document: the kernel reads no document');
-    }
+    judged(read);
     return read;
 }
