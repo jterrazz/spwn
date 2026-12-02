@@ -20,7 +20,8 @@ function lay(root: string, files: Readonly<Record<string, string>>): void {
     }
 }
 
-// value: a repository of three zones: `core/one`, whose two Go tests are one twinned and one owed, and whose call the
+// value: a repository of three zones: `core/one`, whose three Go tests are one twinned, one owed and one a row of
+// divergences.md drops, and whose call the
 // port declares; `core/two`, whose Go test has no twin and whose call the port does not declare, though a recording asks
 // it; `core/three`, whose call the port does not declare and a line of untranslated.txt owes.
 function repository(): string {
@@ -32,11 +33,15 @@ function repository(): string {
             { call: 'two.show', input: {}, told: {} },
             { call: 'two.show', input: { x: 1 }, told: {} },
         ]),
-        'core/one/__tests__/one.test.ts': "test('testAlpha', () => {});\n",
+        'core/one/__tests__/one.test.ts':
+            "test.each([\n    ['a', (1 + 1).toString()],\n])('testAlpha: %s', () => {});\n",
         'core/one/one.go': 'var read = call.Declaration{\n\tName: "one.read",\n}\n',
-        'core/one/one_test.go': 'func TestAlpha(t *testing.T) {}\nfunc TestBeta(t *testing.T) {}\n',
         'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
         'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
+        'core/one/one_test.go':
+            'func TestAlpha(t *testing.T) {}\nfunc TestBeta(t *testing.T) {}\nfunc TestDelta(t *testing.T) {}\n',
+        'specs/port/divergences.md':
+            "## The kernel's port\n\n| Case | The oracle | Now | Asked by | Red |\n| --- | --- | --- | --- | --- |\n| a delta | it writes one | it writes none | a plan row | `core/one/one_test.go` › TestDelta |\n",
         'core/three/three.go': 'var show = call.Declaration{\n\tName: "three.show",\n}\n',
         'specs/port/untranslated.txt':
             'core/one/one_test.go::TestBeta owed by T1-KERNEL: needs the system brick\ncall::three.show owed by T4-THREE: the port does not declare it yet\n',

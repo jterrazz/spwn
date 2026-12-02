@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { untranslated } from './ledger.ts';
+import { divergences, untranslated } from './ledger.ts';
 import type { Named, Untranslated } from './ledger.ts';
 import { callBy } from './owing.ts';
 
@@ -11,6 +11,7 @@ import { callBy } from './owing.ts';
 export type Facts = {
     readonly calls: readonly string[];
     readonly declared: ReadonlySet<string>;
+    readonly dropped: ReadonlySet<string>;
     readonly goTests: readonly Named[];
     readonly owedCalls: ReadonlySet<string>;
     readonly owed: readonly Untranslated[];
@@ -39,7 +40,7 @@ const skipped = new Set(['.artifacts', '.git', 'node_modules']);
 const recording = 'app/desktop/specs/pages/engine.json';
 const calledOf = /^\s*Name:\s+"(?<call>[a-z-]+\.[a-z-]+)"/gmu;
 const testOf = /^func (?<name>Test\w+)\(/gmu;
-const titleOf = /\b(?:test|it)\(\s*'(?<title>[^']+)'/gu;
+const titleOf = /['"`](?<title>test[A-Z]\w*)(?=[:'"`])/gu;
 
 function files(root: string, folder: string): readonly string[] {
     return readdirSync(join(root, folder), { withFileTypes: true }).flatMap((entry) => {
@@ -104,6 +105,11 @@ export function facts(root: string, zone: string, declared: ReadonlySet<string>)
             .flatMap((one) => matched(text(root, one), calledOf, 'call'))
             .toSorted(),
         declared,
+        dropped: new Set(
+            divergences(text(root, 'specs/port/divergences.md')).rows.flatMap((row) =>
+                row.tests.map((one) => `${one.path}::${one.name}`),
+            ),
+        ),
         goTests: found
             .filter((one) => one.endsWith('_test.go'))
             .flatMap((one) =>
@@ -143,7 +149,10 @@ export function compares(found: Facts): readonly string[] {
 function twinless(found: Facts): readonly string[] {
     const owes = new Set(found.owed.map((one) => `${one.path}::${one.name}`));
     return found.goTests
-        .filter((one) => !found.titles.has(twin(one.name)) && !owes.has(`${one.path}::${one.name}`))
+        .filter((one) => {
+            const key = `${one.path}::${one.name}`;
+            return !found.titles.has(twin(one.name)) && !owes.has(key) && !found.dropped.has(key);
+        })
         .map(
             (one) =>
                 `${one.path}::${one.name} has no twin \`${twin(one.name)}\` and no line of untranslated.txt`,
@@ -182,7 +191,7 @@ function ceilingsOf(found: Facts, ceilings: Ceilings): readonly string[] {
     ];
 }
 
-// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned or owed,
+// invariant: a zone matches when each of the five things a machine can hold is whole: every Go test twinned, owed or dropped by a row of divergences.md,
 // `bun test` of the zone green, every call of the zone compared by the differential with its recorded lines among
 // them, the differential green when the zone has a call it compares, and no ceiling raised; what no machine holds
 // is printed beside the answer, never counted in it. A ledger line that is no line is a thing missing too.
