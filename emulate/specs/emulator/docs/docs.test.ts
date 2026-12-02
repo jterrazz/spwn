@@ -75,7 +75,7 @@ describe('docs', () => {
             paths.includes(index),
             paths.includes(bellsPage),
             paths.length,
-        ]).toStrictEqual([34, 6, true, true, 42]);
+        ]).toStrictEqual([34, 8, true, true, 44]);
     });
 
     test("a program's page says each case's ground, command and answer, and who attested it, when", () => {
