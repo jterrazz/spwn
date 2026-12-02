@@ -154,8 +154,8 @@
         ".local/state/spwn-next folder 700",
         ".local/state/spwn-next/engine.lock file 600 264b302d7ac264f3dcaad91e535db5b549b19d3d49b61b4a9db18e1569aa8acd",
         ".local/state/spwn-next/logs folder 700",
-        ".local/state/spwn-next/logs/engine.log file 600 6e279acf122d9154b841e33d486060c74011279f176f2af79ea25cacf40e6395",
-        ".local/state/spwn-next/memory.db file 600 078e308a224430b1403684e91c034a49aac9d213ce8e297c9692bb0fcda5ee47"
+        ".local/state/spwn-next/logs/engine.log file 600 21bc3a1314b4dd44b2d812fb60f6080dfc8cde1925ff8b6abb1ec7c63bee088e",
+        ".local/state/spwn-next/memory.db file 600 1750573d886880780bb1a75a4cb7f270289e1a5576f439c44997dff3ae478d8a"
     ],
     "settled": {
         "ran": [],
@@ -179,7 +179,7 @@
         "{\"call\":\"devices.show\",\"input\":{\"device\":\"spwn\"}}": "{\"failure\":{\"code\":\"device.unknown\",\"type\":\"not-found\",\"when\":\"this Mac paired no device of that name\",\"repair\":\"run `spwn devices list` to read the name of each device\",\"subject\":\"spwn\"}}\n",
         "{\"call\":\"devices.show\",\"input\":{\"device\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"devices.show\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
         "{\"call\":\"engine.status\",\"input\":{\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"engine.status\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
-        "{\"call\":\"memory.dump\",\"input\":{}}": "{\"answer\":{\"rows\":[{\"store\":\"journal.lines\",\"key\":\"2026-12-02T21:26:50.887329461Z/000000\",\"document\":\"{\\\"kind\\\":\\\"journal-line\\\",\\\"at\\\":\\\"2026-12-02T21:26:50.887329461Z\\\",\\\"call\\\":\\\"devices.forget\\\",\\\"outcome\\\":\\\"refused\\\",\\\"failure\\\":\\\"device.unknown\\\"}\"},{\"store\":\"journal.lines\",\"key\":\"2026-12-02T21:26:50.906238474Z/000001\",\"document\":\"{\\\"kind\\\":\\\"journal-line\\\",\\\"at\\\":\\\"2026-12-02T21:26:50.906238474Z\\\",\\\"call\\\":\\\"devices.forget\\\",\\\"outcome\\\":\\\"refused\\\",\\\"failure\\\":\\\"call.bad-input\\\"}\"}]}}\n",
+        "{\"call\":\"memory.dump\",\"input\":{}}": "{\"answer\":{\"rows\":[{\"store\":\"journal.lines\",\"key\":\"\\u003ctime\\u003e/000000\",\"document\":\"{\\\"kind\\\":\\\"journal-line\\\",\\\"at\\\":\\\"\\u003ctime\\u003e\\\",\\\"call\\\":\\\"devices.forget\\\",\\\"outcome\\\":\\\"refused\\\",\\\"failure\\\":\\\"device.unknown\\\"}\"},{\"store\":\"journal.lines\",\"key\":\"\\u003ctime\\u003e/000001\",\"document\":\"{\\\"kind\\\":\\\"journal-line\\\",\\\"at\\\":\\\"\\u003ctime\\u003e\\\",\\\"call\\\":\\\"devices.forget\\\",\\\"outcome\\\":\\\"refused\\\",\\\"failure\\\":\\\"call.bad-input\\\"}\"}]}}\n",
         "{\"call\":\"memory.dump\",\"input\":{\"store\":\"spwn\"}}": "{\"failure\":{\"code\":\"memory.no-store\",\"type\":\"not-found\",\"when\":\"the memory keeps no store of that name\",\"repair\":\"print the whole memory to read the name of each store\",\"subject\":\"spwn\"}}\n",
         "{\"call\":\"memory.dump\",\"input\":{\"store\":\"spwn\",\"undeclared\":true}}": "{\"failure\":{\"code\":\"call.bad-input\",\"type\":\"refused\",\"when\":\"the input is not the document the call reads\",\"repair\":\"send only the inputs the call's help lists\",\"subject\":\"memory.dump\",\"said\":\"json: unknown field \\\"undeclared\\\"\"}}\n",
         "{\"call\":\"memory.reset\",\"input\":{},\"typed\":\"reset\"}": "{\"answer\":{\"emptied\":[\"activity.samples\",\"awake.ends\",\"awake.lid\",\"machinefile.applied\",\"machinefile.follows\",\"machinefile.nights\",\"ports.ports\",\"servers.check\"]}}\n",
