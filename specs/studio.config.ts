@@ -25,6 +25,8 @@ export default defineConfig({
                     'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
                 'port/__setup__/plan.ts':
                     'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
+                'runner/__setup__/run.ts':
+                    'the runner `make run` and the hub run: the gate sharded over the guests, each pass reused by the content of what it read',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
@@ -34,6 +36,7 @@ export default defineConfig({
             adapters: 'the stories of a real adapter, the real sshd among them',
             architecture: 'the rules of the tree, each with the fixtures that prove it bites',
             port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
+            runner: 'the runner of the gate: its suites sharded over the guests, each pass reused by the content of what it read',
             shipped:
                 'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
             systems: 'the fake systems and what real systems attested',

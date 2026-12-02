@@ -81,7 +81,7 @@ PORT_GUEST  := ./specs/port/differential
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots run
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -219,6 +219,12 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel
 	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
 	bun specs/port/__setup__/layer-run.ts $(LAYER) $(VITEST_ONLY)
+
+# invariant: `make run` is the merger's gate on one host, its suites each run from a clean clone under strace, and a
+# pass reused only while every path of git it read, listed or looked for is valued as it was, under the same toolchain
+# (`specs/runner/README.md`); it refuses a clone that differs from its commit. `make check` stays the uncached verdict.
+run: bun ## The merger's gate on this host, each pass reused while what it read is unchanged: CACHE=on|off, SUITES=<id,...>, STORE=<folder>
+	bun specs/runner/__setup__/run.ts local --store $(or $(STORE),$(HOME)/.cache/spwn-tests) --cache $(or $(CACHE),on) $(if $(SUITES),--only $(SUITES))
 
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }

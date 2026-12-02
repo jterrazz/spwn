@@ -1,0 +1,128 @@
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+
+import { fixedKey, toolchain } from './facts.ts';
+import { observe } from './observe.ts';
+import type { Input } from './observe.ts';
+import type { Suite } from './suites.ts';
+import { traceOf, traced } from './trace.ts';
+import { digestOf, keyed, treeOf } from './tree.ts';
+import type { Tree } from './tree.ts';
+
+// value: what one suite's run on one host left: its exit, how long it took, and, when it can be keyed, the fixed key
+// and the inputs it read, which the store records; `unkeyable` says why a run is never reused.
+export interface Result {
+    readonly commit: string;
+    readonly digest: string | undefined;
+    readonly exit: number;
+    readonly fixed: string;
+    readonly host: string;
+    readonly inputs: readonly Input[];
+    readonly seconds: number;
+    readonly suite: string;
+    readonly unkeyable: readonly string[];
+}
+
+// value: what the clean between two jobs keeps of a clone: what pnpm installed, the toolchain's packages and cargo's
+// build of the door, each keyed another way (`observe.ts`); every other file git does not hold is removed.
+export const kept = ['node_modules', '/.artifacts/packages', '/.artifacts/door/target'];
+
+function git(root: string, args: readonly string[]): string {
+    return Bun.spawnSync(['git', ...args], { cwd: root, stderr: 'pipe', stdout: 'pipe' }).stdout.toString();
+}
+
+export function clean(root: string): void {
+    git(root, ['reset', '-q', '--hard']);
+    git(root, ['clean', '-fdxq', ...kept.flatMap((one) => ['-e', one])]);
+}
+
+function resolver(): (path: string) => string {
+    const known = new Map<string, string>();
+    const real = (path: string): string => {
+        const found = known.get(path);
+        if (found !== undefined) {
+            return found;
+        }
+        let answer: string;
+        try {
+            answer = realpathSync(path);
+        } catch {
+            const parent = dirname(path);
+            answer = parent === path ? path : join(real(parent), basename(path));
+        }
+        known.set(path, answer);
+        return answer;
+    };
+    return real;
+}
+
+// value: strace's arguments: follow every process, filter the calls in the kernel, print each descriptor's path and
+// each name whole, and print no signal or exit.
+function tracing(file: string): string[] {
+    return ['strace', '-f', '--seccomp-bpf', '-y', '-qq', '-s', '65536', '-e', `trace=${traced.join(',')}`, '-e', 'signal=none', '-o', file];
+}
+
+function traceable(): boolean {
+    return process.platform === 'linux' && Bun.which('strace') !== null;
+}
+
+interface Read {
+    readonly digest: string | undefined;
+    readonly inputs: readonly Input[];
+    readonly unkeyable: readonly string[];
+}
+
+function readTrace(root: string, tree: Tree, file: string, cleanAtStart: boolean): Read {
+    const trace = traceOf(readFileSync(file, 'utf8'));
+    const observation = keyed(observe(trace.accesses, realpathSync(root), resolver()), tree, trace.cut);
+    const unkeyable = cleanAtStart
+        ? observation.unkeyable
+        : ['the clone differed from its commit when the run began', ...observation.unkeyable];
+    return {
+        digest: unkeyable.length === 0 ? digestOf(tree, observation.inputs) : undefined,
+        inputs: observation.inputs,
+        unkeyable,
+    };
+}
+
+// invariant: a run is keyed only when it began in a clone equal to its commit and ran under strace; a run anywhere
+// else (no strace, macOS, the cache off) still gives its exit, and is never kept.
+export async function runJob(root: string, suite: Suite, out: string, cache: boolean): Promise<Result> {
+    mkdirSync(out, { recursive: true });
+    const cleanAtStart = git(root, ['status', '--porcelain']).trim() === '';
+    const tree = treeOf(root);
+    const fixed = fixedKey(toolchain(root, tree), suite.id, suite.command);
+    const traceFile = join(out, `${suite.id}.trace`);
+    const watched = cache && traceable();
+    const log = openSync(join(out, `${suite.id}.log`), 'w');
+    const began = performance.now();
+    const child = Bun.spawn([...(watched ? tracing(traceFile) : []), ...suite.command], {
+        cwd: root,
+        stderr: log,
+        stdin: 'ignore',
+        stdout: log,
+    });
+    const exit = await child.exited;
+    const seconds = Math.round((performance.now() - began) / 100) / 10;
+    closeSync(log);
+    const read: Read = watched
+        ? readTrace(root, tree, traceFile, cleanAtStart)
+        : { digest: undefined, inputs: [], unkeyable: [cache ? 'no strace on this host' : 'the cache is off'] };
+    rmSync(traceFile, { force: true });
+    const result: Result = {
+        commit: git(root, ['rev-parse', 'HEAD']).trim(),
+        exit,
+        fixed,
+        host: hostname(),
+        seconds,
+        suite: suite.id,
+        ...read,
+    };
+    writeFileSync(join(out, `${suite.id}.json`), `${JSON.stringify(result)}\n`);
+    return result;
+}
+
+export function resultAt(file: string): Result | undefined {
+    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Result) : undefined;
+}
