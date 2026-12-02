@@ -187,7 +187,8 @@ export function read(way: Doorway, fd: number, count: number): Uint8Array {
     return Uint8Array.from(bytes);
 }
 
-// invariant: a read of no byte asks the system nothing, as Bun's `readSync` answers it at once, whatever the descriptor.
+// invariant: a read or a write of no byte asks the system nothing, as Bun's `readSync` and `writeSync` answer it at
+// once, whatever the descriptor: a write of nothing past the end makes the file no longer.
 
 // invariant: a write puts every byte at the place it is given, the gap before it filled with zeros, and moves no read; a
 // file opened to append is never written at a place (EINVAL), as the real kernel refuses it on both systems.
@@ -195,6 +196,9 @@ export function write(way: Doorway, fd: number, bytes: Uint8Array, at: number): 
     const place = whole(at, Number.MAX_SAFE_INTEGER);
     if (way.descriptors.has(fd) && way.descriptors.description(fd).append) {
         refuse('EINVAL');
+    }
+    if (bytes.length === 0) {
+        return 0;
     }
     const description = way.descriptors.description(fd);
     if (!description.writable) {
