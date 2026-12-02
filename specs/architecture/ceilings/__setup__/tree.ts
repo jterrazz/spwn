@@ -48,6 +48,17 @@ const portsOpen = [
     '',
 ].join('\n');
 
+// value: a section of divergences whose one row excuses a Go test and a TypeScript test, and names the Go test twice.
+export const divergenceRows = [
+    '## The door',
+    '',
+    '| Verb | The oracle | Now | Asked by | Red |',
+    '| --- | --- | --- | --- | --- |',
+    '| `a` | x | y | a plan row | `b_test.go` › TestB<br>`b.test.ts` › b |',
+    '| `c` | x | y | a plan row | `b_test.go` › TestB |',
+    '',
+].join('\n');
+
 // value: a tree with a count of each kind: lists, a baseline, the API number, the port's two lists, stories that
 // answer only "Spwn is not open", one that tells, and a fixture that is never a debt.
 export function tree(
@@ -71,6 +82,7 @@ export function tree(
             'I-04 a.tsx 2 T5-DESKTOP a reason\nI-04 b.tsx 4 T5-DESKTOP a reason\n',
         'specs/port/compared.txt': 'engine.status compared\nmachines.list owed\n',
         'specs/port/stories-passing.txt': 'app/cli/specs/stories/bare/configuration.spec.yaml\n',
+        'specs/port/divergences.md': divergenceRows,
         'specs/port/untranslated.txt': 'a_test.go::TestA owed by T1-HOST: why\n',
         'specs/systems/__fixtures__/pending.txt': 'a fixture is never a debt\n',
         'specs/systems/pending.txt': 'a\nb\n',
@@ -92,7 +104,9 @@ export const written = [
     'plugin-api ceiling 7',
     'specs/architecture/baseline.txt ceiling 6',
     'specs/port/stories-passing.txt floor 1',
-    'specs/port/untranslated.txt ceiling 1',
+    'specs/port/divergences.md:go-tests ceiling 1',
+    'specs/port/untranslated.txt:calls ceiling 0',
+    'specs/port/untranslated.txt:tests ceiling 1',
     'specs/systems/pending.txt ceiling 2',
     '',
 ].join('\n');

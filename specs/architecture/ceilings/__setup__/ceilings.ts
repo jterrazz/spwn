@@ -7,7 +7,7 @@ import {
     standsFor,
 } from '../../../__setup__/told.ts';
 import { debtsOf } from '../../__setup__/bites.ts';
-import { lines, portFloors, untranslated } from './port.ts';
+import { excusedTests, lines, portCeilings, portFloors } from './port.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
@@ -109,7 +109,9 @@ const apis = [
     { name: 'api', path: 'core/extension/api.txt' },
     { name: 'plugin-api', path: 'core/plugin/api.txt' },
 ];
-const numbers = new Set(apis.map((one) => one.name));
+// value: the ceilings that stand outside the debt sum, each a count of its own that only falls: the two API numbers,
+// and the Go tests the rows of divergences.md excuse.
+const apart = new Set([...apis.map((one) => one.name), excusedTests]);
 
 // invariant: a ceiling never rises, a floor never falls, a count keeps its direction, and a count leaves the file only
 // with what it counted.
@@ -133,7 +135,7 @@ function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>):
 
 function debtOf(counts: readonly Count[]): number {
     return counts
-        .filter((one) => one.direction === 'ceiling' && !numbers.has(one.name))
+        .filter((one) => one.direction === 'ceiling' && !apart.has(one.name))
         .reduce((sum, one) => sum + one.count, 0);
 }
 
@@ -244,17 +246,16 @@ function apiNumber(files: Files, path: string): number {
 
 // invariant: the counts of the tree: the lines of every pending or debt list, a stories list's with the lines a
 // not-open run alone stands for; the crossings each rules' baseline owes; the number of each API; and, while the
-// port lives, its untranslated tests (a ceiling), its compared calls (a floor) and the story files that pass on the
-// TypeScript program (a floor).
+// port lives, its untranslated call lines and other lines and the Go tests its divergences excuse (three ceilings), its
+// compared calls (a floor) and the story files that pass on the TypeScript program (a floor).
 export function measure(files: Files): readonly Measured[] {
-    const owing = files.read(untranslated) === undefined ? [] : [untranslated];
-    const listed = [...found(files, ''), ...owing].map((path) => listCount(files, path));
+    const listed = found(files, '').map((path) => listCount(files, path));
     const numbered: Measured[] = apis.map((one) => ({
         count: apiNumber(files, one.path),
         direction: 'ceiling',
         name: one.name,
     }));
-    return [...listed, ...numbered, ...portFloors(files)].toSorted((left, right) =>
-        left.name < right.name ? -1 : 1,
+    return [...listed, ...numbered, ...portCeilings(files), ...portFloors(files)].toSorted(
+        (left, right) => (left.name < right.name ? -1 : 1),
     );
 }

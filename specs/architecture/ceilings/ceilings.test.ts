@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
-import { tree, without, written } from './__setup__/tree.ts';
+import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 
@@ -100,7 +100,7 @@ describe('ceilings', () => {
                 'app/cli/specs/stories/pending.txt ceiling 2',
                 'compared floor 0',
                 'specs/architecture/baseline.txt ceiling 7',
-                'specs/port/untranslated.txt ceiling 0',
+                'specs/port/untranslated.txt:tests ceiling 0',
                 'specs/systems/pending.txt ceiling 2',
                 '',
             ].join('\n'),
@@ -145,6 +145,69 @@ describe('ceilings', () => {
             'the ceiling of plugin-api rose from 7 to 8',
         ]);
         expect(() => measure(gone)).toThrow('core/plugin/api.txt is not in the tree');
+    });
+
+    test('the untranslated ceiling is two counts, call lines and test lines, so a call declared frees no slot for a test', () => {
+        // Given - the reader's attack: one call line owed where there was none, and a second test line; then a base whose call line went for a test line
+        const grown = measure(
+            filesOf(
+                tree({
+                    'specs/port/untranslated.txt':
+                        'call::a.b owed by T1-X: why\na_test.go::TestA owed by T1-HOST: why\na_test.go::TestC owed by T1-HOST: why\n',
+                }),
+            ),
+        );
+        const base = countsOf(
+            written.replace('untranslated.txt:calls ceiling 0', 'untranslated.txt:calls ceiling 1'),
+        ).counts;
+        const traded = countsOf(
+            written.replace('untranslated.txt:tests ceiling 1', 'untranslated.txt:tests ceiling 2'),
+        ).counts;
+        const counted = new Set(grown.map((one) => one.name));
+
+        // Then - each count is held by itself, and the trade is the test ceiling rising, whatever the sum
+        expect(held(countsOf(written).counts, grown)).toStrictEqual([
+            'specs/port/untranslated.txt:calls counts 1, above its ceiling of 0',
+            'specs/port/untranslated.txt:tests counts 2, above its ceiling of 1',
+        ]);
+        expect(loosened(base, traded, counted)).toStrictEqual([
+            'the ceiling of specs/port/untranslated.txt:tests rose from 1 to 2',
+        ]);
+    });
+
+    test('the Go tests a divergence row excuses are a ceiling of their own, each counted once, outside the debt sum', () => {
+        // Given - the tree's one Go test named by two rows beside a TypeScript test; a row excusing a second Go test; the file gone while the port lives
+        const standing = measure(filesOf(tree()));
+        const excused = measure(
+            filesOf(
+                tree({
+                    'specs/port/divergences.md': `${divergenceRows}| \`d\` | x | y | a plan row | \`c_test.go\` › TestC |\n`,
+                }),
+            ),
+        );
+        const raised = countsOf(
+            written.replace(
+                'divergences.md:go-tests ceiling 1',
+                'divergences.md:go-tests ceiling 2',
+            ),
+        ).counts;
+        const gone = filesOf(without('specs/port/divergences.md'));
+
+        // Then - one test counted, a second is above its ceiling, raising it is named alone, and the file cannot leave before the port
+        expect(
+            standing.find((one) => one.name === 'specs/port/divergences.md:go-tests')?.count,
+        ).toBe(1);
+        expect(held(countsOf(written).counts, excused)).toStrictEqual([
+            'specs/port/divergences.md:go-tests counts 2, above its ceiling of 1',
+        ]);
+        expect(
+            loosened(
+                countsOf(written).counts,
+                raised,
+                new Set(['specs/port/divergences.md:go-tests']),
+            ),
+        ).toStrictEqual(['the ceiling of specs/port/divergences.md:go-tests rose from 1 to 2']);
+        expect(() => measure(gone)).toThrow('specs/port/divergences.md is not in the tree while');
     });
 
     test('the floor of compared calls cannot leave while the port lives', () => {
