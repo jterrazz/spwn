@@ -154,7 +154,7 @@
         ".local/state/spwn-next folder 700",
         ".local/state/spwn-next/engine.lock file 600 264b302d7ac264f3dcaad91e535db5b549b19d3d49b61b4a9db18e1569aa8acd",
         ".local/state/spwn-next/logs folder 700",
-        ".local/state/spwn-next/logs/engine.log file 600 7fd9f174888186ab9ca207b030111acc8bcd97a1bd8bd94dfa95587e6d71bff3",
+        ".local/state/spwn-next/logs/engine.log file 600 71a6028c37258e0f54187711386c3cb0a9719a20f9913ea85b643dec0c87a683",
         ".local/state/spwn-next/memory.db file 600 7d5f4731e81a51c70667c6effa1bd4eb042ddf22ca59547fd8f14ab69ae2ac39"
     ],
     "settled": {
