@@ -105,7 +105,8 @@ function wordsOf(add: Add, before: readonly Meaning[], after: readonly Meaning[]
 }
 
 function arms(add: Add, before: readonly Choice[], after: readonly Choice[]): void {
-    const all = (groups: readonly Choice[]): string[] => groups.flatMap((group) => group.arms.map((one) => `${group.id}.${one}`));
+    const all = (groups: readonly Choice[]): string[] =>
+        groups.flatMap((group) => group.arms.map((one) => `${group.id}.${one}`));
     const was = all(before);
     const is = all(after);
     const word = (arm: string): string => arm.slice(arm.indexOf('.') + 1);
@@ -141,12 +142,17 @@ function presented(field: Field): string {
 }
 
 function field(changes: Change[], at: string, old: Field, now: Field): void {
-    const add: Add = (what, was, is, older, newer) => changes.push({ is, newer, older, path: at, was, what });
+    const add: Add = (what, was, is, older, newer) =>
+        changes.push({ is, newer, older, path: at, was, what });
     if (old.presence !== always && now.presence === always) {
         add('made-required', old.presence, now.presence, false, true);
     } else if (old.presence === always && now.presence !== always) {
         add('made-optional', old.presence, now.presence, true, false);
-    } else if (old.presence === fallback && now.presence === fallback && old.default !== now.default) {
+    } else if (
+        old.presence === fallback &&
+        now.presence === fallback &&
+        old.default !== now.default
+    ) {
         add('default', old.default, now.default, false, false);
     }
     differ(changes, at, old.shape, now.shape);
@@ -172,9 +178,23 @@ function keys(changes: Change[], path: string, before: Shape, after: Shape): voi
         const now = after.fields.find((one) => one.key === key);
         const at = joined(path, key);
         if (old === undefined && now !== undefined) {
-            changes.push({ is: presented(now), newer: false, older: now.presence !== always, path: at, was: '', what: 'key-added' });
+            changes.push({
+                is: presented(now),
+                newer: false,
+                older: now.presence !== always,
+                path: at,
+                was: '',
+                what: 'key-added',
+            });
         } else if (now === undefined && old !== undefined) {
-            changes.push({ is: '', newer: old.presence !== always, older: false, path: at, was: presented(old), what: 'key-removed' });
+            changes.push({
+                is: '',
+                newer: old.presence !== always,
+                older: false,
+                path: at,
+                was: presented(old),
+                what: 'key-removed',
+            });
         } else if (old !== undefined && now !== undefined) {
             field(changes, at, old, now);
         }
@@ -182,7 +202,8 @@ function keys(changes: Change[], path: string, before: Shape, after: Shape): voi
 }
 
 function differ(changes: Change[], path: string, before: Shape, after: Shape): void {
-    const add: Add = (what, was, is, older, newer) => changes.push({ is, newer, older, path, was, what });
+    const add: Add = (what, was, is, older, newer) =>
+        changes.push({ is, newer, older, path, was, what });
     if (before.form !== after.form) {
         add('form', typed(before), typed(after), false, false);
         return;

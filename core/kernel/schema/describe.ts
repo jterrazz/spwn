@@ -7,12 +7,17 @@ const carries: unique symbol = Symbol('carries');
 // alone, the value it carries, so what is declared and what is handed across cannot disagree.
 export type Wired<T> = {
     readonly [carries]?: T;
-    readonly described: (seen: readonly string[], written: Readonly<Record<string, string>>) => Shape;
+    readonly described: (
+        seen: readonly string[],
+        written: Readonly<Record<string, string>>,
+    ) => Shape;
 };
 
 export type Carried<W> = W extends Wired<infer T> ? T : never;
 
-function form<T>(made: (seen: readonly string[], written: Readonly<Record<string, string>>) => Shape): Wired<T> {
+function form<T>(
+    made: (seen: readonly string[], written: Readonly<Record<string, string>>) => Shape,
+): Wired<T> {
     return { described: made };
 }
 
@@ -26,7 +31,11 @@ type Always<F extends Keyed> = {
 };
 
 type Maybe<F extends Keyed> = {
-    readonly [K in keyof F as F[K] extends Sometimes<unknown> ? K : never]?: F[K] extends Sometimes<infer T> ? T : never;
+    readonly [K in keyof F as F[K] extends Sometimes<unknown> ? K : never]?: F[K] extends Sometimes<
+        infer T
+    >
+        ? T
+        : never;
 };
 
 type Flat<T> = { [K in keyof T]: T[K] };
@@ -43,7 +52,11 @@ function byBytes(one: string, other: string): number {
     return Buffer.compare(Buffer.from(one), Buffer.from(other));
 }
 
-function fieldsOf(fields: Keyed, seen: readonly string[], written: Readonly<Record<string, string>>): Field[] {
+function fieldsOf(
+    fields: Keyed,
+    seen: readonly string[],
+    written: Readonly<Record<string, string>>,
+): Field[] {
     const listed = Object.entries(fields).map(([key, held]) =>
         'sometimes' in held
             ? fielded(key, held.sometimes.described(seen, {}), sometimes)
@@ -72,8 +85,10 @@ export const wire = {
                 : shaped('object', { fields: fieldsOf(fields, [...seen, name], written) }),
         ),
     instant: (): Wired<string> => form(() => shaped('text', { limits: [limited('instant')] })),
-    lazy: <T>(held: () => Wired<T>): Wired<T> => form((seen, written) => held().described(seen, written)),
-    list: <T>(of: Wired<T>): Wired<readonly T[]> => form((seen) => shaped('list', { of: of.described(seen, {}) })),
+    lazy: <T>(held: () => Wired<T>): Wired<T> =>
+        form((seen, written) => held().described(seen, written)),
+    list: <T>(of: Wired<T>): Wired<readonly T[]> =>
+        form((seen) => shaped('list', { of: of.described(seen, {}) })),
     map: <T>(of: Wired<T>): Wired<Readonly<Record<string, T>>> =>
         form((seen) => shaped('map', { of: of.described(seen, {}) })),
     number: (): Wired<number> => form(() => shaped('number')),
@@ -82,11 +97,15 @@ export const wire = {
     variants: <const K extends string, const V extends Readonly<Record<string, Wired<object>>>>(
         key: K,
         variants: V,
-    ): Wired<{ [W in keyof V & string]: Flat<Carried<V[W]> & { readonly [P in K]: W }> }[keyof V & string]> =>
+    ): Wired<
+        { [W in keyof V & string]: Flat<Carried<V[W]> & Readonly<Record<K, W>>> }[keyof V & string]
+    > =>
         form((seen) =>
             shaped('one-of', {
                 fields: Object.entries(variants)
-                    .map(([word, held]) => fielded(word, held.described(seen, { [key]: word }), sometimes))
+                    .map(([word, held]) =>
+                        fielded(word, held.described(seen, { [key]: word }), sometimes),
+                    )
                     .toSorted((a, b) => byBytes(a.key, b.key)),
             }),
         ),

@@ -31,12 +31,22 @@ const lax = new Document({
         name: required(string(), 'Its name.', label),
         serves: defaulted(bool(), true, 'Whether it is served.', label),
         steps: required(
-            list(object('a step', 'One thing done.', { boil: arm(way, string(), 'What is boiled.', effect), fry: arm(way, string(), 'What is fried.', effect) }), atLeast(1)),
+            list(
+                object('a step', 'One thing done.', {
+                    boil: arm(way, string(), 'What is boiled.', effect),
+                    fry: arm(way, string(), 'What is fried.', effect),
+                }),
+                atLeast(1),
+            ),
             'What is done.',
             effect,
         ),
         tags: optional(list(string(nonEmpty()), unique()), 'The words.', label),
-        heat: optional(enumOf({ says: '', value: 'low' }, { says: '', value: 'high' }), 'The fire.', effect),
+        heat: optional(
+            enumOf({ says: '', value: 'low' }, { says: '', value: 'high' }),
+            'The fire.',
+            effect,
+        ),
         note: optional(maybe(noted), 'A word.', label),
     }),
 });
@@ -60,7 +70,31 @@ function* drawn(seed: number): Generator<number> {
     }
 }
 
-const pieces = [':', '-', ' ', '\n', '[', ']', '{', '}', ',', '#', '&a', '*a', '!', "'", '"', '|', '>', '\t', '?', '<<', '\u0000', 'é', '---'];
+const pieces = [
+    ':',
+    '-',
+    ' ',
+    '\n',
+    '[',
+    ']',
+    '{',
+    '}',
+    ',',
+    '#',
+    '&a',
+    '*a',
+    '!',
+    "'",
+    '"',
+    '|',
+    '>',
+    '\t',
+    '?',
+    '<<',
+    '\u0000',
+    'é',
+    '---',
+];
 
 function mutated(raw: string, seed: number): string {
     const draw = drawn(seed);
@@ -68,12 +102,25 @@ function mutated(raw: string, seed: number): string {
     const next = (count: number): number => (draw.next().value ?? 0) % Math.max(count, 1);
     for (let round = next(4); round > 0; round--) {
         const at = next(written.length + 1);
-        written = written.slice(0, at) + (pieces[next(pieces.length)] ?? '') + written.slice(at + next(3));
+        written =
+            written.slice(0, at) +
+            (pieces[next(pieces.length)] ?? '') +
+            written.slice(at + next(3));
     }
     return written;
 }
 
-const odd = ['', 'kind: recipe\n', '- a\n- b\n', 'kind: [', 'a: &x 1\nb: *x\n', 'kind: recipe\n---\nkind: recipe\n', '\t\u0000', '{kind: recipe, steps: [{boil: 1, fry: 2}]}', '[]0'];
+const odd = [
+    '',
+    'kind: recipe\n',
+    '- a\n- b\n',
+    'kind: [',
+    'a: &x 1\nb: *x\n',
+    'kind: recipe\n---\nkind: recipe\n',
+    '\t\u0000',
+    '{kind: recipe, steps: [{boil: 1, fry: 2}]}',
+    '[]0',
+];
 
 describe('generate', () => {
     test('testWhatComesFreeFromADescriptionHolds', () => {
@@ -93,7 +140,8 @@ describe('generate', () => {
 
     test('testAPrintReadsBackAsTheSameTree', () => {
         // Given - texts that a printer could spoil: quotes, a colon, a yes or no, a number, an empty text
-        const given = 'kind: recipe\nname: "a: b"\nserves: true\nsteps:\n    - boil: "yes"\n    - fry: "\\"quoted\\""\ntags: ["1", "", "no"]\nnote: {says: "é"}\nextra: []\nmore: {}\n';
+        const given =
+            'kind: recipe\nname: "a: b"\nserves: true\nsteps:\n    - boil: "yes"\n    - fry: "\\"quoted\\""\ntags: ["1", "", "no"]\nnote: {says: "é"}\nextra: []\nmore: {}\n';
         const [root] = recipes.judge('soup.yaml', given);
         const printed = root === null ? '' : print(root);
         const [again] = recipes.judge('soup.yaml', printed);
@@ -107,15 +155,25 @@ describe('generate', () => {
 
     test('fuzzTheReadingNeverPanics', () => {
         // Given - generated documents and odd ones, each mutated over 2,000 seeds
-        const seeds = [...Array.from({ length: 8 }, (_, seed) => print(generate(recipes, seed))), ...odd];
+        const seeds = [
+            ...Array.from({ length: 8 }, (_, seed) => print(generate(recipes, seed))),
+            ...odd,
+        ];
         const faults: string[] = [];
         for (let seed = 0; seed < 2000; seed++) {
             const raw = mutated(seeds[seed % seeds.length] ?? '', seed);
             const [root, refusals] = recipes.judge('fuzz.yaml', raw);
-            const placeless = refusals.list.filter((one) => one.line < 1 || one.column < 1 || one.says === '' || one.rule === '');
+            const placeless = refusals.list.filter(
+                (one) => one.line < 1 || one.column < 1 || one.says === '' || one.rule === '',
+            );
             const printed = refusals.length === 0 && root !== null ? print(root) : '';
-            const [again, refused] = printed === '' ? [null, { length: 0 }] : recipes.judge('fuzz.yaml', printed);
-            if (placeless.length > 0 || refused.length > 0 || (again !== null && print(again) !== printed)) {
+            const [again, refused] =
+                printed === '' ? [null, { length: 0 }] : recipes.judge('fuzz.yaml', printed);
+            if (
+                placeless.length > 0 ||
+                refused.length > 0 ||
+                (again !== null && print(again) !== printed)
+            ) {
                 faults.push(JSON.stringify(raw));
             }
         }

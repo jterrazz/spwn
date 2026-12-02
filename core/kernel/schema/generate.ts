@@ -35,20 +35,32 @@ class Generator {
 
     node(shape: Shape, variant: number): Node {
         switch (shape.form) {
-            case 'text':
-                return word(fitting(shape.limits.map((one) => one.pattern).filter((one) => one !== ''), variant));
-            case 'yes-or-no':
+            case 'text': {
+                return word(
+                    fitting(
+                        shape.limits.map((one) => one.pattern).filter((one) => one !== ''),
+                        variant,
+                    ),
+                );
+            }
+            case 'yes-or-no': {
                 return new Node(yesNo, 0, 0, ['true', 'false'][this.random.intN(2)]);
-            case 'number':
+            }
+            case 'number': {
                 return new Node(number, 0, 0, String(variant + 1));
-            case 'word':
+            }
+            case 'word': {
                 return word(shape.words[variant % shape.words.length]?.value ?? '');
-            case 'list':
+            }
+            case 'list': {
                 return this.list(shape);
-            case 'object':
+            }
+            case 'object': {
                 return this.object(shape);
-            default:
+            }
+            default: {
                 throw new TypeError(`schema: no document is generated of the form ${shape.form}`);
+            }
         }
     }
 
@@ -69,7 +81,12 @@ class Generator {
 
     object(shape: Shape): Node {
         const n = new Node(mapping, 0, 0);
-        const chosen = new Map(shape.groups.map((group) => [group.id, group.arms[this.random.intN(group.arms.length)]]));
+        const chosen = new Map(
+            shape.groups.map((group) => [
+                group.id,
+                group.arms[this.random.intN(group.arms.length)],
+            ]),
+        );
         for (const field of shape.fields) {
             if (field.group !== '' && chosen.get(field.group) !== field.key) {
                 continue;
@@ -96,7 +113,9 @@ export function generate(d: Described, seed: number): Node {
     return root;
 }
 
-export function generator(seed: number): { readonly node: (shape: Shape, variant: number) => Node } {
+export function generator(seed: number): {
+    readonly node: (shape: Shape, variant: number) => Node;
+} {
     const made = new Generator(new Random(seed));
     return { node: (shape, variant) => made.node(shape, variant) };
 }
@@ -110,13 +129,28 @@ export function quoted(written: string): string {
     let out = '"';
     for (const character of written) {
         const code = character.codePointAt(0) ?? 0;
-        const short = { 8: '\\b', 9: '\\t', 10: '\\n', 12: '\\f', 13: '\\r', 34: '\\"', 92: '\\\\' }[code];
+        const short = {
+            8: String.raw`\b`,
+            9: String.raw`\t`,
+            10: String.raw`\n`,
+            12: String.raw`\f`,
+            13: String.raw`\r`,
+            34: String.raw`\"`,
+            92: String.raw`\\`,
+        }[code];
         if (short !== undefined) {
             out += short;
-        } else if (code < 0x20 || code === 0x3c || code === 0x3e || code === 0x26 || code === 0x20_28 || code === 0x20_29) {
+        } else if (
+            code < 0x20 ||
+            code === 0x3c ||
+            code === 0x3e ||
+            code === 0x26 ||
+            code === 0x20_28 ||
+            code === 0x20_29
+        ) {
             out += `\\u${code.toString(16).padStart(4, '0')}`;
         } else if (code >= 0xd8_00 && code <= 0xdf_ff) {
-            out += '\\ufffd';
+            out += String.raw`\ufffd`;
         } else {
             out += character;
         }
@@ -147,7 +181,8 @@ function flat(n: Node): string {
 
 function block(lines: string[], n: Node, indent: string): void {
     for (const [i, item] of n.items.entries()) {
-        const lead = n.form === sequence ? `${indent}- ` : `${indent}${keyed(n.keys[i] ?? word(''))}:`;
+        const lead =
+            n.form === sequence ? `${indent}- ` : `${indent}${keyed(n.keys[i] ?? word(''))}:`;
         const opens = (item.form === mapping || item.form === sequence) && item.items.length > 0;
         if (n.form === sequence && item.form === mapping && item.items.length > 0) {
             const inner: string[] = [];

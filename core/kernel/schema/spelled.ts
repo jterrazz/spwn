@@ -64,7 +64,12 @@ class Parser {
         const sign = this.peek();
         if (sign === '*' || sign === '+' || sign === '?') {
             this.next();
-            return { kind: 'repeat', max: sign === '?' ? 1 : -1, min: sign === '+' ? 1 : 0, of: atom };
+            return {
+                kind: 'repeat',
+                max: sign === '?' ? 1 : -1,
+                min: sign === '+' ? 1 : 0,
+                of: atom,
+            };
         }
         if (sign !== '{') {
             return atom;
@@ -83,21 +88,27 @@ class Parser {
     escaped(): Pattern {
         const character = this.next();
         const known = classes[character];
-        return known === undefined ? { code: character.codePointAt(0) ?? 0, kind: 'literal' } : { kind: 'class', ranges: known };
+        return known === undefined
+            ? { code: character.codePointAt(0) ?? 0, kind: 'literal' }
+            : { kind: 'class', ranges: known };
     }
 
     atom(): Pattern {
         const character = this.next();
         switch (character) {
             case '^':
-            case '$':
+            case '$': {
                 return { kind: 'none' };
-            case '.':
+            }
+            case '.': {
                 return { kind: 'any' };
-            case '\\':
+            }
+            case '\\': {
                 return this.escaped();
-            case '[':
+            }
+            case '[': {
                 return this.klass();
+            }
             case '(': {
                 if (this.source.slice(this.at, this.at + 2).join('') === '?:') {
                     this.at += 2;
@@ -106,8 +117,9 @@ class Parser {
                 this.next();
                 return inside;
             }
-            default:
+            default: {
                 return { code: character.codePointAt(0) ?? 0, kind: 'literal' };
+            }
         }
     }
 
@@ -159,22 +171,28 @@ function times(count: number, each: () => string): string {
 // once more when the variant is not the first; a choice by the variant.
 function spell(pattern: Pattern, variant: number): string {
     switch (pattern.kind) {
-        case 'literal':
+        case 'literal': {
             return String.fromCodePoint(pattern.code);
+        }
         case 'class': {
             const [low, high] = pattern.ranges[0] ?? [0x61, 0x61];
             return String.fromCodePoint(low + (variant % (high - low + 1)));
         }
-        case 'any':
+        case 'any': {
             return String.fromCodePoint(0x61 + (variant % 26));
-        case 'sequence':
+        }
+        case 'sequence': {
             return pattern.of.map((one) => spell(one, variant)).join('');
-        case 'choice':
+        }
+        case 'choice': {
             return spell(pattern.of[variant % pattern.of.length] ?? { kind: 'none' }, variant);
-        case 'repeat':
+        }
+        case 'repeat': {
             return repeat(pattern, variant);
-        default:
+        }
+        default: {
             return '';
+        }
     }
 }
 

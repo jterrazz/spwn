@@ -6,7 +6,11 @@ import type { Shape } from './shape.ts';
 
 // value: one document refused under one obligation: the generated document with one thing wrong, and the property
 // and the rule its refusal must name.
-export type Mutation = { readonly document: Node; readonly obligation: string; readonly property: string };
+export type Mutation = {
+    readonly document: Node;
+    readonly obligation: string;
+    readonly property: string;
+};
 
 function clone(n: Node): Node {
     const copy = new Node(n.form, n.line, n.column, n.text);
@@ -15,8 +19,8 @@ function clone(n: Node): Node {
     return copy;
 }
 
-function shapeAt(root: Shape, path: string): Shape | null {
-    let at: Shape | null = root;
+function shapeAt(root: Shape, path: string): null | Shape {
+    let at: null | Shape = root;
     if (path === '') {
         return at;
     }
@@ -34,7 +38,7 @@ function taken(n: Node | null, key: string): boolean {
         return false;
     }
     const at = n.keys.findIndex((one) => one.text === key);
-    if (at < 0) {
+    if (at === -1) {
         return false;
     }
     n.keys.splice(at, 1);
@@ -46,7 +50,14 @@ function set(n: Node | null, to: Node): boolean {
     if (n === null) {
         return false;
     }
-    Object.assign(n, { column: to.column, form: to.form, items: to.items, keys: to.keys, line: to.line, text: to.text });
+    Object.assign(n, {
+        column: to.column,
+        form: to.form,
+        items: to.items,
+        keys: to.keys,
+        line: to.line,
+        text: to.text,
+    });
     return true;
 }
 
@@ -54,16 +65,27 @@ function armsOf(shape: Shape, id: string): readonly string[] {
     return shape.groups.find((one) => one.id === id)?.arms ?? [];
 }
 
-type Target = { readonly at: Shape; readonly inner: Node | null; readonly object: Node | null; readonly target: Node };
+type Target = {
+    readonly at: Shape;
+    readonly inner: Node | null;
+    readonly object: Node | null;
+    readonly target: Node;
+};
 
-function located(root: Node, at: Shape, path: string): Target | null {
+function located(root: Node, at: Shape, path: string): null | Target {
     const [target] = root.at(path);
     if (target === undefined) {
         return null;
     }
-    const inner = target.form === sequence && at.form === 'list' ? (target.items[0] ?? null) : target;
+    const inner =
+        target.form === sequence && at.form === 'list' ? (target.items[0] ?? null) : target;
     const listed = at.form === 'list' && at.of?.form === 'object';
-    return { at: listed && at.of !== null ? at.of : at, inner, object: listed ? inner : target, target };
+    return {
+        at: listed && at.of !== null ? at.of : at,
+        inner,
+        object: listed ? inner : target,
+        target,
+    };
 }
 
 function missingKey(root: Node, path: string): boolean {
@@ -96,7 +118,9 @@ function paired(at: Shape, object: Node | null, id: string): boolean {
         if (key === null) {
             const field = at.fields.find((one) => one.key === arm);
             object.keys.push(new Node(text, 0, 0, arm));
-            object.items.push(field === undefined ? new Node(text, 0, 0, 'x') : generator(2).node(field.shape, 0));
+            object.items.push(
+                field === undefined ? new Node(text, 0, 0, 'x') : generator(2).node(field.shape, 0),
+            );
             return true;
         }
     }
@@ -116,44 +140,54 @@ function grouped(at: Shape, object: Node | null, id: string): boolean {
 function brokenAt(found: Target, obligation: string): boolean {
     const { at, inner, object, target } = found;
     switch (obligation) {
-        case 'wrong-type':
+        case 'wrong-type': {
             return target.form === sequence || target.form === mapping
                 ? set(target, new Node(text, 0, 0, 'x'))
                 : set(target, new Node(sequence, 0, 0));
-        case 'unknown-key':
+        }
+        case 'unknown-key': {
             if (object?.form !== mapping) {
                 return false;
             }
             object.keys.push(new Node(text, 0, 0, 'unknowable'));
             object.items.push(new Node(text, 0, 0, 'x'));
             return true;
-        case 'no-word':
+        }
+        case 'no-word': {
             return set(inner, new Node(text, 0, 0, 'zz-no-word'));
-        case 'empty-text':
+        }
+        case 'empty-text': {
             return set(inner, new Node(text, 0, 0, ''));
-        case 'does-not-fit':
+        }
+        case 'does-not-fit': {
             return unfit(at, inner);
-        case 'too-few':
+        }
+        case 'too-few': {
             if (target.form !== sequence) {
                 return false;
             }
             target.items = [];
             return true;
-        case 'twice':
+        }
+        case 'twice': {
             if (inner?.form !== text) {
                 return false;
             }
             target.items.push(new Node(text, 0, 0, inner.text));
             return true;
-        default:
+        }
+        default: {
             if (obligation.startsWith('none.')) {
                 return grouped(at, object, obligation.slice('none.'.length));
             }
-            return obligation.startsWith('two.') && paired(at, object, obligation.slice('two.'.length));
+            return (
+                obligation.startsWith('two.') && paired(at, object, obligation.slice('two.'.length))
+            );
+        }
     }
 }
 
-function broken(root: Node, shape: Shape | null, path: string, obligation: string): boolean {
+function broken(root: Node, shape: null | Shape, path: string, obligation: string): boolean {
     const found = shape === null ? null : located(root, shape, path);
     if (found === null || shape === null) {
         return false;
@@ -201,10 +235,14 @@ function mutated(d: Described, seed: number, root: Node, into: Set<string>): str
     for (const m of mutations(d, root)) {
         const printed = print(m.document);
         const [, refused] = d.judge('mutated.yaml', printed);
-        if (refused.list.some((one) => one.rule === m.obligation && one.property() === m.property)) {
+        if (
+            refused.list.some((one) => one.rule === m.obligation && one.property() === m.property)
+        ) {
             into.add(`${m.property} ${m.obligation}`);
         } else {
-            faults.push(`seed ${String(seed)}: \`${m.property}\` owes \`${m.obligation}\`, and its mutation is not refused so:\n${refused.error()}\n${printed}`);
+            faults.push(
+                `seed ${String(seed)}: \`${m.property}\` owes \`${m.obligation}\`, and its mutation is not refused so:\n${refused.error()}\n${printed}`,
+            );
         }
     }
     return faults;
@@ -222,12 +260,16 @@ export function generated(d: Described, seeds: number): string[] {
         const printed = print(generate(d, seed));
         const [root, refusals] = d.judge('generated.yaml', printed);
         if (refusals.list.some((one) => !one.rule.startsWith('rule.'))) {
-            faults.push(`seed ${String(seed)}: a generated document is refused:\n${refusals.error()}\n${printed}`);
+            faults.push(
+                `seed ${String(seed)}: a generated document is refused:\n${refusals.error()}\n${printed}`,
+            );
         } else if (refusals.length === 0 && root !== null) {
             accepted++;
             const again = print(root);
             if (again !== printed) {
-                faults.push(`seed ${String(seed)}: the print read back prints otherwise:\n${printed}\n${again}`);
+                faults.push(
+                    `seed ${String(seed)}: the print read back prints otherwise:\n${printed}\n${again}`,
+                );
             }
             reached(d, root, into);
             faults.push(...mutated(d, seed, root, into));
@@ -238,9 +280,14 @@ export function generated(d: Described, seeds: number): string[] {
     }
     for (const property of d.properties()) {
         for (const obligation of property.owes) {
-            const written = obligation === onASystem || obligation.startsWith('rule.') || obligation.startsWith('retired.');
+            const written =
+                obligation === onASystem ||
+                obligation.startsWith('rule.') ||
+                obligation.startsWith('retired.');
             if (!written && !into.has(`${property.path} ${obligation}`)) {
-                faults.push(`\`${property.path}\` owes \`${obligation}\`, and no generated document reaches it in ${String(seeds)} seeds`);
+                faults.push(
+                    `\`${property.path}\` owes \`${obligation}\`, and no generated document reaches it in ${String(seeds)} seeds`,
+                );
             }
         }
     }

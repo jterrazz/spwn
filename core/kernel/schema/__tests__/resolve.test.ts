@@ -59,11 +59,14 @@ const forms: readonly (readonly [string, number])[] = [
 ];
 
 describe('resolve', () => {
-    test.each(forms)('a scalar written %s is read in the form the oracle gave it', (written, form) => {
-        // Given - one scalar, in a list of a recipe
-        const [root] = recipes.judge('scalar.yaml', `kind: recipe\ntags: [${written}]\n`);
+    test.each(forms)(
+        'a scalar written %s is read in the form the oracle gave it',
+        (written, form) => {
+            // Given - one scalar, in a list of a recipe
+            const [root] = recipes.judge('scalar.yaml', `kind: recipe\ntags: [${written}]\n`);
 
-        // Then - its form is the oracle's
-        expect(root?.at('tags')[0]?.items[0]?.form).toBe(form);
-    });
+            // Then - its form is the oracle's
+            expect(root?.at('tags')[0]?.items[0]?.form).toBe(form);
+        },
+    );
 });

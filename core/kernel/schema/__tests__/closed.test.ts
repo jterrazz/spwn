@@ -11,7 +11,11 @@ describe('closed', () => {
         const list = variantsOf('way', 'way', boiled);
 
         // Then - its word is the one its own JSON writes
-        expect([list.variants.length, list.variants[0]?.word, list.type]).toStrictEqual([1, 'boil', 'way']);
+        expect([list.variants.length, list.variants[0]?.word, list.type]).toStrictEqual([
+            1,
+            'boil',
+            'way',
+        ]);
     });
 
     test.each([

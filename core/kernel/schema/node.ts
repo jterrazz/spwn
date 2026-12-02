@@ -8,7 +8,13 @@ export const yesNo = 3;
 export const sequence = 4;
 export const mapping = 5;
 
-export type Form = typeof mapping | typeof nothing | typeof number | typeof sequence | typeof text | typeof yesNo;
+export type Form =
+    | typeof mapping
+    | typeof nothing
+    | typeof number
+    | typeof sequence
+    | typeof text
+    | typeof yesNo;
 
 const said = ['nothing', 'text', 'a number', 'a yes or no', 'a list', 'a map of keys'];
 
@@ -41,7 +47,7 @@ export class Node {
             return [null, null];
         }
         const at = this.keys.findIndex((one) => one.text === name);
-        return at < 0 ? [null, null] : [this.keys[at] ?? null, this.items[at] ?? null];
+        return at === -1 ? [null, null] : [this.keys[at] ?? null, this.items[at] ?? null];
     }
 
     // value: every place a path of keys reaches, each list on the way opened: `app.methods.cask` is the cask of every
@@ -196,7 +202,8 @@ export class Reading {
     refused(at: Node | null, fault: Fault, says: string, nearest: string): void {
         const asked = at === null ? fault : new Fault({ ...fault, text: at.text });
         const own = this.words?.(asked) ?? '';
-        const sentence = (own === '' ? says : own) + (nearest === '' ? '' : `; the nearest is \`${nearest}\``);
+        const sentence =
+            (own === '' ? says : own) + (nearest === '' ? '' : `; the nearest is \`${nearest}\``);
         this.refusals.push(
             new Refusal({
                 column: at?.column ?? 1,
@@ -213,7 +220,9 @@ export class Reading {
 
     sorted(): Refusals {
         return new Refusals(
-            this.refusals.toSorted((a, b) => (a.line === b.line ? a.column - b.column : a.line - b.line)),
+            this.refusals.toSorted((a, b) =>
+                a.line === b.line ? a.column - b.column : a.line - b.line,
+            ),
         );
     }
 }

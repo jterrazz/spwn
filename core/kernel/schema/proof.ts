@@ -8,7 +8,10 @@ type Swap = (written: string) => string;
 // the words that say it; nothing when the property holds neither.
 function swap(property: Property): readonly [Swap, string] | undefined {
     if (property.type === 'yes or no' || property.type === 'list of yes or no') {
-        return [(written) => ({ false: 'true', true: 'false' })[written] ?? '', 'for the other of `true` and `false`'];
+        return [
+            (written) => ({ false: 'true', true: 'false' })[written] ?? '',
+            'for the other of `true` and `false`',
+        ];
     }
     const { words } = property;
     if (words.length > 1) {
@@ -69,7 +72,11 @@ function mutated(document: string, path: string, other?: Swap): readonly [string
 // document, red once the property is taken out of every place the document writes it, and red again once each word
 // or yes-or-no it writes there is swapped for another. A run that stays green under one of them proves nothing. Every
 // fault is answered at once.
-export function bites(property: Property, document: string, run: (document: string) => string): string[] {
+export function bites(
+    property: Property,
+    document: string,
+    run: (document: string) => string,
+): string[] {
     const own = run(document);
     if (own !== '') {
         return [`its run is red on its own document: ${own}`];
@@ -88,7 +95,9 @@ export function bites(property: Property, document: string, run: (document: stri
     }
     const [other, said] = swapping;
     if (run(mutated(document, property.path, other)[0]) === '') {
-        faults.push(`its run stays green with each value at \`${property.path}\` swapped ${said}: claimed, not exercised`);
+        faults.push(
+            `its run stays green with each value at \`${property.path}\` swapped ${said}: claimed, not exercised`,
+        );
     }
     return faults;
 }

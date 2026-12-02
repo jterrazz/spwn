@@ -1,5 +1,5 @@
 import { isAlias, isMap, isScalar, isSeq, parseAllDocuments } from 'yaml';
-import type { Document as Parsed, Pair, YAMLError } from 'yaml';
+import type { Pair, Document as Parsed, YAMLError } from 'yaml';
 
 import { mapping, Node, nothing, sequence, text } from './node.ts';
 import type { Form, Reading } from './node.ts';
@@ -91,7 +91,7 @@ class Place {
 
 type Scalarish = {
     readonly anchor?: string;
-    readonly range?: readonly [number, number, number] | null;
+    readonly range?: null | readonly [number, number, number];
     readonly tag?: string;
     readonly type?: string;
     readonly value?: unknown;
@@ -127,19 +127,27 @@ class Grower {
     located(node: Scalarish, form: Form, written = ''): Node {
         const offset = node.range?.[0] ?? 0;
         const props = (node.anchor ?? '') !== '' || (node.tag ?? '') !== '';
-        const blank = !props && node.type === 'PLAIN' && node.value === '' && node.range?.[1] === offset;
-        const [line, column] = this.place.at(blank ? this.place.after(offset) : this.place.start(offset, props));
+        const blank =
+            !props && node.type === 'PLAIN' && node.value === '' && node.range?.[1] === offset;
+        const [line, column] = this.place.at(
+            blank ? this.place.after(offset) : this.place.start(offset, props),
+        );
         return new Node(form, line, column, written);
     }
 
     // value: where a node begins as the oracle places it: a map written as a block where its first key begins, any
     // other node where its first property or its first character is.
     placed(yaml: Yaml, form: Form, written: string): Node {
-        const first = isMap(yaml) && yaml.flow !== true ? (yaml.items[0]?.key as Scalarish | null | undefined) : undefined;
+        const first =
+            isMap(yaml) && yaml.flow !== true
+                ? (yaml.items[0]?.key as null | Scalarish | undefined)
+                : undefined;
         if (first !== undefined && first !== null && (first.range ?? null) !== null) {
             const at = this.located(first, form, written);
             const own = this.located(yaml as Scalarish, form, written);
-            return (own.line === at.line && own.column < at.column) || own.line < at.line ? own : at;
+            return (own.line === at.line && own.column < at.column) || own.line < at.line
+                ? own
+                : at;
         }
         return this.located((yaml ?? {}) as Scalarish, form, written);
     }
@@ -147,7 +155,13 @@ class Grower {
     grown(yaml: Yaml, path: string): Node {
         if (isAlias(yaml)) {
             const n = this.located(yaml, nothing);
-            this.reading.refuse(n, path, 'strict', `an alias (\`*${yaml.source}\`) is not read: write the value where it is used`, '');
+            this.reading.refuse(
+                n,
+                path,
+                'strict',
+                `an alias (\`*${yaml.source}\`) is not read: write the value where it is used`,
+                '',
+            );
             return n;
         }
         const node = (yaml ?? {}) as Scalarish;
@@ -155,10 +169,18 @@ class Grower {
         const form: Form = isMap(yaml) ? mapping : isSeq(yaml) ? sequence : formOf(scalarTag(node));
         const n = this.placed(yaml, form, isMap(yaml) || isSeq(yaml) ? '' : written);
         if ((node.anchor ?? '') !== '') {
-            this.reading.refuse(n, path, 'strict', `an anchor (\`&${node.anchor ?? ''}\`) is not read: write the value where it is used`, '');
+            this.reading.refuse(
+                n,
+                path,
+                'strict',
+                `an anchor (\`&${node.anchor ?? ''}\`) is not read: write the value where it is used`,
+                '',
+            );
         }
         if (isSeq(yaml)) {
-            yaml.items.forEach((item, i) => n.items.push(this.grown(item as Yaml, `${path}[${String(i)}]`)));
+            yaml.items.forEach((item, i) =>
+                n.items.push(this.grown(item as Yaml, `${path}[${String(i)}]`)),
+            );
         }
         if (isMap(yaml)) {
             this.keyed(n, yaml.items, path);
@@ -170,28 +192,57 @@ class Grower {
         const first = new Map<string, Node>();
         for (const pair of pairs) {
             const key = pair.key as Yaml;
-            const keyNode = (key ?? { range: pair.value === null ? null : (pair.value as Scalarish).range }) as Scalarish;
-            const value = key !== null && isScalar(key) && typeof key.value === 'string' ? key.value : '';
+            const keyNode = (key ?? {
+                range: pair.value === null ? null : (pair.value as Scalarish).range,
+            }) as Scalarish;
+            const value =
+                key !== null && isScalar(key) && typeof key.value === 'string' ? key.value : '';
             const at = this.placed(key ?? keyNode, text, value);
             if (key !== null && !isScalar(key)) {
-                this.reading.refuse(at, path, 'strict', 'a key is a plain word, never a list or a map', '');
+                this.reading.refuse(
+                    at,
+                    path,
+                    'strict',
+                    'a key is a plain word, never a list or a map',
+                    '',
+                );
                 continue;
             }
             if (key !== null && scalarTag(keyNode) === '!!merge') {
-                this.reading.refuse(at, path, 'strict', 'a merge key (`<<`) is not read: write the keys where they are used', '');
+                this.reading.refuse(
+                    at,
+                    path,
+                    'strict',
+                    'a merge key (`<<`) is not read: write the keys where they are used',
+                    '',
+                );
                 continue;
             }
             const written = first.get(value);
             if (written !== undefined) {
-                this.reading.refuse(at, joined(path, value), 'strict', `\`${joined(path, value)}\` is written twice, the first time at line ${String(written.line)}`, '');
+                this.reading.refuse(
+                    at,
+                    joined(path, value),
+                    'strict',
+                    `\`${joined(path, value)}\` is written twice, the first time at line ${String(written.line)}`,
+                    '',
+                );
                 continue;
             }
             first.set(value, at);
             n.keys.push(at);
-            const held = pair.value as Scalarish | null;
-            const placeless = held === null || held.range === undefined || held.range === null;
-            const unmarked = !placeless && held.value === '' && held.type === 'PLAIN' && !this.place.source.slice(keyNode.range?.[1] ?? 0, held.range?.[0] ?? 0).includes(':');
-            n.items.push(placeless || unmarked ? this.empty(keyNode) : this.grown(held, joined(path, value)));
+            const held = pair.value as null | Scalarish;
+            const placeless = held?.range === undefined || held.range === null;
+            const unmarked =
+                !placeless &&
+                held.value === '' &&
+                held.type === 'PLAIN' &&
+                !this.place.source
+                    .slice(keyNode.range?.[1] ?? 0, held.range?.[0] ?? 0)
+                    .includes(':');
+            n.items.push(
+                placeless || unmarked ? this.empty(keyNode) : this.grown(held, joined(path, value)),
+            );
         }
     }
 
@@ -213,7 +264,13 @@ const breaks = new Set([0x85, 0x20_28, 0x20_29].map((code) => String.fromCodePoi
 function screened(raw: string | Uint8Array, reading: Reading): string | undefined {
     const size = typeof raw === 'string' ? raw.length : raw.byteLength;
     if (size > largest) {
-        reading.refuse(null, '', 'unreadable', `it is not read: it holds more than ${String(largest)} bytes`, '');
+        reading.refuse(
+            null,
+            '',
+            'unreadable',
+            `it is not read: it holds more than ${String(largest)} bytes`,
+            '',
+        );
         return undefined;
     }
     const decoded = typeof raw === 'string' ? raw : utf8(raw);
@@ -223,11 +280,23 @@ function screened(raw: string | Uint8Array, reading: Reading): string | undefine
     }
     const source = decoded.startsWith(bom) ? decoded.slice(1) : decoded;
     if (!printable(source)) {
-        reading.refuse(null, '', 'unreadable', 'it is not YAML: control characters are not allowed', '');
+        reading.refuse(
+            null,
+            '',
+            'unreadable',
+            'it is not YAML: control characters are not allowed',
+            '',
+        );
         return undefined;
     }
     if ([...breaks].some((one) => source.includes(one))) {
-        reading.refuse(null, '', 'unreadable', 'it is not YAML: it holds a line break of YAML 1.1 (U+0085, U+2028 or U+2029) unescaped', '');
+        reading.refuse(
+            null,
+            '',
+            'unreadable',
+            'it is not YAML: it holds a line break of YAML 1.1 (U+0085, U+2028 or U+2029) unescaped',
+            '',
+        );
         return undefined;
     }
     const lexed = tabbed(source);
@@ -236,7 +305,13 @@ function screened(raw: string | Uint8Array, reading: Reading): string | undefine
         return undefined;
     }
     if (nested(source) > deepest) {
-        reading.refuse(null, '', 'unreadable', `it is not YAML: exceeded max depth of ${String(deepest)}`, '');
+        reading.refuse(
+            null,
+            '',
+            'unreadable',
+            `it is not YAML: exceeded max depth of ${String(deepest)}`,
+            '',
+        );
         return undefined;
     }
     return source;
@@ -263,8 +338,8 @@ function printable(source: string): boolean {
             value === 0x0d ||
             (value >= 0x20 && value <= 0x7e) ||
             value === 0x85 ||
-            (value >= 0xa0 && value <= 0xd7ff) ||
-            (value >= 0xe000 && value <= 0xfffd) ||
+            (value >= 0xa0 && value <= 0xd7_ff) ||
+            (value >= 0xe0_00 && value <= 0xff_fd) ||
             (value >= 0x1_00_00 && value <= 0x10_ff_ff);
         if (!allowed) {
             return false;
@@ -319,7 +394,7 @@ function tabbed(source: string): string {
             i = end;
         } else if (character === '#' && ' \t\n\r'.includes(source[i - 1] ?? '\n')) {
             const end = source.indexOf('\n', i);
-            i = end < 0 ? source.length : end;
+            i = end === -1 ? source.length : end;
         } else if ('[{'.includes(character)) {
             depth++;
         } else if (']}'.includes(character)) {
@@ -367,7 +442,9 @@ function nested(source: string): number {
 function bracketed(source: string, range: readonly [number, number, number]): string {
     const opens = source[range[0]] === '?';
     const closes = source[range[1]] === ':' && ',]}'.includes(source[range[1] + 1] ?? '');
-    return opens || closes ? 'a word inside brackets that opens with `?` or ends with `:` is read otherwise by go-yaml' : '';
+    return opens || closes
+        ? 'a word inside brackets that opens with `?` or ends with `:` is read otherwise by go-yaml'
+        : '';
 }
 
 // value: the scalars written between double quotes, each refused for an escape go-yaml does not know (`\/`) or a code
@@ -381,7 +458,10 @@ function escapes(source: string, parsed: Parsed): readonly [number, string] {
         }
         const named = isAlias(yaml) ? yaml.source : ((yaml as Scalarish).anchor ?? '');
         if (named !== '' && !/^[\w-]+$/u.test(named)) {
-            said = [lineOf(source, (yaml as Scalarish).range?.[0] ?? 0), 'an anchor named by more than letters, digits, `-` and `_` is read otherwise by go-yaml'];
+            said = [
+                lineOf(source, (yaml as Scalarish).range?.[0] ?? 0),
+                'an anchor named by more than letters, digits, `-` and `_` is read otherwise by go-yaml',
+            ];
             return;
         }
         if (isScalar(yaml) && yaml.range !== undefined && yaml.range !== null) {
@@ -403,10 +483,15 @@ function escapes(source: string, parsed: Parsed): readonly [number, string] {
         }
         if (isMap(yaml)) {
             yaml.items.forEach((pair) => {
-                const key = pair.key as Scalarish | null;
+                const key = pair.key as null | Scalarish;
                 const end = key?.range?.[1] ?? -1;
                 const colon = end < 0 ? -1 : source.indexOf(':', end);
-                if (yaml.flow === true && colon >= 0 && /[\n\r]/u.test(source.slice(end, colon)) && said[1] === '') {
+                if (
+                    yaml.flow === true &&
+                    colon >= 0 &&
+                    /[\n\r]/u.test(source.slice(end, colon)) &&
+                    said[1] === ''
+                ) {
                     said = [lineOf(source, end), "did not find expected ',' or '}'"];
                 }
                 visit(pair.key as Yaml, flow || yaml.flow === true);
@@ -429,7 +514,7 @@ function escaped(written: string): string {
         }
         const width = next === 'u' ? 4 : next === 'U' ? 8 : 0;
         const code = width === 0 ? -1 : Number.parseInt(written.slice(i + 2, i + 2 + width), 16);
-        if ((code >= 0xd800 && code <= 0xdfff) || code > 0x10_ff_ff) {
+        if ((code >= 0xd8_00 && code <= 0xdf_ff) || code > 0x10_ff_ff) {
             return 'found invalid Unicode character escape code';
         }
         i++;
@@ -445,7 +530,7 @@ function following(source: string, offset: number): number {
         const character = source[at] ?? '';
         if (character === '#') {
             const end = source.indexOf('\n', at);
-            at = end < 0 ? source.length : end;
+            at = end === -1 ? source.length : end;
         } else if (' \t\r\n'.includes(character)) {
             at++;
         } else {
@@ -509,10 +594,15 @@ export function tree(raw: string | Uint8Array, reading: Reading): Node | null {
     }
     const [error] = first.errors;
     const escape = error === undefined ? escapes(source, first) : ([0, ''] as const);
-    const version = first.directives?.yaml.explicit === true ? first.directives.yaml.version : '1.1';
+    const version =
+        first.directives?.yaml.explicit === true ? first.directives.yaml.version : '1.1';
     if (error !== undefined || escape[1] !== '' || version !== '1.1') {
         const [line, says] =
-            error !== undefined ? failed(source, error) : escape[1] !== '' ? escape : [1, 'found incompatible YAML document'];
+            error === undefined
+                ? escape[1] !== ''
+                    ? escape
+                    : [1, 'found incompatible YAML document']
+                : failed(source, error);
         reading.refuse(new Node(nothing, line, 1), '', 'unreadable', `it is not YAML: ${says}`, '');
         return null;
     }
@@ -520,11 +610,22 @@ export function tree(raw: string | Uint8Array, reading: Reading): Node | null {
     if (second !== undefined) {
         const marked = second.errors.length === 0 && source.startsWith('---', second.range[0]);
         const [line, column] = marked ? place.at(second.range[0]) : [1, 1];
-        reading.refuse(new Node(nothing, line, column), '', 'strict', 'it holds a second document: a file is one document', '');
+        reading.refuse(
+            new Node(nothing, line, column),
+            '',
+            'strict',
+            'it holds a second document: a file is one document',
+            '',
+        );
     }
     const root = new Grower(place, reading).grown(first.contents, '');
-    const contents = first.contents as Scalarish | null;
-    if (isScalar(contents) && contents.value === '' && contents.type === 'PLAIN' && root.text === '') {
+    const contents = first.contents as null | Scalarish;
+    if (
+        isScalar(contents) &&
+        contents.value === '' &&
+        contents.type === 'PLAIN' &&
+        root.text === ''
+    ) {
         [root.line, root.column] = place.next(contents.range?.[0] ?? 0);
     }
     return root;

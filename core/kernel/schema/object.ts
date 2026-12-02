@@ -2,11 +2,21 @@ import { Fault, mapping, nearest, Reading, subject, text, wrong } from './node.t
 import type { Node, Refusals, Words } from './node.ts';
 import { properties } from './properties.ts';
 import type { Property } from './properties.ts';
+import { always, fielded, joined, shaped } from './shape.ts';
+import type {
+    Across,
+    Choice,
+    fallback,
+    Field,
+    Hint,
+    oneOf,
+    Presence,
+    Shape,
+    sometimes,
+} from './shape.ts';
+import { tree } from './tree.ts';
 import { missing, reads, typeOf } from './types.ts';
 import type { Bound, Read, Type } from './types.ts';
-import { always, fielded, joined, shaped } from './shape.ts';
-import type { Across, Choice, fallback, Field, Hint, oneOf, Presence, Shape, sometimes } from './shape.ts';
-import { tree } from './tree.ts';
 
 // value: the keys an object declares, each bound to what it holds, in the order a document lists them.
 export type Fields = Readonly<Record<string, Bound<unknown, Presence>>>;
@@ -14,11 +24,15 @@ export type Fields = Readonly<Record<string, Bound<unknown, Presence>>>;
 type Held<B> = B extends Bound<infer V, Presence> ? V : never;
 
 type Present<F extends Fields> = {
-    readonly [K in keyof F as F[K]['presence'] extends typeof always | typeof fallback ? K : never]: Held<F[K]>;
+    readonly [
+        K in keyof F as F[K]['presence'] extends typeof always | typeof fallback ? K : never
+    ]: Held<F[K]>;
 };
 
 type Absent<F extends Fields> = {
-    readonly [K in keyof F as F[K]['presence'] extends typeof oneOf | typeof sometimes ? K : never]?: Held<F[K]>;
+    readonly [
+        K in keyof F as F[K]['presence'] extends typeof oneOf | typeof sometimes ? K : never
+    ]?: Held<F[K]>;
 };
 
 type Flat<T> = { [K in keyof T]: T[K] };
@@ -30,18 +44,29 @@ export type ReadOf<F extends Fields> = Flat<Absent<F> & Present<F>>;
 
 // value: a rule across the keys of one object: its name, the key its refusal points at, and the check, which answers
 // the sentence of the refusal or nothing.
-export type Check<T> = { readonly at: string; readonly check: (read: T) => string; readonly id: string };
+export type Check<T> = {
+    readonly at: string;
+    readonly check: (read: T) => string;
+    readonly id: string;
+};
 
 export function rule<T>(id: string, at: string, check: (read: T) => string): Check<T> {
     return { at, check, id };
 }
 
-function described(noun: string, says: string, fields: Fields, checks: readonly Check<never>[]): Shape {
+function described(
+    noun: string,
+    says: string,
+    fields: Fields,
+    checks: readonly Check<never>[],
+): Shape {
     const groups = new Map<string, Choice>();
     const listed: Field[] = [];
     for (const [key, bound] of Object.entries(fields)) {
         if (/^\d+$/u.test(key)) {
-            throw new TypeError(`schema: ${noun}: the key \`${key}\` is a number, which an object does not keep in its place`);
+            throw new TypeError(
+                `schema: ${noun}: the key \`${key}\` is a number, which an object does not keep in its place`,
+            );
         }
         const group = bound.group?.id ?? '';
         if (bound.group !== undefined) {
@@ -61,9 +86,20 @@ function described(noun: string, says: string, fields: Fields, checks: readonly 
     return shaped('object', { fields: listed, groups: [...groups.values()], noun, rules, says });
 }
 
-type Bind = { readonly has: Map<string, string[]>; readonly known: string[]; readonly read: Map<string, unknown> };
+type Bind = {
+    readonly has: Map<string, string[]>;
+    readonly known: string[];
+    readonly read: Map<string, unknown>;
+};
 
-function bindOne(key: string, bound: Bound<unknown, Presence>, n: Node, path: string, r: Reading, into: Bind): boolean {
+function bindOne(
+    key: string,
+    bound: Bound<unknown, Presence>,
+    n: Node,
+    path: string,
+    r: Reading,
+    into: Bind,
+): boolean {
     into.known.push(key);
     const [, held] = n.key(key);
     if (held !== null) {
@@ -84,11 +120,22 @@ function bindOne(key: string, bound: Bound<unknown, Presence>, n: Node, path: st
     return true;
 }
 
-function grouped(n: Node, path: string, r: Reading, shape: Shape, has: Map<string, string[]>): void {
+function grouped(
+    n: Node,
+    path: string,
+    r: Reading,
+    shape: Shape,
+    has: Map<string, string[]>,
+): void {
     for (const group of shape.groups) {
         const written = has.get(group.id) ?? [];
         if (written.length === 0) {
-            r.refused(n, new Fault({ arms: group.arms, path, rule: `none.${group.id}` }), `${subject(path)} ${group.says}, and it has none`, '');
+            r.refused(
+                n,
+                new Fault({ arms: group.arms, path, rule: `none.${group.id}` }),
+                `${subject(path)} ${group.says}, and it has none`,
+                '',
+            );
         } else if (written.length > 1) {
             const [at] = n.key(written[1] ?? '');
             r.refused(
@@ -101,7 +148,13 @@ function grouped(n: Node, path: string, r: Reading, shape: Shape, has: Map<strin
     }
 }
 
-function strangers(n: Node, path: string, r: Reading, noun: string, known: readonly string[]): void {
+function strangers(
+    n: Node,
+    path: string,
+    r: Reading,
+    noun: string,
+    known: readonly string[],
+): void {
     for (const key of n.keys) {
         if (known.includes(key.text)) {
             continue;
@@ -109,9 +162,21 @@ function strangers(n: Node, path: string, r: Reading, noun: string, known: reado
         const gone = joined(path, key.text).replaceAll(/\[\d+\]/gu, '');
         const hint = r.retired.find((one) => one.path === gone);
         if (hint === undefined) {
-            r.refuse(key, path, 'unknown-key', `\`${joined(path, key.text)}\` is no key of ${noun}`, nearest(key.text, known));
+            r.refuse(
+                key,
+                path,
+                'unknown-key',
+                `\`${joined(path, key.text)}\` is no key of ${noun}`,
+                nearest(key.text, known),
+            );
         } else {
-            r.refuse(key, '', `retired.${gone}`, `\`${joined(path, key.text)}\` is no key of ${noun} now: ${hint.says}`, '');
+            r.refuse(
+                key,
+                '',
+                `retired.${gone}`,
+                `\`${joined(path, key.text)}\` is no key of ${noun} now: ${hint.says}`,
+                '',
+            );
         }
     }
 }
@@ -133,7 +198,12 @@ function isRead<F extends Fields>(_value: object, _fields: F): _value is ReadOf<
 // invariant: an object is its keys, each bound once in its declaration, and what it reads is inferred from them, so
 // a key has no second name and what reads it cannot ask a key the declaration does not hold. A rule across its keys
 // runs only on an object read whole.
-export function object<const F extends Fields>(noun: string, says: string, fields: F, ...checks: readonly Check<ReadOf<F>>[]): Type<ReadOf<F>> {
+export function object<const F extends Fields>(
+    noun: string,
+    says: string,
+    fields: F,
+    ...checks: readonly Check<ReadOf<F>>[]
+): Type<ReadOf<F>> {
     const shape = described(noun, says, fields, checks);
     return typeOf(shape, (n, path, r): Read<ReadOf<F>> => {
         if (n.form !== mapping) {
@@ -141,7 +211,11 @@ export function object<const F extends Fields>(noun: string, says: string, field
             return missing;
         }
         const before = r.refusals.length;
-        const into: Bind = { has: new Map(), known: path === '' && r.head !== '' ? [r.head] : [], read: new Map() };
+        const into: Bind = {
+            has: new Map(),
+            known: path === '' && r.head !== '' ? [r.head] : [],
+            read: new Map(),
+        };
         for (const [key, bound] of Object.entries(fields)) {
             bindOne(key, bound, n, path, r, into);
         }
@@ -197,7 +271,9 @@ export class Document<T> implements Described {
         const listed = properties(this.kind, this.root.shape(), this.retired);
         for (const hint of this.retired) {
             if (listed.some((one) => one.path === hint.path)) {
-                throw new TypeError(`schema: ${this.kind}: the key \`${hint.path}\` is retired and bound: a retired key is the words of a refusal alone`);
+                throw new TypeError(
+                    `schema: ${this.kind}: the key \`${hint.path}\` is retired and bound: a retired key is the words of a refusal alone`,
+                );
             }
         }
         return listed;
@@ -232,10 +308,16 @@ export class Document<T> implements Described {
         if (root === null) {
             return [undefined, null, r.sorted()];
         }
-        const noun = this.root.shape().noun;
+        const { noun } = this.root.shape();
         const [key, kind] = root.key('kind');
         if (root.form === mapping && kind === null) {
-            r.refuse(root, '', 'no-kind', `it has no \`kind\`: ${noun} opens with \`kind: ${this.kind}\``, '');
+            r.refuse(
+                root,
+                '',
+                'no-kind',
+                `it has no \`kind\`: ${noun} opens with \`kind: ${this.kind}\``,
+                '',
+            );
         } else if (root.form === mapping && (kind?.form !== text || kind.text !== this.kind)) {
             r.refuse(key, '', 'other-kind', `its kind is not \`${this.kind}\``, '');
         }

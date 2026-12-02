@@ -1,6 +1,7 @@
 import { describe as described, wire } from '../schema.ts';
 import type { Carried, Type } from '../schema.ts';
-import { recipe, recipes } from './__setup__/recipes.ts';
+import type { recipe } from './__setup__/recipes.ts';
+import { recipes } from './__setup__/recipes.ts';
 
 type Recipe = typeof recipe extends Type<infer T> ? T : never;
 
@@ -12,7 +13,10 @@ function cook(read: Recipe): string {
 }
 
 const lamp = wire.document('lamp', { lit: wire.bool() });
-const bell = wire.document('bell', { loud: wire.number(), times: wire.sometimes(wire.list(wire.number())) });
+const bell = wire.document('bell', {
+    loud: wire.number(),
+    times: wire.sometimes(wire.list(wire.number())),
+});
 const shown = wire.variants('kind', { bell, lamp });
 
 function ring(said: Carried<typeof shown>): string {
@@ -22,7 +26,10 @@ function ring(said: Carried<typeof shown>): string {
 describe('inferred', () => {
     test('a declaration and what reads it cannot disagree', () => {
         // Given - a recipe read whole, handed to a handler typed by its declaration alone
-        const [read] = recipes.parse('soup.yaml', 'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: low\n');
+        const [read] = recipes.parse(
+            'soup.yaml',
+            'kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: low\n',
+        );
         const told = read === undefined ? '' : cook(read);
 
         // Then - the handler reads what the declaration holds, and the lines below fail to compile
@@ -41,7 +48,7 @@ describe('inferred', () => {
             // @ts-expect-error a word the closed list does not hold
             read.heat === 'medium',
             // @ts-expect-error a text is no number
-            read.name.toFixed(),
+            read.name.toFixed(0),
             // @ts-expect-error an arm of a group may be absent
             read.steps[0]?.boil.length,
             // @ts-expect-error a field of one variant is not read on another

@@ -17,7 +17,10 @@ export type Type<T> = {
     readonly shape: () => Shape;
 };
 
-export function typeOf<T>(shape: Shape, read: (n: Node, path: string, r: Reading) => Read<T>): Type<T> {
+export function typeOf<T>(
+    shape: Shape,
+    read: (n: Node, path: string, r: Reading) => Read<T>,
+): Type<T> {
     return { [reads]: read, shape: () => shape };
 }
 
@@ -113,13 +116,25 @@ function listLimits(n: Node, path: string, r: Reading, limits: readonly Limit[])
     const before = r.refusals.length;
     for (const limit of limits) {
         if (limit.rule === 'too-few' && n.items.length < limit.min) {
-            r.refuse(n, path, 'too-few', `${subject(path)} holds ${String(n.items.length)}, and it holds ${limit.says}`, '');
+            r.refuse(
+                n,
+                path,
+                'too-few',
+                `${subject(path)} holds ${String(n.items.length)}, and it holds ${limit.says}`,
+                '',
+            );
         }
         if (limit.rule === 'twice') {
             const seen = new Set<string>();
             for (const item of n.items) {
                 if (item.form === text && seen.has(item.text)) {
-                    r.refuse(item, path, 'twice', `${subject(path)} holds \`${item.text}\` twice`, '');
+                    r.refuse(
+                        item,
+                        path,
+                        'twice',
+                        `${subject(path)} holds \`${item.text}\` twice`,
+                        '',
+                    );
                 }
                 seen.add(item.text);
             }
@@ -185,11 +200,27 @@ function goPrinted(value: unknown): string {
     return Array.isArray(value) ? `[${value.map(goPrinted).join(' ')}]` : String(value);
 }
 
-export function defaulted<V>(of: Type<V>, otherwise: V, says: string, role: Role): Bound<V, typeof fallback> {
-    return { fallback: { value: otherwise, written: goPrinted(otherwise) }, of, presence: fallback, role, says };
+export function defaulted<V>(
+    of: Type<V>,
+    otherwise: V,
+    says: string,
+    role: Role,
+): Bound<V, typeof fallback> {
+    return {
+        fallback: { value: otherwise, written: goPrinted(otherwise) },
+        of,
+        presence: fallback,
+        role,
+        says,
+    };
 }
 
-export function arm<V>(group: Group, of: Type<V>, says: string, role: Role): Bound<V, typeof oneOf> {
+export function arm<V>(
+    group: Group,
+    of: Type<V>,
+    says: string,
+    role: Role,
+): Bound<V, typeof oneOf> {
     return { group, of, presence: oneOf, role, says };
 }
 

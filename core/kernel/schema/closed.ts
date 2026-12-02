@@ -43,7 +43,9 @@ export function variantsOf(type: string, key: string, ...variants: readonly unkn
     for (const value of variants) {
         const word = wordOf(value, key);
         if (word === '') {
-            throw new TypeError(`schema: a variant of ${type} writes no word under \`${key}\`: ${JSON.stringify(value) ?? ''}`);
+            throw new TypeError(
+                `schema: a variant of ${type} writes no word under \`${key}\`: ${JSON.stringify(value) ?? ''}`,
+            );
         }
         if (listed.some((one) => one.word === word)) {
             throw new TypeError(`schema: two variants of ${type} write the word \`${word}\``);

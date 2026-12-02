@@ -8,14 +8,45 @@ export { generate, print } from './generate.ts';
 export type { Mutation } from './mutations.ts';
 export { generated, mutations } from './mutations.ts';
 export type { Form, Words } from './node.ts';
-export { Fault, mapping, Node, nothing, number, Refusal, Refusals, sequence, text, yesNo } from './node.ts';
+export {
+    Fault,
+    mapping,
+    Node,
+    nothing,
+    number,
+    Refusal,
+    Refusals,
+    sequence,
+    text,
+    yesNo,
+} from './node.ts';
 export type { Check, Described, Fields, ReadOf } from './object.ts';
 export { Document, object, rule } from './object.ts';
 export type { Property } from './properties.ts';
 export { exercises, onASystem } from './properties.ts';
 export { bites } from './proof.ts';
-export type { Across, Choice, Field, Hint, Limit, Meaning, Presence, Role, Shape } from './shape.ts';
-export { always, effect, fallback, label, link, oneOf, roleWord, sometimes, wireShape } from './shape.ts';
+export type {
+    Across,
+    Choice,
+    Field,
+    Hint,
+    Limit,
+    Meaning,
+    Presence,
+    Role,
+    Shape,
+} from './shape.ts';
+export {
+    always,
+    effect,
+    fallback,
+    label,
+    link,
+    oneOf,
+    roleWord,
+    sometimes,
+    wireShape,
+} from './shape.ts';
 export { deepest, largest } from './tree.ts';
 export type { Bound, Group, ListRule, StringRule, Type, Word } from './types.ts';
 export {

@@ -38,7 +38,11 @@ export type Field = {
     readonly shape: Shape;
 };
 
-export type Choice = { readonly arms: readonly string[]; readonly id: string; readonly says: string };
+export type Choice = {
+    readonly arms: readonly string[];
+    readonly id: string;
+    readonly says: string;
+};
 
 export type Across = { readonly at: string; readonly id: string };
 
@@ -79,20 +83,29 @@ export function limited(rule: string, given: Partial<Limit> = {}): Limit {
     return { min: 0, pattern: '', rule, says: '', ...given };
 }
 
-export function fielded(key: string, shape: Shape, presence: Presence, given: Partial<Field> = {}): Field {
+export function fielded(
+    key: string,
+    shape: Shape,
+    presence: Presence,
+    given: Partial<Field> = {},
+): Field {
     return { default: '', group: '', key, presence, role: label, says: '', shape, ...given };
 }
 
 type Listed = readonly unknown[];
 
-function list<T>(items: readonly T[], empty: 'null' | '[]', each: (item: T) => unknown): Listed | null {
+function list<T>(
+    items: readonly T[],
+    empty: '[]' | 'null',
+    each: (item: T) => unknown,
+): Listed | null {
     return items.length === 0 && empty === 'null' ? null : items.map(each);
 }
 
 // value: the shape as Go's `encoding/json` writes the oracle's `schema.Shape`: its field names, in their order, a
 // list with nothing in it written `null` as Go writes a list never made, or `[]` as the canonical form of a channel
 // writes every list.
-export function wireShape(shape: Shape, empty: 'null' | '[]'): unknown {
+export function wireShape(shape: Shape, empty: '[]' | 'null'): unknown {
     return {
         Form: shape.form,
         Limits: list(shape.limits, empty, (one) => ({
@@ -114,21 +127,29 @@ export function wireShape(shape: Shape, empty: 'null' | '[]'): unknown {
             Role: one.role,
             Group: one.group,
         })),
-        Groups: list(shape.groups, empty, (one) => ({ ID: one.id, Says: one.says, Arms: one.arms })),
+        Groups: list(shape.groups, empty, (one) => ({
+            ID: one.id,
+            Says: one.says,
+            Arms: one.arms,
+        })),
         Rules: list(shape.rules, empty, (one) => ({ ID: one.id, At: one.at })),
     };
 }
 
 export function typed(shape: Shape): string {
     switch (shape.form) {
-        case 'list':
+        case 'list': {
             return `list of ${shape.of === null ? '' : typed(shape.of)}`;
-        case 'object':
+        }
+        case 'object': {
             return shape.noun;
-        case 'yes-or-no':
+        }
+        case 'yes-or-no': {
             return 'yes or no';
-        default:
+        }
+        default: {
             return shape.form;
+        }
     }
 }
 

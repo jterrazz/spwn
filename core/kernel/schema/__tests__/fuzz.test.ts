@@ -8,7 +8,17 @@ import { tree } from '../tree.ts';
 import { recipes } from './__setup__/recipes.ts';
 
 // value: the Go driver of the fuzz, in the port's folder: it writes seeded documents and the oracle's reading of each.
-const driver = join(import.meta.dir, '..', '..', '..', '..', 'specs', 'port', 'schema-fuzz', 'driver');
+const driver = join(
+    import.meta.dir,
+    '..',
+    '..',
+    '..',
+    '..',
+    'specs',
+    'port',
+    'schema-fuzz',
+    'driver',
+);
 
 type Tree = {
     readonly column: number;
@@ -28,7 +38,13 @@ type Said = {
     readonly says: string;
 };
 
-type Judged = { readonly case: string; readonly kind: string; readonly raw: string; readonly refusals: readonly Said[]; readonly tree: null | Tree };
+type Judged = {
+    readonly case: string;
+    readonly kind: string;
+    readonly raw: string;
+    readonly refusals: readonly Said[];
+    readonly tree: null | Tree;
+};
 
 function grown(n: Node | null): null | Tree {
     if (n === null) {
@@ -40,12 +56,18 @@ function grown(n: Node | null): null | Tree {
 }
 
 function shown(said: readonly Said[]): string {
-    return JSON.stringify(said.map((one) => [one.line, one.column, one.path, one.rule, one.says, one.nearest]));
+    return JSON.stringify(
+        said.map((one) => [one.line, one.column, one.path, one.rule, one.says, one.nearest]),
+    );
 }
 
 // value: the refusals the port makes where the oracle reads, each a row of `specs/port/divergences.md`, "The schema".
 function deliberate(said: readonly Said[]): boolean {
-    return said.some((one) => one.says.includes('a line break of YAML 1.1') || one.says.includes('read otherwise by go-yaml'));
+    return said.some(
+        (one) =>
+            one.says.includes('a line break of YAML 1.1') ||
+            one.says.includes('read otherwise by go-yaml'),
+    );
 }
 
 function unreadable(said: readonly Said[]): boolean {
@@ -61,20 +83,30 @@ function compared(judged: Judged): string {
     const raw = Uint8Array.from(atob(judged.raw), (character) => character.codePointAt(0) ?? 0);
     const reading = new Reading('fuzz.yaml', '', 'kind', []);
     const root = judged.kind === 'recipe' ? recipes.judge('fuzz.yaml', raw)[0] : tree(raw, reading);
-    const refusals = judged.kind === 'recipe' ? recipes.judge('fuzz.yaml', raw)[1].list : reading.sorted().list;
-    const go = judged.kind === 'recipe' ? judged.refusals : judged.refusals.filter((one) => one.rule === 'unreadable' || one.rule === 'strict');
+    const refusals =
+        judged.kind === 'recipe' ? recipes.judge('fuzz.yaml', raw)[1].list : reading.sorted().list;
+    const go =
+        judged.kind === 'recipe'
+            ? judged.refusals
+            : judged.refusals.filter((one) => one.rule === 'unreadable' || one.rule === 'strict');
     const port: readonly Said[] = refusals;
     if (unreadable(go) || unreadable(port)) {
-        return (go.length > 0 && port.length > 0) || deliberate(port) ? '' : `${judged.case}: Go ${shown(go)}, TypeScript ${shown(port)}`;
+        return (go.length > 0 && port.length > 0) || deliberate(port)
+            ? ''
+            : `${judged.case}: Go ${shown(go)}, TypeScript ${shown(port)}`;
     }
     const trees = JSON.stringify(grown(root)) === JSON.stringify(judged.tree);
-    return trees && shown(go) === shown(port) ? '' : `${judged.case} ${JSON.stringify(atob(judged.raw))}: Go ${shown(go)} ${JSON.stringify(judged.tree)}, TypeScript ${shown(port)} ${JSON.stringify(grown(root))}`;
+    return trees && shown(go) === shown(port)
+        ? ''
+        : `${judged.case} ${JSON.stringify(atob(judged.raw))}: Go ${shown(go)} ${JSON.stringify(judged.tree)}, TypeScript ${shown(port)} ${JSON.stringify(grown(root))}`;
 }
 
 function parsed(line: string): Judged {
     const read: unknown = JSON.parse(line);
     const empty: Judged = { case: '', kind: '', raw: '', refusals: [], tree: null };
-    return typeof read === 'object' && read !== null && 'raw' in read && 'kind' in read ? Object.assign(empty, read) : empty;
+    return typeof read === 'object' && read !== null && 'raw' in read && 'kind' in read
+        ? Object.assign(empty, read)
+        : empty;
 }
 
 describe('fuzz', () => {
@@ -82,10 +114,18 @@ describe('fuzz', () => {
         // Given - the Go driver's documents from seed 1: printed, written as the engine writes its state, and mutated
         const folder = mkdtempSync(join(tmpdir(), 'schema-fuzz-'));
         const out = join(folder, 'judged.jsonl');
-        const driven = Bun.spawnSync(['go', 'run', '-mod=mod', '.', '-seed', '1', '-n', '1500', '-out', out], { cwd: driver });
+        const driven = Bun.spawnSync(
+            ['go', 'run', '-mod=mod', '.', '-seed', '1', '-n', '1500', '-out', out],
+            { cwd: driver },
+        );
         const differences =
             driven.exitCode === 0
-                ? readFileSync(out, 'utf8').split('\n').filter((line) => line !== '').map(parsed).map(compared).filter((one) => one !== '')
+                ? readFileSync(out, 'utf8')
+                      .split('\n')
+                      .filter((line) => line !== '')
+                      .map(parsed)
+                      .map(compared)
+                      .filter((one) => one !== '')
                 : [driven.stderr.toString()];
         rmSync(folder, { force: true, recursive: true });
 

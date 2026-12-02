@@ -18,7 +18,7 @@ function sentences(raw: string | Uint8Array): readonly string[] {
 const hostile = {
     'a long key that is no key': `kind: recipe\nname: soup\n${steps}${'a'.repeat(400_000)}: x\n`,
     'a long text': `kind: recipe\nname: ${'a'.repeat(400_000)}\n${steps}`,
-    'a nesting as deep as the oracle reads': `kind: recipe\nname: soup\n${steps}note: ${'['.repeat(9_990)}${'a'.repeat(380_000)}${']'.repeat(9_990)}\n`,
+    'a nesting as deep as the oracle reads': `kind: recipe\nname: soup\n${steps}note: ${'['.repeat(9990)}${'a'.repeat(380_000)}${']'.repeat(9990)}\n`,
     'many anchors': `kind: recipe\nname: soup\n${steps}tags: [${Array.from({ length: 40_000 }, (_, i) => `&a${String(i)} x`).join(', ')}]\n`,
     'many items': `kind: recipe\nname: soup\n${steps}tags: [${'x, '.repeat(130_000)}x]\n`,
     'many keys': `kind: recipe\nname: soup\n${steps}${Array.from({ length: 40_000 }, (_, i) => `k${String(i)}: x`).join('\n')}\n`,
@@ -39,7 +39,9 @@ describe('hostile', () => {
 
     test('a key a plain object answers for is a key like any other, and touches no prototype', () => {
         // Given - the keys every JavaScript object answers for
-        const said = sentences(`kind: recipe\nname: soup\n${steps}__proto__: {polluted: true}\nconstructor: x\ntoString: x\nhasOwnProperty: x\n`);
+        const said = sentences(
+            `kind: recipe\nname: soup\n${steps}__proto__: {polluted: true}\nconstructor: x\ntoString: x\nhasOwnProperty: x\n`,
+        );
 
         // Then - each is refused as no key, and no object of the program gained a key
         expect(said).toStrictEqual([
@@ -60,14 +62,46 @@ describe('hostile', () => {
     });
 
     test.each([
-        ['a NUL byte', `kind: recipe\nname: s\u0000p\n${steps}`, ['1:1: it is not YAML: control characters are not allowed']],
-        ['an escape', `kind: recipe\nname: "\\x07"\n${steps}`, ['2:7: `name` is not lowercase letters']],
-        ['a lone surrogate written as an escape', `kind: recipe\nname: "a\\ud800b"\n${steps}`, ['2:1: it is not YAML: found invalid Unicode character escape code']],
-        ['a code past the last plane', `kind: recipe\nname: "a\\U00110000b"\n${steps}`, ['2:1: it is not YAML: found invalid Unicode character escape code']],
-        ['an escape go-yaml does not know', `kind: recipe\nname: "a\\/b"\n${steps}`, ['2:1: it is not YAML: found unknown escape character']],
-        ['a YAML other than 1.1', `%YAML 1.2\n---\nkind: recipe\nname: soup\n${steps}`, ['1:1: it is not YAML: found incompatible YAML document']],
-        ['a nesting deeper than the oracle reads', `kind: recipe\nname: soup\n${steps}note: ${'['.repeat(10_001)}${']'.repeat(10_001)}\n`, ['1:1: it is not YAML: exceeded max depth of 10000']],
-        ['a merge key', `kind: recipe\nname: soup\n${steps}<<: {heat: low}\n`, ['5:1: a merge key (`<<`) is not read: write the keys where they are used']],
+        [
+            'a NUL byte',
+            `kind: recipe\nname: s\u0000p\n${steps}`,
+            ['1:1: it is not YAML: control characters are not allowed'],
+        ],
+        [
+            'an escape',
+            `kind: recipe\nname: "\\x07"\n${steps}`,
+            ['2:7: `name` is not lowercase letters'],
+        ],
+        [
+            'a lone surrogate written as an escape',
+            `kind: recipe\nname: "a\\ud800b"\n${steps}`,
+            ['2:1: it is not YAML: found invalid Unicode character escape code'],
+        ],
+        [
+            'a code past the last plane',
+            `kind: recipe\nname: "a\\U00110000b"\n${steps}`,
+            ['2:1: it is not YAML: found invalid Unicode character escape code'],
+        ],
+        [
+            'an escape go-yaml does not know',
+            `kind: recipe\nname: "a\\/b"\n${steps}`,
+            ['2:1: it is not YAML: found unknown escape character'],
+        ],
+        [
+            'a YAML other than 1.1',
+            `%YAML 1.2\n---\nkind: recipe\nname: soup\n${steps}`,
+            ['1:1: it is not YAML: found incompatible YAML document'],
+        ],
+        [
+            'a nesting deeper than the oracle reads',
+            `kind: recipe\nname: soup\n${steps}note: ${'['.repeat(10_001)}${']'.repeat(10_001)}\n`,
+            ['1:1: it is not YAML: exceeded max depth of 10000'],
+        ],
+        [
+            'a merge key',
+            `kind: recipe\nname: soup\n${steps}<<: {heat: low}\n`,
+            ['5:1: a merge key (`<<`) is not read: write the keys where they are used'],
+        ],
     ])('%s is refused as the oracle refuses it', (_does, raw, said) => {
         // Given - a document holding one hostile thing
 
@@ -125,6 +159,8 @@ describe('hostile', () => {
         const raw = new Uint8Array(largest + 1).fill(0x61);
 
         // Then - it is refused by its size alone
-        expect(sentences(raw)).toStrictEqual([`1:1: it is not read: it holds more than ${String(largest)} bytes`]);
+        expect(sentences(raw)).toStrictEqual([
+            `1:1: it is not read: it holds more than ${String(largest)} bytes`,
+        ]);
     });
 });

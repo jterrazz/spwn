@@ -4,9 +4,18 @@ import { join } from 'node:path';
 import { describe as described, wire, wireShape } from '../schema.ts';
 import type { Wired } from '../schema.ts';
 
-const limit = wire.document('Limit', { Min: wire.number(), Pattern: wire.text(), Rule: wire.text(), Says: wire.text() });
+const limit = wire.document('Limit', {
+    Min: wire.number(),
+    Pattern: wire.text(),
+    Rule: wire.text(),
+    Says: wire.text(),
+});
 const meaning = wire.document('Meaning', { Says: wire.text(), Value: wire.text() });
-const choice = wire.document('Choice', { Arms: wire.list(wire.text()), ID: wire.text(), Says: wire.text() });
+const choice = wire.document('Choice', {
+    Arms: wire.list(wire.text()),
+    ID: wire.text(),
+    Says: wire.text(),
+});
 const across = wire.document('Across', { At: wire.text(), ID: wire.text() });
 const field: Wired<unknown> = wire.document('Field', {
     Default: wire.text(),
@@ -36,7 +45,10 @@ const called = wire.document('Call', {
     reads: shape,
     watches: wire.bool(),
 });
-const branch: Wired<unknown> = wire.document('branch', { children: wire.list(wire.lazy(() => branch)), name: wire.text() });
+const branch: Wired<unknown> = wire.document('branch', {
+    children: wire.list(wire.lazy(() => branch)),
+    name: wire.text(),
+});
 
 // value: the documents of the oracle's link and a specimen of every form, declared as values: what the oracle's
 // describer read of their Go types is `__fixtures__/described.json`, written by `specs/port/schema-fuzz/driver -describe`.
@@ -53,8 +65,17 @@ const documents: Readonly<Record<string, Wired<unknown>>> = {
         guard: wire.bool(),
         needs: wire.list(wire.text()),
     }),
-    'specimen.frame': wire.document('Frame', { call: wire.text(), challenge: wire.bytes(), count: wire.number(), input: wire.any() }),
-    'specimen.greeting': wire.document('Greeting', { hello: wire.any(), key: wire.text(), proof: wire.bytes() }),
+    'specimen.frame': wire.document('Frame', {
+        call: wire.text(),
+        challenge: wire.bytes(),
+        count: wire.number(),
+        input: wire.any(),
+    }),
+    'specimen.greeting': wire.document('Greeting', {
+        hello: wire.any(),
+        key: wire.text(),
+        proof: wire.bytes(),
+    }),
     'specimen.hello': wire.document('Hello', {
         build: wire.document('Build', { commit: wire.text(), version: wire.text() }),
         channels: wire.map(wire.text()),
@@ -74,7 +95,10 @@ const documents: Readonly<Record<string, Wired<unknown>>> = {
         seen: wire.instant(),
         shown: wire.list(
             wire.variants('kind', {
-                bell: wire.document('bell', { loud: wire.number(), times: wire.sometimes(wire.list(wire.number())) }),
+                bell: wire.document('bell', {
+                    loud: wire.number(),
+                    times: wire.sometimes(wire.list(wire.number())),
+                }),
                 lamp: wire.document('lamp', { lit: wire.bool() }),
             }),
         ),
@@ -86,15 +110,27 @@ const documents: Readonly<Record<string, Wired<unknown>>> = {
     }),
 };
 
-const golden: unknown = JSON.parse(readFileSync(join(import.meta.dir, '__fixtures__', 'described.json'), 'utf8'));
+const golden: unknown = JSON.parse(
+    readFileSync(join(import.meta.dir, '__fixtures__', 'described.json'), 'utf8'),
+);
 
 describe('describe', () => {
-    test.each(Object.keys(documents))('a document declared as a value is described as the oracle describes its Go type: %s', (name) => {
-        // Given - the document, declared once, and what the oracle's describer answered for its Go type
-        const wanted = typeof golden === 'object' && golden !== null ? Object.entries(golden).find(([key]) => key === name)?.[1] : undefined;
-        const declared = documents[name];
+    test.each(Object.keys(documents))(
+        'a document declared as a value is described as the oracle describes its Go type: %s',
+        (name) => {
+            // Given - the document, declared once, and what the oracle's describer answered for its Go type
+            const wanted =
+                typeof golden === 'object' && golden !== null
+                    ? Object.entries(golden).find(([key]) => key === name)?.[1]
+                    : undefined;
+            const declared = documents[name];
 
-        // Then - its shape, written as Go writes it, is the oracle's, byte for byte
-        expect(declared === undefined ? undefined : JSON.stringify(wireShape(described(declared), 'null'))).toBe(JSON.stringify(wanted));
-    });
+            // Then - its shape, written as Go writes it, is the oracle's, byte for byte
+            expect(
+                declared === undefined
+                    ? undefined
+                    : JSON.stringify(wireShape(described(declared), 'null')),
+            ).toBe(JSON.stringify(wanted));
+        },
+    );
 });

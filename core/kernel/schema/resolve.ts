@@ -11,9 +11,20 @@ export function shortTag(tag: string): string {
 const listed = new Map<string, string>([
     ...['true', 'True', 'TRUE', 'false', 'False', 'FALSE'].map((one) => [one, '!!bool'] as const),
     ...['', '~', 'null', 'Null', 'NULL'].map((one) => [one, '!!null'] as const),
-    ...['.nan', '.NaN', '.NAN', '.inf', '.Inf', '.INF', '+.inf', '+.Inf', '+.INF', '-.inf', '-.Inf', '-.INF'].map(
-        (one) => [one, '!!float'] as const,
-    ),
+    ...[
+        '.nan',
+        '.NaN',
+        '.NAN',
+        '.inf',
+        '.Inf',
+        '.INF',
+        '+.inf',
+        '+.Inf',
+        '+.INF',
+        '-.inf',
+        '-.Inf',
+        '-.INF',
+    ].map((one) => [one, '!!float'] as const),
     ['<<', '!!merge'],
 ]);
 
@@ -150,14 +161,18 @@ export function resolve(written: string): string {
 // value: what a tag makes of a place of a document: a map or a list by its kind, a scalar by its short tag.
 export function formOf(tag: string): Form {
     switch (tag) {
-        case '!!null':
+        case '!!null': {
             return nothing;
+        }
         case '!!int':
-        case '!!float':
+        case '!!float': {
             return number;
-        case '!!bool':
+        }
+        case '!!bool': {
             return yesNo;
-        default:
+        }
+        default: {
             return text;
+        }
     }
 }

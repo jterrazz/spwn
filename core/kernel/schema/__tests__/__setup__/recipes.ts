@@ -48,7 +48,9 @@ export const recipe = object(
         note: optional(maybe(noted), 'A word of the cook.', label),
     },
     rule('hot-says-why', 'heat', (r) =>
-        r.heat === 'high' && (r.tags ?? []).length === 0 ? 'it is hot and has no tag: a hot recipe says why' : '',
+        r.heat === 'high' && (r.tags ?? []).length === 0
+            ? 'it is hot and has no tag: a hot recipe says why'
+            : '',
     ),
 );
 

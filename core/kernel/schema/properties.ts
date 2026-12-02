@@ -71,7 +71,12 @@ export function properties(document: string, root: Shape, retired: readonly Hint
         {
             document,
             limits: [],
-            owes: ['no-kind', 'other-kind', ...owed(root).owes, ...retired.map((hint) => `retired.${hint.path}`)],
+            owes: [
+                'no-kind',
+                'other-kind',
+                ...owed(root).owes,
+                ...retired.map((hint) => `retired.${hint.path}`),
+            ],
             path: '',
             presence: always,
             role: 0,
@@ -121,7 +126,12 @@ function whole(obligation: string, refusals: Refusals, holds: boolean, what: str
 // invariant: a case proves an obligation only when its document exercises it: a refusal owed is the refusal read, at
 // that property; an acceptance owed is a document read whole, which writes the property, or leaves it out, as the
 // obligation says. A claim the document does not exercise is refused in a sentence; one it exercises answers nothing.
-export function exercises(property: Property, obligation: string, root: Node | null, refusals: Refusals): string {
+export function exercises(
+    property: Property,
+    obligation: string,
+    root: Node | null,
+    refusals: Refusals,
+): string {
     const { path } = property;
     if (!property.owes.includes(obligation)) {
         return `\`${path}\` owes no \`${obligation}\``;
