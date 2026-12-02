@@ -1,8 +1,8 @@
-import type { Extension } from '../../../../../extension/extension.ts';
-import type { Machine as Handle } from '../../../../../extension/machine.ts';
-import { notGranted, plan, root as rooted } from '../../../../host/host.ts';
-import { createRoot } from '../../../../system/composition.ts';
-import type { Admin, RootPort } from '../../../../system/contract/root.ts';
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Machine as Handle } from '../../../../extension/machine.ts';
+import { plan, root as rooted } from '../../../host/host.ts';
+import { createRoot } from '../../../system/composition.ts';
+import type { Admin, RootPort } from '../../../system/contract/root.ts';
 import { kernel, shut } from './home.ts';
 
 const hosts = createRoot(kernel);
@@ -44,16 +44,12 @@ export function admitting(line: string[], exit: number): RootPort {
 }
 
 // value: a handle that reaches root alone, through the port the machine was told, or the one a host has while no face
-// draws its question, which refuses every plan; so the scope the core puts on it is the one that checks the plan.
+// draws its question, which refuses every plan. It refuses no plan itself: a plan the extension does not declare is
+// asked as an empty one, so the scope the core puts on the handle is the only check of the plan a proof can see.
 export function reaching(base: Handle, of: Extension, port: RootPort | undefined): Handle {
     return {
         ...shut(base.name(), base),
-        root: async (context, name) => {
-            const declared = plan(of, name);
-            if (declared === undefined) {
-                throw notGranted.of(`${of.name}: the admin plan ${name}`);
-            }
-            return await rooted(context, port ?? hosts.host(''), declared);
-        },
+        root: async (context, name) =>
+            await rooted(context, port ?? hosts.host(''), plan(of, name) ?? { does: [], name }),
     };
 }

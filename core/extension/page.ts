@@ -47,6 +47,43 @@ export type { Browser, Panel, Sought, Twig, Waits } from '../kernel/page/tree.ts
 export type { Field, Stage, Stepped, Steps } from '../kernel/page/walk.ts';
 export type { Tone, Unit } from '../kernel/page/words.ts';
 
+// value: the makers of the vocabulary, one for each kind of a block, a cell or a part of a document, so that an
+// extension builds every value the API names under its one import. Go wrote each as a struct literal.
+export { split } from '../kernel/page/block.ts';
+export { briefs, notice, table, tiles } from '../kernel/page/blocks.ts';
+export { ask, asks, open } from '../kernel/page/button.ts';
+export {
+    card,
+    cards,
+    figure,
+    glyphs,
+    rest,
+    screen,
+    sketch,
+    stamp,
+    swatches,
+    trend,
+} from '../kernel/page/cards.ts';
+export {
+    amount,
+    badge,
+    duration,
+    instant,
+    meter,
+    named,
+    pressed,
+    spark,
+    text,
+} from '../kernel/page/cells.ts';
+export { document, option, pick } from '../kernel/page/document.ts';
+export { fact, facts, item, list, share, shares } from '../kernel/page/facts.ts';
+export { chip, code, held, word, words, written } from '../kernel/page/files.ts';
+export { choice, choosing, form, setting, switcher } from '../kernel/page/form.ts';
+export { quantity, series } from '../kernel/page/quantity.ts';
+export { brief, measured, said, tile } from '../kernel/page/tile.ts';
+export { browser, panel, sought, twig, waits } from '../kernel/page/tree.ts';
+export { field, stage, stepped, steps } from '../kernel/page/walk.ts';
+
 // value: every icon a page may say, sorted.
 export { icons } from '../kernel/page/icon.ts';
 

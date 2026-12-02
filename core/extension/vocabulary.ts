@@ -1,10 +1,12 @@
-// value: the calling vocabulary of the core, under the one import an extension has: a declaration and its handler,
-// a failure's mode and type, what a confirmation says, the section of the configuration and its values, and one thing
-// to do on a machine, a step, with the two ways a step is built.
+// value: what the kernel lends the API, by the names Go gives it under `core/extension`, and what a declaration is
+// written with where Go reads a type parameter: `wire`, the declared value a document is read by, and `Mode`, the
+// failure a call declares and throws.
 export type { Declaration, Handler } from '../kernel/call/call.ts';
 export type { Section, Values } from '../kernel/configuration/configuration.ts';
 export type { Action } from '../kernel/confirmation/confirmation.ts';
+export type { Context } from '../kernel/confirmation/context.ts';
 export { failed, notFound, refused } from '../kernel/failure/failure.ts';
-export type { Mode } from '../kernel/failure/mode.ts';
+export { Mode } from '../kernel/failure/mode.ts';
+export { wire } from '../kernel/schema/schema.ts';
 export { writes, writesUnknown } from '../kernel/step/step.ts';
 export type { Step } from '../kernel/step/step.ts';

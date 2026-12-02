@@ -1,6 +1,7 @@
-import type { Navigation } from '@spwn/extension';
+import type { Navigation } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
+import type { Space } from '../../gateway/engine.ts';
 import {
     AROUND,
     back,
@@ -157,7 +158,7 @@ describe('state', () => {
 
     test('a page is found by the entry that opens it, in a navigation or in the foot', () => {
         // Given - a navigation with one entry in Agent
-        const navigation: Navigation = {
+        const navigation: Navigation<Space> = {
             agent: [
                 {
                     entries: [{ label: 'Teams', mark: 'team', nested: false, page: 'agent/teams' }],
@@ -178,7 +179,7 @@ describe('state', () => {
     test('what is sought lists the pages named like what is typed, each once, the trees before the foot', () => {
         // Given - Teams listed twice in Agent, and a page of OS
         const teams = { label: 'Teams', mark: 'team', nested: false, page: 'agent/teams' };
-        const navigation: Navigation = {
+        const navigation: Navigation<Space> = {
             agent: [{ entries: [teams, teams], title: 'Workforce' }],
             machine: [],
             os: [

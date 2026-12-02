@@ -1,0 +1,13 @@
+// value: the face `@spwn/core/extension`: everything an extension is written with, and nothing else. It is closed:
+// every type its signatures name, and every value needed to build one, is given here, so an extension imports this
+// face, its display face and itself (I-09).
+export * from './bind.ts';
+export * from './command.ts';
+export type * from './concepts.ts';
+export * from './extension.ts';
+export * from './key.ts';
+export * from './machine.ts';
+export * from './page.ts';
+export * from './scoped.ts';
+export * from './vocabulary.ts';
+export { strict } from './strict.ts';

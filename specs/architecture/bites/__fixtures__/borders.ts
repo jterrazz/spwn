@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { brick, coreExports, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, manifest, member, primitivesExports, workspace } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
@@ -27,7 +27,10 @@ const contractAlone = 'a brick reaches another through its contract alone';
 
 const exportsAlone = 'a zone exports the contracts and the compositions of its bricks alone';
 
-const theApi = 'an extension imports the API (core/extension), the standard library and itself';
+const theApi =
+    'an extension imports the two faces of the API (core/extension/index.ts, core/extension/display.ts) and itself';
+
+const reachesHost = 'an extension reaches the host in internal/infrastructure/ alone, under the grant host-files';
 
 const notListed = 'a library the skeleton does not list for it';
 
@@ -182,6 +185,75 @@ export const fixturesI09: readonly Fixture[] = [
         breaks: 'an extension that requires another',
         patch: { 'extensions/accounts/contract/list.ts': "export const other = require('../../storage/extension.ts');\n" },
         says: ['extensions/accounts/contract/list.ts: imports extensions/storage/extension.ts: an extension never imports another'],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an extension that imports a file of the API behind its faces',
+        patch: {
+            'core/package.json': member('@spwn/core', {
+                exports: { ...coreExports, './extension/strict': './extension/strict.ts' },
+            }),
+            'extensions/accounts/internal/application/signins.ts': "import { strict } from '@spwn/core/extension/strict';\n",
+        },
+        says: [`extensions/accounts/internal/application/signins.ts: imports @spwn/core/extension/strict: ${theApi}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an extension that reaches the host outside its adapters',
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "import { join } from 'node:path';\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports node:path: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an extension that reaches Bun from its composition',
+        patch: { 'extensions/storage/extension.ts': "import { Database } from 'bun:sqlite';\n" },
+        says: [`extensions/storage/extension.ts: imports bun:sqlite: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an adapter of an extension whose owner granted no host-files',
+        patch: { 'extensions/storage/internal/infrastructure/disk/disk.ts': "import { statfs } from 'node:fs';\n" },
+        says: [
+            `extensions/storage/internal/infrastructure/disk/disk.ts: imports node:fs, and extensions/storage/extension.yaml grants no host-files: ${reachesHost}`,
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: 'an adapter of an extension whose grant of host-files was taken away',
+        patch: { 'extensions/accounts/extension.yaml': manifest('accounts') },
+        says: [
+            `extensions/accounts/internal/infrastructure/local/local.ts: imports node:fs, and extensions/accounts/extension.yaml grants no host-files: ${reachesHost}`,
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension's code that imports its own test, which reaches the host",
+        patch: {
+            'extensions/accounts/internal/application/signins.ts': "import '../../__tests__/accounts.test.ts';\n",
+        },
+        says: [
+            "extensions/accounts/internal/application/signins.ts: imports extensions/accounts/__tests__/accounts.test.ts: an extension's code never imports a proof of its own, which reaches what its code may not",
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension's code that imports its own specs, which reach the emulator",
+        patch: { 'extensions/accounts/extension.ts': "import { fake } from './specs/fake/fake.ts';\n" },
+        says: [
+            "extensions/accounts/extension.ts: imports extensions/accounts/specs/fake/fake.ts: an extension's code never imports a proof of its own, which reaches what its code may not",
+        ],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by Bun's import.meta.require",
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = import.meta.require('node:fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports node:fs: ${reachesHost}`],
+    },
+    {
+        rule: 'I-09',
+        breaks: "an extension that loads the host by the runtime's process.getBuiltinModule",
+        patch: { 'extensions/accounts/internal/domain/signin.ts': "export const fs = process.getBuiltinModule('fs');\n" },
+        says: [`extensions/accounts/internal/domain/signin.ts: imports fs: ${reachesHost}`],
     },
     {
         rule: 'I-09',

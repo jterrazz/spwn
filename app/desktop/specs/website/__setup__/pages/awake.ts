@@ -1,4 +1,4 @@
-import type { Asked, Block, PageDocument, Setting } from '@spwn/extension';
+import type { Asked, Block, PageDocument, Setting } from '@spwn/core/extension/display';
 
 import { call, quiet } from '../../../../src/infrastructure/outbound/demo/cells.ts';
 import { EVERY } from './scoped.ts';

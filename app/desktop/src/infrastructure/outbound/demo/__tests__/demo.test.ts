@@ -1,7 +1,7 @@
-import type { Asked, Block, ListedPage, Navigation, PageRead } from '@spwn/extension';
+import type { Asked, Block, ListedPage, Navigation, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
-import type { Contribution } from '../../../../application/gateway/engine.ts';
+import type { Contribution, Space } from '../../../../application/gateway/engine.ts';
 import { demoEngine } from '../demo.ts';
 import type { StandIns } from '../stand-in.ts';
 import type { Variant } from '../variant.ts';
@@ -85,7 +85,7 @@ describe('demo', () => {
 
     test('the tree lists the pages the program contributes, by their order and under their icons, and writes none of its own', () => {
         // Given - the navigation of the demo handed three contributions, two with a page
-        let heard: Navigation | undefined;
+        let heard: Navigation<Space> | undefined;
         demoEngine('drawn', LISTED, STOOD, unasked).navigate((navigation) => {
             heard = navigation;
         });
@@ -202,7 +202,7 @@ describe('demo', () => {
 
     test('a Mac and a machine each have a tree of their own, its extensions the ones with a line on it', () => {
         // Given - the navigation of the demo handed two contributions, one of which has a page on a machine
-        let heard: Navigation | undefined;
+        let heard: Navigation<Space> | undefined;
         demoEngine('drawn', LISTED, STOOD, unasked).navigate((navigation) => {
             heard = navigation;
         });

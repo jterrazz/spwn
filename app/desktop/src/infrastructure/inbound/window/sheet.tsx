@@ -1,4 +1,4 @@
-import type { Question } from '@spwn/extension';
+import type { Question } from '@spwn/core/extension/display';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 

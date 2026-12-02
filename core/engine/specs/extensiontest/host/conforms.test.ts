@@ -1,3 +1,5 @@
+import { example } from '@spwn/extensions/example';
+
 import { configured } from '../../../../extension/bind.ts';
 import type { Call } from '../../../../extension/command.ts';
 import type { Extension } from '../../../../extension/extension.ts';
@@ -6,7 +8,6 @@ import type { Meta } from '../../../../kernel/call/meta.ts';
 import { failed } from '../../../../kernel/failure/failure.ts';
 import { Mode } from '../../../../kernel/failure/mode.ts';
 import { document } from '../../../../kernel/page/document.ts';
-import { example } from '../__fixtures__/example.ts';
 import { conformances } from './__setup__/conforms.ts';
 
 const held = 'the extension: the core can hold it';

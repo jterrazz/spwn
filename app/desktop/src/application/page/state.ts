@@ -1,4 +1,4 @@
-import type { Action, PageDocument, PageRead } from '@spwn/extension';
+import type { Action, PageDocument, PageRead } from '@spwn/core/extension/display';
 
 import type { EngineLine } from '../gateway/engine.ts';
 

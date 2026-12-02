@@ -1,4 +1,4 @@
-import type { Action, Brief, Cell, Quantity, Reading, Series, Tile, Tone } from './value.ts';
+import type { Action, Brief, Cell, Quantity, Reading, Series, Tile, Tone } from './values.ts';
 
 /** What is said at the end of a title: a badge, or text. */
 export type Aside =

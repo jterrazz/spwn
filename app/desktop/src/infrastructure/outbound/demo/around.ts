@@ -1,4 +1,4 @@
-import type { Action, Cell, PageDocument, Stage, Tone } from '@spwn/extension';
+import type { Action, Cell, PageDocument, Stage, Tone } from '@spwn/core/extension/display';
 
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { ago, badge, call, marked, opening, plain, pressed, quiet } from './cells.ts';

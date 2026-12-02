@@ -1,4 +1,4 @@
-import type { Cell, Preview, Reading, Tone } from '@spwn/extension';
+import type { Cell, Preview, Reading, Tone } from '@spwn/core/extension/display';
 
 import { ago, amount, count, gigabytes, percent, plain, series } from './cells.ts';
 

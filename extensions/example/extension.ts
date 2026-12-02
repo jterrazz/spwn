@@ -2,27 +2,30 @@ import {
     bind,
     configurationOf,
     configured,
+    document,
     entriesOf,
+    failed,
     historyOf,
     keyOf,
     kindOf,
+    listing,
+    machinePlace,
+    machineSpace,
+    Mode,
+    named,
+    notice,
+    onMachine,
+    plain,
+    plugIcon,
     remember,
-} from '../../../../extension/bind.ts';
-import { onMachine } from '../../../../extension/command.ts';
-import { machineSpace, runOnMachine } from '../../../../extension/extension.ts';
-import type { Extension } from '../../../../extension/extension.ts';
-import type { Machine } from '../../../../extension/machine.ts';
-import { listing, machinePlace, plain, plugIcon } from '../../../../extension/page.ts';
-import type { Cell, Document } from '../../../../extension/page.ts';
-import { strict } from '../../../../extension/strict.ts';
-import { failed, writes } from '../../../../extension/vocabulary.ts';
-import type { Step } from '../../../../extension/vocabulary.ts';
-import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { Mode } from '../../../../kernel/failure/mode.ts';
-import { notice, table } from '../../../../kernel/page/blocks.ts';
-import { named, text } from '../../../../kernel/page/cells.ts';
-import { document } from '../../../../kernel/page/document.ts';
-import { wire } from '../../../../kernel/schema/schema.ts';
+    runOnMachine,
+    strict,
+    table,
+    text,
+    wire,
+    writes,
+} from '@spwn/core/extension';
+import type { Cell, Context, Document, Extension, Machine, Step } from '@spwn/core/extension';
 
 // value: the entries the specimen ships under `store/greeting/`, as `extensions/example/store/greeting/` holds them.
 const shipped: ReadonlyMap<string, Uint8Array> = new Map([
@@ -40,21 +43,30 @@ const note = wire.document('', {
 
 const moment = wire.document('', { at: wire.text() });
 
-const scopedNotes = wire.document('', {
-    rows: wire.list(
-        wire.document('', {
-            answer: wire.sometimes(note),
-            missed: wire.sometimes(wire.document('', { code: wire.text(), why: wire.text() })),
-            target: wire.text(),
-        }),
-    ),
-    scope: wire.text(),
+const missed = wire.document('', { code: wire.text(), why: wire.text() });
+
+const scopedNote = wire.document('', {
+    answer: wire.sometimes(note),
+    missed: wire.sometimes(missed),
+    target: wire.text(),
 });
+
+const scopedNotes = wire.document('', { rows: wire.list(scopedNote), scope: wire.text() });
 
 const section = configured(
     {
-        word: { default: 'welcome', help: "the word the specimen says beside the machine's own", json: 'word', kind: 'text' },
-        token: { help: 'a secret the specimen holds and never shows', json: 'token', kind: 'text', secret: true },
+        word: {
+            default: 'welcome',
+            help: "the word the specimen says beside the machine's own",
+            json: 'word',
+            kind: 'text',
+        },
+        token: {
+            help: 'a secret the specimen holds and never shows',
+            json: 'token',
+            kind: 'text',
+            secret: true,
+        },
     },
     'How the specimen runs.',
 );
@@ -81,8 +93,8 @@ const welcome = ['motd'];
 const greetings = 'greetings';
 
 // value: the presenter of the specimen: the answer of its call, folded into one notice.
-function drawn(answer: string): Document {
-    const answered = strict(answer, note);
+function drawn(raw: string): Document {
+    const answered = strict(raw, note);
     return document({
         blocks: [notice({ detail: answered.answer, title: 'Welcome', tone: plain })],
         says: 'The word of welcome of a machine.',
@@ -103,22 +115,36 @@ function everywhere(scoped: string): Document {
         return [named({ label: row.target, mark: 'blue', opens: machinePlace(row.target) }), said];
     });
     return document({
-        blocks: [table({ columns: ['Machine', 'Word'], none: 'No machine is listed.', rows, title: 'Welcome' })],
+        blocks: [
+            table({
+                columns: ['Machine', 'Word'],
+                none: 'No machine is listed.',
+                rows,
+                title: 'Welcome',
+            }),
+        ],
         says: 'The word of welcome of every machine.',
     });
 }
 
 async function greet(context: Context, machine: Machine, at: Date): Promise<void> {
-    await remember(context, machine, greetings, { at: at.toISOString().replace(/\.\d{3}Z$/u, 'Z') });
+    await remember(context, machine, greetings, {
+        at: at.toISOString().replace(/\.\d{3}Z$/u, 'Z'),
+    });
 }
 
 async function greeted(context: Context, machine: Machine): Promise<string> {
     const kept = await historyOf(moment, context, machine, greetings);
     const last = kept.at(-1);
-    return last === undefined ? 'never greeted' : `${String(kept.length)} greetings kept, the last at ${last.at}`;
+    return last === undefined
+        ? 'never greeted'
+        : `${String(kept.length)} greetings kept, the last at ${last.at}`;
 }
 
-async function answer(context: Context, machine: Machine): Promise<{ answer: string; greeting: string; machine: string; word: string }> {
+async function answer(
+    context: Context,
+    machine: Machine,
+): Promise<{ answer: string; greeting: string; machine: string; word: string }> {
     let found: readonly { readonly name: string; readonly says: string }[];
     let ran: { readonly output: string };
     try {
@@ -135,18 +161,27 @@ async function answer(context: Context, machine: Machine): Promise<{ answer: str
     };
 }
 
-async function plan(_context: Context, _machine: Machine, wanted: string): Promise<readonly Step[]> {
+async function plan(
+    _context: Context,
+    _machine: Machine,
+    wanted: string,
+): Promise<readonly Step[]> {
     return await Promise.resolve(wanted === '' ? [] : [writes(`say ${wanted}`, welcome)]);
 }
 
-async function welcomed(context: Context, machine: Machine): Promise<readonly { readonly repair: string; readonly says: string }[]> {
+async function welcomed(
+    context: Context,
+    machine: Machine,
+): Promise<readonly { readonly repair: string; readonly says: string }[]> {
     const ran = await machine.run(context, ...welcome);
-    return ran.exit === 0 ? [] : [{ repair: 'give it a `motd`', says: `${machine.name()} has no word of welcome` }];
+    return ran.exit === 0
+        ? []
+        : [{ repair: 'give it a `motd`', says: `${machine.name()} has no word of welcome` }];
 }
 
 // value: the specimen: one contribution to every concept of the API, as small as each can be, ported from
-// `extensions/example/extension.go`. The proofs of the host run on it, so that none of them names an extension a
-// program ships; the product's own `extensions/example` is ported once the API is exported to the extensions.
+// `extensions/example/extension.go` and written against `@spwn/core/extension` alone. The proofs of the core run on
+// it, so that none of them names an extension a program ships.
 export function example(): Extension {
     return {
         calls: [bind(read, answer)],
@@ -154,7 +189,13 @@ export function example(): Extension {
         commands: [{ call: read.name, on: onMachine, refuses: ['example.unanswered'] }],
         configuration: section,
         grants: [runOnMachine],
-        histories: [{ description: 'The greetings the specimen said on a machine.', keeps: 2, name: greetings }],
+        histories: [
+            {
+                description: 'The greetings the specimen said on a machine.',
+                keeps: 2,
+                name: greetings,
+            },
+        ],
         jobs: [{ name: 'greet', run: greet }],
         keys: [keyOf(wire.text(), 'example', plan)],
         kinds: [kindOf(greeting, 'greeting', shipped)],
