@@ -18,17 +18,29 @@ type Started = ReturnType<
 
 const ended: Uint8Array | undefined = undefined;
 
-// value: the next bytes of a stream of a program, nothing once it ended or when the program has none of its own.
-function reading(
-    stream: number | ReadableStream<Uint8Array> | undefined,
-): () => Promise<Uint8Array | undefined> {
+// value: the next bytes of a stream of a program, nothing once it ended, was let go, or when the program has none of
+// its own; and its letting go, which closes this process's end of it, a read waiting on it then answering nothing.
+function reading(stream: number | ReadableStream<Uint8Array> | undefined): {
+    readonly close: () => Promise<void>;
+    readonly next: () => Promise<Uint8Array | undefined>;
+} {
     if (stream === undefined || typeof stream === 'number') {
-        return async () => await Promise.resolve(ended);
+        return {
+            close: async () => {
+                await Promise.resolve();
+            },
+            next: async () => await Promise.resolve(ended),
+        };
     }
     const reader = stream.getReader();
-    return async () => {
-        const next = await reader.read();
-        return next.done ? ended : next.value;
+    return {
+        close: async () => {
+            await reader.cancel();
+        },
+        next: async () => {
+            const next = await reader.read();
+            return next.done ? ended : next.value;
+        },
     };
 }
 
@@ -40,15 +52,20 @@ async function exited(started: Started): Promise<Exit> {
 
 function child(started: Started, numbered: Numbering['numbered']): Child {
     const input = typeof started.stdin === 'object' ? started.stdin : undefined;
+    const output = reading(started.stdout);
+    const errors = reading(started.stderr);
     return {
+        close: async () => {
+            await Promise.all([output.close(), errors.close()]);
+        },
         end: async () => {
             if (input !== undefined) {
                 await input.end();
             }
         },
-        errors: reading(started.stderr),
+        errors: errors.next,
         exited: exited(started),
-        output: reading(started.stdout),
+        output: output.next,
         pid: started.pid,
         write: async (bytes) => {
             if (input === undefined) {
