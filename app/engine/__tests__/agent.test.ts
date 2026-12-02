@@ -1,0 +1,75 @@
+import { join } from 'node:path';
+
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import type { Peer } from '@spwn/core/engine/system/contract';
+
+import { agentSocket } from '../engine.ts';
+import { asked, cleared, grounded } from './__setup__/ground.ts';
+
+const user = process.getuid?.() ?? -1;
+const came = process.cwd();
+
+afterEach(() => {
+    process.chdir(came);
+    cleared();
+});
+
+// value: what a peer of the agent's socket reads back from one connection: the agent's one answered byte, or nothing
+// when the connection is closed unanswered, and how many times the agent served.
+async function answered(peer: Peer | undefined): Promise<readonly [string, number]> {
+    const g = grounded();
+    process.chdir(g.p.state);
+    let served = 0;
+    const p = g.p.with({
+        agent: async (_context, connection) => {
+            served += 1;
+            connection.write(new TextEncoder().encode('y'));
+            await Promise.resolve();
+        },
+        peer,
+    });
+    const [context, cancel] = withCancel(background());
+    const unagent = p.agentOf(context, g.folder);
+    if (typeof unagent === 'string') {
+        throw new Error(unagent);
+    }
+    const read = await asked(join(g.p.state, agentSocket), '');
+    cancel();
+    await unagent();
+    g.folder.close();
+    return [read, served];
+}
+
+describe('agent', () => {
+    test('testTheAgentAnswersAPeerOfTheEnginesOwnUser', async () => {
+        // Given - a connection whose peer is read as the engine's own user
+        const told = await answered(() => ({ value: user }));
+
+        // Then - it reads the agent's answer, served once
+        expect(told).toStrictEqual(['y', 1]);
+    });
+
+    test('testTheAgentClosesAPeerOfAnotherUserUnanswered', async () => {
+        // Given - a connection whose peer is read as another user
+        const told = await answered(() => ({ value: user + 1 }));
+
+        // Then - it reads nothing, and the agent never served
+        expect(told).toStrictEqual(['', 0]);
+    });
+
+    test('testTheAgentClosesAPeerWhoseUserCannotBeReadUnanswered', async () => {
+        // Given - a connection whose peer the kernel cannot read
+        const told = await answered(() => ({ errno: 1 }));
+
+        // Then - it reads nothing
+        expect(told).toStrictEqual(['', 0]);
+    });
+
+    test('testTheAgentAnswersNoPeerWhenNoUserIsRead', async () => {
+        // Given - an agent handed no reader of a peer
+        const told = await answered(undefined);
+
+        // Then - no connection is answered
+        expect(told).toStrictEqual(['', 0]);
+    });
+});

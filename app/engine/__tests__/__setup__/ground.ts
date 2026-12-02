@@ -1,0 +1,107 @@
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { opened } from '@spwn/core/engine/system';
+import type { Held, Local } from '@spwn/core/engine/system/contract';
+
+import { Process } from '../../engine.ts';
+
+// value: a trusted folder held by its descriptor, the folder of another program's state beside it, and the names
+// each is reached by: the state, where the folder stands until a link is swapped in, and the place it is moved aside.
+export type Ground = {
+    readonly aside: string;
+    readonly folder: Held;
+    readonly local: Local;
+    readonly p: Process;
+    readonly theirs: string;
+};
+
+const made: string[] = [];
+
+// invariant: a folder that holds an engine's socket is made in `/tmp` resolved and removed when the proof ends, never
+// in the temporary folder of the test: on macOS that path is long enough to put the socket past the 104 bytes its path
+// may hold.
+export function short(): string {
+    const folder = realpathSync(mkdtempSync('/tmp/e'));
+    made.push(folder);
+    return folder;
+}
+
+export function cleared(): void {
+    for (const folder of made.splice(0)) {
+        rmSync(folder, { force: true, recursive: true });
+    }
+}
+
+// value: the system opened as the engine's start opens it, for a state folder in a home of the proof's own.
+export function local(home: string, state: string): Local {
+    const told = opened(state, home);
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    return told.local;
+}
+
+export function grounded(): Ground {
+    const home = short();
+    const state = join(home, 's');
+    const theirs = join(home, 't');
+    mkdirSync(theirs, { mode: 0o700 });
+    writeFileSync(join(theirs, 'log'), 'theirs', { mode: 0o600 });
+    const system = local(home, state);
+    const folder = system.held(state);
+    if (typeof folder === 'string') {
+        throw new Error(folder);
+    }
+    return {
+        aside: join(home, 'a'),
+        folder,
+        local: system,
+        p: new Process({ calls: [], home, state }),
+        theirs,
+    };
+}
+
+export function swapped(ground: Ground): void {
+    renameSync(ground.p.state, ground.aside);
+    symlinkSync(ground.theirs, ground.p.state);
+}
+
+// value: what one connection to a socket reads back to the line asked on it, until the other end closes it.
+export async function asked(path: string, line: string): Promise<string> {
+    const decoder = new TextDecoder();
+    const ended = Promise.withResolvers<string>();
+    let read = '';
+    const socket = await Bun.connect({
+        socket: {
+            close: () => {
+                ended.resolve(read);
+            },
+            data: (_socket, chunk) => {
+                read += decoder.decode(chunk);
+            },
+            end: (one) => {
+                one.end();
+            },
+            error: () => {
+                ended.resolve(read);
+            },
+        },
+        unix: path,
+    });
+    if (line !== '') {
+        socket.write(`${line}\n`);
+    }
+    return await ended.promise;
+}
+
+// value: a log the engine writes from its connections while a proof reads it.
+export function kept(): { readonly lines: () => string; readonly write: (line: string) => void } {
+    let written = '';
+    return {
+        lines: () => written,
+        write: (line) => {
+            written += line;
+        },
+    };
+}

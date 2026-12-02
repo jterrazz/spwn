@@ -1,0 +1,174 @@
+import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { bind } from '@spwn/core/kernel/call/call';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { opened } from '@spwn/core/engine/system';
+import { statusOf } from '@spwn/core/engine/engine/contract';
+
+import { foreign, held, Process, unplaced } from '../engine.ts';
+import { asked, cleared, grounded, short, swapped } from './__setup__/ground.ts';
+import type { Ground } from './__setup__/ground.ts';
+
+const came = process.cwd();
+
+afterEach(() => {
+    process.chdir(came);
+    cleared();
+});
+
+function refusedAndLeft(g: Ground, refused: unknown): readonly unknown[] {
+    const message = refused instanceof Error ? refused.message : String(refused);
+    return [
+        message.startsWith(`${foreign.code}: `) && message.endsWith(': the socket was bound elsewhere'),
+        lstatSync(join(g.aside, 'engine.sock'), { throwIfNoEntry: false }),
+        readdirSync(g.theirs),
+        readFileSync(join(g.theirs, 'log'), 'utf8'),
+        readlinkSync(g.p.state),
+    ];
+}
+
+function left(g: Ground): readonly unknown[] {
+    return [true, undefined, ['log'], 'theirs', g.theirs];
+}
+
+// value: a stream whose end the proof decides, as the stdin Spwn Next holds open.
+function holding(): { readonly end: () => void; readonly stream: ReadableStream<Uint8Array> } {
+    let close = (): void => undefined;
+    const stream = new ReadableStream<Uint8Array>({
+        start: (controller) => {
+            close = () => {
+                controller.close();
+            };
+        },
+    });
+    return { end: () => close(), stream };
+}
+
+async function answered(path: string): Promise<string> {
+    for (let tries = 0; tries < 100; tries += 1) {
+        const read = await asked(path, '{"call":"engine.status","input":{}}').catch(() => '');
+        if (read !== '') {
+            return read;
+        }
+        await Bun.sleep(50);
+    }
+    return '';
+}
+
+const status = (state: string) =>
+    bind(statusOf, async () =>
+        await Promise.resolve({ open: true, pid: process.pid, since: '', socket: join(state, 'engine.sock') }),
+    );
+
+describe('engine', () => {
+    test('testASocketWhosePathIsSwappedAfterItsBindIsRefusedAndRemoved', () => {
+        // Given - a socket bound at the engine's place, then its folder moved aside and a link swapped in
+        const g = grounded();
+        const listening = Bun.listen({ socket: { data: () => undefined }, unix: g.p.socket() });
+        let closed = false;
+        const listener = {
+            stop: () => {
+                closed = true;
+                listening.stop(true);
+            },
+        };
+        swapped(g);
+        const refused = g.p.kept(g.folder, listener);
+        g.folder.close();
+
+        // Then - it is refused as foreign, closed, removed, and nothing lands where the link leads
+        expect(refusedAndLeft(g, refused)).toStrictEqual(left(g));
+        expect(closed).toBe(true);
+    });
+
+    test('testALinkSwappedInBeforeTheBindLandsNothingInAnothersFolder', () => {
+        // Given - an engine moved into its folder by its descriptor, then a link swapped in at the folder's path
+        const g = grounded();
+        process.chdir(g.p.home);
+        expect(g.folder.enter()).toBeUndefined();
+        swapped(g);
+        const bound = g.p.bound(g.folder);
+        g.folder.close();
+
+        // Then - the bind is refused as foreign, and nothing lands in the other's folder
+        expect('refused' in bound ? refusedAndLeft(g, bound.refused) : ['bound']).toStrictEqual(left(g));
+    });
+
+    test('the socket is bound at its bare name in the folder of the state, its owner alone at mode 0600', () => {
+        // Given - an engine moved into its folder, its socket bound
+        const g = grounded();
+        expect(g.folder.enter()).toBeUndefined();
+        const bound = g.p.bound(g.folder);
+        const stat = lstatSync(g.p.socket());
+        if (!('refused' in bound)) {
+            g.p.unbound(g.folder, bound.listener, bound.made);
+        }
+        const after = lstatSync(g.p.socket(), { throwIfNoEntry: false });
+        g.folder.close();
+
+        // Then - a socket of its own at 0600, removed once unbound
+        expect([stat.isSocket(), (stat.mode % 0o1000).toString(8), stat.uid, after]).toStrictEqual([
+            true,
+            '600',
+            process.getuid?.(),
+            undefined,
+        ]);
+    });
+
+    test('a start the system refuses ends as a declared failure, with the system sentence, and binds nothing', async () => {
+        // Given - an engine whose system refuses to open, as a door that does not load refuses it
+        const home = short();
+        const state = join(home, 's');
+        const p = new Process({
+            calls: [],
+            home,
+            state,
+            system: () => ({ refused: 'refused: the door of the system did not load' }),
+        });
+        const refused = await p.run(background());
+
+        // Then - the start ends on engine.foreign, saying the system's words, and no socket is made
+        expect([refused?.mode.code, refused?.message, lstatSync(p.socket(), { throwIfNoEntry: false })]).toStrictEqual([
+            foreign.code,
+            `${foreign.code}: ${state}: refused: the door of the system did not load`,
+            undefined,
+        ]);
+    });
+
+    test('a start with no state, or whose socket would pass the bytes of its path, is unplaced', async () => {
+        // Given - an engine with no folder of state, and one whose socket's path is 104 bytes or more
+        const long = `/tmp/${'x'.repeat(100)}`;
+        const told = await Promise.all([
+            new Process({ calls: [], home: '/tmp', state: '', system: opened }).run(background()),
+            new Process({ calls: [], home: '/tmp', state: long, system: opened }).run(background()),
+        ]);
+
+        // Then - both are unplaced, and the second says how long its socket's path is
+        expect(told.map((one) => one?.mode.code)).toStrictEqual([unplaced.code, unplaced.code]);
+        expect(told[1]?.message).toBe(
+            `${unplaced.code}: ${long}/engine.sock: ${String(long.length + 12)} bytes, and a socket's path holds fewer`,
+        );
+    });
+
+    test('the engine opened on the real system answers its socket, refuses a second engine, and ends with its stream', async () => {
+        // Given - an engine started on the system the program ships with, then a second one on the same state
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        const stream = holding();
+        const first = new Process({ calls: [status(state)], held: stream.stream, home, state, system: opened });
+        const running = first.run(background());
+        const read = await answered(first.socket());
+        const second = await new Process({ calls: [], home, state, system: opened }).run(background());
+        stream.end();
+        const ended = await running;
+
+        // Then - the first answered on its socket, the second was refused by it, and the socket went with the first
+        expect([
+            read.startsWith('{"answer":{"open":true'),
+            second?.mode.code,
+            ended,
+            lstatSync(first.socket(), { throwIfNoEntry: false }),
+        ]).toStrictEqual([true, held.code, undefined, undefined]);
+    });
+});
