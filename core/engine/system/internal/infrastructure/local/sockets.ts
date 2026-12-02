@@ -1,7 +1,7 @@
 import { closeSync, constants as files, openSync } from 'node:fs';
 import { constants as system } from 'node:os';
 
-import type { Answer, Dialled, Kernel, Listener, Releasable } from '../../../contract/kernel.ts';
+import type { Answer, Dialled, Kernel, Listener } from '../../../contract/kernel.ts';
 import { errnoOf } from './answered.ts';
 import type { Door as Native } from './door.ts';
 import { listened } from './listened.ts';
@@ -55,12 +55,9 @@ function boundIn(native: Native, dir: number, name: string, mode: number): Answe
     }
 }
 
-function kept(
-    native: Native,
-    dir: number,
-    inner: Listener,
-    forget: (handle: Releasable) => void,
-): Listener {
+// invariant: a listener lets go once: what bound its name since is never taken away by a second letting go, whoever
+// asks it, its owner or the process's end.
+function kept(native: Native, dir: number, inner: Listener): Listener {
     let stopped = false;
     const listener: Listener = {
         accept: async () => await inner.accept(),
@@ -69,7 +66,6 @@ function kept(
                 return;
             }
             stopped = true;
-            forget({ listener });
             inside(native, dir, () => {
                 inner.stop();
                 return { value: undefined };
@@ -80,18 +76,17 @@ function kept(
 }
 
 // value: a socket listened on at a bare name in the folder `dir` holds, once the door is loaded, as a listener whose
-// letting go takes the name away in that folder and leaves the list of what the process lets go at its end.
+// letting go takes the name away in that folder.
 export async function listening(
     native: Native | undefined,
     where: { readonly dir: number; readonly mode: number; readonly name: string },
-    forget: (handle: Releasable) => void,
 ): Promise<Answer<Listener>> {
     if (native === undefined) {
         return await Promise.resolve({ errno: system.errno.EBADF });
     }
     const told = boundIn(native, where.dir, where.name, where.mode);
     return await Promise.resolve(
-        'errno' in told ? told : { value: kept(native, where.dir, told.value, forget) },
+        'errno' in told ? told : { value: kept(native, where.dir, told.value) },
     );
 }
 

@@ -276,7 +276,31 @@ describe('kernel', () => {
         expect(free).toStrictEqual({ value: undefined });
     });
 
-    test('a handle let go by its owner is forgotten, so an exit leaves what was bound at its name since', async () => {
+    test('a descriptor closed by its owner through the kernel is forgotten, so an exit never closes its number again', async () => {
+        // Given - a descriptor handed over then closed by its owner, and its number given to another file
+        const kernel = realKernel(ending);
+        const root = ground();
+        const first = await kernel.boot.openExclusive(join(root, 'first'), 0o600);
+        const number = 'value' in first ? first.value : -1;
+        kernel.self.releaseAtExit({ fd: number });
+        await kernel.boot.close(number);
+        const second = await kernel.boot.openExclusive(join(root, 'second'), 0o600);
+
+        // When - the process exits
+        let code: number | undefined;
+        try {
+            kernel.self.exit(7);
+        } catch (error) {
+            code = endedWith(error);
+        }
+
+        // Then - the number is the other file's, and it is still open
+        const written = await kernel.boot.write(number, new Uint8Array([1]), 0);
+        expect([code, second, written]).toStrictEqual([7, { value: number }, { value: 1 }]);
+        await kernel.boot.close(number);
+    });
+
+    test('a listener let go by its owner lets go no second time, so an exit leaves what was bound at its name since', async () => {
         // Given - a listener handed over, let go by its owner, and the same name bound again without being handed over
         const kernel = realKernel(ending);
         const { fd, path } = await heldBy(kernel, ground(), 'place');

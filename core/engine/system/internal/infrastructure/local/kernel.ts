@@ -26,13 +26,6 @@ import { dialled, listening } from './sockets.ts';
 // may end a process.
 export type Ending = (code: number) => never;
 
-function same(one: Releasable, other: Releasable): boolean {
-    if ('fd' in one) {
-        return 'fd' in other && one.fd === other.fd;
-    }
-    return 'listener' in other && one.listener === other.listener;
-}
-
 function release(handle: Releasable): void {
     if ('listener' in handle) {
         handle.listener.stop();
@@ -45,8 +38,8 @@ function release(handle: Releasable): void {
     }
 }
 
-function dropped(releasing: Releasable[], handle: Releasable): void {
-    const at = releasing.findIndex((each) => same(each, handle));
+function dropped(releasing: Releasable[], fd: number): void {
+    const at = releasing.findIndex((each) => 'fd' in each && each.fd === fd);
     if (at !== -1) {
         releasing.splice(at, 1);
     }
@@ -113,17 +106,13 @@ function processed(releasing: Releasable[], ending: Ending): KernelSelf {
 export function realKernel(ending: Ending): Kernel {
     const releasing: Releasable[] = [];
     const loading: Loading = { native: undefined };
-    const forget = (handle: Releasable): void => {
-        dropped(releasing, handle);
-    };
     return {
         boot: booted(loading, (fd) => {
-            forget({ fd });
+            dropped(releasing, fd);
         }),
         clock,
         dial: dialled,
-        listen: async (dir, name, mode) =>
-            await listening(loading.native, { dir, mode, name }, forget),
+        listen: async (dir, name, mode) => await listening(loading.native, { dir, mode, name }),
         named,
         random: (count) => new Uint8Array(randomBytes(count)),
         self: processed(releasing, ending),

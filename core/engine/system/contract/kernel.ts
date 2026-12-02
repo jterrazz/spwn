@@ -159,9 +159,9 @@ export type Signal = 'SIGINT' | 'SIGTERM';
 export type Releasable = { readonly fd: number } | { readonly listener: Listener };
 
 // value: the process the kernel runs as: its numbers, the signals it is sent, and its end. What is handed to
-// `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the process ends; a handle its
-// owner lets go by its normal path, a listener stopped or a descriptor closed through the kernel, leaves the list at
-// that moment. A signal is told to a handler that returns nothing, so it can await nothing before it ends the
+// `releaseAtExit` is let go synchronously by `exit`, in reverse order of handing, then the process ends; a descriptor
+// its owner closes through the kernel leaves the list at that moment, so the number, given to another file, is never
+// closed again, and a listener its owner stopped lets go no second time. A signal is told to a handler that returns nothing, so it can await nothing before it ends the
 // process; `signalled` answers the handler's removal.
 export type KernelSelf = {
     readonly exit: (code: number) => never;
