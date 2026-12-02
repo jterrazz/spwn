@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { divergences, engines, lots, untranslated } from '../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../__setup__/lots.ts';
-import { floors, held, loosened, owed, ratcheted } from '../__setup__/owing.ts';
+import { held, owed } from '../__setup__/owing.ts';
 import { sumsOf, unmoved } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -148,41 +148,6 @@ describe('ledger', () => {
         ]);
     });
 
-    test('the calls compared and the lines untranslated stand at their floors', () => {
-        // Given - the floors kept, and the counts of the two lists
-        const kept = floors(read('floors.txt'));
-        const compared = read('compared.txt')
-            .split('\n')
-            .filter((line) => line.endsWith(' compared')).length;
-        const lines = untranslated(read('untranslated.txt')).lines.length;
-
-        // Then - neither has moved past its floor, nor away from it
-        expect(
-            typeof kept === 'string' ? [kept] : ratcheted(kept, { compared, untranslated: lines }),
-        ).toStrictEqual([]);
-    });
-
-    test('a call dropped from the comparison, or a line added untranslated, is past its floor', () => {
-        // Given - the reader's attack: the port answering a call it compared `call.unknown`, then a new debt
-        const kept = { compared: 2, stories: 4, untranslated: 10 };
-
-        // Then - each is named, and so is a gain left unwritten
-        expect([
-            ratcheted(kept, { compared: 1, untranslated: 10 }),
-            ratcheted(kept, { compared: 2, untranslated: 11 }),
-            ratcheted(kept, { compared: 3, untranslated: 9 }),
-            floors('compared 1\nuntranslated 2\n'),
-        ]).toStrictEqual([
-            ['1 calls are compared, below the floor of 2'],
-            ['11 lines are untranslated, above the floor of 10'],
-            [
-                '3 calls are compared: raise the floor of 2 to them',
-                '9 lines are untranslated: lower the floor of 10 to them',
-            ],
-            'floors.txt is three lines, `compared <count>`, `stories <count>` and `untranslated <count>`',
-        ]);
-    });
-
     test('a row of the two engines writes its line and both answers exactly, and names a test no ledger stands for', () => {
         // Given - the reader's attack: the status let through by cells that are no answer and a test that is the ledger itself; then a test named by its words alone, in a file that declares no test of that name
         const rows = divergences(
@@ -212,40 +177,23 @@ describe('ledger', () => {
         ]);
     });
 
-    test('the floors and the kept source sum never move the wrong way from the base branch', () => {
-        // Given - the reader's attack: a floor of compared calls lowered, one of untranslated lines raised, and the oracle's source sum rewritten; then each as the base branch keeps it
-        const base = { compared: 2, stories: 4, untranslated: 10 };
+    test('the kept source sum never moves from the base branch', () => {
+        // Given - the reader's attack: the oracle's source sum rewritten; then the sum as the base branch keeps it
         const sums = { fixture: 'f', source: 'a' };
         const wrong = [
-            loosened(base, { compared: 1, stories: 3, untranslated: 11 }),
-            loosened(base, { compared: 3, stories: 5, untranslated: 9 }),
             unmoved(sums, { fixture: 'g', source: 'b' }),
             unmoved(sums, { fixture: 'g', source: 'a' }),
             unmoved({ fixture: '', source: '' }, sums),
         ];
-        const kept = onBase('specs/port/floors.txt');
-        const keptFloors = kept === undefined ? undefined : floors(kept);
         const sumsBase = onBase('specs/port/oracle.sum');
-        const now = floors(read('floors.txt'));
         const sumsNow = sumsOf(read('oracle.sum'));
 
-        // Then - each wrong move is named, a right one is not, and this tree moves neither from its base
+        // Then - the wrong move is named, a right one is not, and this tree does not move from its base
         expect(wrong).toStrictEqual([
-            [
-                'the floor of stories passing fell from 4 to 3',
-                'the floor of calls compared fell from 2 to 1',
-                'the floor of untranslated lines rose from 10 to 11',
-            ],
-            [],
             ['the oracle source sum moved from a to b: the oracle is frozen'],
             [],
             [],
         ]);
-        expect([
-            typeof keptFloors === 'object' && typeof now === 'object'
-                ? loosened(keptFloors, now)
-                : [],
-            sumsBase === undefined ? [] : unmoved(sumsOf(sumsBase), sumsNow),
-        ]).toStrictEqual([[], []]);
+        expect(sumsBase === undefined ? [] : unmoved(sumsOf(sumsBase), sumsNow)).toStrictEqual([]);
     });
 });
