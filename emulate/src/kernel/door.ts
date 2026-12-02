@@ -125,7 +125,8 @@ export function mkdirat(way: Doorway, dir: number, written: string, mode: number
 }
 
 // invariant: a name is taken away with leave to write its folder, a folder only as a folder and only once empty, any
-// other kind never as one.
+// other kind never as one; Darwin refuses a folder taken as a file (EPERM) before it asks for leave, Linux after
+// (EISDIR).
 export function unlinkat(way: Doorway, dir: number, written: string, flags: number): void {
     const name = entry(written);
     const { files, numbers } = way;
@@ -134,12 +135,15 @@ export function unlinkat(way: Doorway, dir: number, written: string, flags: numb
     }
     const folder = searched(way, dir);
     const inode = files.entry(folder, name) ?? refuse('ENOENT');
+    const kind = files.inode(inode).kind;
+    if (flags === 0 && kind === 'folder' && files.caseless) {
+        refuse('EPERM');
+    }
     if (!files.may(folder, way.actor, 2)) {
         refuse('EACCES');
     }
-    const kind = files.inode(inode).kind;
     if (flags === 0 && kind === 'folder') {
-        refuse(files.state.system === 'linux' ? 'EISDIR' : 'EPERM');
+        refuse('EISDIR');
     }
     if (flags !== 0 && kind !== 'folder') {
         refuse('ENOTDIR');
@@ -166,11 +170,12 @@ function replaceable(way: Doorway, moved: number, replaced: number): void {
     }
 }
 
-// invariant: on Darwin a folder moved needs leave to write it, whatever its new name, and a rename onto the file the
-// name already leads to, whatever the flags, changes nothing but the case of that name, with leave to write its folder.
+// invariant: on Darwin a rename onto the file the name already leads to is no swap (ENOENT), needs leave to write a
+// folder it names, and otherwise changes nothing but the case of that name, with leave to write its folder.
 function renamedOnDarwin(
     way: Doorway,
     rename: {
+        readonly flags: number;
         readonly folder: number;
         readonly fromName: string;
         readonly moved: number;
@@ -179,11 +184,17 @@ function renamedOnDarwin(
     },
 ): void {
     const { files } = way;
-    const { folder, fromName, moved, replaced, to } = rename;
+    const { flags, folder, fromName, moved, replaced, to } = rename;
+    if (replaced !== moved) {
+        return;
+    }
+    if (flags === way.numbers.RENAME_SWAP) {
+        refuse('ENOENT');
+    }
     if (files.inode(moved).kind === 'folder' && !files.may(moved, way.actor, 2)) {
         refuse('EACCES');
     }
-    if (replaced !== moved || to === fromName) {
+    if (to === fromName) {
         return;
     }
     if (!files.may(folder, way.actor, 2)) {
@@ -210,7 +221,7 @@ export function renameat(way: Doorway, dir: number, written: readonly [string, s
     const fromName = files.held(held, from) ?? from;
     const toName = files.held(held, to);
     if (files.caseless) {
-        renamedOnDarwin(way, { folder, fromName, moved, replaced, to });
+        renamedOnDarwin(way, { flags, folder, fromName, moved, replaced, to });
         if (replaced === moved) {
             return;
         }
