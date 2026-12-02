@@ -297,7 +297,10 @@ describe('placed', () => {
             {
                 refused: `refused: the door is loaded from a folder of this user's alone, and ${absent} cannot be read: ENOENT`,
             },
-            said(open, 'open to others, mode 0755'),
+            said(
+                open,
+                `open to others, mode 0755: \`chmod 700 ${open}\` makes it this user's alone`,
+            ),
             said(linkedDoor, 'a link'),
             said(fileDoor, 'no folder'),
         ]);
