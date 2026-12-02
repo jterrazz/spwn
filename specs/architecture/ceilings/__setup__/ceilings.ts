@@ -117,8 +117,9 @@ const apis = [
     { name: 'api', path: 'core/extension/api.txt' },
     { name: 'plugin-api', path: 'core/plugin/api.txt' },
 ];
-// value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers, and the port's
-// debts that may rise by lines carrying their form.
+// value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers; the port's debts
+// value: that may rise by lines carrying their form; and the list of the files that name the old program, which never
+// value: rises.
 const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramList]);
 
 // invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
