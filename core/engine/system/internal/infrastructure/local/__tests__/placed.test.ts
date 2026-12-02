@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
     chmodSync,
+    copyFileSync,
     mkdirSync,
     mkdtempSync,
     readdirSync,
@@ -132,6 +133,32 @@ describe('placed', () => {
         expect(told).toStrictEqual([listed, '', 0]);
         expect([readdirSync(at('temporary')), sha(left)]).toStrictEqual([names, sha(planted())]);
     }, 60_000);
+
+    test('a compiled program whose embedded digest is not its door's refuses to load it', () => {
+        // Given - the loader and the program copied into a tree of their own, beside this door and another's sum
+        const state = ground();
+        const local = 'core/engine/system/internal/infrastructure/local';
+        for (const file of ['door.ts', 'placed.ts', '__tests__/__fixtures__/program.ts']) {
+            mkdirSync(join(at('tree'), local, file, '..'), { recursive: true });
+            copyFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), at(`tree/${local}/${file}`));
+        }
+        mkdirSync(at('tree/.artifacts/door'), { recursive: true });
+        copyFileSync(`${built}.door`, at(`tree/.artifacts/door/${system}.door`));
+        writeFileSync(at(`tree/.artifacts/door/${system}.door.sha256`), `${sha(planted())}\n`);
+        const program = at('other');
+        const entry = at(`tree/${local}/__tests__/__fixtures__/program.ts`);
+        const build = Bun.spawnSync([process.execPath, 'build', '--compile', `--outfile=${program}`, entry]);
+        const told = ran(program);
+
+        // Then - it was built, it says both sums and stops, and nothing was written in its state folder
+        expect([build.exitCode, ...told]).toStrictEqual([
+            0,
+            '',
+            `refused: the door this program carries is not the one its build made: its sha256 is ${digest}, and the build fixed ${sha(planted())}\n`,
+            1,
+        ]);
+        expect(readdirSync(state)).toStrictEqual([]);
+    }, 30_000);
 
     test('a door whose bytes are not the ones its build fixed is refused, and nothing is written', () => {
         // Given - the door with one name changed, then the door itself under another digest
