@@ -3,55 +3,17 @@ import type { Database } from 'bun:sqlite';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { planned } from '../../../../../kernel/record/record.ts';
 import type { Move, Row, Shelf as Shelved } from '../../../../../kernel/record/record.ts';
-import { newer, stepFailed, unopened } from '../../../contract/memory.ts';
-import type { Found, Place, Rows, Step } from '../../../contract/memory.ts';
-import { before, checked, companions, file, made, madeMemory, owned, unmoved } from './checks.ts';
+import { unopened } from '../../../contract/memory.ts';
+import type { Found, Place, Step } from '../../../contract/memory.ts';
+import { chained, headOf, judged, refusedNewer, shaped } from './chain.ts';
+import { checked, companions, file, madeMemory, owned, unmoved } from './checks.ts';
+import { copiedBefore } from './copy.ts';
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
+import { named, rowsOf, shapeOf, statements } from './rows.ts';
+import type { Kept } from './rows.ts';
 
 export { before, file } from './checks.ts';
-
-// value: the one statement each act of the memory runs, as the oracle runs it.
-const statements = {
-    all: 'SELECT store, key, document FROM row ORDER BY store, key',
-    delete: 'DELETE FROM row WHERE store = ? AND key = ?',
-    get: 'SELECT document FROM row WHERE store = ? AND key = ?',
-    list: 'SELECT store, key, document FROM row WHERE store = ? ORDER BY key',
-    table: 'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
-    tables: "SELECT count(*) AS tables FROM sqlite_schema WHERE name = 'row'",
-    upsert: 'INSERT INTO row (store, key, document) VALUES (?, ?, ?) ON CONFLICT (store, key) DO UPDATE SET document = excluded.document',
-} as const;
-
-type Kept = { readonly document: Uint8Array; readonly key: string; readonly store: string };
-
-function copied(rows: readonly Kept[]): Row[] {
-    return rows.map((row) => ({ document: row.document.slice(), key: row.key, store: row.store }));
-}
-
-// value: the rows of the memory read and written on one connection, inside whatever step it is in.
-function rowsOf(database: Database): Rows {
-    return {
-        delete: (store, key) => {
-            database.run(statements.delete, [store, key]);
-        },
-        list: (store) => copied(database.query<Kept, [string]>(statements.list).all(store)),
-        put: (store, key, document) => {
-            database.run(statements.upsert, [store, key, document]);
-        },
-    };
-}
-
-// value: the shape a memory holds, and how many tables of rows it has: none for a file made and never given its table.
-export function shapeOf(database: Database): { readonly number: number; readonly tables: number } {
-    const shape = database.query<{ user_version: number }, []>('PRAGMA user_version').get();
-    const counted = database.query<{ tables: number }, []>(statements.tables).get();
-    return { number: shape?.user_version ?? 0, tables: counted?.tables ?? 0 };
-}
-
-// value: the number of the last step of a chain, the shape it brings a memory to; 0 for no step.
-export function headOf(chain: readonly Step[]): number {
-    return chain.at(-1)?.number ?? 0;
-}
 
 // value: the memory of the engine: one database file, one table of rows.
 // invariant: each act runs whole on the one connection before its promise settles, so no other act of the process runs
@@ -90,7 +52,7 @@ export class Shelf implements Shelved {
     }
 
     async all(_context: Context): Promise<readonly Row[]> {
-        return await Promise.resolve(copied(this.database.query<Kept, []>(statements.all).all()));
+        return await Promise.resolve(named(this.database.query<Kept, []>(statements.all).all()));
     }
 
     async delete(_context: Context, store: string, key: string): Promise<void> {
@@ -147,49 +109,6 @@ export class Shelf implements Shelved {
     }
 }
 
-// invariant: the copy of a memory before a chain runs is made once per shape, beside it: its file is made through the
-// place at 0600, then filled by the database; a copy already there of that shape, filled, is kept as it is.
-async function copiedBefore(shelf: Shelf, opening: Opening, number: number): Promise<void> {
-    const { driver, place } = opening;
-    const name = before(number);
-    await owned(place, name, true);
-    const found = await made(place, name);
-    if (found === 'link') {
-        throw unopened.of(`${name}: a link`);
-    }
-    if (found.size === 0) {
-        try {
-            driver.copy(shelf.database, place, name);
-        } catch (error) {
-            throw unopened.because(name, error);
-        }
-    }
-    await owned(place, name, false);
-}
-
-// value: the shape a memory is brought to, written in the step that brings it there.
-function shaped(database: Database, number: number): void {
-    try {
-        database.run(`PRAGMA user_version = ${String(number)}`);
-    } catch (error) {
-        throw unopened.because(file, error);
-    }
-}
-
-function chained(shelf: Shelf, chain: readonly Step[], number: number): void {
-    shelf.step(() => {
-        const rows = rowsOf(shelf.database);
-        for (const step of chain.filter((one) => one.number > number)) {
-            try {
-                step.change(rows);
-            } catch (error) {
-                throw stepFailed.because(`step ${String(step.number)}, ${step.says}`, error);
-            }
-        }
-        shaped(shelf.database, headOf(chain));
-    });
-}
-
 // value: what an opening is handed: the place, the chain, and the driver of the database.
 type Opening = { readonly chain: readonly Step[]; readonly driver: Driver; readonly place: Place };
 
@@ -202,13 +121,13 @@ function journaled(database: Database): { readonly number: number; readonly tabl
 }
 
 async function ready(shelf: Shelf, opening: Opening, opened: Found): Promise<void> {
-    const { chain, place } = opening;
+    const { chain, driver, place } = opening;
     const head = headOf(chain);
     const { database } = shelf;
     const { number, tables } = journaled(database);
     await unmoved(place, opened);
     if (number > head) {
-        throw newer.of(`${file}: shape ${String(number)}, and this build reads ${String(head)}`);
+        throw refusedNewer(number, head);
     }
     try {
         database.run('PRAGMA journal_mode = WAL');
@@ -228,8 +147,8 @@ async function ready(shelf: Shelf, opening: Opening, opened: Found): Promise<voi
             throw unopened.because(file, error);
         }
     } else if (number !== head) {
-        await copiedBefore(shelf, opening, number);
-        chained(shelf, chain, number);
+        await copiedBefore(database, driver, place, number);
+        chained(database, chain);
     }
 }
 
@@ -238,7 +157,6 @@ function connected(driver: Driver, place: Place): Database {
     try {
         database = driver.open(place, file, 'write');
         database.run('PRAGMA busy_timeout = 10000');
-        database.run('PRAGMA synchronous = FULL');
         database.run('PRAGMA trusted_schema = OFF');
         return database;
     } catch (error) {
@@ -250,9 +168,10 @@ function connected(driver: Driver, place: Place): Database {
 // invariant: the memory is opened in the folder the engine holds by its descriptor, by the path it is held at, and in
 // no other. Each file of the memory, and each one the database keeps beside it, is read through the descriptor with no
 // link followed, and must be a regular file of its owner alone, with one name; the memory is made through the
-// descriptor at 0600 when it is missing, then opened by the path, and read again through the descriptor once open, so
-// the file the database opened is the one checked. A memory of a newer shape is refused before anything is written to
-// it. Then the chain runs, in one step, on a copy made beside first.
+// descriptor at 0600 when it is missing, its shape judged on a connection that writes nothing, then opened by the
+// path, and read again through the descriptor once open, so the file the database opened is the one checked. A memory
+// of a newer shape is refused before anything is written to it. Then the chain runs, in one step, on a copy made whole
+// beside first.
 export async function open(
     place: Place,
     chain: readonly Step[],
@@ -260,6 +179,7 @@ export async function open(
 ): Promise<Shelf> {
     await checked(place, 'engine');
     const opened = await madeMemory(place);
+    await judged(driver, place, headOf(chain));
     const shelf = new Shelf(connected(driver, place));
     try {
         await ready(shelf, { chain, driver, place }, opened);

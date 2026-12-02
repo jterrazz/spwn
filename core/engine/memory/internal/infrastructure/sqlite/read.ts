@@ -2,10 +2,12 @@ import type { Database } from 'bun:sqlite';
 
 import { newer, unopened } from '../../../contract/memory.ts';
 import type { Found, Place, Step } from '../../../contract/memory.ts';
+import { headOf } from './chain.ts';
 import { checked, companions, file, owned, unfolded, unmoved } from './checks.ts';
 import { disk } from './driver.ts';
 import type { Driver } from './driver.ts';
-import { headOf, shapeOf, Shelf } from './sqlite.ts';
+import { shapeOf } from './rows.ts';
+import { Shelf } from './sqlite.ts';
 
 function judged(database: Database): { readonly number: number; readonly tables: number } {
     try {
