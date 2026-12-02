@@ -1,0 +1,70 @@
+import { background } from '../../confirmation/context.ts';
+import { refused } from '../../failure/failure.ts';
+import { from, Mode } from '../../failure/mode.ts';
+import { bind, isPanic, undeclared } from '../call.ts';
+
+const full = new Mode({
+    code: 'disk.full',
+    repair: 'free some space',
+    type: refused,
+    when: 'the disk is full',
+});
+
+// value: an error as the platform throws it on I/O: Bun's fetch, a refused connection, a file not found.
+function platform(message: string, code: string): TypeError {
+    return Object.assign(new TypeError(message), { code });
+}
+
+describe('meta', () => {
+    test('a panic is what no code threw on purpose, never an error of the platform or a failure', () => {
+        // Given - what a call may throw: a value, a slip of the code, the platform's errors, a failure, wrapped
+        const thrown: readonly (readonly [string, unknown])[] = [
+            ['a value that is no error', 'boom'],
+            ['a slip of the code', new TypeError('x is not a function')],
+            ['a range slip', new RangeError('Invalid array length')],
+            ['fetch failed', platform('fetch failed', 'ConnectionRefused')],
+            ['a file not found', Object.assign(new Error('no such file'), { code: 'ENOENT' })],
+            ['an abort', new DOMException('the call was aborted', 'AbortError')],
+            ['a failure', full.of('data')],
+            ['a slip that holds a failure', new TypeError('while saving', { cause: full.of('data') })],
+        ];
+
+        // Then - only the value and the slips of the code are panics
+        expect(thrown.map(([what, value]) => [what, isPanic(value)])).toStrictEqual([
+            ['a value that is no error', true],
+            ['a slip of the code', true],
+            ['a range slip', true],
+            ['fetch failed', false],
+            ['a file not found', false],
+            ['an abort', false],
+            ['a failure', false],
+            ['a slip that holds a failure', false],
+        ]);
+    });
+
+    test('an error of the platform a call did not declare is an undeclared failure', async () => {
+        // Given - a call whose I/O fails as the platform says
+        const fetching = bind(
+            {
+                errors: [],
+                example: 'specimen fetch',
+                inputs: {},
+                mark: 'reads',
+                name: 'specimen.fetch',
+                summary: 'Fetch.',
+            },
+            async () => {
+                throw platform('fetch failed', 'ConnectionRefused');
+            },
+        );
+        let code = '';
+        try {
+            await fetching.invoke(background(), '');
+        } catch (error) {
+            code = from(error).mode.code;
+        }
+
+        // Then - it is told as a failure the call owes a declaration, never as Spwn broken
+        expect(code).toBe(undeclared.code);
+    });
+});
