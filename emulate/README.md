@@ -35,7 +35,7 @@ A proof composes its machine from the emulator's primitives: `defineState` (a sl
 
 ### The reference writes itself
 
-A case is data, so the reference is generated from it: [`specs/systems/docs/reference/`](../specs/systems/docs/reference/README.md) holds a page for each program (its claims, then each case with its ground, command, exact answer, and the real run that attested it or the word pending), a page for each slice (which programs declare it), and an index with the counts; an extension's cases appear on a page beside them, in the folder its definitions name. `make emulate-reference` writes the pages, and `specs/emulator/docs/docs.test.ts` holds each to what the generator writes now, so a case added without its page is red and a new case is a documented use case with no prose to write.
+A case is data, so the reference is generated from it: [`specs/systems/docs/reference/`](../specs/systems/docs/reference/README.md) holds a page for each program (its claims, then each case with its ground, command, exact answer, and the real run that attested it or the word pending), a page for each slice (which programs declare it), and an index with the counts; an extension's cases appear on a page beside them, in the folder its definitions name. `make generate` writes the pages, and `specs/emulator/docs/docs.test.ts` holds each to what the generator writes now, so a case added without its page is red and a new case is a documented use case with no prose to write.
 
 ### What an answer may do
 

@@ -25,4 +25,4 @@ Run 1: `rm -f notes.txt`, which answers exit 0.
 Status:
 
 - ubuntu-24.04: attested by runner `b11a4a97` on Ubuntu 24.04.5 LTS, rm (GNU coreutils) 9.4, at 2026-12-01T01:23:40Z
-- macos: attested by runner `0d777542` on macOS 26.6.2, , at 2026-12-02T10:31:09Z
+- macos: attested by runner `0d777542` on macOS 26.6.2, at 2026-12-02T10:31:09Z

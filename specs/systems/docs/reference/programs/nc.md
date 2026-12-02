@@ -51,4 +51,4 @@ nc: getaddrinfo for host "db.invalid" port 5432: Name or service not known
 
 Status:
 
-- ubuntu-24.04: attested by runner `b11a4a97` on Ubuntu 24.04.5 LTS, , at 2026-12-01T01:23:40Z
+- ubuntu-24.04: attested by runner `b11a4a97` on Ubuntu 24.04.5 LTS, at 2026-12-01T01:23:40Z

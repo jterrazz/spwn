@@ -24,7 +24,7 @@ Run 1: `caffeinate -i -w 1 -t 1`, which answers exit 0.
 
 Status:
 
-- macos: attested by runner `0d777542` on macOS 26.6.2, , at 2026-12-02T10:31:09Z
+- macos: attested by runner `0d777542` on macOS 26.6.2, at 2026-12-02T10:31:09Z
 
 ### one-second
 
@@ -39,4 +39,4 @@ Run 1: `caffeinate -i -t 1`, which answers exit 0.
 
 Status:
 
-- macos: attested by runner `0d777542` on macOS 26.6.2, , at 2026-12-02T10:31:09Z
+- macos: attested by runner `0d777542` on macOS 26.6.2, at 2026-12-02T10:31:09Z

@@ -118,6 +118,27 @@ describe('docs', () => {
         ]).toStrictEqual([true, true]);
     });
 
+    test('an attested row with no version leaves the field out, never an empty one', () => {
+        // Given - every page the generator writes, some of whose rows say no version
+        const texts = Object.values(generated());
+
+        // Then - no line holds an empty field between two commas
+        expect(texts.filter((text) => text.includes(', , '))).toStrictEqual([]);
+    });
+
+    test('each count of the index says what it counts, a case once or a case on a system', () => {
+        // Given - the index
+        const text = page(index);
+
+        // Then - pending.txt counts cases once, and the systems count each case on each system it runs
+        expect([
+            text.includes(
+                'each counted once, that no real run attested on some system that runs it',
+            ),
+            text.includes(' pending on it, '),
+        ]).toStrictEqual([true, true]);
+    });
+
     test('a stand-in declared is named in the index, by whom and when', () => {
         // Given - a stand-in a proof declared
         const probe = defineProgram({

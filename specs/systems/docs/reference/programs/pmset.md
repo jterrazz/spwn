@@ -29,4 +29,4 @@ Now drawing from 'AC Power'
 
 Status:
 
-- macos: attested by runner `0d777542` on macOS 26.6.2, , at 2026-12-02T10:31:09Z
+- macos: attested by runner `0d777542` on macOS 26.6.2, at 2026-12-02T10:31:09Z

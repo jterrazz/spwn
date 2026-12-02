@@ -17,9 +17,11 @@ function stem(path: string): string {
 function statusOf(corpus: Corpus, path: string): string {
     const lines = runnable(corpus, path).map((system) => {
         const attested = row(corpus, system.name, path);
-        return attested === undefined
-            ? `${system.name}: pending, no real run attested it`
-            : `${system.name}: attested by runner ${code(attested.runner.slice(0, 8))} on ${attested.release}, ${attested.version}, at ${attested.at}`;
+        if (attested === undefined) {
+            return `${system.name}: pending, no real run attested it`;
+        }
+        const on = [attested.release, attested.version].filter((field) => field !== '');
+        return `${system.name}: attested by runner ${code(attested.runner.slice(0, 8))} on ${on.join(', ')}, at ${attested.at}`;
     });
     return lines.length === 0 ? '- no system runs it' : bullets(lines);
 }

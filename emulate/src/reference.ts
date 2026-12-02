@@ -34,7 +34,7 @@ export interface Documented {
 
 export const referenceFolder = 'specs/systems/docs/reference';
 
-const generator = 'make emulate-reference';
+const generator = 'make generate';
 
 function counts(corpus: Corpus, program: string): string {
     const found = casesOf(corpus, program);
@@ -54,7 +54,7 @@ function systemLine(corpus: Corpus, name: string): string {
     );
     const attested = mine.filter((path) => row(corpus, name, path) !== undefined);
     const doubted = corpus.attested.listed.filter((line) => line.startsWith(`${name}: `));
-    return `${name}: ${many(system?.capabilities.length ?? 0, 'program')}, ${many(mine.length, 'case')} run on it, ${attested.length} attested, ${mine.length - attested.length} pending, ${many(doubted.length, 'answer')} unattested`;
+    return `${name}: ${many(system?.capabilities.length ?? 0, 'program')}, ${many(mine.length, 'case')} run on it, ${attested.length} attested on it, ${mine.length - attested.length} pending on it, ${many(doubted.length, 'answer')} unattested`;
 }
 
 function names(text: string | undefined): string[] {
@@ -77,7 +77,7 @@ function ledgerLines(documented: Documented, corpus: Corpus): string[] {
         ]),
     ].toSorted();
     return [
-        `pending.txt: ${many(corpus.attested.waiting.length, 'case')} no real run attested yet`,
+        `pending.txt: ${many(corpus.attested.waiting.length, 'case')}, each counted once, that no real run attested on some system that runs it`,
         `unattested.txt: ${many(corpus.attested.listed.length, 'answer')} a fake gives that no real run attested`,
         `declared.txt: ${many(declared.length, 'stand-in')} a proof may declare${declared.length === 0 ? '' : `, ${declared.map((each) => code(each)).join(', ')}`}`,
     ];
