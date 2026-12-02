@@ -116,12 +116,11 @@ describe('clock', () => {
             const hosted = machine.hosted(read.promise);
             const child = await started(kernel, '/bin/sleep', ['30']);
 
-            // When - the program's end is raced against the read, the read ending once the machine was quiescent
+            // When - the program's end is raced against the read, which ends at the host's next turn
             const raced = Promise.race([child.exited, hosted]);
-            await new Promise<void>((resolve) => {
-                setImmediate(resolve);
+            setImmediate(() => {
+                read.resolve('read');
             });
-            read.resolve('read');
             const first = await raced;
 
             // Then - the read won, no time passed, and the jump was refused with its sentence
