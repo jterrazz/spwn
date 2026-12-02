@@ -56,6 +56,19 @@ interface FilesNames {
 
 // value: the names one import binds the host's files by: the module whole, and each member that waits; for
 // `node:fs/promises`, every name waits.
+function wholeOf(clause: ts.ImportClause): readonly string[] {
+    const bound = clause.namedBindings;
+    return [
+        ...(clause.name === undefined ? [] : [clause.name.text]),
+        ...(bound !== undefined && ts.isNamespaceImport(bound) ? [bound.name.text] : []),
+    ];
+}
+
+function membersOf(clause: ts.ImportClause): readonly ts.ImportSpecifier[] {
+    const bound = clause.namedBindings;
+    return bound !== undefined && ts.isNamedImports(bound) ? bound.elements : [];
+}
+
 function boundBy(statement: ts.ImportDeclaration, names: FilesNames): void {
     const module = literal(statement.moduleSpecifier) ?? '';
     const clause = statement.importClause;
@@ -63,16 +76,10 @@ function boundBy(statement: ts.ImportDeclaration, names: FilesNames): void {
     if (clause === undefined || !(filesModules.has(module) || promised)) {
         return;
     }
-    const bound = clause.namedBindings;
-    const whole = [
-        ...(clause.name === undefined ? [] : [clause.name.text]),
-        ...(bound !== undefined && ts.isNamespaceImport(bound) ? [bound.name.text] : []),
-    ];
-    for (const name of whole) {
+    for (const name of wholeOf(clause)) {
         (promised ? names.waiting : names.whole).add(name);
     }
-    const elements = bound !== undefined && ts.isNamedImports(bound) ? bound.elements : [];
-    for (const element of elements) {
+    for (const element of membersOf(clause)) {
         if (promised || !(element.propertyName ?? element.name).text.endsWith('Sync')) {
             names.waiting.add(element.name.text);
         }

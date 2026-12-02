@@ -154,8 +154,9 @@ describe('signals', () => {
         const child = await started(kernel, { ...cat, session: true });
 
         // When - it is sent a hang-up, a name no kernel contract gives
-        const loose: { kill(pid: number, signal: string): Promise<unknown> } = kernel;
-        const told = await ending(async () => await loose.kill(child.pid, 'SIGHUP'));
+        const told = await ending((): unknown =>
+            Reflect.apply(kernel.kill, kernel, [child.pid, 'SIGHUP']),
+        );
 
         // Then - it is refused, and the cat still ends by a kill
         expect(told).toMatch(/^refused: nobody has proven what the signal SIGHUP answers/u);

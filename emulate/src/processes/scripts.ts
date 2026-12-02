@@ -54,9 +54,9 @@ const shellNames = new Set([
     '_',
 ]);
 
-// invariant: a proven text is ASCII, holds no NUL and starts with no dash, an option to `printf`.
+// invariant: a proven text is printable ASCII, tabs and newlines, and starts with no dash, an option to `printf`.
 function plain(text: string): boolean {
-    return !text.startsWith('-') && [...text].every((each) => each > '\u0000' && each < '\u0080');
+    return !text.startsWith('-') && !/[^\t\n -~]/u.test(text);
 }
 
 // value: `while IFS= read -r line || [ -n "$line" ]; do printf '%s' "$line"; done`: every line of the input said
