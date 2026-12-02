@@ -16,7 +16,7 @@ export function spawnOf(root: string, program: Program, session: boolean): Spawn
         case 'pair': {
             return {
                 ...piped,
-                args: ['-c', 'sleep 30 & sleep 30 & echo forked; wait'],
+                args: ['-c', 'sleep 30 & echo forked; exec sleep 30'],
                 environment: { PATH: '/usr/bin:/bin' },
                 program: '/bin/sh',
             };
