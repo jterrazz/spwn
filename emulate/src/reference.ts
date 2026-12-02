@@ -21,12 +21,12 @@ import { packageSlices } from './slices.ts';
 import { all } from './systems.ts';
 
 // value: what the reference is written from: the package's data, the extensions that hand in their programs and their
-// folders of cases, and the stand-ins a proof declared.
+// folders of cases, each by the path from the root of the repository its page is written at, and the stand-ins a proof declared.
 
 export interface Documented {
     readonly data: Folder;
     readonly declared?: readonly Program[];
-    readonly extensions: readonly Extension[];
+    readonly extensions: Readonly<Record<string, Extension>>;
 }
 
 // value: where the package's reference is, from the root of the repository: the index, a page for each program and a
@@ -196,8 +196,8 @@ export function reference(documented: Documented): Readonly<Record<string, strin
         systems: all(),
     });
     const others = new Map(
-        documented.extensions.map((extension): [string, Corpus] => [
-            extension.folder.path,
+        Object.entries(documented.extensions).map(([at, extension]): [string, Corpus] => [
+            at,
             extended(extension),
         ]),
     );

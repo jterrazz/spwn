@@ -10,11 +10,15 @@ import { packageData } from './data.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 
+// value: where the page of the bells fixture is written, beside its cases, which its folder's label does not say.
+
+const bellsAt = 'emulate/specs/emulator/extension/__fixtures__/bells/specs/programs';
+
 // value: what the reference of the emulator is written from today: the package's data and the extensions whose cases
 // the repository holds, the bells fixture being the one that shows an extension's page.
 
 export function documented(): Documented {
-    return { data: packageData(), declared: [], extensions: [bells] };
+    return { data: packageData(), declared: [], extensions: { [bellsAt]: bells } };
 }
 
 export function generated(): Readonly<Record<string, string>> {
