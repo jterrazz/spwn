@@ -16,7 +16,7 @@ app/engine/ended_test.go::TestEveryActThatEndedIsHandedWithTheTimeItRanAlone: th
 app/engine/forget_test.go::TestTheEngineGivesBackTheRightsOnceWhenItStarts: the engine's trust at its start is its process life, owed by T5-LIFE
 app/engine/guests_test.go::TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded: the guest programs and their sums are T5-GUESTS's
 app/engine/log_test.go::TestTheLogOfTheEnginesFolderKeepsThePort: the TypeScript engine writes no log file yet; the log is its process life, owed by T5-LIFE
-app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing: a recall reads the memory with Spwn closed, under the engine's lock, neither of which T0-WIRE has; owed by T5-LIFE
+app/engine/recall_test.go::TestARecallWithNoFolderMakesNothing: a recall reads the memory with Spwn closed, under the engine's lock; T0-WIRE takes that lock but has no recall and no memory to read; owed by T5-LIFE
 app/engine/recall_test.go::TestARecallBesideAnEngineIsRefusedAndReadsNothing: as above, owed by T5-LIFE
 app/engine/recall_test.go::TestARecallReadsInTheFolderUnderTheLockAndLeavesBoth: as above, owed by T5-LIFE
 app/engine/secret_test.go::TestNoSecretHeldAsAValueCrossesTheEngine: it walks every call of the composed engine, and the TypeScript engine composes none but engine.status; owed by T1-ENGINE-1
