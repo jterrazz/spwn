@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { failed, rootKept, rootRefused } from '../../../contract/errors.ts';
+import { failed, rootKept, rootRefused, rootUnsupervised } from '../../../contract/errors.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
 import type { Admin, Authorized, Child } from '../../../contract/root.ts';
 import type { Held } from './held.ts';
@@ -65,8 +65,9 @@ export class HostRoot implements Authorized {
         return told;
     }
 
-    // invariant: a command runs in the plan's child, behind `sudo -n --`, which runs it by the authorization given or
-    // fails, and never asks; one that is not an admin step of the plan is refused on both sides of the pipe.
+    // invariant: a command runs in the plan's child, behind `sudo -n --` and the guard, which runs it by the
+    // authorization given or fails, and never asks; one that is not an admin step of the plan is refused on both sides
+    // of the pipe, and one whose guard was killed before its end is a failure, never a step that ran.
     async run(_context: Context, command: Command): Promise<Ran> {
         if (this.#ended || !authorized(this.#steps, command)) {
             throw rootRefused.of(command.program);
@@ -79,6 +80,9 @@ export class HostRoot implements Authorized {
         }
         if (told.refused === true) {
             throw rootRefused.of(command.program);
+        }
+        if (told.unsupervised === true) {
+            throw rootUnsupervised.of(command.program);
         }
         return { errors: told.errors ?? '', exit: told.exit ?? 0, output: told.output ?? '' };
     }

@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+import { summed } from './unvarying.ts';
+
 // value: one engine a differential asks: the line it answers, what it left in its home once ended, and its end.
 export interface Side {
     readonly ask: (line: string) => Promise<string>;
@@ -228,13 +230,9 @@ function sha(text: string): string {
 const pidSum = sha('<pid>');
 const emptySum = sha('');
 
-// value: the sha256 of a file's bytes as an engine would read them in the recording's home: its home written as
-// `ownHome`, so a file that names where it lives does not differ from one engine to the other; a lock that holds a
-// process number alone is written `<pid>`, whichever engine's, and a lock that holds nothing stays empty.
+// value: the sha256 of a file as `summed` reads it, its home written `ownHome`.
 function content(path: string, home: string): string {
-    const bytes = readFileSync(path);
-    const text = bytes.toString('latin1').replaceAll(home, ownHome);
-    return sha(path.endsWith('.lock') && /^\d+\n?$/u.test(text) ? '<pid>' : text);
+    return sha(summed(path, home, ownHome));
 }
 
 // value: every entry under a home once its engine ended: its path from the home, its kind and its mode, and for a file
@@ -272,7 +270,7 @@ export type Settled = { readonly ran: readonly string[]; readonly state: string 
 // value: the folder of a world as a recording writes it.
 export const ownWorld = '<world of the proof>';
 
-// invariant: a world is read before it is closed: its kit's last state from `world.json`, then what its programs ran,
+// invariant: a world is read before it is closed: its kit's last state from `bin.json`, then what its programs ran,
 // each named with its home and its folder as the recording names them.
 export function settledWorld(world: {
     readonly close: () => { readonly ran: readonly string[] };
@@ -281,7 +279,7 @@ export function settledWorld(world: {
 }): Settled {
     const placed = (text: string): string =>
         text.replaceAll(world.home, ownHome).replaceAll(world.folder, ownWorld);
-    const text = readFileSync(join(world.folder, 'world.json'), 'utf8');
+    const text = readFileSync(join(world.folder, 'bin.json'), 'utf8');
     const state = JSON.stringify(field(document(text), 'state'));
     return { ran: world.close().ran.map(placed), state: placed(state) };
 }

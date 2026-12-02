@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 
 import { document, field } from './differential.ts';
 import type { Settled, Side } from './differential.ts';
+import { unclocked } from './stores.ts';
 
 type Frozen = {
     readonly calls: readonly string[];
@@ -62,7 +63,7 @@ export function recorded(side: Side, fixture: string, calls: readonly string[] =
     let left: readonly string[] = [];
     return {
         ask: async (line) => {
-            const answer = await side.ask(line);
+            const answer = unclocked(line, await side.ask(line));
             told[line] = answer;
             return answer;
         },

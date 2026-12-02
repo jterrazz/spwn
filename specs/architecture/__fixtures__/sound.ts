@@ -89,7 +89,14 @@ export const primitivesZone = zone('primitives', 'imports: [core/kernel]\n', 'st
 export const engineComposition =
     "import { host } from '../host/host.ts';\nimport type { Call } from '../../kernel/call/call.ts';\n";
 
-export const localAdapter = 'extensions/accounts/internal/infrastructure/local/local.ts';
+export const rootSteps = 'core/engine/system/internal/application/root/steps.ts';
+
+export const rootWire = 'core/engine/system/internal/application/root/wire.ts';
+
+export const soundWire =
+    'type Step = { readonly does: string; readonly run: readonly string[] };\nexport type Request = {\n    readonly askpass?: string;\n    readonly run?: readonly string[];\n    readonly steps?: readonly Step[];\n};\n';
+
+export const localAdapter ='extensions/accounts/internal/infrastructure/local/local.ts';
 
 const kernel = {
     'core/kernel/zone.yaml': zone('core/kernel'),
@@ -126,6 +133,8 @@ const engine = {
         "import { test } from 'bun:test';\nimport '../composition.ts';\nimport '@spwn/extensions/example';\n",
     'core/engine/system/brick.yaml': brick('system', 'living', 'needs: [core/kernel/call]\n'),
     'core/engine/system/composition.ts': "import { peer } from './internal/infrastructure/local/peer.ts';\n",
+    [rootSteps]: "const guardName = 'spwn-supervise';\nexport const guardIn = (folder: string): string => `${folder}/${guardName}`;\n",
+    [rootWire]: soundWire,
     'core/engine/system/internal/infrastructure/local/door.ts':
         "const file = await import('../../../../../../.artifacts/door/linux-arm64.door', { with: { type: 'file' } });\nprocess.dlopen({ exports: {} }, String(file));\nexport const constants = {};\n",
     'core/engine/system/internal/infrastructure/local/peer.ts':

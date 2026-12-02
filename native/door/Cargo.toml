@@ -7,6 +7,11 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
+# value: the one program of the crate, the guard each confirmed step runs under as root: `src/supervise/`.
+[[bin]]
+name = "spwn-supervise"
+path = "src/supervise/main.rs"
+
 # value: the one crate the door is built from, at one exact version and without the standard library: the names and
 # the numbers of the system's own calls, which differ between Linux and macOS.
 [dependencies]

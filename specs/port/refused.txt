@@ -1,0 +1,11 @@
+devices.forget {"device":"phone"} typed=phone | device.unknown | no device is paired on an empty home, since a pair needs the device key no build of the oracle holds; past the name typed again
+devices.pair {"name":"phone","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnDeFw/ebeiQf5wMj8HSCGZIedPoqguX7o0kGwo3dlC","channels":"needs"} | device.no-key | a sound key line is refused only because no build holds the device key that seals the book
+devices.show {"device":"phone"} | device.unknown | no device is paired on an empty home
+needs.clear {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+needs.fix {"id":"d326b5cc"} confirmed | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+needs.show {"id":"d326b5cc"} | findings.no-need | nothing needs the owner on an empty home, so no id names a need
+permissions.ask {"permission":"Local Network"} | permissions.not-opened | a permission the program asks for, whose pane opens only on a Mac, and the differential runs on Linux
+vault.add {"name":"deploy","kind":"token"} | vault.no-field | a sound secret, refused only because an engine asked on its socket shows no field its value is typed in
+vault.grant {"secret":"deploy","to":"dev"} | vault.unknown | the vault keeps no secret on an empty home, and none can be added there
+vault.remove {"secret":"deploy"} confirmed | vault.unknown | the vault keeps no secret on an empty home; past the yes
+vault.revoke {"secret":"deploy","from":"dev"} confirmed | vault.unknown | the vault keeps no secret on an empty home; past the yes
