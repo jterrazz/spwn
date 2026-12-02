@@ -17,6 +17,8 @@ export default defineConfig({
                     "the engine's own tart in a fleet a story owns, built as a program and run by the engine at its place",
                 'port/__setup__/stories-run.ts':
                     'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
+                'port/__setup__/layer-run.ts':
+                    'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
             },
