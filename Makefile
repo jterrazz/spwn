@@ -190,7 +190,7 @@ oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle bu
 # Linux guest, by `sandbox/src/linux/real.sh`, which builds the init, begins a run and ends it however the run ends;
 # PATHS narrows it to a brick, WORKERS and SOAK say how many bun test processes and rounds. Every other target leaves
 # those files by their path above.
-real: bun ## On a marked Linux guest alone: every test of tier R, each in a box of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
+real: bun door ## On a marked Linux guest alone: every test of tier R, each in a box of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
 	bash sandbox/src/linux/real.sh $(PATHS)
 # invariant: tier R on macOS: the contract convention's test, in a virtual Mac alone, between two sweeps that remove
 # every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing to the next.
