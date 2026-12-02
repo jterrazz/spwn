@@ -8,7 +8,7 @@ export class Value {
     #clear: Uint8Array | undefined;
     #name: string;
 
-    constructor(name = '', plain: Uint8Array | undefined = undefined) {
+    constructor(name = '', plain?: Uint8Array) {
         this.#name = name;
         this.#clear = plain?.slice();
     }
@@ -41,8 +41,6 @@ export class Value {
         return this.goString();
     }
 
-    // invariant: a document that crossed holds the place of a secret, never one: whatever it says there is read as a
-    // value that holds nothing and says the marker, so no byte sent is ever held.
     unmarshalJSON(_raw: string): void {
         this.#forgotten();
     }
@@ -51,6 +49,8 @@ export class Value {
         this.#forgotten();
     }
 
+    // invariant: a document that crossed holds the place of a secret, never one: whatever it says there is read as a
+    // value that holds nothing and says the marker, so no byte sent is ever held.
     #forgotten(): void {
         this.#clear = undefined;
         this.#name = '';
