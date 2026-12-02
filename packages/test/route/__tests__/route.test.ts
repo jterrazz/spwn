@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { specificationsOf, tierOf } from '../../tiers.ts';
 import { collected, failure, pattern, unrun } from '../names.ts';
 import { tierRead } from '../read.ts';
+import { started } from './__fixtures__/started.ts';
 
 // value: the JUnit report of a listing run of a suite `runner`, an inner describe in it, its last test named as given.
 const report = (last: string): string =>
@@ -56,6 +57,15 @@ describe('route', () => {
 
         // Then - its text reads no cell, and its services say cell
         expect(read).toStrictEqual(['emulated', 'cell']);
+    });
+
+    test('a specification the builder does not build is read from its text, never imported, so nothing it declares starts', async () => {
+        // Given - a specification of another builder, whose module starts a server as it loads
+        const file = join(import.meta.dir, '__fixtures__/foreign.specification.ts');
+        const read = await tierRead(file);
+
+        // Then - it is of the emulated tier, and its module never ran
+        expect([read, started]).toStrictEqual(['emulated', []]);
     });
 
     test('a contract suite of the tree that a run leaves out is named', () => {
