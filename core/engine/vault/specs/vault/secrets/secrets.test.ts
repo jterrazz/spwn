@@ -99,6 +99,27 @@ describe('secrets', () => {
         expect(printed(errors[4])).toContain('could not run');
     });
 
+    test('a value of words too short to be withheld alone is withheld whole when it is said back in clear', async () => {
+        // Given - a value of short words, and a `security` that says it back in clear on its errors
+        const plain = new TextEncoder().encode('a b c d e f');
+        const tool = new SecurityTool(() => ({
+            errors: 'add-generic-password: [a b c d e f]\n',
+            exit: 1,
+            output: '',
+        }));
+        const keys = keychainFile(security(tool), file);
+
+        // When - the value is kept
+        const error = await thrownBy(async () => {
+            await keys.keep(context, 'vault.deploy-token', hold('x', plain));
+        });
+
+        // Then - what security said is told with the value withheld
+        expect(error instanceof Error ? error.message : '').toBe(
+            'the keychain refused to keep vault.deploy-token (exit 1): add-generic-password: [withheld]',
+        );
+    });
+
     test('a value read back otherwise than it was kept is refused, and the refusal says no value', async () => {
         // Given - a `security` that takes every line and answers another value than the one told
         const other = Buffer.from('another value').toString('base64');
