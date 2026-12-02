@@ -11,7 +11,7 @@ import type { Driver } from '../driver.ts';
 import { statements } from '../rows.ts';
 import { before, file, open } from '../sqlite.ts';
 import { held, outside, shapeOf } from './__setup__/held.ts';
-import { ran } from './__setup__/killed.ts';
+import { hundred, ran } from './__setup__/killed.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -26,16 +26,19 @@ function renamed(rows: Rows): void {
 
 const chain: readonly Step[] = [{ change: renamed, number: 1, says: 'renames', shapes: {} }];
 
-// value: a memory of shape 0 holding a hundred rows, closed.
+// value: three rows, the fewest that tell a copy of one row from a copy of every row: each row put is a write that
+// reaches the disk, so a hundred of them took seconds on a loaded disk.
+const few = 3;
+
+function keyed(i: number): string {
+    return `k${String(i).padStart(3, '0')}`;
+}
+
+// value: a memory of shape 0 holding the few rows, closed.
 async function planted(place: Place): Promise<void> {
     const shelf = await open(place, []);
-    for (let i = 0; i < 100; i += 1) {
-        await shelf.put(
-            context,
-            'probe.kept',
-            `k${String(i).padStart(3, '0')}`,
-            encoder.encode(String(i)),
-        );
+    for (let i = 0; i < few; i += 1) {
+        await shelf.put(context, 'probe.kept', keyed(i), encoder.encode(String(i)));
     }
     await shelf.close();
 }
@@ -67,12 +70,14 @@ async function opened(dir: string, place: Place): Promise<unknown> {
     };
 }
 
-const whole = {
-    copy: [0, 100],
-    first: 'renamed 0',
-    names: [file, before(0)],
-    shape: 1,
-};
+function whole(rows: number): Record<string, unknown> {
+    return {
+        copy: [0, rows],
+        first: 'renamed 0',
+        names: [file, before(0)],
+        shape: 1,
+    };
+}
 
 // value: a driver whose copy fails half-way, as a full disk fails it: a step of the copy begun and never ended.
 const full: Driver = {
@@ -100,7 +105,10 @@ describe('copy', () => {
 
             // Then - no copy stood at its name, and the copy is made whole before the chain ran
             expect([reached, left]).toStrictEqual([true, false]);
-            expect(after).toStrictEqual({ ...whole, first: 'renamed kind: probe\nn: 0\n' });
+            expect(after).toStrictEqual({
+                ...whole(hundred.length),
+                first: 'renamed kind: probe\nn: 0\n',
+            });
         },
         60_000,
     );
@@ -122,23 +130,24 @@ describe('copy', () => {
 
         // Then - the first opening is refused before any step, and the second makes the copy whole
         expect([failure(refused)?.mode.code, ...between]).toStrictEqual([unopened.code, 0, false]);
-        expect(after).toStrictEqual(whole);
+        expect(after).toStrictEqual(whole(few));
     });
 
     test.each([
-        ['a copy of one row of the hundred', 1, false],
-        ['a copy of every row beside a write never finished', 100, true],
+        ['a copy of one row of the few', 1, false],
+        ['a copy of every row beside a write never finished', few, true],
     ])('%s at its name is made again whole before the chain runs', async (_, rows, journal) => {
-        // Given - a memory of shape 0 holding a hundred rows, and at the copy's name a copy of some of them
+        // Given - a memory of shape 0 holding the few rows, and at the copy's name a copy of some of them
         const { dir, place } = held();
         await planted(place);
         const path = join(dir, before(0));
         const half = new Database(path);
         half.run(statements.table);
-        for (let i = 0; i < rows; i += 1) {
-            const key = `k${String(i).padStart(3, '0')}`;
-            half.run(statements.upsert, ['probe.kept', key, encoder.encode(String(i))]);
-        }
+        half.transaction(() => {
+            for (let i = 0; i < rows; i += 1) {
+                half.run(statements.upsert, ['probe.kept', keyed(i), encoder.encode(String(i))]);
+            }
+        })();
         half.close(false);
         chmodSync(path, 0o600);
         if (journal) {
@@ -149,7 +158,7 @@ describe('copy', () => {
         const after = await opened(dir, place);
 
         // Then - the copy holds every row, and nothing of the unfinished write stays beside it
-        expect(after).toStrictEqual(whole);
+        expect(after).toStrictEqual(whole(few));
     });
 
     test('a whole copy at its name is kept as it is', async () => {
@@ -174,6 +183,6 @@ describe('copy', () => {
         const now = statSync(join(dir, before(0))).mtimeMs;
 
         // Then - the copy was kept, not made again
-        expect([after, now]).toStrictEqual([whole, kept]);
+        expect([after, now]).toStrictEqual([whole(few), kept]);
     });
 });
