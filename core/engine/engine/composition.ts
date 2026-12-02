@@ -1,1 +1,1 @@
-export { variable } from './internal/infrastructure/process/environment.ts';
+export { home } from './internal/infrastructure/process/environment.ts';

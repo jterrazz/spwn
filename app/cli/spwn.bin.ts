@@ -1,4 +1,4 @@
-import { variable } from '@spwn/core/engine/engine';
+import { home } from '@spwn/core/engine/engine';
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { marshal } from '@spwn/core/kernel/call/json';
@@ -15,7 +15,7 @@ import { Socket } from './infrastructure/outbound/engine/engine.ts';
 // invariant: the composition root of the shipped command line: the declarations it asks the engine by, and the
 // engine's socket placed by the home alone. Every call is answered by the engine; none is answered here.
 const declared = bind(statusOf, async () => await Promise.reject(closed));
-const place = state(variable);
+const place = state((name) => (name === 'HOME' ? home() : undefined));
 const engine = new Socket({
     path: place === '' ? '' : join(place, socket),
     program: new Program({ calls: [declared], excepted: { status: statusOf.name }, name: named }),

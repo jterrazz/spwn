@@ -1,4 +1,4 @@
-import { variable } from '@spwn/core/engine/engine';
+import { home } from '@spwn/core/engine/engine';
 import { statusOf } from '@spwn/core/engine/engine/contract';
 import { opened } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
@@ -12,7 +12,7 @@ import { Process } from './engine.ts';
 // invariant: the composition root of the shipped engine: it names the real system, and nothing it runs can choose
 // another; a world of fake systems is composed by a proof, never here.
 const since = new Date().toISOString().replace(/\.\d{3}Z$/u, 'Z');
-const place = state(variable);
+const place = state((name) => (name === 'HOME' ? home() : undefined));
 const status = bind(
     statusOf,
     async () =>
@@ -21,7 +21,7 @@ const status = bind(
 const engine = new Process({
     calls: [status],
     held: Bun.stdin.stream(),
-    home: variable('HOME') ?? '',
+    home: home() ?? '',
     log: {
         write: (line) => {
             process.stderr.write(line);
