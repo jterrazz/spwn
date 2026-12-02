@@ -3,8 +3,8 @@ import { composeMachine, defineSeed, macos } from '@spwn/test/double';
 import type { Machine } from '@spwn/test/double';
 
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
+import { Runner } from '../../__setup__/runner.adapter.ts';
 import { binary, guests, laid } from './places.ts';
-import { Runner } from './runner.adapter.ts';
 
 // value: a door whose `tart` is the double of `packages/test`, on a Mac of its systems: a run is answered by the double
 // only when it is told the engine's own folder of guests and nothing else of its environment, and any other run, or

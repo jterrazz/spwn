@@ -1,6 +1,6 @@
-import { interrupted, noProgram, tooLoud } from '../../../../../engine/system/contract/errors.ts';
-import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { interrupted, noProgram, tooLoud } from '../../../../engine/system/contract/errors.ts';
+import type { Command, Ran } from '../../../../engine/system/contract/local.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
 
 // value: a program of the runner's computer: what it says, on which stream, and how it ends, or what it answers to
 // each command it is run with.

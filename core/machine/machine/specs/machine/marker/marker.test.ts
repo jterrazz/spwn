@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import type { Disk } from '../../../../hypervisor/specs/__setup__/disk.ts';
 import { disk } from '../../../../hypervisor/specs/hypervisor/__setup__/disk.adapter.ts';
-import type { Disk } from '../../../../hypervisor/specs/hypervisor/__setup__/disk.ts';
 import { allowed, behindTheMarker, marker, markerSaid } from '../../../composition.ts';
 import type { Marked } from '../../../composition.ts';
 import { unmarked } from '../../../contract/modes.ts';

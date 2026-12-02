@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import type { Installs, Local } from '../../../../../engine/system/contract/local.ts';
 import { realSystem } from '../../../../../engine/system/specs/__setup__/installed.ts';
-import { Disk } from './disk.ts';
+import { Disk } from '../../__setup__/disk.ts';
 
 let opening: Promise<Local> | undefined;
 const made: string[] = [];

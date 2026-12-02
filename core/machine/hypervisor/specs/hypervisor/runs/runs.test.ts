@@ -3,11 +3,11 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { tart as composed } from '../../../composition.ts';
 import { proved } from '../../../internal/domain/proof.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { code } from '../__setup__/contract.ts';
+import { code } from '../../__setup__/contract.ts';
+import { Runner, words } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
 import { binary, data, guests } from '../__setup__/places.ts';
-import { Runner, words } from '../__setup__/runner.adapter.ts';
 import { argsOf, hosting, none, ownTart, sealed, told } from '../__setup__/told.ts';
 
 const context = background();

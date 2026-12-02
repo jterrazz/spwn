@@ -6,7 +6,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { taken } from '../../../contract/modes.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
-import { code } from '../__setup__/contract.ts';
+import { code } from '../../__setup__/contract.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { Model } from '../__setup__/model.adapter.ts';
 import { binary, configured, data } from '../__setup__/places.ts';

@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
-import { technologyCases } from '../__setup__/contract.ts';
+import { technologyCases } from '../../__setup__/contract.ts';
 import { modelOf } from '../__setup__/model.adapter.ts';
 import type { Model } from '../__setup__/model.adapter.ts';
 import { binary, data } from '../__setup__/places.ts';

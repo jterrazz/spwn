@@ -1,9 +1,9 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { from } from '../../../../../kernel/failure/mode.ts';
-import type { Guest } from '../../../contract/hypervisor.ts';
-import { halted, missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
-import type { Technology } from '../../../internal/application/gateway/technology.ts';
-import { proved } from '../../../internal/domain/proof.ts';
+import { background } from '../../../../kernel/confirmation/context.ts';
+import { from } from '../../../../kernel/failure/mode.ts';
+import type { Guest } from '../../contract/hypervisor.ts';
+import { halted, missing, running, taken, unlocked, unpinned } from '../../contract/modes.ts';
+import type { Technology } from '../../internal/application/gateway/technology.ts';
+import { proved } from '../../internal/domain/proof.ts';
 
 // value: an adapter of the technology opened on the guests it is told, each there and running or stopped.
 export type Open = (...guests: readonly Partial<Guest>[]) => Promise<Technology>;

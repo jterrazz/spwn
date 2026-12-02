@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Command, Ran, Runner } from '../../../../../engine/system/contract/local.ts';
-import { realSystem } from '../../../../../engine/system/specs/__setup__/installed.ts';
+import type { Command, Ran, Runner } from '../../../../engine/system/contract/local.ts';
+import { realSystem } from '../../../../engine/system/specs/__setup__/installed.ts';
 import type { Program } from './runner.adapter.ts';
 
 // value: the runner of this computer, but for `curl`, which the program handed stands for: every other program, `tar`

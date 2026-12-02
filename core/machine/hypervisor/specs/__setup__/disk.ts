@@ -9,8 +9,8 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import type { Files } from '../../../../../engine/system/contract/files.ts';
-import { realSystem } from '../../../../../engine/system/specs/__setup__/installed.ts';
+import type { Files } from '../../../../engine/system/contract/files.ts';
+import { realSystem } from '../../../../engine/system/specs/__setup__/installed.ts';
 
 // value: what a name below the root holds, as a proof reads it back: its bytes, its nine bits of mode, and whether it
 // is there.

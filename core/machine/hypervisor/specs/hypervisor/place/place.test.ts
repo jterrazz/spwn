@@ -3,12 +3,12 @@ import { tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { summed } from '../../../internal/infrastructure/tart/installed.ts';
 import { own } from '../../../internal/infrastructure/tart/own.ts';
 import { install, pinned } from '../../../internal/infrastructure/tart/place.ts';
-import { code } from '../__setup__/contract.ts';
+import { code } from '../../__setup__/contract.ts';
+import { fetching, unpacking } from '../../__setup__/release.adapter.ts';
+import { Runner } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
 import { binary, data } from '../__setup__/places.ts';
-import { fetching, unpacking } from '../__setup__/release.adapter.ts';
-import { Runner } from '../__setup__/runner.adapter.ts';
 import { hex, hosting, macho, ownTart, program, sealed, sumName } from '../__setup__/told.ts';
 
 const context = background();

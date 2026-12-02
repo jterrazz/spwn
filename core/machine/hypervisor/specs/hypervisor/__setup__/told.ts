@@ -4,9 +4,9 @@ import type { Command, Installed, Ran } from '../../../../../engine/system/contr
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import type { Hosting } from '../../../internal/infrastructure/tart/own.ts';
 import type { Tart } from '../../../internal/infrastructure/tart/tart.ts';
-import type { Disk } from './disk.ts';
+import type { Disk } from '../../__setup__/disk.ts';
+import { Runner } from '../../__setup__/runner.adapter.ts';
 import { binary, data } from './places.ts';
-import { Runner } from './runner.adapter.ts';
 
 // value: a Mac as a proof hosts `tart` on it: its system, and a wait between two looks of a boot that only lets what is
 // pending go first.

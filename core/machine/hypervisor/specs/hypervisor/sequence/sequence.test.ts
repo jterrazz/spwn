@@ -11,7 +11,7 @@ import {
     unstopped,
 } from '../../../contract/modes.ts';
 import { Proof, proved } from '../../../internal/domain/proof.ts';
-import { bootCases, code, technologyCases } from '../__setup__/contract.ts';
+import { bootCases, code, technologyCases } from '../../__setup__/contract.ts';
 import { Lockdown } from '../__setup__/lockdown.adapter.ts';
 import type { Outcome } from '../__setup__/lockdown.adapter.ts';
 import { Technology } from '../__setup__/technology.adapter.ts';
