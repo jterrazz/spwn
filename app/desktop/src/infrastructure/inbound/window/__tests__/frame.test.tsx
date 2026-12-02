@@ -1,5 +1,5 @@
 import { component } from '@jterrazz/test';
-import type { Navigation } from '@spwn/extension';
+import type { Navigation } from '@spwn/core/extension/display';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';

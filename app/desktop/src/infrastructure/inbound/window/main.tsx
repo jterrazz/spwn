@@ -1,4 +1,9 @@
-import type { Navigation, NavigationEntry, NavigationPlace, PageRead } from '@spwn/extension';
+import type {
+    Navigation,
+    NavigationEntry,
+    NavigationPlace,
+    PageRead,
+} from '@spwn/core/extension/display';
 import { memo, useMemo } from 'react';
 import type { ReactElement } from 'react';
 

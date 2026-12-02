@@ -1,4 +1,4 @@
-import type { Cell, PageDocument, Tone } from '@spwn/extension';
+import type { Cell, PageDocument, Tone } from '@spwn/core/extension/display';
 
 import { ago, badge, call, count, dotted, marked, plain, pressed, quiet, tile } from './cells.ts';
 

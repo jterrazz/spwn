@@ -1,5 +1,5 @@
-import type { Stamp } from './block.ts';
-import type { Quantity, Space } from './value.ts';
+import type { Stamp } from './blocks.ts';
+import type { Quantity, Space } from './values.ts';
 
 /** A count or a size said at the end of an entry's row, as a number in its unit, `urgent` when it waits for the owner. */
 export type NavigationNote = {

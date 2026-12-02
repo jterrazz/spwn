@@ -5,7 +5,7 @@ import type {
     NavigationGroup,
     NavigationPlace,
     Space,
-} from '@spwn/extension';
+} from '@spwn/core/extension/display';
 
 import type { Contribution } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';

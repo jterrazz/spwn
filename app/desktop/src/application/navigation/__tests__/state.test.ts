@@ -1,4 +1,4 @@
-import type { Navigation } from '@spwn/extension';
+import type { Navigation } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import {

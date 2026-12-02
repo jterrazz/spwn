@@ -4,7 +4,7 @@ import type {
     NavigationGroup,
     NavigationPlace,
     Space,
-} from '@spwn/extension';
+} from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';

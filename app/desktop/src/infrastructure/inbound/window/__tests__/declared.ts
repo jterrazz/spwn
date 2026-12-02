@@ -1,4 +1,4 @@
-import type { PageDocument, PageRead } from '@spwn/extension';
+import type { PageDocument, PageRead } from '@spwn/core/extension/display';
 
 /** A page read whose document holds one block of each of the four first kinds: a notice, tiles, briefs, a table. */
 export const READ: Extract<PageRead, { readonly state: 'read' }> = {

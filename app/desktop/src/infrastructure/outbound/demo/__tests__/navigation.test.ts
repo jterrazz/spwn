@@ -1,4 +1,4 @@
-import type { Asked, Block, Navigation, PageRead } from '@spwn/extension';
+import type { Asked, Block, Navigation, PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
 import type { Contribution } from '../../../../application/gateway/engine.ts';

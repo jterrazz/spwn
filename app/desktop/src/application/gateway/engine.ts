@@ -1,13 +1,13 @@
 import type {
     Asked,
-    Call as Declared,
     Icon,
     ListedPage,
+    Made,
     Navigation,
     Outcome,
     PageRead,
     Space,
-} from '@spwn/extension';
+} from '@spwn/core/extension/display';
 
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
@@ -38,7 +38,7 @@ export type Confirmed =
     | { readonly kind: 'yes' };
 
 /** One call of the program, as `@spwn/extension` declares it, with what the owner `confirmed` first. */
-export type Call = Declared & { readonly confirmed: Confirmed };
+export type Call = Made & { readonly confirmed: Confirmed };
 
 /**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is

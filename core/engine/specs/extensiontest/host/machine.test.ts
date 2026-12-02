@@ -1,3 +1,4 @@
+import { example } from '@spwn/extensions/example';
 import { settled, ubuntu } from '@spwn/test/double';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +6,6 @@ import { join } from 'node:path';
 
 import { thisMac } from '../../../../extension/machine.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { example } from '../__fixtures__/example.ts';
 import { newMachine } from './__setup__/machine.adapter.ts';
 import { systemOf, systems } from './__setup__/systems.ts';
 

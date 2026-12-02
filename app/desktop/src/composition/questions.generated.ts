@@ -1,4 +1,4 @@
-import type { Question } from '@spwn/extension';
+import type { Question } from '@spwn/core/extension/display';
 
 /** The question each call that asks says before it runs, by the name of the call; written by `make skeleton-generate` from the declarations. */
 export const questions: Readonly<Record<string, Question>> = {

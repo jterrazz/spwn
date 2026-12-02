@@ -1,4 +1,4 @@
-import type { Block, Setting } from '@spwn/extension';
+import type { Block, Setting } from '@spwn/core/extension/display';
 import type { ReactElement } from 'react';
 
 import { Form, Section, Segment } from '../../../../../../ui/components/package/src/index.ts';

@@ -1,4 +1,4 @@
-import type { Asked, PageDocument } from '@spwn/extension';
+import type { Asked, PageDocument } from '@spwn/core/extension/display';
 
 import type { Contribution } from '../../../application/gateway/engine.ts';
 import { measured } from './machine.ts';

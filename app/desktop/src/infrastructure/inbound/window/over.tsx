@@ -1,4 +1,10 @@
-import type { Action, Block, Navigation, NavigationEntry, Space } from '@spwn/extension';
+import type {
+    Action,
+    Block,
+    Navigation,
+    NavigationEntry,
+    Space,
+} from '@spwn/core/extension/display';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 

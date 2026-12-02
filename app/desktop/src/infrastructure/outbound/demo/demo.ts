@@ -1,4 +1,11 @@
-import type { Asked, ListedPage, Outcome, PageDocument, PageRead, Space } from '@spwn/extension';
+import type {
+    Asked,
+    ListedPage,
+    Outcome,
+    PageDocument,
+    PageRead,
+    Space,
+} from '@spwn/core/extension/display';
 
 import type { Call, Contribution, Engine } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';

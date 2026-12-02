@@ -1,4 +1,12 @@
-import type { Action, Asked, Block, PageDocument, Panel, Space, Twig } from '@spwn/extension';
+import type {
+    Action,
+    Asked,
+    Block,
+    PageDocument,
+    Panel,
+    Space,
+    Twig,
+} from '@spwn/core/extension/display';
 
 import { badge, call, count, dotted, marked, quiet } from './cells.ts';
 import { filed, PACKS, PLUGINS } from './filed.ts';

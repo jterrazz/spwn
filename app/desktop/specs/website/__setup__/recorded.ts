@@ -1,5 +1,5 @@
-import { api } from '@spwn/extension';
-import type { ListedPage, Navigation, PageRead } from '@spwn/extension';
+import { api } from '@spwn/core/extension/display';
+import type { ListedPage, Navigation, PageRead } from '@spwn/core/extension/display';
 
 import type { Engine } from '../../../src/application/gateway/engine.ts';
 import type {

@@ -1,5 +1,11 @@
-import { api } from '@spwn/extension';
-import type { Asked, ListedPage, Navigation, Outcome, PageRead } from '@spwn/extension';
+import { api } from '@spwn/core/extension/display';
+import type {
+    Asked,
+    ListedPage,
+    Navigation,
+    Outcome,
+    PageRead,
+} from '@spwn/core/extension/display';
 
 import type { Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import { once, watched } from './watched.ts';

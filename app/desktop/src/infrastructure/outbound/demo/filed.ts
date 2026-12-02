@@ -1,4 +1,4 @@
-import type { Action, Block, Cell, Panel, Part, Written } from '@spwn/extension';
+import type { Action, Block, Cell, Panel, Part, Written } from '@spwn/core/extension/display';
 
 import { badge, call, dotted, lines, marked, quiet } from './cells.ts';
 import {

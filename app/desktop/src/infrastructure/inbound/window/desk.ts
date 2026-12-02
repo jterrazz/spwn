@@ -1,4 +1,4 @@
-import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/extension';
+import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/core/extension/display';
 
 import type { Confirmed, Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';

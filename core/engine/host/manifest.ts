@@ -1,6 +1,7 @@
 import type { Command, Input } from '../../extension/command.ts';
 import { api } from '../../extension/extension.ts';
 import type { Extension } from '../../extension/extension.ts';
+import type { Step } from '../../extension/vocabulary.ts';
 import { nowhere } from './calls.ts';
 
 // value: whether an extension is written, or is the names of what it will give.
@@ -103,12 +104,33 @@ function commands(e: Extension): string {
     return all.length === 0 ? '' : `commands:\n${all.map(command).join('')}`;
 }
 
-function outlined(e: Extension, grants: readonly string[]): string {
+function stepsOf(name: string, steps: readonly Step[]): string {
+    return steps.length === 0
+        ? ''
+        : `      ${name}:\n${steps.map((one) => `          - ${single(`${one.does()}: ${one.run().join(' ')}`)}\n`).join('')}`;
+}
+
+// value: what the extension reaches, as the owner reads it: its grants, each plan of admin steps with the words and the
+// run of each step, and the folders of the home it reads and removes files of.
+function reach(e: Extension): string {
+    const admin = e.admin ?? [];
+    return [
+        list('grants', e.grants ?? []),
+        admin.length === 0 ? '' : 'admin:\n',
+        ...admin.map(
+            (plan) =>
+                `    - plan: ${plan.name}\n${stepsOf('does', plan.does)}${stepsOf('undo', plan.undo ?? [])}`,
+        ),
+        list('home', e.home ?? []),
+    ].join('');
+}
+
+function outlined(e: Extension): string {
     const o = e.outline ?? {};
     const pages = o.pages ?? [];
     const awaits = o.awaits ?? [];
     return [
-        list('grants', grants),
+        reach(e),
         list('kinds', o.kinds ?? []),
         list('calls', o.calls ?? []),
         commands(e),
@@ -125,10 +147,10 @@ function outlined(e: Extension, grants: readonly string[]): string {
     ].join('');
 }
 
-function living(e: Extension, grants: readonly string[]): string {
+function living(e: Extension): string {
     const pages = e.pages ?? [];
     return [
-        list('grants', grants),
+        reach(e),
         list(
             'kinds',
             (e.kinds ?? []).map((one) => one.name),
@@ -178,6 +200,5 @@ export function manifest(e: Extension): string {
         e.space === undefined ? '' : `space: ${e.space}\n`,
         e.opt === true ? 'opt: true\n' : '',
     ].join('');
-    const grants = e.grants ?? [];
-    return head + (e.outline === undefined ? living(e, grants) : outlined(e, grants));
+    return head + (e.outline === undefined ? living(e) : outlined(e));
 }

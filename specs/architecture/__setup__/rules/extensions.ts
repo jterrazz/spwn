@@ -18,43 +18,74 @@ import {
 import type { Rule } from '../rule.ts';
 import type { Tree } from '../tree.ts';
 
-function allowed(tree: Tree, file: string, brick: string, edge: Edge): boolean {
-    if (edge.target.kind === 'builtin' || proves(tree, file, edge.specifier)) {
-        return true;
+// value: the two files an extension's product code reaches the API by: what it is written with, and what its pages are
+// drawn with.
+export const faces: readonly string[] = [`${api}/index.ts`, `${api}/display.ts`];
+
+const hostGrant = 'host-files';
+
+const reachesHost = `an extension reaches the host in internal/infrastructure/ alone, under the grant ${hostGrant}`;
+
+// value: what is wrong with one import of an extension's file, or nothing: the API by its two faces, and itself; the
+// runtime's modules only in its adapters, and only when its `extension.yaml` grants `host-files`; its proofs add the
+// runtime, the suite of extensions, the emulator, and the libraries a test is written with.
+function hostRefused(
+    tree: Tree,
+    file: string,
+    brick: string,
+    specifier: string,
+): string | undefined {
+    if (!within(file, `${brick}/internal/infrastructure`)) {
+        return `${file}: imports ${specifier}: ${reachesHost}`;
     }
-    if (edge.target.kind !== 'local') {
-        return false;
-    }
-    const inside = edge.target.path;
-    const proved = proof(tree, file);
+    return tree.bricks.get(brick)?.grants.includes(hostGrant) === true
+        ? undefined
+        : `${file}: imports ${specifier}, and ${brick}/extension.yaml grants no ${hostGrant}: ${reachesHost}`;
+}
+
+function reached(inside: string, brick: string, proved: boolean): boolean {
     return (
-        within(inside, api) ||
+        faces.includes(inside) ||
         within(inside, brick) ||
-        (proved && (within(inside, conformance) || withinEmulator(inside)))
+        (proved && (within(inside, api) || within(inside, conformance) || withinEmulator(inside)))
     );
 }
 
-// invariant: what an extension's product code may import is closed: the API, the runtime's modules and itself; its
-// proofs add the suite of extensions, the emulator, and the libraries a test is written with.
+function refused(tree: Tree, file: string, brick: string, edge: Edge): string | undefined {
+    const proved = proof(tree, file);
+    if (proves(tree, file, edge.specifier) || (proved && edge.target.kind === 'builtin')) {
+        return undefined;
+    }
+    if (edge.target.kind === 'builtin') {
+        return hostRefused(tree, file, brick, edge.specifier);
+    }
+    const inside = edge.target.kind === 'local' ? edge.target.path : '';
+    if (reached(inside, brick, proved)) {
+        return undefined;
+    }
+    return tree.bricks.get(brickOf(tree, inside))?.extension === true
+        ? `${file}: imports ${inside}: an extension never imports another`
+        : `${file}: imports ${edge.specifier}: an extension imports the two faces of the API (${faces.join(', ')}) and itself`;
+}
+
+// invariant: what an extension's product code may import is closed: the two faces of the API and itself, and the
+// runtime's modules in its adapters under the grant `host-files`; its proofs add the runtime, the suite of extensions,
+// the emulator, and the libraries a test is written with.
 export const extensionImports: Rule = {
     check(tree) {
         return extensions(tree).flatMap((brick) =>
             walk(tree, brick, isScript).flatMap((file) =>
-                factsOf(tree, file)
-                    .edges.filter((edge) => !allowed(tree, file, brick, edge))
-                    .map((edge) =>
-                        edge.target.kind === 'local' &&
-                        tree.bricks.get(brickOf(tree, edge.target.path))?.extension === true
-                            ? `${file}: imports ${edge.target.path}: an extension never imports another`
-                            : `${file}: imports ${edge.specifier}: an extension imports the API (${api}), the standard library and itself`,
-                    ),
+                factsOf(tree, file).edges.flatMap((edge) => {
+                    const said = refused(tree, file, brick, edge);
+                    return said === undefined ? [] : [said];
+                }),
             ),
         );
     },
     id: 'I-09',
-    name: 'an extension imports the API, the standard library and itself',
+    name: 'an extension imports the two faces of the API and itself',
     protects:
-        'an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension; its proofs may also import the kit of extensions and the emulator',
+        'an extension can be read, proved and deleted alone: it knows no file of the core beyond the two faces of the API and no other extension, and reaches the host only where its owner granted it; its proofs may also import the kit of extensions and the emulator',
 };
 
 // value: the folder of the command line's presenters, which read the documents of a contract and ask nothing.

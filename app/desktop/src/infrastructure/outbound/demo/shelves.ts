@@ -1,4 +1,4 @@
-import type { Space, Written } from '@spwn/extension';
+import type { Space, Written } from '@spwn/core/extension/display';
 
 import { lines } from './cells.ts';
 

@@ -1,4 +1,9 @@
-import type { Navigation, NavigationEntry, NavigationPlace, Space } from '@spwn/extension';
+import type {
+    Navigation,
+    NavigationEntry,
+    NavigationPlace,
+    Space,
+} from '@spwn/core/extension/display';
 
 /** The three spaces, in the order of the switch. */
 export const SPACES: readonly Space[] = ['machine', 'agent', 'os'];

@@ -1,6 +1,5 @@
 packages:
     - 'core'
-    - 'core/extension/package'
     - 'extensions'
     - 'ui/*/package'
     - 'app/cli'
