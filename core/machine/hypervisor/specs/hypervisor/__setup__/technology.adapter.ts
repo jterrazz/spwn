@@ -1,5 +1,5 @@
-import type { Context } from '../../../../../../kernel/confirmation/context.ts';
-import { linux } from '../../../../contract/hypervisor.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { linux } from '../../../contract/hypervisor.ts';
 import type {
     Guest,
     Made,
@@ -8,7 +8,7 @@ import type {
     Share,
     Size,
     System,
-} from '../../../../contract/hypervisor.ts';
+} from '../../../contract/hypervisor.ts';
 import {
     halted,
     missing,
@@ -18,13 +18,13 @@ import {
     unlocked,
     unpinned,
     unstopped,
-} from '../../../../contract/modes.ts';
+} from '../../../contract/modes.ts';
 import type {
     Bridged,
     Console,
     Technology as Port,
-} from '../../../../internal/application/gateway/technology.ts';
-import { pinned } from '../../../../internal/domain/source.ts';
+} from '../../../internal/application/gateway/technology.ts';
+import { pinned } from '../../../internal/domain/source.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
 type Held = { onto: string; running: boolean; size: Size; system: System };
@@ -64,6 +64,8 @@ export class Technology implements Port {
     readonly #asked: string[] = [];
     readonly #registry = new Map<string, System>();
     readonly #consoles = new Map<string, Console>();
+    readonly #stops: PromiseWithResolvers<undefined>[] = [];
+    readonly #held: PromiseWithResolvers<undefined>[] = [];
     #onto = 'en0';
 
     constructor(...guests: readonly Partial<Guest>[]) {
@@ -94,6 +96,21 @@ export class Technology implements Port {
     unstoppable(name: string): this {
         this.#refuses.add(name);
         return this;
+    }
+
+    // value: the next stops, each of which stops its guest then answers only once it is let go, in the order held.
+    holdingStops(stops: number): this {
+        for (let held = 0; held < stops; held += 1) {
+            const gate = Promise.withResolvers<undefined>();
+            this.#stops.push(gate);
+            this.#held.push(gate);
+        }
+        return this;
+    }
+
+    // value: the first stop still held answers.
+    letStop(): void {
+        this.#held.shift()?.resolve(undefined);
     }
 
     registry(source: string, system: System): this {
@@ -204,7 +221,7 @@ export class Technology implements Port {
         }
         guest.running = false;
         guest.onto = '';
-        await Promise.resolve();
+        await (this.#stops.shift()?.promise ?? Promise.resolve());
     }
 
     async create(_context: Context, name: string, from: string): Promise<Made> {

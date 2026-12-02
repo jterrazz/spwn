@@ -1,5 +1,5 @@
-import type { Context } from '../../../../../../kernel/confirmation/context.ts';
-import type { Marker, Lockdown as Port } from '../../../../contract/hypervisor.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Marker, Lockdown as Port } from '../../../contract/hypervisor.ts';
 
 // value: how a fake lockdown ends: its marker read back, run with no marker left, or cut before it locked.
 export type Outcome = 'cut' | 'locks' | 'unmarked';

@@ -1,0 +1,61 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { over } from '../../../composition.ts';
+import type { Start } from '../../../contract/hypervisor.ts';
+import { unlocked } from '../../../contract/modes.ts';
+import { code } from '../__setup__/contract.ts';
+import { Lockdown } from '../__setup__/lockdown.adapter.ts';
+import { Technology } from '../__setup__/technology.adapter.ts';
+
+const context = background();
+
+// value: every pending step of the proof let go first, so what waits on a held stop is waiting.
+async function pending(): Promise<void> {
+    for (let turn = 0; turn < 200; turn += 1) {
+        await Promise.resolve();
+    }
+}
+
+// value: a start onto the network with a lockdown of its own that locks.
+function locking(): Start {
+    return { lockdown: new Lockdown(), network: 'bridged', shares: [] };
+}
+
+describe('proof', () => {
+    test('a start onto the network never takes the proof another run of its guest read', async () => {
+        // Given - two starts of dev onto the network, each held in its stop once the proof of its own run is read
+        const technology = new Technology({ name: 'dev' })
+            .leases('dev', 'behind', '192.168.64.5')
+            .leases('dev', 'bridged', '10.0.0.5')
+            .holdingStops(2);
+        const hypervisor = over(technology);
+        const first = code(hypervisor.start(context, 'dev', locking()));
+        await pending();
+        const second = code(hypervisor.start(context, 'dev', locking()));
+        await pending();
+
+        // When - the first stop answers, then the second
+        technology.letStop();
+        await pending();
+        technology.letStop();
+
+        // Then - the first finds the proof of the second's run and is refused; the second finds none; none bridged
+        expect([
+            await first,
+            await second,
+            technology.asked(),
+            technology.where('dev'),
+        ]).toStrictEqual([
+            unlocked.code,
+            unlocked.code,
+            [
+                'boot dev',
+                'address dev behind',
+                'stop dev',
+                'boot dev',
+                'address dev behind',
+                'stop dev',
+            ],
+            '',
+        ]);
+    });
+});
