@@ -6,9 +6,12 @@ import {
     readdirSync,
     realpathSync,
     rmSync,
+    statSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { asked } from './__setup__/ground.ts';
 
 const entry = fileURLToPath(new URL('../engine.bin.ts', import.meta.url));
 const cli = fileURLToPath(new URL('../../cli/spwn.bin.ts', import.meta.url));
@@ -159,6 +162,34 @@ describe('engine.bin', () => {
         expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u);
     });
 
+    test('the engine opens its memory in the folder it holds as it opens: a file of its user alone at 0600, its dump answered through its socket', async () => {
+        // Given - the engine's entry started in a home, its stdin held, then the memory's dump asked on its socket
+        const home = homed();
+        const opened = Bun.spawn([process.execPath, entry], {
+            env: { HOME: home },
+            stderr: 'pipe',
+            stdin: 'pipe',
+            stdout: 'ignore',
+        });
+        await answered(home);
+        const dumped = await asked(
+            join(stateOf(home), 'engine.sock'),
+            '{"call":"memory.dump","input":{}}',
+        );
+        const memory = statSync(join(stateOf(home), 'memory.db'), { throwIfNoEntry: false });
+        await opened.stdin.end();
+        const ended = await opened.exited;
+
+        // Then - an answer, never a refusal of a memory not open, and the memory its user's alone, the engine ended well
+        expect([
+            dumped.startsWith('{"answer":'),
+            memory?.isFile(),
+            (memory?.mode ?? 0) % 0o1000,
+            memory?.uid,
+            ended,
+        ]).toStrictEqual([true, true, 0o600, process.getuid?.(), 0]);
+    });
+
     test('an engine started from a folder its user may enter but not list answers, and ends well', async () => {
         // Given - the engine's entry started from a folder at mode 0300, its stdin held, then the status asked
         const home = homed();
@@ -170,7 +201,11 @@ describe('engine.bin', () => {
         const ended = await endedWithin(opened);
 
         // Then - it answered, ended well, and let go of its socket
-        expect([said.exit, ended, listed(home)]).toStrictEqual([0, 0, ['door', 'engine.lock']]);
+        expect([said.exit, ended, listed(home)]).toStrictEqual([
+            0,
+            0,
+            ['door', 'engine.lock', 'memory.db'],
+        ]);
     }, 20_000);
 
     test('an engine whose folder becomes one its user may enter but not list still lets go of its place and ends', async () => {
@@ -188,7 +223,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock'],
+            ['door', 'engine.lock', 'memory.db'],
             3,
         ]);
     }, 20_000);
@@ -212,7 +247,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, left, again.exit, last]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock'],
+            ['door', 'engine.lock', 'memory.db'],
             0,
             0,
         ]);
