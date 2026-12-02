@@ -99,7 +99,7 @@ describe('extension', () => {
 
     test('an answer that reaches a slice its program does not declare is refused', () => {
         // Given - a declared program that reads the bells' slice without declaring it
-        const peek = defineProgram({
+        const chime = defineProgram({
             claims: [
                 {
                     answer: ({ slice }) => ({ stdout: slice(rung).read().bells.join('') }),
@@ -107,15 +107,15 @@ describe('extension', () => {
                 },
             ],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a proof of the border' },
-            description: 'A peek at the bells rung.',
-            path: { 'ubuntu-24.04': '/usr/local/bin/peek' },
-            program: 'peek',
+            description: 'A chime that says the bells rung.',
+            path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+            program: 'chime',
         });
-        const machine = createMachine(ubuntu, { programs: [peek] });
+        const machine = createMachine(ubuntu, { programs: [chime] });
 
         // Then - the run is refused, the slice named
-        expect(refusal(() => machine.run(['peek']))).toBe(
-            '`peek` reaches the slice bells/rung, which it does not declare: a program declares every slice it reads or writes',
+        expect(refusal(() => machine.run(['chime']))).toBe(
+            '`chime` reaches the slice bells/rung, which it does not declare: a program declares every slice it reads or writes',
         );
     });
 
@@ -151,19 +151,35 @@ describe('extension', () => {
 
     test('a declared program is counted as declared, and needs no ledger', () => {
         // Given - a stand-in declared by the lot that needs it
-        const gong = defineProgram({
-            claims: [{ answer: () => ({ stdout: 'gong\n' }), shape: 'strike' }],
+        const chime = defineProgram({
+            claims: [{ answer: () => ({ stdout: 'chime\n' }), shape: 'strike' }],
             declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a stand-in no system has' },
-            description: 'A gong struck.',
-            path: { 'ubuntu-24.04': '/usr/local/bin/gong' },
-            program: 'gong',
+            description: 'A chime struck.',
+            path: { 'ubuntu-24.04': '/usr/local/bin/chime' },
+            program: 'chime',
         });
-        const machine = createMachine(ubuntu, { programs: [gong] });
+        const machine = createMachine(ubuntu, { programs: [chime] });
 
         // Then - it answers, counted among the declared
-        expect([machine.run(['gong', 'strike']).stdout, machine.declared]).toStrictEqual([
-            'gong\n',
-            ['gong strike'],
+        expect([machine.run(['chime', 'strike']).stdout, machine.declared]).toStrictEqual([
+            'chime\n',
+            ['chime strike'],
         ]);
+    });
+
+    test('a declared program is a line of declared.txt, the list T0-RATCHET caps', () => {
+        // Given - a stand-in declared by a proof, which declared.txt does not list
+        const zzprobe = defineProgram({
+            claims: [{ answer: () => ({}), shape: '' }],
+            declared: { at: '2026-12-02', by: 'EMULATE-KIT', why: 'a stand-in nobody listed' },
+            description: 'A probe nobody listed.',
+            path: { 'ubuntu-24.04': '/usr/local/bin/zzprobe' },
+            program: 'zzprobe',
+        });
+
+        // Then - no machine takes it
+        expect(refusal(() => createMachine(ubuntu, { programs: [zzprobe] }))).toBe(
+            '`zzprobe` is no line of specs/systems/declared.txt: a stand-in a proof declares is listed there',
+        );
     });
 });

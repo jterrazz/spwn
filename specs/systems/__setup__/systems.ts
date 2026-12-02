@@ -62,8 +62,8 @@ export class System {
     }
 
     // invariant: an extension's program is the system's beside its own, on the systems its definition names alone: it
-    // is declared, or held to the ledgers of its own folder; it never stands for a program the package models, nor for
-    // a program the host keeps when it is declared.
+    // is held to the ledgers of its own folder, or declared and listed in `declared.txt`, the list T0-RATCHET caps; it
+    // never stands for a program the package models, nor for a program the host keeps when it is declared.
 
     extended(
         programs: readonly Model[],
@@ -71,15 +71,24 @@ export class System {
         ledgers: ReadonlyMap<string, Ledger>,
     ): System {
         const kept = hostNames();
+        const listed = declaredNames();
         for (const { program } of programs) {
             if (modelled.some((kit) => kit.program === program)) {
                 throw new RefusedError(
                     `\`${program}\` is a program the emulator models: an extension defines only a program of its own`,
                 );
             }
-            if (!ledgers.has(program) && kept.has(program)) {
+            if (ledgers.has(program)) {
+                continue;
+            }
+            if (kept.has(program)) {
                 throw new RefusedError(
                     `\`${program}\` is a program this host keeps: a proof declares only a program no system has`,
+                );
+            }
+            if (!listed.includes(program)) {
+                throw new RefusedError(
+                    `\`${program}\` is no line of ${declaredList}: a stand-in a proof declares is listed there`,
                 );
             }
         }
