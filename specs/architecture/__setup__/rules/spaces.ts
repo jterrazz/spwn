@@ -104,8 +104,8 @@ function unasked(tree: Tree): readonly string[] {
 }
 
 // value: the spaces the product declares drafted (plan amendment 66): a part of `product.yaml` of that space whose
-// state is `drafted` and whose home names `__drafts__/outline/core/<space>`, read from the declaration alone, never
-// from the drafts.
+// state is `drafted` and whose home names `__drafts__/outline/core/<space>`, a folder the tree holds, by the zone
+// declaration it keeps there.
 function drafted(tree: Tree): ReadonlySet<string> {
     const parts = parsed(tree.files.read('product.yaml'))?.parts;
     return new Set(
@@ -114,7 +114,8 @@ function drafted(tree: Tree): ReadonlySet<string> {
             const space = textOf(Reflect.get(fields, 'space'));
             const home = listOf(Reflect.get(fields, 'home'));
             return textOf(Reflect.get(fields, 'state')) === 'drafted' &&
-                home.includes(`__drafts__/outline/core/${space}`)
+                home.includes(`__drafts__/outline/core/${space}`) &&
+                tree.files.read(`__drafts__/outline/core/${space}/zone.yaml`) !== undefined
                 ? [space]
                 : [];
         }),

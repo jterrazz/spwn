@@ -181,6 +181,12 @@ export const fixturesI13: readonly Fixture[] = [
     },
     {
         rule: 'I-13',
+        breaks: 'a space drafted whose folder in the drafts of the core is not in the tree',
+        patch: { 'core/os/zone.yaml': lostOs, 'product.yaml': withPart('drafted', '__drafts__/outline/core/os') },
+        says: [noZone('os')],
+    },
+    {
+        rule: 'I-13',
         breaks: 'a space that is lost',
         patch: { 'core/os/zone.yaml': lostOs },
         says: [noZone('os')],
