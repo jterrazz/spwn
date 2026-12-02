@@ -127,11 +127,25 @@ export const readOnly = new Mode({
     when: 'this machine is only read, and nothing is written there',
 });
 
+export const noProgram = new Mode({
+    code: 'system.no-program',
+    repair: 'install the program, or put its folder on the path it is run with',
+    type: notFound,
+    when: 'the program is not an absolute path, nor a name on the path it is given',
+});
+
 export const interrupted = new Mode({
     code: 'system.interrupted',
     repair: 'run it again',
     type: failedType,
     when: 'the program was interrupted before it ended, and what it started ended with it',
+});
+
+export const tooLoud = new Mode({
+    code: 'system.too-much-output',
+    repair: 'ask it for less, or for its answer in a file',
+    type: failedType,
+    when: 'the program said more than its bound, and it was ended with what it started',
 });
 
 export const failed = new Mode({

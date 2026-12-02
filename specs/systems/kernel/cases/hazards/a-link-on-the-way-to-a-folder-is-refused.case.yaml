@@ -26,3 +26,4 @@ calls:
 then:
     folders: { home: [agents], outside: [folder, target], outside/folder: [config] }
     texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/ENOTDIR, openat/opened]

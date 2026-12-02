@@ -13,3 +13,6 @@ calls:
     - { verb: realpath, path: f, answer: { linux: { errno: ENOENT }, darwin: { value: $root/F } } }
 then:
     texts: { a/x: kept, F: one, g: one }
+branches:
+    linux: [boot.realpath/ENOENT, boot.realpath/done, linkat/done, renameat/moved]
+    darwin: [boot.realpath/done, linkat/done, renameat/replaced]

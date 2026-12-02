@@ -26,3 +26,6 @@ calls:
 then:
     folders: { h: [a, b] }
     texts: { h/a: kept, h/b: kept }
+branches:
+    linux: [linkat/done, openat/opened, readdir/done, renameat/ENOENT, renameat/same]
+    darwin: [linkat/done, openat/opened, readdir/done, renameat/EEXIST, renameat/same]

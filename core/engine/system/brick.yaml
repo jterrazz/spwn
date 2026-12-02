@@ -3,5 +3,6 @@ purpose: 'The one door to the programs and the files of a computer.'
 status: living
 language: go
 needs:
+    - core/kernel/confirmation
     - core/kernel/failure
     - core/kernel/secret

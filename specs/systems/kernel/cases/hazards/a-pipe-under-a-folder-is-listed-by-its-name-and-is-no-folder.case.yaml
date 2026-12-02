@@ -22,3 +22,4 @@ calls:
       }
 then:
     folders: { home/agents: [pipe] }
+branches: [fstatat/done, openat/ENOTDIR, openat/opened, readdir/done]

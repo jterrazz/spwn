@@ -9,3 +9,4 @@ calls:
     - { verb: read, fd: c, count: 64, answer: { text: mine } }
 then:
     names: [home, real]
+branches: [boot.read/done, openat/opened]

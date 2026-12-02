@@ -1,18 +1,16 @@
-import { has } from '../fs/modes.ts';
 import { refuse } from '../fs/refusal.ts';
 import { bits, entry } from './checks.ts';
 import { openat } from './open.ts';
+import { took } from './way.ts';
 import type { Doorway } from './way.ts';
 
-// invariant: the owner alone, or root, sets a file's mode; a group mark is dropped by one who is not of its group.
+// invariant: the owner alone, or root, sets a file's mode, of its nine low bits alone.
 export function chmodded(way: Doorway, inode: number, mode: number): void {
     const node = way.files.inode(inode);
     if (way.actor.uid !== 0 && node.uid !== way.actor.uid) {
         refuse('EPERM');
     }
-    const grouped =
-        has(mode, 0o2000) && way.actor.uid !== 0 && !way.actor.groups.includes(node.gid);
-    node.perm = grouped ? mode - 0o2000 : mode;
+    node.perm = mode;
 }
 
 export function fchmodat(way: Doorway, dir: number, written: string, mode: number): void {
@@ -24,6 +22,7 @@ export function fchmodat(way: Doorway, dir: number, written: string, mode: numbe
     const { inode } = way.descriptors.description(fd);
     try {
         chmodded(way, inode, perm);
+        took(way, 'done');
     } finally {
         way.descriptors.close(fd);
     }

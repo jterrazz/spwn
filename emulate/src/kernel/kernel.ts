@@ -1,6 +1,8 @@
 import type { Files } from '../fs/files.ts';
 import { answersOf, unheld } from './answers.ts';
 import { bootOf } from './boots.ts';
+import { proven } from './branches.ts';
+import type { Branching } from './branches.ts';
 import { doorOf } from './doors.ts';
 import type { World } from './doors.ts';
 import { namedBy, numbersOf } from './numbers.ts';
@@ -27,9 +29,10 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
     const thrown: string[] = [];
     const actor = actorOf(given);
     const descriptors = new Descriptors(files, numbers);
-    const way: Doorway = { actor, descriptors, files, numbers };
+    const branching: Branching = { kernel: files.state.system, tag: undefined, taken: [] };
+    const way: Doorway = { actor, branching, descriptors, files, numbers };
     const releasing: Releasable[] = [];
-    const answers = answersOf(numbers, thrown);
+    const answers = answersOf(numbers, thrown, branching);
 
     function closed(fd: number): void {
         descriptors.close(fd);
@@ -41,6 +44,7 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
 
     return {
         boot: bootOf(way, answers, closed, doorOf(way, answers, world, closed)),
+        branches: { proven, taken: branching.taken },
         clock: {
             monotonic: () => files.state.clock,
             now: () => files.state.clock,
@@ -50,7 +54,7 @@ export function emulatedKernel(files: Files, given: ProcessOptions, world: World
             },
         },
         dial: async (_path: string) => await Promise.resolve(unheld('dial')),
-        isatty: async (_fd: number) => await Promise.resolve({ value: false }),
+        isatty: async (_fd: number) => await answers.answered('isatty', () => false),
         kill: async (_pid: number, _signal: 0 | 'SIGINT' | 'SIGKILL' | 'SIGTERM') =>
             await Promise.resolve(unheld('kill')),
         listen: async (_dir: number, _name: string, _mode: number) =>

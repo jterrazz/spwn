@@ -1,3 +1,5 @@
+import type { Context } from '../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../kernel/secret/value.ts';
 import type { Files } from './files.ts';
 import type { Connection, Hold, Listener } from './kernel.ts';
 
@@ -56,6 +58,63 @@ export type Local = {
 // value: the system opened for a state folder in a home, or the sentence that says why not.
 export type Opened = { readonly local: Local } | { readonly refused: string };
 
+// value: one program to run: what it is, what it is told, where, with what, and how much of its answer is kept. The
+// program is a path from the root, or a bare name found on the PATH of `env` and nowhere else; `dir` is the folder it
+// runs in, a path from the root, none the folder of the engine; `env` is its whole environment, `NAME=value` each,
+// nothing of the engine's own added to it; `most` is the most bytes kept of what it says, its output and its errors
+// together, none or zero a mebibyte; `input` is what it reads on its standard input, held as a secret so that no print
+// of the command shows it, none or an empty one nothing to read. A secret a program is told travels in `input`, never
+// in `args`, where any process of the computer reads it.
+export type Command = {
+    readonly args?: readonly string[];
+    readonly dir?: string;
+    readonly env?: readonly string[];
+    readonly input?: Value;
+    readonly most?: number;
+    readonly program: string;
+};
+
+// value: what a program that ran answered, and how it ended.
+export type Ran = { readonly errors: string; readonly exit: number; readonly output: string };
+
+// value: the one door a program of a computer is run through. A program that ran and failed is an answer, with its exit
+// status; a failure thrown is a program that could not run, was interrupted, or said more than its bound. It answers
+// once every process it started has ended, and it never waits on a question: what the program reads is its input, and
+// nothing past it.
+export type Runner = { readonly run: (context: Context, command: Command) => Promise<Ran> };
+
+// value: who owns a file: the system's root, the account the engine runs as, or another account.
+export type Owner = 'other' | 'root' | 'self';
+
+// value: a mode of a file, its nine bits of permission.
+export type Permissions = number;
+
+// value: a program installed on this computer as the door reads it, never running it: the file its links lead to, who
+// owns that file, its nine bits of permission, its first bytes, at most four, and which file and which folder it is, so
+// a later read says whether either was replaced, and who owns that folder and its nine bits of permission.
+export type Installed = {
+    readonly file: Identity;
+    readonly folder: Identity;
+    readonly folderOwner: Owner;
+    readonly folderPermissions: Permissions;
+    readonly head: Uint8Array;
+    readonly owner: Owner;
+    readonly path: string;
+    readonly permissions: Permissions;
+};
+
+// value: the one door a program installed on this computer is read through before anything runs it. The path is from
+// the root and clean; its links are followed to the file they lead to, which is read only when it is a plain file, and
+// never past its first four bytes. A path nothing is at answers nothing, and no failure; anything else at it is
+// `system.not-a-file`.
+export type Installs = {
+    readonly installed: (context: Context, path: string) => Promise<Installed | undefined>;
+};
+
 // value: the system the engine is composed with, over one kernel: the real one in a shipped program, never chosen at
-// run time; it opens for a state folder in a home.
-export type System = { readonly opened: (state: string, home: string) => Promise<Opened> };
+// run time; it opens for a state folder in a home, runs the programs of the computer, and reads a program installed.
+export type System = {
+    readonly installs: Installs;
+    readonly opened: (state: string, home: string) => Promise<Opened>;
+    readonly programs: Runner;
+};
