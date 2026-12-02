@@ -25,7 +25,7 @@ export type Difference =
 // value: one difference between two descriptions of a document, at the path of keys it is found, with what it does
 // to a document written for either side: `older` whether a document written for the description before is still read
 // by the one after, `newer` whether a document written for the one after is still read by the one before.
-type Change = {
+export type Change = {
     readonly is: string;
     readonly newer: boolean;
     readonly older: boolean;
@@ -60,7 +60,7 @@ const sentences: Record<Difference, (at: string, c: Change) => string> = {
 };
 
 // value: the change as a person reads it, at its key.
-function says(change: Change): string {
+export function says(change: Change): string {
     return sentences[change.what](subject(change.path), change);
 }
 
