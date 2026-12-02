@@ -1,0 +1,1 @@
+.local/state/spwn-next/memory.db file 600 amendment 71 (a): the memory of the one shape of this build, its user_version the stamp of that shape, where the oracle's holds the chain's last step

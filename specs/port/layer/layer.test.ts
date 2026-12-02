@@ -133,7 +133,7 @@ describe('layer', () => {
             judged(unlisted, green, level).missing,
         ]).toStrictEqual([
             [
-                'the differential compares one.read on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`',
+                'the differential compares one.read on no line the oracle answered: write an accepted input in `specs/port/accepted.txt`, or the call in `specs/port/refused.txt` when no empty home accepts it',
             ],
             [
                 'compared.txt does not list one.read as compared with the lines it was asked: run make port-differential ORACLE=record',

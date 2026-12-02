@@ -6,6 +6,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 
 import { divergences, engines, untranslated } from '../../__setup__/ledger.ts';
+import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import {
     compare,
     listed,
@@ -17,18 +18,14 @@ import {
 } from '../__setup__/differential.ts';
 import type { Allowed, Side } from '../__setup__/differential.ts';
 import { frozen, frozenCalls, frozenSettled, recorded } from '../__setup__/frozen.ts';
-import {
-    acceptedFile,
-    askings,
-    judgedAskings,
-    writtenAskings,
-    writtenInputs,
-} from '../__setup__/lines.ts';
+import { askings, judgedAskings, writtenAskings } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
-import { callBy, leftBy } from '../__setup__/owing.ts';
+import { callBy, leftBy, storeBy } from '../__setup__/owing.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { answerOn, opening, socketIn } from '../__setup__/socket.ts';
+import { keptOwed, owedOut } from '../__setup__/stores.ts';
 import { fileSum, heldTo, keepSums, sourceSum, sums } from '../__setup__/sum.ts';
+import { acceptedFile, refusedCalls, refusedFile, writtenInputs } from '../__setup__/written.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');
@@ -63,15 +60,17 @@ function askedOf(
     readonly refused: readonly string[];
 } {
     const written = writtenInputs(readFileSync(join(root, acceptedFile), 'utf8'));
+    const byRefusal = refusedCalls(readFileSync(join(root, refusedFile), 'utf8'));
     const asked = new Map<string, readonly Asking[]>();
     const refused: string[] = [
         ...kept.refused,
         ...written.refused,
-        ...[...written.lines.keys()]
+        ...byRefusal.refused,
+        ...[...written.lines.keys(), ...byRefusal.calls.keys()]
             .filter((call) => !known.includes(call))
             .map(
                 (call) =>
-                    `accepted.txt writes an input of ${call}, a call the differential does not compare`,
+                    `accepted.txt or refused.txt writes a line of ${call}, a call the differential does not compare`,
             ),
     ];
     for (const call of known) {
@@ -79,6 +78,7 @@ function askedOf(
         if (meta !== undefined) {
             const made = askings(call, meta.reads, {
                 lines: kept.lines,
+                refusals: (byRefusal.calls.get(call) ?? []).map((one) => one.line),
                 written: written.lines.get(call) ?? [],
             });
             asked.set(call, made.asked);
@@ -86,6 +86,20 @@ function askedOf(
         }
     }
     return { asked, refused };
+}
+
+// value: the code each line of `refused.txt` expects the oracle to refuse it with, by the line asked.
+function expectedCodes(): ReadonlyMap<string, string> {
+    const { calls: byCall } = refusedCalls(readFileSync(join(root, refusedFile), 'utf8'));
+    return new Map([...byCall.values()].flat().map((one) => [one.line, one.code]));
+}
+
+// value: the stores of the memory the port owes, each a line `store::<name>` of `untranslated.txt`.
+function owedStores(): ReadonlySet<string> {
+    const { lines } = untranslated(readFileSync(join(port, 'untranslated.txt'), 'utf8'));
+    return new Set(
+        lines.filter((one) => one.path === storeBy && one.dropped === '').map((one) => one.name),
+    );
 }
 
 // value: each compared call's lines as the oracle judged them, and what it judged otherwise than the kinds say.
@@ -97,9 +111,10 @@ function judgedOf(
     readonly differences: readonly string[];
 } {
     const oracle = (line: string): string => told.find((one) => one.line === line)?.oracle ?? '';
+    const expected = expectedCodes();
     const judged = [...asked].map(([call, lines]): [string, ReturnType<typeof judgedAskings>] => [
         call,
-        judgedAskings(call, lines, oracle),
+        judgedAskings(call, lines, oracle, expected),
     ]);
     return {
         asked: new Map(judged.map(([call, one]) => [call, one.asked])),
@@ -265,7 +280,15 @@ describe('differential', () => {
                 ? frozen(fixture)
                 : await started([oracle, 'internal', 'engine'], theirs);
         const recording = mode === 'record' ? recorded(live, fixture, composed) : undefined;
-        const oracleSide = recording ?? live;
+        const owed = owedStores();
+        const told = recording ?? live;
+        const oracleSide: Side = {
+            ask: async (line) => owedOut(line, await told.ask(line), owed),
+            end: async () => {
+                await told.end();
+            },
+            left: () => told.left(),
+        };
         const lets = allowed();
         const perCall = askedOf(known, recordings(root));
         const asked = [
@@ -281,6 +304,12 @@ describe('differential', () => {
             portSide,
             lets,
         );
+        const differing = differingOf(readFileSync(join(root, bytesFile), 'utf8'));
+        const differences = [
+            ...differing.refused,
+            ...differingBytes(found.differences, differing.listed),
+            ...keptOwed(found.told, owed),
+        ];
         const unused = stale(lets.left, oracleSide.left(), portSide.left());
         const judged = judgedOf(perCall.asked, found.told);
         const written = composed
@@ -302,7 +331,7 @@ describe('differential', () => {
                 ...perCall.refused,
                 ...judged.differences,
                 ...lists.differences,
-                ...found.differences,
+                ...differences,
                 ...unused,
                 ...worlds,
             ].length === 0;
@@ -318,7 +347,7 @@ describe('differential', () => {
             perCall.refused,
             judged.differences,
             lists.differences,
-            found.differences,
+            differences,
             unused,
             worlds,
         ]).toStrictEqual([[], [], [], [], [], [], []]);

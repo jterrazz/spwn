@@ -54,7 +54,13 @@ export const unopened = new Mode({
     when: 'the memory could not be opened, so the engine does not start',
 });
 
-const row = wire.document('Row', { document: wire.text(), key: wire.text(), store: wire.text() });
+// value: a row of the dump, named for the memory: a document's name is its identity in the composed program, and the
+// device's book holds its own `Row`; the name is no word of the wire.
+const row = wire.document('MemoryRow', {
+    document: wire.text(),
+    key: wire.text(),
+    store: wire.text(),
+});
 
 const dump = wire.document('Dump', { rows: wire.list(row) });
 
