@@ -50,8 +50,13 @@ type Engine = {
 };
 
 // value: how a proof's engine departs from a Mac's: calls its program answers beside the engine's own, as a program
-// that composes more than the engine does; and no doors of the devices, as a program that reaches no Secure Enclave.
-type Option = { readonly adds?: readonly Handler[]; readonly keyless?: boolean };
+// that composes more than the engine does; no doors of the devices, as a program that reaches no Secure Enclave; and
+// doors handed in an object wider than the doors, carrying a clock of their own.
+type Option = {
+    readonly adds?: readonly Handler[];
+    readonly keyless?: boolean;
+    readonly widened?: { readonly now: () => Date };
+};
 
 // value: a home of the proof's own, in the temporary folder resolved, removed once the proof ends.
 function homeOf(): string {
@@ -63,12 +68,16 @@ function homeOf(): string {
 
 async function engineOf(name: string, option: Option = {}): Promise<Engine> {
     const key = new Key();
+    const doors = {
+        anchor: new Anchor(),
+        key,
+        presence: new Presence(),
+        ...(option.widened === undefined ? {} : { clock: option.widened }),
+    };
     const core = compose({
         clock,
         started,
-        ...(option.keyless === true
-            ? {}
-            : { devices: { anchor: new Anchor(), key, presence: new Presence() } }),
+        ...(option.keyless === true ? {} : { devices: doors }),
     });
     const home = homeOf();
     const state = join(home, 'state');
@@ -274,5 +283,19 @@ describe('linked', () => {
         expect(before).toStrictEqual(rowsOf());
         expect(cleared).toContain('link.local: needs.clear');
         expect(after).toStrictEqual(rowsOf([row.fingerprint, '1']));
+    });
+
+    test('the doors of the devices hand the device key, the sheet and the head alone, never a clock of their own', async () => {
+        // Given - an engine handed its doors in a wider object that carries a clock of 1999
+        const studio = await engineOf('studio', {
+            widened: { now: () => new Date(Date.UTC(1999, 0, 1)) },
+        });
+        const mini = await engineOf('mini');
+
+        // When - the owner pairs mini at studio
+        const row = await paired(studio, mini);
+
+        // Then - the pairing is dated by the engine's clock
+        expect(row.paired).toBe('2026-11-30T06:00:00Z');
     });
 });

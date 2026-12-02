@@ -102,6 +102,14 @@ async function unpinned(): Promise<boolean> {
     return await Promise.resolve(false);
 }
 
+// invariant: the devices are handed the three doors by name and nothing else of the object that holds them, so no
+// wider object replaces the engine's clock, its families or its shelf.
+function doorsOf(doors: Doors | undefined): Partial<Doors> {
+    return doors === undefined
+        ? {}
+        : { anchor: doors.anchor, key: doors.key, presence: doors.presence };
+}
+
 // value: the stores of the memory the engine's own bricks keep.
 const stores = [deviceStore, vaultStore, findingsStore, clearedStore];
 
@@ -155,7 +163,7 @@ export function compose(world: World): Core {
         clock,
         families: () => families,
         shelf: remembered.shelf,
-        ...world.devices,
+        ...doorsOf(world.devices),
     });
     const secrets = composeVault({
         clock,
