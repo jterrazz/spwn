@@ -4,7 +4,7 @@ import type { Answer, Model } from '../__setup__/program.ts';
 import { refusal, unproven, words } from '../__setup__/proof.ts';
 import { settled } from '../__setup__/settle.ts';
 
-const okay: Model['claims'][number]['answer'] = (state) => [
+const okay: Model['claims'][number]['respond'] = (state) => [
     { exit: 0, stderr: '', stdout: 'ok\n', unproven: false },
     state,
 ];
@@ -16,7 +16,7 @@ function streams(answer: Answer): Pick<Answer, 'exit' | 'stderr' | 'stdout'> {
 const chime: Model = {
     claims: [
         {
-            answer: (state, given) => {
+            respond: (state, given) => {
                 const next = state.clone();
                 const at = `${state.home}/.chimed`;
                 next.files[at] = `${next.files[at] ?? ''}${given.word ?? ''}\n`;
@@ -189,7 +189,7 @@ describe('machines', () => {
         const git: Model = {
             claims: [
                 {
-                    answer: (state) => [
+                    respond: (state) => [
                         { exit: 0, stderr: '', stdout: 'made up\n', unproven: false },
                         state,
                     ],
@@ -207,8 +207,8 @@ describe('machines', () => {
 
     test('a stand-in never takes the name of a program the host keeps, and is a line of declared.txt', () => {
         // Given - a made-up sh, which every host keeps, and a made-up gong, which no line lists
-        const sh: Model = { claims: [{ answer: okay, shape: '<word>' }], program: 'sh' };
-        const gong: Model = { claims: [{ answer: okay, shape: '<word>' }], program: 'gong' };
+        const sh: Model = { claims: [{ respond: okay, shape: '<word>' }], program: 'sh' };
+        const gong: Model = { claims: [{ respond: okay, shape: '<word>' }], program: 'gong' };
 
         // Then - both are refused before any run
         expect([

@@ -3,6 +3,7 @@ import type { State } from './state.ts';
 
 export { without } from './records.ts';
 export { account, machineUser } from './owner.ts';
+export type { Slice } from './slice.ts';
 export {
     active,
     clean,
@@ -91,9 +92,9 @@ export type Respond = (
 // runs as, the user when it says none; and whether its output is JSON whose members the program orders anew each run.
 
 export interface Claim {
-    readonly answer: Respond;
     readonly as?: Caller;
     readonly keyed?: boolean;
+    readonly respond: Respond;
     readonly shape: string;
 }
 

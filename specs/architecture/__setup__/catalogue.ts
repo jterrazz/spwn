@@ -4,6 +4,7 @@ import { apart } from './rules/apart.ts';
 import { composed } from './rules/composed.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { doors, homed } from './rules/doors.ts';
+import { proved, standsAlone, throughItsApi } from './rules/emulator.ts';
 import { extensionImports, handed } from './rules/extensions.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
 import { spaces } from './rules/spaces.ts';
@@ -28,5 +29,8 @@ export const rules: readonly Rule[] = [
     doors,
     homed,
     composed,
+    proved,
+    throughItsApi,
+    standsAlone,
     anatomy,
 ];

@@ -1,6 +1,6 @@
 import { calls } from '@spwn/core/engine/engine';
 import { ubuntu } from '@spwn/specs/systems/kit';
-import { world } from '@spwn/specs/systems/world';
+import { world } from '@spwn/specs/systems/shim';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
