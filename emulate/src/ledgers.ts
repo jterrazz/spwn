@@ -1,6 +1,7 @@
 import { attestation, disagreements } from './attested.ts';
 import type { Attestation } from './attested.ts';
 import { treeOf } from './case.ts';
+import { requireExtensionFolder } from './data.ts';
 import type { Extension, Program } from './define.ts';
 import type { Ledger } from './machine.ts';
 import { RefusedError } from './refused.ts';
@@ -66,6 +67,7 @@ export function heldBy(extension: Extension): Ledger {
     if (found !== undefined) {
         return found;
     }
+    requireExtensionFolder(extension.folder);
     const { path } = extension.folder;
     const read = ledger(extension);
     const wrong = [...read.findings, ...disagreements(read)];

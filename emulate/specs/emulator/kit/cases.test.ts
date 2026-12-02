@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { mapTree, read } from '../../../src/case.ts';
 import { settled } from '../../../src/settle.ts';
 import { apart, unexercised, verify } from '../../../src/verify.ts';
-import { folderAt, packageData } from '../../__setup__/data.ts';
+import { packageData } from '../../__setup__/data.ts';
 
 const kit = mapTree(packageData().files);
 
@@ -114,7 +115,14 @@ describe('cases', () => {
 
     test('testAModelImportsNoOtherModel', () => {
         // Given - the kit's models, in the package's source
-        const source = mapTree(folderAt(join(import.meta.dir, '..', '..', '..', 'src')).files);
+        const at = join(import.meta.dir, '..', '..', '..', 'src');
+        const written = Object.fromEntries(
+            [...new Bun.Glob('**').scanSync({ cwd: at })].map((file) => [
+                file,
+                readFileSync(join(at, file), 'utf8'),
+            ]),
+        );
+        const source = mapTree(written);
         const models = source.files.filter((path) => /^programs\/[^/]+\/program\.ts$/u.test(path));
 
         // Then - none imports another, and all 33 were read

@@ -1,3 +1,4 @@
+import { requireExtensionFolder } from './data.ts';
 import type { Folder } from './data.ts';
 import { said } from './program.ts';
 import type {
@@ -208,6 +209,7 @@ export interface Extension {
 // extension's, and is handed to a machine's `programs`. The definition is frozen once made.
 
 export function defineExtension(definition: Extension): Extension {
+    requireExtensionFolder(definition.folder);
     for (const program of definition.programs) {
         if (!definedProgram(program)) {
             throw new RefusedError(
@@ -221,10 +223,7 @@ export function defineExtension(definition: Extension): Extension {
         }
     }
     return Object.freeze({
-        folder: Object.freeze({
-            files: Object.freeze({ ...definition.folder.files }),
-            path: definition.folder.path,
-        }),
+        folder: definition.folder,
         programs: Object.freeze([...definition.programs]),
     });
 }

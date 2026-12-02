@@ -3,6 +3,7 @@ import { posix } from 'node:path';
 
 import { caseFiles, cases, matches, programOf, read, text, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
+import { isPackageData } from './data.ts';
 import type { Folder } from './data.ts';
 import { declaring } from './hosts.ts';
 import type { Declaring } from './hosts.ts';
@@ -174,6 +175,11 @@ export function kitOf(data: Folder): Kit {
     const found = kits.get(data);
     if (found !== undefined) {
         return found;
+    }
+    if (!isPackageData(data)) {
+        throw new RefusedError(
+            `the data of ${data.path} was not read by the package: a machine takes the package's data a loader read from a path, and a copy, a spread, a literal or an extension's folder is refused`,
+        );
     }
     const attested = attestation(treeOf(data));
     const wrong = disagreements(attested);
