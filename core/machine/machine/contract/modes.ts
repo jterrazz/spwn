@@ -1,0 +1,170 @@
+import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+
+export const notRunning = new Mode({
+    code: 'machine.not-running',
+    repair: 'start it with `machines start <machine>`, then run it again',
+    type: refused,
+    when: 'the machine is stopped, and only a running machine runs a command',
+});
+
+export const badPath = new Mode({
+    code: 'machine.bad-path',
+    repair: 'copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>',
+    type: refused,
+    when: 'a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries',
+});
+
+export const exists = new Mode({
+    code: 'machine.exists',
+    repair: 'name another destination, or copy again with --overwrite to replace it',
+    type: refused,
+    when: 'a file or a folder is already at the destination, and a copy never writes over one unless it is asked',
+});
+
+export const badName = new Mode({
+    code: 'machine.bad-name',
+    repair: 'name it like `dev` or `build-2`',
+    type: refused,
+    when: "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first; This Mac is the computer itself, not a machine",
+});
+
+export const noMachine = new Mode({
+    code: 'machine.no-machine',
+    repair: 'run `machines list` to read the names',
+    type: notFound,
+    when: 'this host has no machine of that name',
+});
+
+export const alreadyRunning = new Mode({
+    code: 'machine.already-running',
+    repair: 'nothing to do: it is up, and `machines list` shows it',
+    type: refused,
+    when: 'the machine is running, and a running machine cannot be started',
+});
+
+export const twoMacs = new Mode({
+    code: 'machine.two-macs',
+    repair: 'stop one of the two named, then start it again',
+    type: refused,
+    when: 'two machines running macOS already run on this Mac, and macOS runs two at most',
+});
+
+export const running = new Mode({
+    code: 'machine.running',
+    repair: 'stop it with `machines stop <machine>`, then delete it',
+    type: refused,
+    when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
+});
+
+export const taken = new Mode({
+    code: 'machine.taken',
+    repair: 'name the new machine another way, or delete the one there first',
+    type: refused,
+    when: 'a machine of that name is there already, so none is made over it',
+});
+
+export const noImage = new Mode({
+    code: 'machine.no-image',
+    repair: 'name an image of this Mac',
+    type: notFound,
+    when: 'this Mac has no image of that name to make the machine from',
+});
+
+export const badSize = new Mode({
+    code: 'machine.bad-size',
+    repair: 'write it like `8G` or `256G`',
+    type: refused,
+    when: 'a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes',
+});
+
+export const smallDisk = new Mode({
+    code: 'machine.small-disk',
+    repair: 'ask for a disk at least as large as the one named',
+    type: refused,
+    when: 'the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows',
+});
+
+export const kept = new Mode({
+    code: 'machine.kept',
+    repair: 'delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways',
+    type: refused,
+    when: 'the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone',
+});
+
+export const badMount = new Mode({
+    code: 'machine.bad-mount',
+    repair: 'name a folder inside your home by its path from it, like `code/app`',
+    type: refused,
+    when: "a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name",
+});
+
+export const badLines = new Mode({
+    code: 'machine.bad-lines',
+    repair: 'ask like `--lines 50`, or `--lines 0` for every line',
+    type: refused,
+    when: 'the lines asked are not a whole number from 0 to 10000',
+});
+
+export const unlocked = new Mode({
+    code: 'machine.unlocked',
+    repair: 'delete it with `machines delete <machine> --confirm <machine>`, then make it again',
+    type: failed,
+    when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
+});
+
+export const unpinned = new Mode({
+    code: 'machine.unpinned',
+    repair: 'start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again',
+    type: refused,
+    when: "no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there",
+});
+
+export const unreached = new Mode({
+    code: 'machine.unreached',
+    repair: 'start the machine again with `machines start <machine>`; when it fails again, the words after its name say why',
+    type: failed,
+    when: "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
+});
+
+export const badCommand = new Mode({
+    code: 'machine.bad-command',
+    repair: 'write the command after --, like `machines exec dev -- uname -a`',
+    type: refused,
+    when: 'the command is empty, or a word of it holds a NUL, which no shell carries',
+});
+
+export const elsewhere = new Mode({
+    code: 'machine.elsewhere',
+    repair: "reach it from that Mac: run the same command there, with the machine's own name",
+    type: refused,
+    when: "the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet",
+});
+
+export const noMac = new Mode({
+    code: 'machine.no-mac',
+    repair: 'list the paired Macs with `devices list`, then run it again with one of their names',
+    type: refused,
+    when: 'no Mac is paired under that name, so Spwn knows nowhere to reach',
+});
+
+export const unaddressed = new Mode({
+    code: 'machine.unaddressed',
+    repair: 'wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network',
+    type: refused,
+    when: 'the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it',
+});
+
+export const badWake = new Mode({
+    code: 'machine.bad-wake',
+    repair: 'add --tell to be told when the Mac answers again, or drop --no-packet to wake it',
+    type: refused,
+    when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
+});
+
+export const hostFailed = new Mode({
+    code: 'machine.host-failed',
+    repair: 'check that `machines list` answers, then run it again',
+    type: failed,
+    when: 'what runs the machines on this host did not answer as expected',
+});
