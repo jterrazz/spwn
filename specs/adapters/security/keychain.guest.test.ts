@@ -4,8 +4,8 @@ import { keychainFile } from '@spwn/core/engine/vault';
 import type { Keychain } from '@spwn/core/engine/vault';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { hold } from '@spwn/core/kernel/secret/value';
-import { settled } from '@spwn/emulate';
-import { guest, guestMarker } from '@spwn/emulate/shim';
+import { settled } from '@spwn/test/double';
+import { guest, guestMarker } from '@spwn/test/shim';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 

@@ -1,4 +1,4 @@
-export { settled } from '@spwn/emulate';
+export { settled } from '@spwn/test/double';
 
 export {
     realKernels,

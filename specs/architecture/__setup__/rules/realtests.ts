@@ -5,15 +5,18 @@ import { isScript, walk } from '../place.ts';
 import type { Rule } from '../rule.ts';
 import { lineOf, loading, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
-import { outside, sandboxFolder } from './sandbox.ts';
+import { outside, sandboxFolders } from './sandbox.ts';
 
 const realSuffix = '.real.test.ts';
 
 // value: every file that declares tests of tier R, wherever it stands.
 function realTests(tree: Tree): readonly string[] {
-    return [...new Set([...outside(tree), ...walk(tree, sandboxFolder, isScript)])].filter((file) =>
-        file.endsWith(realSuffix),
-    );
+    return [
+        ...new Set([
+            ...outside(tree),
+            ...sandboxFolders.flatMap((folder) => walk(tree, folder, isScript)),
+        ]),
+    ].filter((file) => file.endsWith(realSuffix));
 }
 
 // value: whether a call is `real.describe(...)`.

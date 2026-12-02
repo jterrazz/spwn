@@ -1,0 +1,19 @@
+{
+    "name": "@spwn/test",
+    "version": "0.1.0",
+    "private": true,
+    "description": "What proves the product: the doubles of the systems a machine runs, every answer held to what a real run attested, and the cell a test of tier R runs real programs in; imported by proofs alone.",
+    "type": "module",
+    "exports": {
+        "./cases": "./double/src/cases.ts",
+        "./cell": "./cell/src/index.ts",
+        "./data": "./specs/__setup__/data.ts",
+        "./double": "./double/src/index.ts",
+        "./shim": "./double/src/face.ts"
+    },
+    "devDependencies": {
+        "@types/bun": "1.4.5",
+        "bun-types": "1.4.5",
+        "typescript": "6.0.3"
+    }
+}

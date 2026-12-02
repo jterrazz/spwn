@@ -11,7 +11,12 @@ export const conformance = 'core/engine/specs/extensiontest';
 export const engineZone = 'core/engine';
 export const coreFile = 'core/core.ts';
 export const marker = 'specs';
-export const emulatorFolder = 'emulate';
+export const emulatorFolders = [
+    'packages/test/double',
+    'packages/test/specs/__setup__',
+    'packages/test/specs/emulator',
+    'packages/test/specs/oracle',
+] as const;
 
 // value: the folders a TypeScript member keeps its tests in, beside the module they test.
 const testFolders = new Set(['__expected__', '__fixtures__', '__tests__']);
@@ -185,4 +190,14 @@ export function extensions(tree: Tree): readonly string[] {
 
 export function within(path: string, folder: string): boolean {
     return `${path}/`.startsWith(`${folder}/`);
+}
+
+// value: whether a path is the emulator\x27s: its sources, or the proofs the package keeps of them.
+export function withinEmulator(path: string): boolean {
+    return emulatorFolders.some((folder) => within(path, folder));
+}
+
+// value: every file of the emulator\x27s sources and of its proofs the keep function accepts.
+export function walkEmulator(tree: Tree, keep: (path: string) => boolean): readonly string[] {
+    return emulatorFolders.flatMap((folder) => walk(tree, folder, keep));
 }

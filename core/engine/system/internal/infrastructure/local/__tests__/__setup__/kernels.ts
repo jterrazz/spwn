@@ -1,5 +1,5 @@
-import { createMachine, defineSeed, macos, settled, ubuntu } from '@spwn/emulate';
-import { packageData } from '@spwn/emulate/data';
+import { packageData } from '@spwn/test/data';
+import { createMachine, defineSeed, macos, settled, ubuntu } from '@spwn/test/double';
 
 import { ground } from './ground.ts';
 import { marked, real } from './real.ts';

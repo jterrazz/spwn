@@ -9,8 +9,11 @@
         "./engine/device": "./engine/device/composition.ts",
         "./engine/engine": "./engine/engine/composition.ts",
         "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/findings": "./engine/findings/composition.ts",
         "./engine/link": "./engine/link/composition.ts",
         "./engine/link/contract": "./engine/link/contract/link.ts",
+        "./engine/navigation": "./engine/navigation/composition.ts",
+        "./engine/permissions": "./engine/permissions/composition.ts",
         "./engine/system": "./engine/system/composition.ts",
         "./engine/system/contract": "./engine/system/contract/local.ts",
         "./engine/vault": "./engine/vault/composition.ts"
@@ -19,8 +22,7 @@
         "ssh2": "1.17.0"
     },
     "devDependencies": {
-        "@spwn/emulate": "workspace:*",
-        "@spwn/sandbox": "workspace:*",
+        "@spwn/test": "workspace:*",
         "@types/bun": "1.4.5",
         "bun-types": "1.4.5"
     }

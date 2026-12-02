@@ -162,8 +162,8 @@ export const fixturesI09: readonly Fixture[] = [
     {
         rule: 'I-09',
         breaks: 'code of an extension that is no proof and imports the emulator',
-        patch: { 'extensions/accounts/extension.ts': "import '@spwn/emulate';\n" },
-        says: [`extensions/accounts/extension.ts: imports @spwn/emulate: ${theApi}`],
+        patch: { 'extensions/accounts/extension.ts': "import '@spwn/test/double';\n" },
+        says: [`extensions/accounts/extension.ts: imports @spwn/test/double: ${theApi}`],
     },
     {
         rule: 'I-09',
@@ -347,11 +347,11 @@ export const fixturesI18: readonly Fixture[] = [
         rule: 'I-18',
         breaks: 'an entry that composes the emulator',
         patch: {
-            'app/engine/engine.bin.ts': "import { State } from '@spwn/emulate';\nexport const opened = State;\n",
+            'app/engine/engine.bin.ts': "import { State } from '@spwn/test/double';\nexport const opened = State;\n",
         },
         says: [
-            `app/engine/engine.bin.ts: reaches emulate/src/index.ts, by app/engine/engine.bin.ts: ${realAlone}`,
-            `app/engine/engine.bin.ts: reaches emulate/src/state.ts, by emulate/src/index.ts: ${realAlone}`,
+            `app/engine/engine.bin.ts: reaches packages/test/double/src/index.ts, by app/engine/engine.bin.ts: ${realAlone}`,
+            `app/engine/engine.bin.ts: reaches packages/test/double/src/state.ts, by packages/test/double/src/index.ts: ${realAlone}`,
         ],
     },
     {

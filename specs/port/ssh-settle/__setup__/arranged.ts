@@ -1,4 +1,4 @@
-import { guest, guestMarker } from '@spwn/emulate/shim';
+import { guest, guestMarker } from '@spwn/test/shim';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
