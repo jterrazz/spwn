@@ -18,10 +18,12 @@ export type Laid =
     | { readonly link: string };
 
 // value: one behaviour of the kernel: what it says, the tree it is given, the environment its process runs in when it
-// says one, the calls made in order, the names the folder holds after them, the names each folder below it named holds,
-// and the text each file named holds.
+// says one, the calls made in order, the branches of the emulated kernel its calls go through on each system when it
+// names them, the names the folder holds after them, the names each folder below it named holds, and the text each file
+// named holds.
 export type KernelCase = {
     readonly after: readonly string[] | undefined;
+    readonly branches: Readonly<Record<KernelSystem, readonly string[]>> | undefined;
     readonly calls: readonly Call[];
     readonly description: string;
     readonly environment: Readonly<Record<string, string>> | undefined;
@@ -130,9 +132,30 @@ function thenOf(then: unknown, path: string) {
     };
 }
 
+function isNames(value: unknown): value is readonly string[] {
+    return Array.isArray(value) && value.every((each) => typeof each === 'string');
+}
+
+// value: the branches a case names: one list for both systems, or one list per system.
+function branchesOf(
+    branches: unknown,
+    path: string,
+): Readonly<Record<KernelSystem, readonly string[]>> | undefined {
+    if (branches === undefined) {
+        return undefined;
+    }
+    if (isNames(branches)) {
+        return { darwin: branches, linux: branches };
+    }
+    if (isRecord(branches) && isNames(branches.darwin) && isNames(branches.linux)) {
+        return { darwin: branches.darwin, linux: branches.linux };
+    }
+    throw malformed(path);
+}
+
 function read(path: string): KernelCase {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
-    const { calls, description, given, then } = isRecord(parsed) ? parsed : {};
+    const { branches, calls, description, given, then } = isRecord(parsed) ? parsed : {};
     if (
         typeof description !== 'string' ||
         description === '' ||
@@ -141,7 +164,14 @@ function read(path: string): KernelCase {
     ) {
         throw malformed(path);
     }
-    return { calls, description, path, ...givenOf(given, path), ...thenOf(then, path) };
+    return {
+        branches: branchesOf(branches, path),
+        calls,
+        description,
+        path,
+        ...givenOf(given, path),
+        ...thenOf(then, path),
+    };
 }
 
 // value: the kernel cases of the verbs named, by their verb's folder then their name, each read whole.

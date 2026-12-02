@@ -10,13 +10,15 @@ type Child = Extract<Awaited<ReturnType<Kernel['spawn']>>, { value: unknown }>['
 const programs = new Set(['/bin/pwd', '/bin/sh', '/bin/sleep', '/usr/bin/env']);
 
 // value: a kernel a case runs on: the kernel, its door, the folder the case stands in and its descriptor, the words its
-// answers are read with, and the system whose answers it is held to.
+// answers are read with, the system whose answers it is held to, and, for the emulated kernel, the branches its answers
+// went through so far.
 export type Grounded = {
     readonly door: Door;
     readonly held: number;
     readonly kernel: Kernel;
     readonly root: string;
     readonly system: KernelSystem;
+    readonly taken?: () => readonly string[];
     readonly words: Readonly<Record<string, string>>;
 };
 
