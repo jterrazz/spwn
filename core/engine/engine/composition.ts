@@ -9,7 +9,6 @@ import {
     store as findingsStore,
 } from '../findings/composition.ts';
 import { compose as composeMemory, disk } from '../memory/composition.ts';
-import { compose as composeNavigation } from '../navigation/composition.ts';
 import { compose as composePermissions } from '../permissions/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import {
@@ -78,8 +77,9 @@ async function machines(): Promise<readonly string[]> {
 
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
-// the one clock; the needs, the tree and its pages, and the permissions of this Mac. The families of its far calls
-// are known once the program is listed, as the devices ask. No machine is known until a space is handed.
+// the one clock; the needs, and the permissions of this Mac. The families of its far calls are known once the program
+// is listed, as the devices ask. No machine is known until a space is handed, and the tree and its pages wait for the
+// Machine composition that gives them their lists (PLAN-TS amendment 76).
 export function compose(world: World): Core {
     const clock = world.clock ?? processClock;
     const remembered = composeMemory({ driver: disk, stores });
@@ -107,7 +107,6 @@ export function compose(world: World): Core {
         ),
         ...composePermissions(world.programs),
         ...needs.calls,
-        ...composeNavigation({ machines, needs: needs.count, pages: [] }),
         ...remembered.calls,
         ...devices.calls,
         ...secrets.calls,
