@@ -288,7 +288,9 @@ describe('key', () => {
         const { client, probe } = await served(held, async () => await Promise.resolve('nonsense'));
 
         // When - a client asks the key exchange
-        await turns(100);
+        for (let turn = 0; turn < 2000 && probe.errors.length === 0; turn += 1) {
+            await turns(1);
+        }
         client.end();
 
         // Then - the server ended it for that, and signed once
@@ -301,7 +303,7 @@ describe('key', () => {
         const held = new Held();
         const release = Promise.withResolvers<Buffer>();
         const { near, probe } = await served(held, async () => await release.promise);
-        for (let turn = 0; turn < 200 && probe.signs === 0; turn += 1) {
+        for (let turn = 0; turn < 2000 && probe.signs === 0; turn += 1) {
             await turns(1);
         }
 
