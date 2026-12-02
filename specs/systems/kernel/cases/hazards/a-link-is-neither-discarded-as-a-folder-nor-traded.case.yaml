@@ -13,7 +13,7 @@ given:
 calls:
     - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
     - { verb: fstatat, dir: h, name: linked, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: link } } }
-    - { verb: openat, dir: h, name: linked, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { linux: { errno: ENOTDIR }, darwin: { errno: ELOOP } } }
+    - { verb: openat, dir: h, name: linked, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], answer: { errno: ENOTDIR } }
     - { verb: unlinkat, dir: h, name: linked, flags: [AT_REMOVEDIR], answer: { errno: ENOTDIR } }
     - { verb: fstatat, dir: h, name: Spwn.app, flags: [AT_SYMLINK_NOFOLLOW], answer: { value: { kind: folder } } }
 then:

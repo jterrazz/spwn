@@ -349,7 +349,8 @@ export class Files {
                 refuse('EINVAL');
             }
             if ('link' in laid) {
-                const made = this.made('link', 0o777, owner, folder);
+                const perm = this.caseless ? 0o777 - (0o777 & owner.umask) : 0o777;
+                const made = this.made('link', perm, owner, folder);
                 this.inode(made).target = laid.link;
                 this.add(folder, name, made);
                 continue;

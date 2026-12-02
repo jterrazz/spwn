@@ -48,14 +48,18 @@ function searched(way: Doorway, dir: number): number {
     return way.files.may(folder, way.actor, 1) ? folder : refuse('EACCES');
 }
 
-// invariant: a link met at the end of an open that follows none is refused: as no folder on Linux when a folder was
-// asked (ENOTDIR comes first there), else as a link (ELOOP).
+// invariant: a link met at the end of an open that follows none is refused: as no folder when a folder was asked
+// (ENOTDIR comes first, on Linux and Darwin alike), else as a link (ELOOP).
 export function unfollowed(way: Doorway, inode: number, flags: number): void {
     if (way.files.inode(inode).kind !== 'link') {
         return;
     }
-    const folder = has(flags, way.numbers.O_DIRECTORY);
-    refuse(folder && way.files.state.system === 'linux' ? 'ENOTDIR' : 'ELOOP');
+    refuse(has(flags, way.numbers.O_DIRECTORY) ? 'ENOTDIR' : 'ELOOP');
+}
+
+// value: the mode a link is made at: every bit on Linux, every bit the mask leaves on Darwin.
+export function linkMode(system: string, umask: number): number {
+    return system === 'darwin' ? 0o777 - (0o777 & umask) : 0o777;
 }
 
 export function openat(way: Doorway, dir: number, name: string, flags: number, mode: number): number {
@@ -244,7 +248,8 @@ export function symlinkat(way: Doorway, dir: number, written: string, target: st
     const text = path(target);
     const folder = searched(way, dir);
     absent(way, folder, name);
-    const made = way.files.made('link', 0o777, way.descriptors.owner(folder, way.actor), folder);
+    const perm = linkMode(way.files.state.system, way.actor.umask);
+    const made = way.files.made('link', perm, way.descriptors.owner(folder, way.actor), folder);
     way.files.inode(made).target = text;
     way.files.add(folder, name, made);
 }
