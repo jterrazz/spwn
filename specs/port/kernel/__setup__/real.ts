@@ -2,9 +2,9 @@ import { realKernel } from '@spwn/core/engine/system';
 import type { KernelCase } from '@spwn/specs/systems/kernel';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 
-import { apart, listed } from '../../__setup__/apart.ts';
-import { lay, loaded } from '../../__setup__/ground.ts';
-import { hostSystem, runOn } from '../../__setup__/run.ts';
+import { apart, listed } from './apart.ts';
+import { lay, loaded } from './ground.ts';
+import { hostSystem, runOn } from './run.ts';
 
 const ending = (code: number): never => {
     throw new Error(`a kernel case asked the process to end with ${String(code)}`);

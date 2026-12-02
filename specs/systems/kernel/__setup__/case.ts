@@ -101,35 +101,42 @@ function isEnvironment(value: unknown): value is Readonly<Record<string, string>
     );
 }
 
+function malformed(path: string): Error {
+    return new Error(`${path}: a kernel case says what it proves, the tree it is given and its calls`);
+}
+
+function givenOf(given: unknown, path: string) {
+    const { environment, tree } = isRecord(given) ? given : {};
+    if (!isTree(tree) || !isEnvironment(environment)) {
+        throw malformed(path);
+    }
+    return { environment, tree };
+}
+
+function thenOf(then: unknown, path: string) {
+    const { folders, names, texts } = isRecord(then) ? then : {};
+    if ((folders !== undefined && !isFolders(folders)) || (texts !== undefined && !isTexts(texts))) {
+        throw malformed(path);
+    }
+    return {
+        after: Array.isArray(names) ? names.map(String) : undefined,
+        folders: folders ?? {},
+        texts: texts ?? {},
+    };
+}
+
 function read(path: string): KernelCase {
     const parsed: unknown = Bun.YAML.parse(readFileSync(path, 'utf8'));
     const { calls, description, given, then } = isRecord(parsed) ? parsed : {};
-    const { environment, tree } = isRecord(given) ? given : {};
-    const { folders, names, texts } = isRecord(then) ? then : {};
     if (
         typeof description !== 'string' ||
         description === '' ||
         !Array.isArray(calls) ||
-        !calls.every(isCall) ||
-        !isTree(tree) ||
-        !isEnvironment(environment) ||
-        (folders !== undefined && !isFolders(folders)) ||
-        (texts !== undefined && !isTexts(texts))
+        !calls.every(isCall)
     ) {
-        throw new Error(
-            `${path}: a kernel case says what it proves, the tree it is given and its calls`,
-        );
+        throw malformed(path);
     }
-    return {
-        after: Array.isArray(names) ? names.map(String) : undefined,
-        calls,
-        description,
-        environment,
-        folders: folders ?? {},
-        path,
-        texts: texts ?? {},
-        tree,
-    };
+    return { calls, description, path, ...givenOf(given, path), ...thenOf(then, path) };
 }
 
 // value: the kernel cases of the verbs named, by their verb's folder then their name, each read whole.

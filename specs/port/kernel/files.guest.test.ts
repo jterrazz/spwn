@@ -3,19 +3,19 @@ import { guest, guestMarker } from '@spwn/emulate/shim';
 import { caseVerbs, kernelCases, refusedName } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
-import { runEmulatedCase } from '../__setup__/emulated.ts';
-import { hostSystem } from '../__setup__/run.ts';
-import { fileVerbs, processVerbs } from '../__setup__/verbs.ts';
+import { runEmulatedCase } from './__setup__/emulated.ts';
 import { runKernelCase } from './__setup__/real.ts';
+import { hostSystem } from './__setup__/run.ts';
+import { fileVerbs, processVerbs } from './__setup__/verbs.ts';
 
 // value: the program a case that says its environment runs in, started with that environment alone.
-const alone = join(import.meta.dir, '..', '__fixtures__/alone.ts');
+const alone = join(import.meta.dir, '__fixtures__/alone.ts');
 
 // invariant: the kernel cases are tier C: they run on the real kernel, in a marked throwaway guest alone, by `make
 // kernel-cases`, which every default target leaves; on any other host the run fails, never skips green. Each case of
 // the files runs on both kernels there: the real one, and the emulated one of the system the guest runs, each held to
 // what the case says.
-describe('files', () => {
+describe('files.guest', () => {
     afterEach(settled);
 
     test('the run stands in a marked throwaway guest', () => {

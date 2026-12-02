@@ -24,10 +24,7 @@ function kept(root: string, path: string, text: string): string | undefined {
 export function lay(at: string, tree: Readonly<Record<string, Laid>>, root = at): void {
     for (const [name, laid] of Object.entries(tree)) {
         const path = join(at, name);
-        const refused =
-            refusedName(name) ??
-            (name.includes('/') ? `${name}: laid one name at a time` : undefined) ??
-            ('link' in laid ? kept(root, path, laid.link) : undefined);
+        const refused = refusedAt(root, path, name, laid);
         if (refused !== undefined) {
             throw new Error(refused);
         }
@@ -35,17 +32,34 @@ export function lay(at: string, tree: Readonly<Record<string, Laid>>, root = at)
             symlinkSync(laid.link, path);
             continue;
         }
-        if ('file' in laid) {
-            writeFileSync(path, laid.file);
-        } else if ('folder' in laid) {
-            mkdirSync(path);
-            lay(path, laid.folder, root);
-        } else if (Bun.spawnSync(['mkfifo', path]).exitCode !== 0) {
-            throw new Error(`${name}: the pipe could not be made`);
-        }
+        made(path, name, laid, root);
         if (laid.mode !== undefined) {
             chmodSync(path, laid.mode);
         }
+    }
+}
+
+function refusedAt(root: string, path: string, name: string, laid: Laid): string | undefined {
+    return (
+        refusedName(name) ??
+        (name.includes('/') ? `${name}: laid one name at a time` : undefined) ??
+        ('link' in laid ? kept(root, path, laid.link) : undefined)
+    );
+}
+
+function made(
+    path: string,
+    name: string,
+    laid: Exclude<Laid, { readonly link: string }>,
+    root: string,
+): void {
+    if ('file' in laid) {
+        writeFileSync(path, laid.file);
+    } else if ('folder' in laid) {
+        mkdirSync(path);
+        lay(path, laid.folder, root);
+    } else if (Bun.spawnSync(['mkfifo', path]).exitCode !== 0) {
+        throw new Error(`${name}: the pipe could not be made`);
     }
 }
 

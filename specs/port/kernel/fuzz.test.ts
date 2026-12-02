@@ -1,11 +1,12 @@
 import { settled } from '@spwn/emulate';
 import { refusedName } from '@spwn/specs/systems/kernel';
 
-import { caseRoot, machineOf, processOf } from '../__setup__/emulated.ts';
-import { parted, replayed, sequenceOf } from '../__setup__/fuzz.ts';
-import type { Step } from '../__setup__/fuzz.ts';
-import { loaded } from '../__setup__/ground.ts';
-import type { Door } from '../__setup__/ground.ts';
+import { caseRoot, machineOf, processOf } from './__setup__/emulated.ts';
+import { sequenceOf } from './__setup__/draw.ts';
+import { loaded } from './__setup__/ground.ts';
+import type { Door } from './__setup__/ground.ts';
+import { parted, replayed } from './__setup__/replay.ts';
+import type { Step } from './__setup__/steps.ts';
 
 const longest = 32;
 
@@ -43,8 +44,7 @@ describe('fuzz', () => {
     });
 
     test('a name said to hold another file than its second name parts the two kernels', async () => {
-        // Given - a file given a second name and both stated, no step between them able to free a file, on a door that
-        // tells the truth and on one that says the second name holds another file
+        // Given - a file given a second name and both stated, on a door that tells the truth and one that lies
         const steps: readonly Step[] = [
             {
                 dir: 0,

@@ -45,7 +45,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./emulate ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/real/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='emulate/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -79,8 +79,9 @@ PORT_GUEST  := ./specs/port/differential
 
 # invariant: the kernel cases are tier C: each behaviour of a verb of the kernel, run on the real kernel in a temporary
 # folder of its own, in a marked throwaway guest alone (tmp-bench3, tmp-bench4, tmp-desktop1-build), by their own
-# target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; every other
-# target leaves `real/` by its path above and runs `emulated/`, the same cases on the emulated kernels of both systems.
+# target, and on the emulated kernel of the guest's system beside it, with the differential kernel fuzz; their tests are
+# `*.guest.test.ts`, which every other target leaves by their path above, and it runs `cases.test.ts` and `fuzz.test.ts`,
+# the same cases on the emulated kernels of both systems.
 KERNEL_CASES := ./specs/port/kernel
 
 # value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
@@ -189,7 +190,7 @@ kernel-cases: bun door ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone:
 kernel-fuzz-long: bun door ## On demand, in a marked guest alone: the kernel fuzz over COUNT=<n> seeds (10000) from SEED=<first> (100001)
 	mkdir -p .artifacts/kernel-fuzz
 	echo "$(or $(COUNT),10000) $(or $(SEED),100001)" > .artifacts/kernel-fuzz/long
-	bun test --timeout 86400000 ./specs/port/kernel/real/fuzz.test.ts; status=$$?; rm -rf .artifacts/kernel-fuzz; exit $$status
+	bun test --timeout 86400000 ./specs/port/kernel/fuzz.guest.test.ts; status=$$?; rm -rf .artifacts/kernel-fuzz; exit $$status
 
 # invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's: both in a
 # world of their own, in a marked guest alone, asked the same lines. ORACLE says how the oracle is had: `built` (the

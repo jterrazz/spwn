@@ -2,11 +2,12 @@ import { realKernel } from '@spwn/core/engine/system';
 import { chmodSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 
 import { machineOf } from './emulated.ts';
-import { parted, replayed, sequenceOf } from './fuzz.ts';
-import type { Step, Told } from './fuzz.ts';
 import { loaded } from './ground.ts';
 import type { Door, Kernel } from './ground.ts';
+import { parted, replayed } from './replay.ts';
 import { hostSystem } from './run.ts';
+import type { Told } from './said.ts';
+import type { Step } from './steps.ts';
 
 // value: the longest sequence one seed draws in the gate.
 export const longest = 32;
@@ -88,5 +89,3 @@ export async function shrunk(real: Real, steps: readonly Step[]): Promise<readon
 export function seedsOf(first: number, count: number): readonly number[] {
     return Array.from({ length: count }, (_each, at) => first + at);
 }
-
-export { sequenceOf };
