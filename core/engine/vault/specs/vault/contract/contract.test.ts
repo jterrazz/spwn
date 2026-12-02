@@ -1,8 +1,9 @@
+import { bind } from '../../../../../kernel/call/call.ts';
 import { of } from '../../../../../kernel/channel/channel.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
-import { compose as composeDevice } from '../../../../device/composition.ts';
+import { list as devices } from '../../../../device/contract/device.ts';
 import { compose } from '../../../composition.ts';
 import { Keychain } from '../__setup__/keychain.adapter.ts';
 import { clock } from '../__setup__/mac.ts';
@@ -80,8 +81,16 @@ describe('contract', () => {
     test('the vault and the device compose in one program, each document of the wire named once', () => {
         // Given - the calls of the vault and the calls of the device
         const vault = compose({ clock, shelf: inProcess() });
-        const device = composeDevice({ clock, shelf: inProcess() });
-        const calls = [...vault.calls, ...device.calls].map((handler) => handler.meta());
+        const device = bind(devices, async () => {
+            return await Promise.resolve({
+                broken: [],
+                changed: false,
+                devices: [],
+                fingerprint: '',
+                unchecked: false,
+            });
+        });
+        const calls = [...vault.calls, device].map((handler) => handler.meta());
 
         // When - the program's channels are taken
         const channels = of(calls, []).map((description) => description.channel);
