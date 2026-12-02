@@ -9,7 +9,7 @@ import {
     unreachable,
 } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
-import { newMachine } from './__setup__/machine.adapter.ts';
+import { newMachine } from '../__setup__/machine.adapter.ts';
 
 const nowhereOpen: Open = async () => await Promise.reject(noMachine.of('dev'));
 

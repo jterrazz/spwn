@@ -4,7 +4,7 @@ import { marshal } from '../../../../kernel/call/json.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { every, noMachine } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
-import { newMachine } from './__setup__/machine.adapter.ts';
+import { newMachine } from '../__setup__/machine.adapter.ts';
 
 const unreached: Open = async () => await Promise.reject(noMachine.of('dev'));
 

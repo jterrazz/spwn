@@ -2,12 +2,12 @@ import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-import type { Machine as Handle } from '../../../../../extension/machine.ts';
-import { home as heldHome } from '../../../../host/host.ts';
-import type { Held } from '../../../../host/host.ts';
-import { createSystem, realKernel } from '../../../../system/composition.ts';
-import type { Files } from '../../../../system/contract/files.ts';
-import type { Local } from '../../../../system/contract/local.ts';
+import type { Machine as Handle } from '../../../../extension/machine.ts';
+import { home as heldHome } from '../../../host/host.ts';
+import type { Held } from '../../../host/host.ts';
+import { createSystem, realKernel } from '../../../system/composition.ts';
+import type { Files } from '../../../system/contract/files.ts';
+import type { Local } from '../../../system/contract/local.ts';
 
 // value: a file laid under a home: its text, and the mode and the owner the disk gave it.
 export interface Laid {

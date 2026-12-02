@@ -5,3 +5,4 @@ imports:
 api: true
 holds:
     - __tests__
+    - specs

@@ -6,7 +6,7 @@ import type { AdminPlan } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
 import { keeps, scoped } from '../../../host/host.ts';
-import { newMachine } from './__setup__/machine.adapter.ts';
+import { newMachine } from '../__setup__/machine.adapter.ts';
 
 async function said(promise: Promise<unknown>): Promise<string> {
     try {

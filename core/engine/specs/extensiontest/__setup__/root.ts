@@ -1,8 +1,8 @@
-import type { Extension } from '../../../../../extension/extension.ts';
-import type { Machine as Handle } from '../../../../../extension/machine.ts';
-import { notGranted, plan, root as rooted } from '../../../../host/host.ts';
-import { createRoot } from '../../../../system/composition.ts';
-import type { Admin, RootPort } from '../../../../system/contract/root.ts';
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Machine as Handle } from '../../../../extension/machine.ts';
+import { notGranted, plan, root as rooted } from '../../../host/host.ts';
+import { createRoot } from '../../../system/composition.ts';
+import type { Admin, RootPort } from '../../../system/contract/root.ts';
 import { kernel, shut } from './home.ts';
 
 const hosts = createRoot(kernel);
