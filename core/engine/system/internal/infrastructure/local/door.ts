@@ -236,7 +236,9 @@ export function loaded(where: { readonly fd: number; readonly path: string }): O
     const why = stayed(path);
     if (refused !== undefined || why !== undefined) {
         return {
-            refused: refused ?? `refused: the door was loaded, and ${path} could not be taken away: ${why ?? ''}`,
+            refused:
+                refused ??
+                `refused: the door was loaded, and ${path} could not be taken away: ${why ?? ''}`,
         };
     }
     const exported = addon.exports;

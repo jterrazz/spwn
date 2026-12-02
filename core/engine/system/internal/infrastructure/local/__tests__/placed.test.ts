@@ -95,6 +95,12 @@ function ran(program: string): readonly [string, string, null | number] {
     return [run.stdout.toString(), run.stderr.toString(), run.exitCode];
 }
 
+// value: a write that stops after ten bytes with the disk full.
+function full(fd: number, given: Uint8Array): number {
+    writeSync(fd, given.subarray(0, 10));
+    throw Object.assign(new Error('full'), { code: 'ENOSPC' });
+}
+
 const listed = `${process.platform}: the folder holds link; the link is refused as a link\n`;
 
 afterEach(() => {
@@ -142,14 +148,23 @@ describe('placed', () => {
         const local = 'core/engine/system/internal/infrastructure/local';
         for (const file of ['door.ts', 'placed.ts', '__tests__/__fixtures__/program.ts']) {
             mkdirSync(join(at('tree'), local, file, '..'), { recursive: true });
-            copyFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), at(`tree/${local}/${file}`));
+            copyFileSync(
+                fileURLToPath(new URL(`../${file}`, import.meta.url)),
+                at(`tree/${local}/${file}`),
+            );
         }
         mkdirSync(at('tree/.artifacts/door'), { recursive: true });
         copyFileSync(`${built}.door`, at(`tree/.artifacts/door/${system}.door`));
         writeFileSync(at(`tree/.artifacts/door/${system}.door.sha256`), `${sha(planted())}\n`);
         const program = at('other');
         const entry = at(`tree/${local}/__tests__/__fixtures__/program.ts`);
-        const build = Bun.spawnSync([process.execPath, 'build', '--compile', `--outfile=${program}`, entry]);
+        const build = Bun.spawnSync([
+            process.execPath,
+            'build',
+            '--compile',
+            `--outfile=${program}`,
+            entry,
+        ]);
         const told = ran(program);
 
         // Then - it was built, it says both sums and stops, and nothing was written in its state folder
@@ -193,7 +208,10 @@ describe('placed', () => {
                 (name) => `refused: the door could not be written at ${join(state, name)}: EEXIST`,
             ),
         );
-        expect([readFileSync(join(state, 'kept'), 'utf8'), readdirSync(root).includes('elsewhere')]).toStrictEqual(['kept', false]);
+        expect([
+            readFileSync(join(state, 'kept'), 'utf8'),
+            readdirSync(root).includes('elsewhere'),
+        ]).toStrictEqual(['kept', false]);
     });
 
     test('a door is written whole, for this user alone, under a name of its own each time', () => {
@@ -213,21 +231,22 @@ describe('placed', () => {
             true,
             true,
         ]);
-        expect(first === second).toBe(false);
-        expect([statSync(second).mode % 0o1000, sha(readFileSync(second))]).toStrictEqual([0o600, digest]);
+        expect(first).not.toBe(second);
+        expect([statSync(second).mode % 0o1000, sha(readFileSync(second))]).toStrictEqual([
+            0o600,
+            digest,
+        ]);
     });
 
     test('a door written in part is taken away', () => {
         // Given - a write that stops after ten bytes with the disk full
         const state = ground();
         const path = join(state, 'door-part');
-        const full = (fd: number, given: Uint8Array): number => {
-            writeSync(fd, given.subarray(0, 10));
-            throw Object.assign(new Error('full'), { code: 'ENOSPC' });
-        };
 
         // Then - it is refused with the system's word, and no part is left at its name
-        expect(written(path, bytes, full)).toBe(`refused: the door could not be written at ${path}: ENOSPC`);
+        expect(written(path, bytes, full)).toBe(
+            `refused: the door could not be written at ${path}: ENOSPC`,
+        );
         expect(readdirSync(state)).toStrictEqual([]);
     });
 

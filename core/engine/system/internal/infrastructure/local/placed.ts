@@ -169,7 +169,10 @@ export function placed(state: string, bytes: Uint8Array, digest: string): Placed
     const folder = join(state, held);
     const path = join(folder, `door-${randomBytes(16).toString('hex')}`);
     const refused =
-        judged(state, unwritable) ?? made(folder) ?? judged(folder, sealed, `: \`chmod 700 ${folder}\` makes it this user's alone`) ?? swept(folder);
+        judged(state, unwritable) ??
+        made(folder) ??
+        judged(folder, sealed, `: \`chmod 700 ${folder}\` makes it this user's alone`) ??
+        swept(folder);
     if (refused !== undefined) {
         return { refused };
     }
