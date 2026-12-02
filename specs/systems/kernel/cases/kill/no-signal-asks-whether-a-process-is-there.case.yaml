@@ -1,0 +1,9 @@
+description: no signal asks whether a process is there, so one alive is, one ended and waited for is not, and the first process of the system is there but not this user's to signal
+given: { tree: {} }
+calls:
+    - { verb: spawn, program: /bin/sleep, args: ['30'], session: true, as: started }
+    - { verb: kill, pid: started, signal: 0, answer: { value: null } }
+    - { verb: kill, pid: started, signal: SIGTERM, answer: { value: null } }
+    - { verb: wait, child: started, answer: { value: { exit: { signal: SIGTERM } } } }
+    - { verb: kill, pid: started, signal: 0, answer: { errno: ESRCH } }
+    - { verb: kill, pid: 1, signal: 0, answer: { errno: EPERM } }

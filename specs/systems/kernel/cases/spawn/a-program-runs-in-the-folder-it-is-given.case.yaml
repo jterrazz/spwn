@@ -1,0 +1,10 @@
+description: a program runs in the folder it is given, while this process stays where it stood
+given: { tree: { folder: { folder: {} } } }
+calls:
+    - { verb: spawn, program: /bin/pwd, args: ['-P'], folder: folder, as: started }
+    - { verb: input, child: started, text: '' }
+    - {
+          verb: wait,
+          child: started,
+          answer: { value: { output: "$root/folder\n", exit: { code: 0 } } },
+      }

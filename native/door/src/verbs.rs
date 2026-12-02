@@ -295,3 +295,67 @@ pub fn fchdir(fd: c_int) -> Answer<()> {
 pub fn getsid(pid: c_int) -> Answer<c_int> {
     ran(unsafe { libc::getsid(pid) })
 }
+
+pub fn getpgid(pid: c_int) -> Answer<c_int> {
+    ran(unsafe { libc::getpgid(pid) })
+}
+
+// invariant: a copy of a descriptor is closed to a program this process starts, as every descriptor the door opens.
+pub fn dup(fd: c_int) -> Answer<c_int> {
+    ran(unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) })
+}
+
+// invariant: a link is made right under the folder held open, and names the text it is given as it is: the door reads
+// nothing at what it names.
+pub fn symlinkat(dir: c_int, written: &str, target: &str) -> Answer<()> {
+    let name = entry(written)?;
+    let target = path(target)?;
+    done(unsafe { libc::symlinkat(target.as_ptr(), dir, name.as_ptr()) })
+}
+
+// invariant: a second name is given between two names of the one folder held open, and to a link itself, never to
+// what it points to: no link is followed.
+pub fn linkat(dir: c_int, from: &str, to: &str) -> Answer<()> {
+    let from = entry(from)?;
+    let to = entry(to)?;
+    done(unsafe { libc::linkat(dir, from.as_ptr(), dir, to.as_ptr(), 0) })
+}
+
+// value: an account as the system's list of users holds it: its name and its home.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account {
+    pub name: String,
+    pub home: String,
+}
+
+// value: the most room the entry of one account is read into, 1 MiB; it starts at 1 KiB and doubles while the system
+// says it is too small.
+const ROOM: usize = 1 << 20;
+
+// invariant: the account is the one the system's list of users holds for the real user of this process, as the Go's
+// `user.Current` reads it, found by its number: no variable of the environment, HOME, USER or LOGNAME, is ever read. A
+// user the list does not hold has no account, and a name or a home that is no text is refused, never read as another.
+pub fn getpwuid() -> Answer<Account> {
+    let uid = unsafe { libc::getuid() };
+    let mut room = 1024;
+    loop {
+        let mut entry: libc::passwd = unsafe { mem::zeroed() };
+        let mut held: Vec<libc::c_char> = vec![0; room];
+        let mut found: *mut libc::passwd = core::ptr::null_mut();
+        let told = unsafe { libc::getpwuid_r(uid, &mut entry, held.as_mut_ptr(), held.len(), &mut found) };
+        if told == libc::ERANGE && room < ROOM {
+            room *= 2;
+            continue;
+        }
+        if told != 0 {
+            return Err(told);
+        }
+        if found.is_null() || entry.pw_name.is_null() || entry.pw_dir.is_null() {
+            return Err(libc::ENOENT);
+        }
+        let text = |held: *const libc::c_char| {
+            String::from_utf8(unsafe { CStr::from_ptr(held) }.to_bytes().to_vec()).map_err(|_| libc::EILSEQ)
+        };
+        return Ok(Account { name: text(entry.pw_name)?, home: text(entry.pw_dir)? });
+    }
+}

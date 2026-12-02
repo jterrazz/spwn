@@ -1,0 +1,11 @@
+description: a file opened to append is never written at a place, nor is a copy of its descriptor, since Linux would append the bytes and macOS put them at the place; the file is left as it was
+given: { tree: { real: { file: real } } }
+calls:
+    - { verb: openat, name: real, flags: [O_WRONLY, O_APPEND, O_NOFOLLOW], as: fd }
+    - { verb: write, fd: fd, text: XY, at: 0, answer: { errno: EINVAL } }
+    - { verb: dup, fd: fd, as: copy }
+    - { verb: write, fd: copy, text: XY, at: 0, answer: { errno: EINVAL } }
+    - { verb: fstat, fd: fd, answer: { value: { size: 4 } } }
+    - { verb: close, fd: fd }
+    - { verb: openat, name: real, flags: [O_RDWR, O_NOFOLLOW], as: again }
+    - { verb: write, fd: again, text: XY, at: 4, answer: { value: 2 } }

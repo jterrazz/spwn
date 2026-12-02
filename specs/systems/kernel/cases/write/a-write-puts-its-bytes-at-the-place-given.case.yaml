@@ -1,0 +1,9 @@
+description: a write puts its bytes at the place it is given, every one of them, and moves no read from where it was
+given: { tree: { real: { file: real } } }
+calls:
+    - { verb: openat, name: real, flags: [O_RDWR, O_NOFOLLOW], as: fd }
+    - { verb: read, fd: fd, count: 1, answer: { text: r } }
+    - { verb: write, fd: fd, text: XY, at: 2, answer: { value: 2 } }
+    - { verb: read, fd: fd, count: 10, answer: { text: eXY } }
+    - { verb: write, fd: fd, text: '!', at: 6, answer: { value: 1 } }
+    - { verb: fstat, fd: fd, answer: { value: { size: 7 } } }

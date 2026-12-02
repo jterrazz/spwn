@@ -4,6 +4,7 @@ use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use libc::c_int;
@@ -331,4 +332,99 @@ fn the_session_is_read_and_a_folder_entered_by_its_descriptor_alone() {
     assert_eq!(verbs::fchdir(file), Err(libc::ENOTDIR));
     assert_eq!(verbs::fchdir(c_int::MAX), Err(libc::EBADF));
     unsafe { libc::close(file) };
+}
+
+#[test]
+fn the_group_of_a_process_is_read() {
+    assert_eq!(verbs::getpgid(0), Ok(unsafe { libc::getpgid(0) }));
+    assert_eq!(verbs::getpgid(c_int::MAX), Err(libc::ESRCH));
+}
+
+#[test]
+fn a_copy_of_a_descriptor_reads_the_same_file_and_is_closed_to_a_program_started() {
+    let held = Held::new();
+    held.lay("file", "file");
+    let file = verbs::openat(held.dir, "file", libc::O_RDONLY, 0).unwrap();
+    let copy = verbs::dup(file).unwrap();
+
+    let mut one: libc::stat = unsafe { std::mem::zeroed() };
+    let mut other: libc::stat = unsafe { std::mem::zeroed() };
+    unsafe {
+        libc::fstat(file, &mut one);
+        libc::fstat(copy, &mut other);
+    }
+    assert_ne!(copy, file);
+    assert_eq!((one.st_dev, one.st_ino), (other.st_dev, other.st_ino));
+    assert_eq!(unsafe { libc::fcntl(copy, libc::F_GETFD) } & libc::FD_CLOEXEC, libc::FD_CLOEXEC);
+    assert_eq!(verbs::dup(c_int::MAX), Err(libc::EBADF));
+    unsafe {
+        libc::close(copy);
+        libc::close(file);
+    }
+}
+
+#[test]
+fn a_link_is_made_right_under_the_folder_held_open_and_names_what_it_was_given() {
+    let held = Held::new();
+    held.lay("real", "real");
+
+    assert_eq!(verbs::symlinkat(held.dir, "link", "real"), Ok(()));
+    assert_eq!(fs::read_link(held.at("link")).unwrap().to_str(), Some("real"));
+    assert_eq!(verbs::symlinkat(held.dir, "far", "/etc/passwd"), Ok(()));
+    assert_eq!(fs::read_link(held.at("far")).unwrap().to_str(), Some("/etc/passwd"));
+    assert_eq!(verbs::symlinkat(held.dir, "link", "other"), Err(libc::EEXIST));
+    for name in ["..", ".", "a/b", "/abs", ""] {
+        assert_eq!(verbs::symlinkat(held.dir, name, "real"), Err(libc::EINVAL), "{name}");
+    }
+    assert_eq!(verbs::symlinkat(held.dir, "empty", ""), Err(libc::EINVAL));
+}
+
+#[test]
+fn a_second_name_is_given_in_the_folder_held_open_and_never_through_a_link() {
+    let held = Held::new();
+    held.lay("real", "real");
+    symlink("real", held.at("link")).unwrap();
+
+    assert_eq!(verbs::linkat(held.dir, "real", "again"), Ok(()));
+    assert_eq!(verbs::fstatat(held.dir, "real", 0).unwrap().nlink, 2);
+    assert_eq!(verbs::linkat(held.dir, "link", "linked"), Ok(()));
+    let linked = verbs::fstatat(held.dir, "linked", libc::AT_SYMLINK_NOFOLLOW).unwrap();
+    assert_eq!(kind(linked.mode), u32::from(libc::S_IFLNK));
+    assert_eq!(verbs::linkat(held.dir, "real", "again"), Err(libc::EEXIST));
+    assert_eq!(verbs::linkat(held.dir, "absent", "other"), Err(libc::ENOENT));
+    for name in ["..", ".", "a/b", "/abs", ""] {
+        assert_eq!(verbs::linkat(held.dir, name, "other"), Err(libc::EINVAL), "{name}");
+        assert_eq!(verbs::linkat(held.dir, "real", name), Err(libc::EINVAL), "{name}");
+    }
+}
+
+// value: what `the_account_is_the_listed_one_whatever_the_environment_says` starts this program to run, alone, in the
+// environment it hands: it prints the account the door answers there.
+#[test]
+#[ignore = "run by the test of the account, in an environment of its own"]
+fn the_account_asked_in_the_environment_given() {
+    let account = verbs::getpwuid().unwrap();
+    println!("account: {} {}", account.name, account.home);
+}
+
+#[test]
+fn the_account_is_the_listed_one_whatever_the_environment_says() {
+    let listed = Command::new("/bin/sh")
+        .args(["-c", "name=$(/usr/bin/id -un); eval \"echo $name ~$name\""])
+        .env_clear()
+        .output()
+        .unwrap();
+    let asked = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "verbs_test::the_account_asked_in_the_environment_given", "--ignored", "--nocapture"])
+        .env_clear()
+        .envs([("HOME", "/nowhere"), ("USER", "evil"), ("LOGNAME", "evil")])
+        .output()
+        .unwrap();
+
+    let expected = String::from_utf8(listed.stdout).unwrap();
+    let printed = String::from_utf8(asked.stdout).unwrap();
+    let account = printed.lines().find_map(|line| line.strip_prefix("account: "));
+    assert!(asked.status.success(), "{printed}");
+    assert_eq!(account, Some(expected.trim()));
+    assert!(!expected.contains("/nowhere") && !expected.starts_with("evil "));
 }
