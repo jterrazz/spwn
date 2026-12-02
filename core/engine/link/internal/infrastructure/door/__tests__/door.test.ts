@@ -1,12 +1,33 @@
 import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Row } from '../../../../../device/contract/device.ts';
 import { dial, opened } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
 import { channelType } from '../wire.ts';
 import { book, Held, outcome, pair, refusal, row, turns } from './__setup__/held.ts';
 
-// value: ssh's reason a channel of an unknown type is refused.
+// value: ssh's reasons a channel is refused: prohibited, and a type unknown.
+const prohibited = 1;
 const unknownChannelType = 3;
+
+// value: how many times a door asks its book about the key of one dial, the login and the recognition after it.
+async function recognitions(mini: Held, studio: Held): Promise<number> {
+    const context = background();
+    let calls = 0;
+    const counted: Door = {
+        key: mini.key,
+        recognize: async (_context, line) => {
+            calls += 1;
+            return await book(studio)(_context, line);
+        },
+    };
+    const [near, far] = await pair();
+    const answered = outcome(answer(counted, context, far));
+    const way = await dial(context, near, studio.key, mini.fingerprint);
+    way.close();
+    await answered;
+    return calls;
+}
 
 describe('door', () => {
     // invariant: the door opens the one channel `link@spwn` to a key it trusts and refuses every other type as ssh's
@@ -80,6 +101,43 @@ describe('door', () => {
             expect(served).toStrictEqual([]);
         },
     );
+
+    // invariant: `link@spwn` is opened only to the key ssh proved once the book recognized it again after the login
+    // (plan amendment 12, condition 3): asked while the book still answers, it is refused as prohibited and nothing is
+    // served. Before the login, ssh2 itself refuses every channel (`lib/server.js`, `!this.authenticated`).
+    test('a link channel asked before the book recognized the key again is refused, and nothing is served', async () => {
+        // Given - a door whose book answers every ask of a login, and holds back the one after it
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const asked = await recognitions(mini, studio);
+        let calls = 0;
+        const served: string[] = [];
+        const door: Door = {
+            key: mini.key,
+            recognize: async (_context, line) => {
+                calls += 1;
+                if (calls === asked) {
+                    return await Promise.withResolvers<Row>().promise;
+                }
+                return await book(studio)(_context, line);
+            },
+            serve: async () => {
+                served.push('served');
+                return await Promise.resolve(Buffer.from('served'));
+            },
+        };
+        const [near, far] = await pair();
+        void outcome(answer(door, context, far));
+
+        // When - the dialer opens the link as soon as it is logged in
+        const dialed = await outcome(dial(context, near, studio.key, mini.fingerprint));
+        far.destroy();
+
+        // Then - the channel was refused as prohibited, and nothing was served
+        expect(dialed).toMatchObject({ reason: prohibited });
+        expect(served).toStrictEqual([]);
+    });
 
     // invariant: a peer that connects and never speaks is cut once the handshake's ten seconds are spent: the door
     // arms that limit before the handshake, and its connection ends when the limit is reached, with nothing proved.

@@ -1,9 +1,11 @@
 import type { Socket } from 'node:net';
+import type { Negotiated } from 'ssh2';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { dial } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
+import { agreed, algorithms, signing } from '../key.ts';
 import { book, Held, outcome, pair, rekey, turns } from './__setup__/held.ts';
 import type { Mode } from './__setup__/held.ts';
 import { ecdhInit, ecdhReplyType, kexInit, newKeys, Raw } from './__setup__/raw.ts';
@@ -61,6 +63,63 @@ const enclaveBroke = 'the enclave broke while it signed';
 // signature still pending holds that connection alone, within its handshake limit, and whatever the key answers, or
 // fails to, ends that connection and never the engine nor another.
 describe('key', () => {
+    // invariant: the link's lists are its own, every one set, and its one key exchange is `curve25519-sha256`, the
+    // RFC 8731 name alone (plan amendment 12, condition 4).
+    test('the link speaks curve25519-sha256 alone, and sets every list itself', () => {
+        // Given - the key type the door signs with
+
+        // When - the link's lists are read
+        const lists = algorithms(signing());
+
+        // Then - each is the link's own
+        expect(lists).toStrictEqual({
+            cipher: ['aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'],
+            compress: ['none'],
+            hmac: ['hmac-sha2-256-etm@openssh.com', 'hmac-sha2-512-etm@openssh.com'],
+            kex: ['curve25519-sha256'],
+            serverHostKey: ['ecdsa-sha2-nistp256'],
+        });
+    });
+
+    // invariant: a link stands only on a tuple its lists allow (plan amendment 12, condition 6): whatever ssh2 says it
+    // negotiated, a tuple with one part outside the lists is refused.
+    test.each<[string, Partial<Negotiated>, boolean]>([
+        ['the tuple of the lists', {}, true],
+        ['the post-quantum exchange', { kex: 'mlkem768x25519-sha256' }, false],
+        ["libssh's name of the exchange", { kex: 'curve25519-sha256@libssh.org' }, false],
+        ['another host key', { serverHostKey: 'ssh-ed25519' }, false],
+        [
+            'chacha20 one way',
+            { cs: { cipher: 'chacha20-poly1305@openssh.com', compress: 'none', mac: '' } },
+            false,
+        ],
+        [
+            'compression the other way',
+            { sc: { cipher: 'aes128-gcm@openssh.com', compress: 'zlib', mac: '' } },
+            false,
+        ],
+        [
+            'a MAC outside the list',
+            { sc: { cipher: 'aes128-gcm@openssh.com', compress: 'none', mac: 'hmac-sha1' } },
+            false,
+        ],
+    ])('a link negotiated on %s stands: %p', (_name, changed, stands) => {
+        // Given - a tuple of the lists, with the case's part changed
+        const negotiated: Negotiated = {
+            cs: { cipher: 'aes256-gcm@openssh.com', compress: 'none', mac: '' },
+            kex: 'curve25519-sha256',
+            sc: { cipher: 'aes256-gcm@openssh.com', compress: 'none', mac: '' },
+            serverHostKey: 'ecdsa-sha2-nistp256',
+            ...changed,
+        };
+
+        // When - it is judged against the lists
+        const judged = agreed(negotiated, signing());
+
+        // Then - it stands only when every part is of the lists
+        expect(judged).toBe(stands);
+    });
+
     test('a signature that never comes closes its connection alone, at the handshake limit', async () => {
         // Given - a door whose key holds back the signature of a first connection
         const context = background();
