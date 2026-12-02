@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { specificationsOf, tierOf } from '../../tiers.ts';
-import { collected, failure, pattern, unrun } from '../names.ts';
+import { collected, failure, listedNames, pattern, ranOnce, unrun } from '../names.ts';
 import { tierRead } from '../read.ts';
 import { started } from './__fixtures__/started.ts';
 
@@ -66,6 +66,31 @@ describe('route', () => {
 
         // Then - it is of the emulated tier, and its module never ran
         expect([read, started]).toStrictEqual(['emulated', []]);
+    });
+
+    test('a cell suite whose listing named no test is refused, with what its run said', () => {
+        // Given - a listing run that named nothing, its body having thrown, and one that named a test
+
+        // Then - the first is refused with its sentence and what the run said, the second kept
+        expect(() => listedNames('held.spec.ts', [], 'error: the body broke')).toThrow(
+            'refused: held.spec.ts declares no test: its body threw or declared none, and a cell suite that lists no name would pass having run nothing\nerror: the body broke',
+        );
+        expect(listedNames('held.spec.ts', ['held one'], '')).toStrictEqual(['held one']);
+    });
+
+    test('a cell passed when it ended 0 having run exactly one test, its skipped tests aside', () => {
+        // Given - the reports of cells that ran none, one, one beside a skipped one, and two
+        const one = '<testcase name="a"></testcase>';
+        const skipped = '<testcase name="b"><skipped /></testcase>';
+
+        // Then - only a cell that ended 0 with one test run passed
+        expect([
+            ranOnce(0, ''),
+            ranOnce(0, one),
+            ranOnce(0, `${one}${skipped}`),
+            ranOnce(0, `${one}${one}`),
+            ranOnce(1, one),
+        ]).toStrictEqual([false, true, true, false, false]);
     });
 
     test('a contract suite of the tree that a run leaves out is named', () => {

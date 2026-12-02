@@ -53,6 +53,31 @@ export function collected(file: string, report: string): readonly string[] {
     return names;
 }
 
+// invariant: a cell suite whose listing run named no test is refused, since it would pass having run nothing: its body
+// threw before it declared one, or it declares none.
+export function listedNames(
+    file: string,
+    names: readonly string[],
+    said: string,
+): readonly string[] {
+    if (names.length === 0) {
+        throw new Error(
+            `refused: ${file} declares no test: its body threw or declared none, and a cell suite that lists no name would pass having run nothing\n${said}`,
+        );
+    }
+    return names;
+}
+
+// value: how many tests a cell's JUnit report says ran, those it skipped aside.
+export function ranIn(junit: string): number {
+    return (junit.match(/<testcase /gu)?.length ?? 0) - (junit.match(/<skipped/gu)?.length ?? 0);
+}
+
+// invariant: a cell passed when it ended 0 having run exactly one test, never none nor a neighbour too.
+export function ranOnce(code: number, junit: string): boolean {
+    return code === 0 && ranIn(junit) === 1;
+}
+
 // value: what a cell that did not run exactly one test says: its code, its count and its output, and when the output
 // says a disk was full, that the run's one image is shared by every cell of the run.
 export function failure(

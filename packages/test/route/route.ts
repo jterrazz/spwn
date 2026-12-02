@@ -5,7 +5,7 @@ import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linu
 import { declarationIn } from '../cell/src/service.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
-import { collected, failure, pattern, unrun } from './names.ts';
+import { collected, failure, listedNames, pattern, ranIn, ranOnce, unrun } from './names.ts';
 import { tierRead } from './read.ts';
 
 const testFile = /\.(?:spec|test)\.ts$/u;
@@ -90,12 +90,7 @@ function listed(
         { cwd: folder },
     );
     const names = existsSync(report) ? collected(file, readFileSync(report, 'utf8')) : [];
-    if (names.length === 0) {
-        throw new Error(
-            `refused: ${file} declares no test: its body threw or declared none, and a cell suite that lists no name would pass having run nothing\n${listing.stderr.toString()}`,
-        );
-    }
-    return { folder, names };
+    return { folder, names: listedNames(file, names, listing.stderr.toString()) };
 }
 
 // invariant: `make real` lists the names of every cell suite under the paths, then enters one cell per name, on as many
@@ -134,14 +129,11 @@ async function real(given: readonly string[]): Promise<number> {
                 'ran',
                 `${one.file}\t${one.name}\t${String(Math.round(opened.ms))}\t${String(opened.code)}`,
             );
-            const count =
-                (opened.junit.match(/<testcase /gu)?.length ?? 0) -
-                (opened.junit.match(/<skipped/gu)?.length ?? 0);
-            if (opened.code === 0 && count === 1) {
+            if (ranOnce(opened.code, opened.junit)) {
                 passed += 1;
             } else {
                 failed += 1;
-                process.stderr.write(`${failure(one.name, opened, count)}\n`);
+                process.stderr.write(`${failure(one.name, opened, ranIn(opened.junit))}\n`);
             }
         }
     };
