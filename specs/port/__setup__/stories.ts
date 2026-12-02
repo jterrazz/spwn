@@ -100,6 +100,35 @@ export function passingFiles(report: Report, counts: (file: string) => boolean):
         .toSorted();
 }
 
+// value: the story files a list of dropped stories names, each the first word of its line.
+export function droppedFiles(text: string): ReadonlySet<string> {
+    return new Set(
+        text
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line !== '')
+            .map((line) => line.split(' ')[0] ?? ''),
+    );
+}
+
+// invariant: a story file the port drops by a decision (`specs/port/stories-dropped.txt`) is told `dropped <file>`,
+// neither passed nor failed, and never counted among the files that pass; a dropped file the run did not report is
+// named, so the list holds the story files of the tree alone.
+export function apart(
+    report: Report,
+    dropped: ReadonlySet<string>,
+): { readonly kept: Report; readonly stale: readonly string[]; readonly told: readonly string[] } {
+    const files = new Set(report.stories.map((one) => one.file));
+    const stories = report.stories.filter((one) => !dropped.has(one.file));
+    return {
+        kept: { passing: stories.filter((one) => one.reason === '').length, stories },
+        stale: [...dropped]
+            .filter((file) => !files.has(file))
+            .map((file) => `${file} is listed dropped and the run reported no such story file`),
+        told: [...dropped].filter((file) => files.has(file)).map((file) => `dropped ${file}`),
+    };
+}
+
 // value: the lines of the committed list of the stories that pass, one story file each, sorted as written.
 export function listed(text: string): readonly string[] {
     return text

@@ -2,7 +2,7 @@
 
 The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.
 
-The Go rules were in [`__legacy__/go/specs/architecture/skeleton/`](../../__legacy__/go/specs/architecture/skeleton/README.md), moved with the oracle the port is held to and retired there ([the divergences](../port/divergences.md)): what they printed is [the borders](../../__legacy__/go/specs/architecture/skeleton/borders.md), and what they listed is [the map](../../docs/reference/map.md). The TypeScript rules hold the root alone, I-27 among them: no file of Go stands outside `__legacy__/`.
+The Go rules were in [`__legacy__/go/specs/architecture/skeleton/`](../../__legacy__/go/specs/architecture/skeleton/README.md), moved with the oracle the port is held to and retired there ([the divergences](../port/divergences.md)): what they printed is [the borders](../../__legacy__/go/specs/architecture/skeleton/borders.md), and what they listed is [the map](../../docs/reference/map.md). The TypeScript rules hold the root alone, I-27 among them: no file of Go stands outside `__legacy__/` but the sources of a draft in [`__drafts__/`](../../__drafts__/README.md), and I-32: nothing imports a draft and no target of the Makefile reads one.
 
 The rules on the TypeScript are the I rules and V-01, ported under the same ids and names onto the import graph the TypeScript compiler's parser reads, the port's own from I-22 on, and the R rules, R-01 to R-07, which hold the borders of tier R's harness, `sandbox/`:
 

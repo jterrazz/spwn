@@ -13,16 +13,13 @@ An extension adds a capability to spwn itself: it extends the engine and the win
 | `awake`       | outline | whether the host is kept awake while machines work                   |
 | `automations` | outline | the jobs a machine keeps running                                     |
 | `servers`     | living  | which machines are servers; the first one on for some machines only  |
-| `bridge`      | outline | experimental: a service of the host, shown to an agent as a command  |
-| `design`      | outline | the design of a project: its marks, its values, the pages they show  |
-| `specbook`    | outline | the specifications of a project: what each says, where it is proved  |
 | `example`     | living  | the specimen: one of everything, for the proofs; no program lists it |
 
 An extension adds a command by declaring a call, and in no other way: its noun is its own name, its verbs are its calls, and `spwn --help` lists it in the group of the space it says. How the command line offers each call is said beside it, under `Commands` in the value: what the call acts on, whether a bare noun is it, whether a paired Mac may ask it, whether it changes something, asks before it runs or needs a terminal, and whether it is owed, declared and not written. The options and the refusals of the command follow from those marks, and nothing else is written. [The commands](../docs/reference/commands.md), generated, show each one.
 
-`design` and `specbook` are the extensions of the OS space, and declare no call yet: each gets its commands the day it declares one. `specbook` reads the specifications of a project; it is not named `specs`, since the toolchain reads every folder of that name as a root of tests, nor after the specifications, a word `primitives/spec` uses. Its page is labelled Specs.
+The extensions of the Agent and OS spaces, `bridge`, `design` and `specbook`, are drafts since beta 1.0 is the Machine domain alone, kept in [`__drafts__/`](../__drafts__/README.md) to migrate later.
 
-An extension says which of the three spaces it adds a capability to, by `Space` in its value: `bridge` says `agent`, to confirm, `design` says `os`, and every other one here says `machine`. [The map](../docs/reference/map.md) shows it as a column.
+An extension says which of the three spaces it adds a capability to, by `Space` in its value: every one here says `machine`. [The map](../docs/reference/map.md) shows it as a column.
 
 An outline is its README and an `extension.go` whose value carries an `Outline`: the names of what it will give and what it waits for from the API. A program lists it like the others, the core keeps its names from every other extension, and nothing of it runs.
 

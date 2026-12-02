@@ -205,93 +205,6 @@ refusal vault remove needs-confirmation
 option vault grant --plan
 option vault revoke --plan
 refusal vault revoke needs-confirmation
-option agents create --plan
-option agents edit --plan
-option agents delete --plan
-refusal agents delete needs-confirmation
-option agents fork --plan
-option agents import --plan
-command agents dream
-refusal agents dream not-open
-command agents sleep
-refusal agents sleep not-open
-command agents start
-option agents start --plan
-option agents start --sandbox
-option agents start --task
-refusal agents start not-open
-command agents stop
-option agents stop --plan
-option agents stop --yes
-refusal agents stop not-open
-refusal agents stop needs-confirmation
-command agents talk
-option agents talk --stream
-refusal agents talk not-open
-refusal agents talk needs-terminal
-command agents logs
-option agents logs --lines
-option agents logs --type
-option agents logs --follow
-refusal agents logs not-open
-option skills create --plan
-option skills delete --plan
-refusal skills delete needs-confirmation
-command sandboxes show
-refusal sandboxes show not-open
-command sandboxes create
-option sandboxes create --plan
-option sandboxes create --agent
-option sandboxes create --workspace
-refusal sandboxes create not-open
-command sandboxes enter
-refusal sandboxes enter not-open
-refusal sandboxes enter needs-terminal
-command sandboxes logs
-option sandboxes logs --lines
-option sandboxes logs --follow
-refusal sandboxes logs not-open
-command sandboxes edit
-option sandboxes edit --plan
-option sandboxes edit --name
-refusal sandboxes edit not-open
-command sandboxes delete
-option sandboxes delete --plan
-option sandboxes delete --confirm
-refusal sandboxes delete not-open
-refusal sandboxes delete needs-confirmation
-refusal projects list not-open
-refusal projects show not-open
-option projects create --from
-refusal projects create not-open
-refusal projects plan not-open
-refusal projects apply not-open
-refusal projects apply needs-confirmation
-refusal projects diff not-open
-command workflows show
-refusal workflows show not-open
-command workflows logs
-option workflows logs --lines
-option workflows logs --follow
-refusal workflows logs not-open
-command workflows run
-option workflows run --plan
-refusal workflows run not-open
-command workflows stop
-option workflows stop --plan
-option workflows stop --yes
-refusal workflows stop not-open
-refusal workflows stop needs-confirmation
-command studio show
-refusal studio show not-open
-command board read
-option board read --project
-option board read --lines
-option board read --follow
-refusal board read not-open
-command board post
-option board post --project
-refusal board post not-open
 command schema
 command call
 option call --input
@@ -314,15 +227,6 @@ message working-on-plain
 message use-renamed
 exit 130
 option --quiet
-failure agent.fleet-failed
-failure agent.machine-stopped
-failure agent.unsafe
-failure board.bad-channel
-failure board.bad-lines
-failure board.empty-text
-failure board.no-channel
-failure board.no-project
-failure board.store-failed
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
@@ -481,22 +385,9 @@ failure plugins.step-failed
 failure plugins.unfit
 failure plugins.unknown
 failure plugins.unknown-writes
-failure project.invalid
-failure project.not-recorded
-failure project.not-written
-failure project.unreadable
 failure record.damaged
 failure record.held
 failure record.unfit
-failure sandbox.bad-lines
-failure sandbox.bad-name
-failure sandbox.bad-workspace
-failure sandbox.exists
-failure sandbox.fleet-failed
-failure sandbox.no-agent
-failure sandbox.not-found
-failure sandbox.not-running
-failure sandbox.unsafe
 failure settings.bad-value
 failure settings.damaged-block
 failure settings.deleted-block
@@ -508,7 +399,6 @@ failure settings.owners-block
 failure settings.store-failed
 failure settings.unknown-setting
 failure setup.no-home
-failure skill.unsafe
 failure system.apart
 failure system.archive-too-large
 failure system.changed
@@ -538,7 +428,6 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 failure system.unsigned
-failure team.unsafe
 failure vault.already-granted
 failure vault.blank
 failure vault.duplicate
@@ -548,13 +437,6 @@ failure vault.no-presence
 failure vault.not-granted
 failure vault.presence-refused
 failure vault.unknown-machine
-failure workflow.bad-name
-failure workflow.bad-trigger
-failure workflow.files-failed
-failure workflow.no-agent
-failure workflow.not-found
-failure workflow.not-placed
-failure workflow.unsafe
 finding a socket is left at the place of the engine, and no engine answers on it: …
 failure library.bad-address
 failure library.not-followed
