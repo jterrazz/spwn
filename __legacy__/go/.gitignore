@@ -8,6 +8,7 @@
 /app/cli/specs/stories/
 /app/desktop/native/src/next.rs
 /app/desktop/native/tauri.conf.json
+/app/desktop/specs/bench/unproved.sh
 /app/desktop/specs/pages/demo.json
 /app/desktop/specs/pages/engine.json
 /core/plugin/manifest.schema.json

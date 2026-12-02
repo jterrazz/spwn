@@ -136,9 +136,9 @@ Still false:
 
 ## The plugging table
 
-`specs/pages/plugging.json` is what plugging an engine into the desktop means, and `__legacy__/go/specs/architecture/skeleton/plugging_test.go` holds it to the program:
+`specs/pages/plugging.json` is what plugging an engine into the desktop means. `__legacy__/go/specs/architecture/skeleton/plugging_test.go` held it to the program until ORACLE-MOVE retired it; its row of `specs/port/divergences.md` names what the spec of the demo does not hold in its place:
 
-- **The gateway.** Each method of `Engine` names the document it answers and the call of the program that answers it: `follow` is `engine.status`, `navigate` is `navigation.read`, `list` is `pages.list` and `read` is `pages.read`. `act` makes the call its button names. The spec of the demo holds the rows to the methods of the type, and the test holds each call to one a handler answers.
+- **The gateway.** Each method of `Engine` names the document it answers and the call of the program that answers it: `follow` is `engine.status`, `navigate` is `navigation.read`, `list` is `pages.list` and `read` is `pages.read`. `act` makes the call its button names. The spec of the demo holds the rows to the methods of the type; that each call is one a handler answers is held by nothing until a program of the port composes its calls.
 - **The pages.** Each page the demo writes a document for is matched by exactly one row, a pattern of its name. The row names the call that will answer its read, answered or owed, or says the gap no call fills: Specs and Design are outlines whose calls are not designed.
 - **The calls.** Each call a button of the demo makes is one the program answers, one a part owes, or one the accepted command line names. Otherwise it is listed in the table with why.
 

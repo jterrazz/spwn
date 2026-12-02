@@ -22,9 +22,10 @@ SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitig
 
 # invariant: the frozen Go's structural rules are retired, each a row of `specs/port/divergences.md`: the rules of
 # `specs/architecture/skeleton`, which judged the whole tree and generated from it, and the tests that walk the root's
-# layout or read its TypeScript, RETIRED; `tested` lists every other package of a pattern, from $(LEGACY_GO).
-RETIRED := ^(TestAShippedEngineCarriesNoSeamOfAProof|TestEveryBuildOfTheMakefileChecksWhatItBuilt|TestAnEngineTheCheckCannotReadIsRefused|TestEveryExtensionCanBeDeleted|TestEveryEffectOfAPluginCanBeDeleted|TestTheDeletionTestRefusesACoreThatNamesAnEffect|TestTheDeletionTestRefusesACoreThatNamesAnExtension|TestARunThatOutlivesTheDeletionTestLeavesNothing)$$
-tested   = $(shell cd $(LEGACY_GO)&& GOWORK=off go list $(1) | grep -v '^spwn.sh/specs/architecture/skeleton')
+# layout, RETIRED, with the one that reads the root's Makefile, which `specs/shipped/oracle` holds in its place; `tested`
+# lists every other package of a pattern, from $(LEGACY_GO).
+RETIRED := ^(TestEveryBuildOfTheMakefileChecksWhatItBuilt|TestEveryExtensionCanBeDeleted|TestEveryEffectOfAPluginCanBeDeleted|TestTheDeletionTestRefusesACoreThatNamesAnEffect|TestTheDeletionTestRefusesACoreThatNamesAnExtension|TestARunThatOutlivesTheDeletionTestLeavesNothing)$$
+tested   = $(shell cd $(LEGACY_GO) && GOWORK=off go list $(1) | grep -v '^spwn.sh/specs/architecture/skeleton')
 
 # invariant: the program ships to macOS on arm64 and is proved on Linux benches, so every gate builds and vets the
 # module for darwin too: code that compiles only on Linux is red on the bench that never runs a Mac.
@@ -234,21 +235,21 @@ build: guests skeleton-build ## The oracle: build the Go program, the guest's ow
 guests: oracle-shared ## The oracle: build the guest's own Go programs, linux and macOS on arm64, each beside its sum, into __legacy__/go/app/engine/guests
 	find $(LEGACY_GO)/app/engine/guests -mindepth 1 ! -name .gitkeep -delete
 	mkdir -p .artifacts/guests
-	cd $(LEGACY_GO)&& GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o $(CURDIR)/.artifacts/guests/linux-arm64 ./app/cli
-	sh $(UNPROVED) .artifacts/guests/linux-arm64
-	cd $(LEGACY_GO)&& GOOS=darwin GOARCH=arm64 go build -o $(CURDIR)/.artifacts/guests/darwin-arm64 ./app/cli
-	sh $(UNPROVED) .artifacts/guests/darwin-arm64
+	cd $(LEGACY_GO) && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o $(CURDIR)/.artifacts/guests/linux-arm64 ./app/cli
+	sh $(UNPROVED) $(CURDIR)/.artifacts/guests/linux-arm64
+	cd $(LEGACY_GO) && GOOS=darwin GOARCH=arm64 go build -o $(CURDIR)/.artifacts/guests/darwin-arm64 ./app/cli
+	sh $(UNPROVED) $(CURDIR)/.artifacts/guests/darwin-arm64
 	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest $(LEGACY_GO)/app/engine/guests/$$guest && shasum -a 256 $(LEGACY_GO)/app/engine/guests/$$guest | cut -d' ' -f1 > $(LEGACY_GO)/app/engine/guests/$$guest.sha256; done
 
 skeleton-build: oracle-shared ## The oracle: build the specimen Go binary into .artifacts/go/spwn
-	cd $(LEGACY_GO)&& go build -o $(CURDIR)/.artifacts/go/spwn ./app/cli
-	sh $(UNPROVED) .artifacts/go/spwn
+	cd $(LEGACY_GO) && go build -o $(CURDIR)/.artifacts/go/spwn ./app/cli
+	sh $(UNPROVED) $(CURDIR)/.artifacts/go/spwn
 
 # invariant: a real run writes what it attested where the oracle reads it, under $(LEGACY_GO); the cases, the rows and the
 # pending list are the root's, so what the run left there is copied back to the root, its Go aside, pass or fail.
 systems-real: oracle-shared ## The oracle: attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
-	cd $(LEGACY_GO)&& go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"; ran=$$?; \
-	cd $(CURDIR) && (cd $(LEGACY_GO)&& find specs/systems/programs specs/systems/attested specs/systems/pending.txt -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$$one")" && cp "$(LEGACY_GO)/$$one" "$$one" || exit 1; done; exit $$ran
+	cd $(LEGACY_GO) && go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"; ran=$$?; \
+	cd $(CURDIR) && (cd $(LEGACY_GO) && find specs/systems/programs specs/systems/attested specs/systems/pending.txt -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$$one")" && cp "$(LEGACY_GO)/$$one" "$$one" || exit 1; done; exit $$ran
 
 sshd-story: oracle-shared ## A guest reached under its pinned host key, its program kept, and the owner's OpenSSH let in through Spwn's agent to a pinned host alone, against a real sshd in a throwaway container removed pass or fail: a Linux bench with docker, no ssh agent
 	bash specs/adapters/sshd/story.sh
@@ -263,25 +264,25 @@ oracle-shared: ## The oracle: copy the data it reads from the root, each path of
 	for one in $(SHARED); do mkdir -p $(LEGACY_GO)/$$(dirname $$one) && cp -R $$one $(LEGACY_GO)/$$(dirname $$one)/ || exit 1; done
 
 oracle-fix: ## The oracle: gofmt
-	cd $(LEGACY_GO)&& gofmt -w $(FOLDERS)
+	cd $(LEGACY_GO) && gofmt -w $(FOLDERS)
 
 oracle-lint: oracle-darwin ## The oracle: gofmt, go vet, the build for macOS
-	@cd $(LEGACY_GO)&& { test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }; }
-	cd $(LEGACY_GO)&& go vet $(GO)
+	@cd $(LEGACY_GO) && { test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }; }
+	cd $(LEGACY_GO) && go vet $(GO)
 
 oracle-test: oracle-shared ## The oracle: every test of the Go module but the retired structural rules
-	cd $(LEGACY_GO)&& go test -count=1 -skip '$(RETIRED)' $(call tested,$(GO))
+	cd $(LEGACY_GO) && go test -count=1 -skip '$(RETIRED)' $(call tested,$(GO))
 
 oracle-check: oracle-lint oracle-test ## The oracle: the Go half of what `make check` was before the port
 
 oracle-skeleton: oracle-darwin ## The oracle: gofmt, vet, the build for macOS, every test but the retired structural rules
-	@cd $(LEGACY_GO)&& { test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }; }
-	cd $(LEGACY_GO)&& go vet $(GO)
-	cd $(LEGACY_GO)&& go test -count=1 -skip '$(RETIRED)' $(call tested,$(GO))
+	@cd $(LEGACY_GO) && { test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }; }
+	cd $(LEGACY_GO) && go vet $(GO)
+	cd $(LEGACY_GO) && go test -count=1 -skip '$(RETIRED)' $(call tested,$(GO))
 
 oracle-darwin: oracle-shared ## The oracle: build and vet the module for macOS on arm64, from whatever host runs it
-	cd $(LEGACY_GO)&& $(DARWIN) go build $(GO)
-	cd $(LEGACY_GO)&& $(DARWIN) go vet $(GO)
+	cd $(LEGACY_GO) && $(DARWIN) go build $(GO)
+	cd $(LEGACY_GO) && $(DARWIN) go vet $(GO)
 
 oracle-mac-go: mac-host oracle-shared ## The oracle, on a Mac: every Go test of the module but the retired structural rules, the darwin-only ones among them
-	cd $(LEGACY_GO)&& go test -count=1 -skip '$(RETIRED)' $(call tested,./...)
+	cd $(LEGACY_GO) && go test -count=1 -skip '$(RETIRED)' $(call tested,./...)
