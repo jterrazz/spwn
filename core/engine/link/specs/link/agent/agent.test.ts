@@ -1,27 +1,31 @@
 import { generateKeyPairSync } from 'node:crypto';
 
-import { background } from '../../../../../../kernel/confirmation/context.ts';
-import { agent } from '../agent.ts';
-import { marshal, text } from '../ssh.ts';
-import { AgentClient, binding, hostbound, hostKey, login, verifies } from './__setup__/client.ts';
-import { Held, pair } from './__setup__/held.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { marshal, text } from '../../../internal/infrastructure/door/ssh.ts';
+import { AgentClient, binding, hostbound, hostKey, login, verifies } from '../__setup__/client.ts';
+import { connection, newMacOf } from '../__setup__/linktest.ts';
+import type { Mac } from '../__setup__/linktest.ts';
 
 const guestKey = hostKey();
 const stranger = hostKey();
 const session = Buffer.from('the session of this login');
 const other = Buffer.from('another session');
 
-// value: an agent of this Mac's key `mac`, which pins `guestKey` alone, and a client connected to it.
-async function opened(): Promise<{ client: AgentClient; mac: Held }> {
-    const mac = new Held();
-    const [near, far] = await pair();
-    void agent(
+// value: an agent of this Mac's device key, which pins `guestKey` alone, a client connected to it, and the blob of the
+// device key.
+async function opened(): Promise<{ blob: Buffer; client: AgentClient; mac: Mac }> {
+    const mac = await newMacOf('studio', '0.42.0');
+    const [near, far] = await connection();
+    void mac.link.agent(
         background(),
         far,
-        mac.key,
         async (_context, line) => await Promise.resolve(line === guestKey.line),
     );
-    return { client: new AgentClient(near), mac };
+    return {
+        blob: Buffer.from(mac.line.split(' ')[1] ?? '', 'base64'),
+        client: new AgentClient(near),
+        mac,
+    };
 }
 
 const sessionBind = 'session-bind@openssh.com';
@@ -34,46 +38,44 @@ const sessionBind = 'session-bind@openssh.com';
 describe('agent', () => {
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: the agent lists the device key alone', async () => {
         // Given - an agent of this Mac's key
-        const { client, mac } = await opened();
+        const { blob, client } = await opened();
 
         // When - its keys are listed
         const keys = await client.list();
 
         // Then - the device key is the one key
         expect(keys.map((one) => one.blob.toString('base64'))).toStrictEqual([
-            mac.blob.toString('base64'),
+            blob.toString('base64'),
         ]);
     });
 
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a login bound to a pinned guest is signed by the device key', async () => {
         // Given - a connection bound to a session of a pinned guest
-        const { client, mac } = await opened();
+        const { blob, client, mac } = await opened();
         const bound = await client.extension(sessionBind, binding(guestKey, session, false));
 
         // When - the login of that session is asked
-        const signature = await client.sign(mac.blob, login(session, mac.blob));
+        const signature = await client.sign(blob, login(session, blob));
 
         // Then - the device key signed it, once
         expect(bound).toBe(true);
-        expect(verifies(mac.blob, login(session, mac.blob), signature ?? Buffer.alloc(0))).toBe(
-            true,
-        );
-        expect(mac.signed).toBe(1);
+        expect(verifies(blob, login(session, blob), signature ?? Buffer.alloc(0))).toBe(true);
+        expect(mac.key.signed).toBe(1);
     });
 
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a login bound to the host of a pinned guest is signed by the device key', async () => {
         // Given - a connection bound to a session of a pinned guest
-        const { client, mac } = await opened();
+        const { blob, client, mac } = await opened();
         const bound = await client.extension(sessionBind, binding(guestKey, session, false));
 
         // When - the login bound to that guest's host key is asked
-        const data = hostbound(session, mac.blob, guestKey.blob);
-        const signature = await client.sign(mac.blob, data);
+        const data = hostbound(session, blob, guestKey.blob);
+        const signature = await client.sign(blob, data);
 
         // Then - the device key signed it, once
         expect(bound).toBe(true);
-        expect(verifies(mac.blob, data, signature ?? Buffer.alloc(0))).toBe(true);
-        expect(mac.signed).toBe(1);
+        expect(verifies(blob, data, signature ?? Buffer.alloc(0))).toBe(true);
+        expect(mac.key.signed).toBe(1);
     });
 
     test.each<[string, (() => Buffer) | undefined, (blob: Buffer) => Buffer]>([
@@ -122,38 +124,38 @@ describe('agent', () => {
         'testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: %s',
         async (_name, bind, data) => {
             // Given - a connection bound as the case says, or not at all
-            const { client, mac } = await opened();
+            const { blob, client, mac } = await opened();
             if (bind !== undefined) {
                 await client.extension(sessionBind, bind());
             }
 
             // When - the case's data is asked to be signed
-            const signature = await client.sign(mac.blob, data(mac.blob));
+            const signature = await client.sign(blob, data(blob));
 
             // Then - nothing is signed
             expect(signature).toBeUndefined();
-            expect(mac.signed).toBe(0);
+            expect(mac.key.signed).toBe(0);
         },
     );
 
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: a binding refused leaves the connection signing nothing', async () => {
         // Given - a connection whose first binding was refused, then bound to a pinned guest
-        const { client, mac } = await opened();
+        const { blob, client, mac } = await opened();
         const refused = await client.extension(sessionBind, binding(stranger, other, false));
         await client.extension(sessionBind, binding(guestKey, session, false));
 
         // When - the login of the session bound is asked
-        const signature = await client.sign(mac.blob, login(session, mac.blob));
+        const signature = await client.sign(blob, login(session, blob));
 
         // Then - nothing is signed
         expect(refused).toBe(false);
         expect(signature).toBeUndefined();
-        expect(mac.signed).toBe(0);
+        expect(mac.key.signed).toBe(0);
     });
 
     test('testTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing: no key is added, removed or locked', async () => {
         // Given - an agent of this Mac's key, and each request that would change what it holds
-        const { client, mac } = await opened();
+        const { blob, client } = await opened();
         const added = generateKeyPairSync('ed25519').publicKey.export({ format: 'jwk' }).x ?? '';
         const asked: Readonly<Record<string, readonly Buffer[]>> = {
             add: [
@@ -161,7 +163,7 @@ describe('agent', () => {
                 marshal('ssh-ed25519', Buffer.from(added, 'base64url'), Buffer.alloc(64), 'added'),
             ],
             lock: [Buffer.from([22]), text('x')],
-            remove: [Buffer.from([18]), text(mac.blob)],
+            remove: [Buffer.from([18]), text(blob)],
             'remove all': [Buffer.from([19])],
             unlock: [Buffer.from([23]), text('x')],
         };

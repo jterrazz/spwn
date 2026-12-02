@@ -1,7 +1,14 @@
 import { createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
 import type { Socket } from 'node:net';
 
-import { bufferOf, lineOf, marshal, Reader, text, uint32 } from '../../ssh.ts';
+import {
+    bufferOf,
+    lineOf,
+    marshal,
+    Reader,
+    text,
+    uint32,
+} from '../../../internal/infrastructure/door/ssh.ts';
 
 // value: a client of an ssh agent, as OpenSSH asks one (draft-miller-ssh-agent): each request written whole, each
 // reply read whole, in order.

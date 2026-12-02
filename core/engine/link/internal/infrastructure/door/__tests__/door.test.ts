@@ -224,8 +224,9 @@ describe('door', () => {
 
     // invariant: the door refuses a handshake whose peer does not ask for the strict key exchange, which ssh2 enforces
     // only when both ends ask (plan amendment 60, `specs/port/divergences.md`, "The link's transport"): x/crypto
-    // accepted such a peer, the door does not, and nothing is proved or served.
-    test('a peer that does not ask for the strict key exchange is refused before it logs in', async () => {
+    // accepted such a peer, the door does not, and nothing is signed, proved or served: the peer's KEXINIT is judged
+    // before the device key signs the exchange.
+    test('a peer that does not ask for the strict key exchange is refused before the device key signs', async () => {
         // Given - a door that serves, and a dialer whose key exchange does not carry the strict marker
         const context = background();
         const mini = new Held();
@@ -248,8 +249,9 @@ describe('door', () => {
         );
         const said = await answered;
 
-        // Then - the door refused it for that, the dial got no link, and nothing was served
+        // Then - the door refused it for that, its key signed nothing, the dial got no link, and nothing was served
         expect(said).toBe('the peer did not ask for the strict key exchange');
+        expect(mini.signed).toBe(0);
         expect(dialed).toBeInstanceOf(Error);
         expect(served).toStrictEqual([]);
     });
