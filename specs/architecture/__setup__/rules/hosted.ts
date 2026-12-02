@@ -1,7 +1,7 @@
 import ts from 'typescript';
 
 import { allowed, flowOf, held } from '../flow.ts';
-import { literalOf, none, waitsIn } from '../forms.ts';
+import { isLiteralFunction, keyOf, literalOf, none, stripped, waitsIn } from '../forms.ts';
 import type { Flow, Origin } from '../forms.ts';
 import { inType } from '../globals.ts';
 import {
@@ -15,7 +15,7 @@ import {
 } from '../place.ts';
 import { resolved } from '../resolve.ts';
 import type { Rule } from '../rule.ts';
-import { bindingOf, exportedBy } from '../scope.ts';
+import { bindingOf, constant, exportedBy } from '../scope.ts';
 import type { Binding } from '../scope.ts';
 import { importsOf, lineOf, nodesOf, sourceOf } from '../syntax.ts';
 import type { Tree } from '../tree.ts';
@@ -74,7 +74,7 @@ function handedToCall(node: ts.Node): boolean {
 // value: whether a node stands in the act of a chain: inside a function handed to `<chain>.call(...)`, or a named
 // function handed to it, which the rule then judges by what it waits on.
 function inAct(node: ts.Node): boolean {
-    if (ts.isIdentifier(node) && handedToCall(node)) {
+    if ((ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) && handedToCall(node)) {
         return true;
     }
     for (let up = node.parent; !ts.isSourceFile(up); up = up.parent) {
@@ -171,6 +171,38 @@ function functionOf(
     return typeof from === 'boolean' ? undefined : functionOf(from, flow);
 }
 
+// value: the function a constant record holds under the member a property access names, when the record is a literal
+// of the same file.
+function memberOf(access: ts.PropertyAccessExpression): ts.FunctionLikeDeclaration | undefined {
+    if (!ts.isIdentifier(access.expression)) {
+        return undefined;
+    }
+    const binding = bindingOf(access.expression);
+    if (
+        binding?.kind !== 'variable' ||
+        binding.node.initializer === undefined ||
+        !constant(binding.node)
+    ) {
+        return undefined;
+    }
+    const record = stripped(binding.node.initializer);
+    if (!ts.isObjectLiteralExpression(record)) {
+        return undefined;
+    }
+    const member = record.properties.find((each) => keyOf(each) === access.name.text);
+    if (member === undefined) {
+        return undefined;
+    }
+    if (ts.isMethodDeclaration(member)) {
+        return member;
+    }
+    if (!ts.isPropertyAssignment(member)) {
+        return undefined;
+    }
+    const at = stripped(member.initializer);
+    return isLiteralFunction(at) ? at : undefined;
+}
+
 // value: whether a name stands as a value handed on, not called: neither the callee of a call, a name a declaration
 // gives, a member's name, a type, nor a name of an import or an export.
 function handedOn(node: ts.Identifier): boolean {
@@ -212,7 +244,23 @@ function judgedFile(
                 `hands on ${node.text}, which waits on what the machine does not hand`,
             ),
         );
-    return [...waits, ...handed];
+    const members = nodesOf(source)
+        .filter(
+            (node): node is ts.PropertyAccessExpression =>
+                ts.isPropertyAccessExpression(node) && handedToCall(node) && where(node),
+        )
+        .filter((node) => {
+            const fn = memberOf(node);
+            return fn !== undefined && !held(fn, none, flow);
+        })
+        .map((node) =>
+            said(
+                file,
+                node,
+                `hands on ${node.getText()}, which waits on what the machine does not hand`,
+            ),
+        );
+    return [...waits, ...handed, ...members];
 }
 
 // invariant: a proof file that composes an emulated machine, itself or through a proof file it imports by value,
@@ -221,7 +269,8 @@ function judgedFile(
 // what they await, to the emulator, the kernel, `machine.hosted(...)`, a file of the product that reaches the world
 // through a kernel alone, or plain data; anything else is refused, a global of the runtime, a module of the runtime,
 // `new`, and `import()` first (PLAN-TS amendments 53, 59 (b) and 63 (b)). A named function handed on as a value is
-// judged as well, since whoever calls it awaits what it waits on. A proof that reaches a machine through a
+// judged as well, since whoever calls it awaits what it waits on, and so is a member of a literal record handed on as
+// `<chain>.call(record.act)`. A proof that reaches a machine through a
 // specification alone (`*.specification.ts` importing `@spwn/test/systems`) is judged inside the acts of its chains,
 // `<chain>.call(...)`, where the machine runs: a chain itself, and the builder, may be awaited.
 export const hostAwaited: Rule = {

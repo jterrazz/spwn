@@ -84,18 +84,19 @@ function declaredService(node: ts.Node): boolean {
     );
 }
 
-// value: the names a face is imported under that are not its own: `import { cell as box }`, which the rules that read a
-// suite's tier from its specification's text would miss.
+// value: the names a face is imported under that are not its own: `import { cell as box }` and `import * as faces`, which
+// the rules that read a suite's tier from its specification's text would miss.
 function renamedFaces(tree: Tree, file: string, source: ts.SourceFile): readonly string[] {
     return source.statements.filter(ts.isImportDeclaration).flatMap((node) => {
         const module = ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text : '';
         const bindings = node.importClause?.namedBindings;
-        if (
-            faceOf(tree, file, module) === '' ||
-            bindings === undefined ||
-            !ts.isNamedImports(bindings)
-        ) {
+        if (faceOf(tree, file, module) === '' || bindings === undefined) {
             return [];
+        }
+        if (ts.isNamespaceImport(bindings)) {
+            return [
+                `${file}: line ${String(lineOf(node))} imports * as ${bindings.name.text} from ${module}: a face is imported under its own names, so a suite's tier reads from its text`,
+            ];
         }
         return bindings.elements
             .filter((element) => element.propertyName !== undefined)
