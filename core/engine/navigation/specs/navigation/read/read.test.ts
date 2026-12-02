@@ -159,7 +159,8 @@ describe('read', () => {
                 'agent/dev/disk',
             ].map(page),
         );
-        const [, unsound] = await asked(handlers, 'pages.read', page('machine/odd/disk'));
+        const odd = given(these('odd'));
+        const [, unsound] = await asked(compose(odd), 'pages.read', page('machine/odd/disk'));
 
         // Then - each page of blocks is listed per machine, a read answers a state, and only an unsound one fails
         expect([listed, error]).toStrictEqual([
@@ -177,6 +178,55 @@ describe('read', () => {
             ['{"state":"absent"}', undefined],
         ]);
         expect(code(unsound)).toBe('navigation.unsound');
+    });
+
+    test('a page of a machine that is not listed is absent, and its part is never asked', async () => {
+        // Given - one machine that is there, and a part that keeps each machine it is asked to read
+        const asks: string[] = [];
+        const handlers = compose({
+            machines: these('dev'),
+            pages: [
+                {
+                    icon: 'database',
+                    id: 'disk',
+                    order: 1,
+                    read: async (_context, machine) => {
+                        asks.push(machine);
+                        return await Promise.resolve(document({ says: machine }));
+                    },
+                    space: 'machine',
+                    title: 'Disk',
+                },
+            ],
+        });
+
+        // When - its page is read under a name that climbs, a machine unknown, one with a space and one with a NUL
+        const read = await reads(handlers, [
+            '{"page":"machine/../disk"}',
+            '{"page":"machine/moon/disk"}',
+            '{"page":"machine/de v/disk"}',
+            String.raw`{"page":"machine/dev\u0000/disk"}`,
+            '{"page":"machine/dev/disk"}',
+        ]);
+        const unlistedRead = await reads(compose(given(unlisted)), [page('machine/dev/disk')]);
+
+        // Then - each is absent and only the machine that is there is read; machines not listed say why
+        expect({ asks, read, unlistedRead }).toStrictEqual({
+            asks: ['dev'],
+            read: [
+                ['{"state":"absent"}', undefined],
+                ['{"state":"absent"}', undefined],
+                ['{"state":"absent"}', undefined],
+                ['{"state":"absent"}', undefined],
+                ['{"document":{"blocks":[],"says":"dev"},"kept":false,"state":"read"}', undefined],
+            ],
+            unlistedRead: [
+                [
+                    '{"marked":"navigation.fleet-unread","why":"the machines could not be listed, so no page of a machine could be named","state":"unread"}',
+                    undefined,
+                ],
+            ],
+        });
     });
 
     test('testThePlaceOfAMachineIsReadUnderTheNameItsEntryOpens', async () => {

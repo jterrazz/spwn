@@ -148,9 +148,10 @@ export class Navigation {
         return { pages };
     }
 
-    // invariant: a read of a page always answers a state. A name this build did not write, and a page whose body is
-    // code, are absent; a refusal of the part that was asked is the answer `unread`, with its code and its sentence;
-    // only a document that is not sound fails the call.
+    // invariant: a read of a page always answers a state. A name this build did not write, a page whose body is code,
+    // and a page of a machine that is not there, are absent, so a part is asked of a machine listed alone; machines
+    // that could not be listed are the answer `unread`; a refusal of the part that was asked is the answer `unread`,
+    // with its code and its sentence; only a document that is not sound fails the call.
     async page(context: Context, input: Asked): Promise<Read> {
         const [space, id, isFleet] = fleetParsed(input.page);
         if (isFleet) {
@@ -159,6 +160,13 @@ export class Navigation {
         const [machine, pageId, known] = parsed(input.page);
         const reads = this.#pages.find((shown) => shown.id === pageId)?.read;
         if (!known || reads === undefined) {
+            return absent();
+        }
+        const there = await this.#listed(context);
+        if (there.refused) {
+            return machinesRefused(there.error);
+        }
+        if (!there.names.includes(machine)) {
             return absent();
         }
         return await readOf(input.page, async () => await reads(context, machine, input.span));
