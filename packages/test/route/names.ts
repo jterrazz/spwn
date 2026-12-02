@@ -73,6 +73,24 @@ export function ranIn(junit: string): number {
     return (junit.match(/<testcase /gu)?.length ?? 0) - (junit.match(/<skipped/gu)?.length ?? 0);
 }
 
+const escapes: Readonly<Record<string, string>> = {
+    '"': '&quot;',
+    '&': '&amp;',
+    "'": '&apos;',
+    '<': '&lt;',
+    '>': '&gt;',
+};
+
+const escaped = (text: string): string =>
+    text.replaceAll(/["&'<>]/gu, (one) => escapes[one] ?? one);
+
+// value: the JUnit line of one test a cell ran and passed, written from the suite's path from the root of the
+// repository and its name, with the assertions the cell's own report counted.
+export function reported(file: string, name: string, junit: string): string {
+    const assertions = /assertions="(?<count>\d+)"/u.exec(junit)?.groups?.count ?? '0';
+    return `<testcase name="${escaped(name)}" classname="" time="0" file="${escaped(file)}" line="1" assertions="${assertions}" />`;
+}
+
 // invariant: a cell passed when it ended 0 having run exactly one test, never none nor a neighbour too.
 export function ranOnce(code: number, junit: string): boolean {
     return code === 0 && ranIn(junit) === 1;

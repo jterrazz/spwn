@@ -216,7 +216,7 @@ oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle bu
 # of its own on a marked Linux guest, by `packages/test/cell/src/linux/real.sh`, which builds the init, begins a run and
 # ends it however the run ends; PATHS narrows it to a brick, WORKERS and SOAK say how many cells at once and rounds.
 # Every other target leaves the cell's rules by their path above, and the router names the cell suites.
-real: bun door ## On a marked Linux guest alone: every test of a cell specification, each in a cell of its own, PATHS=<paths> WORKERS=<n> SOAK=<n>
+real: bun door ## On a marked Linux guest alone: every test of a cell specification, each in a cell of its own, PATHS=<paths> WORKERS=<n> SOAK=<n> REPORT=<JUnit file of the cells that passed>
 	bash packages/test/cell/src/linux/real.sh $(PATHS)
 # invariant: the contract tier on macOS: every suite of a contract specification, in a virtual Mac alone, between two
 # sweeps that remove every folder and launchd label of the contract tier, so a run killed even by kill -9 leaves nothing

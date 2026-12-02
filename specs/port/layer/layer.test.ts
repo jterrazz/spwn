@@ -290,7 +290,9 @@ describe('layer', () => {
         const root = repository();
         const file = 'core/one/__tests__/one.test.ts';
         const cell = `<testsuites><testsuite name="${file}"><testcase name="testAlpha: a" assertions="2" /></testsuite></testsuites>`;
-        const plain = junit([{ assertions: 1, file: `${root}/core/one/__tests__/two.test.ts`, name: 'other' }]);
+        const plain = junit([
+            { assertions: 1, file: `${root}/core/one/__tests__/two.test.ts`, name: 'other' },
+        ]);
         const found = facts(
             root,
             'core/one',

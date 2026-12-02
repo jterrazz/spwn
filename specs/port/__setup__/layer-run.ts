@@ -26,6 +26,13 @@ async function run(command: readonly string[]): Promise<number> {
     return await child.exited;
 }
 
+async function linesOf(command: readonly string[]): Promise<readonly string[]> {
+    const child = Bun.spawn([...command], { cwd: root, stderr: 'inherit', stdout: 'pipe' });
+    const text = await new Response(child.stdout).text();
+    await child.exited;
+    return text.split('\n').filter((line) => line !== '');
+}
+
 async function baseHeld(): Promise<boolean> {
     const child = Bun.spawn(['git', 'rev-parse', '--verify', '--quiet', `${base}^{commit}`], {
         cwd: root,
@@ -70,6 +77,35 @@ async function levels(of: string): Promise<{ stories: Level; untranslated: Level
     };
 }
 
+const plainReport = '.artifacts/port/layer.xml';
+const cellReport = '.artifacts/port/layer-cells.xml';
+const router = 'packages/test/route/route.ts';
+
+// invariant: a zone runs as `make test` runs it: its plain suites by the router's `bun test`, which names the suites of
+// another tier and starts none of them, then, when it holds a suite of a cell specification, `make real` runs those in
+// cells on a marked guest, which refuses an unmarked host; the contract suites stay with `make mac-real`. The first
+// red code is the zone's.
+async function ranZone(of: string): Promise<number> {
+    mkdirSync(dirname(join(root, plainReport)), { recursive: true });
+    rmSync(join(root, plainReport), { force: true });
+    rmSync(join(root, cellReport), { force: true });
+    const plain = await run([
+        'bun',
+        router,
+        'test',
+        `./${of}`,
+        ...flags,
+        '--reporter=junit',
+        `--reporter-outfile=${join(root, plainReport)}`,
+    ]);
+    const held = await linesOf(['bun', router, 'cells', `./${of}`]);
+    const cells =
+        held.length === 0
+            ? 0
+            : await run(['make', 'real', `PATHS=./${of}`, `REPORT=${join(root, cellReport)}`]);
+    return plain === 0 ? cells : plain;
+}
+
 async function answer(): Promise<number> {
     if (zone === undefined || zone === '') {
         process.stderr.write(
@@ -88,18 +124,13 @@ async function answer(): Promise<number> {
         process.stderr.write(`${refusal}\n`);
         return 2;
     }
-    const report = join(root, '.artifacts/port/layer.xml');
-    mkdirSync(dirname(report), { recursive: true });
-    rmSync(report, { force: true });
-    const tests = await run([
-        'bun',
-        'test',
-        `./${zone}`,
-        ...flags,
-        '--reporter=junit',
-        `--reporter-outfile=${report}`,
-    ]);
-    const here = facts(root, zone, declared, passed(await now('.artifacts/port/layer.xml'), root));
+    const tests = await ranZone(zone);
+    const here = facts(
+        root,
+        zone,
+        declared,
+        passed(`${await now(plainReport)}\n${await now(cellReport)}`, root),
+    );
     if (typeof here === 'string') {
         process.stderr.write(`${here}\n`);
         return 2;
