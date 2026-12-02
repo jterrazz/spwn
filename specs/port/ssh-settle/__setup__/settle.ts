@@ -1,73 +1,70 @@
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
+import { agentChecks, askedAgent } from './agent-cases.ts';
 import { capabilities } from './capabilities.ts';
-import { handshakes, type Oracle } from './handshakes.ts';
-import { agentCases, oracleLink } from './oracle.ts';
+import { checkOf } from './cases.ts';
+import type { Run } from './cases.ts';
+import { failures, lines } from './checks.ts';
+import type { Check } from './checks.ts';
+import { dialRuns } from './dial-cases.ts';
+import { doorRuns, openDoor } from './door-cases.ts';
+import { limitRuns } from './limits.ts';
+import { linkRuns } from './oracle-link.ts';
 import { story } from './story.ts';
+import { worldOf } from './world.ts';
+import type { Oracle } from './world.ts';
 
-// value: the harness's one program, run as it is or built by `bun build --compile`: `capabilities`, `link` against
-// the Go oracle's program, or `story` against a real sshd; it prints its evidence and exits with the count of the
-// checks that failed.
+// value: the harness's one program, run as it is or built by `bun build --compile`: `capabilities` of ssh2 on the
+// runtime, `link` against the Go oracle's program, or `story` against a real sshd, the two of them in the world file
+// `--world` names; it prints each check and exits with the count of the checks that failed.
 const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: {
-        door: { type: 'string' },
-        'go-key': { type: 'string' },
-        guest: { type: 'string' },
-        host: { type: 'string' },
-        'host-line': { type: 'string' },
-        key: { type: 'string' },
-        oracle: { type: 'string' },
-        pin: { type: 'string' },
-        port: { type: 'string' },
-        'ts-key': { type: 'string' },
-        user: { type: 'string' },
-    },
+    options: { world: { type: 'string' } },
 });
 
-const given = (name: keyof typeof values): string => {
-    const value = values[name];
-    if (value === undefined) {
-        throw new Error(`--${name} is needed`);
+const asked = async (runs: readonly Run[]): Promise<Check[]> => {
+    const checks: Check[] = [];
+    for (const each of runs) {
+        checks.push(checkOf(await each.run()));
     }
-    return value;
+    return checks;
 };
 
-const run = async (): Promise<string[]> => {
-    switch (positionals[0]) {
-        case 'capabilities':
-            return capabilities();
-        case 'link': {
-            const oracle: Oracle = {
-                door: Number(given('door')),
-                goKey: given('go-key'),
-                program: given('oracle'),
-                tsKey: given('ts-key'),
-            };
-            return [
-                ...(await handshakes(oracle)),
-                '',
-                ...(await oracleLink(oracle)),
-                '',
-                ...(await agentCases(oracle, given('guest'))),
-            ];
-        }
-        case 'story': {
-            const told = await story({
-                host: given('host'),
-                hostLine: (await Bun.file(given('host-line')).text()).trim(),
-                key: given('key'),
-                pin: given('pin'),
-                port: Number(given('port')),
-                user: given('user'),
-            });
-            return told.lines;
-        }
-        default:
-            throw new Error('usage: settle capabilities | link ... | story ...');
-    }
+const link = async (oracle: Oracle): Promise<Check[]> => {
+    const door = await openDoor(oracle);
+    const checks = await asked([
+        ...doorRuns(door, oracle),
+        ...dialRuns(oracle),
+        ...limitRuns(oracle),
+        ...linkRuns(oracle),
+    ]);
+    door.close();
+    return [
+        ...checks,
+        ...agentChecks('wire', await askedAgent(oracle, 'wire')),
+        ...agentChecks('protocol', await askedAgent(oracle, 'protocol')),
+    ];
 };
 
-const lines = await run();
-process.stdout.write(`${lines.join('\n')}\n`);
-process.exit(lines.filter((line) => /(^|\s)FAIL\s/u.test(line)).length);
+const run = async (): Promise<Check[]> => {
+    const command = positionals[0];
+    if (command === 'capabilities') {
+        return capabilities();
+    }
+    if (values.world === undefined) {
+        throw new Error('--world is needed');
+    }
+    const world = worldOf(readFileSync(values.world, 'utf8'));
+    if (command === 'link') {
+        return await link(world.oracle);
+    }
+    if (command === 'story') {
+        return await story(world.sshd);
+    }
+    throw new Error('usage: settle capabilities | link --world <file> | story --world <file>');
+};
+
+const checks = await run();
+process.stdout.write(`${lines(checks).join('\n')}\n`);
+process.exitCode = failures(checks).length;

@@ -6,13 +6,22 @@ const lengthOf = (bytes: Uint8Array): Buffer => {
     return head;
 };
 
+// value: the bytes of a stream chunk, which a stream types as any and ssh2's channels and sockets all give as a Buffer.
+export const bufferOf = (chunk: unknown): Buffer => {
+    if (!Buffer.isBuffer(chunk)) {
+        throw new TypeError('a stream gave something that is no bytes');
+    }
+    return chunk;
+};
+
 // value: one ssh `string`: its length on four bytes, then its bytes.
-export const text = (field: Uint8Array | string): Buffer => {
+export const text = (field: string | Uint8Array): Buffer => {
     const bytes = typeof field === 'string' ? Buffer.from(field) : field;
     return Buffer.concat([lengthOf(bytes), bytes]);
 };
 
-export const marshal = (...fields: Array<Uint8Array | string>): Buffer => Buffer.concat(fields.map(text));
+export const marshal = (...fields: (string | Uint8Array)[]): Buffer =>
+    Buffer.concat(fields.map(text));
 
 export const uint32 = (value: number): Buffer => {
     const bytes = Buffer.alloc(4);
@@ -48,13 +57,8 @@ export class Reader {
         return value;
     }
 
-    uint32(): number | undefined {
-        if (this.rest.length < 4) {
-            return undefined;
-        }
-        const value = this.rest.readUInt32BE(0);
-        this.rest = this.rest.subarray(4);
-        return value;
+    left(): number {
+        return this.rest.length;
     }
 
     text(): Buffer | undefined {
@@ -67,8 +71,13 @@ export class Reader {
         return value;
     }
 
-    left(): number {
-        return this.rest.length;
+    uint32(): number | undefined {
+        if (this.rest.length < 4) {
+            return undefined;
+        }
+        const value = this.rest.readUInt32BE(0);
+        this.rest = this.rest.subarray(4);
+        return value;
     }
 }
 
@@ -82,4 +91,4 @@ export const typeOf = (blob: Buffer): string => new Reader(blob).text()?.toStrin
 
 // value: the print ssh writes of a key: `SHA256:` and the unpadded base64 of its blob's SHA-256.
 export const fingerprintOf = (blob: Buffer): string =>
-    `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/=+$/u, '')}`;
+    `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/[=]+$/u, '')}`;

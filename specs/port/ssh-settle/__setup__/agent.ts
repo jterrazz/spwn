@@ -1,8 +1,9 @@
 import { createPublicKey, verify } from 'node:crypto';
 import type { Duplex } from 'node:stream';
 
-import { type DeviceKey, sshSignature } from './enclave.ts';
-import { lineOf, marshal, Reader, text, typeOf, uint32 } from './wire.ts';
+import { sshSignature } from './enclave.ts';
+import type { DeviceKey } from './enclave.ts';
+import { bufferOf, lineOf, marshal, Reader, text, typeOf, uint32 } from './wire.ts';
 
 const message = {
     addConstrained: 25,
@@ -24,7 +25,7 @@ const message = {
     v1IdentitiesAnswer: 2,
 } as const;
 
-const most = 16 << 20;
+const most = 16 * 2 ** 20;
 const comment = 'spwn device key';
 const sessionBind = 'session-bind@openssh.com';
 const hostbound = 'publickey-hostbound-v00@openssh.com';
@@ -42,16 +43,39 @@ const ed25519Verifies = (host: Buffer, data: Buffer, signature: Buffer): boolean
     const point = key.text();
     const format = signed.text()?.toString();
     const blob = signed.text();
-    if (type !== 'ssh-ed25519' || point?.length !== 32 || key.left() !== 0 || format !== type || blob === undefined) {
+    if (
+        type !== 'ssh-ed25519' ||
+        point?.length !== 32 ||
+        key.left() !== 0 ||
+        format !== type ||
+        blob === undefined
+    ) {
         return false;
     }
-    const publicKey = createPublicKey({ format: 'jwk', key: { crv: 'Ed25519', kty: 'OKP', x: point.toString('base64url') } });
+    const publicKey = createPublicKey({
+        format: 'jwk',
+        key: { crv: 'Ed25519', kty: 'OKP', x: point.toString('base64url') },
+    });
     return verify(null, data, publicKey, blob);
 };
 
 // value: the session a message is the publickey login of `own` for, and the host key it names when it is bound to the
 // host; undefined when it is any other message (`agent.go:179-213`).
-const loginFor = (own: Buffer, data: Buffer): undefined | { host?: Buffer; session: Buffer } => {
+interface Login {
+    host: Buffer | undefined;
+    session: Buffer;
+}
+
+interface Fields {
+    blob: Buffer;
+    method: string;
+    read: Reader;
+    service: string;
+    session: Buffer;
+    signed: number;
+}
+
+const fieldsOf = (data: Buffer): Fields | undefined => {
     const read = new Reader(data);
     const session = read.text();
     if (session === undefined || session.length === 0 || read.byte() !== userAuthRequest) {
@@ -60,22 +84,41 @@ const loginFor = (own: Buffer, data: Buffer): undefined | { host?: Buffer; sessi
     const [user, service, method] = [read.text(), read.text(), read.text()];
     const signed = read.byte();
     const [algorithm, blob] = [read.text(), read.text()];
-    if ([user, service, method, signed, algorithm, blob].includes(undefined)) {
+    if (
+        user === undefined ||
+        service === undefined ||
+        method === undefined ||
+        signed === undefined ||
+        algorithm === undefined ||
+        blob === undefined
+    ) {
         return undefined;
     }
-    let host: Buffer | undefined;
-    if (method?.toString() === hostbound) {
-        host = read.text();
-        if (host === undefined || host.length === 0) {
-            return undefined;
-        }
-    } else if (method?.toString() !== 'publickey') {
+    return { blob, method: method.toString(), read, service: service.toString(), session, signed };
+};
+
+const loginFor = (own: Buffer, data: Buffer): Login | undefined => {
+    const fields = fieldsOf(data);
+    if (fields === undefined) {
         return undefined;
     }
-    if (read.left() !== 0 || service?.toString() !== 'ssh-connection' || signed !== 1 || !blob?.equals(own)) {
+    const bound = fields.method === hostbound;
+    if (!bound && fields.method !== 'publickey') {
         return undefined;
     }
-    return { host, session };
+    const host = bound ? fields.read.text() : undefined;
+    if (bound && (host === undefined || host.length === 0)) {
+        return undefined;
+    }
+    if (
+        fields.read.left() !== 0 ||
+        fields.service !== 'ssh-connection' ||
+        fields.signed !== 1 ||
+        !fields.blob.equals(own)
+    ) {
+        return undefined;
+    }
+    return { host, session: fields.session };
 };
 
 // invariant: the agent of `agent.go:34-50`, written on the agent's own wire, since ssh2's `AgentProtocol` answers
@@ -96,23 +139,29 @@ export class Keyring {
 
     answer(request: Buffer): Buffer {
         switch (request[0]) {
-            case message.requestV1Identities:
+            case message.requestV1Identities: {
                 return Buffer.concat([Buffer.from([message.v1IdentitiesAnswer]), uint32(0)]);
-            case message.removeAllV1:
+            }
+            case message.removeAllV1: {
                 return Buffer.from([message.success]);
-            case message.requestIdentities:
+            }
+            case message.requestIdentities: {
                 return Buffer.concat([
                     Buffer.from([message.identitiesAnswer]),
                     uint32(1),
                     text(this.#key.blob),
                     text(comment),
                 ]);
-            case message.signRequest:
+            }
+            case message.signRequest: {
                 return this.#sign(request.subarray(1));
-            case message.extension:
+            }
+            case message.extension: {
                 return this.#extension(request.subarray(1));
-            default:
+            }
+            default: {
                 return Buffer.from([message.failure]);
+            }
         }
     }
 
@@ -122,17 +171,25 @@ export class Keyring {
         if (blob === undefined || data === undefined || flags === undefined || read.left() !== 0) {
             return Buffer.from([message.failure]);
         }
-        if (!blob.equals(this.#key.blob) || this.#refused !== undefined || this.#bound.length === 0) {
+        if (
+            !blob.equals(this.#key.blob) ||
+            this.#refused !== undefined ||
+            this.#bound.length === 0
+        ) {
             return Buffer.from([message.failure]);
         }
         const login = loginFor(this.#key.blob, data);
         const bound = this.#bound.some(
-            (b) => login !== undefined && b.session.equals(login.session) && (login.host === undefined || b.host.equals(login.host)),
+            (b) =>
+                login !== undefined &&
+                b.session.equals(login.session) &&
+                (login.host === undefined || b.host.equals(login.host)),
         );
         if (!bound) {
             return Buffer.from([message.failure]);
         }
-        return Buffer.concat([Buffer.from([message.signResponse]), text(sshSignature(this.#key.sign(data)))]);
+        const signature = sshSignature(this.#key.sign(data));
+        return Buffer.concat([Buffer.from([message.signResponse]), text(signature)]);
     }
 
     #extension(body: Buffer): Buffer {
@@ -152,11 +209,26 @@ export class Keyring {
 
     #bind(contents: Buffer): Bound | undefined {
         const read = new Reader(contents);
-        const [host, session, signature, forwarding] = [read.text(), read.text(), read.text(), read.byte()];
-        if (host === undefined || session === undefined || signature === undefined || forwarding === undefined) {
+        const [host, session, signature, forwarding] = [
+            read.text(),
+            read.text(),
+            read.text(),
+            read.byte(),
+        ];
+        if (
+            host === undefined ||
+            session === undefined ||
+            signature === undefined ||
+            forwarding === undefined
+        ) {
             return undefined;
         }
-        if (read.left() !== 0 || forwarding !== 0 || typeOf(host) !== 'ssh-ed25519' || session.length === 0) {
+        if (
+            read.left() !== 0 ||
+            forwarding !== 0 ||
+            typeOf(host) !== 'ssh-ed25519' ||
+            session.length === 0
+        ) {
             return undefined;
         }
         if (!ed25519Verifies(host, session, signature) || !this.#pinned(lineOf(host))) {
@@ -168,11 +240,22 @@ export class Keyring {
 
 // value: one connection of the agent served: each request read whole, answered in order; a request past 16 MiB ends
 // the connection, as x/crypto's `ServeAgent` does.
-export const serveAgent = async (stream: Duplex, key: DeviceKey, pinned: (line: string) => boolean): Promise<void> => {
-    const keyring = new Keyring(key, pinned);
+export const serveAgent = async (
+    stream: Duplex,
+    key: DeviceKey,
+    pinned: (line: string) => boolean,
+): Promise<void> => {
+    try {
+        await answered(stream, new Keyring(key, pinned));
+    } catch {
+        stream.destroy();
+    }
+};
+
+const answered = async (stream: Duplex, keyring: Keyring): Promise<void> => {
     let held = Buffer.alloc(0);
     for await (const chunk of stream) {
-        held = Buffer.concat([held, chunk as Buffer]);
+        held = Buffer.concat([held, bufferOf(chunk)]);
         while (held.length >= 4) {
             const size = held.readUInt32BE(0);
             if (size > most || size === 0) {

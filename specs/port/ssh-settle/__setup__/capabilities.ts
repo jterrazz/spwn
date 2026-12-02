@@ -1,8 +1,12 @@
-import { diffieHellman, generateKeyPairSync, getCiphers, getHashes, sign, verify } from 'node:crypto';
-
 import {
-    curve25519Supported,
-    eddsaSupported,
+    diffieHellman,
+    generateKeyPairSync,
+    getCiphers,
+    getHashes,
+    sign,
+    verify,
+} from 'node:crypto';
+import {
     SUPPORTED_CIPHER,
     SUPPORTED_KEX,
     SUPPORTED_MAC,
@@ -10,54 +14,102 @@ import {
 } from 'ssh2/lib/protocol/constants.js';
 import { bindingAvailable } from 'ssh2/lib/protocol/crypto.js';
 
+import { check, messageOf } from './checks.ts';
+import type { Check } from './checks.ts';
 import { goLink } from './link.ts';
 
-const tried = (name: string, run: () => string): string => {
+// value: the two names of the Go link's lists that ssh2 does not have on Bun, which are findings and not faults:
+// `chacha20-poly1305@openssh.com`, which ssh2 drops since Bun's `node:crypto` has no `chacha20` cipher, and
+// `mlkem768x25519-sha256`, which ssh2 has no exchange for. The run is green while they are still missing, and red the
+// day one is not, since the record that rests on it is then to be read again.
+const lacking = new Set(['cipher chacha20-poly1305@openssh.com', 'kex mlkem768x25519-sha256']);
+
+const attempt = (name: string, run: () => boolean): Check => {
     try {
-        return `${name}: ${run()}`;
+        return check(name, run(), 'ran');
     } catch (error) {
-        return `${name}: NO (${(error as Error).message.slice(0, 90)})`;
+        return check(name, false, messageOf(error));
     }
 };
 
-// value: what ssh2 offers on the runtime it runs on, after it filtered its lists on that runtime's `node:crypto`,
-// set beside each algorithm of the Go link; and what `node:crypto` itself has under each.
-export const capabilities = (): string[] => {
-    const supported: Record<string, readonly string[]> = {
-        cipher: SUPPORTED_CIPHER,
-        deviceKey: SUPPORTED_SERVER_HOST_KEY,
-        guestHostKey: SUPPORTED_SERVER_HOST_KEY,
-        hmac: SUPPORTED_MAC,
-        kex: SUPPORTED_KEX,
-    };
-    const lines = [
-        `runtime: bun ${process.versions['bun'] ?? 'none'} (${process.platform}-${process.arch}), node ${process.versions.node}`,
-        `ssh2 native binding (sshcrypto.node) loaded: ${String(bindingAvailable)}`,
-        `ssh2 eddsaSupported: ${String(eddsaSupported)}, curve25519Supported: ${String(curve25519Supported)}`,
-    ];
-    for (const [kind, names] of Object.entries(goLink)) {
-        for (const name of names) {
-            lines.push(`| ${kind} | ${name} | ${supported[kind]?.includes(name) === true ? 'ssh2 has it' : 'ssh2 has NOT'} |`);
-        }
-    }
-    lines.push(
-        tried('node:crypto x25519', () => {
-            const a = generateKeyPairSync('x25519');
-            const b = generateKeyPairSync('x25519');
-            return `${diffieHellman({ privateKey: a.privateKey, publicKey: b.publicKey }).length} bytes shared`;
+const supported: Record<string, readonly string[]> = {
+    cipher: SUPPORTED_CIPHER,
+    deviceKey: SUPPORTED_SERVER_HOST_KEY,
+    guestHostKey: SUPPORTED_SERVER_HOST_KEY,
+    hmac: SUPPORTED_MAC,
+    kex: SUPPORTED_KEX,
+};
+
+const listed = (): Check[] =>
+    Object.entries(goLink).flatMap(([kind, names]) =>
+        names.map((name) => {
+            const has = supported[kind]?.includes(name) === true;
+            const absent = lacking.has(`${kind} ${name}`);
+            return check(
+                absent
+                    ? `ssh2 on Bun lacks ${kind} ${name}, a finding`
+                    : `ssh2 on Bun has ${kind} ${name}`,
+                has !== absent,
+                `offered by ssh2: ${String(has)}`,
+            );
         }),
-        tried('node:crypto P-256 sign and verify, DER', () => {
-            const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-            const signature = sign('sha256', Buffer.from('m'), privateKey);
-            return String(verify('sha256', Buffer.from('m'), publicKey, signature));
-        }),
-        tried('node:crypto ed25519 sign and verify', () => {
-            const { privateKey, publicKey } = generateKeyPairSync('ed25519');
-            return String(verify(null, Buffer.from('m'), publicKey, sign(null, Buffer.from('m'), privateKey)));
-        }),
-        tried('node:crypto ml-kem-768 key pair', () => String(Boolean(generateKeyPairSync('ml-kem-768' as 'x25519')))),
-        `node:crypto ciphers chacha20 ${String(getCiphers().includes('chacha20'))}, aes-256-gcm ${String(getCiphers().includes('aes-256-gcm'))}, aes-128-gcm ${String(getCiphers().includes('aes-128-gcm'))}`,
-        `node:crypto hashes sha256 ${String(getHashes().includes('sha256'))}, sha512 ${String(getHashes().includes('sha512'))}`,
     );
-    return lines;
+
+const message = Buffer.from('m');
+
+const signs = (kind: 'ec' | 'ed25519'): boolean => {
+    const pair =
+        kind === 'ec'
+            ? generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+            : generateKeyPairSync('ed25519');
+    const hash = kind === 'ec' ? 'sha256' : null;
+    const signature = sign(hash, message, pair.privateKey);
+    return verify(hash, message, pair.publicKey, signature);
+};
+
+const agrees = (): boolean => {
+    const a = generateKeyPairSync('x25519');
+    const b = generateKeyPairSync('x25519');
+    const shared = diffieHellman({ privateKey: a.privateKey, publicKey: b.publicKey });
+    return shared.length === 32;
+};
+
+const makesMlKem = (): boolean => {
+    const made: unknown = Reflect.apply(generateKeyPairSync, undefined, ['ml-kem-768']);
+    return made !== undefined;
+};
+
+// value: what ssh2 offers on the runtime it runs on, after it filtered its lists on that runtime's `node:crypto`,
+// set beside each algorithm of the Go link; and what `node:crypto` itself has under each, among it the ML-KEM-768 the
+// post-quantum exchange the link loses would be written on.
+export const capabilities = (): Check[] => {
+    const ciphers = getCiphers();
+    const hashes = getHashes();
+    return [
+        check(
+            'ssh2 runs its JavaScript path: its native binding is not loaded',
+            !bindingAvailable,
+            `bindingAvailable ${String(bindingAvailable)}`,
+        ),
+        ...listed(),
+        attempt('node:crypto x25519 agrees on 32 bytes', agrees),
+        attempt('node:crypto P-256 signs and verifies, DER', () => signs('ec')),
+        attempt('node:crypto ed25519 signs and verifies', () => signs('ed25519')),
+        attempt('node:crypto makes an ML-KEM-768 key pair', makesMlKem),
+        check(
+            'node:crypto has no chacha20 cipher, a finding',
+            !ciphers.includes('chacha20'),
+            `chacha20 ${String(ciphers.includes('chacha20'))}`,
+        ),
+        check(
+            'node:crypto has aes-256-gcm and aes-128-gcm',
+            ciphers.includes('aes-256-gcm') && ciphers.includes('aes-128-gcm'),
+            'ciphers listed',
+        ),
+        check(
+            'node:crypto has sha256 and sha512',
+            hashes.includes('sha256') && hashes.includes('sha512'),
+            'hashes listed',
+        ),
+    ];
 };

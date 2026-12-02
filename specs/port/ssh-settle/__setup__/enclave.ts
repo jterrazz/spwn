@@ -1,4 +1,5 @@
-import { createPrivateKey, generateKeyPairSync, type KeyObject, sign } from 'node:crypto';
+import { createPrivateKey, generateKeyPairSync, sign } from 'node:crypto';
+import type { KeyObject } from 'node:crypto';
 
 import { fingerprintOf, lineOf, marshal, mpint } from './wire.ts';
 
@@ -14,12 +15,18 @@ export interface DeviceKey {
 
 const pointOf = (key: KeyObject): Buffer => {
     const jwk = key.export({ format: 'jwk' });
-    return Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x ?? '', 'base64url'), Buffer.from(jwk.y ?? '', 'base64url')]);
+    return Buffer.concat([
+        Buffer.from([4]),
+        Buffer.from(jwk.x ?? '', 'base64url'),
+        Buffer.from(jwk.y ?? '', 'base64url'),
+    ]);
 };
 
 export const deviceKey = (pem?: string): DeviceKey => {
     const privateKey =
-        pem === undefined ? generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey : createPrivateKey(pem);
+        pem === undefined
+            ? generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey
+            : createPrivateKey(pem);
     const blob = marshal('ecdsa-sha2-nistp256', 'nistp256', pointOf(privateKey));
     let count = 0;
     return {

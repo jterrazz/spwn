@@ -26,7 +26,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='specs/systems/oracle/**' --path-ignore-patterns='specs/port/differential/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='specs/systems/oracle/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -58,7 +58,11 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 GUEST_TESTS := ./specs/systems/oracle
 PORT_GUEST  := ./specs/port/differential
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-stories port-layer port-lots
+# value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
+# agent's client: the one place its folder is named, so the move of the Go changes one line.
+SSH_DRIVER  := specs/port/ssh-settle/oracle
+
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -172,6 +176,14 @@ port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the po
 # are the stories' own and never this target's; the report names each story, and `specs/port/stories-passing.txt` lists
 # the story files that pass and tell more than `not-open`, which the target fails to find different from the run. The
 # list's line count is a floor of `specs/architecture/ceilings.txt`.
+# invariant: the proofs that the link's ssh transport, `ssh2` on Bun, meets the Go link's own door, dial and agent, and a
+# real sshd, run in a marked guest alone, on Linux and on macOS, and on every change of `ssh2` or of Bun (the record
+# 028's condition 2): `run.sh` makes the throwaway keys, the Go door, the sshd and the world file the tests read, and
+# removes them however the run ends. Its tests are `*.guest.test.ts`, which no other target runs.
+port-ssh: bun ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: ssh2 on Bun against the Go link's door, dial and agent and a real sshd
+	mkdir -p .artifacts/port/ssh-settle
+	bash specs/port/ssh-settle/run.sh $(SSH_DRIVER) $(CURDIR)/.artifacts/port/ssh-settle/world.json bun test ./specs/port/ssh-settle
+
 port-stories: bun ## The stories of the command line run against the TypeScript program: pass or fail of each, and the list of the passing story files
 	mkdir -p .artifacts/port
 	rm -f .artifacts/port/stories.json

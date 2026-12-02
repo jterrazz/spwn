@@ -1,54 +1,43 @@
 #!/usr/bin/env bash
-# value: the harness of lot T0-SSH, run on a bench from the repository's root: throwaway keys in a temporary folder,
-# the Go oracle built from this tree, the TypeScript end run by the pinned Bun as it is and built by
-# `bun build --compile`, and the real sshd story where the system has one to stand (Linux: a container; macOS: the
-# system's sshd as this user on a loopback port). Nothing reaches an ssh agent, a configuration of ssh, or a host
-# beyond the loopback. Usage: run.sh <out folder> [darwin-program], the second when the compiled program was built
-# elsewhere.
+# invariant: what `make port-ssh` runs, in a marked throwaway guest, from the repository's root: throwaway keys in a
+# temporary folder, the Go oracle's driver built from the folder the Makefile names, the Go door on a loopback port,
+# the real sshd where the system has one to stand (Linux: a container; macOS: the system's sshd as this user on a
+# loopback port), and the world they make written to the file the proofs read, which is removed however the run ends.
+# Nothing reaches an ssh agent, a configuration of ssh, or a host beyond the loopback. Usage: run.sh <driver folder>
+# <world file>, then the proofs' own arguments.
 set -uo pipefail
 unset SSH_AUTH_SOCK SSH_AGENT_PID
-out="$1"
-mkdir -p "$out"
-folder="$(cd "$(dirname "$0")" && pwd)"
-here="$folder/__setup__"
+driver="$1"
+world="$2"
+shift 2
 scratch="$(mktemp -d)"
 pids=()
+name=""
 cleanup() {
 	for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null; done
-	rm -rf "$scratch"
+	if [ -n "$name" ]; then
+		docker rm -f "$name" >/dev/null 2>&1
+		docker rmi -f "$name" >/dev/null 2>&1
+	fi
+	rm -rf "$scratch" "$world"
 }
 trap cleanup EXIT
+mkdir -p "$(dirname "$world")"
 
-oracle="${ORACLE:-$out/oracle}"
-if [ ! -x "$oracle" ]; then
-	(cd "$folder/oracle" && go build -o "$oracle" .) || exit 3
-fi
+oracle="$scratch/oracle"
+(cd "$driver" && go build -o "$oracle" .) || exit 3
 "$oracle" keygen "$scratch/go.pem" || exit 3
 ssh-keygen -q -t ecdsa -b 256 -m PEM -N '' -C ts -f "$scratch/ts.pem"
 ssh-keygen -q -t ed25519 -N '' -C guest -f "$scratch/guest"
+ssh-keygen -q -t ed25519 -N '' -C story-host -f "$scratch/host"
 ts_line="$(ssh-keygen -y -f "$scratch/ts.pem" | cut -d' ' -f1,2)"
-port=$((20000 + RANDOM % 20000))
-"$oracle" door -address "127.0.0.1:$port" -key "$scratch/go.pem" -trust "$ts_line" >"$out/go-door.log" 2>&1 &
+door_port=$((20000 + RANDOM % 20000))
+"$oracle" door -address "127.0.0.1:$door_port" -key "$scratch/go.pem" -trust "$ts_line" >"$scratch/go-door.log" 2>&1 &
 pids+=($!)
 sleep 1
 
-program="${2:-}"
-status=0
-args=(link --oracle "$oracle" --door "$port" --go-key "$scratch/go.pem" --ts-key "$scratch/ts.pem" --guest "$scratch/guest")
-if [ -z "$program" ]; then
-	bun "$here/settle.ts" capabilities >"$out/capabilities.md" 2>&1 || status=$((status + 1))
-	bun "$here/settle.ts" "${args[@]}" >"$out/link.md" 2>&1 || status=$((status + 1))
-	bun build --compile "$here/settle.ts" --outfile "$out/settle-unflagged" >"$out/compile-unflagged.log" 2>&1
-	echo "exit=$?" >>"$out/compile-unflagged.log"
-	bun build --compile --external cpu-features "$here/settle.ts" --outfile "$out/settle" >"$out/compile.log" 2>&1 || status=$((status + 1))
-	bun build --compile --external cpu-features --target=bun-darwin-arm64 "$here/settle.ts" --outfile "$out/settle-darwin" >>"$out/compile.log" 2>&1 || status=$((status + 1))
-	program="$out/settle"
-fi
-"$program" capabilities >"$out/capabilities-compiled.md" 2>&1 || status=$((status + 1))
-"$program" "${args[@]}" >"$out/link-compiled.md" 2>&1 || status=$((status + 1))
-
-ssh-keygen -q -t ed25519 -N '' -C story-host -f "$scratch/host"
 pin="$(ssh-keygen -l -E sha256 -f "$scratch/host.pub" | awk '{print $2}')"
+host_line="$(cut -d' ' -f1,2 "$scratch/host.pub")"
 sshd_port=$((20000 + RANDOM % 20000))
 if [ "$(uname -s)" = Linux ]; then
 	name="t0-ssh-sshd-$$"
@@ -65,9 +54,7 @@ CMD ["/usr/sbin/sshd", "-D", "-e"]
 EOF
 	docker build -q -t "$name" "$scratch" >/dev/null || exit 4
 	docker run -d --name "$name" -p "127.0.0.1:$sshd_port:22" "$name" >/dev/null || exit 4
-	trap 'docker rm -f "$name" >/dev/null 2>&1; docker rmi -f "$name" >/dev/null 2>&1; cleanup' EXIT
 	for _ in $(seq 1 50); do docker logs "$name" 2>&1 | grep -q "Server listening" && break; sleep 0.1; done
-	docker exec "$name" /usr/sbin/sshd -V >"$out/sshd-version.txt" 2>&1
 	user=guest
 else
 	user="$(id -un)"
@@ -84,16 +71,28 @@ StrictModes no
 PidFile $scratch/sshd.pid
 AllowUsers $user
 EOF
-	/usr/sbin/sshd -V >"$out/sshd-version.txt" 2>&1
-	/usr/sbin/sshd -D -e -f "$scratch/sshd_config" >"$out/sshd.log" 2>&1 &
+	/usr/sbin/sshd -D -e -f "$scratch/sshd_config" >"$scratch/sshd.log" 2>&1 &
 	pids+=($!)
 	sleep 1
 fi
-for runner in "bun $here/settle.ts" "$program"; do
-	[ "$runner" = "bun $here/settle.ts" ] && [ -n "${2:-}" ] && continue
-	tag="$( [ "$runner" = "$program" ] && echo compiled || echo bun)"
-	$runner story --host 127.0.0.1 --port "$sshd_port" --user "$user" --pin "$pin" --host-line "$scratch/host.pub" \
-		--key "$scratch/ts.pem" >"$out/story-$tag.md" 2>&1 || status=$((status + 1))
-done
-echo "status=$status" >"$out/status"
-exit "$status"
+
+cat >"$world" <<EOF
+{
+	"oracle": {
+		"door": $door_port,
+		"goKey": "$scratch/go.pem",
+		"guestKey": "$scratch/guest",
+		"program": "$oracle",
+		"tsKey": "$scratch/ts.pem"
+	},
+	"sshd": {
+		"host": "127.0.0.1",
+		"hostLine": "$host_line",
+		"key": "$scratch/ts.pem",
+		"pin": "$pin",
+		"port": $sshd_port,
+		"user": "$user"
+	}
+}
+EOF
+"$@"

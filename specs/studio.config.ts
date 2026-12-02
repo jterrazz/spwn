@@ -12,7 +12,7 @@ export default defineConfig({
         knip: {
             entry: {
                 'port/ssh-settle/__setup__/settle.ts':
-                    'the throwaway harness of lot T0-SSH, which run.sh runs on a bench; deleted when T1-LINK lands',
+                    'the harness of lot T0-SSH as a program, which compiled.guest.test.ts builds with bun build --compile and runs; deleted when T1-LINK lands',
                 'systems/__setup__/shim.ts':
                     'the program every name of a world of fake programs on the PATH runs, by its path',
                 'systems/oracle/__setup__/own-tart.ts':
