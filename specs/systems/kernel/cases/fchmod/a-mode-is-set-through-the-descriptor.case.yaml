@@ -1,0 +1,14 @@
+description: the mode of a file is set through the descriptor the door opened, and a mode past the twelve bits is refused
+given: { tree: { real: { file: real } } }
+calls:
+    - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
+    - { verb: fchmod, fd: fd, mode: 384, answer: { value: null } }
+    - {
+          verb: fstatat,
+          name: real,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { mode: 33152 } },
+      }
+    - { verb: fchmod, mode: 448, answer: { value: null } }
+    - { verb: fstat, answer: { value: { kind: folder, mode: 16832 } } }
+    - { verb: fchmod, fd: fd, mode: 65535, answer: { errno: EINVAL } }

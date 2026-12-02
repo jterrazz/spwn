@@ -1,0 +1,6 @@
+description: a file the door opened to read alone is not written, and keeps what it held
+given: { tree: { real: { file: real } } }
+calls:
+    - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
+    - { verb: write, fd: fd, text: other, at: 0, answer: { errno: EBADF } }
+    - { verb: read, fd: fd, count: 10, answer: { text: real } }

@@ -1,0 +1,8 @@
+description: a link is refused at a name already there, at a name more than one step away, and with nothing to name
+given: { tree: { real: { file: real }, folder: { folder: {} } } }
+calls:
+    - { verb: symlinkat, name: real, target: other, answer: { errno: EEXIST } }
+    - { verb: symlinkat, name: folder/made, target: real, answer: { errno: EINVAL } }
+    - { verb: symlinkat, name: made, target: '', answer: { errno: EINVAL } }
+    - { verb: readlinkat, name: real, answer: { errno: EINVAL } }
+then: { names: [folder, real] }

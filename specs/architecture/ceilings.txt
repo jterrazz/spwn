@@ -21,6 +21,6 @@ specs/port/untranslated.txt:calls ceiling 143
 specs/port/untranslated.txt:dropped ceiling 0
 specs/port/untranslated.txt:tests ceiling 45
 specs/systems/declared.txt ceiling 1
-specs/systems/pending.txt ceiling 88
+specs/systems/pending.txt ceiling 61
 specs/systems/typed.txt ceiling 3
-specs/systems/unattested.txt ceiling 85
+specs/systems/unattested.txt ceiling 63

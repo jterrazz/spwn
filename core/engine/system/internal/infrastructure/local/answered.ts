@@ -64,6 +64,7 @@ export function described(stat: BigIntStats): Described {
         mode,
         mtime: Number(stat.mtimeMs),
         nlink: Number(stat.nlink),
+        rdev: stat.rdev,
         size: Number(stat.size),
         uid: Number(stat.uid),
     };

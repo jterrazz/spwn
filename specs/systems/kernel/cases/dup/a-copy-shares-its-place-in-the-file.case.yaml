@@ -1,0 +1,8 @@
+description: a copy of a descriptor reads the same file from the same place, so what one reads the other does not read again
+given: { tree: { real: { file: real } } }
+calls:
+    - { verb: openat, name: real, flags: [O_RDONLY, O_NOFOLLOW], as: fd }
+    - { verb: dup, fd: fd, as: copy }
+    - { verb: read, fd: copy, count: 2, answer: { text: re } }
+    - { verb: read, fd: fd, count: 10, answer: { text: al } }
+    - { verb: read, fd: copy, count: 10, answer: { text: '' } }

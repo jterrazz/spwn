@@ -22,7 +22,7 @@ export async function written(
     const fd = opened.value;
     let told: Answer<number> = { value: 0 };
     for (let at = 0; at < bytes.length && 'value' in told;) {
-        told = await kernel.boot.write(fd, bytes, at);
+        told = await kernel.boot.write(fd, bytes.subarray(at), at);
         at += 'value' in told ? told.value : 0;
     }
     if ('value' in told) {
