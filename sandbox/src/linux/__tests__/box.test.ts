@@ -36,6 +36,26 @@ const free = (): number => {
     return said.bavail * said.bsize;
 };
 
+const refused = (code: number): string => (code === 0 ? 'done' : 'refused');
+
+// value: the harness a written file of tier R declares with, by its whole path, since the file stands in the run.
+const harness = join(import.meta.dir, '../../index.ts');
+
+// value: a file of tier R written in the run's image with the body given, then run by bun test as make real runs it.
+function declaredRun(name: string, body: string): { code: number; said: string } {
+    const folder = join(currentRun(), 'ran', 'probe-listing', name);
+    mkdirSync(folder, { recursive: true });
+    const file = join(folder, `${name}.real.test.ts`);
+    writeFileSync(file, `import { real } from '${harness}';\n${body}\n`);
+    const done = Bun.spawnSync([process.execPath, 'test', file], {
+        cwd: join(import.meta.dir, '../../../..'),
+        timeout: 60_000,
+    });
+    return { code: done.exitCode, said: done.stderr.toString() };
+}
+
+const unlisted = 'declares no test in';
+
 // invariant: the rules of a box, each asked from the guest that opens it, in a run `make real` began on a marked
 // Linux guest; a box is the subject's whole world, and nothing of it is left on the guest after.
 describe('box', () => {
@@ -122,8 +142,7 @@ describe('box', () => {
     });
 
     test('root in a box cannot climb out of it, set the clock, make a device or mount anything', async () => {
-        // Given - a mark on the run's image, which the box's root never mounts, root climbing out by a second chroot,
-        // and root mounting the guest's disks by a devtmpfs, /proc/sys writable, a fresh /proc and the cgroup tree
+        // Given - a mark on the run's image, root climbing out by a second chroot, and root mounting what it may not
         const run = currentRun();
         writeFileSync(join(run, 'escape-mark'), 'outside\n');
         const written = `/var/tmp/spwn-escaped-${basename(run)}`;
@@ -147,9 +166,7 @@ describe('box', () => {
             { as: 'root' },
         );
 
-        // Then - the mark is out of reach, the clock and the device are refused, and so is every mount: the guest's
-        // disk holds no file written from the box
-        const refused = (code: number) => (code === 0 ? 'done' : 'refused');
+        // Then - the mark is out of reach, the clock, the device and every mount are refused, the guest's disk unwritten
         expect({
             clock: refused(clock.code),
             device: refused(device.code),
@@ -174,7 +191,7 @@ describe('box', () => {
     test('a declared user is reached by su, and sudo takes her password on its input', async () => {
         // Given - root in a box becoming alice by su, and alice asking sudo with her password on stdin
         const said = await shell(
-            'su alice -c "id -un; echo throwaway | sudo -S -p \\"\\" -k id -un"',
+            String.raw`su alice -c "id -un; echo throwaway | sudo -S -p \"\" -k id -un"`,
             {
                 as: 'root',
                 users: [{ name: 'alice', password: 'throwaway', sudoers: 'alice ALL=(ALL) ALL\n' }],
@@ -281,5 +298,49 @@ describe('box', () => {
         expect(existsSync(said.box)).toBe(false);
         const group = join('/sys/fs/cgroup/spwn-r', basename(currentRun()), basename(said.box));
         expect(existsSync(group)).toBe(false);
+    });
+
+    test('a file of tier R whose body throws after declaring a test fails, never passing having run nothing', () => {
+        // Given - a body that declares one test, then throws
+        const said = declaredRun(
+            'throws',
+            "real.describe('throws', { on: ['linux'] }, () => {\n    test('one', () => {});\n    throw new Error('the body broke');\n});",
+        );
+
+        // Then - the file fails, saying no name was listed
+        expect([said.code === 0, said.said.includes(unlisted)]).toStrictEqual([false, true]);
+    });
+
+    test('a file of tier R whose body declares no test fails', () => {
+        // Given - a body with no test in it
+        const said = declaredRun('empty', "real.describe('empty', { on: ['linux'] }, () => {});");
+
+        // Then - the file fails, saying no name was listed
+        expect([said.code === 0, said.said.includes(unlisted)]).toStrictEqual([false, true]);
+    });
+
+    test('a describe of tier R inside another describe fails its file', () => {
+        // Given - real.describe declared inside a describe of bun test
+        const said = declaredRun(
+            'nested',
+            "describe('outer', () => {\n    real.describe('nested', { on: ['linux'] }, () => {\n        test('one', () => {});\n    });\n});",
+        );
+
+        // Then - the file fails, saying no name was listed
+        expect([said.code === 0, said.said.includes(unlisted)]).toStrictEqual([false, true]);
+    });
+
+    test('a describe of tier R declared on no system fails its file', () => {
+        // Given - real.describe declared on an empty list of systems
+        const said = declaredRun(
+            'nowhere',
+            "real.describe('nowhere', { on: [] }, () => {\n    test('one', () => {});\n});",
+        );
+
+        // Then - the file fails, saying it is declared on no system
+        expect([
+            said.code === 0,
+            said.said.includes('refused: nowhere is declared on no system'),
+        ]).toStrictEqual([false, true]);
     });
 });

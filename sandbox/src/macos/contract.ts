@@ -14,13 +14,14 @@ export function markedMacos(): boolean {
     return virtual === '1' && markerForm.test(readFileSync(marker, 'utf8').trimEnd());
 }
 
+const read = (argv: readonly string[]): string => {
+    const done = Bun.spawnSync([...argv]);
+    return `${String(done.exitCode)}:${done.stdout.toString()}`;
+};
+
 // value: what the VM's keychains are, read so a failed read is never taken for an unchanged one: the search list
 // every program sees, and the user's own, each with the code `security` ended with.
 function keychains(): { readonly searched: string; readonly user: string } {
-    const read = (argv: readonly string[]): string => {
-        const done = Bun.spawnSync([...argv]);
-        return `${String(done.exitCode)}:${done.stdout.toString()}`;
-    };
     return {
         searched: read(['/usr/bin/security', 'list-keychains']),
         user: read(['/usr/bin/security', 'list-keychains', '-d', 'user']),
