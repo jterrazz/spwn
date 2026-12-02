@@ -57,7 +57,7 @@ afterAll(() => {
 onGuest('rename', () => {
     afterEach(settled);
 
-    test('a rename never replaces', () => {
+    test('testARenameNeverReplaces', () => {
         // Given - a new file and a file of theirs, a folder made and a folder kept, under one folder held open
         ground();
         lay('new', 'new');

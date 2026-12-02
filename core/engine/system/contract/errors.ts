@@ -1,0 +1,142 @@
+import { failed as failedType, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+
+export const outside = new Mode({
+    code: 'system.outside',
+    repair: 'name the file by a path below its folder, like `notes/plan.md`',
+    type: refused,
+    when: 'the name leaves its folder: it is empty, absolute, climbs with `..`, or is not a clean path',
+});
+
+export const link = new Mode({
+    code: 'system.link',
+    repair: 'name the file the link points to, by its own path',
+    type: refused,
+    when: 'a symbolic link is on the way to the file, and a link is never followed',
+});
+
+export const twoNames = new Mode({
+    code: 'system.two-names',
+    repair: 'remove the other name, or copy the file so that it has one name, then run it again',
+    type: refused,
+    when: 'the file has a second name, a hard link, which may be outside the folder: it is neither read nor written',
+});
+
+export const moved = new Mode({
+    code: 'system.moved',
+    repair: 'make the folder again, then run it again',
+    type: refused,
+    when: 'the folder the files are held below, held open since it was opened, can no longer be opened from itself: it was removed',
+});
+
+export const changed = new Mode({
+    code: 'system.changed',
+    repair: 'run it again: the file is read again as it is now',
+    type: refused,
+    when: 'the file changed since it was read, and the change is kept',
+});
+
+export const notOwner = new Mode({
+    code: 'system.not-owner',
+    repair: 'give the file and its folder back to their user, then run it again',
+    type: refused,
+    when: "the file or its folder is not the owner's, and it is left as it is",
+});
+
+export const openFolder = new Mode({
+    code: 'system.open-folder',
+    repair: 'take the right to write away from others with `chmod o-w <folder>`, then run it again',
+    type: refused,
+    when: 'others can write the folder of the file, so what is written there could be swapped',
+});
+
+export const tooLarge = new Mode({
+    code: 'system.too-large',
+    repair: 'make the file smaller, then run it again',
+    type: refused,
+    when: 'the file is past its bound, and it is not read',
+});
+
+export const notAFile = new Mode({
+    code: 'system.not-a-file',
+    repair: 'name a plain file',
+    type: refused,
+    when: 'the name holds no plain file: a folder, a pipe, a socket or a device',
+});
+
+export const noFolder = new Mode({
+    code: 'system.no-folder',
+    repair: 'make the folder first, then run it again',
+    type: notFound,
+    when: 'a folder on the way to the file is not there, and a write makes no folder',
+});
+
+export const noFile = new Mode({
+    code: 'system.no-file',
+    repair: 'check the name',
+    type: notFound,
+    when: 'no file has that name',
+});
+
+export const taken = new Mode({
+    code: 'system.taken',
+    repair: 'remove what has the name, or land the archive at another one',
+    type: refused,
+    when: 'something already has the name an archive lands at, and an archive lands only where nothing is',
+});
+
+export const hostile = new Mode({
+    code: 'system.hostile-archive',
+    repair: 'take the archive from its source again, or ask its author for one of plain files',
+    type: refused,
+    when: 'the archive holds a link, an absolute or climbing name, an entry written twice, or an entry that is no plain file or folder, and nothing of it landed',
+});
+
+export const overflowing = new Mode({
+    code: 'system.archive-too-large',
+    repair: 'take a smaller archive',
+    type: refused,
+    when: 'the archive is past its bound, in all, in one entry or in entries, and nothing of it landed',
+});
+
+export const otherDisk = new Mode({
+    code: 'system.other-disk',
+    repair: 'unmount or move what is mounted there yourself, then run it again',
+    type: refused,
+    when: 'a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed',
+});
+
+export const elsewhere = new Mode({
+    code: 'system.elsewhere',
+    repair: 'look at what stands there: it was put by another program or by hand, and stays until it is moved by hand',
+    type: refused,
+    when: 'what stands at the name is no link to what was said, so it was kept',
+});
+
+export const apart = new Mode({
+    code: 'system.apart',
+    repair: 'name two things of the same folder',
+    type: refused,
+    when: 'the two names are not in one folder, and only the names of one folder trade places',
+});
+
+export const readOnly = new Mode({
+    code: 'system.read-only',
+    repair: 'nothing to do here: the released Spwn writes on this machine',
+    type: refused,
+    when: 'this machine is only read, and nothing is written there',
+});
+
+export const interrupted = new Mode({
+    code: 'system.interrupted',
+    repair: 'run it again',
+    type: failedType,
+    when: 'the program was interrupted before it ended, and what it started ended with it',
+});
+
+export const failed = new Mode({
+    code: 'system.failed',
+    repair: 'run it again, and report the message above if it fails the same way',
+    type: failedType,
+    when: 'the computer did not answer as expected',
+});
