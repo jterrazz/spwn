@@ -9,10 +9,10 @@ describe('composition', () => {
             env: { HOME: '/tmp/home', SPWN_SYSTEM: 'emulated', XDG_STATE_HOME: '/tmp/elsewhere' },
         });
 
-        // Then - the adapter exports the home alone, and reads it as it was given
+        // Then - the composition exports the calls it serves and the home alone, and reads it as it was given
         expect([run.exitCode, JSON.parse(run.stdout.toString())]).toStrictEqual([
             0,
-            { exported: ['home'], home: '/tmp/home' },
+            { exported: ['calls', 'home'], home: '/tmp/home' },
         ]);
     });
 });

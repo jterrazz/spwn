@@ -26,7 +26,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./extensions ./primitives ./app/engine ./specs
-VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='specs/systems/oracle/**'
+VITEST_ONLY := --path-ignore-patterns='core/extension/package/**' --path-ignore-patterns='primitives/*/package/**' --path-ignore-patterns='specs/systems/oracle/**' --path-ignore-patterns='specs/port/differential/**'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -56,8 +56,9 @@ DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AA
 # (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
 # world shadows. Every other target leaves them by their path above.
 GUEST_TESTS := ./specs/systems/oracle
+PORT_GUEST  := ./specs/port/differential
 
-.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long
+.PHONY: help install bun door door-test build guests fix lint test stories check skeleton darwin skeleton-generate skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-skeleton-borders oracle-rules oracle-mac-go oracle-world kit-fuzz-long port-differential port-lots
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -150,6 +151,21 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 
 oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a world of fake programs
 	bun test $(GUEST_TESTS)
+
+# invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's: both in a
+# world of their own, in a marked guest alone, asked the same lines. ORACLE says how the oracle is had: `built` (the
+# Go as it ships), `record` (built, its answers frozen into the fixture and `specs/port/compared.txt` written again),
+# or `frozen` (the fixture alone, once the Go is gone). The word is handed to the test in a file, removed after.
+port-differential: bun door ## In tmp-bench3 or tmp-desktop1-build alone: the port's engine and the oracle's asked the same lines, ORACLE=built|record|frozen
+	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
+	mkdir -p .artifacts/port
+	bun build --compile --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
+	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
+
+port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
+	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
+	bun specs/port/__setup__/plan.ts "$(PLAN)" "$(MERGED)"
 
 kit-fuzz-long: bun ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
 	mkdir -p .artifacts/kit-fuzz

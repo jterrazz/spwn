@@ -134,6 +134,9 @@ importers:
 
   specs:
     devDependencies:
+      '@spwn/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
