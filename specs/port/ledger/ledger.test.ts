@@ -112,9 +112,9 @@ describe('ledger', () => {
         // Given - a Go test dropped by a section of DECISIONS, one by a section of STATE.md, and one dropped with no section named
         const { lines, refused } = untranslated(
             [
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by DECISIONS "the vision wins over the Go": no place in the vision',
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by STATE.md "The engine": the lock holds no pid',
-                'app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by DECISIONS "the vision wins over the Go": no place in the vision',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by STATE.md "The engine": the lock holds no pid',
+                '__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named',
             ].join('\n'),
         );
 
@@ -125,7 +125,7 @@ describe('ledger', () => {
         ]);
         expect(owed(root, lines, new Set())).toStrictEqual([]);
         expect(refused).toStrictEqual([
-            'untranslated.txt:3: `app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
+            'untranslated.txt:3: `__legacy__/go/app/engine/engine_test.go::TestARefusedBindLeavesNoPidInTheLock dropped by the vision: no section named` is no `<path>::<name> owed by <lot>: <reason>`, nor `<path>::<name> dropped by DECISIONS "<title>": <reason>` (or `STATE.md "<title>"`)',
         ]);
     });
 
