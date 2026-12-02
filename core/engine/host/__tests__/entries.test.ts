@@ -79,6 +79,15 @@ const documents: readonly Case[] = [
     written('key-in-list', 'kind: probe\nl: [{2: x}]\n'),
     written('key-twice-as-number', 'kind: probe\nm: {16: a, 0x10: b}\n'),
     written('key-top-null-only', 'kind: probe\n~: a\nnull: b\n'),
+    written(
+        'timestamp-two-spaces',
+        'kind: probe\na: 2001-12-14  21:59:43\nb: 2001-12-14   21:59:43.5\n',
+    ),
+    written(
+        'key-nested-timestamp',
+        'kind: probe\nm: {2001-12-14: x, a: y}\nl: [{2001-12-14 21:59:43: z}]\n',
+    ),
+    written('key-top-timestamp', 'kind: probe\n2001-12-14: x\n'),
     written('tag-binary', 'kind: probe\na: !!binary aGVsbG8=\n'),
     written('tag-binary-bad', 'kind: probe\na: !!binary "@@@"\n'),
     written('tag-float-big', 'kind: probe\na: !!float 9007199254740993\n'),

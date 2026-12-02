@@ -66,6 +66,11 @@ function scalarOf(y: Yaml, path: string): Plain {
     }
 }
 
+// value: whether go-yaml takes a scalar for a text, which a plain one that reads as a time is not.
+function isText(y: Yaml): boolean {
+    return y.tag === '!!str' && !(y.plain && timeOf(y.value) !== null);
+}
+
 // invariant: a key is read as go-yaml reads it, then written as Go's JSON writes it. In the document's own map, a
 // `map[string]any`, a key is the words it is written with, and a key that is nothing is left out with its value. In a
 // map below it, every key a text holds its words; once one is not, the map is `map[any]any`, where a text stays its
@@ -75,8 +80,12 @@ function keyOf(y: Yaml, top: boolean, texts: boolean, path: string): string | un
     if (top) {
         return y.tag === '!!null' ? undefined : y.value;
     }
-    if (texts || y.tag === '!!str') {
+    if (texts || isText(y)) {
         return y.value;
+    }
+    const time = y.plain ? timeOf(y.value) : null;
+    if (time !== null) {
+        return time;
     }
     const number = y.tag === '!!int' ? numberOf(y.value) : null;
     if (typeof number !== 'bigint') {
@@ -89,7 +98,7 @@ function keyOf(y: Yaml, top: boolean, texts: boolean, path: string): string | un
 
 function mapOf(y: Yaml, path: string, top: boolean): ReadonlyMap<string, Plain> {
     const keys = y.content.filter((_one, at) => at % 2 === 0);
-    const texts = keys.every((key) => key.tag === '!!str' || key.tag === '!!merge');
+    const texts = keys.every((key) => isText(key) || key.tag === '!!merge');
     const held = new Map<string, Plain>();
     for (let at = 0; at + 1 < y.content.length; at += 2) {
         const [key, value] = [y.content[at], y.content[at + 1]];

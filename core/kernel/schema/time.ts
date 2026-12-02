@@ -16,7 +16,7 @@ type Parts = {
 // it; a fraction is `.` or `,` and any digits; a zone is `Z` or a sign and two digits, `:`, two digits.
 const dated = /^(?<year>\d{4})-(?<month>\d\d?)-(?<day>\d\d?)$/u;
 const timed =
-    /^(?<year>\d{4})-(?<month>\d\d?)-(?<day>\d\d?)(?<split>[Tt ])(?<hour>\d\d?):(?<minute>\d\d?):(?<second>\d\d?)(?:[.,](?<fraction>\d+))?(?<zone>Z|[+-]\d\d:\d\d)?$/u;
+    /^(?<year>\d{4})-(?<month>\d\d?)-(?<day>\d\d?)(?<split>[Tt]| +)(?<hour>\d\d?):(?<minute>\d\d?):(?<second>\d\d?)(?:[.,](?<fraction>\d+))?(?<zone>Z|[+-]\d\d:\d\d)?$/u;
 
 function daysIn(month: number, year: number): number {
     if (month === 2) {
@@ -57,7 +57,7 @@ function partsOf(written: string): null | Parts {
     if (at === undefined) {
         return null;
     }
-    const zoned = at.split !== ' ';
+    const zoned = !(at.split ?? '').startsWith(' ');
     if (zoned !== (at.zone !== undefined)) {
         return null;
     }
