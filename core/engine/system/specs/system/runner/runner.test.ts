@@ -65,11 +65,11 @@ function fake(
 
 const places = new Places();
 
-afterEach(() => {
+afterEach(settled);
+
+afterAll(() => {
     places.end();
 });
-
-afterEach(settled);
 
 // invariant: every runner that stands for a computer passes this one suite, under the title it is held to: the door
 // over the real kernel, and the fake over the emulated kernel of each system, as the Go's `contracttest.Runner` holds
