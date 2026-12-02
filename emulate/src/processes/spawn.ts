@@ -171,10 +171,12 @@ function handedOf(model: Modelled, spawn: Spawn): Handed {
     );
 }
 
-// value: a program started over the machine's processes, by its path from the root, as the real kernel's start
-// answers it.
+// value: a program started over the machine's processes, by its path from the root, in a folder from the root when it
+// is given one, as the real kernel's start answers it: a program or a folder named otherwise is refused before the
+// system is asked (spawn/a-program-not-named-from-the-root-or-not-there-is-refused, spawn/a-folder-not-named-from-the-
+// root-is-refused).
 export function spawned(starter: Starter, spawn: Spawn): 'absent' | Child {
-    if (!spawn.program.startsWith('/')) {
+    if (!spawn.program.startsWith('/') || spawn.folder?.startsWith('/') === false) {
         starter.processes.took('spawn/EINVAL');
         throw new RefusalError('EINVAL');
     }

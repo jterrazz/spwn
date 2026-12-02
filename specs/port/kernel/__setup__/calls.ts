@@ -1,5 +1,5 @@
 import type { Call, KernelSystem } from '@spwn/specs/systems/kernel';
-import { isRecord, refusedName } from '@spwn/specs/systems/kernel';
+import { folderGiven, isRecord, refusedName } from '@spwn/specs/systems/kernel';
 import { join } from 'node:path';
 
 import type { Door, Kernel } from './ground.ts';
@@ -256,7 +256,7 @@ export const verbs: Readonly<Record<string, Verb>> = {
         await run.kernel.spawn({
             args: Array.isArray(call.args) ? call.args.map(String) : [],
             environment: environment(call),
-            ...(call.folder === undefined ? {} : { folder: join(run.root, named(call, 'folder')) }),
+            ...folderGiven(call, run.root),
             program: program(run, call),
             session: call.session === true,
             streams: 'piped',

@@ -97,6 +97,23 @@ export function refusedName(name: string): string | undefined {
     return undefined;
 }
 
+// value: the folder a start is given, if any: a name below the case's own folder, joined to it, or the name a case
+// writes as `bare-folder`, handed to the kernel as written so that it is the kernel that refuses it.
+export function folderGiven(call: Call, root: string): { readonly folder?: string } {
+    const { 'bare-folder': bare, folder } = call;
+    if (typeof bare === 'string') {
+        return { folder: bare };
+    }
+    if (typeof folder !== 'string') {
+        return {};
+    }
+    const refused = refusedName(folder);
+    if (refused !== undefined) {
+        throw new Error(refused);
+    }
+    return { folder: join(root, folder) };
+}
+
 function isEnvironment(value: unknown): value is Readonly<Record<string, string>> | undefined {
     return (
         value === undefined ||
