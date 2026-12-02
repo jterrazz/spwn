@@ -1,0 +1,107 @@
+import { wire } from '../../../kernel/schema/schema.ts';
+
+// value: a machine as every reader sees it: its name, its state, the size of its disk in gigabytes, left out when the
+// host said none, and whether it is a throwaway, left out for a machine that is kept.
+export type Machine = {
+    readonly disk?: number;
+    readonly ephemeral?: boolean;
+    readonly name: string;
+    readonly state: string;
+};
+
+export const machine = wire.document('Machine', {
+    name: wire.text(),
+    state: wire.text(),
+    disk: wire.sometimes(wire.integer()),
+    ephemeral: wire.sometimes(wire.bool()),
+});
+
+// value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
+export type Cleaned = { readonly deleted: readonly string[]; readonly running: readonly string[] };
+
+export const cleaned = wire.document('Cleaned', {
+    deleted: wire.list(wire.text()),
+    running: wire.list(wire.text()),
+});
+
+export type Fleet = { readonly machines: readonly Machine[] };
+
+export const fleet = wire.document('Fleet', { machines: wire.list(machine) });
+
+export type Deleted = { readonly name: string };
+
+export const deleted = wire.document('Deleted', { name: wire.text() });
+
+// value: one page of a machine, as a face draws it: every field is an open string or number, given by whoever adds the
+// page, and this contract names none of them. A page that says no code has a body of blocks; a face draws its icon
+// beside it in the tree, and lists it at its order.
+export type Page = {
+    readonly call: string;
+    readonly code?: string;
+    readonly icon: string;
+    readonly id: string;
+    readonly order: number;
+    readonly pattern: string;
+    readonly title: string;
+};
+
+const page = wire.document('Page', {
+    id: wire.text(),
+    title: wire.text(),
+    icon: wire.text(),
+    order: wire.integer(),
+    pattern: wire.text(),
+    call: wire.text(),
+    code: wire.sometimes(wire.text()),
+});
+
+export type Detail = {
+    readonly name: string;
+    readonly pages: readonly Page[];
+    readonly state: string;
+};
+
+export const detail = wire.document('Detail', {
+    name: wire.text(),
+    state: wire.text(),
+    pages: wire.list(page),
+});
+
+// value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts.
+export type Ran = { readonly exit: number; readonly output: string };
+
+// value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
+// secret of a shape the program knows reads as its marker.
+export type Console = { readonly lines: readonly string[]; readonly name: string };
+
+export const screened = wire.document('Console', {
+    name: wire.text(),
+    lines: wire.list(wire.text()),
+});
+
+// value: what a copy did: the file read, where it landed, and how many bytes it holds.
+export type Copied = {
+    readonly bytes: number;
+    readonly destination: string;
+    readonly source: string;
+};
+
+export const copied = wire.document('Copied', {
+    source: wire.text(),
+    destination: wire.text(),
+    bytes: wire.integer(),
+});
+
+// value: how the owner's ssh reaches a machine of this Mac: its name, the host it is written as in Spwn's own ssh
+// configuration, that file, and the address of the machine now, which `internal pipe` carries a session to.
+export type Reached = {
+    readonly address: string;
+    readonly config: string;
+    readonly machine: string;
+};
+
+export const reached = wire.document('Reached', {
+    machine: wire.text(),
+    address: wire.text(),
+    config: wire.text(),
+});

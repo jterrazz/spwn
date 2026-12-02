@@ -1,0 +1,37 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Ran } from '../../../contract/documents.ts';
+import type { Machine, Order, Size } from '../../domain/machine.ts';
+
+export type { Ran } from '../../../contract/documents.ts';
+
+// value: what runs the machines of this host, whatever the technology.
+export type Host = {
+    // invariant: the fleet is answered in the order of the names.
+    readonly machines: (context: Context) => Promise<readonly Machine[]>;
+    // invariant: it returns once the machine is running.
+    readonly start: (context: Context, name: string) => Promise<void>;
+    // invariant: it returns once the machine is stopped, its disk kept.
+    readonly stop: (context: Context, name: string) => Promise<void>;
+    // invariant: it returns once the machine is made from the image, stopped, of the size ordered and kept or a
+    // throwaway as ordered; a name taken is `machine.taken`, an image that is not there `machine.no-image`, a disk
+    // under the image's `machine.small-disk`.
+    readonly create: (context: Context, order: Order) => Promise<void>;
+    // invariant: a stopped machine is given the size it is told, what is zero left as it is; a running one is refused,
+    // `machine.running`, and never stopped for it.
+    readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    // invariant: a running machine is refused, `machine.running`, and never stopped for it.
+    readonly delete: (context: Context, name: string) => Promise<void>;
+    // invariant: a stopped machine takes the new name with everything the host keeps of it, or keeps its old name
+    // whole: a running one is refused, `machine.running`, and never stopped for it; a name the host holds is
+    // `machine.taken`.
+    readonly rename: (context: Context, from: string, to: string) => Promise<void>;
+    // invariant: changed is called each time the fleet may have changed, and awaited; the watch ends when the
+    // context is done or the host has nothing more to say.
+    readonly watch: (context: Context, changed: () => Promise<void>) => Promise<void>;
+    // invariant: a command that ran and failed is an answer, with its exit status; a throw is a command that could not
+    // run.
+    readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    // invariant: the console of a machine is what its last run wrote on it, then what ran it said of that run, each at
+    // most lines long, zero being all; it changes nothing. A machine that never ran has none.
+    readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
+};
