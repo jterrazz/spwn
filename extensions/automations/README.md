@@ -16,7 +16,7 @@ An automation is a job a machine's job manager starts by itself: on a Mac, a job
 3. `internal/domain/automations.go`: the rules, pure: a job read from `launchctl list`, its group and its order, Spwn's own by its label, the apps Spwn knows, the program a job's file runs, and the file of a job, one plain name that never climbs.
 4. `internal/application/automations.go`: one use case per call. A list reads each job's file through the door and asks whether its program is installed; a removal reads the file through the door, runs `launchctl bootout gui/<uid>/<label>`, then removes the file through the door as it was read.
 5. `page/automations.go`: the presenter, which folds what `automations.list` answered into one table, each job but Spwn's own with its removal, the folded groups beside it.
-6. `__legacy__/go/extensions/automations/specs/automations_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `specs/systems` and a real home behind the door.
+6. `__legacy__/go/extensions/automations/specs/automations_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `__legacy__/go/specs/systems` and a real home behind the door.
 
 `extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
 
