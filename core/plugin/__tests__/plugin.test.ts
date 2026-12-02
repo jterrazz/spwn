@@ -7,7 +7,9 @@ import { Effect, api as number, said, writes } from '../plugin.ts';
 import type { Step } from '../plugin.ts';
 
 const zone = join(import.meta.dir, '..');
-const sources = ['block.ts', 'plugin.ts'].map((file) => readFileSync(join(zone, file), 'utf8'));
+const sources = ['block.ts', 'plugin.ts', 'quote.ts'].map((file) =>
+    readFileSync(join(zone, file), 'utf8'),
+);
 const api = readFileSync(join(zone, 'api.txt'), 'utf8');
 
 // value: what `plugin.go` declares of the plugin API, by its Go names: the rest of `api.txt`, the manifest, is
@@ -137,12 +139,14 @@ describe('plugin', () => {
     });
 
     test('the plugin API imports the step of the kernel alone, as the Go does, and itself', () => {
-        // Given - every module the two files import or give again
+        // Given - every module the three files import or give again
         const reached = sources.flatMap((source) =>
             [...source.matchAll(/ from '(?<path>[^']+)';/gu)].map((one) => one.groups?.path ?? ''),
         );
 
         // Then - each is the kernel's step or a file of the plugin API
-        expect(new Set(reached)).toStrictEqual(new Set(['../kernel/step/step.ts', './block.ts']));
+        expect(new Set(reached)).toStrictEqual(
+            new Set(['../kernel/step/step.ts', './block.ts', './quote.ts']),
+        );
     });
 });

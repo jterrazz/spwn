@@ -36,13 +36,14 @@ describe('block', () => {
         ).toStrictEqual(cases.map(([, says]) => says));
     });
 
-    test('a file that is no clean path is named as JSON writes a text, a character no one sees escaped', () => {
-        // Given - a block whose file holds a control character after a climb
-        const block = new Block({ ...sound, file: '../a\u0001' });
+    test('a file that is no clean path is named as Go quotes it with %q, a character no one sees escaped', () => {
+        // Given - a block whose file holds a control character and a non-breaking space after a climb
+        const block = new Block({ ...sound, file: `../a${String.fromCodePoint(0x1, 0xa0)}` });
+        const slash = String.fromCodePoint(0x5c);
 
-        // Then - the file is named between quotes, its control character escaped as JSON escapes it
+        // Then - the file is named between quotes, each character escaped as strconv.Quote escapes it
         expect(block.sound()?.message).toBe(
-            String.raw`its file "../a\u0001" is no clean path from the home`,
+            `its file "../a${slash}x01${slash}u00a0" is no clean path from the home`,
         );
     });
 });
