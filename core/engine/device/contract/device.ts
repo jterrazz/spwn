@@ -1,6 +1,4 @@
 import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
-import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
-import { Mode } from '../../../kernel/failure/mode.ts';
 import {
     Document,
     label,
@@ -13,6 +11,19 @@ import {
     unique,
     wire,
 } from '../../../kernel/schema/schema.ts';
+import {
+    badChannels,
+    badKey,
+    badName,
+    duplicate,
+    noKey,
+    noPresence,
+    ownKey,
+    presenceRefused,
+    rolledBack,
+    unchecked,
+    unknown,
+} from './modes.ts';
 
 const listInput = {} as const;
 
@@ -39,7 +50,6 @@ const forgetInput = {
     device: { help: 'the name of a paired device, as devices list says it', how: 'argument' },
 } as const;
 
-export type ListInput = InputOf<typeof listInput>;
 export type ShowInput = InputOf<typeof showInput>;
 export type PairInput = InputOf<typeof pairInput>;
 export type ForgetInput = InputOf<typeof forgetInput>;
@@ -115,131 +125,31 @@ export type Entry = {
 // value: the book as the memory keeps it, one document: its generation and its entries in the order they were paired.
 export type BookDocument = { readonly devices: readonly Entry[]; readonly generation: string };
 
+const nameType = string(pattern('^[a-z][a-z0-9-]{0,62}$', 'small letters, digits and dashes'));
+const fingerprintType = string(
+    pattern('^SHA256:[A-Za-z0-9+/]{43}$', 'the SHA-256 fingerprint of a key'),
+);
+const generationType = string(pattern('^[0-9]{1,16}$', 'a whole number'));
+const wordType = string(nonEmpty());
+const channelsType = listOf(wordType, unique());
+
 const entry = object('a device', 'One device this Mac lets in.', {
-    name: required(
-        string(pattern('^[a-z][a-z0-9-]{0,62}$', 'small letters, digits and dashes')),
-        'the name this Mac gave the device',
-        label,
-    ),
-    fingerprint: required(
-        string(pattern('^SHA256:[A-Za-z0-9+/]{43}$', 'the SHA-256 fingerprint of a key')),
-        'the fingerprint of its public key',
-        label,
-    ),
-    channels: required(listOf(string(nonEmpty()), unique()), 'the channels it may use', label),
-    added: required(string(nonEmpty()), 'when it was paired, in UTC', label),
-    seal: required(string(nonEmpty()), "this Mac's signature of the entry", label),
+    name: required(nameType, 'the name this Mac gave the device', label),
+    fingerprint: required(fingerprintType, 'the fingerprint of its public key', label),
+    channels: required(channelsType, 'the channels it may use', label),
+    added: required(wordType, 'when it was paired, in UTC', label),
+    seal: required(wordType, "this Mac's signature of the entry", label),
+});
+
+const bookRoot = object('a device book', 'The devices this Mac lets in, at one generation.', {
+    generation: required(generationType, 'the change that wrote the book', label),
+    devices: required(listOf(entry), 'the devices, in the order they were paired', label),
 });
 
 export const bookOf = new Document({
     address: 'core/engine/device/README.md',
     kind: 'device-book',
-    root: object('a device book', 'The devices this Mac lets in, at one generation.', {
-        generation: required(
-            string(pattern('^[0-9]{1,16}$', 'a whole number')),
-            'the change that wrote the book',
-            label,
-        ),
-        devices: required(listOf(entry), 'the devices, in the order they were paired', label),
-    }),
-});
-
-export const badName = new Mode({
-    code: 'device.bad-name',
-    repair: 'name the device again, as `phone` or `mini`',
-    type: refused,
-    when: 'a device is named with small letters, digits and dashes, a letter first, 63 at most',
-});
-
-export const badKey = new Mode({
-    code: 'device.bad-key',
-    repair: 'copy the public key line from the device itself, never its private key',
-    type: refused,
-    when: 'what --key holds is not a public key line Spwn pairs by, `ecdsa-sha2-nistp256` or `ssh-ed25519` then its base64',
-});
-
-export const badChannels = new Mode({
-    code: 'device.bad-channels',
-    repair: 'name each channel once, as `spwn devices show` lists them for this Mac, or leave --channels out for every channel',
-    type: refused,
-    when: '--channels names a channel this program does not have, or one twice',
-});
-
-export const duplicate = new Mode({
-    code: 'device.duplicate',
-    repair: 'forget the device named after the colon first, or pair this one under another name',
-    type: refused,
-    when: 'a device of that name or with that key is already paired',
-});
-
-export const ownKey = new Mode({
-    code: 'device.own-key',
-    repair: 'pair the other device with its own key, read on that device',
-    type: refused,
-    when: "the key is this Mac's own device key, which no book holds",
-});
-
-export const noKey = new Mode({
-    code: 'device.no-key',
-    repair: "pair the device from a build of Spwn that holds this Mac's device key",
-    type: failed,
-    when: 'no device key seals the book here, since this build reaches no Secure Enclave',
-});
-
-export const presenceRefused = new Mode({
-    code: 'device.presence-refused',
-    repair: 'pair it again and accept at this Mac',
-    type: refused,
-    when: 'you declined at this Mac, so the device was not let in',
-});
-
-export const noPresence = new Mode({
-    code: 'device.no-presence',
-    repair: 'pair it again at this Mac, where it can ask you',
-    type: failed,
-    when: 'this Mac could not ask you to accept, so the device was not let in',
-});
-
-export const unchecked = new Mode({
-    code: 'device.unchecked',
-    repair: "unlock this Mac's login keychain, then ask again",
-    type: failed,
-    when: 'the login keychain could not be read, so the book is not checked and nothing is written to it',
-});
-
-export const rolledBack = new Mode({
-    code: 'device.rolled-back',
-    repair: 'quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since',
-    type: failed,
-    when: 'the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted',
-});
-
-export const unknown = new Mode({
-    code: 'device.unknown',
-    repair: 'run `spwn devices list` to read the name of each device',
-    type: notFound,
-    when: 'this Mac paired no device of that name',
-});
-
-export const unpaired = new Mode({
-    code: 'device.unpaired',
-    repair: 'pair the device at this Mac with `spwn devices pair`, then ask again',
-    type: refused,
-    when: 'the key that asks is held by no device this Mac trusts, so nothing is answered',
-});
-
-export const channelOff = new Mode({
-    code: 'device.channel-off',
-    repair: 'forget the device and pair it again with this channel named in --channels',
-    type: refused,
-    when: 'the device was not paired for this channel, so the call is not answered',
-});
-
-export const hereOnly = new Mode({
-    code: 'device.here-only',
-    repair: 'run it at this Mac itself',
-    type: refused,
-    when: 'the call reads or changes what this Mac trusts, or its input names a path of the Mac that answers, so it is answered at this Mac alone and never to a device',
+    root: bookRoot,
 });
 
 export const list: Reads<typeof listInput, Listing> = {

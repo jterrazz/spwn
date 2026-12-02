@@ -1,4 +1,4 @@
-import { badChannels, badKey, badName } from '../../contract/device.ts';
+import { badChannels, badKey, badName } from '../../contract/modes.ts';
 
 // value: the two kinds of public key a device is paired by: the one a Secure Enclave holds, and the one an ssh key of
 // a phone or a terminal holds.
@@ -27,7 +27,7 @@ const decoder = new TextDecoder();
 
 // value: what Go's `strings.Fields` and `strings.TrimSpace` take for a space: Unicode's white space, which is not
 // JavaScript's `\s` (it holds no U+0085 and holds U+FEFF).
-const space = '\t\n\v\f\r \u0085   -     　';
+const space = String.raw`\t\n\v\f\r \u0085   -     　`;
 const spaces = new RegExp(`[${space}]+`, 'u');
 const edges = new RegExp(`^[${space}]+|[${space}]+$`, 'gu');
 
@@ -52,32 +52,43 @@ export function decoded(text: string): Uint8Array | undefined {
     let bits = 0;
     let held = 0;
     for (const letter of text.replaceAll('=', '')) {
-        held = (held << 6) | alphabet.indexOf(letter);
+        held = held * 64 + alphabet.indexOf(letter);
         bits += 6;
         if (bits >= 8) {
             bits -= 8;
-            bytes.push((held >> bits) & 0xff);
+            const unit = 2 ** bits;
+            bytes.push(Math.floor(held / unit));
+            held %= unit;
         }
     }
     return Uint8Array.from(bytes);
+}
+
+function letterAt(chunk: number, at: number): string {
+    return alphabet[Math.floor(chunk / 64 ** (3 - at)) % 64] ?? '';
 }
 
 // value: bytes as Go's `base64.StdEncoding` writes them, padded, or, unpadded, as its `RawStdEncoding` does.
 export function encoded(bytes: Uint8Array, pad = true): string {
     let text = '';
     for (let at = 0; at < bytes.length; at += 3) {
-        const chunk = ((bytes[at] ?? 0) << 16) | ((bytes[at + 1] ?? 0) << 8) | (bytes[at + 2] ?? 0);
+        const chunk = (bytes[at] ?? 0) * 65_536 + (bytes[at + 1] ?? 0) * 256 + (bytes[at + 2] ?? 0);
         const letters = Math.min(4, Math.ceil(((bytes.length - at) * 8) / 6));
         for (let one = 0; one < 4; one += 1) {
-            text +=
-                one < letters ? (alphabet[(chunk >> (18 - one * 6)) & 0x3f] ?? '') : pad ? '=' : '';
+            if (one < letters) {
+                text += letterAt(chunk, one);
+            } else if (pad) {
+                text += '=';
+            }
         }
     }
     return text;
 }
 
-function field(blob: Uint8Array): readonly [value: Uint8Array, rest: Uint8Array] | undefined {
-    if (blob.length < 4) {
+function field(
+    blob: Uint8Array | undefined,
+): readonly [value: Uint8Array, rest: Uint8Array] | undefined {
+    if (blob === undefined || blob.length < 4) {
         return undefined;
     }
     const length = new DataView(blob.buffer, blob.byteOffset, 4).getUint32(0);
@@ -94,7 +105,7 @@ const constant =
     0x5a_c6_35_d8_aa_3a_93_e7_b3_eb_bd_55_76_98_86_bc_65_1d_06_b0_cc_53_b0_f6_3b_ce_3c_3e_27_d2_60_4bn;
 
 function integer(bytes: Uint8Array): bigint {
-    return bytes.reduce((sum, byte) => (sum << 8n) | BigInt(byte), 0n);
+    return bytes.reduce((sum, byte) => sum * 256n + BigInt(byte), 0n);
 }
 
 // invariant: a point is read as Go's `ecdsa.ParseUncompressedPublicKey` reads one: 65 bytes, uncompressed, each
@@ -111,23 +122,33 @@ function onCurve(point: Uint8Array): boolean {
     return (y * y - (x * x * x - 3n * x + constant)) % prime === 0n;
 }
 
-// invariant: a blob is read whole, as RFC 4253 section 6.6 and RFC 5656 section 3.1 lay it out: its type, then its
-// point, and not one byte more. It answers the point it holds.
+function body(kind: string, blob: Uint8Array): Uint8Array | undefined {
+    const [got, rest] = field(blob) ?? [];
+    return got !== undefined && decoder.decode(got) === kind ? rest : undefined;
+}
+
+function last(from: Uint8Array | undefined): Uint8Array | undefined {
+    const [one, rest] = field(from) ?? [];
+    return rest?.length === 0 ? one : undefined;
+}
+
+function wholeSsh(blob: Uint8Array): Uint8Array | undefined {
+    const point = last(body(sshKind, blob));
+    return point?.length === 32 ? point : undefined;
+}
+
+function wholeEnclave(blob: Uint8Array): Uint8Array | undefined {
+    const [curved, after] = field(body(enclaveKind, blob)) ?? [];
+    if (curved === undefined || decoder.decode(curved) !== curve) {
+        return undefined;
+    }
+    const point = last(after);
+    return point !== undefined && onCurve(point) ? point : undefined;
+}
+
+// invariant: a blob is read whole, as RFC 4253 section 6.6 and RFC 5656 section 3.1 lay it out, not one byte more.
 function whole(kind: string, blob: Uint8Array): Uint8Array | undefined {
-    const [got, body] = field(blob) ?? [];
-    if (got === undefined || body === undefined || decoder.decode(got) !== kind) {
-        return undefined;
-    }
-    if (kind === sshKind) {
-        const [point, rest] = field(body) ?? [];
-        return point?.length === 32 && rest?.length === 0 ? point : undefined;
-    }
-    const [named, after] = field(body) ?? [];
-    if (named === undefined || after === undefined || decoder.decode(named) !== curve) {
-        return undefined;
-    }
-    const [point, rest] = field(after) ?? [];
-    return point !== undefined && rest?.length === 0 && onCurve(point) ? point : undefined;
+    return kind === sshKind ? wholeSsh(blob) : wholeEnclave(blob);
 }
 
 // value: OpenSSH's fingerprint of a key blob: `SHA256:` and the unpadded base64 of its digest.
@@ -150,8 +171,7 @@ export function read(crypto: Crypto, line: string, name: string): Fingerprint {
     return of(crypto, blob);
 }
 
-// invariant: two fingerprints are compared in a time that does not depend on where they first differ, so a far peer
-// that presents keys learns nothing of the book from how long its refusal took.
+// invariant: two fingerprints are compared in a time that does not depend on where they first differ.
 export function same(crypto: Crypto, a: Fingerprint, b: Fingerprint): boolean {
     return crypto.equal(encoder.encode(a), encoder.encode(b));
 }
@@ -166,9 +186,7 @@ export function publicOf(crypto: Crypto, line: string): Public | undefined {
         : { fingerprint: of(crypto, blob), point };
 }
 
-// invariant: a key proves a message only as an enclave signs one: the line is an `ecdsa-sha2-nistp256` key read whole,
-// and its signature, in ASN.1, is of the SHA-256 of the message. Any other key, or a signature of anything else,
-// proves nothing.
+// invariant: a key proves a message only as an enclave signs one, an `ecdsa-sha2-nistp256` key and its ASN.1 signature.
 export function proves(
     crypto: Crypto,
     line: string,
@@ -189,10 +207,14 @@ export function named(name: string): void {
     }
 }
 
+function pointsOf(name: string): readonly number[] {
+    return Array.from(name, (one) => one.codePointAt(0) ?? 0);
+}
+
 // value: two names in the order of their code points, which is the order of their UTF-8 bytes, as Go sorts them.
 export function byPoints(a: string, b: string): number {
-    const left = [...a].map((one) => one.codePointAt(0) ?? 0);
-    const right = [...b].map((one) => one.codePointAt(0) ?? 0);
+    const left = pointsOf(a);
+    const right = pointsOf(b);
     for (let at = 0; at < Math.min(left.length, right.length); at += 1) {
         const differ = (left[at] ?? 0) - (right[at] ?? 0);
         if (differ !== 0) {

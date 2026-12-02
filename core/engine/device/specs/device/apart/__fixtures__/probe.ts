@@ -4,8 +4,12 @@ import { inProcess } from '../../../../../../kernel/record/process.ts';
 import { compose } from '../../../../composition.ts';
 import type { Device } from '../../../../composition.ts';
 import { presenting } from '../../../../contract/presented.ts';
+import { Anchor } from '../../__setup__/anchor.adapter.ts';
+import { clock } from '../../__setup__/fake.ts';
+import { Key } from '../../__setup__/key.ts';
+import { device } from '../../__setup__/lines.ts';
 import { ask } from '../../__setup__/mac.ts';
-import { Anchor, clock, device, Key, Presence } from '../../__setup__/fake.ts';
+import { Presence } from '../../__setup__/presence.ts';
 
 // value: the device brick run whole, as the engine ships it and on fakes, in a program of its own whose home holds
 // the owner's keys and whose environment names his agent: it says `done` once every door of the brick was asked.

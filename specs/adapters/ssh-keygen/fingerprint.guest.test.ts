@@ -3,11 +3,10 @@ import type { Head } from '@spwn/core/engine/device';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
+import { guest, guestMarker } from '@spwn/emulate/shim';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { guest, guestMarker } from '@spwn/emulate/shim';
 
 // value: how many keys of each kind the real ssh-keygen makes for one run.
 const made = 24;
@@ -34,6 +33,21 @@ function sshKeygen(...args: readonly string[]): string {
     return ran.stdout.toString();
 }
 
+function field(value: Buffer): Buffer {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(value.length);
+    return Buffer.concat([length, value]);
+}
+
+function fingerprintOf(row: unknown): string {
+    return typeof row === 'object' &&
+        row !== null &&
+        'fingerprint' in row &&
+        typeof row.fingerprint === 'string'
+        ? row.fingerprint
+        : '';
+}
+
 // value: the device brick of a Mac with a key of its own made for the run, its owner accepting every ask.
 function mac(): ReturnType<typeof compose> {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -43,12 +57,12 @@ function mac(): ReturnType<typeof compose> {
         Buffer.from(x ?? '', 'base64url'),
         Buffer.from(y ?? '', 'base64url'),
     ]);
-    const field = (value: Buffer): Buffer => {
-        const length = Buffer.alloc(4);
-        length.writeUInt32BE(value.length);
-        return Buffer.concat([length, value]);
-    };
-    const line = `ecdsa-sha2-nistp256 ${Buffer.concat([field(Buffer.from('ecdsa-sha2-nistp256')), field(Buffer.from('nistp256')), field(point)]).toString('base64')}`;
+    const blob = Buffer.concat([
+        field(Buffer.from('ecdsa-sha2-nistp256')),
+        field(Buffer.from('nistp256')),
+        field(point),
+    ]);
+    const line = `ecdsa-sha2-nistp256 ${blob.toString('base64')}`;
     let head: Head = { digest: '', generation: 0n };
     let kept = false;
     return compose({
@@ -76,7 +90,7 @@ function mac(): ReturnType<typeof compose> {
     });
 }
 
-describe('ssh-keygen', () => {
+describe('fingerprint.guest', () => {
     test('the fingerprint of every key the real ssh-keygen makes is the one it prints', async () => {
         // Given - a marked throwaway guest, and keys of both kinds made by its ssh-keygen
         if (!guest(guestMarker)) {
@@ -108,10 +122,7 @@ describe('ssh-keygen', () => {
                     key: readFileSync(`${file}.pub`, 'utf8').trim(),
                     name: 'phone',
                 });
-                const row = (await pair?.invoke(context, raw)) as
-                    | undefined
-                    | { readonly fingerprint: string };
-                return row?.fingerprint ?? '';
+                return fingerprintOf(await pair?.invoke(context, raw));
             }),
         );
 

@@ -4,16 +4,9 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { forget, list, pair, show } from './contract/device.ts';
 import type { Row } from './contract/device.ts';
-import { Devices, openBook, store as stored } from './internal/application/device.ts';
+import { Devices, openBook } from './internal/application/device.ts';
 import { door } from './internal/application/door.ts';
-import type {
-    Anchor,
-    Answer,
-    Clock,
-    Key,
-    Presence,
-} from './internal/application/gateway/gateway.ts';
-import type { Head } from './internal/domain/book.ts';
+import type { Anchor, Clock, Key, Presence } from './internal/application/gateway/gateway.ts';
 import { proves } from './internal/domain/key.ts';
 import {
     anchor as noAnchor,
@@ -24,12 +17,19 @@ import { crypto } from './internal/infrastructure/crypto/crypto.ts';
 
 // value: the doors of the brick to this Mac, as whoever composes it hands them: its device key, the sheet that asks its
 // owner, and the keychain item that keeps the head of the book.
-export type { Anchor, Answer, Clock, Head, Key, Presence };
+export type {
+    Anchor,
+    Answer,
+    Clock,
+    Key,
+    Presence,
+} from './internal/application/gateway/gateway.ts';
+export type { Head } from './internal/domain/book.ts';
 
 export { absent, accepted, declined } from './internal/application/gateway/gateway.ts';
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
-export const store = stored;
+export { store } from './internal/application/device.ts';
 
 // value: what the engine hands the brick: the shelf of its memory, its clock, the families of the calls the program
 // answers, and the doors to this Mac; a door left out is the one of a Mac that reaches none.

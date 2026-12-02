@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { noKey } from '../../../contract/device.ts';
+import { noKey } from '../../../contract/modes.ts';
 import { absent } from '../../application/gateway/gateway.ts';
 import type {
     Anchor as AnchorDoor,
@@ -30,6 +30,7 @@ const never: Head = { digest: '', generation: 0n };
 export const anchor: AnchorDoor = {
     read: async (_context: Context): Promise<readonly [Head, boolean]> =>
         await Promise.resolve([never, false]),
-    write: async (_context: Context, _head: Head): Promise<void> =>
-        await Promise.reject(noKey.of('the keychain')),
+    write: async (_context: Context, _head: Head): Promise<void> => {
+        await Promise.reject(noKey.of('the keychain'));
+    },
 };

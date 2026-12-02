@@ -6,8 +6,7 @@ const presented = Symbol('device.presented');
 
 const admitted = Symbol('device.admitted');
 
-// invariant: the key a far call is asked with is set by the transport that read it, never by a document the caller
-// sent: the link proves the peer holds the key, then hands the call this context.
+// invariant: the key a far call is asked with is set by the transport, never by a document the caller sent.
 export function presenting(context: Context, line: string): Context {
     return withValue(context, presented, line);
 }

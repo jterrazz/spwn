@@ -10,7 +10,11 @@ import type { Process } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';
 import type { Device } from '../../../composition.ts';
 import type { Listing, Row } from '../../../contract/device.ts';
-import { Anchor, clock, Key, Presence } from './fake.ts';
+import { Anchor } from './anchor.adapter.ts';
+import { assertListing, assertRow } from './answers.ts';
+import { clock } from './fake.ts';
+import { Key } from './key.ts';
+import { Presence } from './presence.ts';
 
 export const families = ['devices', 'machines', 'needs'] as const;
 
@@ -48,14 +52,13 @@ export function newMac(): Mac {
     });
 }
 
-// value: the same Mac once its engine was quit and opened again: the same memory, key, sheet and keychain, and a
-// brick composed anew, which remembers nothing it saw before.
+// value: the same Mac with its engine quit and opened again, a brick composed anew that remembers nothing.
 export function restarted(mac: Mac): Mac {
     return composedOn(mac);
 }
 
 // value: what a call answers, or the failure it threw.
-export type Asked = { readonly error: unknown; readonly out: unknown };
+export type Asked = { readonly error: Error | undefined; readonly out: unknown };
 
 export async function ask(
     handlers: readonly Handler[],
@@ -73,7 +76,7 @@ export async function ask(
     try {
         return { error: undefined, out: await handler.invoke(asking, raw) };
     } catch (error) {
-        return { error, out: undefined };
+        return { error: error instanceof Error ? error : new Error(String(error)), out: undefined };
     }
 }
 
@@ -92,7 +95,8 @@ export async function paired(mac: Mac, name: string, key: string, channels = '')
     if (error !== undefined) {
         throw error;
     }
-    return out as Row;
+    assertRow(out);
+    return out;
 }
 
 export async function list(mac: Mac): Promise<Listing> {
@@ -100,7 +104,13 @@ export async function list(mac: Mac): Promise<Listing> {
     if (error !== undefined) {
         throw error;
     }
-    return out as Listing;
+    assertListing(out);
+    return out;
+}
+
+// value: a listing in four numbers and flags: the devices it trusts, the broken ones, changed, and unchecked.
+export function brief(listing: Listing): readonly [number, number, boolean, boolean] {
+    return [listing.devices.length, listing.broken.length, listing.changed, listing.unchecked];
 }
 
 // value: the code of the failure an answer carries, empty when it carries none.

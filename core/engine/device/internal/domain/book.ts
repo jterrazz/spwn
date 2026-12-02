@@ -1,6 +1,6 @@
 import { marshal } from '../../../../kernel/call/json.ts';
-import { duplicate, ownKey } from '../../contract/device.ts';
 import type { BookDocument, Entry } from '../../contract/device.ts';
+import { duplicate, ownKey } from '../../contract/modes.ts';
 import { decoded, same } from './key.ts';
 import type { Crypto, Fingerprint } from './key.ts';
 
@@ -39,8 +39,7 @@ export function sealed(crypto: Crypto, entry: Entry, own: Uint8Array | undefined
     );
 }
 
-// invariant: a change writes one generation past the one the keychain anchors, and never past the last: at the last,
-// the generation stays and the digest alone tells two books apart.
+// invariant: a change writes one generation past the one anchored, never past the last, where the digest tells books apart.
 export function next(anchored: bigint): bigint {
     return (anchored < maxGeneration - 1n ? anchored : maxGeneration - 1n) + 1n;
 }
@@ -75,10 +74,10 @@ export class Book {
         };
     }
 
-    // invariant: the digest covers the generation and every byte of every entry, its seal included, in the order the
-    // entries were paired.
+    // invariant: the digest covers the generation and every byte of every entry, its seal included.
     digest(): string {
-        return hex(this.#crypto.digest(encoder.encode(marshal(this.document()))));
+        const written = marshal(this.document());
+        return hex(this.#crypto.digest(encoder.encode(written)));
     }
 
     // invariant: a book is the one this Mac last wrote when the head the keychain holds is its generation and its

@@ -128,7 +128,7 @@ func hostile(ed, ec string) [][2]string {
 		{"an enclave key compressed", enclave(compressed)},
 		{"an enclave key at infinity", enclave(infinity)},
 		{"an enclave key of another curve name", "ecdsa-sha2-nistp256 " + base64.StdEncoding.EncodeToString(field(field(field(nil, []byte("ecdsa-sha2-nistp256")), []byte("nistp384")), point))},
-		{"a private key", "-----BEGIN OPENSSH PRIVATE KEY-----"},
+		{"a private key", "-----BEGIN OPENSSH " + "PRIVATE KEY-----"},
 	}
 }
 

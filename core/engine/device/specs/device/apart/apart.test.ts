@@ -5,8 +5,13 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';
-import { Anchor, clock, device, Key, Presence } from '../__setup__/fake.ts';
+import { Anchor } from '../__setup__/anchor.adapter.ts';
+import { clock } from '../__setup__/fake.ts';
+import { Key } from '../__setup__/key.ts';
+import { device, privateKey } from '../__setup__/lines.ts';
 import { blob, newMac, pair } from '../__setup__/mac.ts';
+import type { Mac } from '../__setup__/mac.ts';
+import { Presence } from '../__setup__/presence.ts';
 
 const context = background();
 
@@ -65,6 +70,45 @@ function scratch(): string {
     return mkdtempSync('/tmp/device-apart-');
 }
 
+async function failedBy(act: () => Promise<unknown>): Promise<unknown> {
+    try {
+        await act();
+    } catch (error) {
+        return error;
+    }
+    return undefined;
+}
+
+// value: the failure each key line meets when it is paired, admitted and recognized, in that order.
+async function collected(mac: Mac, lines: readonly string[]): Promise<unknown[]> {
+    const failures: unknown[] = [];
+    for (const line of lines) {
+        const pairing = await pair(mac, 'tablet', line, '');
+        const admitting = await failedBy(async () => await mac.brick.admit(context, line, 'vault'));
+        const recognizing = await failedBy(
+            async () => await mac.brick.recognize(context, `${line}x`),
+        );
+        failures.push(pairing.error, admitting, recognizing);
+    }
+    return failures;
+}
+
+// value: everything a declared failure prints: what an inspector shows, its words, its cause, and its JSON.
+function printedOf(failures: readonly unknown[]): readonly string[] {
+    return failures
+        .filter((one) => held(one) !== undefined)
+        .map((one) => {
+            const failure = held(one);
+            return [
+                Bun.inspect(one),
+                JSON.stringify(one),
+                failure?.message ?? '',
+                failure?.said() ?? '',
+                Bun.inspect(failure?.unwrap()),
+            ].join('\n');
+        });
+}
+
 describe('apart', () => {
     test("the brick reaches no file, no socket, no process, no environment and no agent: the owner's device key is never its", () => {
         // Given - every module the brick's composition reaches
@@ -92,8 +136,7 @@ describe('apart', () => {
                 .map((one) => `${path}: ${String(one)}`);
         });
 
-        // Then - it is the brick and the kernel alone, it names no module of the runtime but crypto in its one adapter,
-        // and no word that reaches a file, a socket, a process, the environment or an agent
+        // Then - the brick and the kernel alone, no module of the runtime but crypto, no word that reaches the world
         expect(modules.has('core/engine/device/internal/infrastructure/crypto/crypto.ts')).toBe(
             true,
         );
@@ -137,14 +180,11 @@ describe('apart', () => {
                 env: { HOME: home, PATH: '/usr/bin:/bin', SSH_AUTH_SOCK: join(home, 'agent') },
                 stderr: 'pipe',
                 stdout: 'pipe',
+                timeout: 30_000,
             },
         );
-        const timer = setTimeout(() => {
-            child.kill();
-        }, 30_000);
         const said = await new Response(child.stdout).text();
         const ended = await child.exited;
-        clearTimeout(timer);
         for (const agent of agents) {
             agent.stop(true);
         }
@@ -160,7 +200,6 @@ describe('apart', () => {
         const phone = device();
         const { error: pairedError } = await pair(mac, 'phone', phone, '');
         const own = await mac.key.public(context);
-        const privateKey = `-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmU=\n-----END OPENSSH PRIVATE KEY-----`;
         const broken = new Key();
         broken.breaks = true;
         const breaking = compose({
@@ -180,34 +219,15 @@ describe('apart', () => {
         ];
 
         // When - each line is paired, admitted and recognized, and the breaking enclave signs a pairing
-        const failures: unknown[] = [];
-        for (const line of lines) {
-            failures.push(
-                (await pair(mac, 'tablet', line, '')).error,
-                await mac.brick.admit(context, line, 'vault').catch((error: unknown) => error),
-            );
-            failures.push(
-                await mac.brick.recognize(context, `${line}x`).catch((error: unknown) => error),
-            );
-        }
+        const failures = await collected(mac, lines);
+        const signing = breaking.calls.find((one) => one.meta().name === 'devices.pair');
         failures.push(
-            await breaking.calls
-                .find((one) => one.meta().name === 'devices.pair')
-                ?.invoke(context, JSON.stringify({ key: phone, name: 'phone' }))
-                .catch((error: unknown) => error),
+            await failedBy(
+                async () =>
+                    await signing?.invoke(context, JSON.stringify({ key: phone, name: 'phone' })),
+            ),
         );
-        const printed = failures
-            .filter((one) => held(one) !== undefined)
-            .map((one) => {
-                const failure = held(one);
-                return [
-                    Bun.inspect(one),
-                    JSON.stringify(one),
-                    failure?.message ?? '',
-                    failure?.said() ?? '',
-                    Bun.inspect(failure?.unwrap()),
-                ].join('\n');
-            });
+        const printed = printedOf(failures);
         const secrets = [blob(phone), blob(own), 'PRIVATE', 'b3BlbnNzaC1rZXktdjE'];
 
         // Then - every failure is a declared one, and none of what it prints holds a key

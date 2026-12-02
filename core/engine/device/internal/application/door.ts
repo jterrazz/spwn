@@ -1,6 +1,6 @@
 import { brick } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
-import { hereOnly, unpaired } from '../../contract/device.ts';
+import { hereOnly, unpaired } from '../../contract/modes.ts';
 import { admitting, presentedBy } from '../../contract/presented.ts';
 import type { Devices } from './device.ts';
 
