@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { mapTree, read } from '../../../src/case.ts';
-import { loadExtensionFolder } from '../../../src/data.ts';
 import { settled } from '../../../src/settle.ts';
 import { apart, unexercised, verify } from '../../../src/verify.ts';
 import { packageData } from '../../__setup__/data.ts';
@@ -115,11 +115,14 @@ describe('cases', () => {
 
     test('testAModelImportsNoOtherModel', () => {
         // Given - the kit's models, in the package's source
-        const folder = loadExtensionFolder(
-            join(import.meta.dir, '..', '..', '..', 'src'),
-            'emulate/src',
+        const at = join(import.meta.dir, '..', '..', '..', 'src');
+        const written = Object.fromEntries(
+            [...new Bun.Glob('**').scanSync({ cwd: at })].map((file) => [
+                file,
+                readFileSync(join(at, file), 'utf8'),
+            ]),
         );
-        const source = mapTree(folder.files);
+        const source = mapTree(written);
         const models = source.files.filter((path) => /^programs\/[^/]+\/program\.ts$/u.test(path));
 
         // Then - none imports another, and all 33 were read

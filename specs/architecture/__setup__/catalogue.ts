@@ -1,6 +1,7 @@
 import { anatomy } from './anatomy.ts';
 import type { Rule } from './rule.ts';
 import { apart } from './rules/apart.ts';
+import { unpatched } from './rules/builtins.ts';
 import { composed } from './rules/composed.ts';
 import { throughContracts } from './rules/contracts.ts';
 import { doors, homed } from './rules/doors.ts';
@@ -47,4 +48,5 @@ export const rules: readonly Rule[] = [
     kernelOnly,
     rooted,
     loadedOnce,
+    unpatched,
 ];
