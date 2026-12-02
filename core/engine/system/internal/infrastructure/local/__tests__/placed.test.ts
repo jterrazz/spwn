@@ -11,13 +11,14 @@ import {
     statSync,
     symlinkSync,
     writeFileSync,
+    writeSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { opened } from '../door.ts';
-import { placed } from '../placed.ts';
+import { placed, written } from '../placed.ts';
 
 const system = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-arm64';
 const built = fileURLToPath(
@@ -175,6 +176,53 @@ describe('placed', () => {
                 refused: `refused: the door this program carries is not the one its build made: its sha256 is ${digest}, and the build fixed ${sha(changed)}`,
             },
         ]);
+        expect(readdirSync(state)).toStrictEqual([]);
+    });
+
+    test('a door is never written where a name is, nor through a link', () => {
+        // Given - a file, then a link to a place where nothing is, at the names a door is asked to be written at
+        const state = ground();
+        writeFileSync(join(state, 'kept'), 'kept');
+        symlinkSync(at('elsewhere'), join(state, 'link'));
+        const told = ['kept', 'link'].map((name) => written(join(state, name), bytes));
+
+        // Then - both are refused, the file is as it was, and nothing was made where the link points
+        expect(told).toStrictEqual(
+            ['kept', 'link'].map(
+                (name) => `refused: the door could not be written at ${join(state, name)}: EEXIST`,
+            ),
+        );
+        expect([readFileSync(join(state, 'kept'), 'utf8'), readdirSync(root).includes('elsewhere')]).toStrictEqual(['kept', false]);
+    });
+
+    test('a door is written whole, for this user alone, under a name of its own each time', () => {
+        // Given - the door placed twice in one state folder
+        const state = ground();
+        const places = [placed(state, bytes, digest), placed(state, bytes, digest)].map((where) =>
+            'path' in where ? where.path : where.refused,
+        );
+        const [first = '', second = ''] = places;
+
+        // Then - each name is new and unguessable, and the file is the door's bytes, readable by this user alone
+        expect(places.map((path) => basename(path))).toStrictEqual([
+            expect.stringMatching(/^door-[0-9a-f]{32}$/u),
+            expect.stringMatching(/^door-[0-9a-f]{32}$/u),
+        ]);
+        expect(first === second).toBe(false);
+        expect([statSync(second).mode % 0o1000, sha(readFileSync(second))]).toStrictEqual([0o600, digest]);
+    });
+
+    test('a door written in part is taken away', () => {
+        // Given - a write that stops after ten bytes with the disk full
+        const state = ground();
+        const path = join(state, 'door-part');
+        const full = (fd: number, given: Uint8Array): number => {
+            writeSync(fd, given.subarray(0, 10));
+            throw Object.assign(new Error('full'), { code: 'ENOSPC' });
+        };
+
+        // Then - it is refused with the system's word, and no part is left at its name
+        expect(written(path, bytes, full)).toBe(`refused: the door could not be written at ${path}: ENOSPC`);
         expect(readdirSync(state)).toStrictEqual([]);
     });
 

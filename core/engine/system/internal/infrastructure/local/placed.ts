@@ -81,19 +81,28 @@ function made(folder: string): string | undefined {
     return undefined;
 }
 
-function filled(fd: number, bytes: Uint8Array): void {
+// value: how bytes are written through a descriptor from where the last write stopped; the system's, unless a test
+// hands one that fails.
+export type Write = (fd: number, bytes: Uint8Array, at: number) => number;
+
+function filled(fd: number, bytes: Uint8Array, write: Write): void {
     try {
         let at = 0;
         while (at < bytes.length) {
-            at += writeSync(fd, bytes, at);
+            at += write(fd, bytes, at);
         }
     } finally {
         closeSync(fd);
     }
 }
 
-// invariant: a door written in part is taken away, so that no file but a whole door is ever left to be loaded.
-function written(path: string, bytes: Uint8Array): string | undefined {
+// invariant: a door is written only where no name is, through no link, readable and writable by this user alone, and
+// a door written in part is taken away, so that no file but a whole door is ever left to be loaded.
+export function written(
+    path: string,
+    bytes: Uint8Array,
+    write: Write = (fd, given, at) => writeSync(fd, given, at),
+): string | undefined {
     let fd = -1;
     try {
         fd = openSync(
@@ -101,7 +110,7 @@ function written(path: string, bytes: Uint8Array): string | undefined {
             constants.O_WRONLY + constants.O_CREAT + constants.O_EXCL + constants.O_NOFOLLOW,
             0o600,
         );
-        filled(fd, bytes);
+        filled(fd, bytes, write);
     } catch (error) {
         if (fd >= 0) {
             rmSync(path, { force: true });
