@@ -42,8 +42,13 @@ specs/systems/
                                          macos in definitions.ts; world.ts and shim.ts put its programs on a PATH, one
                                          script for every name a host keeps and every modelled program, for an engine
                                          built to ship
-  kit/, world/, oracle/, api/,           its tests; oracle/ runs the Go oracle built as it ships on a world;
-  extension/                             extension/ holds a fixture extension, bells, with its own ledgers
+  kit/, world/, oracle/, api/,           its tests; oracle/ runs the Go oracle built as it ships on a world, and
+  extension/                             its __setup__/fleet.ts lays a fleet a story owns: the owner's marker,
+                                         the engine's own `tart` (own-tart.ts, built as a program, answered by
+                                         the kit's `tart` and mirrored where the engine reads its guests), and
+                                         one image; extension/ holds a fixture extension, bells, with its own
+                                         ledgers
+
   unattested.txt                         the answers a fake gives that no real run attested: one line a claim shape
                                          per system, `<system>: <claim>`, for a claim some case runs there that is
                                          not attested; it only shrinks once T0-RATCHET caps it

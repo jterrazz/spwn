@@ -11,6 +11,7 @@ import {
     fixturesI09,
     fixturesI10,
     fixturesI15,
+    fixturesI18,
 } from './__fixtures__/borders.ts';
 import {
     fixturesI01,
@@ -37,6 +38,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesI15,
     ...fixturesI16,
     ...fixturesI17,
+    ...fixturesI18,
     ...fixturesI19,
     ...fixturesI20,
     ...fixturesI21,
