@@ -32,6 +32,7 @@ engine.quit unknown to the port
 engine.restart unknown to the port
 engine.status compared
   recorded {"call":"engine.status","input":{}}
+  accepted {"call":"engine.status","input":{}}
   refused {"call":"engine.status","input":{"undeclared":true}}
 engine.uninstall unknown to the port
 engine.upgrade unknown to the port

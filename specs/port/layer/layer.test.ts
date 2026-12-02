@@ -65,7 +65,7 @@ function repository(): string {
         'core/two/two.go': 'var show = call.Declaration{\n\tName: "two.show",\n}\n',
         'core/two/two_test.go': 'func TestGamma(t *testing.T) {}\n',
         'specs/port/compared.txt':
-            'one.read compared\n  recorded {"call":"one.read","input":{}}\n  refused {"call":"one.read","input":{"undeclared":true}}\nthree.show unknown to the port\n',
+            'one.read compared\n  recorded {"call":"one.read","input":{}}\n  accepted {"call":"one.read","input":{}}\n  refused {"call":"one.read","input":{"undeclared":true}}\nthree.show unknown to the port\n',
         'specs/port/divergences.md':
             "## The kernel's port\n\n| Case | The oracle | Now | Asked by | Red |\n| --- | --- | --- | --- | --- |\n| a delta | it writes one | it writes none | a plan row | `core/one/one_test.go` › TestDelta |\n",
         'specs/port/untranslated.txt':
@@ -99,19 +99,19 @@ describe('layer', () => {
         expect(told.missing).toStrictEqual([]);
         expect(told.lines).toContain('core/one matches');
         expect(told.lines).toContain(
-            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines and two built inputs',
+            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines, its built inputs and an input the oracle answered',
         );
         expect(told.lines).toContain(
             'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
         );
     });
 
-    test('a compared call asked `{}` alone, or not listed with its lines, stops the zone', () => {
-        // Given - the zone `core/one`, its call compared by its empty input alone, then missing from compared.txt
+    test('a compared call asked no input the oracle answered, or not listed with its lines, stops the zone', () => {
+        // Given - the zone `core/one`, its call compared on refusals alone (its built input refused by the oracle, a refusal built, a non-JSON input refused), then missing from compared.txt
         const root = repository();
         lay(root, {
             'specs/port/compared.txt':
-                'one.read compared\n  recorded {"call":"one.read","input":{}}\n  accepted {"call":"one.read","input":{}}\n',
+                'one.read compared\n  recorded {"call":"one.read","input":{}}\n  unaccepted {"call":"one.read","input":{"x":"spwn"}}\n  refused {"call":"one.read","input":{"x":"spwn","undeclared":true}}\n',
         });
         const bareOnly = facts(root, 'core/one', new Set(['one.read']), [alpha]);
         lay(root, { 'specs/port/compared.txt': 'one.read unknown to the port\n' });
@@ -126,7 +126,7 @@ describe('layer', () => {
             judged(unlisted, green, level).missing,
         ]).toStrictEqual([
             [
-                'the differential compares one.read by `{}` alone: ask it its recorded lines and an input it accepts and one it refuses',
+                'the differential compares one.read on no input the oracle answered: record a line of it, or write an input it answers in accepted.txt',
             ],
             [
                 'compared.txt does not list one.read as compared with the lines it was asked: run make port-differential ORACLE=record',

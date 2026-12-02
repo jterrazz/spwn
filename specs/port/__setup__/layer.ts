@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { divergences, untranslated } from './ledger.ts';
 import type { Named, Untranslated } from './ledger.ts';
-import { askedBare, comparedOf } from './lines.ts';
+import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
 import { callBy } from './owing.ts';
 import { recordings } from './recordings.ts';
@@ -269,14 +269,14 @@ function ceilingsOf(found: Facts, ceilings: Ceilings): readonly string[] {
 // invariant: a zone matches when each of the things a machine can hold is whole: every Go test twinned by a test that
 // ran, passed and asserted, owed, or dropped by a row of divergences.md; `bun test` of the zone green; every call of the
 // zone declared by the port or owed; when the zone has a call it compares, the differential green, each such call asked
-// more than `{}`, and the replay of the recordings against the port's engine green; and no ceiling raised. What no
+// an input the oracle answered, and the replay of the recordings against the port's engine green; and no ceiling raised. What no
 // machine holds is printed beside the answer, never counted in it. A ledger line that is no line is a thing missing too.
 export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
     const missing = [
         ...found.refused,
         ...twinless(found),
         ...unknown(found),
-        ...askedBare(compares(found), found.asked),
+        ...askedUnanswered(compares(found), found.asked),
         ...ranOf(found, ran),
         ...ceilingsOf(found, ceilings),
     ];
@@ -285,7 +285,7 @@ export function judged(found: Facts, ran: Ran, ceilings: Ceilings): Judged {
         lines: [
             `${found.zone}: ${String(found.goTests.length)} Go tests, ${String(found.owed.length)} owed in untranslated.txt, ${String(found.calls.length)} calls, ${String(compared)} compared`,
             ...missing.map((one) => `  missing: ${one}`),
-            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines and two built inputs',
+            'held by a machine: the replay of the recordings of app/specs/recorded_test.go against the port engine (specs/port/replay), each compared call asked its recorded lines, its built inputs and an input the oracle answered',
             'not held by a machine: bun test in the macOS VM, the guards seen red, the reads, typescript check',
             missing.length === 0 ? `${found.zone} matches` : `${found.zone} does not match`,
         ],

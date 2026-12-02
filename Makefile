@@ -181,7 +181,7 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 # invariant: a zone meets the gate of a layer when each of its Go tests has a twin that ran, passed and asserted in a test
 # file of its brick (read from the JUnit report of `bun test` of the zone, never from the text of a test), or a line of
 # untranslated.txt, or a row of divergences.md; its bun test is green, each of its calls is declared by the port or owed,
-# the differential is green for the calls it compares, each asked more than `{}`, the replay of the recordings against
+# the differential is green for the calls it compares, each asked an input the oracle answered, the replay of the recordings against
 # the port's engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
 # what is missing and exits 1 (make reports it as 2).
 port-layer: bun ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel

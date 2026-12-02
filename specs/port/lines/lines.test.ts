@@ -3,7 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { askings, bare, built, comparedOf, writtenAskings } from '../__setup__/lines.ts';
+import {
+    askedUnanswered,
+    askings,
+    built,
+    comparedOf,
+    judgedAskings,
+    writtenAskings,
+    writtenInputs,
+} from '../__setup__/lines.ts';
 import { oracleFile } from '../__setup__/oracle.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
@@ -69,9 +77,10 @@ const stopped: Recorded = {
 };
 
 describe('lines', () => {
-    test('a compared call is asked its recorded lines, then an input it accepts and one it refuses, each once', () => {
-        // Given - a call that reads a machine and a list of names, recorded twice, once with the very input built
+    test('a compared call is asked its recorded lines, its written inputs, then an input built to be accepted and one to be refused', () => {
+        // Given - a call that reads a machine and a list of names, recorded twice, one input written for it
         const reads = wire.document('', { machine: wire.text(), names: wire.list(wire.text()) });
+        const written = '{"call":"machines.show","input":{"machine":"dev","names":[]}}';
         const recorded: readonly Recorded[] = [
             {
                 asked: '{"call":"machines.show","input":{"machine":"dev"}}',
@@ -86,12 +95,19 @@ describe('lines', () => {
             },
         ];
 
-        // Then - its two recorded lines in their order, the accepted one already asked, then the refused one
-        expect(askings('machines.show', reads, recorded)).toStrictEqual({
+        // Then - each kind listed in its order, a line both recorded and built listed under both
+        expect(
+            askings('machines.show', reads, { lines: recorded, written: [written] }),
+        ).toStrictEqual({
             asked: [
                 { kind: 'recorded', line: '{"call":"machines.show","input":{"machine":"dev"}}' },
                 {
                     kind: 'recorded',
+                    line: '{"call":"machines.show","input":{"machine":"spwn","names":["spwn"]}}',
+                },
+                { kind: 'written', line: written },
+                {
+                    kind: 'accepted',
                     line: '{"call":"machines.show","input":{"machine":"spwn","names":["spwn"]}}',
                 },
                 {
@@ -103,16 +119,66 @@ describe('lines', () => {
         });
     });
 
-    test('a call with no recorded line is asked its two built inputs, and one that reads nothing is asked more than {}', () => {
-        // Given - a call that reads no input, and none recorded
-        const asked = askings('engine.status', wire.document('', {}), []);
+    test('the oracle judges the inputs: a built input it refuses compares nothing, and a refusal alone stops the call', () => {
+        // Given - the reader's case: a call whose built input the oracle refuses ("no machine spwn") and that has no other line; then the same call with an input written that the oracle answers; then a refusal built the oracle answers
+        const { asked } = askings('machines.show', wire.document('', { machine: wire.text() }), {
+            lines: [],
+            written: [],
+        });
+        const noMachine = '{"failure":{"code":"machine.unknown","subject":"spwn"}}\n';
+        const refusing = judgedAskings('machines.show', asked, () => noMachine);
+        const written = '{"call":"machines.show","input":{"machine":"dev"}}';
+        const rescued = judgedAskings(
+            'machines.show',
+            [{ kind: 'written', line: written }, ...asked],
+            (line) => (line === written ? '{"answer":{"name":"dev"}}\n' : noMachine),
+        );
+        const lax = judgedAskings(
+            'machines.show',
+            asked.filter((one) => one.kind === 'refused'),
+            () => '{"answer":{}}\n',
+        );
 
-        // Then - the empty input it accepts, and one with a key it does not read; only the first is bare
-        expect(asked.asked).toStrictEqual([
-            { kind: 'accepted', line: '{"call":"engine.status","input":{}}' },
-            { kind: 'refused', line: '{"call":"engine.status","input":{"undeclared":true}}' },
+        // Then - the first is a difference and compared on no answered input; the written input carries the call; a refusal answered is named
+        expect(refusing.differences).toStrictEqual([
+            `the oracle refuses the input built for machines.show, {"call":"machines.show","input":{"machine":"spwn"}}: ${noMachine.trim()}; record a line of machines.show or write an input it answers in accepted.txt`,
         ]);
-        expect(asked.asked.map((one) => bare(one.line))).toStrictEqual([true, false]);
+        expect(
+            askedUnanswered(['machines.show'], new Map([['machines.show', refusing.asked]])),
+        ).toStrictEqual([
+            'the differential compares machines.show on no input the oracle answered: record a line of it, or write an input it answers in accepted.txt',
+        ]);
+        expect([
+            rescued.differences,
+            askedUnanswered(['machines.show'], new Map([['machines.show', rescued.asked]])),
+        ]).toStrictEqual([[], []]);
+        expect(lax.differences).toStrictEqual([
+            'the oracle answers the input built for machines.show to be refused, {"call":"machines.show","input":{"machine":"spwn","undeclared":true}}: {"answer":{}}',
+        ]);
+    });
+
+    test('a call that reads nothing is accepted on `{}` only when the oracle answers it, and an input written is read from accepted.txt', () => {
+        // Given - a call that reads no input, the oracle answering `{}` and refusing the extra key; then a file of written inputs with one malformed line
+        const { asked } = askings('engine.status', wire.document('', {}), {
+            lines: [],
+            written: [],
+        });
+        const judged = judgedAskings('engine.status', asked, (line) =>
+            line.includes('undeclared')
+                ? '{"failure":{"code":"call.bad-input"}}\n'
+                : '{"answer":{"open":true}}\n',
+        );
+        const read = writtenInputs('machines.show {"machine":"dev"}\nmachines.show not json\n');
+
+        // Then - accepted and refused, nothing differs; the file gives the line of its call and names the malformed one
+        expect([judged.asked.map((one) => one.kind), judged.differences]).toStrictEqual([
+            ['accepted', 'refused'],
+            [],
+        ]);
+        expect([[...read.lines], read.refused]).toStrictEqual([
+            [['machines.show', ['{"call":"machines.show","input":{"machine":"dev"}}']]],
+            ['accepted.txt:2: `machines.show not json` is no `<call> <input as a JSON document>`'],
+        ]);
     });
 
     test('the key a refused input adds is one no field bears, and a form no value is built of is named', () => {
