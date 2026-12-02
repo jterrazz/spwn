@@ -47,7 +47,7 @@ describe('strict', () => {
     });
 
     test('an answer no real run attested is marked so and counted', () => {
-        // Given - `true` on Ubuntu, where a real run attested it, and `sysctl -n hw.ncpu` on a Mac, which no real run has
+        // Given - `true` on Ubuntu, where a real run attested it, and `netstat -ib` on a Mac, which no real run has attested
         const linux = ubuntu(packageData()).boot({});
         const mac = macOS(packageData()).boot({});
 
@@ -55,9 +55,9 @@ describe('strict', () => {
         expect([
             linux.run(['true']).attested,
             linux.unattested,
-            mac.run(['sysctl', '-n', 'hw.ncpu']).attested,
+            mac.run(['netstat', '-ib']).attested,
             mac.unattested,
-        ]).toStrictEqual([true, [], false, ['sysctl -n hw.ncpu']]);
+        ]).toStrictEqual([true, [], false, ['netstat -ib']]);
     });
 
     test('a claim is attested on a system only when every case that runs it there is', () => {

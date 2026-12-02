@@ -44,12 +44,13 @@ export const workdir = '$WORKDIR';
 const shapes: Readonly<Record<string, { aligned: 'left' | 'none' | 'right'; source: string }>> = {
     bytes: { aligned: 'right', source: String.raw`\d+` },
     device: { aligned: 'left', source: String.raw`/dev/[A-Za-z0-9]+` },
+    decimal: { aligned: 'right', source: String.raw`\d+\.\d+` },
     integer: { aligned: 'right', source: String.raw`\d+` },
     iso8601: { aligned: 'none', source: String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z` },
     percent: { aligned: 'right', source: String.raw`\d{1,3}%` },
 };
 
-function fieldOf(name: string, width: number): undefined | { check: RegExp; take: string } {
+function fieldOf(name: string, width: string): undefined | { check: RegExp; take: string } {
     const shape = shapes[name];
     if (shape === undefined) {
         return undefined;
@@ -58,11 +59,11 @@ function fieldOf(name: string, width: number): undefined | { check: RegExp; take
     const tail = shape.aligned === 'left' ? ' *' : '';
     return {
         check: new RegExp(`^${pad}${shape.source}${tail}$`, 'u'),
-        take: width === 0 ? `(${shape.source})` : `(.{${width}})`,
+        take: width === '' ? `(${shape.source})` : `(.{${width.replace('-', ',')}})`,
     };
 }
 
-const placeholder = /\{\{(?<name>[a-z0-9]+)(?::(?<width>\d+))?\}\}/gu;
+const placeholder = /\{\{(?<name>[a-z0-9]+)(?::(?<width>\d+(?:-\d+)?))?\}\}/gu;
 
 function escaped(text: string): string {
     return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
@@ -75,15 +76,15 @@ interface Pattern {
 
 // invariant: a stream is what the case says, byte for byte, but where it says a placeholder: `{{iso8601}}`, one moment
 // in UTC; `{{integer}}`, `{{bytes}}`, `{{device}}` or `{{percent}}`, one value of that shape on its line. A placeholder
-// written `{{name:N}}` holds exactly N characters, its column's padding included: spaces before a number, after a
-// device. Nothing outside a placeholder is free, and no placeholder matches nothing or a line break.
+// written `{{name:N}}` holds exactly N characters, or `{{name:N-M}}` from N to M, its column's padding included: spaces
+// before a number, after a device; the toolchain's own lint refuses a widthless `{{name}}` it does not know. Nothing outside a placeholder is free, and no placeholder matches nothing or a line break.
 
 function patternOf(said: string): Pattern {
     let source = '';
     let at = 0;
     const checks: RegExp[] = [];
     for (const found of said.matchAll(placeholder)) {
-        const field = fieldOf(found.groups?.name ?? '', Number(found.groups?.width ?? 0));
+        const field = fieldOf(found.groups?.name ?? '', found.groups?.width ?? '');
         if (field === undefined) {
             continue;
         }

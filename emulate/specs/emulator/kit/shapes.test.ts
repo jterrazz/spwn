@@ -56,4 +56,18 @@ describe('shapes', () => {
             same(case1, 'at 2026-12-02T10:31:09Z read x times\n'),
         ]).toStrictEqual([true, false, false]);
     });
+
+    test('a decimal is digits, a point and digits, and a load of a Mac is three of them between braces', () => {
+        // Given - the load of a Mac as the case says it
+        const load = '{ {{decimal:4-5}} {{decimal:4-5}} {{decimal:4-5}} }\n';
+
+        // Then - a load matches in its range of width, a count with no point, a comma or a width past the range does not
+        expect([
+            same(load, '{ 0.34 0.61 0.65 }\n'),
+            same(load, '{ 10.34 0.61 0.65 }\n'),
+            same(load, '{ 34 0.61 0.65 }\n'),
+            same(load, '{ 0,34 0,61 0,65 }\n'),
+            same(load, '{ 100.34 0.61 0.65 }\n'),
+        ]).toStrictEqual([true, true, false, false, false]);
+    });
 });

@@ -21,7 +21,6 @@ programs/npm/cases/refused.spec.yaml
 programs/npm/cases/signed-out.spec.yaml
 programs/nproc/cases/processors.spec.yaml
 programs/ss/cases/listening.spec.yaml
-programs/sysctl/cases/hardware.spec.yaml
 programs/tailscale/cases/logged-out.spec.yaml
 programs/tailscale/cases/nothing-served.spec.yaml
 programs/tailscale/cases/signed-in-funnel.spec.yaml
